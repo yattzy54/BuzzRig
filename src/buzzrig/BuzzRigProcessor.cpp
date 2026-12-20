@@ -301,9 +301,14 @@ juce::String BuzzRigProcessor::getLastStatusMessage() const {
 }
 
 void BuzzRigProcessor::updateReportedLatency() {
-    const int want = getBool(param::kPitchHq)
+    int want = getBool(param::kPitchHq)
         ? transposeHqEngine_.getLatencySamples()
         : transposeEngine_.getLatencySamples();
+    // 01a: WOW sits in series after Transpose; while it is in the path (stage enabled) its dry/wet output is
+    // delayed by the WOW engine latency, so that delay belongs to the reported PDC. Like pitchHq this is
+    // published from the message thread (timer / state restore / prepare), never from the audio callback.
+    if (getBool(param::kPitchSecOn) && getBool(param::kWowOn))
+        want += wowEngine_.getLatencySamples();
     if (lastReportedLatency_.exchange(want) != want)
         setLatencySamples(want);
 }

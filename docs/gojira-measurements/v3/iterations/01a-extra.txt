@@ -1,0 +1,21 @@
+44100 hq 0 wow 0 mix 0 pedal 0 rep 53 meas 53 allocs 0 PASS 
+44100 hq 0 wow 1 mix 0 pedal 0 rep 106 meas 106 allocs 0 PASS 
+44100 hq 0 wow 1 mix 0 pedal 50 rep 106 meas 106 allocs 0 PASS (pedal>0: info only)
+44100 hq 0 wow 1 mix 100 pedal 0 rep 106 meas 106 allocs 0 PASS 
+44100 hq 0 wow 1 mix 100 pedal 50 rep 106 meas 145 allocs 0 PASS (pedal>0: info only)
+44100 hq 1 wow 0 mix 0 pedal 0 rep 1023 meas 1023 allocs 0 PASS 
+44100 hq 1 wow 1 mix 0 pedal 0 rep 1076 meas 1076 allocs 0 PASS 
+44100 hq 1 wow 1 mix 0 pedal 50 rep 1076 meas 1076 allocs 0 PASS (pedal>0: info only)
+44100 hq 1 wow 1 mix 100 pedal 0 rep 1076 meas 1076 allocs 0 PASS 
+44100 hq 1 wow 1 mix 100 pedal 50 rep 1076 meas 1115 allocs 0 PASS (pedal>0: info only)
+96000 hq 0 wow 0 mix 0 pedal 0 rep 115 meas 115 allocs 0 PASS 
+96000 hq 0 wow 1 mix 0 pedal 0 rep 230 meas 230 allocs 0 PASS 
+96000 hq 0 wow 1 mix 0 pedal 50 rep 230 meas 230 allocs 0 PASS (pedal>0: info only)
+96000 hq 0 wow 1 mix 100 pedal 0 rep 230 meas 230 allocs 0 PASS 
+96000 hq 0 wow 1 mix 100 pedal 50 rep 230 meas 314 allocs 0 PASS (pedal>0: info only)
+96000 hq 1 wow 0 mix 0 pedal 0 rep 2047 meas 2047 allocs 0 PASS 
+96000 hq 1 wow 1 mix 0 pedal 0 rep 2162 meas 2162 allocs 0 PASS 
+96000 hq 1 wow 1 mix 0 pedal 50 rep 2162 meas 2162 allocs 0 PASS (pedal>0: info only)
+96000 hq 1 wow 1 mix 100 pedal 0 rep 2162 meas 2162 allocs 0 PASS 
+96000 hq 1 wow 1 mix 100 pedal 50 rep 2162 meas 2159 allocs 0 PASS (pedal>0: info only)
+bad 0
