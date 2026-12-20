@@ -790,8 +790,12 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
     uiDlyTimeMs_.store(std::clamp(dlyTimeMs, TapeDelayPedal::kMinDelayMs, TapeDelayPedal::kMaxDelayMs), std::memory_order_relaxed);
     uiDlyBpm_.store(static_cast<float>(dlyBpm), std::memory_order_relaxed);
 
-    if (getBool(param::kPostFxSecOn)) {
-        delayPedal_.process(buffer, getBool(param::kDlyOn),
+    // A bypassed section still runs the pedals with enabled=false: each pedal then drops its state
+    // (Delay clears its lines on re-engage, Reverb fades out and resets), so a hard bypass never
+    // replays a frozen echo or tail when the section returns (02a).
+    const bool postFxOn = getBool(param::kPostFxSecOn);
+    {
+        delayPedal_.process(buffer, postFxOn && getBool(param::kDlyOn),
                             dlyTimeMs,
                             getRaw(param::kDlyFb) * 0.01f,
                             getRaw(param::kDlyTone) * 0.1f,
@@ -799,7 +803,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
                             getRaw(param::kDlyMix) * 0.01f,
                             getBool(param::kDlyPingPong));
 
-        reverbPedal_.process(buffer, getBool(param::kRevOn),
+        reverbPedal_.process(buffer, postFxOn && getBool(param::kRevOn),
                              getRaw(param::kRevDecay) * 0.1f,
                              getRaw(param::kRevMix) * 0.01f,
                              getRaw(param::kRevShimmer) * 0.01f,
