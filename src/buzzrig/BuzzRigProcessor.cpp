@@ -314,6 +314,18 @@ void BuzzRigProcessor::updateReportedLatency() {
     // (octDryDelay_ == oct1Engine_ latency), so it adds that delay once, and only while it is in the path.
     if (getBool(param::kPitchSecOn) && getBool(param::kOctOn))
         want += oct1Engine_.getLatencySamples();
+    // 01c-nam: a NAM model trained at another rate than the host runs behind a host->model->host converter that
+    // delays the signal in series; counted while the amp section runs that model (same condition as the engine).
+    if (getBool(param::kAmpSecOn)) {
+        const int useNamOvr = ampUseNamOverride_.load(std::memory_order_acquire);
+        const bool useNam = (useNamOvr >= 0) ? (useNamOvr != 0) : getBool(param::kAmpUseNam);
+        if (useNam) {
+            const int ampCh = std::clamp(static_cast<int>(std::lround(getRaw(param::kAmpChannel))), 0, 3);
+            const auto info = ampEngine_.getSlotInfo(ampCh);
+            if (info.hasModel)
+                want += info.resamplerLatencySamples;
+        }
+    }
     if (lastReportedLatency_.exchange(want) != want)
         setLatencySamples(want);
 }

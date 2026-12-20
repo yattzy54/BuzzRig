@@ -1,0 +1,9 @@
+sr 48000 block 64 residual dB re signal: control -68.0 resampled -56.4
+sr 48000 block 512 residual dB re signal: control -68.0 resampled -56.4
+sr 48000 block 1024 residual dB re signal: control -68.0 resampled -56.4
+sr 44100 block 64 residual dB re signal: control -68.5 resampled -56.5
+sr 44100 block 512 residual dB re signal: control -68.5 resampled -56.5
+sr 44100 block 1024 residual dB re signal: control -68.5 resampled -56.4
+sr 96000 block 64 residual dB re signal: control -59.9 resampled -55.2
+sr 96000 block 512 residual dB re signal: control -59.9 resampled -55.2
+sr 96000 block 1024 residual dB re signal: control -59.9 resampled -55.2

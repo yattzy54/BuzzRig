@@ -1,0 +1,16 @@
+sr 48000 block 64 reported ctl 58 test 58 extra_reported 0 measured_extra +0.00 smp (+0.00, +0.00, +0.00) resid -56.4 dB allocs 0/0 PASS
+sr 48000 block 512 reported ctl 58 test 58 extra_reported 0 measured_extra +0.00 smp (+0.00, +0.00, +0.00) resid -56.4 dB allocs 0/0 PASS
+sr 48000 block 1024 reported ctl 58 test 58 extra_reported 0 measured_extra +0.00 smp (+0.00, +0.00, +0.00) resid -56.4 dB allocs 0/0 PASS
+sr 48000 block 37 reported ctl 58 test 58 extra_reported 0 measured_extra +0.00 smp (+0.00, +0.00, +0.00) resid -56.4 dB allocs 0/0 PASS
+sr 48000 block 333 reported ctl 58 test 58 extra_reported 0 measured_extra +0.00 smp (+0.00, +0.00, +0.00) resid -56.4 dB allocs 0/0 PASS
+sr 44100 block 64 reported ctl 53 test 53 extra_reported 0 measured_extra +2.36 smp (+2.38, +2.35, +2.36) resid -20.8 dB allocs 0/0 FAIL
+sr 44100 block 512 reported ctl 53 test 53 extra_reported 0 measured_extra +2.63 smp (+2.64, +2.63, +2.64) resid -27.6 dB allocs 0/0 FAIL
+sr 44100 block 1024 reported ctl 53 test 53 extra_reported 0 measured_extra +2.28 smp (+2.28, +2.28, +2.28) resid -26.6 dB allocs 0/0 FAIL
+sr 44100 block 37 reported ctl 53 test 53 extra_reported 0 measured_extra +2.68 smp (+2.68, +2.68, +2.68) resid -27.8 dB allocs 0/0 FAIL
+sr 44100 block 333 reported ctl 53 test 53 extra_reported 0 measured_extra +2.71 smp (+2.71, +2.71, +2.70) resid -27.2 dB allocs 0/0 FAIL
+sr 96000 block 64 reported ctl 115 test 115 extra_reported 0 measured_extra +4.64 smp (+4.64, +4.64, +4.64) resid -55.1 dB allocs 0/0 FAIL
+sr 96000 block 512 reported ctl 115 test 115 extra_reported 0 measured_extra +4.64 smp (+4.64, +4.64, +4.64) resid -55.1 dB allocs 0/0 FAIL
+sr 96000 block 1024 reported ctl 115 test 115 extra_reported 0 measured_extra +4.64 smp (+4.64, +4.64, +4.64) resid -55.1 dB allocs 0/0 FAIL
+sr 96000 block 37 reported ctl 115 test 115 extra_reported 0 measured_extra +4.71 smp (+5.39, +4.88, +3.85) resid -10.8 dB allocs 0/0 FAIL
+sr 96000 block 333 reported ctl 115 test 115 extra_reported 0 measured_extra +4.18 smp (+4.19, +4.17, +4.17) resid -21.1 dB allocs 0/0 FAIL
+bad 10

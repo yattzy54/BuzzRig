@@ -1,0 +1,16 @@
+sr 48000 block 64 reported ctl 58 test 58 extra_reported 0 measured_extra +0.00 smp (+0.00, +0.00, +0.00) resid -56.4 dB allocs 0/0 PASS
+sr 48000 block 512 reported ctl 58 test 58 extra_reported 0 measured_extra +0.00 smp (+0.00, +0.00, +0.00) resid -56.4 dB allocs 0/0 PASS
+sr 48000 block 1024 reported ctl 58 test 58 extra_reported 0 measured_extra +0.00 smp (+0.00, +0.00, +0.00) resid -56.4 dB allocs 0/0 PASS
+sr 48000 block 37 reported ctl 58 test 58 extra_reported 0 measured_extra +0.00 smp (+0.00, +0.00, +0.00) resid -56.4 dB allocs 0/0 PASS
+sr 48000 block 333 reported ctl 58 test 58 extra_reported 0 measured_extra +0.00 smp (+0.00, +0.00, +0.00) resid -56.4 dB allocs 0/0 PASS
+sr 44100 block 64 reported ctl 53 test 57 extra_reported 4 measured_extra +3.84 smp (+3.84, +3.84, +3.84) resid -56.5 dB allocs 0/0 PASS
+sr 44100 block 512 reported ctl 53 test 57 extra_reported 4 measured_extra +3.84 smp (+3.84, +3.84, +3.84) resid -56.5 dB allocs 0/0 PASS
+sr 44100 block 1024 reported ctl 53 test 57 extra_reported 4 measured_extra +3.84 smp (+3.84, +3.84, +3.84) resid -56.4 dB allocs 0/0 PASS
+sr 44100 block 37 reported ctl 53 test 57 extra_reported 4 measured_extra +3.84 smp (+3.84, +3.84, +3.84) resid -56.5 dB allocs 0/0 PASS
+sr 44100 block 333 reported ctl 53 test 57 extra_reported 4 measured_extra +3.84 smp (+3.84, +3.84, +3.84) resid -56.5 dB allocs 0/0 PASS
+sr 96000 block 64 reported ctl 115 test 123 extra_reported 8 measured_extra +7.64 smp (+7.64, +7.64, +7.64) resid -55.2 dB allocs 0/0 PASS
+sr 96000 block 512 reported ctl 115 test 123 extra_reported 8 measured_extra +7.64 smp (+7.64, +7.64, +7.64) resid -55.2 dB allocs 0/0 PASS
+sr 96000 block 1024 reported ctl 115 test 123 extra_reported 8 measured_extra +7.64 smp (+7.64, +7.64, +7.64) resid -55.2 dB allocs 0/0 PASS
+sr 96000 block 37 reported ctl 115 test 123 extra_reported 8 measured_extra +7.64 smp (+7.64, +7.64, +7.64) resid -55.1 dB allocs 0/0 PASS
+sr 96000 block 333 reported ctl 115 test 123 extra_reported 8 measured_extra +7.64 smp (+7.64, +7.64, +7.64) resid -55.1 dB allocs 0/0 PASS
+bad 0

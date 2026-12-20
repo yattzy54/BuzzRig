@@ -4,6 +4,7 @@
 #include <juce_core/juce_core.h>
 #include <juce_dsp/juce_dsp.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <memory>
@@ -22,6 +23,9 @@ struct NamSlotInfo {
     bool hasLoudness = false;
     double loudnessDb = -18.0;
     double expectedSampleRate = 48000.0;
+    // Latency (host-rate samples) of the host<->model sample-rate converter around this model; 0 when the model
+    // runs at the host rate (or supports arbitrary rates). Reported in PDC while this model is the active amp (01c-nam).
+    int resamplerLatencySamples = 0;
     int toneId = 0;
     int modelId = 0;
     juce::String displayName;
@@ -100,13 +104,91 @@ private:
         float loudnessScale = 1.0f;
         NamSlotInfo info;
 
-        juce::LagrangeInterpolator upL, upR;
-        juce::LagrangeInterpolator downL, downR;
+        // Continuous stream converter (01c-nam). JUCE's LagrangeInterpolator consumes input lazily and returns the
+        // number of samples used; the caller must keep the unused tail. The old code re-fed every block from its
+        // start and rounded the per-block output count, which dropped fractions of a sample at each block
+        // boundary (block-size dependent delay and -21..-28 dB residual at 44.1 kHz).
+        struct StreamResampler {
+            juce::LagrangeInterpolator interp;
+            std::vector<float> fifo;
+            int count = 0;
+            double pos = 1.0; // mirror of the interpolator's subSamplePos
+
+            void prepare(int maxIn) {
+                fifo.assign(static_cast<size_t>(maxIn) + 16, 0.0f);
+                reset();
+            }
+            void reset() noexcept {
+                interp.reset();
+                count = 0;
+                pos = 1.0;
+                std::fill(fifo.begin(), fifo.end(), 0.0f);
+            }
+            void prime(int zeros) noexcept { count = std::min(zeros, static_cast<int>(fifo.size()) / 2); }
+            void push(const float* in, int n) noexcept {
+                n = std::min(n, static_cast<int>(fifo.size()) - 8 - count);
+                if (n > 0) {
+                    std::copy(in, in + n, fifo.begin() + count);
+                    count += n;
+                }
+            }
+            // Input samples a call producing n outputs would consume (same double arithmetic as JUCE).
+            int needFor(double ratio, int n) const noexcept {
+                double p = pos;
+                int need = 0;
+                for (int i = 0; i < n; ++i) {
+                    while (p >= 1.0) { ++need; p -= 1.0; }
+                    p += ratio;
+                }
+                return need;
+            }
+            // Largest n whose input demand does not exceed what the FIFO holds.
+            int availableOutputs(double ratio, int cap) const noexcept {
+                double p = pos;
+                int need = 0, n = 0;
+                while (n < cap) {
+                    int add = 0;
+                    double q = p;
+                    while (q >= 1.0) { ++add; q -= 1.0; }
+                    if (need + add > count) break;
+                    need += add;
+                    p = q + ratio;
+                    ++n;
+                }
+                return n;
+            }
+            // Produce exactly n outputs (zero-extended if the FIFO is short, counted as an underrun).
+            void pull(double ratio, float* out, int n) noexcept {
+                if (n <= 0) return;
+                const int need = needFor(ratio, n);
+                if (need > count) {
+                    ++underruns;
+                    const int room = static_cast<int>(fifo.size()) - count;
+                    std::fill(fifo.begin() + count, fifo.begin() + count + std::min(need - count, room), 0.0f);
+                }
+                const int used = interp.process(ratio, fifo.data(), out, n);
+                double p = pos;
+                for (int i = 0; i < n; ++i) {
+                    while (p >= 1.0) p -= 1.0;
+                    p += ratio;
+                }
+                pos = p; // same op sequence as interpolateImpl, so this equals the interpolator's subSamplePos
+                const int left = std::max(0, count - used);
+                if (left > 0 && used > 0)
+                    std::copy(fifo.begin() + used, fifo.begin() + used + left, fifo.begin());
+                count = left;
+            }
+            int underruns = 0;
+        };
+        StreamResampler upL, upR;
+        StreamResampler downL, downR;
+        int resamplerLatency = 0;
         std::vector<float> resampIn;
         std::vector<float> resampOut;
         std::vector<double> namIn;
         std::vector<double> namOut;
 
+        static int measureResamplerLatency(double hostSr, double modelSr, int prime);
         void prepareForHost(double hostSr, int maxBlock);
         void processMono(float* data, int numSamples, bool isRight, bool applyLoudnessNorm);
     };

@@ -297,6 +297,38 @@ float NamAmpEngine::BuiltinTubeState::processSample(float x, int ampChannel, flo
 // LoadedNam
 // ============================================================================
 
+// DC group delay (host samples, rounded) of the host -> model -> host converter chain with an identity model,
+// measured on an impulse in 64-sample blocks (centroid of the response). Runs on the loading thread only.
+int NamAmpEngine::LoadedNam::measureResamplerLatency(double hostSr, double modelSr, int prime) {
+    constexpr int kBlock = 64, kBlocks = 24;
+    StreamResampler up, down;
+    up.prepare(kBlock);
+    down.prepare(kBlock * 4);
+    down.prime(prime);
+    const double upRatio = hostSr / modelSr, downRatio = modelSr / hostSr;
+    std::vector<float> in(kBlock, 0.0f), mid(static_cast<size_t>(kBlock * 4), 0.0f);
+    std::vector<float> out(static_cast<size_t>(kBlock));
+    double sum = 0.0, moment = 0.0;
+    for (int b = 0; b < kBlocks; ++b) {
+        std::fill(in.begin(), in.end(), 0.0f);
+        if (b == 0) in[8] = 1.0f;
+        up.push(in.data(), kBlock);
+        const int m = up.availableOutputs(upRatio, kBlock * 4);
+        if (m > 0) {
+            up.pull(upRatio, mid.data(), m);
+            down.push(mid.data(), m);
+        }
+        down.pull(downRatio, out.data(), kBlock);
+        for (int i = 0; i < kBlock; ++i) {
+            sum += out[static_cast<size_t>(i)];
+            moment += out[static_cast<size_t>(i)] * static_cast<double>(b * kBlock + i - 8);
+        }
+    }
+    if (std::abs(sum) < 1.0e-6)
+        return 0;
+    return std::max(0, static_cast<int>(std::lround(moment / sum)));
+}
+
 void NamAmpEngine::LoadedNam::prepareForHost(double hostSr, int maxBlock) {
     hostSampleRate = hostSr;
     const double modelSr = (expectedSampleRate > 0.0) ? expectedSampleRate : hostSr;
@@ -311,10 +343,19 @@ void NamAmpEngine::LoadedNam::prepareForHost(double hostSr, int maxBlock) {
     if (dspL) dspL->Reset(runRate, maxRunBlock);
     if (dspR) dspR->Reset(runRate, maxRunBlock);
 
-    upL.reset();
-    upR.reset();
-    downL.reset();
-    downR.reset();
+    // Stream converters: host -> model (up*) and model -> host (down*). The down stage always yields exactly one
+    // host block, so its FIFO is primed with ceil(1 - modelSr/hostSr) zeros: the up stage then always has
+    // produced enough model samples (see 01c-nam.md); no priming when the model rate is higher than the host.
+    const int maxHostBlock = std::max(1, maxBlock);
+    upL.prepare(maxHostBlock); upR.prepare(maxHostBlock);
+    downL.prepare(maxRunBlock); downR.prepare(maxRunBlock);
+    resamplerLatency = 0;
+    if (needsResample) {
+        const double downRatio = modelSr / hostSr;
+        const int prime = (downRatio < 1.0) ? 1 : 0;
+        downL.prime(prime); downR.prime(prime);
+        resamplerLatency = measureResamplerLatency(hostSr, modelSr, prime);
+    }
 
     resampIn.assign(static_cast<size_t>(maxRunBlock), 0.0f);
     resampOut.assign(static_cast<size_t>(maxRunBlock), 0.0f);
@@ -352,12 +393,13 @@ void NamAmpEngine::LoadedNam::processMono(float* data, int numSamples, bool isRi
         return;
     }
 
-    // Resample hostSr -> expectedSampleRate -> NAM -> hostSr (chunked so modelSamples <= resampIn.size())
-    const double upRatio = hostSampleRate / expectedSampleRate;
+    // host -> model (continuous stream) -> NAM -> host; each host chunk yields exactly chunkHost outputs.
+    const double upRatio = hostSampleRate / expectedSampleRate;     // host samples per model sample
+    const double downRatio = expectedSampleRate / hostSampleRate;   // model samples per host sample
     const int resampCap = static_cast<int>(resampIn.size());
     if (resampCap <= 0)
         return;
-    const int maxHostChunk = std::max(1, static_cast<int>(std::floor(static_cast<double>(std::max(1, resampCap - 8)) * upRatio)));
+    const int maxHostChunk = std::max(1, static_cast<int>(upL.fifo.size()) - 16 - 8);
 
     auto& up = isRight ? upR : upL;
     auto& down = isRight ? downR : downL;
@@ -365,26 +407,26 @@ void NamAmpEngine::LoadedNam::processMono(float* data, int numSamples, bool isRi
     for (int offset = 0; offset < numSamples; offset += maxHostChunk) {
         const int chunkHost = std::min(numSamples - offset, maxHostChunk);
         float* chunkData = data + offset;
-        const int modelSamples = std::clamp(
-            static_cast<int>(std::lround(static_cast<double>(chunkHost) / upRatio)),
-            1, resampCap);
 
-        up.process(upRatio, chunkData, resampIn.data(), modelSamples);
-        for (int i = 0; i < modelSamples; ++i)
-            namIn[static_cast<size_t>(i)] = static_cast<double>(resampIn[static_cast<size_t>(i)]);
+        up.push(chunkData, chunkHost);
+        const int modelSamples = up.availableOutputs(upRatio, resampCap);
+        if (modelSamples > 0) {
+            up.pull(upRatio, resampIn.data(), modelSamples);
+            for (int i = 0; i < modelSamples; ++i)
+                namIn[static_cast<size_t>(i)] = static_cast<double>(resampIn[static_cast<size_t>(i)]);
 
-        double* inPtr = namIn.data();
-        double* outPtr = namOut.data();
-        dsp->process(&inPtr, &outPtr, modelSamples);
+            double* inPtr = namIn.data();
+            double* outPtr = namOut.data();
+            dsp->process(&inPtr, &outPtr, modelSamples);
 
-        for (int i = 0; i < modelSamples; ++i) {
-            float y = static_cast<float>(namOut[static_cast<size_t>(i)]) * normGain;
-            if (!std::isfinite(y)) y = 0.0f;
-            resampOut[static_cast<size_t>(i)] = std::clamp(y, -8.0f, 8.0f);
+            for (int i = 0; i < modelSamples; ++i) {
+                float y = static_cast<float>(namOut[static_cast<size_t>(i)]) * normGain;
+                if (!std::isfinite(y)) y = 0.0f;
+                resampOut[static_cast<size_t>(i)] = std::clamp(y, -8.0f, 8.0f);
+            }
+            down.push(resampOut.data(), modelSamples);
         }
-
-        const double downRatio = static_cast<double>(modelSamples) / static_cast<double>(chunkHost);
-        down.process(downRatio, resampOut.data(), chunkData, chunkHost);
+        down.pull(downRatio, chunkData, chunkHost);
     }
 }
 
@@ -481,6 +523,7 @@ juce::String NamAmpEngine::loadNamModel(int ampChannel,
         loaded->dspL = std::move(dspL);
         loaded->dspR = std::move(dspR);
         loaded->prepareForHost(sampleRate_, maxBlockSize_);
+        loaded->info.resamplerLatencySamples = loaded->resamplerLatency;
 
         auto infoCopy = loaded->info;
         auto* rawNew = loaded.release();
