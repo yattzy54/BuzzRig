@@ -1324,6 +1324,12 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
 
     apvts_.replaceState(juce::ValueTree::fromXml(*xmlState));
     // Stage 9 / AU: report the PDC of the restored pitchHq at once, also before prepareToPlay
+    // The restored ampUseNam / cabSecOn / cabA/BOn are authoritative: an explicit NAM/IR load that is still
+    // waiting for housekeeping must not override them, neither in the audio path nor when it is published.
+    ampUseNamOverride_.store(-1, std::memory_order_release);
+    cabSecOnOverride_.store(-1, std::memory_order_release);
+    cabAOnOverride_.store(-1, std::memory_order_release);
+    cabBOnOverride_.store(-1, std::memory_order_release);
     // (engines carry a provisional 48 kHz latency from the constructor); not only from the timer.
     updateReportedLatency();
 }

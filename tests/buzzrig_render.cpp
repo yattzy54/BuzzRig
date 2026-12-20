@@ -67,6 +67,7 @@ struct Options {
     juce::File inFile, outFile, paramsFile;
     juce::File fixtureIn, fixtureOut;
     bool housekeepingDuringRestore = false; // emulates the open editor / processor timer
+    bool fixtureAfterLoad = false;          // restore --fixture-in on a live instance after explicit --nam/--ir loads
     std::vector<juce::String> sets;            // "id=value"
     std::vector<std::pair<int, juce::File>> namLoads;
     std::vector<std::pair<int, juce::File>> irLoads;
@@ -138,6 +139,9 @@ void printUsage() {
         "  --fixture-in FILE.xml   restore a host-state XML fixture and wait for saved NAM/IR assets\n"
         "  --housekeeping-during-restore  call performHousekeeping() on every poll while assets load and\n"
         "                          on every warm-up block (open-editor / timer emulation)\n"
+        "  --fixture-after-load    restore --fixture-in AFTER the explicit --nam/--ir loads, on the live instance,\n"
+        "                          with no performHousekeeping() in between (host reopens a project while a\n"
+        "                          loader override is still pending)\n"
         "  --fixture-out FILE.xml  save effective host-state XML before rendering\n"
         "  --quiet                 less logging\n";
 }
@@ -173,6 +177,7 @@ bool parseArgs(int argc, char** argv, Options& o) {
         else if (a == "--out") o.outFile = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--params") o.paramsFile = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--housekeeping-during-restore") o.housekeepingDuringRestore = true;
+        else if (a == "--fixture-after-load") o.fixtureAfterLoad = true;
         else if (a == "--fixture-in") o.fixtureIn = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--fixture-out") o.fixtureOut = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--set") o.sets.push_back(need(i));
@@ -504,7 +509,9 @@ int main(int argc, char** argv) {
 
     // ---- Parameters -------------------------------------------------------------------------
     bool ok = true;
-    if (opt.fixtureIn != juce::File()) {
+    // Restores --fixture-in (host-state XML) into the processor and waits for its saved NAM/IR assets.
+    // Returns 0 on success, else the process exit code.
+    auto restoreFixture = [&]() -> int {
         auto xml = juce::XmlDocument::parse(opt.fixtureIn);
         if (!xml || !xml->hasTagName(apvts.state.getType())) {
             std::cerr << "ERROR: invalid host-state XML fixture\n";
@@ -541,7 +548,10 @@ int main(int argc, char** argv) {
             }
         }
         proc->performHousekeeping();
-    }
+        return 0;
+    };
+    if (opt.fixtureIn != juce::File() && ! opt.fixtureAfterLoad)
+        if (const int rc = restoreFixture()) return rc;
     if (opt.program >= 0) {
         if (opt.program >= proc->getNumPrograms()) {
             std::cerr << "ERROR: --program out of range (0.." << proc->getNumPrograms() - 1 << ")\n";
@@ -603,7 +613,12 @@ int main(int argc, char** argv) {
     // loop is never dispatched here, so the processor timer and the loaders' callAsync never run; this
     // thread is the message thread. Then re-apply --all-off/--params/--set: explicit options win over the
     // loader defaults (same parameter values as before 19.12.2026, when the side-effects never applied).
-    if (!opt.namLoads.empty() || !opt.irLoads.empty()) {
+    if (opt.fixtureAfterLoad) {
+        if (opt.fixtureIn == juce::File()) { std::cerr << "ERROR: --fixture-after-load needs --fixture-in\n"; return 2; }
+        // Explicit loads left their side-effect overrides pending (no housekeeping yet); the restore must win.
+        std::this_thread::sleep_for(std::chrono::milliseconds(100)); // let the loader workers publish them
+        if (const int rc = restoreFixture()) return rc; // ends with performHousekeeping()
+    } else if (!opt.namLoads.empty() || !opt.irLoads.empty()) {
         proc->performHousekeeping();
         if (opt.allOff) applyAllOff(apvts);
         if (opt.paramsFile != juce::File()) applyParamsJson(apvts, opt.paramsFile, true);
