@@ -1,0 +1,21 @@
+nat_E2_18  max r 1.00  max g 1.00  max strength 1.00  peak absDb -38.7
+nat_E2_30  max r 1.00  max g 1.00  max strength 1.00  peak absDb -50.7
+nat_C2_18  max r 1.00  max g 1.00  max strength 1.00  peak absDb -42.1
+nat_C2_30  max r 1.00  max g 0.97  max strength 0.93  peak absDb -54.1
+nat_A1_18  max r 1.00  max g 1.00  max strength 1.00  peak absDb -44.8
+nat_A1_30  max r 1.00  max g 0.69  max strength 0.51  peak absDb -56.8
+nat_F#1_18 max r 1.00  max g 1.00  max strength 1.00  peak absDb -47.6
+nat_F#1_30 max r 1.00  max g 0.41  max strength 0.21  peak absDb -59.6
+nat_E1_18  max r 1.00  max g 1.00  max strength 1.00  peak absDb -53.0
+nat_E1_30  max r 1.00  max g 0.00  max strength 0.00  peak absDb -65.0
+--- time (ms after slot start) of first strength>0.5, and of first |x|>0.002; envelope of sub band
+nat_E2_18  trig 0.1 ms  first |x|>.003: 0.1 ms
+nat_E2_30  trig 10.7 ms  first |x|>.003: 0.4 ms
+nat_C2_18  trig 0.1 ms  first |x|>.003: 0.1 ms
+nat_C2_30  trig 13.6 ms  first |x|>.003: 0.4 ms
+nat_A1_18  trig 0.1 ms  first |x|>.003: 0.1 ms
+nat_A1_30  trig 16.4 ms  first |x|>.003: 0.4 ms
+nat_F#1_18 trig 0.1 ms  first |x|>.003: 0.1 ms
+nat_F#1_30 trig -1.0 ms  first |x|>.003: 0.4 ms
+nat_E1_18  trig 0.1 ms  first |x|>.003: 0.1 ms
+nat_E1_30  trig -1.0 ms  first |x|>.003: 0.4 ms
