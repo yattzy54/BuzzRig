@@ -147,7 +147,15 @@ private:
     float lastGain_ = 1.0f;
 };
 
-// 1b. Zero-Latency Continuous CHUG Tightener & Dynamic Palm-Mute Shaper
+// 1b. Zero-Latency Continuous CHUG Tightener (TC-09: crossover low-band ducker)
+//
+// Measured on Thall Amp 1.1.2 (Tighten Chug, Frequency 0.5) in TC-09: for any knob
+// position above 0 the output is G(t)*LP2(x) - HP2(x) with a Linkwitz-Riley 2nd-order
+// crossover at 226 Hz. With G = 1 this is a 1st-order allpass (|H| = 1); with G < 1 the
+// magnitude is (G + x^2)/(1 + x^2), x = f/226, with no notch and a phase that does not
+// depend on G. G is driven by a transient detector (fast/slow envelope ratio of the
+// band above ~840 Hz with an absolute floor): a peak-held trigger strength releases
+// linearly, depth and release time grow with the knob.
 class ChugShaper {
 public:
     void prepare(double sampleRate);
@@ -157,21 +165,18 @@ public:
 
 private:
     struct TptSvf {
-        float g = 0.0f, k = 1.0f, a1 = 0.0f, a2 = 0.0f, a3 = 0.0f, m1 = 0.0f;
+        float g = 0.0f, k = 1.0f, a1 = 0.0f, a2 = 0.0f, a3 = 0.0f;
         float ic1eq = 0.0f, ic2eq = 0.0f;
 
         void reset() noexcept { ic1eq = ic2eq = 0.0f; }
         void setStandard(double sampleRate, double cutoffHz, double q) noexcept;
-        void setBell(double sampleRate, double cutoffHz, double q, double gainDb) noexcept;
-        inline void setBellGainFast(float q, float gainDb) noexcept {
-            const float A = std::exp(gainDb * 0.0575646273f);
-            k = 1.0f / std::max(q * A, 1e-4f);
+        // Retune keeping the state (TPT is safe to modulate); g = tan(pi * fc / sr).
+        inline void setGFast(float newG) noexcept {
+            g = newG;
             a1 = 1.0f / (1.0f + g * (g + k));
             a2 = g * a1;
             a3 = g * a2;
-            m1 = k * (A * A - 1.0f);
         }
-
         inline float processHPF(float v0) noexcept {
             const float v3 = v0 - ic2eq;
             const float v1 = a1 * ic1eq + a2 * v3;
@@ -180,50 +185,33 @@ private:
             ic2eq = 2.0f * v2 - ic2eq;
             return v0 - k * v1 - v2;
         }
+    };
 
-        inline float processBPF(float v0) noexcept {
-            const float v3 = v0 - ic2eq;
-            const float v1 = a1 * ic1eq + a2 * v3;
-            const float v2 = ic2eq + a2 * ic1eq + a3 * v3;
-            ic1eq = 2.0f * v1 - ic1eq;
-            ic2eq = 2.0f * v2 - ic2eq;
-            return k * v1;
-        }
-
-        inline float processBell(float v0) noexcept {
-            const float v3 = v0 - ic2eq;
-            const float v1 = a1 * ic1eq + a2 * v3;
-            const float v2 = ic2eq + a2 * ic1eq + a3 * v3;
-            ic1eq = 2.0f * v1 - ic1eq;
-            ic2eq = 2.0f * v2 - ic2eq;
-            return v0 + m1 * v1;
+    // TPT one-pole low-pass (= bilinear); the matching high-pass is x - lp.
+    struct OnePole {
+        float s = 0.0f;
+        inline float lp(float x, float G) noexcept {
+            const float v = (x - s) * G;
+            const float y = v + s;
+            s = y + v;
+            return y;
         }
     };
 
     struct ChannelState {
-        TptSvf tightHpf;     // ~68 Hz Butterworth-tight sub-bass cleanup
-        TptSvf boxCutBell;   // ~360 Hz anti-boxiness cut
-        TptSvf focusBell;    // ~1750 Hz pick/mid tight boost
-        TptSvf dynChugBell;  // ~185 Hz dynamic palm-mute boom control
-        TptSvf detLowMid;    // ~185 Hz sidechain detector BPF
-        TptSvf detAttack;    // ~2400 Hz pick-attack detector BPF
-
-        float envFull = 0.0f;
-        float envLowMid = 0.0f;
-        float envAtkFast = 0.0f;
-        float envAtkSlow = 0.0f;
-        float smoothedDynCutDb = 0.0f;
-        float smoothedAtkBoost = 0.0f;
+        TptSvf tightHpf;            // audio HPF, retuned 2..20 Hz by the knob (TC-07)
+        OnePole xoA, xoB, xoC;      // LR2 crossover: LP2 = B(A(x)), HP2 = h - C(h), h = x - A(x)
+        OnePole detA, detB;         // 2nd-order detector high-pass (two 1st-order stages)
+        float envFast = 0.0f, envSlow = 0.0f;
+        float trigger = 0.0f;       // peak-held strength 0..1, linear release
+        float cutDb = 0.0f;         // smoothed gain reduction of the low band, dB (>= 0)
+        float lowGain = 1.0f;       // linear low-band gain, attack-smoothed against modulation clicks
 
         void reset() noexcept {
             tightHpf.reset();
-            boxCutBell.reset();
-            focusBell.reset();
-            dynChugBell.reset();
-            detLowMid.reset();
-            detAttack.reset();
-            envFull = envLowMid = envAtkFast = envAtkSlow = 0.0f;
-            smoothedDynCutDb = smoothedAtkBoost = 0.0f;
+            xoA = xoB = xoC = detA = detB = OnePole{};
+            envFast = envSlow = trigger = cutDb = 0.0f;
+            lowGain = 1.0f;
         }
     };
 
@@ -231,12 +219,33 @@ private:
     std::array<ChannelState, 2> state_;
     float smoothedMix_ = 0.0f;
     float mixSmoothCoeff_ = 0.002f;
-    float envAtk3ms_ = 0.0f;
-    float envRel65ms_ = 0.0f;
-    float atkFastUp_ = 0.0f;
-    float atkFastDn_ = 0.0f;
-    float atkSlowUp_ = 0.0f;
-    float atkSlowDn_ = 0.0f;
+    // TC-07: the knob retunes the 20 Hz HPF instead of a parallel dry/HPF mix, which
+    // dipped intermediate positions below both ends (-2 dB at 20 Hz). Below
+    // kHpfBlendEnd the HPF stays at kHpfMinHz and is crossfaded with dry.
+    static constexpr float kHpfMinHz = 2.0f, kHpfMaxHz = 20.0f, kHpfBlendEnd = 0.1f;
+    float hpfMixApplied_ = -1.0f;
+    bool snapMix_ = true;  // first block after reset() starts at the knob value (TC-07)
+    float hpfBlend_ = 0.0f;
+    void updateTightHpf(float mix) noexcept;
+    void updateDucker(float mix) noexcept;
+
+    // TC-09 tuning (fitted to Thall onset windows, see docs/gojira-measurements/fixes/tc09-attack-lows.md).
+    static constexpr double kXoverHz = 226.0;
+    static constexpr double kDetHz = 837.4;
+    static constexpr double kFastRelSec = 0.003785, kSlowAtkSec = 0.003501, kSlowRelSec = 0.018962;
+    static constexpr float kRatioThrDb = 9.2705f, kRatioRangeDb = 5.6669f, kRatioEps = 3.858e-5f;
+    static constexpr float kAbsThrDb = -63.607f, kAbsRangeDb = 9.8171f;
+    static constexpr float kDepthDbPerPct = 0.79806f;
+    static constexpr double kReleaseBaseSec = 0.0225155, kReleasePctScale = 44.6636;
+    static constexpr double kCutAtkSec = 0.0002, kCutRelSec = 0.0113374;
+    static constexpr double kGainAtkSec = 0.0015;  // linear G fall: 0.2 ms gave +20 dB clicks at 1-5 kHz
+    static constexpr double kWetFadeSec = 0.020;  // dry <-> crossover path when leaving/reaching 0 %
+
+    float xoG_ = 0.0f, detG_ = 0.0f;
+    float fastRel_ = 0.0f, slowAtk_ = 0.0f, slowRel_ = 0.0f;
+    float cutAtk_ = 0.0f, cutRel_ = 0.0f, gainAtk_ = 0.0f;
+    float duckMixApplied_ = -1.0f, depthDb_ = 0.0f, releaseStep_ = 1.0f;
+    float wetBlend_ = 0.0f, wetStep_ = 0.0f;
     float lastActivity_ = 0.0f;
 };
 

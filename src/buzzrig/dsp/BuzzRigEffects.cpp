@@ -245,49 +245,41 @@ void NoiseGate::process(juce::AudioBuffer<float>& buffer, float thresholdDb) {
 }
 
 // ============================================================================
-// 1b. ChugShaper (Zero-Latency Continuous CHUG Tightener & Palm-Mute Shaper)
+// 1b. ChugShaper (Zero-Latency CHUG Tightener: crossover low-band ducker, TC-09)
 // ============================================================================
 
 void ChugShaper::TptSvf::setStandard(double sampleRate, double cutoffHz, double q) noexcept {
     const double sr = std::max(sampleRate, 8000.0);
-    const double fc = std::clamp(cutoffHz, 15.0, 0.45 * sr);
+    const double fc = std::clamp(cutoffHz, 1.0, 0.45 * sr);
     g = static_cast<float>(std::tan(kPi * fc / sr));
     k = static_cast<float>(1.0 / std::max(q, 0.1));
     a1 = 1.0f / (1.0f + g * (g + k));
     a2 = g * a1;
     a3 = g * a2;
-    m1 = 0.0f;
-}
-
-void ChugShaper::TptSvf::setBell(double sampleRate, double cutoffHz, double q, double gainDb) noexcept {
-    const double sr = std::max(sampleRate, 8000.0);
-    const double fc = std::clamp(cutoffHz, 15.0, 0.45 * sr);
-    g = static_cast<float>(std::tan(kPi * fc / sr));
-    setBellGainFast(static_cast<float>(q), static_cast<float>(gainDb));
 }
 
 void ChugShaper::prepare(double sampleRate) {
     sampleRate_ = std::max(8000.0, sampleRate);
-    for (int ch = 0; ch < 2; ++ch) {
-        auto& st = state_[static_cast<size_t>(ch)];
-        st.tightHpf.setStandard(sampleRate_, 68.0, 0.78);
-        st.boxCutBell.setBell(sampleRate_, 360.0, 1.0, -1.8);
-        st.focusBell.setBell(sampleRate_, 1750.0, 0.85, 2.8);
-        st.dynChugBell.setBell(sampleRate_, 185.0, 1.15, 0.0);
-        st.detLowMid.setStandard(sampleRate_, 185.0, 1.1);
-        st.detAttack.setStandard(sampleRate_, 2400.0, 0.75);
-    }
+    for (auto& st : state_)
+        st.tightHpf.setStandard(sampleRate_, 20.0, 0.78);
 
+    auto onePoleG = [sr = sampleRate_](double fc) {
+        const double g = std::tan(kPi * std::min(fc, 0.45 * sr) / sr);
+        return static_cast<float>(g / (1.0 + g));
+    };
     auto timeConst = [sr = sampleRate_](double sec) {
         return 1.0f - static_cast<float>(std::exp(-1.0 / std::max(1.0, sec * sr)));
     };
+    xoG_ = onePoleG(kXoverHz);
+    detG_ = onePoleG(kDetHz);
     mixSmoothCoeff_ = timeConst(0.010);
-    envAtk3ms_      = timeConst(0.003);
-    envRel65ms_     = timeConst(0.065);
-    atkFastUp_      = timeConst(0.001);
-    atkFastDn_      = timeConst(0.018);
-    atkSlowUp_      = timeConst(0.020);
-    atkSlowDn_      = timeConst(0.090);
+    fastRel_ = timeConst(kFastRelSec);
+    slowAtk_ = timeConst(kSlowAtkSec);
+    slowRel_ = timeConst(kSlowRelSec);
+    cutAtk_ = timeConst(kCutAtkSec);
+    cutRel_ = timeConst(kCutRelSec);
+    gainAtk_ = timeConst(kGainAtkSec);
+    wetStep_ = static_cast<float>(1.0 / std::max(1.0, kWetFadeSec * sampleRate_));
 
     reset();
 }
@@ -297,6 +289,37 @@ void ChugShaper::reset() {
         st.reset();
     smoothedMix_ = 0.0f;
     lastActivity_ = 0.0f;
+    hpfMixApplied_ = -1.0f;
+    duckMixApplied_ = -1.0f;
+    updateTightHpf(0.0f);
+    updateDucker(0.0f);
+    wetBlend_ = 0.0f;
+    snapMix_ = true;
+}
+
+void ChugShaper::updateTightHpf(float mix) noexcept {
+    // Retune only when the smoothed knob moved; settled positions cost nothing.
+    if (std::abs(mix - hpfMixApplied_) < 1e-6f)
+        return;
+    hpfMixApplied_ = mix;
+    hpfBlend_ = std::min(1.0f, mix / kHpfBlendEnd);
+    const float u = std::max(0.0f, (mix - kHpfBlendEnd) / (1.0f - kHpfBlendEnd));
+    const float fc = kHpfMinHz + (kHpfMaxHz - kHpfMinHz) * u;
+    const float g = static_cast<float>(std::tan(kPi * static_cast<double>(fc) / sampleRate_));
+    for (auto& st : state_)
+        st.tightHpf.setGFast(g);
+}
+
+void ChugShaper::updateDucker(float mix) noexcept {
+    if (std::abs(mix - duckMixApplied_) < 1e-6f)
+        return;
+    duckMixApplied_ = mix;
+    const double pct = 100.0 * static_cast<double>(mix);
+    // Thall: depth ~0.8-0.9 dB per percent, release time grows exponentially with the knob
+    // (~40 ms at 10 %, ~260 ms at 100 % until -1 dB).
+    depthDb_ = kDepthDbPerPct * static_cast<float>(pct);
+    const double releaseSec = kReleaseBaseSec * std::exp(pct / kReleasePctScale);
+    releaseStep_ = static_cast<float>(1.0 / std::max(1.0, releaseSec * sampleRate_));
 }
 
 void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool stereoLink) {
@@ -306,19 +329,16 @@ void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool 
         return;
 
     const float targetMix = std::clamp(amount01, 0.0f, 1.0f);
-
-    // Fast path: fully bypassed when target and smoothed mix are both zero
-    if (targetMix <= 1e-4f && smoothedMix_ <= 1e-4f) {
-        if (smoothedMix_ > 0.0f) {
-            smoothedMix_ = 0.0f;
-            for (auto& st : state_)
-                st.reset();
-        }
-        lastActivity_ *= 0.85f;
-        if (lastActivity_ < 1e-4f) lastActivity_ = 0.0f;
-        return;
+    // After prepare/reset there is no previous knob value to glide from: without this
+    // the first attack after transport start was cut up to 1 dB less for ~20 ms (TC-07).
+    if (snapMix_) {
+        snapMix_ = false;
+        smoothedMix_ = targetMix;
+        wetBlend_ = targetMix > 1e-4f ? 1.0f : 0.0f;
     }
 
+    // At 0 % the output is left untouched (bit-exact bypass), but the detectors and
+    // filters keep running (TC-07): a cold detector took a held note for a new attack.
     float* chPtrs[2] = {
         buffer.getWritePointer(0),
         numCh > 1 ? buffer.getWritePointer(1) : nullptr
@@ -326,75 +346,59 @@ void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool 
 
     const bool linkStereo = (numCh > 1) && stereoLink;
     float blockActivity = 0.0f;
+    constexpr float kDbToLog = 0.11512925465f;   // ln(10) / 20
 
     for (int i = 0; i < numSamples; ++i) {
-        const float prevMix = smoothedMix_;
         smoothedMix_ += mixSmoothCoeff_ * (targetMix - smoothedMix_);
-        if (targetMix <= 1e-4f && smoothedMix_ < 1e-4f) {
+        // The crossover path has an allpass phase (as in the reference), so it is faded
+        // against dry only when the knob leaves or reaches 0 %, never at a static position.
+        const bool wantWet = targetMix > 1e-4f;
+        wetBlend_ = wantWet ? std::min(1.0f, wetBlend_ + wetStep_) : std::max(0.0f, wetBlend_ - wetStep_);
+        const bool passThrough = !wantWet && wetBlend_ <= 0.0f && smoothedMix_ < 1e-4f;
+        if (passThrough)
             smoothedMix_ = 0.0f;
-            if (prevMix > 0.0f) {
-                for (auto& st : state_)
-                    st.reset();
-            }
-            continue;
-        }
+        updateTightHpf(smoothedMix_);
+        updateDucker(smoothedMix_);
 
-        float hpSamples[2] = {0.0f, 0.0f};
-        float bpAtkSamples[2] = {0.0f, 0.0f};
-
+        float strength[2] = {0.0f, 0.0f};
         for (int ch = 0; ch < numCh; ++ch) {
             auto& st = state_[static_cast<size_t>(ch)];
             const float x = chPtrs[ch][i];
-            const float xHp = st.tightHpf.processHPF(x);
-            hpSamples[ch] = xHp;
-
-            const float absFull = std::abs(xHp);
-            const float absLm = std::abs(st.detLowMid.processBPF(xHp));
-            const float bpAtk = st.detAttack.processBPF(xHp);
-            bpAtkSamples[ch] = bpAtk;
-            const float absAtk = std::abs(bpAtk);
-
-            st.envFull    += ((absFull > st.envFull)    ? envAtk3ms_ : envRel65ms_) * (absFull - st.envFull);
-            st.envLowMid  += ((absLm   > st.envLowMid)  ? envAtk3ms_ : envRel65ms_) * (absLm   - st.envLowMid);
-            st.envAtkFast += ((absAtk  > st.envAtkFast) ? atkFastUp_ : atkFastDn_)  * (absAtk  - st.envAtkFast);
-            st.envAtkSlow += ((absAtk  > st.envAtkSlow) ? atkSlowUp_ : atkSlowDn_)  * (absAtk  - st.envAtkSlow);
+            // Detector: 2nd-order high-pass, instant-attack fast envelope vs slow envelope.
+            const float h1 = x - st.detA.lp(x, detG_);
+            const float h2 = h1 - st.detB.lp(h1, detG_);
+            const float a = std::abs(h2);
+            st.envFast = a > st.envFast ? a : st.envFast + fastRel_ * (a - st.envFast);
+            st.envSlow += (a > st.envSlow ? slowAtk_ : slowRel_) * (a - st.envSlow);
+            const float ratioDb = 20.0f * std::log10((st.envFast + kRatioEps) / (st.envSlow + kRatioEps));
+            const float absDb = 20.0f * std::log10(st.envFast + 1e-12f);
+            const float r = std::clamp((ratioDb - kRatioThrDb) / kRatioRangeDb, 0.0f, 1.0f);
+            const float g = std::clamp((absDb - kAbsThrDb) / kAbsRangeDb, 0.0f, 1.0f);
+            strength[ch] = r * g;
         }
 
         for (int ch = 0; ch < numCh; ++ch) {
             auto& st = state_[static_cast<size_t>(ch)];
-            const float eFull = linkStereo ? std::max(state_[0].envFull, state_[1].envFull) : st.envFull;
-            const float eLm   = linkStereo ? std::max(state_[0].envLowMid, state_[1].envLowMid) : st.envLowMid;
-            const float eFast = linkStereo ? std::max(state_[0].envAtkFast, state_[1].envAtkFast) : st.envAtkFast;
-            const float eSlow = linkStereo ? std::max(state_[0].envAtkSlow, state_[1].envAtkSlow) : st.envAtkSlow;
-
-            float targetCutDb = 0.0f;
-            if (eFull > 0.002f) {
-                const float ratio = eLm / (eFull + 1e-5f);
-                const float over = std::clamp((ratio - 0.36f) / 0.38f, 0.0f, 1.0f);
-                targetCutDb = -5.0f * over;
-            }
-            const float cutCoeff = (targetCutDb < st.smoothedDynCutDb) ? envAtk3ms_ : envRel65ms_;
-            st.smoothedDynCutDb += cutCoeff * (targetCutDb - st.smoothedDynCutDb);
-
-            float targetAtk = 0.0f;
-            if (eFast > 0.0025f && eFast > eSlow * 1.15f) {
-                targetAtk = std::clamp(((eFast / (eSlow + 1e-4f)) - 1.15f) * 0.55f, 0.0f, 1.0f);
-            }
-            const float atkCoeff = (targetAtk > st.smoothedAtkBoost) ? atkFastUp_ : atkFastDn_;
-            st.smoothedAtkBoost += atkCoeff * (targetAtk - st.smoothedAtkBoost);
-
-            st.dynChugBell.setBellGainFast(1.15f, st.smoothedDynCutDb);
-            float y = st.dynChugBell.processBell(hpSamples[ch]);
-            y = st.boxCutBell.processBell(y);
-            y = st.focusBell.processBell(y);
-            y += 0.55f * st.smoothedAtkBoost * bpAtkSamples[ch];
-            y *= 0.912f; // -0.8 dB makeup trim for loudness-matched punch
+            const float s = linkStereo ? std::max(strength[0], strength[1]) : strength[ch];
+            st.trigger = std::max(s, st.trigger - releaseStep_);
+            const float target = depthDb_ * st.trigger;
+            st.cutDb += (target > st.cutDb ? cutAtk_ : cutRel_) * (target - st.cutDb);
+            const float gainTarget = std::exp(-kDbToLog * st.cutDb);
+            st.lowGain = gainTarget < st.lowGain ? st.lowGain + gainAtk_ * (gainTarget - st.lowGain) : gainTarget;
+            const float lowGain = st.lowGain;
 
             const float dry = chPtrs[ch][i];
-            chPtrs[ch][i] = dry + smoothedMix_ * (y - dry);
+            const float hp = st.tightHpf.processHPF(dry);
+            const float u = dry + hpfBlend_ * (hp - dry);
+            const float lpA = st.xoA.lp(u, xoG_);
+            const float low = st.xoB.lp(lpA, xoG_);
+            const float h = u - lpA;
+            const float high = h - st.xoC.lp(h, xoG_);
+            const float wet = lowGain * low - high;
+            if (!passThrough)
+                chPtrs[ch][i] = dry + wetBlend_ * (wet - dry);
 
-            const float chAct = std::clamp((-st.smoothedDynCutDb / 5.0f) * 0.7f + st.smoothedAtkBoost * 0.5f, 0.0f, 1.0f);
-            blockActivity = std::max(blockActivity, chAct * smoothedMix_);
+            blockActivity = std::max(blockActivity, std::min(1.0f, st.cutDb / 24.0f));
         }
     }
 
