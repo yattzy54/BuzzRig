@@ -63,6 +63,7 @@ namespace {
 
 struct Options {
     juce::File inFile, outFile, paramsFile;
+    juce::File fixtureIn, fixtureOut;
     std::vector<juce::String> sets;            // "id=value"
     std::vector<std::pair<int, juce::File>> namLoads;
     std::vector<std::pair<int, juce::File>> irLoads;
@@ -129,6 +130,8 @@ void printUsage() {
         "  --automate-env id=t:v[:h],t:v[:h],...  breakpoint envelope (seconds, plain units; h=1 holds the\n"
         "                          value until the next point, else linear), set once per block; repeatable\n"
         "  --state-check           save state, restore it into a 2nd processor, compare params/slots/latency\n"
+        "  --fixture-in FILE.xml   restore a host-state XML fixture without external NAM/IR assets\n"
+        "  --fixture-out FILE.xml  save effective host-state XML before rendering\n"
         "  --quiet                 less logging\n";
 }
 
@@ -162,6 +165,8 @@ bool parseArgs(int argc, char** argv, Options& o) {
         if (a == "--in") o.inFile = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--out") o.outFile = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--params") o.paramsFile = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
+        else if (a == "--fixture-in") o.fixtureIn = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
+        else if (a == "--fixture-out") o.fixtureOut = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--set") o.sets.push_back(need(i));
         else if (a == "--prepare-block") {
             o.prepareBlockSize = need(i).getIntValue();
@@ -490,6 +495,27 @@ int main(int argc, char** argv) {
 
     // ---- Parameters -------------------------------------------------------------------------
     bool ok = true;
+    if (opt.fixtureIn != juce::File()) {
+        auto xml = juce::XmlDocument::parse(opt.fixtureIn);
+        if (!xml || !xml->hasTagName(apvts.state.getType())) {
+            std::cerr << "ERROR: invalid host-state XML fixture\n";
+            return 2;
+        }
+        // Asset restoration requires a separate asynchronous loader test.
+        for (const auto* tag : {"NAM_SLOTS", "CAB_SLOTS"}) {
+            if (const auto* slots = xml->getChildByName(tag)) {
+                for (const auto* slot : slots->getChildIterator()) {
+                    if (slot->getBoolAttribute("hasModel") || slot->getBoolAttribute("isCustomIr")) {
+                        std::cerr << "ERROR: fixture contains external NAM/IR assets\n";
+                        return 2;
+                    }
+                }
+            }
+        }
+        juce::MemoryBlock state;
+        juce::AudioProcessor::copyXmlToBinary(*xml, state);
+        proc->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    }
     if (opt.program >= 0) {
         if (opt.program >= proc->getNumPrograms()) {
             std::cerr << "ERROR: --program out of range (0.." << proc->getNumPrograms() - 1 << ")\n";
@@ -582,6 +608,16 @@ int main(int argc, char** argv) {
         std::cout << "latency_samples\t" << latency << "\nlatency_ms\t" << fmt(1000.0 * latency / sr) << "\n";
     if (opt.printState)
         printState(*proc);
+
+    if (opt.fixtureOut != juce::File()) {
+        juce::MemoryBlock state;
+        proc->getStateInformation(state);
+        auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), static_cast<int>(state.getSize()));
+        if (!xml || !xml->writeTo(opt.fixtureOut)) {
+            std::cerr << "ERROR: cannot save host-state XML fixture\n";
+            return 1;
+        }
+    }
 
     // ---- State round-trip check (--state-check) --------------------------------------------
     if (opt.stateCheck) {
