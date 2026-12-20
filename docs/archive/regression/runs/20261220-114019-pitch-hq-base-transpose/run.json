@@ -1,0 +1,32 @@
+{
+ "block": "Transpose",
+ "label": "pitch-hq-base-transpose",
+ "timestamp": "20261220-114019",
+ "backend": "plugin",
+ "binary": "/private/tmp/claude-501/s/724825147025/scratchpad/bin0/buzzrig_render",
+ "binary_sha256": "233334431c86802b9b1eb7868f9f26cb5191266c544a830314184fcb7b5a54f6",
+ "n_cases": 25,
+ "cases_regex": "^tr_[+-]\\d\\d$",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/20261220-114019-pitch-hq-base-transpose",
+ "argv": [
+  "--block",
+  "Transpose",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress",
+  "--set",
+  "pitchHq=1",
+  "--label",
+  "pitch-hq-base-transpose"
+ ],
+ "commands_sample": [
+  "/private/tmp/claude-501/s/724825147025/scratchpad/bin0/buzzrig_render --in /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/in-49e7cfccc40ced67-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/20261220-114019-pitch-hq-base-transpose/tr_-12_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-12 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=1",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/bin0/buzzrig_render --in /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/in-49e7cfccc40ced67-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/20261220-114019-pitch-hq-base-transpose/tr_-11_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-11 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=1",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/bin0/buzzrig_render --in /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/in-49e7cfccc40ced67-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/20261220-114019-pitch-hq-base-transpose/tr_-10_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=1"
+ ]
+}

@@ -1,0 +1,8 @@
+0 0 0 58 Rendered 144001 samples @ 48000 Hz, block 512, latency 58
+0 1 0 116 Rendered 144001 samples @ 48000 Hz, block 512, latency 58
+0 0 1 116 Rendered 144001 samples @ 48000 Hz, block 512, latency 58
+0 1 1 174 Rendered 144001 samples @ 48000 Hz, block 512, latency 58
+1 0 0 1023 Rendered 144001 samples @ 48000 Hz, block 512, latency 1023
+1 1 0 1081 Rendered 144001 samples @ 48000 Hz, block 512, latency 1023
+1 0 1 1081 Rendered 144001 samples @ 48000 Hz, block 512, latency 1023
+1 1 1 1139 Rendered 144001 samples @ 48000 Hz, block 512, latency 1023

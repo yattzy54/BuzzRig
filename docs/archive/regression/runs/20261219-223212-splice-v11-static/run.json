@@ -1,0 +1,32 @@
+{
+ "block": "Transpose",
+ "label": "splice-v11-static",
+ "timestamp": "20261219-223212",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "e1837aafcf4f4305e7d2f10e9afd4a9ea27bd620e28555512676e22658c1d632",
+ "n_cases": 25,
+ "cases_regex": "^tr_[+-]\\d\\d$",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-regress-splice/20261219-223212-splice-v11-static",
+ "argv": [
+  "--block",
+  "Transpose",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/tmp/buzzrig-regress-splice",
+  "--set",
+  "pitchHq=0",
+  "--label",
+  "splice-v11-static"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-splice/in-49e7cfccc40ced67-u.wav --out /tmp/buzzrig-regress-splice/20261219-223212-splice-v11-static/tr_-12_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-12 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-splice/in-49e7cfccc40ced67-u.wav --out /tmp/buzzrig-regress-splice/20261219-223212-splice-v11-static/tr_-11_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-11 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-splice/in-49e7cfccc40ced67-u.wav --out /tmp/buzzrig-regress-splice/20261219-223212-splice-v11-static/tr_-10_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=0"
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "block": "Reverb",
+ "label": "audit-Reverb",
+ "timestamp": "20261220-131530",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "0f0f519cd9d4daea5a4d1f5a3794e86cf3bafe3a49ae22468638fe7024be490c",
+ "n_cases": 24,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/20261220-131530-audit-Reverb",
+ "argv": [
+  "--block",
+  "Reverb",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--label",
+  "audit-Reverb",
+  "--jobs",
+  "6",
+  "--scratch",
+  "/var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/in-2a73869683da8f7c-u.wav --out /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/20261220-131530-audit-Reverb/stereo_reverb0_anti_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set stereoIn=1 --set postFxSecOn=1 --set revOn=1 --set revMix=100 --set revDecay=5 --set revShimmer=0 --set revDark=0 --set revLowCut=40 --set revHighCut=16000 --set chug=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/in-2a73869683da8f7c-u.wav --out /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/20261220-131530-audit-Reverb/stereo_reverb1_anti_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set stereoIn=1 --set postFxSecOn=1 --set revOn=1 --set revMix=100 --set revDecay=5 --set revShimmer=100 --set revDark=0 --set revLowCut=40 --set revHighCut=16000 --set chug=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/20261220-131530-audit-Reverb/rev-impulses/imp_44100.wav --out /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/20261220-131530-audit-Reverb/rev_predelay_44100_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set stereoIn=0 --set postFxSecOn=1 --set revOn=1 --set revMix=100 --set revDecay=5 --set revShimmer=0 --set revDark=0 --set revLowCut=40 --set revHighCut=16000 --set chug=0"
+ ]
+}

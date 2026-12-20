@@ -1,0 +1,4 @@
+Rendered 144001 samples @ 48000 Hz, block 512, latency 58 -> /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmp.h7oUmGs7o2/postFxSecOn.wav
+/var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmp.h7oUmGs7o2/postFxSecOn.wav 2.3931458333333335 -28.936478276094462
+Rendered 144001 samples @ 48000 Hz, block 512, latency 58 -> /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmp.h7oUmGs7o2/dlyOn.wav
+/var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmp.h7oUmGs7o2/dlyOn.wav 2.1 -240.0

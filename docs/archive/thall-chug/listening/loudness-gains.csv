@@ -1,0 +1,12 @@
+output_file,source_file,src_active_rms_dbfs,src_peak_dbfs,gain_applied_db,target_active_rms_dbfs,out_peak_dbfs
+dry_di_matched.wav,inputs/tc02_di.wav,-28.6993,-7.6327,+3.6993,-25.00,-3.9334
+thall_fmid_chug000_matched.wav,raw/thall_fmid_chug000_di_p1.wav,-28.6993,-7.6327,+3.6993,-25.00,-3.9334
+thall_fmid_chug025_matched.wav,raw/thall_fmid_chug025_di_p1.wav,-28.9631,-8.2927,+3.9631,-25.00,-4.3296
+thall_fmid_chug050_matched.wav,raw/thall_fmid_chug050_di_p1.wav,-29.1534,-8.5039,+4.1534,-25.00,-4.3506
+thall_fmid_chug075_matched.wav,raw/thall_fmid_chug075_di_p1.wav,-29.4060,-8.5222,+4.4060,-25.00,-4.1162
+thall_fmid_chug100_matched.wav,raw/thall_fmid_chug100_di_p1.wav,-29.7830,-8.5234,+4.7830,-25.00,-3.7404
+thall_flow_chug100_matched.wav,raw/thall_flow_chug100_di_p1.wav,-28.7332,-7.7265,+3.7332,-25.00,-3.9933
+thall_fhigh_chug100_matched.wav,raw/thall_fhigh_chug100_di_p1.wav,-31.1902,-11.0343,+6.1902,-25.00,-4.8441
+buzzrig_chug000_matched.wav,raw/buzzrig_chug000_di_p1.wav,-28.6993,-7.6327,+3.6993,-25.00,-3.9334
+buzzrig_chug050_matched.wav,raw/buzzrig_chug050_di_p1.wav,-30.2560,-8.4168,+5.2560,-25.00,-3.1608
+buzzrig_chug100_matched.wav,raw/buzzrig_chug100_di_p1.wav,-31.2081,-6.7643,+6.2081,-25.00,-0.5562

@@ -1,0 +1,149 @@
+REAPER	7.86/macOS-arm64
+Project	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/Recovered-test-project.RPP
+FX	AU: Archetype Gojira X (Neural DSP)
+IDENT_IN	CoreAudio 
+IDENT_OUT	CoreAudio Динамики MacBook Pro
+SRATE	48000
+BSIZE	512
+index	name	normalized	formatted
+0	Input Gain	0.5	0.0 dB
+1	Output Gain	0.66666668653488	+8.0 dB
+2	Gate Active	1	on
+3	Gate Threshold	0.375	-60.0 dB
+4	Transpose	0.5	0 st
+5	Doubler Active	0	off
+6	Doubler Spread	0.17647059261799	6.00 ms
+7	Active Pitch Section	1	on
+8	WOW Active	0	off
+9	WOW Pedal	0	0 %
+10	WOW Mix	0.5	50 %
+11	WOW Mode	0	Fatso
+12	OCT Active	0	off
+13	OCT Oct 1 Level	0.50800001621246	51 %
+14	OCT Oct 2 Level	0	0 %
+15	OCT Direct Level	0.56900000572205	57 %
+16	Active Pre FX Section	1	on
+17	OD Active	0	off
+18	OD Dist	0	0 %
+19	OD Level	0.53200000524521	53 %
+20	OD Tone	0.70300000905991	70 %
+21	DRT Active	0	off
+22	DRT Dist	0.36399999260902	36 %
+23	DRT Vol	0.62000000476837	62 %
+24	DRT Filter	0.93199998140335	93 %
+25	PHSR Active	0	off
+26	PHSR Rate	0.49502891302109	0.44 Hz
+27	CHR Active	0	off
+28	CHR Rate	0.21014019846916	0.32 Hz
+29	CHR Depth	0.46700000762939	47 %
+30	CHR Feedback	0.31400001049042	31 %
+31	CHR Mix	0.20999999344349	21 %
+32	Active Amp Section	1	on
+33	Amp/Cab Linked	0	off
+34	Amp Type	1	HOT
+35	CLN Amp Bright	0	off
+36	CLN Amp Gain	0.62900000810623	63 %
+37	CLN Amp Bass	0.5	50 %
+38	CLN Amp Mid	0.51899999380112	52 %
+39	CLN Amp Treble	0.77100002765656	77 %
+40	CLN Amp Output	0.40000000596046	40 %
+41	RST Amp Gain	0.5	50 %
+42	RST Amp Bass	0.5	50 %
+43	RST Amp Mid	0.5	50 %
+44	RST Amp Treble	0.5	50 %
+45	RST Amp Master	0.5	50 %
+46	RST Amp Presence	0.48500001430511	49 %
+47	RST Amp Depth	0.5	50 %
+48	RST Amp Output	0.60416698455811	60 %
+49	HOT Amp Gain	0.72000002861023	72 %
+50	HOT Amp Bass	0.48800000548363	49 %
+51	HOT Amp Mid	0.65499997138977	65 %
+52	HOT Amp Treble	0.66699999570847	67 %
+53	HOT Amp Master	0.67299997806549	67 %
+54	HOT Amp Presence	0.69199997186661	69 %
+55	HOT Amp Depth	0.5	50 %
+56	HOT Amp Output	0.40833300352097	41 %
+57	Active Cab Section	1	on
+58	Cab Type (Unlinked)	1	HOT
+59	Cab L Active	1	on
+60	CLN Amp Cab Mic L Type	0	Dynamic 57
+61	RST Amp Cab Mic L Type	0	Dynamic 57
+62	HOT Amp Cab Mic L Type	0	Dynamic 57
+63	Cab L Position	0.30000001192093	0.300
+64	Cab L Distance	0	0.000
+65	Cab L Level	0.49999883770943	0.0 dB
+66	Cab L Pan	0.5	C
+67	Cab L Phase	0	off
+68	R1	0	off
+69	R2	0.22331723570824	-6.0 dB
+70	R3	0	
+71	Cab R Active	1	on
+72	CLN Amp Cab Mic R Type	0.5	Condenser 414
+73	RST Amp Cab Mic R Type	0.5	Condenser 414
+74	HOT Amp Cab Mic R Type	0.57142857142857	Condenser 414
+75	Cab R Position	0.35499998927116	0.355
+76	Cab R Distance	0	0.000
+77	Cab R Level	0.076573140919209	-12.6 dB
+78	Cab R Pan	0.5	C
+79	Cab R Phase	0	off
+80	R4	0	off
+81	R5	0.22331723570824	-6.0 dB
+82	R6	0	
+83	Active EQ Section	1	on
+84	CLN Amp EQ Active	1	on
+85	CLN Amp EQ 65 Hz	0.5	0.0 dB
+86	CLN Amp EQ 125 Hz	0.5	0.0 dB
+87	CLN Amp EQ 250 Hz	0.5	0.0 dB
+88	CLN Amp EQ 500 Hz	0.5	0.0 dB
+89	CLN Amp EQ 1 kHz	0.5	0.0 dB
+90	CLN Amp EQ 2 kHz	0.5	0.0 dB
+91	CLN Amp EQ 4 kHz	0.5	0.0 dB
+92	CLN Amp EQ 8 kHz	0.5	0.0 dB
+93	CLN Amp EQ 16 kHz	0.5	0.0 dB
+94	CLN Amp EQ High Pass	0	20 Hz
+95	CLN Amp EQ Low Pass	1	20.0 kHz
+96	RST Amp EQ Active	1	on
+97	RST Amp EQ 65 Hz	0.5	0.0 dB
+98	RST Amp EQ 125 Hz	0.5	0.0 dB
+99	RST Amp EQ 250 Hz	0.5	0.0 dB
+100	RST Amp EQ 500 Hz	0.5	0.0 dB
+101	RST Amp EQ 1 kHz	0.5	0.0 dB
+102	RST Amp EQ 2 kHz	0.5	0.0 dB
+103	RST Amp EQ 4 kHz	0.5	0.0 dB
+104	RST Amp EQ 8 kHz	0.5	0.0 dB
+105	RST Amp EQ 16 kHz	0.5	0.0 dB
+106	RST Amp EQ High Pass	0	20 Hz
+107	RST Amp EQ Low Pass	1	20.0 kHz
+108	HOT Amp EQ Active	1	on
+109	HOT Amp EQ 65 Hz	0.5	0.0 dB
+110	HOT Amp EQ 125 Hz	0.5	0.0 dB
+111	HOT Amp EQ 250 Hz	0.5	0.0 dB
+112	HOT Amp EQ 500 Hz	0.48333334922791	-0.4 dB
+113	HOT Amp EQ 1 kHz	0.5	0.0 dB
+114	HOT Amp EQ 2 kHz	0.5	0.0 dB
+115	HOT Amp EQ 4 kHz	0.5	0.0 dB
+116	HOT Amp EQ 8 kHz	0.5	0.0 dB
+117	HOT Amp EQ 16 kHz	0.5	0.0 dB
+118	HOT Amp EQ High Pass	0	20 Hz
+119	HOT Amp EQ Low Pass	1	20.0 kHz
+120	Active Post FX Section	1	on
+121	DLY Active	0	off
+122	DLY Mix	0.38100001215935	38 %
+123	DLY Feedback	0.5	50 %
+124	DLY Tone	0.5	50 %
+125	DLY Time	0.2957818210125	400.00 ms
+126	DLY Note	0.6	1/8D
+127	DLY Tape Saturation	0.0010000000474975	0 %
+128	DLY Tape Mod	0	0 %
+129	DLY Tempo	0.40000000596046	120.0 BPM
+130	DLY Sync	1	Tap
+131	DLY Ping Pong	1	on
+132	REV Active	0	off
+133	REV Mix	0.4040000140667	40 %
+134	REV Shimmer Active	0	off
+135	REV Decay	0.38461500406265	38 %
+136	REV Low Cut	0.076923102140427	8 %
+137	REV High Cut	0.77777802944183	78 %
+138	Bypass	0	normal
+139	Wet	1	100
+140	Delta	0	normal

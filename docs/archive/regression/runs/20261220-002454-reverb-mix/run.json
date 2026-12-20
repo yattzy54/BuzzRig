@@ -1,0 +1,30 @@
+{
+ "block": "Reverb",
+ "label": "reverb-mix",
+ "timestamp": "20261220-002454",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "2fef93acbd86896d03b3015dc1847b58d636b4798f8bf7766e6a648e9d56a738",
+ "n_cases": 14,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-regress-revmix/20261220-002454-reverb-mix",
+ "argv": [
+  "--block",
+  "Reverb",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/tmp/buzzrig-regress-revmix",
+  "--label",
+  "reverb-mix"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-revmix/in-2a73869683da8f7c-u.wav --out /tmp/buzzrig-regress-revmix/20261220-002454-reverb-mix/stereo_reverb0_anti_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set stereoIn=1 --set postFxSecOn=1 --set revOn=1 --set revMix=100 --set revDecay=5 --set revShimmer=0 --set revDark=0 --set revLowCut=40 --set revHighCut=16000 --set chug=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-revmix/in-2a73869683da8f7c-u.wav --out /tmp/buzzrig-regress-revmix/20261220-002454-reverb-mix/stereo_reverb1_anti_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set stereoIn=1 --set postFxSecOn=1 --set revOn=1 --set revMix=100 --set revDecay=5 --set revShimmer=100 --set revDark=0 --set revLowCut=40 --set revHighCut=16000 --set chug=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-revmix/20261220-002454-reverb-mix/rev-impulses/imp_44100.wav --out /tmp/buzzrig-regress-revmix/20261220-002454-reverb-mix/rev_predelay_44100_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set stereoIn=0 --set postFxSecOn=1 --set revOn=1 --set revMix=100 --set revDecay=5 --set revShimmer=0 --set revDark=0 --set revLowCut=40 --set revHighCut=16000 --set chug=0"
+ ]
+}

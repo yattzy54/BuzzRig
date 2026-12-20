@@ -1,0 +1,30 @@
+{
+ "block": "S4Drive",
+ "label": "pedal-final3-s4drive",
+ "timestamp": "20261220-121427",
+ "backend": "plugin",
+ "binary": "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final",
+ "binary_sha256": "8e28f73136e8bc3b1356b3abb95615ea9472ebf1f8721d825c1c65b18a979325",
+ "n_cases": 6,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121427-pedal-final3-s4drive",
+ "argv": [
+  "--block",
+  "S4Drive",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--label",
+  "pedal-final3-s4drive",
+  "--scratch",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress"
+ ],
+ "commands_sample": [
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-b5d3c175d0544133-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121427-pedal-final3-s4drive/pedal_17_0_S4_-18_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=0 --set odLevel=5 --set odTone=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-b5d3c175d0544133-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121427-pedal-final3-s4drive/pedal_17_0.5_S4_-18_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=5 --set odLevel=5 --set odTone=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-b5d3c175d0544133-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121427-pedal-final3-s4drive/pedal_17_1_S4_-18_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=10 --set odLevel=5 --set odTone=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

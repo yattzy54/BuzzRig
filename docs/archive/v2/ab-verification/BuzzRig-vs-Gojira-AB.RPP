@@ -1,0 +1,5031 @@
+<REAPER_PROJECT 0.1 "7.86/macOS-arm64" 1797696116 0
+  <NOTES 0 2
+    |BuzzRig vs Gojira X, SPEC-V2 §7. Слушать соло по одной дорожке (эксклюзивное соло), с одинакового места.
+    |A/B: исходный уровень и выровненные по BS.1770 (≤0.2 LU, постоянная поправка на фрагмент). Изолир.: эффект Gojira / BuzzRig через один фиксированный Amp+Cab BuzzRig.
+    |X/Y в регионах BLIND: случайное соответствие, ключ в blind-key.json — не открывать до записи ответов.
+  >
+  RIPPLE 0 0
+  GROUPOVERRIDE 0 0 0 0
+  AUTOXFADE 129
+  ENVATTACH 3
+  POOLEDENVATTACH 0
+  TCPUIFLAGS 0
+  MIXERUIFLAGS 11 48 0
+  ENVFADESZ10 40
+  PEAKGAIN 1
+  FEEDBACK 0
+  PANLAW 1
+  PROJOFFS 0 0 0
+  MAXPROJLEN 0 0
+  GRID 3199 8 1 8 1 0 0 0
+  TIMEMODE 1 5 -1 30 0 0 -1 0
+  VIDEO_CONFIG 0 0 65792
+  PANMODE 3
+  PANLAWFLAGS 3
+  CURSOR 4
+  ZOOM 100 338 0
+  VZOOMEX 6 0
+  USE_REC_CFG 0
+  RECMODE 1
+  SMPTESYNC 0 30 100 40 1000 300 0 0 1 0 0
+  LOOP 0
+  LOOPGRAN 0 4
+  RECORD_PATH "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/reaper/" ""
+  <RECORD_CFG
+    ZXZhdxgAAQ==
+  >
+  <APPLYFX_CFG
+  >
+  RENDER_FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/reaper//goj_fx_wide_rhythm_B01_render.wav"
+  RENDER_FMT 0 2 0
+  RENDER_1X 0 0
+  RENDER_RANGE 0 0 37.308 0 1000
+  RENDER_RESAMPLE 3 0 1
+  RENDER_ADDTOPROJ 0
+  RENDER_STEMS 0
+  RENDER_DITHER 0
+  RENDER_TRIM 0.000001 0.000001 0 0
+  TIMELOCKMODE 1
+  TEMPOENVLOCKMODE 1
+  ITEMMIX 1
+  DEFPITCHMODE 589824 0
+  TAKELANE 1
+  SAMPLERATE 48000 1 0
+  <RENDER_CFG
+    ZXZhdyAAAA==
+  >
+  LOCK 1
+  <METRONOME 6 2
+    VOL 0.25 0.125
+    BEATLEN 4
+    FREQ 1760 880 1
+    SAMPLES "" "" "" ""
+    SPLIGNORE 0 0
+    SPLDEF 2 660 "" 0 ""
+    SPLDEF 3 440 "" 0 ""
+    PATTERN 0 169
+    PATTERNSTR ABBB
+    MULT 1
+  >
+  GLOBAL_AUTO -1
+  TEMPO 120 4 4 0
+  PLAYRATE 1 0 0.25 4
+  SELECTION 0 0
+  SELECTION2 0 0
+  MASTERAUTOMODE 0
+  MASTERTRACKHEIGHT 0 0
+  MASTERPEAKCOL 16576
+  MASTERMUTESOLO 0
+  MASTERTRACKVIEW 0 0.6667 0.5 0.5 0 0 0 0 0 0 0 0 0 0 1
+  MASTERHWOUT 0 0 1 0 0 0 0 -1
+  MASTER_NCH 2 2
+  MASTER_VOLUME 1 0 -1 -1 1
+  MASTER_PANMODE 3
+  MASTER_PANLAWFLAGS 3
+  MASTER_FX 1
+  MASTER_TRACKID {21063629-5CFF-3747-8E42-7DF098C2E926}
+  MASTER_SEL 0
+  <MASTERPLAYSPEEDENV
+    EGUID {457F6F44-D8B6-E44D-9A1B-B1E133BC252C}
+    ACT 0 -1
+    VIS 0 1 1
+    LANEHEIGHT 0 0
+    ARM 0
+    DEFSHAPE 0 -1 -1
+  >
+  <TEMPOENVEX
+    EGUID {2B6A9BCB-6EAB-714D-A096-12C47B05C35E}
+    ACT 0 -1
+    VIS 1 0 1
+    LANEHEIGHT 0 0
+    ARM 0
+    DEFSHAPE 1 -1 -1
+  >
+  RULERHEIGHT 86 86
+  RULERLANE 1 4 "" 0 -1 0
+  RULERLANE 2 8 "" 0 -1 0
+  MARKER 1 0 "Низкий ритм · A01" 1 22698586 1 B {040B81CE-D8B1-F14F-A5EB-F5F18B0E4A9F} 0 1
+  MARKER 1 47.321 "" 1
+  MARKER 3 4 "BLIND 02" 1 19439706 1 B {73C1348E-A2D3-9345-A65F-A4A1ABA036A6} 0 1
+  MARKER 3 16 "" 1
+  MARKER 2 8 "TC2 low_rhythm_A01: тембр 8.8 dB, уровень -0.5 dB" 0 31901736 1 B {9FDA8A21-83B3-4945-BA37-64F9326DB2C8} 0 2
+  MARKER 2 16 "BLIND 01" 1 19439706 1 B {73FAB075-EF04-D14F-BAC1-45705219840D} 0 1
+  MARKER 2 28 "" 1
+  MARKER 1 20 "TC1 low_rhythm_A01: тембр 9.8 dB, уровень -1.0 dB" 0 31901736 1 B {F82A2871-7291-6D4F-84D2-27DBEE236765} 0 2
+  MARKER 4 40 "BLIND 03" 1 19439706 1 B {6C7D56C3-08E6-324C-B567-BD4502D9A8F1} 0 1
+  MARKER 4 47.321 "" 1
+  MARKER 3 44 "TC3 low_rhythm_A01: тембр 8.1 dB, уровень -1.1 dB" 0 31901736 1 B {5AB27D42-54E3-3E43-A2C5-E6212F78D1A1} 0 2
+  MARKER 5 50.321 "Низкий ритм · A02" 1 22698586 1 B {67B7CBEC-2FBD-F24E-9356-A7FC34AA9F54} 0 1
+  MARKER 5 95.402 "" 1
+  MARKER 6 68.321 "BLIND 04" 1 19439706 1 B {F94E1D19-8503-D24E-9AFA-5804678AE076} 0 1
+  MARKER 6 80.321 "" 1
+  MARKER 4 72.321 "TC1 low_rhythm_A02: тембр 6.0 dB, уровень +0.1 dB" 0 31901736 1 B {50740235-7FBF-5349-8354-5C2CF5BAF5E6} 0 2
+  MARKER 7 73.321 "BLIND 05" 1 19439706 1 B {80EBA7BB-DF8B-834E-8203-13AD0014AAC5} 0 1
+  MARKER 7 85.321 "" 1
+  MARKER 5 77.321 "TC2 low_rhythm_A02: тембр 5.7 dB, уровень -4.2 dB" 0 31901736 1 B {3424AAD2-1F80-A541-A697-E14A49F5F8B3} 0 2
+  MARKER 8 79.321 "BLIND 06" 1 19439706 1 B {AAAAB601-94A7-4E4D-903C-14623F9F24C2} 0 1
+  MARKER 8 91.321 "" 1
+  MARKER 6 83.321 "TC3 low_rhythm_A02: тембр 5.7 dB, уровень -1.5 dB" 0 31901736 1 B {F276EA55-7B50-CA4B-AEFE-61FC826238A2} 0 2
+  MARKER 9 98.402 "Низкий ритм · A06" 1 22698586 1 B {7D84CB02-091C-3C4C-8DFE-7A2929DDE099} 0 1
+  MARKER 9 137.007 "" 1
+  MARKER 12 119.402 "BLIND 09" 1 19439706 1 B {4E43BD27-EEDE-3D45-A156-5B99FFC8B878} 0 1
+  MARKER 12 131.402 "" 1
+  MARKER 11 123.402 "BLIND 08" 1 19439706 1 B {3AAA727A-7425-AC45-949E-CC8B1D2F9306} 0 1
+  MARKER 11 135.402 "" 1
+  MARKER 9 123.402 "TC3 low_rhythm_A06: тембр 5.4 dB, уровень -0.6 dB" 0 31901736 1 B {45EF4CE4-8CE5-A84A-89CD-973138B9EEBC} 0 2
+  MARKER 10 127.402 "BLIND 07" 1 19439706 1 B {43FEDA13-481D-ED48-AD73-947121BB91B1} 0 1
+  MARKER 10 137.007 "" 1
+  MARKER 8 127.402 "TC2 low_rhythm_A06: тембр 5.5 dB, уровень -0.4 dB" 0 31901736 1 B {D1B74ECE-3EF0-0D4F-A0EC-CC5F9C0FCD6E} 0 2
+  MARKER 7 131.402 "TC1 low_rhythm_A06: тембр 8.0 dB, уровень -2.6 dB" 0 31901736 1 B {D45583EC-BB6C-E049-A739-4CC9919675E4} 0 2
+  MARKER 13 140.007 "Низкий ритм · B01" 1 22698586 1 B {C8F2D1C5-8CFD-8E49-96CE-E3F74F6C4331} 0 1
+  MARKER 13 177.318 "" 1
+  MARKER 15 143.007 "BLIND 11" 1 19439706 1 B {4083A72A-8E4D-054B-A3D0-E6F39F55C347} 0 1
+  MARKER 15 155.007 "" 1
+  MARKER 11 147.007 "TC2 low_rhythm_B01: тембр 5.4 dB, уровень -0.4 dB" 0 31901736 1 B {25EF5149-EB5F-C742-9957-3061D094928E} 0 2
+  MARKER 16 158.007 "BLIND 12" 1 19439706 1 B {F5557105-77CF-4747-A7C2-FA2F5108379F} 0 1
+  MARKER 16 170.007 "" 1
+  MARKER 12 162.007 "TC3 low_rhythm_B01: тембр 5.3 dB, уровень +0.5 dB" 0 31901736 1 B {78CE47FA-C553-E146-A816-DE430B4D77AE} 0 2
+  MARKER 14 171.007 "BLIND 10" 1 19439706 1 B {13793B22-D9C8-9E45-BF54-2F81750F68BB} 0 1
+  MARKER 14 177.318 "" 1
+  MARKER 10 175.007 "TC1 low_rhythm_B01: тембр 5.7 dB, уровень -0.9 dB" 0 31901736 1 B {22E15DF5-360C-0E47-9EB0-CD4793499729} 0 2
+  MARKER 17 180.318 "Педаль · A04" 1 22698586 1 B {06A28E54-B1AB-C144-A887-B5E1CC34F30D} 0 1
+  MARKER 17 220.805 "" 1
+  MARKER 19 180.318 "BLIND 14" 1 19439706 1 B {6AA5DB1F-1B61-034D-A875-B5FC8E7CF2A0} 0 1
+  MARKER 19 192.318 "" 1
+  MARKER 14 184.318 "TC2 pedal_A04: тембр 10.2 dB, уровень +3.2 dB" 0 31901736 1 B {24967634-6E0E-2E41-AB80-430AD289708E} 0 2
+  MARKER 20 184.318 "BLIND 15" 1 19439706 1 B {32052297-7E3A-CA49-AE5F-188C5E9DCA67} 0 1
+  MARKER 20 196.318 "" 1
+  MARKER 15 188.318 "TC3 pedal_A04: тембр 9.7 dB, уровень +1.3 dB" 0 31901736 1 B {B233CF95-838B-0F4D-BE25-EEB1DFADB8EF} 0 2
+  MARKER 18 198.318 "BLIND 13" 1 19439706 1 B {E85618F4-33E3-F441-95FC-0E2344DC50ED} 0 1
+  MARKER 18 210.318 "" 1
+  MARKER 13 202.318 "TC1 pedal_A04: тембр 10.4 dB, уровень +1.1 dB" 0 31901736 1 B {EA1A2297-A614-8B42-A9E3-35544BA2C041} 0 2
+  MARKER 21 223.805 "Педаль · B02" 1 22698586 1 B {D7A83177-20C4-C04F-867C-87722CBB69D6} 0 1
+  MARKER 21 326.858 "" 1
+  MARKER 22 242.805 "BLIND 16" 1 19439706 1 B {A438115C-9A93-7245-8535-42302A097D6C} 0 1
+  MARKER 22 254.805 "" 1
+  MARKER 16 246.805 "TC1 pedal_B02: тембр 16.7 dB, уровень -17.7 dB" 0 31901736 1 B {78C8F038-DA17-6B4E-BE95-8076EF6F0116} 0 2
+  MARKER 24 280.805 "BLIND 18" 1 19439706 1 B {CBD61359-5309-A548-A42C-5FDB3751015F} 0 1
+  MARKER 24 292.805 "" 1
+  MARKER 18 284.805 "TC3 pedal_B02: тембр 14.4 dB, уровень -13.2 dB" 0 31901736 1 B {87E7DA35-DADF-144B-A17F-4E61BDEA7304} 0 2
+  MARKER 23 305.805 "BLIND 17" 1 19439706 1 B {80029EB7-32C4-E940-8C3B-FE2DA736EADA} 0 1
+  MARKER 23 317.805 "" 1
+  MARKER 17 309.805 "TC2 pedal_B02: тембр 14.5 dB, уровень -16.1 dB" 0 31901736 1 B {C8BC2BFB-2818-8546-BA8C-A739A5410690} 0 2
+  MARKER 25 329.858 "Чистый стереозвук · A03" 1 22698586 1 B {6DAAF2E7-FF9C-6C44-AB95-129F5BB80F5C} 0 1
+  MARKER 25 455.838 "" 1
+  MARKER 26 337.858 "BLIND 19" 1 19439706 1 B {4FBE0EE7-B205-F842-A6BA-D74FDC047224} 0 1
+  MARKER 26 349.858 "" 1
+  MARKER 19 341.858 "TC1 clean_stereo_A03: тембр 9.3 dB, уровень +0.5 dB" 0 31901736 1 B {1FA92E10-1ABC-F640-A9DC-0FE94E4002F3} 0 2
+  MARKER 28 343.858 "BLIND 21" 1 19439706 1 B {65C061C2-B183-F946-9C8D-B7A1ECFCAE61} 0 1
+  MARKER 28 355.858 "" 1
+  MARKER 21 347.858 "TC3 clean_stereo_A03: тембр 9.1 dB, уровень +1.4 dB" 0 31901736 1 B {E61811C1-41AD-1A46-A134-E5118326431F} 0 2
+  MARKER 27 368.858 "BLIND 20" 1 19439706 1 B {DABF5B08-10CD-4E43-8E83-BE725B126B5C} 0 1
+  MARKER 27 380.858 "" 1
+  MARKER 20 372.858 "TC2 clean_stereo_A03: тембр 9.3 dB, уровень +1.1 dB" 0 31901736 1 B {5D69B55E-D877-2B43-BBA4-CDF3F9C0F83A} 0 2
+  MARKER 29 458.838 "Чистый стереозвук · B02" 1 22698586 1 B {7F59D0CD-FFC9-A845-87E5-8E455347C0EE} 0 1
+  MARKER 29 561.896 "" 1
+  MARKER 30 462.838 "BLIND 22" 1 19439706 1 B {FF06D24F-4093-B04F-A491-456CDD8C9FB0} 0 1
+  MARKER 30 474.838 "" 1
+  MARKER 22 466.838 "TC1 clean_stereo_B02: тембр 7.9 dB, уровень -0.8 dB" 0 31901736 1 B {152A6E90-8945-6F45-B982-3DB9B2A5CF84} 0 2
+  MARKER 31 469.838 "BLIND 23" 1 19439706 1 B {24490678-EE8E-804A-88FD-E1768F3D757C} 0 1
+  MARKER 31 481.838 "" 1
+  MARKER 23 473.838 "TC2 clean_stereo_B02: тембр 7.8 dB, уровень +0.6 dB" 0 31901736 1 B {83896738-A28D-D142-8E8B-BF736B29CCD3} 0 2
+  MARKER 32 505.838 "BLIND 24" 1 19439706 1 B {5083ED1A-14BA-0348-99BD-AEDDAD821E8F} 0 1
+  MARKER 32 517.838 "" 1
+  MARKER 24 509.838 "TC3 clean_stereo_B02: тембр 7.6 dB, уровень +1.1 dB" 0 31901736 1 B {16EE4F72-F025-3A40-9E55-9744756293E1} 0 2
+  MARKER 33 564.896 "Пространственный хвост · A04" 1 22698586 1 B {7C49FFEB-DB72-5649-8616-DDFAC2BFA2B0} 0 1
+  MARKER 33 605.383 "" 1
+  MARKER 35 575.896 "BLIND 26" 1 19439706 1 B {EC3DFB23-42F4-E94A-8D06-0E5E740578B3} 0 1
+  MARKER 35 587.896 "" 1
+  MARKER 26 579.896 "TC2 space_A04: тембр 3.3 dB, уровень +1.1 dB" 0 31901736 1 B {990E1506-6DC2-E44C-BECC-38715BC5F07E} 0 2
+  MARKER 36 593.896 "BLIND 27" 1 19439706 1 B {8BADBBE1-3BA2-C64B-9FB3-CC35AF8963ED} 0 1
+  MARKER 36 605.383 "" 1
+  MARKER 27 597.896 "TC3 space_A04: тембр 2.2 dB, уровень +0.3 dB" 0 31901736 1 B {5E41034B-CCB0-C64B-BC43-49DCDD6C2390} 0 2
+  MARKER 34 598.896 "BLIND 25" 1 19439706 1 B {E56736CE-93A9-2042-80AD-DC54163AC1A0} 0 1
+  MARKER 34 605.383 "" 1
+  MARKER 25 602.896 "TC1 space_A04: тембр 4.8 dB, уровень +4.5 dB" 0 31901736 1 B {88269F25-A221-CB42-A4F4-F5533EF7AA04} 0 2
+  MARKER 37 608.383 "Пространственный хвост · B02" 1 22698586 1 B {78CC8BB6-EC9D-8548-902A-200D54FAC4FC} 0 1
+  MARKER 37 711.441 "" 1
+  MARKER 39 619.383 "BLIND 29" 1 19439706 1 B {D0883F60-D28D-1140-804C-7B3495467DB8} 0 1
+  MARKER 39 631.383 "" 1
+  MARKER 29 623.383 "TC2 space_B02: тембр 4.0 dB, уровень +5.3 dB" 0 31901736 1 B {75F547CB-3067-7C48-9A70-DC963D73C359} 0 2
+  MARKER 38 683.383 "BLIND 28" 1 19439706 1 B {1EF3F5AF-503B-C449-8416-F750D53B3F6F} 0 1
+  MARKER 38 695.383 "" 1
+  MARKER 28 687.383 "TC1 space_B02: тембр 4.3 dB, уровень +8.8 dB" 0 31901736 1 B {2C99763C-7B64-D943-97CF-A4D407FD175F} 0 2
+  MARKER 40 704.383 "BLIND 30" 1 19439706 1 B {F647BDC7-19E0-504A-9A3F-68A6D1BC81FB} 0 1
+  MARKER 40 711.441 "" 1
+  MARKER 30 708.383 "TC3 space_B02: тембр 3.7 dB, уровень +3.9 dB" 0 31901736 1 B {4536E300-D017-D74C-8B61-54B0B0FBB748} 0 2
+  MARKER 41 714.441 "Ширина ритма · A06" 1 22698586 1 B {4D7F37B3-4026-C844-8D60-C4C56EBA7CA7} 0 1
+  MARKER 41 753.037 "" 1
+  MARKER 33 714.441 "TC3 wide_rhythm_A06: тембр 6.8 dB, уровень -5.7 dB" 0 31901736 1 B {5C46FC79-37A9-954B-B082-F32F1D4DF85A} 0 2
+  MARKER 44 714.441 "BLIND 33" 1 19439706 1 B {C5A37720-81F3-9D44-9302-842EE61263BA} 0 1
+  MARKER 44 726.441 "" 1
+  MARKER 43 733.441 "BLIND 32" 1 19439706 1 B {27841D55-4F96-0745-AF57-6F3C79C69556} 0 1
+  MARKER 43 745.441 "" 1
+  MARKER 32 737.441 "TC2 wide_rhythm_A06: тембр 6.9 dB, уровень +0.7 dB" 0 31901736 1 B {E5D59D22-E91B-6C44-8E21-9625192F3A75} 0 2
+  MARKER 42 743.441 "BLIND 31" 1 19439706 1 B {F486ED3E-0B28-9E4B-A6F7-DBF94F21DBB1} 0 1
+  MARKER 42 753.037 "" 1
+  MARKER 31 747.441 "TC1 wide_rhythm_A06: тембр 11.3 dB, уровень +2.5 dB" 0 31901736 1 B {5D60D2C8-AE9C-BC41-9EC2-DA3BD6C08FCA} 0 2
+  MARKER 45 756.037 "Ширина ритма · B01" 1 22698586 1 B {EEFB4C32-62FE-3C49-88D6-5768273AA83A} 0 1
+  MARKER 45 793.344 "" 1
+  MARKER 48 756.037 "BLIND 36" 1 19439706 1 B {026603C2-3C9B-634D-878A-0F38D00C7FC0} 0 1
+  MARKER 48 768.037 "" 1
+  MARKER 36 757.037 "TC3 wide_rhythm_B01: тембр 7.1 dB, уровень -8.0 dB" 0 31901736 1 B {2119D8B4-9D6F-3246-98D5-99298882B408} 0 2
+  MARKER 47 759.037 "BLIND 35" 1 19439706 1 B {AE3C4BF0-9A94-8B4B-8676-86D9A925346F} 0 1
+  MARKER 47 771.037 "" 1
+  MARKER 35 763.037 "TC2 wide_rhythm_B01: тембр 7.6 dB, уровень +0.2 dB" 0 31901736 1 B {4D7C2861-4FFE-B84D-9555-6B73FFE6B902} 0 2
+  MARKER 46 787.037 "BLIND 34" 1 19439706 1 B {E7CFF777-4969-9542-A29F-6700CCC161DB} 0 1
+  MARKER 46 793.344 "" 1
+  MARKER 34 791.037 "TC1 wide_rhythm_B01: тембр 8.1 dB, уровень +0.7 dB" 0 31901736 1 B {356ABA29-5494-3A42-BA6C-A8517874398D} 0 2
+  <PROJBAY
+  >
+  <TRACK {253A710D-4274-8D4C-A5CF-553A46FD6282}
+    NAME "DI (сухой)"
+    PEAKCOL 25198720
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {253A710D-4274-8D4C-A5CF-553A46FD6282}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 47.321
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {A0A35456-9E0B-4942-832D-483A5FF3596A}
+      IID 146
+      NAME "DI A01"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {3305B807-B7C6-714D-8640-BD812FD7B9F6}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 50.321
+      SNAPOFFS 0
+      LENGTH 45.081
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {D58192F3-E65F-0F4D-82F6-FE4E61A92763}
+      IID 161
+      NAME "DI A02"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {3C04FAF9-0120-E340-B333-68A3B109698D}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 98.402
+      SNAPOFFS 0
+      LENGTH 38.605
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {2A9F1B8F-62E8-C74E-ACD1-90A333F7BF73}
+      IID 176
+      NAME "DI A06"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {75A0A9BA-4112-AA45-A55A-A725BFF4E523}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 140.007
+      SNAPOFFS 0
+      LENGTH 37.311
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {42E50E0A-54BC-334D-A0E7-75BCA0BD2D88}
+      IID 191
+      NAME "DI B01"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {5A1BD657-503C-1A4E-A3B5-2688A235B72A}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 180.318
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {DBBABE87-C68B-F647-9420-6A7C9971E61F}
+      IID 206
+      NAME "DI A04"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {30DB46EC-DFF5-EC47-BA49-7FFC62425BE6}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 223.805
+      SNAPOFFS 0
+      LENGTH 103.053
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {86708D41-8978-BB4E-9C4E-47BCA60CE05F}
+      IID 221
+      NAME "DI B02"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {3C3E5453-5082-1447-B324-6F6810363917}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 329.858
+      SNAPOFFS 0
+      LENGTH 125.979
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {96BD97AD-7303-424C-B604-CB1C7D34FE36}
+      IID 236
+      NAME "DI A03"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {3F89B6C3-58A7-D948-A006-6659772E86EE}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/fixed/pre_clean_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 458.838
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {8BC468D6-42D0-2B48-99DD-1806E24036A2}
+      IID 251
+      NAME "DI B02"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {D6F7A7CD-E009-0C48-B996-5267A7B216A3}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/fixed/pre_clean_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 564.896
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {FB89614C-7CED-464E-AE1B-2BB272EDDB50}
+      IID 266
+      NAME "DI A04"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {8F9C40EE-3126-134C-B0E0-1447B23D2032}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 608.383
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {F71BACF9-CF33-6B45-924B-4195A21EF621}
+      IID 279
+      NAME "DI B02"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {FB5E67EF-C40E-4A48-BA3A-E321D6D6FF08}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 714.441
+      SNAPOFFS 0
+      LENGTH 38.596
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {E7081CF2-9108-4749-B2B4-2E2200FF8A34}
+      IID 292
+      NAME "DI A06"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {C4F764C0-8C5C-9F49-8D2E-ECAAA0CE8B38}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 756.037
+      SNAPOFFS 0
+      LENGTH 37.307
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {227A0720-27A7-564A-9203-2E929B406119}
+      IID 307
+      NAME "DI B01"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {D9647E3B-6D6B-C54B-AED8-4641CBDFCA63}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_B01.wav"
+      >
+    >
+  >
+  <TRACK {11157A52-88F2-4349-BEC3-4034825B966D}
+    NAME "A · Gojira X · полная"
+    PEAKCOL 20730056
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {11157A52-88F2-4349-BEC3-4034825B966D}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 47.321
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {0DF4555E-5E44-9C4B-AA4E-E89D6490EE05}
+      IID 147
+      NAME "A low_rhythm_A01 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {3BB715AF-9E91-6040-AC89-3D1B84499C69}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 50.321
+      SNAPOFFS 0
+      LENGTH 45.081
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {E4B9D793-C6A1-B246-ABDC-B4C44E3974E1}
+      IID 162
+      NAME "A low_rhythm_A02 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {86B5E817-2811-314A-AE96-A456D051C2B9}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 98.402
+      SNAPOFFS 0
+      LENGTH 38.605
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {32944FE6-9F68-7F4B-B326-29A45CE0DEE8}
+      IID 177
+      NAME "A low_rhythm_A06 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {908FCC86-31AA-FA4D-A917-D3FCEE5EBF93}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 140.007
+      SNAPOFFS 0
+      LENGTH 37.311
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {1C3703D1-0E54-DF40-8B00-62B9990ACA9E}
+      IID 192
+      NAME "A low_rhythm_B01 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {16208922-C17F-CB42-8D58-CD356B454E08}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 180.318
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {920F3CA7-1366-5544-91C2-FA656592DAA8}
+      IID 207
+      NAME "A pedal_A04 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {33BBDA4A-2850-E547-A5DC-BE1421E77497}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 223.805
+      SNAPOFFS 0
+      LENGTH 103.053
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {0C0E6168-9A7C-E746-9087-3FA3F3490D78}
+      IID 222
+      NAME "A pedal_B02 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6901B788-2843-6142-8958-E46B2B9FB64C}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 329.858
+      SNAPOFFS 0
+      LENGTH 125.979
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {4432F4EF-E02D-6643-B600-57A51A95EA7F}
+      IID 237
+      NAME "A clean_stereo_A03 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {17785C71-E88F-4240-A6DD-D3658D13BAB9}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 458.838
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {A71E16F5-D208-364F-A6BD-AA936461F5F4}
+      IID 252
+      NAME "A clean_stereo_B02 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {AB738765-DD8A-9646-BF75-BD951C93C32F}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 564.896
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {DF44C1A0-2489-8F42-B75A-0F9AE95263A8}
+      IID 267
+      NAME "A space_A04 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {18F908A5-F407-EF4C-A11D-D8D0747DAE69}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 608.383
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {ECD00BDB-366D-D44C-A02A-620F6F2EB42D}
+      IID 280
+      NAME "A space_B02 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {DFFF0742-D8A6-DE44-A978-225105406A42}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 714.441
+      SNAPOFFS 0
+      LENGTH 38.596
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {E2AD59B9-88B1-6748-8BBB-CECCC3F348A3}
+      IID 293
+      NAME "A wide_rhythm_A06 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {3F03D431-B09C-0548-A2FF-2C24CA6CF1E7}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 756.037
+      SNAPOFFS 0
+      LENGTH 37.307
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {BC801512-3F91-6E4F-9389-824E98467EC5}
+      IID 308
+      NAME "A wide_rhythm_B01 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6F48F213-0054-4E48-950B-0609F42E793C}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_B01.wav"
+      >
+    >
+  >
+  <TRACK {FA363EBE-92B1-E246-AD94-DBCD32610D07}
+    NAME "B · BuzzRig · полная"
+    PEAKCOL 29915196
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {FA363EBE-92B1-E246-AD94-DBCD32610D07}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 47.321
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {C50BA88C-BFA3-894D-9929-35303F8CCAA0}
+      IID 148
+      NAME "B low_rhythm_A01 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {926AB49B-B0D9-774B-A6F0-9A0FF6149307}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 50.321
+      SNAPOFFS 0
+      LENGTH 45.081
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {36E559B2-FB6E-1644-B1C4-99CCA5A6C667}
+      IID 163
+      NAME "B low_rhythm_A02 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {71AC8BEC-F2ED-0944-AA79-A09AB13622C2}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 98.402
+      SNAPOFFS 0
+      LENGTH 38.605
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {91934AB5-86F4-7846-B653-F00230588AD1}
+      IID 178
+      NAME "B low_rhythm_A06 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {5A2C8578-4717-7A4D-AA9C-18E91B6BE048}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 140.007
+      SNAPOFFS 0
+      LENGTH 37.311
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {25700801-7300-AA40-B625-01CB2A86AE80}
+      IID 193
+      NAME "B low_rhythm_B01 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {FF948209-6047-D749-9208-BBCA54516BDD}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 180.318
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {A797767A-937A-3340-9760-B9BE2EB06DE2}
+      IID 208
+      NAME "B pedal_A04 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6DB856A2-F815-7C42-B831-B74C3546E88E}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 223.805
+      SNAPOFFS 0
+      LENGTH 103.053
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {4DA7CE7F-53F6-EC4D-A598-E909B98A0732}
+      IID 223
+      NAME "B pedal_B02 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {9B33FE52-5A61-8645-BD1F-2BEF6C5F5FFB}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 329.858
+      SNAPOFFS 0
+      LENGTH 125.979
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {D2221FF4-6746-5644-950C-401B2A4320CD}
+      IID 238
+      NAME "B clean_stereo_A03 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {09507E57-F141-7942-8211-D6925FDD071E}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 458.838
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {44471A82-D6C3-714B-8D47-90D171501620}
+      IID 253
+      NAME "B clean_stereo_B02 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {F8C95274-B58A-4841-B261-6BF2971AC118}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 564.896
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {C6FB45E4-9AF0-0548-8D81-929270A954A3}
+      IID 268
+      NAME "B space_A04 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {5659609A-41DE-FA4C-B23D-0EE91254DD60}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 608.383
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {D15D23F3-F578-E74C-9680-6E7706AA3FA3}
+      IID 281
+      NAME "B space_B02 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {996845AA-0355-814A-BE10-030EA2FBFAA8}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 714.441
+      SNAPOFFS 0
+      LENGTH 38.596
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {46A44FFB-B91B-BD4B-A732-9D5F5A1AEAD6}
+      IID 294
+      NAME "B wide_rhythm_A06 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {EA2AAFC5-9A08-A343-B178-C4D5A9E40417}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 756.037
+      SNAPOFFS 0
+      LENGTH 37.307
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {4E09E1E8-5ABC-7B47-AFD8-3CDF10D0DCB6}
+      IID 309
+      NAME "B wide_rhythm_B01 full"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {D565783F-EE46-3240-B60D-392284FD317C}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_B01.wav"
+      >
+    >
+  >
+  <TRACK {641C4469-95C8-1C44-88AA-C034FFEB8D58}
+    NAME "A · Gojira X · полная · LUFS"
+    PEAKCOL 20730056
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 0 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {641C4469-95C8-1C44-88AA-C034FFEB8D58}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 47.321
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {360F4987-A348-B04B-85FC-8042F4098519}
+      IID 149
+      NAME "A low_rhythm_A01 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {DA88DD47-13B8-B74F-BD42-117FEB016BCA}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 50.321
+      SNAPOFFS 0
+      LENGTH 45.081
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {97D86E99-3E51-1541-8888-6EA65EF62BAE}
+      IID 164
+      NAME "A low_rhythm_A02 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {D7297B1E-16DB-CF4E-9B9E-0396CD1F5910}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 98.402
+      SNAPOFFS 0
+      LENGTH 38.605
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {D0C54B46-921C-CD4D-95FE-2ECE69DF7A88}
+      IID 179
+      NAME "A low_rhythm_A06 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {5AA8B2F2-DB00-E74A-A987-36EF8E25149B}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 140.007
+      SNAPOFFS 0
+      LENGTH 37.311
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {D2AD387B-5BD0-9445-AF6B-1516E051D535}
+      IID 194
+      NAME "A low_rhythm_B01 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {E07140A9-E65F-854A-9689-6A8758BA7402}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 180.318
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {4B9BA104-D423-C34C-8F99-5133190E0A2B}
+      IID 209
+      NAME "A pedal_A04 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {93D1DC57-C984-A44D-8422-F079D1ACCA54}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 223.805
+      SNAPOFFS 0
+      LENGTH 103.053
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {50707EF6-D0E4-CE43-B092-17DA38FD5D63}
+      IID 224
+      NAME "A pedal_B02 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {C01644A1-BA9E-A148-A1EC-DDF7F041CA2D}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 329.858
+      SNAPOFFS 0
+      LENGTH 125.979
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {5D87C2B8-F5A7-F947-AEE4-E90506B7057F}
+      IID 239
+      NAME "A clean_stereo_A03 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {AA1437C3-C888-644C-8D76-8831B0B84CA2}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 458.838
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {4A9EC409-8157-004A-9CAF-4ADE21CDE4BA}
+      IID 254
+      NAME "A clean_stereo_B02 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {83940FC4-4791-1D42-897F-E590DB65BB17}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 564.896
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {90CCE62A-45CD-794D-9702-188A7703A6B1}
+      IID 269
+      NAME "A space_A04 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {B87AFD1A-093F-9A48-8F98-C5E464406A5B}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 608.383
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {6C223A76-3637-D745-9848-5DD86DE335CD}
+      IID 282
+      NAME "A space_B02 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {0D3AB028-E37C-8C45-9757-FC06C65C802C}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 714.441
+      SNAPOFFS 0
+      LENGTH 38.596
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {492052D3-10E8-EB4E-A5B7-5FBD35CA03DF}
+      IID 295
+      NAME "A wide_rhythm_A06 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {7C11063D-380D-7A44-BAF8-40F1DE1C0E1F}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 756.037
+      SNAPOFFS 0
+      LENGTH 37.307
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {271A182B-8428-234C-A7A6-7849784C6365}
+      IID 310
+      NAME "A wide_rhythm_B01 LUFS"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {0703198C-C3C3-D840-AD99-63B633D1E400}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_B01.wav"
+      >
+    >
+  >
+  <TRACK {830F0362-3E6E-7741-ACDF-7ECA4651B179}
+    NAME "B · BuzzRig · полная · LUFS"
+    PEAKCOL 29915196
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {830F0362-3E6E-7741-ACDF-7ECA4651B179}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 47.321
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {929315D0-8C31-0E43-B567-623FBCBB114C}
+      IID 150
+      NAME "B low_rhythm_A01 LUFS +13.33 dB"
+      VOLPAN 1 0 4.639808 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {543231B5-0B2D-A348-AD5E-0E080A1B7899}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 50.321
+      SNAPOFFS 0
+      LENGTH 45.081
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {513DE390-2229-3C43-A991-4075C1159C56}
+      IID 165
+      NAME "B low_rhythm_A02 LUFS +9.46 dB"
+      VOLPAN 1 0 2.971666 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {B7FD3A87-19E9-2947-805B-FCDF27E84FE4}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 98.402
+      SNAPOFFS 0
+      LENGTH 38.605
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {5A2CAC2F-89EB-C649-BD05-5E0B6BCF0238}
+      IID 180
+      NAME "B low_rhythm_A06 LUFS +12.26 dB"
+      VOLPAN 1 0 4.102041 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {F6359C98-4CB6-994E-B2F7-D86C57DFABAF}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 140.007
+      SNAPOFFS 0
+      LENGTH 37.311
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {E4E3474E-DAAF-7B4B-8EC2-847DCEA97BBB}
+      IID 195
+      NAME "B low_rhythm_B01 LUFS +12.21 dB"
+      VOLPAN 1 0 4.078496 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {34FB597E-3F58-354E-8CE0-F1FA4D73C566}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 180.318
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {0BE45CCA-32CC-AB44-86CC-C95007D1E722}
+      IID 210
+      NAME "B pedal_A04 LUFS +11.27 dB"
+      VOLPAN 1 0 3.660159 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {77F5EBFA-2574-A843-B156-30160EB3132E}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 223.805
+      SNAPOFFS 0
+      LENGTH 103.053
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {BA9809BF-1E25-DA45-AEEA-99D2391FF321}
+      IID 225
+      NAME "B pedal_B02 LUFS +12.25 dB"
+      VOLPAN 1 0 4.097321 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {5DEF0AB0-1D59-824D-8E24-1E156C3101A7}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 329.858
+      SNAPOFFS 0
+      LENGTH 125.979
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {15C753F7-4516-D849-879C-64B2A52C3F5C}
+      IID 240
+      NAME "B clean_stereo_A03 LUFS +3.15 dB"
+      VOLPAN 1 0 1.437143 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {601996E4-FC26-564D-B826-85BFA53875F7}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 458.838
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {170B9A14-8FD8-F54F-AD44-BF108AA7E141}
+      IID 255
+      NAME "B clean_stereo_B02 LUFS +4.55 dB"
+      VOLPAN 1 0 1.688496 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {8BE17C16-A067-3E45-8CDF-447514545A4B}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 564.896
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {6015F9FF-5D65-454C-B43F-166705BA3202}
+      IID 270
+      NAME "B space_A04 LUFS -0.85 dB"
+      VOLPAN 1 0 0.906776 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {7898A004-35DD-E843-BFF9-EC9F9291A6B2}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 608.383
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {E8A7832D-6F85-404B-81A6-F28604CD5619}
+      IID 283
+      NAME "B space_B02 LUFS -1.54 dB"
+      VOLPAN 1 0 0.837529 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6AFC1E41-AA16-0E4C-9B2F-594C2670FCD9}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 714.441
+      SNAPOFFS 0
+      LENGTH 38.596
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {C6040B60-7E2E-F745-A34F-C5CA1EDFAF65}
+      IID 296
+      NAME "B wide_rhythm_A06 LUFS +11.76 dB"
+      VOLPAN 1 0 3.872576 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {07A4ED89-C70E-D945-9EC8-FE4AD7C7F915}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 756.037
+      SNAPOFFS 0
+      LENGTH 37.307
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {F7E1A7B6-175E-E841-AD7D-77A7B13B68E2}
+      IID 311
+      NAME "B wide_rhythm_B01 LUFS +11.54 dB"
+      VOLPAN 1 0 3.775722 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {1BFB7886-16EC-2948-A151-69ADA5D73954}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_B01.wav"
+      >
+    >
+  >
+  <TRACK {D167C93C-AB6C-C944-B683-5118E24E3A7D}
+    NAME "A · Gojira X · изолир. (фикс. тракт)"
+    PEAKCOL 20745436
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {D167C93C-AB6C-C944-B683-5118E24E3A7D}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 47.313
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {16F1F736-C2AF-774C-A184-413B035CC95A}
+      IID 157
+      NAME "A low_rhythm_A01 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {DA7864E2-5BE5-2E46-A46D-6E118ABF97D1}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 50.321
+      SNAPOFFS 0
+      LENGTH 45.084
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {DD8C86B4-F493-5445-9033-3EA2011A4B79}
+      IID 172
+      NAME "A low_rhythm_A02 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {F9405789-5AE2-C248-99F4-33FE3CEDCAA0}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 98.402
+      SNAPOFFS 0
+      LENGTH 38.596
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {1C543400-8918-024A-B188-95CBBECB3FEB}
+      IID 187
+      NAME "A low_rhythm_A06 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {8C037D84-9EEA-4A4E-95B2-150671D74FA0}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 140.007
+      SNAPOFFS 0
+      LENGTH 37.308
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {AD8CDF26-F183-924E-847F-5A73A39DA566}
+      IID 202
+      NAME "A low_rhythm_B01 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {EEF7755A-A053-F046-8331-983FC7E3B2AD}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 180.318
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {74669519-406C-1A47-93B9-73F198FC300E}
+      IID 217
+      NAME "A pedal_A04 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {70956E47-FAE4-AF49-874E-192E55D1F77E}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 223.805
+      SNAPOFFS 0
+      LENGTH 103.057
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {9EDE6B31-6E19-DD4A-91FA-8CBE403DF183}
+      IID 232
+      NAME "A pedal_B02 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {85DDC7B9-F2A6-134D-A4B8-69F3822EBF31}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 329.858
+      SNAPOFFS 0
+      LENGTH 125.98
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {DF612628-92B9-D243-9697-6D1E16EEF6DD}
+      IID 247
+      NAME "A clean_stereo_A03 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {B2ABB42D-1D02-E749-8A8F-B9EF135C8DD1}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 458.838
+      SNAPOFFS 0
+      LENGTH 103.057
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {9ED7FFA5-475B-1449-8465-3DBD7D6580E0}
+      IID 262
+      NAME "A clean_stereo_B02 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {ED8070BD-4778-B64B-A562-1E80CFBB56B3}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 564.896
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {783ECD18-4858-CE41-A363-FC977B97F664}
+      IID 277
+      NAME "A space_A04 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {BAF53455-7947-C444-90F1-81693C13960C}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 608.383
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {877A729C-CCB8-5446-9712-2A0E05482E68}
+      IID 290
+      NAME "A space_B02 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {945D5ED3-96ED-3A4D-85E5-022F18A34FFC}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 714.441
+      SNAPOFFS 0
+      LENGTH 38.599
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {C430FFA3-01AF-D64C-9C5E-DCB22F379CF0}
+      IID 303
+      NAME "A wide_rhythm_A06 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {26DFD26D-575C-324E-A18E-99B745A10847}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 756.037
+      SNAPOFFS 0
+      LENGTH 37.304
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {30A3BA1A-38F4-504A-A6FA-2C9B33798C40}
+      IID 318
+      NAME "A wide_rhythm_B01 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {709EA1AD-F6EA-F943-A7DB-C8D703EAFE0E}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_wide_rhythm_B01.wav"
+      >
+    >
+  >
+  <TRACK {411D31B8-304C-7947-B3FD-A2A661E8BA8C}
+    NAME "B · BuzzRig · изолир. (фикс. тракт)"
+    PEAKCOL 29927996
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {411D31B8-304C-7947-B3FD-A2A661E8BA8C}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 47.313
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {EB9039F2-FAB8-F145-BF6A-BB2C28103C63}
+      IID 158
+      NAME "B low_rhythm_A01 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {06C7145F-2BDF-F342-A1D5-919C7F867AB6}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 50.321
+      SNAPOFFS 0
+      LENGTH 45.084
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {421C4625-09E8-0A45-B662-BF61EB5A7702}
+      IID 173
+      NAME "B low_rhythm_A02 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {657586DB-B50B-954E-90AA-9E29986FC380}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 98.402
+      SNAPOFFS 0
+      LENGTH 38.596
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {4377695F-04A6-6F4E-88B7-8D0EFD601943}
+      IID 188
+      NAME "B low_rhythm_A06 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {95C8518A-7CAB-784B-B734-C1F5A4BE483F}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 140.007
+      SNAPOFFS 0
+      LENGTH 37.308
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {DA0447F3-3449-274E-81CE-9406FD334DC6}
+      IID 203
+      NAME "B low_rhythm_B01 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {21A38F59-6D76-504A-834F-266B78DD3022}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 180.318
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {DD790EA6-E3E9-2C41-A534-9962495BC2EB}
+      IID 218
+      NAME "B pedal_A04 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {7A1FBD35-5C84-4D43-A403-5938FB92D4BD}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 223.805
+      SNAPOFFS 0
+      LENGTH 103.057
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {ADC11AB0-F7ED-C241-B8F2-9A18C540AABC}
+      IID 233
+      NAME "B pedal_B02 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {8A78880A-879B-374F-8E45-0FFCB8882BCA}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 329.858
+      SNAPOFFS 0
+      LENGTH 125.98
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {03553E91-0E56-0746-9A62-3C4EE10BFBAB}
+      IID 248
+      NAME "B clean_stereo_A03 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {4F2B9191-70AF-A543-9270-649AED04BE71}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 458.838
+      SNAPOFFS 0
+      LENGTH 103.057
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {AC64DD5D-35B9-5144-BCFA-0D320F6207AC}
+      IID 263
+      NAME "B clean_stereo_B02 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {5F1C678C-23FD-E442-950D-EB2F08873E03}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 564.896
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {A84BEC94-F0A5-194C-8A33-74160B1B366C}
+      IID 278
+      NAME "B space_A04 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {3EBA4053-0186-224A-93A7-769CC0C4B1E9}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 608.383
+      SNAPOFFS 0
+      LENGTH 103.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {48AA0F04-6E78-0241-83B9-D9E5EC7B7F97}
+      IID 291
+      NAME "B space_B02 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6DEB8833-3018-E946-99F6-AFE2E1D56CF4}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 714.441
+      SNAPOFFS 0
+      LENGTH 38.599
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {EEE64E19-01DF-994E-AE05-88891EF5A9A7}
+      IID 304
+      NAME "B wide_rhythm_A06 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {ABD9102A-A0AA-7D43-8B23-5976FDF4DDA9}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 756.037
+      SNAPOFFS 0
+      LENGTH 37.304
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {3AD9DEFD-A019-7249-808A-B3515F5F47C4}
+      IID 319
+      NAME "B wide_rhythm_B01 iso"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {193C2358-73CD-9542-86F1-BF6D976BB5F6}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_wide_rhythm_B01.wav"
+      >
+    >
+  >
+  <TRACK {1106D1E9-B555-3A44-B995-C2196EBF5293}
+    NAME "A · Gojira X · изолир. · выравн. до усилителя"
+    PEAKCOL 20745436
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {1106D1E9-B555-3A44-B995-C2196EBF5293}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 47.313
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {099E99E5-3249-0A4A-9CD3-E5EAD2DCCF65}
+      IID 159
+      NAME "A low_rhythm_A01 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {80F25737-2026-7D49-8338-42A88D415205}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 50.321
+      SNAPOFFS 0
+      LENGTH 45.084
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {9D1B0031-9A24-AA4E-9D14-DCE139F564AE}
+      IID 174
+      NAME "A low_rhythm_A02 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {924D631D-0B9B-C240-BDB7-2C5752BBC8B2}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 98.402
+      SNAPOFFS 0
+      LENGTH 38.596
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {FE100CF1-28FD-3E4C-90E2-DE5B500938E3}
+      IID 189
+      NAME "A low_rhythm_A06 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {D17F2143-EB44-9A41-9CC9-3DE093124505}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 140.007
+      SNAPOFFS 0
+      LENGTH 37.308
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {0121882F-5D25-724D-888F-034D7ED256F0}
+      IID 204
+      NAME "A low_rhythm_B01 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {5A6D052E-51AD-F34B-A0F3-B8586A30BB8E}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 180.318
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {7A2185E5-6B6F-2F4B-80DC-26CDD93146EA}
+      IID 219
+      NAME "A pedal_A04 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {40A8F9EC-1658-DD45-BC52-61CF3A168588}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 223.805
+      SNAPOFFS 0
+      LENGTH 103.057
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {516E0273-58A0-1E4B-973A-C07772F01096}
+      IID 234
+      NAME "A pedal_B02 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {3B80B0DA-4970-D54F-9B87-5C805264AAA6}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 329.858
+      SNAPOFFS 0
+      LENGTH 125.98
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {8C9BDA1D-0E55-2D4B-9245-0E0CD8945A6D}
+      IID 249
+      NAME "A clean_stereo_A03 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {61597BDA-7FF8-5047-BE75-EE1B069EB827}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 458.838
+      SNAPOFFS 0
+      LENGTH 103.057
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {850F10E8-DAEC-5E48-B1D5-ED5F9F129AFB}
+      IID 264
+      NAME "A clean_stereo_B02 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6663B1A6-3B2D-D749-9E41-05B71F41E1EA}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 714.441
+      SNAPOFFS 0
+      LENGTH 38.599
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {C9B2ABDB-0247-3343-9744-B33B4273FE39}
+      IID 305
+      NAME "A wide_rhythm_A06 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {DBC2B995-8121-574F-8BD3-8DDF9A7DA4F8}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 756.037
+      SNAPOFFS 0
+      LENGTH 37.304
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {77E9B25D-86C8-3249-933F-518E521440E5}
+      IID 320
+      NAME "A wide_rhythm_B01 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {F0CADFC4-1AC6-ED43-AC1B-680576C8A9E0}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_wide_rhythm_B01.wav"
+      >
+    >
+  >
+  <TRACK {7F096F02-D6C0-094B-8ED6-7FE5FC1CD819}
+    NAME "B · BuzzRig · изолир. · выравн. до усилителя"
+    PEAKCOL 29927996
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {7F096F02-D6C0-094B-8ED6-7FE5FC1CD819}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 47.313
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {14C633C8-9677-3C41-8ED9-946053CF7E6B}
+      IID 160
+      NAME "B low_rhythm_A01 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {F3E2C7D1-5B48-064F-83A4-2AEC3B23F709}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 50.321
+      SNAPOFFS 0
+      LENGTH 45.084
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {3F0A330B-E8B2-D146-99F3-9BC16ABF0C91}
+      IID 175
+      NAME "B low_rhythm_A02 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {1120FB4A-F052-7241-BF1F-DA8D262D4B7A}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 98.402
+      SNAPOFFS 0
+      LENGTH 38.596
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {3302C7A0-DAD0-A444-A27D-F4C6160E01EF}
+      IID 190
+      NAME "B low_rhythm_A06 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {DFF7904B-3960-6F47-A451-E653622411EB}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 140.007
+      SNAPOFFS 0
+      LENGTH 37.308
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {1E04A817-2A90-B84E-B4FC-FA6CC4B0171F}
+      IID 205
+      NAME "B low_rhythm_B01 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {3FEF7403-6852-814E-8E14-9D101C7ADA5E}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 180.318
+      SNAPOFFS 0
+      LENGTH 40.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {5157ED01-FF70-1C43-8877-A9BE12399E70}
+      IID 220
+      NAME "B pedal_A04 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {4376CBF1-4F39-0C41-B965-FD66A6E4A05B}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 223.805
+      SNAPOFFS 0
+      LENGTH 103.057
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {08F3D8D8-66BF-374D-9820-D5915F46EB81}
+      IID 235
+      NAME "B pedal_B02 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {B9749EC7-9BD7-DF4C-89BA-F87E3967E6CB}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 329.858
+      SNAPOFFS 0
+      LENGTH 125.98
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {BF2C3F36-9143-8C4E-B2DB-A5AF7AB361E1}
+      IID 250
+      NAME "B clean_stereo_A03 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {8B5F9B41-0FB1-234C-8C2D-ADE7A8BB729C}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 458.838
+      SNAPOFFS 0
+      LENGTH 103.057
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {D612CFEB-5E83-F741-AA74-C6CF196D5F8D}
+      IID 265
+      NAME "B clean_stereo_B02 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6C4E21E4-2B4D-2843-B0B6-4C616EB4E63E}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 714.441
+      SNAPOFFS 0
+      LENGTH 38.599
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {95BA93FC-D813-534D-9A87-BA3E97E49174}
+      IID 306
+      NAME "B wide_rhythm_A06 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {D4340D60-6E8C-EE4B-88AE-9FD622651258}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 756.037
+      SNAPOFFS 0
+      LENGTH 37.304
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {516A3CE3-DCE1-6346-8233-67FF3D85832C}
+      IID 321
+      NAME "B wide_rhythm_B01 iso_match"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {3782A059-C1AA-CB4C-92BE-57D950F5E8F3}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_wide_rhythm_B01.wav"
+      >
+    >
+  >
+  <TRACK {E506EA86-9234-1B42-8EBF-8B8ECFD8DB82}
+    NAME X
+    PEAKCOL 26646166
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {E506EA86-9234-1B42-8EBF-8B8ECFD8DB82}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <ITEM
+      POSITION 4
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {3A817538-3DC3-0545-A81B-FDBEDEB5E3F0}
+      IID 153
+      NAME "X BLIND 02"
+      VOLPAN 1 0 4.639808 -1
+      SOFFS 4
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {19DF8BAD-5040-2A41-B381-88A99928D552}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 16
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {7C5CB32A-E72F-084E-A6FB-F602EA90D4AA}
+      IID 151
+      NAME "X BLIND 01"
+      VOLPAN 1 0 4.639808 -1
+      SOFFS 16
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {E08178BE-40B2-F844-851C-DF9AADB334B5}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 40
+      SNAPOFFS 0
+      LENGTH 7.321
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {93F6B069-3D9A-5849-9242-6D6ADC24D747}
+      IID 155
+      NAME "X BLIND 03"
+      VOLPAN 1 0 4.639808 -1
+      SOFFS 40
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {AD5FDC40-FE06-FB43-BB94-8D6B9E002850}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 68.321
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {3A6924EE-63B3-1347-BE71-A9340BA04A41}
+      IID 166
+      NAME "X BLIND 04"
+      VOLPAN 1 0 2.971666 -1
+      SOFFS 18
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {913689CB-BC58-5649-AA35-B25E424DED15}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 73.321
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {BD02326B-F110-9346-A34A-30F723B22FE9}
+      IID 168
+      NAME "X BLIND 05"
+      VOLPAN 1 0 2.971666 -1
+      SOFFS 23
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6E1B1DFA-93FD-9548-9DB0-3C6B11FF37D7}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 79.321
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {11974C88-C20B-4B46-B629-712EE29D0279}
+      IID 170
+      NAME "X BLIND 06"
+      VOLPAN 1 0 2.971666 -1
+      SOFFS 29
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {B6DC16B2-BD74-2E43-BC4E-CCEEBB7AEEA8}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 119.402
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {FD4C8CCF-0367-3140-BAA4-CA698D50BC3E}
+      IID 185
+      NAME "X BLIND 09"
+      VOLPAN 1 0 1 -1
+      SOFFS 21
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6F722861-6E9B-D749-ABCD-D279C8DCEE7E}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 123.402
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {99E09210-127D-6B4D-AFF9-E412C64E4ABB}
+      IID 183
+      NAME "X BLIND 08"
+      VOLPAN 1 0 1 -1
+      SOFFS 25
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {4BADFF30-15BD-7F4F-8BCD-AF1931C3B858}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 127.402
+      SNAPOFFS 0
+      LENGTH 9.605
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {468D1FD4-9734-3A49-879C-0EC650A1628F}
+      IID 181
+      NAME "X BLIND 07"
+      VOLPAN 1 0 4.102041 -1
+      SOFFS 29
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {C506575B-F427-064B-BC9A-C1B94AD6AC1F}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 143.007
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {43A2049D-9927-B34E-B640-81F4045D2D52}
+      IID 198
+      NAME "X BLIND 11"
+      VOLPAN 1 0 4.078496 -1
+      SOFFS 3
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {215FF30D-F98B-C342-BA50-765A09413886}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 158.007
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {2FC5BB70-2519-B942-B32B-2A63617B240B}
+      IID 200
+      NAME "X BLIND 12"
+      VOLPAN 1 0 4.078496 -1
+      SOFFS 18
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {FE2B32BC-BEA7-BC40-B7FC-6219CBE36441}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 171.007
+      SNAPOFFS 0
+      LENGTH 6.311
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {56840CFD-71A7-8F49-9625-43A8BAFD4032}
+      IID 196
+      NAME "X BLIND 10"
+      VOLPAN 1 0 1 -1
+      SOFFS 31
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {DC1A9729-CD40-B542-AFE5-EBED0EFD3B8E}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 180.318
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {578B8EAA-13F0-3344-9D29-CFC6248C181C}
+      IID 213
+      NAME "X BLIND 14"
+      VOLPAN 1 0 3.660159 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {FB0495BE-6E60-CB4F-8036-3026982D119E}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 184.318
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {DE6624EA-4B3D-504C-BD2C-84D731BF16BF}
+      IID 215
+      NAME "X BLIND 15"
+      VOLPAN 1 0 1 -1
+      SOFFS 4
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {73FBE69E-972C-1740-A9F3-54235D20448D}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 198.318
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {869C2FC8-9296-4944-90D9-686E6116E1D6}
+      IID 211
+      NAME "X BLIND 13"
+      VOLPAN 1 0 1 -1
+      SOFFS 18
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {73A17181-669C-9840-AA7F-599A3FD2A8BA}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 242.805
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {A78C8F9E-05E5-EE47-B946-787E359FD757}
+      IID 226
+      NAME "X BLIND 16"
+      VOLPAN 1 0 4.097321 -1
+      SOFFS 19
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {EB3B3489-F385-EF40-BC66-A126E2BDF9DB}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 280.805
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {8F2509FF-4AC2-424B-B0A5-C42E9BC0455B}
+      IID 230
+      NAME "X BLIND 18"
+      VOLPAN 1 0 1 -1
+      SOFFS 57
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {31F9D97D-ED26-F84E-876E-E1491EA28257}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 305.805
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {095F6EB1-6B0D-5F4E-A3C3-6DD05EF13DFF}
+      IID 228
+      NAME "X BLIND 17"
+      VOLPAN 1 0 1 -1
+      SOFFS 82
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {7B739260-11FE-1145-A7EE-237E2DCD25FF}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 337.858
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {FC1C4443-4B87-9C4B-B9EC-5262D7D92B1B}
+      IID 241
+      NAME "X BLIND 19"
+      VOLPAN 1 0 1.437143 -1
+      SOFFS 8
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6600957E-DD42-4242-9E0A-5927A8E37DD4}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 343.858
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {F737C3E5-39F8-EA4E-94D6-DF7729040097}
+      IID 245
+      NAME "X BLIND 21"
+      VOLPAN 1 0 1 -1
+      SOFFS 14
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {38B7729C-07ED-334A-9F6B-7D6DE62D28C7}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 368.858
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {CE39A5BA-E55D-5D46-BF76-68E1D159B8D8}
+      IID 243
+      NAME "X BLIND 20"
+      VOLPAN 1 0 1.437143 -1
+      SOFFS 39
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {750B2507-2B05-F64E-897B-DD0D14D7C484}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 462.838
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {615005EA-C53F-1646-9C94-97D5E07B7E4F}
+      IID 256
+      NAME "X BLIND 22"
+      VOLPAN 1 0 1 -1
+      SOFFS 4
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {656E78BD-989C-6844-9753-E323DB1D5000}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 469.838
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {CA97DC2C-0D22-EC46-8EDB-3E0FAF5D9581}
+      IID 258
+      NAME "X BLIND 23"
+      VOLPAN 1 0 1 -1
+      SOFFS 11
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {E0C9BE1E-1395-4042-A64A-35A6B85D8390}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 505.838
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {152E946B-87B2-8940-972A-06159C76949C}
+      IID 260
+      NAME "X BLIND 24"
+      VOLPAN 1 0 1.688496 -1
+      SOFFS 47
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {547A6CB0-2F89-C144-BC01-916C266017F0}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 575.896
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {CE9553EF-277E-144B-8933-D724BC673EE2}
+      IID 273
+      NAME "X BLIND 26"
+      VOLPAN 1 0 1 -1
+      SOFFS 11
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {D04525B1-7BDB-054D-845B-40E2E7145DD7}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 593.896
+      SNAPOFFS 0
+      LENGTH 11.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {2B331540-C152-AF47-A075-1144A3A3695B}
+      IID 275
+      NAME "X BLIND 27"
+      VOLPAN 1 0 0.906776 -1
+      SOFFS 29
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {4AD9A70F-4659-1C41-B810-D19E3999704A}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 598.896
+      SNAPOFFS 0
+      LENGTH 6.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {D32101E9-851B-324F-9793-1628CD8FFEAF}
+      IID 271
+      NAME "X BLIND 25"
+      VOLPAN 1 0 0.906776 -1
+      SOFFS 34
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {E7984251-2FD2-9E47-9E93-9BE00CED9204}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 619.383
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {8DB59F1A-F849-7E4F-A4BD-B798FD023BDD}
+      IID 286
+      NAME "X BLIND 29"
+      VOLPAN 1 0 0.837529 -1
+      SOFFS 11
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {29F1E8FF-44D4-0A42-9CD5-D1E8255E67BC}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 683.383
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {6EECE306-D8F7-D045-A2D7-A8DCA489CEBB}
+      IID 284
+      NAME "X BLIND 28"
+      VOLPAN 1 0 0.837529 -1
+      SOFFS 75
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {138E0275-E079-864D-96AC-D9136CB9134B}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 704.383
+      SNAPOFFS 0
+      LENGTH 7.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {98CBD6F0-6669-7147-9E16-41FE4C8C0C8B}
+      IID 288
+      NAME "X BLIND 30"
+      VOLPAN 1 0 1 -1
+      SOFFS 96
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {259C69AA-8972-3142-B204-9D78F4BE6409}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 714.441
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {704B68ED-0594-D746-9794-943A8C3A9EFB}
+      IID 301
+      NAME "X BLIND 33"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {B9CFE261-70A4-2943-966A-41D4DFAAF595}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 733.441
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {244A2DF3-471A-004E-A49E-F3E651D26C35}
+      IID 299
+      NAME "X BLIND 32"
+      VOLPAN 1 0 3.872576 -1
+      SOFFS 19
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {0218F258-F2B2-6B4E-890D-2DAE4C69928F}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 743.441
+      SNAPOFFS 0
+      LENGTH 9.596
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {1E9186F6-56CA-AD45-A6EC-F3E8C2060CB5}
+      IID 297
+      NAME "X BLIND 31"
+      VOLPAN 1 0 3.872576 -1
+      SOFFS 29
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {B8853EDA-A29B-CE47-BD03-95A3CC5DA27D}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 756.037
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {A4EA39FF-C64A-2045-92F0-337F0613E8C0}
+      IID 316
+      NAME "X BLIND 36"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {0F3487DC-DB65-1643-BB23-A5CC6878DC37}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 759.037
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {9FECD8E2-E109-FC46-815D-EE4E77E5382A}
+      IID 314
+      NAME "X BLIND 35"
+      VOLPAN 1 0 1 -1
+      SOFFS 3
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {F52F70D3-F5CC-AD4C-99A4-406C03BB844A}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 787.037
+      SNAPOFFS 0
+      LENGTH 6.307
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {F7516913-C81D-5248-9CE0-C0BD2CD0A8D4}
+      IID 312
+      NAME "X BLIND 34"
+      VOLPAN 1 0 1 -1
+      SOFFS 31
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6DB58120-4E7E-9E4F-A69D-FCE450EBAEAA}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_B01.wav"
+      >
+    >
+  >
+  <TRACK {983926CA-D003-3545-8A73-7E53DDDAAE55}
+    NAME Y
+    PEAKCOL 26646166
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {983926CA-D003-3545-8A73-7E53DDDAAE55}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <ITEM
+      POSITION 4
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {37E6191B-ABE8-934E-AAF2-DDF8FDD7A191}
+      IID 154
+      NAME "Y BLIND 02"
+      VOLPAN 1 0 1 -1
+      SOFFS 4
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {A908CECD-CE55-D14F-8206-DB5D62B4BD24}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 16
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {1FFDB473-388B-BD49-A17B-1CF66652D2E7}
+      IID 152
+      NAME "Y BLIND 01"
+      VOLPAN 1 0 1 -1
+      SOFFS 16
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {219237AE-F1C8-6B44-B3D9-C413A747886F}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 40
+      SNAPOFFS 0
+      LENGTH 7.321
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {EF918B89-F1A8-1E47-B90D-AA4C6FFADD44}
+      IID 156
+      NAME "Y BLIND 03"
+      VOLPAN 1 0 1 -1
+      SOFFS 40
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {07FB23C4-5F81-F847-BEC8-A9BD58BEEF09}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A01.wav"
+      >
+    >
+    <ITEM
+      POSITION 68.321
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {66DD8851-250A-F047-BFD9-65F47B439DB1}
+      IID 167
+      NAME "Y BLIND 04"
+      VOLPAN 1 0 1 -1
+      SOFFS 18
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {55821B21-B085-B245-90E2-36996A263614}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 73.321
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {0916EF56-DA8D-3446-92E6-5AEF9584AC69}
+      IID 169
+      NAME "Y BLIND 05"
+      VOLPAN 1 0 1 -1
+      SOFFS 23
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {3B743C05-7CA2-FF41-A6E3-F7AA6045D67A}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 79.321
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {2B776196-4B2F-8445-8880-38FB4AA22978}
+      IID 171
+      NAME "Y BLIND 06"
+      VOLPAN 1 0 1 -1
+      SOFFS 29
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {CA863AD9-3F38-7A4B-A292-C0A21F311914}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A02.wav"
+      >
+    >
+    <ITEM
+      POSITION 119.402
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {954FE70B-3971-3E48-AD32-65A75E3CC852}
+      IID 186
+      NAME "Y BLIND 09"
+      VOLPAN 1 0 4.102041 -1
+      SOFFS 21
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {2CCF02E9-D903-7B45-B1DE-C6B36AF3FEF0}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 123.402
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {D51AAB35-6BAE-B044-9176-CB4E3DE273FC}
+      IID 184
+      NAME "Y BLIND 08"
+      VOLPAN 1 0 4.102041 -1
+      SOFFS 25
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {ADF048E1-F950-8D41-9203-852DB8760159}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 127.402
+      SNAPOFFS 0
+      LENGTH 9.605
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {4380C140-4F4A-564F-9CB5-01A253D5232A}
+      IID 182
+      NAME "Y BLIND 07"
+      VOLPAN 1 0 1 -1
+      SOFFS 29
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {F86BA0C5-6F8D-9541-A9AE-8889EF7F5A5F}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 143.007
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {4F16E985-173F-1244-810D-DEC89C037710}
+      IID 199
+      NAME "Y BLIND 11"
+      VOLPAN 1 0 1 -1
+      SOFFS 3
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {8E733458-5465-0648-8077-5C6A943DFDC4}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 158.007
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {08864CE3-C737-1142-A394-9CBA6C45ECAD}
+      IID 201
+      NAME "Y BLIND 12"
+      VOLPAN 1 0 1 -1
+      SOFFS 18
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {32B4FE85-9B9D-BA40-82FF-74D7FCE914DD}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 171.007
+      SNAPOFFS 0
+      LENGTH 6.311
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {15AADF81-225F-8B43-B3D0-0ACAF656CA4E}
+      IID 197
+      NAME "Y BLIND 10"
+      VOLPAN 1 0 4.078496 -1
+      SOFFS 31
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {7B2FDA96-2A3F-5142-BF1E-212717B16DD8}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 180.318
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {5A75EE48-0673-5746-A046-EDFD71E0F54D}
+      IID 214
+      NAME "Y BLIND 14"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {7ED0BD5A-A357-E94F-A7FC-1B08ABEBEE2B}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 184.318
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {1A4762FA-B42F-2E48-867F-29C8D912B886}
+      IID 216
+      NAME "Y BLIND 15"
+      VOLPAN 1 0 3.660159 -1
+      SOFFS 4
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {1CFB685D-FBD4-0D49-A69E-57C1F2407B2D}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 198.318
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {6AB699EC-E3E2-9346-9A6B-9AD9B10D979C}
+      IID 212
+      NAME "Y BLIND 13"
+      VOLPAN 1 0 3.660159 -1
+      SOFFS 18
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {048B88F9-35A7-7B41-90FC-37D4089EE17F}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 242.805
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {1C0DDB21-A200-5143-A711-2FF884CB3454}
+      IID 227
+      NAME "Y BLIND 16"
+      VOLPAN 1 0 1 -1
+      SOFFS 19
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {0F93DB6C-E965-434E-BE09-6AF376FC1B82}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 280.805
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {7DE954AB-0D19-C94E-9CD0-644F2D7E71BE}
+      IID 231
+      NAME "Y BLIND 18"
+      VOLPAN 1 0 4.097321 -1
+      SOFFS 57
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {CF1085D8-B733-E04B-A467-FF001F4EE892}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 305.805
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {83C70CD1-0346-5A48-A699-DB14EEA0216E}
+      IID 229
+      NAME "Y BLIND 17"
+      VOLPAN 1 0 4.097321 -1
+      SOFFS 82
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {6C13BF86-4DF2-894A-BC4D-9FDB5EA1190D}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 337.858
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {50A89AF0-F0C9-2342-89B1-FA2E65983A79}
+      IID 242
+      NAME "Y BLIND 19"
+      VOLPAN 1 0 1 -1
+      SOFFS 8
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {20CEDA4E-106A-1A4E-9A1D-EA2329877451}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 343.858
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {F473CD6E-690A-3940-BE84-BA102A2F39D6}
+      IID 246
+      NAME "Y BLIND 21"
+      VOLPAN 1 0 1.437143 -1
+      SOFFS 14
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {1092A988-8122-7D49-AA6C-1AA555E5787B}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 368.858
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {148621F6-9590-2343-8EF7-890DD8B22C44}
+      IID 244
+      NAME "Y BLIND 20"
+      VOLPAN 1 0 1 -1
+      SOFFS 39
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {9C02FA5E-55F6-AF45-9DC9-F29690862B58}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_A03.wav"
+      >
+    >
+    <ITEM
+      POSITION 462.838
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {05402BCD-6730-C944-9ED9-278C0341A746}
+      IID 257
+      NAME "Y BLIND 22"
+      VOLPAN 1 0 1.688496 -1
+      SOFFS 4
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {9B03574F-DF25-0845-8A57-21DA59E739CA}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 469.838
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {C158F9C0-8130-A045-AA7A-81C43B1FBE3E}
+      IID 259
+      NAME "Y BLIND 23"
+      VOLPAN 1 0 1.688496 -1
+      SOFFS 11
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {DC6DD470-BFFD-DB43-8360-0E3C22A36B2A}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 505.838
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {427AB7A3-F955-B945-945E-7EDB5A3E330E}
+      IID 261
+      NAME "Y BLIND 24"
+      VOLPAN 1 0 1 -1
+      SOFFS 47
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {5F610D96-0299-6A4C-9035-47E4E722E995}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 575.896
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {5328D97C-E127-704E-8703-7424892E74C7}
+      IID 274
+      NAME "Y BLIND 26"
+      VOLPAN 1 0 0.906776 -1
+      SOFFS 11
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {E94CD682-33C0-B240-BDCF-8119762AF653}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 593.896
+      SNAPOFFS 0
+      LENGTH 11.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {69BC13F6-74C1-1D48-93B4-1D44B7395847}
+      IID 276
+      NAME "Y BLIND 27"
+      VOLPAN 1 0 1 -1
+      SOFFS 29
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {77202231-9A8D-F14C-9EC8-9C8ED426A598}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 598.896
+      SNAPOFFS 0
+      LENGTH 6.487
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {30040610-7932-8B4D-AE7A-3813EBE77DEB}
+      IID 272
+      NAME "Y BLIND 25"
+      VOLPAN 1 0 1 -1
+      SOFFS 34
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {BD398EEB-1843-FA4A-9394-60E59D878C90}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_A04.wav"
+      >
+    >
+    <ITEM
+      POSITION 619.383
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {2157B3E7-4B6D-C44E-A9BF-4B8CCE39311C}
+      IID 287
+      NAME "Y BLIND 29"
+      VOLPAN 1 0 1 -1
+      SOFFS 11
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {84F748A1-A166-374C-9510-4538C30D5A73}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 683.383
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {5BADF7DA-6B6E-0646-9D11-8FD72FD4EDA6}
+      IID 285
+      NAME "Y BLIND 28"
+      VOLPAN 1 0 1 -1
+      SOFFS 75
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {ACAD2385-DEF7-7249-BA69-F478D0BFD668}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 704.383
+      SNAPOFFS 0
+      LENGTH 7.058
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {BE6DFD8A-50D7-F74F-89B4-00D644000153}
+      IID 289
+      NAME "Y BLIND 30"
+      VOLPAN 1 0 0.837529 -1
+      SOFFS 96
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {43FB3DA2-08CF-0941-B9CA-0F9AD6F29402}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_B02.wav"
+      >
+    >
+    <ITEM
+      POSITION 714.441
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {5F1A8664-15DD-0941-8B6D-E30CA78FADB4}
+      IID 302
+      NAME "Y BLIND 33"
+      VOLPAN 1 0 3.872576 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {2CBDD731-B0A5-C546-810A-3D38EC56F41B}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 733.441
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {4EA922EB-113B-D84E-AF7B-2C0C66EE7679}
+      IID 300
+      NAME "Y BLIND 32"
+      VOLPAN 1 0 1 -1
+      SOFFS 19
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {C2EE2591-0E22-F14C-B80E-6A4C85AE6F12}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 743.441
+      SNAPOFFS 0
+      LENGTH 9.596
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {42E4EACB-30DC-6C48-B0A6-409FC7B728D8}
+      IID 298
+      NAME "Y BLIND 31"
+      VOLPAN 1 0 1 -1
+      SOFFS 29
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {CE82DA13-7227-C14B-8892-CC88BDC376A8}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_A06.wav"
+      >
+    >
+    <ITEM
+      POSITION 756.037
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {8F2ACB74-293E-8847-9DB2-24E3EF4726FD}
+      IID 317
+      NAME "Y BLIND 36"
+      VOLPAN 1 0 3.775722 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {B4282A3C-31E9-1E47-81B0-EED7E40A2586}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 759.037
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {A50BAC49-B873-E746-A1CC-1EEC86E24D1B}
+      IID 315
+      NAME "Y BLIND 35"
+      VOLPAN 1 0 3.775722 -1
+      SOFFS 3
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {C9E4025A-F52C-5E43-9611-9C426404A11A}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_B01.wav"
+      >
+    >
+    <ITEM
+      POSITION 787.037
+      SNAPOFFS 0
+      LENGTH 6.307
+      LOOP 1
+      ALLTAKES 0
+      FADEIN 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0.005 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {9E749AA4-2926-C745-92B7-F8AE7C3065E9}
+      IID 313
+      NAME "Y BLIND 34"
+      VOLPAN 1 0 3.775722 -1
+      SOFFS 31
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {D7DB4360-BB51-1449-886E-5A82B81ADBB6}
+      <SOURCE WAVE
+        FILE "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_B01.wav"
+      >
+    >
+  >
+  <TRACK {096CBBB1-CA82-DA4C-B557-FC96673BEA7E}
+    NAME "BuzzRig AU (live)"
+    PEAKCOL 16576
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {096CBBB1-CA82-DA4C-B557-FC96673BEA7E}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <AU "AU: BuzzRig (BuzzOuter)" "BuzzOuter: BuzzRig" "" 1635083896 1115312743 1115311988
+        6QMAAAAAAAACAAAAAQAAAAAAAAACAAAAAAAAAAIAAAABAAAAAAAAAAIAAAAAAAAAhyAAADw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9IlVURi04Ij8+CjwhRE9D
+        VFlQRSBwbGlzdCBQVUJMSUMgIi0vL0FwcGxlLy9EVEQgUExJU1QgMS4wLy9FTiIgImh0dHA6Ly93d3cuYXBwbGUuY29tL0RURHMvUHJvcGVydHlMaXN0LTEuMC5kdGQi
+        Pgo8cGxpc3QgdmVyc2lvbj0iMS4wIj4KPGRpY3Q+Cgk8a2V5PmRhdGE8L2tleT4KCTxkYXRhPgoJQUFBQUFBQUFBQUFBQUFCakFDNlZ0d0FBQUFBQUw1Z0dQd0FBQUFB
+        dm1DVS9BQUFBQUMrWVl6OEFBQUFBTDVoclB3QUEKCUFBQXZtTjgvQUFBQUFEUDJsRCtBQUFBQU0vY1JQdEhyaFFBejl4SStUTXpOQTU5MjN6OFVldUlFbjdIZUFBQUFB
+        QVVuCglONTQvZ0FBQUJZUHhXaitBQUFBRnBCSkpQa3pNelFXa0Uyd0FBQUFBQmJRVmpUNnVGSHNGdEJhd0FBQUFBQVcydmlVQQoJQUFBQUJjTmlDRDhBQUFBRncySzZQ
+        d0FBQUFYRFppRS9BQUFBQmNOd3lUOEFBQUFGdzhBU1BuZHlnUVhEenhZL1VJb1UKCUJrcnZId0FBQUFBR2RpWGlBQUFBQUFiQkt0NEFBQUFBQjVibTNqNnpNek1KSndR
+        YlA0QUFBQlo2TFVZL0RNek5GcDM0Cglzd0FBQUFBWFBra3JQdVptWmh0TnVxdy9HWm1hSG12NHRUNFptWm9lMXZxdlAwQUFBQ0FTcGlFK3dTUWRJQksxSlQ5QQoJQkxr
+        Z0VzSmdQdEhyaFNBVEdvQSswRGhTSUJNcGhEOHZ0eWNnRXphL1B4Y0tQU0xCNkw0L0dabWFJMVVKT0Q4Wm1ab2sKCWFnVEVQNEFBQUNVWHJQYy9nQUFBSldYYlh6OE16
+        TTBtT1Fhc1A0QUFBQ2JMZTNvL2dBQUFLdXhrT3orQUFBQXJ1aTNrCglQd285Y1N6dUl5MCtKWDYyTG5RM3ZEK0FBQUF1ZER0OVA0QUFBQzdlVW04KzVtWm1NTTYzcXo2
+        QUFBQXl2dGFmUHlxcQoJcXpRTWNDQS9BQUFBTnZ6c216K0FBQUEzaEpNWlBzek16VHEyTzljOXpvVmlQUllIbEQ4QUFBQSt3dmM1UHdBQUFFRi8KCUVyay9nQUFBUXhM
+        TWF6K0FBQUJERXZqblB4NjRVa05JSXgwK2dxWDFSUTVOY3o3bVptWkZEazZXQUFBQUFFaE9qcmsrCglqMXdwUzRaeXd6OEZIcmxMaUxkalB4NjRVay96WElBQUFBQUFV
+        SVZScno2QUFBQlJaQ2s5UDRBQUFGVkpnejBBQUFBQQoJV3lFUzRqNkFBQUJjdTN5RlB3QUFBRjUzL0drQUFBQUFZbGdONmo1aFI2NWpUTUNzUDRBQUFHVzRJbWsvQUFB
+        QVpjUm0KCWhnQUFBQUJtTlVpSFAwek16V1p1dG40QUFBQUFaM2svSlR5UFhDbG42aUVtUHpkM2QyZ2pqeDBBQUFBQWFLUWswRDRaCgltWmxwQ01pRFB4SkpKV2tMTXl3
+        QUFBQUFhUXRyWGo3OGhGQnBDNElEUHd6TXpXeHpGTkUrRlZWVmJNeTlmajhNek0xdAoJZlVxd1A0QUFBRzVrM05jL0RNek5jQksrRmo4TXpNMXkrc1JzUHd6TXpYMmVS
+        T2MreXFxcgoJPC9kYXRhPgoJPGtleT5lbGVtZW50LW5hbWU8L2tleT4KCTxkaWN0PgoJCTxrZXk+MTwva2V5PgoJCTxkaWN0PgoJCQk8a2V5PjA8L2tleT4KCQkJPHN0
+        cmluZz5JbnB1dDwvc3RyaW5nPgoJCTwvZGljdD4KCQk8a2V5PjI8L2tleT4KCQk8ZGljdD4KCQkJPGtleT4wPC9rZXk+CgkJCTxzdHJpbmc+T3V0cHV0PC9zdHJpbmc+
+        CgkJPC9kaWN0PgoJPC9kaWN0PgoJPGtleT5qdWNlUGx1Z2luU3RhdGU8L2tleT4KCTxkYXRhPgoJVmtNeUlZUVNBQUE4UDNodGJDQjJaWEp6YVc5dVBTSXhMakFpSUdW
+        dVkyOWthVzVuUFNKVlZFWXRPQ0kvUGlBOFFsVmEKCVdsSkpSMTlUVkVGVVJTQjBNMnRUZEdGMFpWWmxjbk5wYjI0OUlqUWlQanhRUVZKQlRTQnBaRDBpWVcxd1FtRnpj
+        eUlnCglkbUZzZFdVOUlqVXVNakF3TURBd01qZzJNVEF5TWprMUlpOCtQRkJCVWtGTklHbGtQU0poYlhCQ2NtbG5hSFFpSUhaaAoJYkhWbFBTSXdMakFpTHo0OFVFRlNR
+        VTBnYVdROUltRnRjRU5oWWt4cGJtc2lJSFpoYkhWbFBTSXhMakFpTHo0OFVFRlMKCVFVMGdhV1E5SW1GdGNFTm9ZVzV1Wld3aUlIWmhiSFZsUFNJeExqQWlMejQ4VUVG
+        U1FVMGdhV1E5SW1GdGNFUmxjSFJvCglJaUIyWVd4MVpUMGlOUzQxSWk4K1BGQkJVa0ZOSUdsa1BTSmhiWEJIWVdsdUlpQjJZV3gxWlQwaU5pNHhPVGs1T1RrNAoJTURr
+        eU5qVXhNemNpTHo0OFVFRlNRVTBnYVdROUltRnRjRTFoYzNSbGNpSWdkbUZzZFdVOUlqVXVOU0l2UGp4UVFWSkIKCVRTQnBaRDBpWVcxd1RXbGtJaUIyWVd4MVpUMGlO
+        UzQwTURBd01EQXdPVFV6TmpjME16SWlMejQ4VUVGU1FVMGdhV1E5CglJbUZ0Y0U1dmNtMU9ZVzBpSUhaaGJIVmxQU0l4TGpBaUx6NDhVRUZTUVUwZ2FXUTlJbUZ0Y0ZC
+        eVpYTmxibU5sSWlCMgoJWVd4MVpUMGlOUzQ0TURBd01EQXhPVEEzTXpRNE5qTWlMejQ4VUVGU1FVMGdhV1E5SW1GdGNGTmxZMDl1SWlCMllXeDEKCVpUMGlNUzR3SWk4
+        K1BGQkJVa0ZOSUdsa1BTSmhiWEJVY21WaWJHVWlJSFpoYkhWbFBTSTJMakFpTHo0OFVFRlNRVTBnCglhV1E5SW1GdGNGVnpaVTVoYlNJZ2RtRnNkV1U5SWpFdU1DSXZQ
+        anhRUVZKQlRTQnBaRDBpWTJGaVFVUmxiR0Y1SWlCMgoJWVd4MVpUMGlNQzR3SWk4K1BGQkJVa0ZOSUdsa1BTSmpZV0pCU0hCbUlpQjJZV3gxWlQwaU56VXVNQ0l2UGp4
+        UVFWSkIKCVRTQnBaRDBpWTJGaVFVeGxkbVZzSWlCMllXeDFaVDBpTXk0MU56WXlOemcyT0RZMU1qTTBNemhsTFRjaUx6NDhVRUZTCglRVTBnYVdROUltTmhZa0ZNY0dZ
+        aUlIWmhiSFZsUFNJeE1UUTVPUzQ1T1Rrd01qTTBNemMxSWk4K1BGQkJVa0ZOSUdsawoJUFNKallXSkJUV2xqUkdsemRDSWdkbUZzZFdVOUlqQXVNVFE1T1RrNU9Ua3hN
+        RFU1TXpBek15SXZQanhRUVZKQlRTQnAKCVpEMGlZMkZpUVUxcFkxQnZjeUlnZG1Gc2RXVTlJakF1TWpFNU9UazVPVGs0T0RBM09UQTNNU0l2UGp4UVFWSkJUU0JwCgla
+        RDBpWTJGaVFVOXVJaUIyWVd4MVpUMGlNUzR3SWk4K1BGQkJVa0ZOSUdsa1BTSmpZV0pCVUdGdUlpQjJZV3gxWlQwaQoJTFRBdU1UZ3dNREF3TURBM01UVXlOVFUzTkNJ
+        dlBqeFFRVkpCVFNCcFpEMGlZMkZpUVZCb1lYTmxJaUIyWVd4MVpUMGkKCU1DNHdJaTgrUEZCQlVrRk5JR2xrUFNKallXSkNSR1ZzWVhraUlIWmhiSFZsUFNJd0xqTTBP
+        VGs1T1RrNU5EQXpPVFV6CglOVFVpTHo0OFVFRlNRVTBnYVdROUltTmhZa0pJY0dZaUlIWmhiSFZsUFNJNE5TNHdJaTgrUEZCQlVrRk5JR2xrUFNKagoJWVdKQ1RHVjJa
+        V3dpSUhaaGJIVmxQU0l0TWk0ME9UazVPVGszTmpFMU9ERTBNakVpTHo0OFVFRlNRVTBnYVdROUltTmgKCVlrSk1jR1lpSUhaaGJIVmxQU0k1T0RBd0xqQWlMejQ4VUVG
+        U1FVMGdhV1E5SW1OaFlrSk5hV05FYVhOMElpQjJZV3gxCglaVDBpTUM0eU5TSXZQanhRUVZKQlRTQnBaRDBpWTJGaVFrMXBZMUJ2Y3lJZ2RtRnNkV1U5SWpBdU5EUTVP
+        VGs1T1RnNAoJTURjNU1EY3hJaTgrUEZCQlVrRk5JR2xrUFNKallXSkNUMjRpSUhaaGJIVmxQU0l4TGpBaUx6NDhVRUZTUVUwZ2FXUTkKCUltTmhZa0pRWVc0aUlIWmhi
+        SFZsUFNJd0xqRTNPVGs1T1RrM056TTFNREl6TlNJdlBqeFFRVkpCVFNCcFpEMGlZMkZpCglRbEJvWVhObElpQjJZV3gxWlQwaU1DNHdJaTgrUEZCQlVrRk5JR2xrUFNK
+        allXSlRaV05QYmlJZ2RtRnNkV1U5SWpFdQoJTUNJdlBqeFFRVkpCVFNCcFpEMGlZMmh5UkdWd2RHZ2lJSFpoYkhWbFBTSTFMalVpTHo0OFVFRlNRVTBnYVdROUltTm8K
+        CWNrWmlJaUIyWVd4MVpUMGlNaTR3SWk4K1BGQkJVa0ZOSUdsa1BTSmphSEpOYVhnaUlIWmhiSFZsUFNJMExqVWlMejQ4CglVRUZTUVUwZ2FXUTlJbU5vY2s5dUlpQjJZ
+        V3gxWlQwaU1DNHdJaTgrUEZCQlVrRk5JR2xrUFNKamFISlNZWFJsSWlCMgoJWVd4MVpUMGlNQzQ0TlRBd01EQXdNak00TkRFNE5UYzVJaTgrUEZCQlVrRk5JR2xrUFNK
+        amFIVm5JaUIyWVd4MVpUMGkKCU1DNHdJaTgrUEZCQlVrRk5JR2xrUFNKa2JIbEVjbWwyWlNJZ2RtRnNkV1U5SWpRdU1DSXZQanhRUVZKQlRTQnBaRDBpCglaR3g1Um1J
+        aUlIWmhiSFZsUFNJek5DNHdJaTgrUEZCQlVrRk5JR2xrUFNKa2JIbE5hWGdpSUhaaGJIVmxQU0l5TlM0dwoJSWk4K1BGQkJVa0ZOSUdsa1BTSmtiSGxPYjNSbElpQjJZ
+        V3gxWlQwaU5pNHdJaTgrUEZCQlVrRk5JR2xrUFNKa2JIbFAKCWJpSWdkbUZzZFdVOUlqQXVNQ0l2UGp4UVFWSkJUU0JwWkQwaVpHeDVVR2x1WjFCdmJtY2lJSFpoYkhW
+        bFBTSXhMakFpCglMejQ4VUVGU1FVMGdhV1E5SW1Sc2VWTjVibU1pSUhaaGJIVmxQU0l4TGpBaUx6NDhVRUZTUVUwZ2FXUTlJbVJzZVZScAoJYldVaUlIWmhiSFZsUFNJ
+        ek9UQXVNQ0l2UGp4UVFWSkJUU0JwWkQwaVpHeDVWRzl1WlNJZ2RtRnNkV1U5SWpVdU5TSXYKCVBqeFFRVkpCVFNCcFpEMGlaRzkxWW14bGNrOXVJaUIyWVd4MVpUMGlN
+        QzR3SWk4K1BGQkJVa0ZOSUdsa1BTSmtiM1ZpCgliR1Z5VTNCeVpXRmtJaUIyWVd4MVpUMGlNVGN1TXpBd01EQXhNVFEwTkRBNU1UZ2lMejQ4VUVGU1FVMGdhV1E5SW1S
+        eQoJZEVScGMzUWlJSFpoYkhWbFBTSTFMalVpTHo0OFVFRlNRVTBnYVdROUltUnlkRVpwYkhSbGNpSWdkbUZzZFdVOUlqWXUKCU1DSXZQanhRUVZKQlRTQnBaRDBpWkhK
+        MFRHVjJaV3dpSUhaaGJIVmxQU0kxTGpVaUx6NDhVRUZTUVUwZ2FXUTlJbVJ5CglkRTl1SWlCMllXeDFaVDBpTUM0d0lpOCtQRkJCVWtGTklHbGtQU0psY1RFeU5TSWdk
+        bUZzZFdVOUlqRXVOemc0TVRNNQoJTXpRek1qWXhOekU1WlMwM0lpOCtQRkJCVWtGTklHbGtQU0psY1RFMmF5SWdkbUZzZFdVOUlqRXVOemc0TVRNNU16UXoKCU1qWXhO
+        ekU1WlMwM0lpOCtQRkJCVWtGTklHbGtQU0psY1RGcklpQjJZV3gxWlQwaU1TNDNPRGd4TXprek5ETXlOakUzCglNVGxsTFRjaUx6NDhVRUZTUVUwZ2FXUTlJbVZ4TWpV
+        d0lpQjJZV3gxWlQwaU1TNDNPRGd4TXprek5ETXlOakUzTVRsbAoJTFRjaUx6NDhVRUZTUVUwZ2FXUTlJbVZ4TW1zaUlIWmhiSFZsUFNJeExqYzRPREV6T1RNME16STJN
+        VGN4T1dVdE55SXYKCVBqeFFRVkpCVFNCcFpEMGlaWEUwYXlJZ2RtRnNkV1U5SWpFdU56ZzRNVE01TXpRek1qWXhOekU1WlMwM0lpOCtQRkJCCglVa0ZOSUdsa1BTSmxj
+        VFV3TUNJZ2RtRnNkV1U5SWpFdU56ZzRNVE01TXpRek1qWXhOekU1WlMwM0lpOCtQRkJCVWtGTgoJSUdsa1BTSmxjVFkxSWlCMllXeDFaVDBpTVM0M09EZ3hNemt6TkRN
+        eU5qRTNNVGxsTFRjaUx6NDhVRUZTUVUwZ2FXUTkKCUltVnhPR3NpSUhaaGJIVmxQU0l4TGpjNE9ERXpPVE0wTXpJMk1UY3hPV1V0TnlJdlBqeFFRVkpCVFNCcFpEMGla
+        WEZJCgljR1lpSUhaaGJIVmxQU0kyTlM0d0lpOCtQRkJCVWtGTklHbGtQU0psY1V4d1ppSWdkbUZzZFdVOUlqRTBORGs1TGprNQoJT1RBeU16UXpOelVpTHo0OFVFRlNR
+        VTBnYVdROUltVnhVMlZqVDI0aUlIWmhiSFZsUFNJeExqQWlMejQ4VUVGU1FVMGcKCWFXUTlJbWRoZEdWVWFISmxjMmdpSUhaaGJIVmxQU0l0TnpNdU5EQXdNREF4TlRJ
+        MU9EYzRPVEVpTHo0OFVFRlNRVTBnCglhV1E5SW1sdWNIVjBSMkZwYmlJZ2RtRnNkV1U5SWpNdU5UYzJNamM0TmpnMk5USXpORE00WlMwM0lpOCtQRkJCVWtGTgoJSUds
+        a1BTSnZZM1F4SWlCMllXeDFaVDBpTkRFdU1DSXZQanhRUVZKQlRTQnBaRDBpYjJOME1pSWdkbUZzZFdVOUlqSXcKCUxqQWlMejQ4VUVGU1FVMGdhV1E5SW05amRFUnll
+        U0lnZG1Gc2RXVTlJakV3TUM0d0lpOCtQRkJCVWtGTklHbGtQU0p2CglZM1JQYmlJZ2RtRnNkV1U5SWpBdU1DSXZQanhRUVZKQlRTQnBaRDBpYjJSRWNtbDJaU0lnZG1G
+        c2RXVTlJakV1TlNJdgoJUGp4UVFWSkJUU0JwWkQwaWIyUk1aWFpsYkNJZ2RtRnNkV1U5SWpjdU5TSXZQanhRUVZKQlRTQnBaRDBpYjJSUGJpSWcKCWRtRnNkV1U5SWpF
+        dU1DSXZQanhRUVZKQlRTQnBaRDBpYjJSVWIyNWxJaUIyWVd4MVpUMGlOaTR4T1RrNU9UazRNRGt5CglOalV4TXpjaUx6NDhVRUZTUVUwZ2FXUTlJbTkxZEhCMWRFZGhh
+        VzRpSUhaaGJIVmxQU0l6TGpVM05qSTNPRFk0TmpVeQoJTXpRek9HVXROeUl2UGp4UVFWSkJUU0JwWkQwaWNHaHpja1JsY0hSb0lpQjJZV3gxWlQwaU5pNHdJaTgrUEZC
+        QlVrRk4KCUlHbGtQU0p3YUhOeVJtSWlJSFpoYkhWbFBTSTBMalVpTHo0OFVFRlNRVTBnYVdROUluQm9jM0pOYVhnaUlIWmhiSFZsCglQU0kxTGpBaUx6NDhVRUZTUVUw
+        Z2FXUTlJbkJvYzNKUGJpSWdkbUZzZFdVOUlqQXVNQ0l2UGp4UVFWSkJUU0JwWkQwaQoJY0doemNsSmhkR1VpSUhaaGJIVmxQU0l3TGpZMU1EQXdNREF6TlRjMk1qYzRO
+        amtpTHo0OFVFRlNRVTBnYVdROUluQnAKCWRHTm9TSEVpSUhaaGJIVmxQU0l3TGpBaUx6NDhVRUZTUVUwZ2FXUTlJbkJwZEdOb1UyVmpUMjRpSUhaaGJIVmxQU0l4CglM
+        akFpTHo0OFVFRlNRVTBnYVdROUluQnZjM1JHZUZObFkwOXVJaUIyWVd4MVpUMGlNUzR3SWk4K1BGQkJVa0ZOSUdsawoJUFNKd2NtVkdlRk5sWTA5dUlpQjJZV3gxWlQw
+        aU1TNHdJaTgrUEZCQlVrRk5JR2xrUFNKeVpYWkVZWEpySWlCMllXeDEKCVpUMGlNUzR3SWk4K1BGQkJVa0ZOSUdsa1BTSnlaWFpFWldOaGVTSWdkbUZzZFdVOUlqVXVO
+        U0l2UGp4UVFWSkJUU0JwCglaRDBpY21WMlNHbG5hRU4xZENJZ2RtRnNkV1U5SWpVeU1EQXVNQ0l2UGp4UVFWSkJUU0JwWkQwaWNtVjJURzkzUTNWMAoJSWlCMllXeDFa
+        VDBpTVRnd0xqQWlMejQ4VUVGU1FVMGdhV1E5SW5KbGRrMXBlQ0lnZG1Gc2RXVTlJakk0TGpBaUx6NDgKCVVFRlNRVTBnYVdROUluSmxkazl1SWlCMllXeDFaVDBpTUM0
+        d0lpOCtQRkJCVWtGTklHbGtQU0p5WlhaVGFHbHRiV1Z5CglJaUIyWVd4MVpUMGlNelV1TUNJdlBqeFFRVkpCVFNCcFpEMGljM1JsY21WdlNXNGlJSFpoYkhWbFBTSXdM
+        akFpTHo0OAoJVUVGU1FVMGdhV1E5SW5SeVlXNXpjRzl6WlNJZ2RtRnNkV1U5SWpBdU1DSXZQanhRUVZKQlRTQnBaRDBpZEhWdVpYSk4KCWRYUmxJaUIyWVd4MVpUMGlN
+        QzR3SWk4K1BGQkJVa0ZOSUdsa1BTSjNiM2ROYVhnaUlIWmhiSFZsUFNJeE1EQXVNQ0l2CglQanhRUVZKQlRTQnBaRDBpZDI5M1RXOWtaU0lnZG1Gc2RXVTlJak11TUNJ
+        dlBqeFFRVkpCVFNCcFpEMGlkMjkzVDI0aQoJSUhaaGJIVmxQU0l3TGpBaUx6NDhVRUZTUVUwZ2FXUTlJbmR2ZDFCbFpHRnNJaUIyWVd4MVpUMGlNVEF3TGpBaUx6NDgK
+        CVRrRk5YMU5NVDFSVFBqeFRURTlVSUdOb1lXNXVaV3c5SWpBaUlHaGhjMDF2WkdWc1BTSXdJaUJtYVd4bFVHRjBhRDBpCglJaUJrYVhOd2JHRjVUbUZ0WlQwaUlpQjBi
+        MjVsU1dROUlqQWlJRzF2WkdWc1NXUTlJakFpSUdkbFlYSTlJaUl2UGp4VAoJVEU5VUlHTm9ZVzV1Wld3OUlqRWlJR2hoYzAxdlpHVnNQU0l3SWlCbWFXeGxVR0YwYUQw
+        aUlpQmthWE53YkdGNVRtRnQKCVpUMGlJaUIwYjI1bFNXUTlJakFpSUcxdlpHVnNTV1E5SWpBaUlHZGxZWEk5SWlJdlBqeFRURTlVSUdOb1lXNXVaV3c5CglJaklpSUdo
+        aGMwMXZaR1ZzUFNJd0lpQm1hV3hsVUdGMGFEMGlJaUJrYVhOd2JHRjVUbUZ0WlQwaUlpQjBiMjVsU1dROQoJSWpBaUlHMXZaR1ZzU1dROUlqQWlJR2RsWVhJOUlpSXZQ
+        anhUVEU5VUlHTm9ZVzV1Wld3OUlqTWlJR2hoYzAxdlpHVnMKCVBTSXdJaUJtYVd4bFVHRjBhRDBpSWlCa2FYTndiR0Y1VG1GdFpUMGlJaUIwYjI1bFNXUTlJakFpSUcx
+        dlpHVnNTV1E5CglJakFpSUdkbFlYSTlJaUl2UGp3dlRrRk5YMU5NVDFSVFBqeERRVUpmVTB4UFZGTStQRU5CUWlCcGJtUmxlRDBpTUNJZwoJYVhORGRYTjBiMjFKY2ow
+        aU1DSWdZblZwYkhScGJsQnlaWE5sZEQwaU1pSWdabWxzWlZCaGRHZzlJaUlnWkdsemNHeGgKCWVVNWhiV1U5SWtKMWFXeDBMV2x1T2lCSWIzUWdOSGd4TWlCUGRtVnlj
+        Mmw2WldRZ0tFMXZaR1Z5YmlBMGVERXlLU0lnCglkRzl1WlVsa1BTSXdJaUJ0YjJSbGJFbGtQU0l3SWlCc1lYTjBRM1Z6ZEc5dFNYSlFZWFJvUFNJaUlHeGhjM1JEZFhO
+        MAoJYjIxSmNrNWhiV1U5SWlJZ2JHRnpkRU4xYzNSdmJWUnZibVZKWkQwaU1DSWdiR0Z6ZEVOMWMzUnZiVTF2WkdWc1NXUTkKCUlqQWlMejQ4UTBGQ0lHbHVaR1Y0UFNJ
+        eElpQnBjME4xYzNSdmJVbHlQU0l3SWlCaWRXbHNkR2x1VUhKbGMyVjBQU0l4CglJaUJtYVd4bFVHRjBhRDBpSWlCa2FYTndiR0Y1VG1GdFpUMGlRblZwYkhRdGFXNDZJ
+        RkoxYzNRZ05IZ3hNaUJOYjJSbAoJY200Z0tFUjVibUZ0YVdNZ05UY2dLeUEwTWpFcElpQjBiMjVsU1dROUlqQWlJRzF2WkdWc1NXUTlJakFpSUd4aGMzUkQKCWRYTjBi
+        MjFKY2xCaGRHZzlJaUlnYkdGemRFTjFjM1J2YlVseVRtRnRaVDBpSWlCc1lYTjBRM1Z6ZEc5dFZHOXVaVWxrCglQU0l3SWlCc1lYTjBRM1Z6ZEc5dFRXOWtaV3hKWkQw
+        aU1DSXZQand2UTBGQ1gxTk1UMVJUUGp3dlFsVmFXbEpKUjE5VAoJVkVGVVJUNEEKCTwvZGF0YT4KCTxrZXk+bWFudWZhY3R1cmVyPC9rZXk+Cgk8aW50ZWdlcj4xMTE1
+        MzExOTg4PC9pbnRlZ2VyPgoJPGtleT5uYW1lPC9rZXk+Cgk8c3RyaW5nPlVudGl0bGVkPC9zdHJpbmc+Cgk8a2V5PnN1YnR5cGU8L2tleT4KCTxpbnRlZ2VyPjExMTUz
+        MTI3NDM8L2ludGVnZXI+Cgk8a2V5PnR5cGU8L2tleT4KCTxpbnRlZ2VyPjE2MzUwODM4OTY8L2ludGVnZXI+Cgk8a2V5PnZlcnNpb248L2tleT4KCTxpbnRlZ2VyPjA8
+        L2ludGVnZXI+CjwvZGljdD4KPC9wbGlzdD4KAQAAAAAAAAAAAA==
+      >
+      MULTIFXLINK 0
+      FLOATPOS 64 187 1140 833
+      FXID {65DE7978-52C7-CE45-AEAF-8AEFC88C10FF}
+      WAK 0 0
+    >
+  >
+  <TRACK {D3B6C8B1-8AC7-7840-80B1-3EF1543ED682}
+    NAME "BuzzRig VST3 (live)"
+    PEAKCOL 16576
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {D3B6C8B1-8AC7-7840-80B1-3EF1543ED682}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <VST "VST3: BuzzRig (BuzzOuter)" BuzzRig.vst3 0 "" 1193843741{ABCDEF019182FAEB427A4F74427A5267} ""
+        HZwoR+5e7f4CAAAAAQAAAAAAAAACAAAAAAAAAAIAAAABAAAAAAAAAAIAAAAAAAAA2RIAAAEAAAAAAAAA
+        yRIAAAEAAABWQzIhhBIAADw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9IlVURi04Ij8+IDxCVVpaUklHX1NUQVRFIHQza1N0YXRlVmVyc2lvbj0iNCI+PFBBUkFN
+        IGlkPSJhbXBCYXNzIiB2YWx1ZT0iNS4yMDAwMDAyODYxMDIyOTUiLz48UEFSQU0gaWQ9ImFtcEJyaWdodCIgdmFsdWU9IjAuMCIvPjxQQVJBTSBpZD0iYW1wQ2FiTGlu
+        ayIgdmFsdWU9IjEuMCIvPjxQQVJBTSBpZD0iYW1wQ2hhbm5lbCIgdmFsdWU9IjEuMCIvPjxQQVJBTSBpZD0iYW1wRGVwdGgiIHZhbHVlPSI1LjUiLz48UEFSQU0gaWQ9
+        ImFtcEdhaW4iIHZhbHVlPSI2LjE5OTk5OTgwOTI2NTEzNyIvPjxQQVJBTSBpZD0iYW1wTWFzdGVyIiB2YWx1ZT0iNS41Ii8+PFBBUkFNIGlkPSJhbXBNaWQiIHZhbHVl
+        PSI1LjQwMDAwMDA5NTM2NzQzMiIvPjxQQVJBTSBpZD0iYW1wTm9ybU5hbSIgdmFsdWU9IjEuMCIvPjxQQVJBTSBpZD0iYW1wUHJlc2VuY2UiIHZhbHVlPSI1LjgwMDAw
+        MDE5MDczNDg2MyIvPjxQQVJBTSBpZD0iYW1wU2VjT24iIHZhbHVlPSIxLjAiLz48UEFSQU0gaWQ9ImFtcFRyZWJsZSIgdmFsdWU9IjYuMCIvPjxQQVJBTSBpZD0iYW1w
+        VXNlTmFtIiB2YWx1ZT0iMS4wIi8+PFBBUkFNIGlkPSJjYWJBRGVsYXkiIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9ImNhYkFIcGYiIHZhbHVlPSI3NS4wIi8+PFBBUkFN
+        IGlkPSJjYWJBTGV2ZWwiIHZhbHVlPSIzLjU3NjI3ODY4NjUyMzQzOGUtNyIvPjxQQVJBTSBpZD0iY2FiQUxwZiIgdmFsdWU9IjExNDk5Ljk5OTAyMzQzNzUiLz48UEFS
+        QU0gaWQ9ImNhYkFNaWNEaXN0IiB2YWx1ZT0iMC4xNDk5OTk5OTEwNTkzMDMzIi8+PFBBUkFNIGlkPSJjYWJBTWljUG9zIiB2YWx1ZT0iMC4yMTk5OTk5OTg4MDc5MDcx
+        Ii8+PFBBUkFNIGlkPSJjYWJBT24iIHZhbHVlPSIxLjAiLz48UEFSQU0gaWQ9ImNhYkFQYW4iIHZhbHVlPSItMC4xODAwMDAwMDcxNTI1NTc0Ii8+PFBBUkFNIGlkPSJj
+        YWJBUGhhc2UiIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9ImNhYkJEZWxheSIgdmFsdWU9IjAuMzQ5OTk5OTk0MDM5NTM1NSIvPjxQQVJBTSBpZD0iY2FiQkhwZiIgdmFs
+        dWU9Ijg1LjAiLz48UEFSQU0gaWQ9ImNhYkJMZXZlbCIgdmFsdWU9Ii0yLjQ5OTk5OTc2MTU4MTQyMSIvPjxQQVJBTSBpZD0iY2FiQkxwZiIgdmFsdWU9Ijk4MDAuMCIv
+        PjxQQVJBTSBpZD0iY2FiQk1pY0Rpc3QiIHZhbHVlPSIwLjI1Ii8+PFBBUkFNIGlkPSJjYWJCTWljUG9zIiB2YWx1ZT0iMC40NDk5OTk5ODgwNzkwNzEiLz48UEFSQU0g
+        aWQ9ImNhYkJPbiIgdmFsdWU9IjEuMCIvPjxQQVJBTSBpZD0iY2FiQlBhbiIgdmFsdWU9IjAuMTc5OTk5OTc3MzUwMjM1Ii8+PFBBUkFNIGlkPSJjYWJCUGhhc2UiIHZh
+        bHVlPSIwLjAiLz48UEFSQU0gaWQ9ImNhYlNlY09uIiB2YWx1ZT0iMS4wIi8+PFBBUkFNIGlkPSJjaHJEZXB0aCIgdmFsdWU9IjUuNSIvPjxQQVJBTSBpZD0iY2hyRmIi
+        IHZhbHVlPSIyLjAiLz48UEFSQU0gaWQ9ImNock1peCIgdmFsdWU9IjQuNSIvPjxQQVJBTSBpZD0iY2hyT24iIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9ImNoclJhdGUi
+        IHZhbHVlPSIwLjg0OTk5OTkwNDYzMjU2ODQiLz48UEFSQU0gaWQ9ImNodWciIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9ImRseURyaXZlIiB2YWx1ZT0iNC4wIi8+PFBB
+        UkFNIGlkPSJkbHlGYiIgdmFsdWU9IjM0LjAiLz48UEFSQU0gaWQ9ImRseU1peCIgdmFsdWU9IjI1LjAiLz48UEFSQU0gaWQ9ImRseU5vdGUiIHZhbHVlPSI2LjAiLz48
+        UEFSQU0gaWQ9ImRseU9uIiB2YWx1ZT0iMC4wIi8+PFBBUkFNIGlkPSJkbHlQaW5nUG9uZyIgdmFsdWU9IjEuMCIvPjxQQVJBTSBpZD0iZGx5U3luYyIgdmFsdWU9IjEu
+        MCIvPjxQQVJBTSBpZD0iZGx5VGltZSIgdmFsdWU9IjM5MC4wIi8+PFBBUkFNIGlkPSJkbHlUb25lIiB2YWx1ZT0iNS41Ii8+PFBBUkFNIGlkPSJkb3VibGVyT24iIHZh
+        bHVlPSIwLjAiLz48UEFSQU0gaWQ9ImRvdWJsZXJTcHJlYWQiIHZhbHVlPSIxNy4zMDAwMDExNDQ0MDkxOCIvPjxQQVJBTSBpZD0iZHJ0RGlzdCIgdmFsdWU9IjUuNSIv
+        PjxQQVJBTSBpZD0iZHJ0RmlsdGVyIiB2YWx1ZT0iNi4wIi8+PFBBUkFNIGlkPSJkcnRMZXZlbCIgdmFsdWU9IjUuNSIvPjxQQVJBTSBpZD0iZHJ0T24iIHZhbHVlPSIw
+        LjAiLz48UEFSQU0gaWQ9ImVxMTI1IiB2YWx1ZT0iMS43ODgxMzkzNDMyNjE3MTllLTciLz48UEFSQU0gaWQ9ImVxMTZrIiB2YWx1ZT0iMS43ODgxMzkzNDMyNjE3MTll
+        LTciLz48UEFSQU0gaWQ9ImVxMWsiIHZhbHVlPSIxLjc4ODEzOTM0MzI2MTcxOWUtNyIvPjxQQVJBTSBpZD0iZXEyNTAiIHZhbHVlPSIxLjc4ODEzOTM0MzI2MTcxOWUt
+        NyIvPjxQQVJBTSBpZD0iZXEyayIgdmFsdWU9IjEuNzg4MTM5MzQzMjYxNzE5ZS03Ii8+PFBBUkFNIGlkPSJlcTRrIiB2YWx1ZT0iMS43ODgxMzkzNDMyNjE3MTllLTci
+        Lz48UEFSQU0gaWQ9ImVxNTAwIiB2YWx1ZT0iMS43ODgxMzkzNDMyNjE3MTllLTciLz48UEFSQU0gaWQ9ImVxNjUiIHZhbHVlPSIxLjc4ODEzOTM0MzI2MTcxOWUtNyIv
+        PjxQQVJBTSBpZD0iZXE4ayIgdmFsdWU9IjEuNzg4MTM5MzQzMjYxNzE5ZS03Ii8+PFBBUkFNIGlkPSJlcUhwZiIgdmFsdWU9IjY1LjAiLz48UEFSQU0gaWQ9ImVxTHBm
+        IiB2YWx1ZT0iMTQ0OTkuOTk5MDIzNDM3NSIvPjxQQVJBTSBpZD0iZXFTZWNPbiIgdmFsdWU9IjEuMCIvPjxQQVJBTSBpZD0iZ2F0ZVRocmVzaCIgdmFsdWU9Ii03My40
+        MDAwMDE1MjU4Nzg5MSIvPjxQQVJBTSBpZD0iaW5wdXRHYWluIiB2YWx1ZT0iMy41NzYyNzg2ODY1MjM0MzhlLTciLz48UEFSQU0gaWQ9Im9jdDEiIHZhbHVlPSI0MS4w
+        Ii8+PFBBUkFNIGlkPSJvY3QyIiB2YWx1ZT0iMjAuMCIvPjxQQVJBTSBpZD0ib2N0RHJ5IiB2YWx1ZT0iMTAwLjAiLz48UEFSQU0gaWQ9Im9jdE9uIiB2YWx1ZT0iMC4w
+        Ii8+PFBBUkFNIGlkPSJvZERyaXZlIiB2YWx1ZT0iMS41Ii8+PFBBUkFNIGlkPSJvZExldmVsIiB2YWx1ZT0iNy41Ii8+PFBBUkFNIGlkPSJvZE9uIiB2YWx1ZT0iMS4w
+        Ii8+PFBBUkFNIGlkPSJvZFRvbmUiIHZhbHVlPSI2LjE5OTk5OTgwOTI2NTEzNyIvPjxQQVJBTSBpZD0ib3V0cHV0R2FpbiIgdmFsdWU9IjMuNTc2Mjc4Njg2NTIzNDM4
+        ZS03Ii8+PFBBUkFNIGlkPSJwaHNyRGVwdGgiIHZhbHVlPSI2LjAiLz48UEFSQU0gaWQ9InBoc3JGYiIgdmFsdWU9IjQuNSIvPjxQQVJBTSBpZD0icGhzck1peCIgdmFs
+        dWU9IjUuMCIvPjxQQVJBTSBpZD0icGhzck9uIiB2YWx1ZT0iMC4wIi8+PFBBUkFNIGlkPSJwaHNyUmF0ZSIgdmFsdWU9IjAuNjQ5OTk5OTc2MTU4MTQyMSIvPjxQQVJB
+        TSBpZD0icGl0Y2hIcSIgdmFsdWU9IjAuMCIvPjxQQVJBTSBpZD0icGl0Y2hTZWNPbiIgdmFsdWU9IjEuMCIvPjxQQVJBTSBpZD0icG9zdEZ4U2VjT24iIHZhbHVlPSIx
+        LjAiLz48UEFSQU0gaWQ9InByZUZ4U2VjT24iIHZhbHVlPSIxLjAiLz48UEFSQU0gaWQ9InJldkRhcmsiIHZhbHVlPSIxLjAiLz48UEFSQU0gaWQ9InJldkRlY2F5IiB2
+        YWx1ZT0iNS41Ii8+PFBBUkFNIGlkPSJyZXZIaWdoQ3V0IiB2YWx1ZT0iNTIwMC4wIi8+PFBBUkFNIGlkPSJyZXZMb3dDdXQiIHZhbHVlPSIxODAuMCIvPjxQQVJBTSBp
+        ZD0icmV2TWl4IiB2YWx1ZT0iMjguMCIvPjxQQVJBTSBpZD0icmV2T24iIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9InJldlNoaW1tZXIiIHZhbHVlPSIzNS4wIi8+PFBB
+        UkFNIGlkPSJzdGVyZW9JbiIgdmFsdWU9IjAuMCIvPjxQQVJBTSBpZD0idHJhbnNwb3NlIiB2YWx1ZT0iMC4wIi8+PFBBUkFNIGlkPSJ0dW5lck11dGUiIHZhbHVlPSIw
+        LjAiLz48UEFSQU0gaWQ9Indvd01peCIgdmFsdWU9IjEwMC4wIi8+PFBBUkFNIGlkPSJ3b3dNb2RlIiB2YWx1ZT0iMy4wIi8+PFBBUkFNIGlkPSJ3b3dPbiIgdmFsdWU9
+        IjAuMCIvPjxQQVJBTSBpZD0id293UGVkYWwiIHZhbHVlPSIxMDAuMCIvPjxOQU1fU0xPVFM+PFNMT1QgY2hhbm5lbD0iMCIgaGFzTW9kZWw9IjAiIGZpbGVQYXRoPSIi
+        IGRpc3BsYXlOYW1lPSIiIHRvbmVJZD0iMCIgbW9kZWxJZD0iMCIgZ2Vhcj0iIi8+PFNMT1QgY2hhbm5lbD0iMSIgaGFzTW9kZWw9IjAiIGZpbGVQYXRoPSIiIGRpc3Bs
+        YXlOYW1lPSIiIHRvbmVJZD0iMCIgbW9kZWxJZD0iMCIgZ2Vhcj0iIi8+PFNMT1QgY2hhbm5lbD0iMiIgaGFzTW9kZWw9IjAiIGZpbGVQYXRoPSIiIGRpc3BsYXlOYW1l
+        PSIiIHRvbmVJZD0iMCIgbW9kZWxJZD0iMCIgZ2Vhcj0iIi8+PFNMT1QgY2hhbm5lbD0iMyIgaGFzTW9kZWw9IjAiIGZpbGVQYXRoPSIiIGRpc3BsYXlOYW1lPSIiIHRv
+        bmVJZD0iMCIgbW9kZWxJZD0iMCIgZ2Vhcj0iIi8+PC9OQU1fU0xPVFM+PENBQl9TTE9UUz48Q0FCIGluZGV4PSIwIiBpc0N1c3RvbUlyPSIwIiBidWlsdGluUHJlc2V0
+        PSIyIiBmaWxlUGF0aD0iIiBkaXNwbGF5TmFtZT0iQnVpbHQtaW46IEhvdCA0eDEyIE92ZXJzaXplZCAoTW9kZXJuIDR4MTIpIiB0b25lSWQ9IjAiIG1vZGVsSWQ9IjAi
+        IGxhc3RDdXN0b21JclBhdGg9IiIgbGFzdEN1c3RvbUlyTmFtZT0iIiBsYXN0Q3VzdG9tVG9uZUlkPSIwIiBsYXN0Q3VzdG9tTW9kZWxJZD0iMCIvPjxDQUIgaW5kZXg9
+        IjEiIGlzQ3VzdG9tSXI9IjAiIGJ1aWx0aW5QcmVzZXQ9IjEiIGZpbGVQYXRoPSIiIGRpc3BsYXlOYW1lPSJCdWlsdC1pbjogUnVzdCA0eDEyIE1vZGVybiAoRHluYW1p
+        YyA1NyArIDQyMSkiIHRvbmVJZD0iMCIgbW9kZWxJZD0iMCIgbGFzdEN1c3RvbUlyUGF0aD0iIiBsYXN0Q3VzdG9tSXJOYW1lPSIiIGxhc3RDdXN0b21Ub25lSWQ9IjAi
+        IGxhc3RDdXN0b21Nb2RlbElkPSIwIi8+PC9DQUJfU0xPVFM+PC9CVVpaUklHX1NUQVRFPgAAAAAAAAAAAEpVQ0VQcml2YXRlRGF0YQABAUJ5cGFzcwABAQMAHQAAAAAA
+        AABKVUNFUHJpdmF0ZURhdGEAAAAAAAAAAA==
+        AE1vZGVybiBIb3QgUmh5dGhtIChIaWdoLUdhaW4pAAAAAAA=
+      >
+      MULTIFXLINK 0
+      PRESETNAME "Modern Hot Rhythm (High-Gain)"
+      FLOATPOS 32 219 1140 833
+      FXID {E41B3136-D4A0-2D40-B4AE-CFF7A2A559A5}
+      WAK 0 0
+    >
+  >
+  <TRACK {4D67B8C0-245D-7143-840F-A7B7446E7B04}
+    NAME "unused: Gojira X (chunk copy, silent)"
+    PEAKCOL 16576
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    LANEREC -1 -1 -1 0
+    SEL 1
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {4D67B8C0-245D-7143-840F-A7B7446E7B04}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <AU "AU: Archetype Gojira X (Neural DSP)" "Neural DSP: Archetype Gojira X" "" 1635085670 1313294936 1313100624
+        6QMAAAAAAAACAAAAAQAAAAAAAAACAAAAAAAAAAIAAAABAAAAAAAAAAIAAAAAAAAAQyEAADw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9IlVURi04Ij8+CjwhRE9D
+        VFlQRSBwbGlzdCBQVUJMSUMgIi0vL0FwcGxlLy9EVEQgUExJU1QgMS4wLy9FTiIgImh0dHA6Ly93d3cuYXBwbGUuY29tL0RURHMvUHJvcGVydHlMaXN0LTEuMC5kdGQi
+        Pgo8cGxpc3QgdmVyc2lvbj0iMS4wIj4KPGRpY3Q+Cgk8a2V5PmRhdGE8L2tleT4KCTxkYXRhPgoJQUFBQUFBQUFBQUFBQUFDS0FBQUFBQUFBQUFBQUFBQUJBQUFBQUFB
+        QUFBSUFBQUFBQUFBQUF3QUFBQUFBQUFBRUFBQUEKCUFBQUFBQVVBQUFBQUFBQUFCZ0FBQUFBQUFBQUhBQUFBQUFBQUFBZ0FBQUFBQUFBQUNRQUFBQUFBQUFBS0FBQUFB
+        QUFBCglBQXNBQUFBQUFBQUFEQUFBQUFBQUFBQU5BQUFBQUFBQUFBNEFBQUFBQUFBQUR3QUFBQUFBQUFBUUFBQUFBQUFBQUJFQQoJQUFBQUFBQUFFZ0FBQUFBQUFBQVRB
+        QUFBQUFBQUFCUUFBQUFBQUFBQUZRQUFBQUFBQUFBV0FBQUFBQUFBQUJjQUFBQUEKCUFBQUFHQUFBQUFBQUFBQVpBQUFBQUFBQUFCb0FBQUFBQUFBQUd3QUFBQUFBQUFB
+        Y0FBQUFBQUFBQUIwQUFBQUFBQUFBCglIZ0FBQUFBQUFBQWZBQUFBQUFBQUFDQUFBQUFBQUFBQUlRQUFBQUFBQUFBaUFBQUFBQUFBQUNNQUFBQUFBQUFBSkFBQQoJQUFB
+        QUFBQWxBQUFBQUFBQUFDWUFBQUFBQUFBQUp3QUFBQUFBQUFBb0FBQUFBQUFBQUNrQUFBQUFBQUFBS2dBQUFBQUEKCUFBQXJBQUFBQUFBQUFDd0FBQUFBQUFBQUxRQUFB
+        QUFBQUFBdUFBQUFBQUFBQUM4QUFBQUFBQUFBTUFBQUFBQUFBQUF4CglBQUFBQUFBQUFESUFBQUFBQUFBQU13QUFBQUFBQUFBMEFBQUFBQUFBQURVQUFBQUFBQUFBTmdB
+        QUFBQUFBQUEzQUFBQQoJQUFBQUFEZ0FBQUFBQUFBQU9RQUFBQUFBQUFBNkFBQUFBQUFBQURzQUFBQUFBQUFBUEFBQUFBQUFBQUE5QUFBQUFBQUEKCUFENEFBQUFBQUFB
+        QVB3QUFBQUFBQUFCQUFBQUFBQUFBQUVFQUFBQUFBQUFBUWdBQUFBQUFBQUJEQUFBQUFBQUFBRVFBCglBQUFBQUFBQVJRQUFBQUFBQUFCR0FBQUFBQUFBQUVjQUFBQUFB
+        QUFBU0FBQUFBQUFBQUJKQUFBQUFBQUFBRW9BQUFBQQoJQUFBQVN3QUFBQUFBQUFCTUFBQUFBQUFBQUUwQUFBQUFBQUFBVGdBQUFBQUFBQUJQQUFBQUFBQUFBRkFBQUFB
+        QUFBQUEKCVVRQUFBQUFBQUFCU0FBQUFBQUFBQUZNQUFBQUFBQUFBVkFBQUFBQUFBQUJWQUFBQUFBQUFBRllBQUFBQUFBQUFWd0FBCglBQUFBQUFCWUFBQUFBQUFBQUZr
+        QUFBQUFBQUFBV2dBQUFBQUFBQUJiQUFBQUFBQUFBRndBQUFBQUFBQUFYUUFBQUFBQQoJQUFCZUFBQUFBQUFBQUY4QUFBQUFBQUFBWUFBQUFBQUFBQUJoQUFBQUFBQUFB
+        R0lBQUFBQUFBQUFZd0FBQUFBQUFBQmsKCUFBQUFBQUFBQUdVQUFBQUFBQUFBWmdBQUFBQUFBQUJuQUFBQUFBQUFBR2dBQUFBQUFBQUFhUUFBQUFBQUFBQnFBQUFBCglB
+        QUFBQUdzQUFBQUFBQUFBYkFBQUFBQUFBQUJ0QUFBQUFBQUFBRzRBQUFBQUFBQUFid0FBQUFBQUFBQndBQUFBQUFBQQoJQUhFQUFBQUFBQUFBY2dBQUFBQUFBQUJ6QUFB
+        QUFBQUFBSFFBQUFBQUFBQUFkUUFBQUFBQUFBQjJBQUFBQUFBQUFIY0EKCUFBQUFBQUFBZUFBQUFBQUFBQUI1QUFBQUFBQUFBSG9BQUFBQUFBQUFld0FBQUFBQUFBQjhB
+        QUFBQUFBQUFIMEFBQUFBCglBQUFBZmdBQUFBQUFBQUIvQUFBQUFBQUFBSUFBQUFBQUFBQUFnUUFBQUFBQUFBQ0NBQUFBQUFBQUFJTUFBQUFBQUFBQQoJaEFBQUFBQUFB
+        QUNGQUFBQUFBQUFBSVlBQUFBQUFBQUFod0FBQUFBQUFBQ0lBQUFBQUFBQUFJa0FBQUFBCgk8L2RhdGE+Cgk8a2V5PmVsZW1lbnQtbmFtZTwva2V5PgoJPGRpY3Q+CgkJ
+        PGtleT4xPC9rZXk+CgkJPGRpY3Q+CgkJCTxrZXk+MDwva2V5PgoJCQk8c3RyaW5nPklucHV0PC9zdHJpbmc+CgkJPC9kaWN0PgoJCTxrZXk+Mjwva2V5PgoJCTxkaWN0
+        PgoJCQk8a2V5PjA8L2tleT4KCQkJPHN0cmluZz5PdXRwdXQ8L3N0cmluZz4KCQk8L2RpY3Q+Cgk8L2RpY3Q+Cgk8a2V5Pmp1Y2VQbHVnaW5TdGF0ZTwva2V5PgoJPGRh
+        dGE+CglWa015SWRRUkFBQThQM2h0YkNCMlpYSnphVzl1UFNJeExqQWlJR1Z1WTI5a2FXNW5QU0pWVkVZdE9DSS9QaUE4WVhCdwoJVFc5a1pXd2djSEpsYzJWMFEyaGhi
+        bWRsWkQwaWRISjFaU0lnWVcxd1EyRmlUR2x1YTJWa1UzUmhkR1U5SW1aaGJITmwKCUlpQnpaV3hsWTNSbFpFMXZaR1U5SWpBaUlITmxiR1ZqZEdWa1EyRmlQU0l5SWlC
+        elpXeGxZM1JsWkZObFkzUnBiMjQ5CglJaklpSUhObGJHVmpkR1ZrUVcxd1BTSXlJaUJ3YkhWbmFXNVdaWEp6YVc5dVBTSXhMakF1TWlJZ2NISmxjMlYwVldsawoJUFNJ
+        dE5UUXhPREV4T1RNeU5qa3dNamN4TURZMU9DSStQSE4xWWsxdlpHVnNjejQ4Wm1sNFpXUlFZWEpoYldWMFpYSnoKCVBqeHpkV0pOYjJSbGJITXZQand2Wm1sNFpXUlFZ
+        WEpoYldWMFpYSnpQanh0WlhSbGNuTStQSE4xWWsxdlpHVnNjeTgrCglQQzl0WlhSbGNuTStQSEJoY21GdFpYUmxjbk1nZEdGd1ZHVnRjRzlDY0cwOUlqRXlNQ0lnWkc5
+        MVlteGxjbE53Y21WaAoJWkQwaU5pSWdaRzkxWW14bGNrRmpkR2wyWlQwaWRISjFaU0lnWjJGMFpWUm9jbVZ6YUc5c1pEMGlMVFl3SWlCbllYUmwKCVFXTjBhWFpsUFNK
+        bVlXeHpaU0lnZEhKaGJuTndiM05sUFNJd0lpQnZkWFJ3ZFhSSFlXbHVQU0k0SWlCcGJuQjFkRWRoCglhVzQ5SWpBaVBqeHpkV0pOYjJSbGJITStQSFIxYm1WeVVHRnlZ
+        VzFsZEdWeWN5QjBkVzVsY2xCdmNIVndUWFYwWlVGagoJZEdsMlpUMGlkSEoxWlNJZ2MyaHZkMGhsY25SNlZtRnNkV1U5SW1aaGJITmxJaUIwZFc1bGNsSmxabVZ5Wlc1
+        alpVWnkKCVpYRjFaVzVqZVQwaU5EUXdJajQ4YzNWaVRXOWtaV3h6THo0OEwzUjFibVZ5VUdGeVlXMWxkR1Z5Y3o0OFpuaFFZWEpoCgliV1YwWlhKeklITmxZM1JwYjI1
+        QlkzUnBkbVU5SW5SeWRXVWlQanh6ZFdKTmIyUmxiSE0rUEhKbGRtVnlZaUJ5WlhabAoJY21KSWFXZG9RM1YwUFNJd0xqYzNOemMzT0NJZ2NtVjJaWEppUkdWallYazlJ
+        akF1TXpnME5qRTFJaUJ5WlhabGNtSk4KCWFYZzlJakF1TkRBMElpQnlaWFpsY21KVGFHbHRiV1Z5UFNKbVlXeHpaU0lnY21WMlpYSmlURzkzUTNWMFBTSXdMakEzCglO
+        amt5TXpFaUlISmxkbVZ5WWtGamRHbDJaVDBpWm1Gc2MyVWlQanh6ZFdKTmIyUmxiSE12UGp3dmNtVjJaWEppUGp4awoJWld4aGVTQmtaV3hoZVZONWJtTTlJaklpSUdS
+        bGJHRjVWR1Z0Y0c4OUlqRXlNQ0lnWkdWc1lYbFVZWEJsVFc5a1BTSXcKCUlpQmtaV3hoZVZONWJtTk9iM1JsUFNJeE1pSWdaR1ZzWVhsVWFXMWxQU0kwTURBaUlHUmxi
+        R0Y1VUdsdVoxQnZibWM5CglJblJ5ZFdVaUlHUmxiR0Y1VkdGd1pWTmhkRDBpTUM0d01ERWlJR1JsYkdGNVZHOXVaVDBpTUM0MUlpQmtaV3hoZVUxcAoJZUQwaU1DNHpP
+        REVpSUdSbGJHRjVSbVZsWkdKaFkyczlJakF1TlNJZ1pHVnNZWGxCWTNScGRtVTlJbVpoYkhObElqNDgKCWMzVmlUVzlrWld4ekx6NDhMMlJsYkdGNVBqd3ZjM1ZpVFc5
+        a1pXeHpQand2Wm5oUVlYSmhiV1YwWlhKelBqeHdaV1JoCgliRkJoY21GdFpYUmxjbk1nYzJWamRHbHZia0ZqZEdsMlpUMGlabUZzYzJVaVBqeHpkV0pOYjJSbGJITStQ
+        R05vY2lCagoJYUhKTmFYZzlJakF1TWpFaUlHTm9ja1JsY0hSb1BTSXdMalEyTnlJZ1kyaHlVbUYwWlQwaU1DNHpNaUlnWTJoeVJtVmwKCVpHSmhZMnM5SWpBdU16RTBJ
+        aUJqYUhKQlkzUnBkbVU5SW1aaGJITmxJajQ4YzNWaVRXOWtaV3h6THo0OEwyTm9jajQ4CgljR2h6Y2lCd2FITnlVbUYwWlQwaU1DNDBOQ0lnY0doemNrRmpkR2wyWlQw
+        aVptRnNjMlVpUGp4emRXSk5iMlJsYkhNdgoJUGp3dmNHaHpjajQ4WkhKMElHUnlkRlJ2Ym1VOUlqQXVPVE15SWlCa2NuUk1aWFpsYkQwaU1DNDJNaUlnWkhKMFJHbHoK
+        CWREMGlNQzR6TmpRaUlHUnlkRUZqZEdsMlpUMGlabUZzYzJVaVBqeHpkV0pOYjJSbGJITXZQand2WkhKMFBqeHZaQ0J2CglaRlJ2Ym1VOUlqQXVOekF6SWlCdlpFeGxk
+        bVZzUFNJd0xqVXpNaUlnYjJSRWFYTjBQU0l3SWlCdlpFRmpkR2wyWlQwaQoJWm1Gc2MyVWlQanh6ZFdKTmIyUmxiSE12UGp3dmIyUStQQzl6ZFdKTmIyUmxiSE0rUEM5
+        d1pXUmhiRkJoY21GdFpYUmwKCWNuTStQR05oWWxCaGNtRnRaWFJsY25NZ2NtbG5hSFJTYjI5dFFXTjBhWFpsUFNKbVlXeHpaU0lnY21sbmFIUkRZV0pUCglkR1Z5Wlc4
+        OUluUnlkV1VpSUhKcFoyaDBRMkZpVUdGdVBTSXdJaUJ5YVdkb2RFTmhZa1JwYzNSaGJtTmxQU0l3SWlCeQoJYVdkb2RGSnZiMjFOYVdOVWVYQmxQU0l3SWlCeWFXZG9k
+        RU5oWWxCb1lYTmxQU0ptWVd4elpTSWdjbWxuYUhSRFlXSlEKCWIzTnBkR2x2YmowaU1DNHpOVFVpSUhKcFoyaDBRMkZpTWtOb2IzTmxia2xTUm1sc1pWQmhkR2c5SWlJ
+        Z2NtbG5hSFJECglZV0l3UTJodmMyVnVTVkpHYVd4bFVHRjBhRDBpSWlCeWFXZG9kRU5oWWpKTmFXTlVlWEJsUFNJMElpQnlhV2RvZEZKdgoJYjIxTmFXTk1aWFpsYkQw
+        aUxUWWlJSEpwWjJoMFEyRmlNRTFwWTFSNWNHVTlJak1pSUhKcFoyaDBRMkZpUVdOMGFYWmwKCVBTSjBjblZsSWlCc1pXWjBRMkZpVUdoaGMyVTlJbVpoYkhObElpQnlh
+        V2RvZEVOaFlqRk5hV05VZVhCbFBTSXpJaUJzCglaV1owUTJGaVRXbGpUR1YyWld3OUlqRXVOemc0TVRSbExUQTFJaUJzWldaMFEyRmlSR2x6ZEdGdVkyVTlJakFpSUd4
+        bAoJWm5SRFlXSlFiM05wZEdsdmJqMGlNQzR6SWlCc1pXWjBVbTl2YlUxcFkxUjVjR1U5SWpBaUlHeGxablJEWVdKVGRHVnkKCVpXODlJblJ5ZFdVaUlHeGxablJEWVdJ
+        eFRXbGpWSGx3WlQwaU1DSWdiR1ZtZEVOaFlqSkRhRzl6Wlc1SlVrWnBiR1ZRCglZWFJvUFNJaUlHeGxablJTYjI5dFFXTjBhWFpsUFNKbVlXeHpaU0lnYkdWbWRFTmhZ
+        akZEYUc5elpXNUpVa1pwYkdWUQoJWVhSb1BTSWlJR3hsWm5SU2IyOXRUV2xqVEdWMlpXdzlJaTAySWlCc1pXWjBRMkZpUVdOMGFYWmxQU0owY25WbElpQnMKCVpXWjBR
+        MkZpVUdGdVBTSXdJaUJ6WldOMGFXOXVRV04wYVhabFBTSjBjblZsSWlCc1pXWjBRMkZpTWsxcFkxUjVjR1U5CglJakFpSUhKcFoyaDBRMkZpTVVOb2IzTmxia2xTUm1s
+        c1pWQmhkR2c5SWlJZ2JHVm1kRU5oWWpCTmFXTlVlWEJsUFNJdwoJSWlCeWFXZG9kRU5oWWsxcFkweGxkbVZzUFNJdE1USXVOaUlnYkdWbWRFTmhZakJEYUc5elpXNUpV
+        a1pwYkdWUVlYUm8KCVBTSWlQanh6ZFdKTmIyUmxiSE12UGp3dlkyRmlVR0Z5WVcxbGRHVnljejQ4YldWMGNtOXViMjFsVUdGeVlXMWxkR1Z5CgljeUJ0WlhSeWIyNXZi
+        V1ZUZEdWd09WTjBZWFJsUFNJd0lpQnRaWFJ5YjI1dmJXVlRkR1Z3T0ZOMFlYUmxQU0l3SWlCdAoJWlhSeWIyNXZiV1ZUZEdWd01UTlRkR0YwWlQwaU1DSWdiV1YwY205
+        dWIyMWxVM1JsY0RaVGRHRjBaVDBpTUNJZ2JXVjAKCWNtOXViMjFsVTNSbGNERXhVM1JoZEdVOUlqQWlJRzFsZEhKdmJtOXRaVk4wWlhBMFUzUmhkR1U5SWpBaUlHMWxk
+        SEp2CglibTl0WlZOMFpYQXhNRk4wWVhSbFBTSXdJaUJ0WlhSeWIyNXZiV1ZUZEdWd00xTjBZWFJsUFNJd0lpQnRaWFJ5YjI1dgoJYldWVGRHVndNVEpUZEdGMFpUMGlN
+        Q0lnYldWMGNtOXViMjFsVTNSbGNEVlRkR0YwWlQwaU1DSWdiV1YwY205dWIyMWwKCVZtOXNkVzFsUFNJd0lpQnRaWFJ5YjI1dmJXVlRiM1Z1WkZObGREMGlNQ0lnYldW
+        MGNtOXViMjFsVTNSbGNEZFRkR0YwCglaVDBpTUNJZ2JXVjBjbTl1YjIxbFRtOTBaVXhsYm1kMGFEMGlNQ0lnYldWMGNtOXViMjFsVkdsdFpWTnBaMjVoZEhWeQoJWlQw
+        aU1pSWdiV1YwY205dWIyMWxVM1JsY0RKVGRHRjBaVDBpTUNJZ2JXVjBjbTl1YjIxbFVHRnVQU0l3SWlCdFpYUnkKCWIyNXZiV1ZUZEdWd01WTjBZWFJsUFNJeUlqNDhj
+        M1ZpVFc5a1pXeHpMejQ4TDIxbGRISnZibTl0WlZCaGNtRnRaWFJsCgljbk0rUEdGdGNGQmhjbUZ0WlhSbGNuTWdjMlZqZEdsdmJrRmpkR2wyWlQwaVptRnNjMlVpUGp4
+        emRXSk5iMlJsYkhNKwoJUEd4bFlXUkJiWEFnYkdWaFpFRnRjRVJsY0hSb1BTSXdMalVpSUd4bFlXUkJiWEJNWlhabGJEMGlNQzQwTURnek16TWkKCUlHeGxZV1JCYlhC
+        UWNtVnpaVzVqWlQwaU1DNDJPVElpSUd4bFlXUkJiWEJOYVdROUlqQXVOalUxSWlCc1pXRmtRVzF3CglTR2xuYUQwaU1DNDJOamNpSUd4bFlXUkJiWEJOWVhOMFpYSTlJ
+        akF1TmpjeklpQnNaV0ZrUVcxd1RHOTNQU0l3TGpRNAoJT0NJZ2JHVmhaRUZ0Y0VkaGFXNDlJakF1TlNJK1BITjFZazF2WkdWc2N5OCtQQzlzWldGa1FXMXdQanh5YUhs
+        MGFHMUIKCWJYQWdjbWg1ZEdodFFXMXdSR1Z3ZEdnOUlqQXVOU0lnY21oNWRHaHRRVzF3VEdWMlpXdzlJakF1TmpBME1UWTNJaUJ5CglhSGwwYUcxQmJYQlFjbVZ6Wlc1
+        alpUMGlNQzQwT0RVaUlISm9lWFJvYlVGdGNFaHBaMmc5SWpBdU5TSWdjbWg1ZEdodAoJUVcxd1RXbGtQU0l3TGpVaUlISm9lWFJvYlVGdGNFMWhjM1JsY2owaU1DNDFJ
+        aUJ5YUhsMGFHMUJiWEJNYjNjOUlqQXUKCU5TSWdjbWg1ZEdodFFXMXdSMkZwYmowaU1DNDFJajQ4YzNWaVRXOWtaV3h6THo0OEwzSm9lWFJvYlVGdGNENDhZMnhsCglZ
+        VzVCYlhBZ1kyeGxZVzVCYlhCQ2NtbG5hSFE5SW1aaGJITmxJaUJqYkdWaGJrRnRjRlJ5WldKc1pUMGlNQzQzTnpFaQoJSUdOc1pXRnVRVzF3VFdsa1BTSXdMalV4T1NJ
+        Z1kyeGxZVzVCYlhCQ1lYTnpQU0l3TGpVaUlHTnNaV0Z1UVcxd1RHVjIKCVpXdzlJakF1TkNJZ1kyeGxZVzVCYlhCSFlXbHVQU0l3TGpZeU9TSStQSE4xWWsxdlpHVnNj
+        eTgrUEM5amJHVmhia0Z0CgljRDQ4TDNOMVlrMXZaR1ZzY3o0OEwyRnRjRkJoY21GdFpYUmxjbk0rUEdWeFVHRnlZVzFsZEdWeWN5QnpaV04wYVc5dQoJUVdOMGFYWmxQ
+        U0owY25WbElqNDhjM1ZpVFc5a1pXeHpQanhzWldGa1JWRWdiR1ZoWkVWUlRIQm1QU0l5TURBd01DSWcKCWJHVmhaRVZSUW1GdVpEazlJakFpSUd4bFlXUkZVVUpoYm1R
+        NFBTSXdJaUJzWldGa1JWRkljR1k5SWpJd0lpQnNaV0ZrCglSVkZDWVc1a056MGlNQ0lnYkdWaFpFVlJRbUZ1WkRZOUlqQWlJR3hsWVdSRlVVSmhibVExUFNJd0lpQnNa
+        V0ZrUlZGQwoJWVc1a05EMGlMVEF1TkNJZ2JHVmhaRVZSUW1GdVpETTlJakFpSUd4bFlXUkZVVUpoYm1ReVBTSXdJaUJzWldGa1JWRkMKCVlXNWtNVDBpTUNJZ2JHVmha
+        RVZSUVdOMGFYWmxQU0owY25WbElqNDhjM1ZpVFc5a1pXeHpMejQ4TDJ4bFlXUkZVVDQ4CgljbWg1ZEdodFJWRWdjbWg1ZEdodFJWRkNZVzVrT1QwaU1DSWdjbWg1ZEdo
+        dFJWRkNZVzVrT0QwaU1DSWdjbWg1ZEdodAoJUlZGQ1lXNWtORDBpTUNJZ2NtaDVkR2h0UlZGSWNHWTlJakl3SWlCeWFIbDBhRzFGVVVKaGJtUTNQU0l3SWlCeWFIbDAK
+        CWFHMUZVVXh3WmowaU1qQXdNREFpSUhKb2VYUm9iVVZSUW1GdVpEWTlJakFpSUhKb2VYUm9iVVZSUW1GdVpEVTlJakFpCglJSEpvZVhSb2JVVlJRbUZ1WkRNOUlqQWlJ
+        SEpvZVhSb2JVVlJRV04wYVhabFBTSjBjblZsSWlCeWFIbDBhRzFGVVVKaAoJYm1ReFBTSXdJaUJ5YUhsMGFHMUZVVUpoYm1ReVBTSXdJajQ4YzNWaVRXOWtaV3h6THo0
+        OEwzSm9lWFJvYlVWUlBqeGoKCWJHVmhia1ZSSUdOc1pXRnVSVkZNY0dZOUlqSXdNREF3SWlCamJHVmhia1ZSUW1GdVpEazlJakFpSUdOc1pXRnVSVkZDCglZVzVrT0Qw
+        aU1DSWdZMnhsWVc1RlVVSmhibVEzUFNJd0lpQmpiR1ZoYmtWUlFtRnVaRFk5SWpBaUlHTnNaV0Z1UlZGQwoJWVc1a05UMGlNQ0lnWTJ4bFlXNUZVVUpoYm1RMFBTSXdJ
+        aUJqYkdWaGJrVlJRbUZ1WkRNOUlqQWlJR05zWldGdVJWRkkKCWNHWTlJakl3SWlCamJHVmhia1ZSUW1GdVpERTlJakFpSUdOc1pXRnVSVkZDWVc1a01qMGlNQ0lnWTJ4
+        bFlXNUZVVUZqCglkR2wyWlQwaWRISjFaU0krUEhOMVlrMXZaR1ZzY3k4K1BDOWpiR1ZoYmtWUlBqd3ZjM1ZpVFc5a1pXeHpQand2WlhGUQoJWVhKaGJXVjBaWEp6UGp4
+        d2FYUmphRkJoY21GdFpYUmxjbk1nYzJWamRHbHZia0ZqZEdsMlpUMGlkSEoxWlNJK1BITjEKCVlrMXZaR1ZzY3o0OGIyTjBZWFpsY2lCdlkzUmhkbVZ5VEdWMlpXdzlJ
+        akF1TlRZNUlpQnZZM1JoZG1WeVQyTjBNVDBpCglNQzQxTURnaUlHOWpkR0YyWlhKUFkzUXlQU0l3SWlCdlkzUmhkbVZ5UVdOMGFYWmxQU0ptWVd4elpTSStQSE4xWWsx
+        dgoJWkdWc2N5OCtQQzl2WTNSaGRtVnlQangzYUdGdGJYa2dkMmhoYlcxNVRXOWtaVDBpTUNJZ2QyaGhiVzE1VFdsNFBTSXcKCUxqVWlJSGRvWVcxdGVWQmxaR0ZzUFNJ
+        d0lpQjNhR0Z0YlhsQlkzUnBkbVU5SW1aaGJITmxJajQ4YzNWaVRXOWtaV3h6CglMejQ4TDNkb1lXMXRlVDQ4TDNOMVlrMXZaR1ZzY3o0OEwzQnBkR05vVUdGeVlXMWxk
+        R1Z5Y3o0OEwzTjFZazF2WkdWcwoJY3o0OEwzQmhjbUZ0WlhSbGNuTStQRzFwWkdsTllYQStQSE4xWWsxdlpHVnNjeTgrUEd4cGMzUkZiR1Z0Wlc1MGN5OCsKCVBDOXRh
+        V1JwVFdGd1Bqd3ZjM1ZpVFc5a1pXeHpQand2WVhCd1RXOWtaV3crQUE9PQoJPC9kYXRhPgoJPGtleT5tYW51ZmFjdHVyZXI8L2tleT4KCTxpbnRlZ2VyPjEzMTMxMDA2
+        MjQ8L2ludGVnZXI+Cgk8a2V5Pm5hbWU8L2tleT4KCTxzdHJpbmc+VW50aXRsZWQ8L3N0cmluZz4KCTxrZXk+c3VidHlwZTwva2V5PgoJPGludGVnZXI+MTMxMzI5NDkz
+        NjwvaW50ZWdlcj4KCTxrZXk+dHlwZTwva2V5PgoJPGludGVnZXI+MTYzNTA4NTY3MDwvaW50ZWdlcj4KCTxrZXk+dmVyc2lvbjwva2V5PgoJPGludGVnZXI+MDwvaW50
+        ZWdlcj4KPC9kaWN0Pgo8L3BsaXN0PgoBAAAAAAAAAAAA
+      >
+      MULTIFXLINK 0
+      FLOAT 106 224 807 669
+      FXID {9F63A856-22A5-E540-B279-0D8DAF943722}
+      <PARMENV 9:9 0 1 0.5 "WOW Pedal / Archetype Gojira X"
+        EGUID {D6267C51-69CE-B746-B8AC-EDF65578BC5F}
+        ACT 0 -1
+        VIS 1 1 1
+        LANEHEIGHT 0 0
+        ARM 1
+        DEFSHAPE 0 -1 -1
+        PT 0 0 0
+      >
+      WAK 0 0
+    >
+  >
+  <TRACK {EF9D2722-CC26-7644-BA9E-C3876B44BB5B}
+    NAME "unused: Gojira X (fresh, default state)"
+    PEAKCOL 16576
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 0 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {EF9D2722-CC26-7644-BA9E-C3876B44BB5B}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <AU "AU: Archetype Gojira X (Neural DSP)" "Neural DSP: Archetype Gojira X" "" 1635085670 1313294936 1313100624
+        6QMAAAAAAAACAAAAAQAAAAAAAAACAAAAAAAAAAIAAAABAAAAAAAAAAIAAAAAAAAALyEAADw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9IlVURi04Ij8+CjwhRE9D
+        VFlQRSBwbGlzdCBQVUJMSUMgIi0vL0FwcGxlLy9EVEQgUExJU1QgMS4wLy9FTiIgImh0dHA6Ly93d3cuYXBwbGUuY29tL0RURHMvUHJvcGVydHlMaXN0LTEuMC5kdGQi
+        Pgo8cGxpc3QgdmVyc2lvbj0iMS4wIj4KPGRpY3Q+Cgk8a2V5PmRhdGE8L2tleT4KCTxkYXRhPgoJQUFBQUFBQUFBQUFBQUFDS0FBQUFBQUFBQUFBQUFBQUJBQUFBQUFB
+        QUFBSUFBQUFBQUFBQUF3QUFBQUFBQUFBRUFBQUEKCUFBQUFBQVVBQUFBQUFBQUFCZ0FBQUFBQUFBQUhBQUFBQUFBQUFBZ0FBQUFBQUFBQUNRQUFBQUFBQUFBS0FBQUFB
+        QUFBCglBQXNBQUFBQUFBQUFEQUFBQUFBQUFBQU5BQUFBQUFBQUFBNEFBQUFBQUFBQUR3QUFBQUFBQUFBUUFBQUFBQUFBQUJFQQoJQUFBQUFBQUFFZ0FBQUFBQUFBQVRB
+        QUFBQUFBQUFCUUFBQUFBQUFBQUZRQUFBQUFBQUFBV0FBQUFBQUFBQUJjQUFBQUEKCUFBQUFHQUFBQUFBQUFBQVpBQUFBQUFBQUFCb0FBQUFBQUFBQUd3QUFBQUFBQUFB
+        Y0FBQUFBQUFBQUIwQUFBQUFBQUFBCglIZ0FBQUFBQUFBQWZBQUFBQUFBQUFDQUFBQUFBQUFBQUlRQUFBQUFBQUFBaUFBQUFBQUFBQUNNQUFBQUFBQUFBSkFBQQoJQUFB
+        QUFBQWxBQUFBQUFBQUFDWUFBQUFBQUFBQUp3QUFBQUFBQUFBb0FBQUFBQUFBQUNrQUFBQUFBQUFBS2dBQUFBQUEKCUFBQXJBQUFBQUFBQUFDd0FBQUFBQUFBQUxRQUFB
+        QUFBQUFBdUFBQUFBQUFBQUM4QUFBQUFBQUFBTUFBQUFBQUFBQUF4CglBQUFBQUFBQUFESUFBQUFBQUFBQU13QUFBQUFBQUFBMEFBQUFBQUFBQURVQUFBQUFBQUFBTmdB
+        QUFBQUFBQUEzQUFBQQoJQUFBQUFEZ0FBQUFBQUFBQU9RQUFBQUFBQUFBNkFBQUFBQUFBQURzQUFBQUFBQUFBUEFBQUFBQUFBQUE5QUFBQUFBQUEKCUFENEFBQUFBQUFB
+        QVB3QUFBQUFBQUFCQUFBQUFBQUFBQUVFQUFBQUFBQUFBUWdBQUFBQUFBQUJEQUFBQUFBQUFBRVFBCglBQUFBQUFBQVJRQUFBQUFBQUFCR0FBQUFBQUFBQUVjQUFBQUFB
+        QUFBU0FBQUFBQUFBQUJKQUFBQUFBQUFBRW9BQUFBQQoJQUFBQVN3QUFBQUFBQUFCTUFBQUFBQUFBQUUwQUFBQUFBQUFBVGdBQUFBQUFBQUJQQUFBQUFBQUFBRkFBQUFB
+        QUFBQUEKCVVRQUFBQUFBQUFCU0FBQUFBQUFBQUZNQUFBQUFBQUFBVkFBQUFBQUFBQUJWQUFBQUFBQUFBRllBQUFBQUFBQUFWd0FBCglBQUFBQUFCWUFBQUFBQUFBQUZr
+        QUFBQUFBQUFBV2dBQUFBQUFBQUJiQUFBQUFBQUFBRndBQUFBQUFBQUFYUUFBQUFBQQoJQUFCZUFBQUFBQUFBQUY4QUFBQUFBQUFBWUFBQUFBQUFBQUJoQUFBQUFBQUFB
+        R0lBQUFBQUFBQUFZd0FBQUFBQUFBQmsKCUFBQUFBQUFBQUdVQUFBQUFBQUFBWmdBQUFBQUFBQUJuQUFBQUFBQUFBR2dBQUFBQUFBQUFhUUFBQUFBQUFBQnFBQUFBCglB
+        QUFBQUdzQUFBQUFBQUFBYkFBQUFBQUFBQUJ0QUFBQUFBQUFBRzRBQUFBQUFBQUFid0FBQUFBQUFBQndBQUFBQUFBQQoJQUhFQUFBQUFBQUFBY2dBQUFBQUFBQUJ6QUFB
+        QUFBQUFBSFFBQUFBQUFBQUFkUUFBQUFBQUFBQjJBQUFBQUFBQUFIY0EKCUFBQUFBQUFBZUFBQUFBQUFBQUI1QUFBQUFBQUFBSG9BQUFBQUFBQUFld0FBQUFBQUFBQjhB
+        QUFBQUFBQUFIMEFBQUFBCglBQUFBZmdBQUFBQUFBQUIvQUFBQUFBQUFBSUFBQUFBQUFBQUFnUUFBQUFBQUFBQ0NBQUFBQUFBQUFJTUFBQUFBQUFBQQoJaEFBQUFBQUFB
+        QUNGQUFBQUFBQUFBSVlBQUFBQUFBQUFod0FBQUFBQUFBQ0lBQUFBQUFBQUFJa0FBQUFBCgk8L2RhdGE+Cgk8a2V5PmVsZW1lbnQtbmFtZTwva2V5PgoJPGRpY3Q+CgkJ
+        PGtleT4xPC9rZXk+CgkJPGRpY3Q+CgkJCTxrZXk+MDwva2V5PgoJCQk8c3RyaW5nPklucHV0PC9zdHJpbmc+CgkJPC9kaWN0PgoJCTxrZXk+Mjwva2V5PgoJCTxkaWN0
+        PgoJCQk8a2V5PjA8L2tleT4KCQkJPHN0cmluZz5PdXRwdXQ8L3N0cmluZz4KCQk8L2RpY3Q+Cgk8L2RpY3Q+Cgk8a2V5Pmp1Y2VQbHVnaW5TdGF0ZTwva2V5PgoJPGRh
+        dGE+CglWa015SWNZUkFBQThQM2h0YkNCMlpYSnphVzl1UFNJeExqQWlJR1Z1WTI5a2FXNW5QU0pWVkVZdE9DSS9QaUE4WVhCdwoJVFc5a1pXd2djSEpsYzJWMFEyaGhi
+        bWRsWkQwaWRISjFaU0lnWVcxd1EyRmlUR2x1YTJWa1UzUmhkR1U5SW1aaGJITmwKCUlpQnpaV3hsWTNSbFpFMXZaR1U5SWpBaUlITmxiR1ZqZEdWa1EyRmlQU0l5SWlC
+        elpXeGxZM1JsWkZObFkzUnBiMjQ5CglJaklpSUhObGJHVmpkR1ZrUVcxd1BTSXlJaUJ3YkhWbmFXNVdaWEp6YVc5dVBTSXhMakF1TWlJZ2NISmxjMlYwVldsawoJUFNJ
+        dE5UUXhPREV4T1RNeU5qa3dNamN4TURZMU9DSStQSE4xWWsxdlpHVnNjejQ4Wm1sNFpXUlFZWEpoYldWMFpYSnoKCVBqeHpkV0pOYjJSbGJITXZQand2Wm1sNFpXUlFZ
+        WEpoYldWMFpYSnpQanh0WlhSbGNuTStQSE4xWWsxdlpHVnNjeTgrCglQQzl0WlhSbGNuTStQSEJoY21GdFpYUmxjbk1nZEdGd1ZHVnRjRzlDY0cwOUlqRXlNQ0lnWkc5
+        MVlteGxjbE53Y21WaAoJWkQwaU5pSWdaRzkxWW14bGNrRmpkR2wyWlQwaVptRnNjMlVpSUdkaGRHVlVhSEpsYzJodmJHUTlJaTAyTUNJZ1oyRjAKCVpVRmpkR2wyWlQw
+        aWRISjFaU0lnZEhKaGJuTndiM05sUFNJd0lpQnZkWFJ3ZFhSSFlXbHVQU0l3SWlCcGJuQjFkRWRoCglhVzQ5SWpBaVBqeHpkV0pOYjJSbGJITStQSFIxYm1WeVVHRnlZ
+        VzFsZEdWeWN5QjBkVzVsY2xCdmNIVndUWFYwWlVGagoJZEdsMlpUMGlkSEoxWlNJZ2MyaHZkMGhsY25SNlZtRnNkV1U5SW1aaGJITmxJaUIwZFc1bGNsSmxabVZ5Wlc1
+        alpVWnkKCVpYRjFaVzVqZVQwaU5EUXdJajQ4YzNWaVRXOWtaV3h6THo0OEwzUjFibVZ5VUdGeVlXMWxkR1Z5Y3o0OFpuaFFZWEpoCgliV1YwWlhKeklITmxZM1JwYjI1
+        QlkzUnBkbVU5SW1aaGJITmxJajQ4YzNWaVRXOWtaV3h6UGp4eVpYWmxjbUlnY21WMgoJWlhKaVNHbG5hRU4xZEQwaU1DNDNOemMzTnpnaUlISmxkbVZ5WWtSbFkyRjVQ
+        U0l3TGpNNE5EWXhOU0lnY21WMlpYSmkKCVRXbDRQU0l3TGpRd05DSWdjbVYyWlhKaVUyaHBiVzFsY2owaVptRnNjMlVpSUhKbGRtVnlZa3h2ZDBOMWREMGlNQzR3CglO
+        elk1TWpNeElpQnlaWFpsY21KQlkzUnBkbVU5SW1aaGJITmxJajQ4YzNWaVRXOWtaV3h6THo0OEwzSmxkbVZ5WWo0OAoJWkdWc1lYa2daR1ZzWVhsVGVXNWpQU0l5SWlC
+        a1pXeGhlVlJsYlhCdlBTSXhNakFpSUdSbGJHRjVWR0Z3WlUxdlpEMGkKCU1DSWdaR1ZzWVhsVGVXNWpUbTkwWlQwaU1USWlJR1JsYkdGNVZHbHRaVDBpTkRBd0lpQmta
+        V3hoZVZCcGJtZFFiMjVuCglQU0owY25WbElpQmtaV3hoZVZSaGNHVlRZWFE5SWpBdU1EQXhJaUJrWld4aGVWUnZibVU5SWpBdU5TSWdaR1ZzWVhsTgoJYVhnOUlqQXVN
+        emd4SWlCa1pXeGhlVVpsWldSaVlXTnJQU0l3TGpVaUlHUmxiR0Y1UVdOMGFYWmxQU0ptWVd4elpTSSsKCVBITjFZazF2WkdWc2N5OCtQQzlrWld4aGVUNDhMM04xWWsx
+        dlpHVnNjejQ4TDJaNFVHRnlZVzFsZEdWeWN6NDhjR1ZrCglZV3hRWVhKaGJXVjBaWEp6SUhObFkzUnBiMjVCWTNScGRtVTlJblJ5ZFdVaVBqeHpkV0pOYjJSbGJITStQ
+        R05vY2lCagoJYUhKTmFYZzlJakF1TWpFaUlHTm9ja1JsY0hSb1BTSXdMalEyTnlJZ1kyaHlVbUYwWlQwaU1DNHpNaUlnWTJoeVJtVmwKCVpHSmhZMnM5SWpBdU16RTBJ
+        aUJqYUhKQlkzUnBkbVU5SW1aaGJITmxJajQ4YzNWaVRXOWtaV3h6THo0OEwyTm9jajQ4CgljR2h6Y2lCd2FITnlVbUYwWlQwaU1DNDBOQ0lnY0doemNrRmpkR2wyWlQw
+        aVptRnNjMlVpUGp4emRXSk5iMlJsYkhNdgoJUGp3dmNHaHpjajQ4WkhKMElHUnlkRlJ2Ym1VOUlqQXVPVE15SWlCa2NuUk1aWFpsYkQwaU1DNDJNaUlnWkhKMFJHbHoK
+        CWREMGlNQzR6TmpRaUlHUnlkRUZqZEdsMlpUMGlabUZzYzJVaVBqeHpkV0pOYjJSbGJITXZQand2WkhKMFBqeHZaQ0J2CglaRlJ2Ym1VOUlqQXVOaUlnYjJSTVpYWmxi
+        RDBpTUM0M05TSWdiMlJFYVhOMFBTSXdJaUJ2WkVGamRHbDJaVDBpZEhKMQoJWlNJK1BITjFZazF2WkdWc2N5OCtQQzl2WkQ0OEwzTjFZazF2WkdWc2N6NDhMM0JsWkdG
+        c1VHRnlZVzFsZEdWeWN6NDgKCVkyRmlVR0Z5WVcxbGRHVnljeUJ5YVdkb2RGSnZiMjFCWTNScGRtVTlJbVpoYkhObElpQnlhV2RvZEVOaFlsTjBaWEpsCgliejBpWm1G
+        c2MyVWlJSEpwWjJoMFEyRmlVR0Z1UFNJd0lpQnlhV2RvZEVOaFlrUnBjM1JoYm1ObFBTSXdJaUJ5YVdkbwoJZEZKdmIyMU5hV05VZVhCbFBTSXdJaUJ5YVdkb2RFTmhZ
+        bEJvWVhObFBTSm1ZV3h6WlNJZ2NtbG5hSFJEWVdKUWIzTnAKCWRHbHZiajBpTUM0ek5UVWlJSEpwWjJoMFEyRmlNa05vYjNObGJrbFNSbWxzWlZCaGRHZzlJaUlnY21s
+        bmFIUkRZV0l3CglRMmh2YzJWdVNWSkdhV3hsVUdGMGFEMGlJaUJ5YVdkb2RFTmhZakpOYVdOVWVYQmxQU0kwSWlCeWFXZG9kRkp2YjIxTgoJYVdOTVpYWmxiRDBpTFRZ
+        aUlISnBaMmgwUTJGaU1FMXBZMVI1Y0dVOUlqTWlJSEpwWjJoMFEyRmlRV04wYVhabFBTSm0KCVlXeHpaU0lnYkdWbWRFTmhZbEJvWVhObFBTSm1ZV3h6WlNJZ2NtbG5h
+        SFJEWVdJeFRXbGpWSGx3WlQwaU15SWdiR1ZtCglkRU5oWWsxcFkweGxkbVZzUFNJeExqYzRPREUwWlMwd05TSWdiR1ZtZEVOaFlrUnBjM1JoYm1ObFBTSXdJaUJzWlda
+        MAoJUTJGaVVHOXphWFJwYjI0OUlqQXVNeUlnYkdWbWRGSnZiMjFOYVdOVWVYQmxQU0l3SWlCc1pXWjBRMkZpVTNSbGNtVnYKCVBTSm1ZV3h6WlNJZ2JHVm1kRU5oWWpG
+        TmFXTlVlWEJsUFNJd0lpQnNaV1owUTJGaU1rTm9iM05sYmtsU1JtbHNaVkJoCglkR2c5SWlJZ2JHVm1kRkp2YjIxQlkzUnBkbVU5SW1aaGJITmxJaUJzWldaMFEyRmlN
+        VU5vYjNObGJrbFNSbWxzWlZCaAoJZEdnOUlpSWdiR1ZtZEZKdmIyMU5hV05NWlhabGJEMGlMVFlpSUd4bFpuUkRZV0pCWTNScGRtVTlJblJ5ZFdVaUlHeGwKCVpuUkRZ
+        V0pRWVc0OUlqQWlJSE5sWTNScGIyNUJZM1JwZG1VOUluUnlkV1VpSUd4bFpuUkRZV0l5VFdsalZIbHdaVDBpCglNQ0lnY21sbmFIUkRZV0l4UTJodmMyVnVTVkpHYVd4
+        bFVHRjBhRDBpSWlCc1pXWjBRMkZpTUUxcFkxUjVjR1U5SWpBaQoJSUhKcFoyaDBRMkZpVFdsalRHVjJaV3c5SWkweE1pNDJJaUJzWldaMFEyRmlNRU5vYjNObGJrbFNS
+        bWxzWlZCaGRHZzkKCUlpSStQSE4xWWsxdlpHVnNjeTgrUEM5allXSlFZWEpoYldWMFpYSnpQanh0WlhSeWIyNXZiV1ZRWVhKaGJXVjBaWEp6CglJRzFsZEhKdmJtOXRa
+        Vk4wWlhBNVUzUmhkR1U5SWpBaUlHMWxkSEp2Ym05dFpWTjBaWEE0VTNSaGRHVTlJakFpSUcxbAoJZEhKdmJtOXRaVk4wWlhBeE0xTjBZWFJsUFNJd0lpQnRaWFJ5YjI1
+        dmJXVlRkR1Z3TmxOMFlYUmxQU0l3SWlCdFpYUnkKCWIyNXZiV1ZUZEdWd01URlRkR0YwWlQwaU1DSWdiV1YwY205dWIyMWxVM1JsY0RSVGRHRjBaVDBpTUNJZ2JXVjBj
+        bTl1CgliMjFsVTNSbGNERXdVM1JoZEdVOUlqQWlJRzFsZEhKdmJtOXRaVk4wWlhBelUzUmhkR1U5SWpBaUlHMWxkSEp2Ym05dAoJWlZOMFpYQXhNbE4wWVhSbFBTSXdJ
+        aUJ0WlhSeWIyNXZiV1ZUZEdWd05WTjBZWFJsUFNJd0lpQnRaWFJ5YjI1dmJXVlcKCWIyeDFiV1U5SWpBaUlHMWxkSEp2Ym05dFpWTnZkVzVrVTJWMFBTSXdJaUJ0WlhS
+        eWIyNXZiV1ZUZEdWd04xTjBZWFJsCglQU0l3SWlCdFpYUnliMjV2YldWT2IzUmxUR1Z1WjNSb1BTSXdJaUJ0WlhSeWIyNXZiV1ZVYVcxbFUybG5ibUYwZFhKbAoJUFNJ
+        eUlpQnRaWFJ5YjI1dmJXVlRkR1Z3TWxOMFlYUmxQU0l3SWlCdFpYUnliMjV2YldWUVlXNDlJakFpSUcxbGRISnYKCWJtOXRaVk4wWlhBeFUzUmhkR1U5SWpJaVBqeHpk
+        V0pOYjJSbGJITXZQand2YldWMGNtOXViMjFsVUdGeVlXMWxkR1Z5CgljejQ4WVcxd1VHRnlZVzFsZEdWeWN5QnpaV04wYVc5dVFXTjBhWFpsUFNKMGNuVmxJajQ4YzNW
+        aVRXOWtaV3h6UGp4cwoJWldGa1FXMXdJR3hsWVdSQmJYQkVaWEIwYUQwaU1DNDFJaUJzWldGa1FXMXdUR1YyWld3OUlqQXVOU0lnYkdWaFpFRnQKCWNGQnlaWE5sYm1O
+        bFBTSXdMalVpSUd4bFlXUkJiWEJOYVdROUlqQXVOU0lnYkdWaFpFRnRjRWhwWjJnOUlqQXVOU0lnCgliR1ZoWkVGdGNFMWhjM1JsY2owaU1DNDFJaUJzWldGa1FXMXdU
+        RzkzUFNJd0xqVWlJR3hsWVdSQmJYQkhZV2x1UFNJdwoJTGpVMUlqNDhjM1ZpVFc5a1pXeHpMejQ4TDJ4bFlXUkJiWEErUEhKb2VYUm9iVUZ0Y0NCeWFIbDBhRzFCYlhC
+        RVpYQjAKCWFEMGlNQzQxSWlCeWFIbDBhRzFCYlhCTVpYWmxiRDBpTUM0Mk1EUXhOamNpSUhKb2VYUm9iVUZ0Y0ZCeVpYTmxibU5sCglQU0l3TGpRNE5TSWdjbWg1ZEdo
+        dFFXMXdTR2xuYUQwaU1DNDFJaUJ5YUhsMGFHMUJiWEJOYVdROUlqQXVOU0lnY21oNQoJZEdodFFXMXdUV0Z6ZEdWeVBTSXdMalVpSUhKb2VYUm9iVUZ0Y0V4dmR6MGlN
+        QzQxSWlCeWFIbDBhRzFCYlhCSFlXbHUKCVBTSXdMalVpUGp4emRXSk5iMlJsYkhNdlBqd3ZjbWg1ZEdodFFXMXdQanhqYkdWaGJrRnRjQ0JqYkdWaGJrRnRjRUp5Cglh
+        V2RvZEQwaVptRnNjMlVpSUdOc1pXRnVRVzF3VkhKbFlteGxQU0l3TGpjM01TSWdZMnhsWVc1QmJYQk5hV1E5SWpBdQoJTlRFNUlpQmpiR1ZoYmtGdGNFSmhjM005SWpB
+        dU5TSWdZMnhsWVc1QmJYQk1aWFpsYkQwaU1DNDBJaUJqYkdWaGJrRnQKCWNFZGhhVzQ5SWpBdU5qSTVJajQ4YzNWaVRXOWtaV3h6THo0OEwyTnNaV0Z1UVcxd1Bqd3Zj
+        M1ZpVFc5a1pXeHpQand2CglZVzF3VUdGeVlXMWxkR1Z5Y3o0OFpYRlFZWEpoYldWMFpYSnpJSE5sWTNScGIyNUJZM1JwZG1VOUltWmhiSE5sSWo0OAoJYzNWaVRXOWta
+        V3h6UGp4c1pXRmtSVkVnYkdWaFpFVlJUSEJtUFNJeU1EQXdNQ0lnYkdWaFpFVlJRbUZ1WkRrOUlqQWkKCUlHeGxZV1JGVVVKaGJtUTRQU0l3SWlCc1pXRmtSVkZJY0dZ
+        OUlqSXdJaUJzWldGa1JWRkNZVzVrTnowaU1DSWdiR1ZoCglaRVZSUW1GdVpEWTlJakFpSUd4bFlXUkZVVUpoYm1RMVBTSXdJaUJzWldGa1JWRkNZVzVrTkQwaUxUQXVO
+        Q0lnYkdWaAoJWkVWUlFtRnVaRE05SWpBaUlHeGxZV1JGVVVKaGJtUXlQU0l3SWlCc1pXRmtSVkZDWVc1a01UMGlNQ0lnYkdWaFpFVlIKCVFXTjBhWFpsUFNKMGNuVmxJ
+        ajQ4YzNWaVRXOWtaV3h6THo0OEwyeGxZV1JGVVQ0OGNtaDVkR2h0UlZFZ2NtaDVkR2h0CglSVkZDWVc1a09UMGlNQ0lnY21oNWRHaHRSVkZDWVc1a09EMGlNQ0lnY21o
+        NWRHaHRSVkZDWVc1a05EMGlNQ0lnY21oNQoJZEdodFJWRkljR1k5SWpJd0lpQnlhSGwwYUcxRlVVSmhibVEzUFNJd0lpQnlhSGwwYUcxRlVVeHdaajBpTWpBd01EQWkK
+        CUlISm9lWFJvYlVWUlFtRnVaRFk5SWpBaUlISm9lWFJvYlVWUlFtRnVaRFU5SWpBaUlISm9lWFJvYlVWUlFtRnVaRE05CglJakFpSUhKb2VYUm9iVVZSUVdOMGFYWmxQ
+        U0owY25WbElpQnlhSGwwYUcxRlVVSmhibVF4UFNJd0lpQnlhSGwwYUcxRgoJVVVKaGJtUXlQU0l3SWo0OGMzVmlUVzlrWld4ekx6NDhMM0pvZVhSb2JVVlJQanhqYkdW
+        aGJrVlJJR05zWldGdVJWRk0KCWNHWTlJakl3TURBd0lpQmpiR1ZoYmtWUlFtRnVaRGs5SWpBaUlHTnNaV0Z1UlZGQ1lXNWtPRDBpTUNJZ1kyeGxZVzVGCglVVUpoYm1R
+        M1BTSXdJaUJqYkdWaGJrVlJRbUZ1WkRZOUlqQWlJR05zWldGdVJWRkNZVzVrTlQwaU1DSWdZMnhsWVc1RgoJVVVKaGJtUTBQU0l3SWlCamJHVmhia1ZSUW1GdVpETTlJ
+        akFpSUdOc1pXRnVSVkZJY0dZOUlqSXdJaUJqYkdWaGJrVlIKCVFtRnVaREU5SWpBaUlHTnNaV0Z1UlZGQ1lXNWtNajBpTUNJZ1kyeGxZVzVGVVVGamRHbDJaVDBpZEhK
+        MVpTSStQSE4xCglZazF2WkdWc2N5OCtQQzlqYkdWaGJrVlJQand2YzNWaVRXOWtaV3h6UGp3dlpYRlFZWEpoYldWMFpYSnpQanh3YVhSagoJYUZCaGNtRnRaWFJsY25N
+        Z2MyVmpkR2x2YmtGamRHbDJaVDBpWm1Gc2MyVWlQanh6ZFdKTmIyUmxiSE0rUEc5amRHRjIKCVpYSWdiMk4wWVhabGNreGxkbVZzUFNJd0xqVTJPU0lnYjJOMFlYWmxj
+        azlqZERFOUlqQXVOVEE0SWlCdlkzUmhkbVZ5CglUMk4wTWowaU1DSWdiMk4wWVhabGNrRmpkR2wyWlQwaVptRnNjMlVpUGp4emRXSk5iMlJsYkhNdlBqd3ZiMk4wWVha
+        bAoJY2o0OGQyaGhiVzE1SUhkb1lXMXRlVTF2WkdVOUlqQWlJSGRvWVcxdGVVMXBlRDBpTUM0MUlpQjNhR0Z0YlhsUVpXUmgKCWJEMGlNQ0lnZDJoaGJXMTVRV04wYVha
+        bFBTSm1ZV3h6WlNJK1BITjFZazF2WkdWc2N5OCtQQzkzYUdGdGJYaytQQzl6CglkV0pOYjJSbGJITStQQzl3YVhSamFGQmhjbUZ0WlhSbGNuTStQQzl6ZFdKTmIyUmxi
+        SE0rUEM5d1lYSmhiV1YwWlhKegoJUGp4dGFXUnBUV0Z3UGp4emRXSk5iMlJsYkhNdlBqeHNhWE4wUld4bGJXVnVkSE12UGp3dmJXbGthVTFoY0Q0OEwzTjEKCVlrMXZa
+        R1ZzY3o0OEwyRndjRTF2WkdWc1BnQT0KCTwvZGF0YT4KCTxrZXk+bWFudWZhY3R1cmVyPC9rZXk+Cgk8aW50ZWdlcj4xMzEzMTAwNjI0PC9pbnRlZ2VyPgoJPGtleT5u
+        YW1lPC9rZXk+Cgk8c3RyaW5nPlVudGl0bGVkPC9zdHJpbmc+Cgk8a2V5PnN1YnR5cGU8L2tleT4KCTxpbnRlZ2VyPjEzMTMyOTQ5MzY8L2ludGVnZXI+Cgk8a2V5PnR5
+        cGU8L2tleT4KCTxpbnRlZ2VyPjE2MzUwODU2NzA8L2ludGVnZXI+Cgk8a2V5PnZlcnNpb248L2tleT4KCTxpbnRlZ2VyPjA8L2ludGVnZXI+CjwvZGljdD4KPC9wbGlz
+        dD4KAQAAAAAAAAAAAA==
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {86510A33-8BCC-9F47-97EF-A1CB6A5D5FDF}
+      <PARMENV 9:9 0 1 0.5 "WOW Pedal / Archetype Gojira X"
+        EGUID {1B746062-4743-824D-9427-8E88E20FCDE5}
+        ACT 0 -1
+        VIS 1 1 1
+        LANEHEIGHT 0 0
+        ARM 1
+        DEFSHAPE 0 -1 -1
+        PT 0 0 0
+      >
+      WAK 0 0
+    >
+  >
+  <TRACK {61199A6C-988F-BA4D-A359-93572FF4AFE4}
+    NAME "Gojira X (goj copy)"
+    PEAKCOL 16576
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 1 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {61199A6C-988F-BA4D-A359-93572FF4AFE4}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <AU "AU: Archetype Gojira X (Neural DSP)" "Neural DSP: Archetype Gojira X" "" 1635085670 1313294936 1313100624
+        6QMAAAAAAAACAAAAAQAAAAAAAAACAAAAAAAAAAIAAAABAAAAAAAAAAIAAAAAAAAALyEAADw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9IlVURi04Ij8+CjwhRE9D
+        VFlQRSBwbGlzdCBQVUJMSUMgIi0vL0FwcGxlLy9EVEQgUExJU1QgMS4wLy9FTiIgImh0dHA6Ly93d3cuYXBwbGUuY29tL0RURHMvUHJvcGVydHlMaXN0LTEuMC5kdGQi
+        Pgo8cGxpc3QgdmVyc2lvbj0iMS4wIj4KPGRpY3Q+Cgk8a2V5PmRhdGE8L2tleT4KCTxkYXRhPgoJQUFBQUFBQUFBQUFBQUFDS0FBQUFBQUFBQUFBQUFBQUJBQUFBQUFB
+        QUFBSUFBQUFBQUFBQUF3QUFBQUFBQUFBRUFBQUEKCUFBQUFBQVVBQUFBQUFBQUFCZ0FBQUFBQUFBQUhBQUFBQUFBQUFBZ0FBQUFBQUFBQUNRQUFBQUFBQUFBS0FBQUFB
+        QUFBCglBQXNBQUFBQUFBQUFEQUFBQUFBQUFBQU5BQUFBQUFBQUFBNEFBQUFBQUFBQUR3QUFBQUFBQUFBUUFBQUFBQUFBQUJFQQoJQUFBQUFBQUFFZ0FBQUFBQUFBQVRB
+        QUFBQUFBQUFCUUFBQUFBQUFBQUZRQUFBQUFBQUFBV0FBQUFBQUFBQUJjQUFBQUEKCUFBQUFHQUFBQUFBQUFBQVpBQUFBQUFBQUFCb0FBQUFBQUFBQUd3QUFBQUFBQUFB
+        Y0FBQUFBQUFBQUIwQUFBQUFBQUFBCglIZ0FBQUFBQUFBQWZBQUFBQUFBQUFDQUFBQUFBQUFBQUlRQUFBQUFBQUFBaUFBQUFBQUFBQUNNQUFBQUFBQUFBSkFBQQoJQUFB
+        QUFBQWxBQUFBQUFBQUFDWUFBQUFBQUFBQUp3QUFBQUFBQUFBb0FBQUFBQUFBQUNrQUFBQUFBQUFBS2dBQUFBQUEKCUFBQXJBQUFBQUFBQUFDd0FBQUFBQUFBQUxRQUFB
+        QUFBQUFBdUFBQUFBQUFBQUM4QUFBQUFBQUFBTUFBQUFBQUFBQUF4CglBQUFBQUFBQUFESUFBQUFBQUFBQU13QUFBQUFBQUFBMEFBQUFBQUFBQURVQUFBQUFBQUFBTmdB
+        QUFBQUFBQUEzQUFBQQoJQUFBQUFEZ0FBQUFBQUFBQU9RQUFBQUFBQUFBNkFBQUFBQUFBQURzQUFBQUFBQUFBUEFBQUFBQUFBQUE5QUFBQUFBQUEKCUFENEFBQUFBQUFB
+        QVB3QUFBQUFBQUFCQUFBQUFBQUFBQUVFQUFBQUFBQUFBUWdBQUFBQUFBQUJEQUFBQUFBQUFBRVFBCglBQUFBQUFBQVJRQUFBQUFBQUFCR0FBQUFBQUFBQUVjQUFBQUFB
+        QUFBU0FBQUFBQUFBQUJKQUFBQUFBQUFBRW9BQUFBQQoJQUFBQVN3QUFBQUFBQUFCTUFBQUFBQUFBQUUwQUFBQUFBQUFBVGdBQUFBQUFBQUJQQUFBQUFBQUFBRkFBQUFB
+        QUFBQUEKCVVRQUFBQUFBQUFCU0FBQUFBQUFBQUZNQUFBQUFBQUFBVkFBQUFBQUFBQUJWQUFBQUFBQUFBRllBQUFBQUFBQUFWd0FBCglBQUFBQUFCWUFBQUFBQUFBQUZr
+        QUFBQUFBQUFBV2dBQUFBQUFBQUJiQUFBQUFBQUFBRndBQUFBQUFBQUFYUUFBQUFBQQoJQUFCZUFBQUFBQUFBQUY4QUFBQUFBQUFBWUFBQUFBQUFBQUJoQUFBQUFBQUFB
+        R0lBQUFBQUFBQUFZd0FBQUFBQUFBQmsKCUFBQUFBQUFBQUdVQUFBQUFBQUFBWmdBQUFBQUFBQUJuQUFBQUFBQUFBR2dBQUFBQUFBQUFhUUFBQUFBQUFBQnFBQUFBCglB
+        QUFBQUdzQUFBQUFBQUFBYkFBQUFBQUFBQUJ0QUFBQUFBQUFBRzRBQUFBQUFBQUFid0FBQUFBQUFBQndBQUFBQUFBQQoJQUhFQUFBQUFBQUFBY2dBQUFBQUFBQUJ6QUFB
+        QUFBQUFBSFFBQUFBQUFBQUFkUUFBQUFBQUFBQjJBQUFBQUFBQUFIY0EKCUFBQUFBQUFBZUFBQUFBQUFBQUI1QUFBQUFBQUFBSG9BQUFBQUFBQUFld0FBQUFBQUFBQjhB
+        QUFBQUFBQUFIMEFBQUFBCglBQUFBZmdBQUFBQUFBQUIvQUFBQUFBQUFBSUFBQUFBQUFBQUFnUUFBQUFBQUFBQ0NBQUFBQUFBQUFJTUFBQUFBQUFBQQoJaEFBQUFBQUFB
+        QUNGQUFBQUFBQUFBSVlBQUFBQUFBQUFod0FBQUFBQUFBQ0lBQUFBQUFBQUFJa0FBQUFBCgk8L2RhdGE+Cgk8a2V5PmVsZW1lbnQtbmFtZTwva2V5PgoJPGRpY3Q+CgkJ
+        PGtleT4xPC9rZXk+CgkJPGRpY3Q+CgkJCTxrZXk+MDwva2V5PgoJCQk8c3RyaW5nPklucHV0PC9zdHJpbmc+CgkJPC9kaWN0PgoJCTxrZXk+Mjwva2V5PgoJCTxkaWN0
+        PgoJCQk8a2V5PjA8L2tleT4KCQkJPHN0cmluZz5PdXRwdXQ8L3N0cmluZz4KCQk8L2RpY3Q+Cgk8L2RpY3Q+Cgk8a2V5Pmp1Y2VQbHVnaW5TdGF0ZTwva2V5PgoJPGRh
+        dGE+CglWa015SWNjUkFBQThQM2h0YkNCMlpYSnphVzl1UFNJeExqQWlJR1Z1WTI5a2FXNW5QU0pWVkVZdE9DSS9QaUE4WVhCdwoJVFc5a1pXd2djSEpsYzJWMFEyaGhi
+        bWRsWkQwaWRISjFaU0lnWVcxd1EyRmlUR2x1YTJWa1UzUmhkR1U5SW1aaGJITmwKCUlpQnpaV3hsWTNSbFpFMXZaR1U5SWpBaUlITmxiR1ZqZEdWa1EyRmlQU0l5SWlC
+        elpXeGxZM1JsWkZObFkzUnBiMjQ5CglJaklpSUhObGJHVmpkR1ZrUVcxd1BTSXlJaUJ3YkhWbmFXNVdaWEp6YVc5dVBTSXhMakF1TWlJZ2NISmxjMlYwVldsawoJUFNJ
+        dE5UUXhPREV4T1RNeU5qa3dNamN4TURZMU9DSStQSE4xWWsxdlpHVnNjejQ4Wm1sNFpXUlFZWEpoYldWMFpYSnoKCVBqeHpkV0pOYjJSbGJITXZQand2Wm1sNFpXUlFZ
+        WEpoYldWMFpYSnpQanh0WlhSbGNuTStQSE4xWWsxdlpHVnNjeTgrCglQQzl0WlhSbGNuTStQSEJoY21GdFpYUmxjbk1nZEdGd1ZHVnRjRzlDY0cwOUlqRXlNQ0lnWkc5
+        MVlteGxjbE53Y21WaAoJWkQwaU5pSWdaRzkxWW14bGNrRmpkR2wyWlQwaVptRnNjMlVpSUdkaGRHVlVhSEpsYzJodmJHUTlJaTAyTUNJZ1oyRjAKCVpVRmpkR2wyWlQw
+        aWRISjFaU0lnZEhKaGJuTndiM05sUFNJdE5TSWdiM1YwY0hWMFIyRnBiajBpTUNJZ2FXNXdkWFJICglZV2x1UFNJd0lqNDhjM1ZpVFc5a1pXeHpQangwZFc1bGNsQmhj
+        bUZ0WlhSbGNuTWdkSFZ1WlhKUWIzQjFjRTExZEdWQgoJWTNScGRtVTlJblJ5ZFdVaUlITm9iM2RJWlhKMGVsWmhiSFZsUFNKbVlXeHpaU0lnZEhWdVpYSlNaV1psY21W
+        dVkyVkcKCWNtVnhkV1Z1WTNrOUlqUTBNQ0krUEhOMVlrMXZaR1ZzY3k4K1BDOTBkVzVsY2xCaGNtRnRaWFJsY25NK1BHWjRVR0Z5CglZVzFsZEdWeWN5QnpaV04wYVc5
+        dVFXTjBhWFpsUFNKbVlXeHpaU0krUEhOMVlrMXZaR1ZzY3o0OGNtVjJaWEppSUhKbAoJZG1WeVlraHBaMmhEZFhROUlqQXVOemMzTnpjNElpQnlaWFpsY21KRVpXTmhl
+        VDBpTUM0ek9EUTJNVFVpSUhKbGRtVnkKCVlrMXBlRDBpTUM0ME1EUWlJSEpsZG1WeVlsTm9hVzF0WlhJOUltWmhiSE5sSWlCeVpYWmxjbUpNYjNkRGRYUTlJakF1CglN
+        RGMyT1RJek1TSWdjbVYyWlhKaVFXTjBhWFpsUFNKbVlXeHpaU0krUEhOMVlrMXZaR1ZzY3k4K1BDOXlaWFpsY21JKwoJUEdSbGJHRjVJR1JsYkdGNVUzbHVZejBpTWlJ
+        Z1pHVnNZWGxVWlcxd2J6MGlNVEl3SWlCa1pXeGhlVlJoY0dWTmIyUTkKCUlqQWlJR1JsYkdGNVUzbHVZMDV2ZEdVOUlqRXlJaUJrWld4aGVWUnBiV1U5SWpRd01DSWda
+        R1ZzWVhsUWFXNW5VRzl1CglaejBpZEhKMVpTSWdaR1ZzWVhsVVlYQmxVMkYwUFNJd0xqQXdNU0lnWkdWc1lYbFViMjVsUFNJd0xqVWlJR1JsYkdGNQoJVFdsNFBTSXdM
+        ak00TVNJZ1pHVnNZWGxHWldWa1ltRmphejBpTUM0MUlpQmtaV3hoZVVGamRHbDJaVDBpWm1Gc2MyVWkKCVBqeHpkV0pOYjJSbGJITXZQand2WkdWc1lYaytQQzl6ZFdK
+        TmIyUmxiSE0rUEM5bWVGQmhjbUZ0WlhSbGNuTStQSEJsCglaR0ZzVUdGeVlXMWxkR1Z5Y3lCelpXTjBhVzl1UVdOMGFYWmxQU0owY25WbElqNDhjM1ZpVFc5a1pXeHpQ
+        anhqYUhJZwoJWTJoeVRXbDRQU0l3TGpJeElpQmphSEpFWlhCMGFEMGlNQzQwTmpjaUlHTm9jbEpoZEdVOUlqQXVNeklpSUdOb2NrWmwKCVpXUmlZV05yUFNJd0xqTXhO
+        Q0lnWTJoeVFXTjBhWFpsUFNKbVlXeHpaU0krUEhOMVlrMXZaR1ZzY3k4K1BDOWphSEkrCglQSEJvYzNJZ2NHaHpjbEpoZEdVOUlqQXVORFFpSUhCb2MzSkJZM1JwZG1V
+        OUltWmhiSE5sSWo0OGMzVmlUVzlrWld4egoJTHo0OEwzQm9jM0krUEdSeWRDQmtjblJVYjI1bFBTSXdMamt6TWlJZ1pISjBUR1YyWld3OUlqQXVOaklpSUdSeWRFUnAK
+        CWMzUTlJakF1TXpZMElpQmtjblJCWTNScGRtVTlJbVpoYkhObElqNDhjM1ZpVFc5a1pXeHpMejQ4TDJSeWRENDhiMlFnCgliMlJVYjI1bFBTSXdMallpSUc5a1RHVjJa
+        V3c5SWpBdU56VWlJRzlrUkdsemREMGlNQ0lnYjJSQlkzUnBkbVU5SW5SeQoJZFdVaVBqeHpkV0pOYjJSbGJITXZQand2YjJRK1BDOXpkV0pOYjJSbGJITStQQzl3WldS
+        aGJGQmhjbUZ0WlhSbGNuTSsKCVBHTmhZbEJoY21GdFpYUmxjbk1nY21sbmFIUlNiMjl0UVdOMGFYWmxQU0ptWVd4elpTSWdjbWxuYUhSRFlXSlRkR1Z5CglaVzg5SW1a
+        aGJITmxJaUJ5YVdkb2RFTmhZbEJoYmowaU1DSWdjbWxuYUhSRFlXSkVhWE4wWVc1alpUMGlNQ0lnY21sbgoJYUhSU2IyOXRUV2xqVkhsd1pUMGlNQ0lnY21sbmFIUkRZ
+        V0pRYUdGelpUMGlabUZzYzJVaUlISnBaMmgwUTJGaVVHOXoKCWFYUnBiMjQ5SWpBdU16VTFJaUJ5YVdkb2RFTmhZakpEYUc5elpXNUpVa1pwYkdWUVlYUm9QU0lpSUhK
+        cFoyaDBRMkZpCglNRU5vYjNObGJrbFNSbWxzWlZCaGRHZzlJaUlnY21sbmFIUkRZV0l5VFdsalZIbHdaVDBpTkNJZ2NtbG5hSFJTYjI5dAoJVFdsalRHVjJaV3c5SWkw
+        MklpQnlhV2RvZEVOaFlqQk5hV05VZVhCbFBTSXpJaUJ5YVdkb2RFTmhZa0ZqZEdsMlpUMGkKCVptRnNjMlVpSUd4bFpuUkRZV0pRYUdGelpUMGlabUZzYzJVaUlISnBa
+        MmgwUTJGaU1VMXBZMVI1Y0dVOUlqTWlJR3hsCglablJEWVdKTmFXTk1aWFpsYkQwaU1TNDNPRGd4TkdVdE1EVWlJR3hsWm5SRFlXSkVhWE4wWVc1alpUMGlNQ0lnYkdW
+        bQoJZEVOaFlsQnZjMmwwYVc5dVBTSXdMak1pSUd4bFpuUlNiMjl0VFdsalZIbHdaVDBpTUNJZ2JHVm1kRU5oWWxOMFpYSmwKCWJ6MGlabUZzYzJVaUlHeGxablJEWVdJ
+        eFRXbGpWSGx3WlQwaU1DSWdiR1ZtZEVOaFlqSkRhRzl6Wlc1SlVrWnBiR1ZRCglZWFJvUFNJaUlHeGxablJTYjI5dFFXTjBhWFpsUFNKbVlXeHpaU0lnYkdWbWRFTmhZ
+        akZEYUc5elpXNUpVa1pwYkdWUQoJWVhSb1BTSWlJR3hsWm5SU2IyOXRUV2xqVEdWMlpXdzlJaTAySWlCc1pXWjBRMkZpUVdOMGFYWmxQU0owY25WbElpQnMKCVpXWjBR
+        MkZpVUdGdVBTSXdJaUJ6WldOMGFXOXVRV04wYVhabFBTSjBjblZsSWlCc1pXWjBRMkZpTWsxcFkxUjVjR1U5CglJakFpSUhKcFoyaDBRMkZpTVVOb2IzTmxia2xTUm1s
+        c1pWQmhkR2c5SWlJZ2JHVm1kRU5oWWpCTmFXTlVlWEJsUFNJdwoJSWlCeWFXZG9kRU5oWWsxcFkweGxkbVZzUFNJdE1USXVOaUlnYkdWbWRFTmhZakJEYUc5elpXNUpV
+        a1pwYkdWUVlYUm8KCVBTSWlQanh6ZFdKTmIyUmxiSE12UGp3dlkyRmlVR0Z5WVcxbGRHVnljejQ4YldWMGNtOXViMjFsVUdGeVlXMWxkR1Z5CgljeUJ0WlhSeWIyNXZi
+        V1ZUZEdWd09WTjBZWFJsUFNJd0lpQnRaWFJ5YjI1dmJXVlRkR1Z3T0ZOMFlYUmxQU0l3SWlCdAoJWlhSeWIyNXZiV1ZUZEdWd01UTlRkR0YwWlQwaU1DSWdiV1YwY205
+        dWIyMWxVM1JsY0RaVGRHRjBaVDBpTUNJZ2JXVjAKCWNtOXViMjFsVTNSbGNERXhVM1JoZEdVOUlqQWlJRzFsZEhKdmJtOXRaVk4wWlhBMFUzUmhkR1U5SWpBaUlHMWxk
+        SEp2CglibTl0WlZOMFpYQXhNRk4wWVhSbFBTSXdJaUJ0WlhSeWIyNXZiV1ZUZEdWd00xTjBZWFJsUFNJd0lpQnRaWFJ5YjI1dgoJYldWVGRHVndNVEpUZEdGMFpUMGlN
+        Q0lnYldWMGNtOXViMjFsVTNSbGNEVlRkR0YwWlQwaU1DSWdiV1YwY205dWIyMWwKCVZtOXNkVzFsUFNJd0lpQnRaWFJ5YjI1dmJXVlRiM1Z1WkZObGREMGlNQ0lnYldW
+        MGNtOXViMjFsVTNSbGNEZFRkR0YwCglaVDBpTUNJZ2JXVjBjbTl1YjIxbFRtOTBaVXhsYm1kMGFEMGlNQ0lnYldWMGNtOXViMjFsVkdsdFpWTnBaMjVoZEhWeQoJWlQw
+        aU1pSWdiV1YwY205dWIyMWxVM1JsY0RKVGRHRjBaVDBpTUNJZ2JXVjBjbTl1YjIxbFVHRnVQU0l3SWlCdFpYUnkKCWIyNXZiV1ZUZEdWd01WTjBZWFJsUFNJeUlqNDhj
+        M1ZpVFc5a1pXeHpMejQ4TDIxbGRISnZibTl0WlZCaGNtRnRaWFJsCgljbk0rUEdGdGNGQmhjbUZ0WlhSbGNuTWdjMlZqZEdsdmJrRmpkR2wyWlQwaWRISjFaU0krUEhO
+        MVlrMXZaR1ZzY3o0OAoJYkdWaFpFRnRjQ0JzWldGa1FXMXdSR1Z3ZEdnOUlqQXVOU0lnYkdWaFpFRnRjRXhsZG1Wc1BTSXdMalVpSUd4bFlXUkIKCWJYQlFjbVZ6Wlc1
+        alpUMGlNQzQxSWlCc1pXRmtRVzF3VFdsa1BTSXdMalVpSUd4bFlXUkJiWEJJYVdkb1BTSXdMalVpCglJR3hsWVdSQmJYQk5ZWE4wWlhJOUlqQXVOU0lnYkdWaFpFRnRj
+        RXh2ZHowaU1DNDFJaUJzWldGa1FXMXdSMkZwYmowaQoJTUM0MU5TSStQSE4xWWsxdlpHVnNjeTgrUEM5c1pXRmtRVzF3UGp4eWFIbDBhRzFCYlhBZ2NtaDVkR2h0UVcx
+        d1JHVncKCWRHZzlJakF1TlNJZ2NtaDVkR2h0UVcxd1RHVjJaV3c5SWpBdU5qQTBNVFkzSWlCeWFIbDBhRzFCYlhCUWNtVnpaVzVqCglaVDBpTUM0ME9EVWlJSEpvZVhS
+        b2JVRnRjRWhwWjJnOUlqQXVOU0lnY21oNWRHaHRRVzF3VFdsa1BTSXdMalVpSUhKbwoJZVhSb2JVRnRjRTFoYzNSbGNqMGlNQzQxSWlCeWFIbDBhRzFCYlhCTWIzYzlJ
+        akF1TlNJZ2NtaDVkR2h0UVcxd1IyRnAKCWJqMGlNQzQxSWo0OGMzVmlUVzlrWld4ekx6NDhMM0pvZVhSb2JVRnRjRDQ4WTJ4bFlXNUJiWEFnWTJ4bFlXNUJiWEJDCglj
+        bWxuYUhROUltWmhiSE5sSWlCamJHVmhia0Z0Y0ZSeVpXSnNaVDBpTUM0M056RWlJR05zWldGdVFXMXdUV2xrUFNJdwoJTGpVeE9TSWdZMnhsWVc1QmJYQkNZWE56UFNJ
+        d0xqVWlJR05zWldGdVFXMXdUR1YyWld3OUlqQXVOQ0lnWTJ4bFlXNUIKCWJYQkhZV2x1UFNJd0xqWXlPU0krUEhOMVlrMXZaR1ZzY3k4K1BDOWpiR1ZoYmtGdGNENDhM
+        M04xWWsxdlpHVnNjejQ4CglMMkZ0Y0ZCaGNtRnRaWFJsY25NK1BHVnhVR0Z5WVcxbGRHVnljeUJ6WldOMGFXOXVRV04wYVhabFBTSm1ZV3h6WlNJKwoJUEhOMVlrMXZa
+        R1ZzY3o0OGJHVmhaRVZSSUd4bFlXUkZVVXh3WmowaU1qQXdNREFpSUd4bFlXUkZVVUpoYm1RNVBTSXcKCUlpQnNaV0ZrUlZGQ1lXNWtPRDBpTUNJZ2JHVmhaRVZSU0hC
+        bVBTSXlNQ0lnYkdWaFpFVlJRbUZ1WkRjOUlqQWlJR3hsCglZV1JGVVVKaGJtUTJQU0l3SWlCc1pXRmtSVkZDWVc1a05UMGlNQ0lnYkdWaFpFVlJRbUZ1WkRROUlpMHdM
+        alFpSUd4bAoJWVdSRlVVSmhibVF6UFNJd0lpQnNaV0ZrUlZGQ1lXNWtNajBpTUNJZ2JHVmhaRVZSUW1GdVpERTlJakFpSUd4bFlXUkYKCVVVRmpkR2wyWlQwaWRISjFa
+        U0krUEhOMVlrMXZaR1ZzY3k4K1BDOXNaV0ZrUlZFK1BISm9lWFJvYlVWUklISm9lWFJvCgliVVZSUW1GdVpEazlJakFpSUhKb2VYUm9iVVZSUW1GdVpEZzlJakFpSUhK
+        b2VYUm9iVVZSUW1GdVpEUTlJakFpSUhKbwoJZVhSb2JVVlJTSEJtUFNJeU1DSWdjbWg1ZEdodFJWRkNZVzVrTnowaU1DSWdjbWg1ZEdodFJWRk1jR1k5SWpJd01EQXcK
+        CUlpQnlhSGwwYUcxRlVVSmhibVEyUFNJd0lpQnlhSGwwYUcxRlVVSmhibVExUFNJd0lpQnlhSGwwYUcxRlVVSmhibVF6CglQU0l3SWlCeWFIbDBhRzFGVVVGamRHbDJa
+        VDBpZEhKMVpTSWdjbWg1ZEdodFJWRkNZVzVrTVQwaU1DSWdjbWg1ZEdodAoJUlZGQ1lXNWtNajBpTUNJK1BITjFZazF2WkdWc2N5OCtQQzl5YUhsMGFHMUZVVDQ4WTJ4
+        bFlXNUZVU0JqYkdWaGJrVlIKCVRIQm1QU0l5TURBd01DSWdZMnhsWVc1RlVVSmhibVE1UFNJd0lpQmpiR1ZoYmtWUlFtRnVaRGc5SWpBaUlHTnNaV0Z1CglSVkZDWVc1
+        a056MGlNQ0lnWTJ4bFlXNUZVVUpoYm1RMlBTSXdJaUJqYkdWaGJrVlJRbUZ1WkRVOUlqQWlJR05zWldGdQoJUlZGQ1lXNWtORDBpTUNJZ1kyeGxZVzVGVVVKaGJtUXpQ
+        U0l3SWlCamJHVmhia1ZSU0hCbVBTSXlNQ0lnWTJ4bFlXNUYKCVVVSmhibVF4UFNJd0lpQmpiR1ZoYmtWUlFtRnVaREk5SWpBaUlHTnNaV0Z1UlZGQlkzUnBkbVU5SW5S
+        eWRXVWlQanh6CglkV0pOYjJSbGJITXZQand2WTJ4bFlXNUZVVDQ4TDNOMVlrMXZaR1ZzY3o0OEwyVnhVR0Z5WVcxbGRHVnljejQ4Y0dsMAoJWTJoUVlYSmhiV1YwWlhK
+        eklITmxZM1JwYjI1QlkzUnBkbVU5SW1aaGJITmxJajQ4YzNWaVRXOWtaV3h6UGp4dlkzUmgKCWRtVnlJRzlqZEdGMlpYSk1aWFpsYkQwaU1DNDFOamtpSUc5amRHRjJa
+        WEpQWTNReFBTSXdMalV3T0NJZ2IyTjBZWFpsCgljazlqZERJOUlqQWlJRzlqZEdGMlpYSkJZM1JwZG1VOUltWmhiSE5sSWo0OGMzVmlUVzlrWld4ekx6NDhMMjlqZEdG
+        MgoJWlhJK1BIZG9ZVzF0ZVNCM2FHRnRiWGxOYjJSbFBTSXdJaUIzYUdGdGJYbE5hWGc5SWpBdU5TSWdkMmhoYlcxNVVHVmsKCVlXdzlJakFpSUhkb1lXMXRlVUZqZEds
+        MlpUMGlabUZzYzJVaVBqeHpkV0pOYjJSbGJITXZQand2ZDJoaGJXMTVQand2CgljM1ZpVFc5a1pXeHpQand2Y0dsMFkyaFFZWEpoYldWMFpYSnpQand2YzNWaVRXOWta
+        V3h6UGp3dmNHRnlZVzFsZEdWeQoJY3o0OGJXbGthVTFoY0Q0OGMzVmlUVzlrWld4ekx6NDhiR2x6ZEVWc1pXMWxiblJ6THo0OEwyMXBaR2xOWVhBK1BDOXoKCWRXSk5i
+        MlJsYkhNK1BDOWhjSEJOYjJSbGJENEEKCTwvZGF0YT4KCTxrZXk+bWFudWZhY3R1cmVyPC9rZXk+Cgk8aW50ZWdlcj4xMzEzMTAwNjI0PC9pbnRlZ2VyPgoJPGtleT5u
+        YW1lPC9rZXk+Cgk8c3RyaW5nPlVudGl0bGVkPC9zdHJpbmc+Cgk8a2V5PnN1YnR5cGU8L2tleT4KCTxpbnRlZ2VyPjEzMTMyOTQ5MzY8L2ludGVnZXI+Cgk8a2V5PnR5
+        cGU8L2tleT4KCTxpbnRlZ2VyPjE2MzUwODU2NzA8L2ludGVnZXI+Cgk8a2V5PnZlcnNpb248L2tleT4KCTxpbnRlZ2VyPjA8L2ludGVnZXI+CjwvZGljdD4KPC9wbGlz
+        dD4KAQAAAAAAAAAAAA==
+      >
+      MULTIFXLINK 0
+      FLOATPOS 185 152 807 669
+      FXID {8E4FB73B-44CB-A240-9F8E-965B4BEE21F2}
+      <PARMENV 9:9 0 1 0.5 "WOW Pedal / Archetype Gojira X"
+        EGUID {9174BC02-C34A-3549-B53A-148CB59625A5}
+        ACT 0 -1
+        VIS 1 1 1
+        LANEHEIGHT 0 0
+        ARM 1
+        DEFSHAPE 0 -1 -1
+        PT 0 0 0
+      >
+      WAK 0 0
+    >
+  >
+  <EXTENSIONS
+  >
+>

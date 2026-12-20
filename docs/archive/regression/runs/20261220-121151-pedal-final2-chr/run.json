@@ -1,0 +1,30 @@
+{
+ "block": "CHR",
+ "label": "pedal-final2-chr",
+ "timestamp": "20261220-121151",
+ "backend": "plugin",
+ "binary": "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final",
+ "binary_sha256": "8e28f73136e8bc3b1356b3abb95615ea9472ebf1f8721d825c1c65b18a979325",
+ "n_cases": 45,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121151-pedal-final2-chr",
+ "argv": [
+  "--block",
+  "CHR",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--label",
+  "pedal-final2-chr",
+  "--scratch",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress"
+ ],
+ "commands_sample": [
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-c0f9ecfc0e12d001-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121151-pedal-final2-chr/chorus_28_0_S7_noise_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set chrOn=1 --set chrRate=0.12 --set chrDepth=5 --set chrFb=5 --set chrMix=10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-dd881d3844028402-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121151-pedal-final2-chr/chorus_28_0_S7_tone_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set chrOn=1 --set chrRate=0.12 --set chrDepth=5 --set chrFb=5 --set chrMix=10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-c0f9ecfc0e12d001-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121151-pedal-final2-chr/chorus_28_0.25_S7_noise_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set chrOn=1 --set chrRate=0.43 --set chrDepth=5 --set chrFb=5 --set chrMix=10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

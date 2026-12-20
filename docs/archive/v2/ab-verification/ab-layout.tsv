@@ -1,0 +1,273 @@
+kind	c2	c3	c4	c5	c6	c7	c8
+track	DI (сухой)	128,128,128	1
+track	A · Gojira X · полная	200,80,60	1
+track	B · BuzzRig · полная	60,120,200	1
+track	A · Gojira X · полная · LUFS	200,80,60	0
+track	B · BuzzRig · полная · LUFS	60,120,200	1
+track	A · Gojira X · изолир. (фикс. тракт)	220,140,60	1
+track	B · BuzzRig · изолир. (фикс. тракт)	60,170,200	1
+track	A · Gojira X · изолир. · выравн. до усилителя	220,140,60	1
+track	B · BuzzRig · изолир. · выравн. до усилителя	60,170,200	1
+track	X	150,150,150	1
+track	Y	150,150,150	1
+region	0.000	47.321	Низкий ритм · A01	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A01.wav	0.000	0	47.321	0	DI A01
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A01.wav	0.000	0	47.321	0	A low_rhythm_A01 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A01.wav	0.000	0	47.321	0	B low_rhythm_A01 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A01.wav	0.000	0	47.321	0	A low_rhythm_A01 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A01.wav	0.000	0	47.321	13.33	B low_rhythm_A01 LUFS +13.33 dB
+marker	20.000	20.000	TC1 low_rhythm_A01: тембр 9.8 dB, уровень -1.0 dB	230,200,40
+region	16.000	28.000	BLIND 01	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A01.wav	16.000	16.000	12.000	13.33	X BLIND 01
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A01.wav	16.000	16.000	12.000	0	Y BLIND 01
+marker	8.000	8.000	TC2 low_rhythm_A01: тембр 8.8 dB, уровень -0.5 dB	230,200,40
+region	4.000	16.000	BLIND 02	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A01.wav	4.000	4.000	12.000	13.33	X BLIND 02
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A01.wav	4.000	4.000	12.000	0	Y BLIND 02
+marker	44.000	44.000	TC3 low_rhythm_A01: тембр 8.1 dB, уровень -1.1 dB	230,200,40
+region	40.000	47.321	BLIND 03	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A01.wav	40.000	40.000	7.321	13.33	X BLIND 03
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A01.wav	40.000	40.000	7.321	0	Y BLIND 03
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_low_rhythm_A01.wav	0.000	0	47.313	0	A low_rhythm_A01 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_low_rhythm_A01.wav	0.000	0	47.313	0	B low_rhythm_A01 iso
+item	A · Gojira X · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_low_rhythm_A01.wav	0.000	0	47.313	0	A low_rhythm_A01 iso_match
+item	B · BuzzRig · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_low_rhythm_A01.wav	0.000	0	47.313	0	B low_rhythm_A01 iso_match
+region	50.321	95.402	Низкий ритм · A02	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A02.wav	50.321	0	45.081	0	DI A02
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A02.wav	50.321	0	45.081	0	A low_rhythm_A02 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A02.wav	50.321	0	45.081	0	B low_rhythm_A02 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A02.wav	50.321	0	45.081	0	A low_rhythm_A02 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A02.wav	50.321	0	45.081	9.46	B low_rhythm_A02 LUFS +9.46 dB
+marker	72.321	72.321	TC1 low_rhythm_A02: тембр 6.0 dB, уровень +0.1 dB	230,200,40
+region	68.321	80.321	BLIND 04	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A02.wav	68.321	18.000	12.000	9.46	X BLIND 04
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A02.wav	68.321	18.000	12.000	0	Y BLIND 04
+marker	77.321	77.321	TC2 low_rhythm_A02: тембр 5.7 dB, уровень -4.2 dB	230,200,40
+region	73.321	85.321	BLIND 05	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A02.wav	73.321	23.000	12.000	9.46	X BLIND 05
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A02.wav	73.321	23.000	12.000	0	Y BLIND 05
+marker	83.321	83.321	TC3 low_rhythm_A02: тембр 5.7 dB, уровень -1.5 dB	230,200,40
+region	79.321	91.321	BLIND 06	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A02.wav	79.321	29.000	12.000	9.46	X BLIND 06
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A02.wav	79.321	29.000	12.000	0	Y BLIND 06
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_low_rhythm_A02.wav	50.321	0	45.084	0	A low_rhythm_A02 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_low_rhythm_A02.wav	50.321	0	45.084	0	B low_rhythm_A02 iso
+item	A · Gojira X · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_low_rhythm_A02.wav	50.321	0	45.084	0	A low_rhythm_A02 iso_match
+item	B · BuzzRig · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_low_rhythm_A02.wav	50.321	0	45.084	0	B low_rhythm_A02 iso_match
+region	98.402	137.007	Низкий ритм · A06	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A06.wav	98.402	0	38.605	0	DI A06
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A06.wav	98.402	0	38.605	0	A low_rhythm_A06 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A06.wav	98.402	0	38.605	0	B low_rhythm_A06 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A06.wav	98.402	0	38.605	0	A low_rhythm_A06 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A06.wav	98.402	0	38.605	12.26	B low_rhythm_A06 LUFS +12.26 dB
+marker	131.402	131.402	TC1 low_rhythm_A06: тембр 8.0 dB, уровень -2.6 dB	230,200,40
+region	127.402	137.007	BLIND 07	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A06.wav	127.402	29.000	9.605	12.26	X BLIND 07
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A06.wav	127.402	29.000	9.605	0	Y BLIND 07
+marker	127.402	127.402	TC2 low_rhythm_A06: тембр 5.5 dB, уровень -0.4 dB	230,200,40
+region	123.402	135.402	BLIND 08	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A06.wav	123.402	25.000	12.000	0	X BLIND 08
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A06.wav	123.402	25.000	12.000	12.26	Y BLIND 08
+marker	123.402	123.402	TC3 low_rhythm_A06: тембр 5.4 dB, уровень -0.6 dB	230,200,40
+region	119.402	131.402	BLIND 09	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_A06.wav	119.402	21.000	12.000	0	X BLIND 09
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_A06.wav	119.402	21.000	12.000	12.26	Y BLIND 09
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_low_rhythm_A06.wav	98.402	0	38.596	0	A low_rhythm_A06 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_low_rhythm_A06.wav	98.402	0	38.596	0	B low_rhythm_A06 iso
+item	A · Gojira X · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_low_rhythm_A06.wav	98.402	0	38.596	0	A low_rhythm_A06 iso_match
+item	B · BuzzRig · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_low_rhythm_A06.wav	98.402	0	38.596	0	B low_rhythm_A06 iso_match
+region	140.007	177.318	Низкий ритм · B01	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_B01.wav	140.007	0	37.311	0	DI B01
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_B01.wav	140.007	0	37.311	0	A low_rhythm_B01 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_B01.wav	140.007	0	37.311	0	B low_rhythm_B01 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_B01.wav	140.007	0	37.311	0	A low_rhythm_B01 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_B01.wav	140.007	0	37.311	12.21	B low_rhythm_B01 LUFS +12.21 dB
+marker	175.007	175.007	TC1 low_rhythm_B01: тембр 5.7 dB, уровень -0.9 dB	230,200,40
+region	171.007	177.318	BLIND 10	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_B01.wav	171.007	31.000	6.311	0	X BLIND 10
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_B01.wav	171.007	31.000	6.311	12.21	Y BLIND 10
+marker	147.007	147.007	TC2 low_rhythm_B01: тембр 5.4 dB, уровень -0.4 dB	230,200,40
+region	143.007	155.007	BLIND 11	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_B01.wav	143.007	3.000	12.000	12.21	X BLIND 11
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_B01.wav	143.007	3.000	12.000	0	Y BLIND 11
+marker	162.007	162.007	TC3 low_rhythm_B01: тембр 5.3 dB, уровень +0.5 dB	230,200,40
+region	158.007	170.007	BLIND 12	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_low_rhythm_B01.wav	158.007	18.000	12.000	12.21	X BLIND 12
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_low_rhythm_B01.wav	158.007	18.000	12.000	0	Y BLIND 12
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_low_rhythm_B01.wav	140.007	0	37.308	0	A low_rhythm_B01 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_low_rhythm_B01.wav	140.007	0	37.308	0	B low_rhythm_B01 iso
+item	A · Gojira X · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_low_rhythm_B01.wav	140.007	0	37.308	0	A low_rhythm_B01 iso_match
+item	B · BuzzRig · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_low_rhythm_B01.wav	140.007	0	37.308	0	B low_rhythm_B01 iso_match
+region	180.318	220.805	Педаль · A04	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A04.wav	180.318	0	40.487	0	DI A04
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_A04.wav	180.318	0	40.487	0	A pedal_A04 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_A04.wav	180.318	0	40.487	0	B pedal_A04 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_A04.wav	180.318	0	40.487	0	A pedal_A04 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_A04.wav	180.318	0	40.487	11.27	B pedal_A04 LUFS +11.27 dB
+marker	202.318	202.318	TC1 pedal_A04: тембр 10.4 dB, уровень +1.1 dB	230,200,40
+region	198.318	210.318	BLIND 13	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_A04.wav	198.318	18.000	12.000	0	X BLIND 13
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_A04.wav	198.318	18.000	12.000	11.27	Y BLIND 13
+marker	184.318	184.318	TC2 pedal_A04: тембр 10.2 dB, уровень +3.2 dB	230,200,40
+region	180.318	192.318	BLIND 14	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_A04.wav	180.318	0.000	12.000	11.27	X BLIND 14
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_A04.wav	180.318	0.000	12.000	0	Y BLIND 14
+marker	188.318	188.318	TC3 pedal_A04: тембр 9.7 dB, уровень +1.3 dB	230,200,40
+region	184.318	196.318	BLIND 15	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_A04.wav	184.318	4.000	12.000	0	X BLIND 15
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_A04.wav	184.318	4.000	12.000	11.27	Y BLIND 15
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_pedal_A04.wav	180.318	0	40.487	0	A pedal_A04 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_pedal_A04.wav	180.318	0	40.487	0	B pedal_A04 iso
+item	A · Gojira X · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_pedal_A04.wav	180.318	0	40.487	0	A pedal_A04 iso_match
+item	B · BuzzRig · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_pedal_A04.wav	180.318	0	40.487	0	B pedal_A04 iso_match
+region	223.805	326.858	Педаль · B02	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_B02.wav	223.805	0	103.053	0	DI B02
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_B02.wav	223.805	0	103.053	0	A pedal_B02 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_B02.wav	223.805	0	103.053	0	B pedal_B02 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_B02.wav	223.805	0	103.053	0	A pedal_B02 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_B02.wav	223.805	0	103.053	12.25	B pedal_B02 LUFS +12.25 dB
+marker	246.805	246.805	TC1 pedal_B02: тембр 16.7 dB, уровень -17.7 dB	230,200,40
+region	242.805	254.805	BLIND 16	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_B02.wav	242.805	19.000	12.000	12.25	X BLIND 16
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_B02.wav	242.805	19.000	12.000	0	Y BLIND 16
+marker	309.805	309.805	TC2 pedal_B02: тембр 14.5 dB, уровень -16.1 dB	230,200,40
+region	305.805	317.805	BLIND 17	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_B02.wav	305.805	82.000	12.000	0	X BLIND 17
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_B02.wav	305.805	82.000	12.000	12.25	Y BLIND 17
+marker	284.805	284.805	TC3 pedal_B02: тембр 14.4 dB, уровень -13.2 dB	230,200,40
+region	280.805	292.805	BLIND 18	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_pedal_B02.wav	280.805	57.000	12.000	0	X BLIND 18
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_pedal_B02.wav	280.805	57.000	12.000	12.25	Y BLIND 18
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_pedal_B02.wav	223.805	0	103.057	0	A pedal_B02 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_pedal_B02.wav	223.805	0	103.057	0	B pedal_B02 iso
+item	A · Gojira X · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_pedal_B02.wav	223.805	0	103.057	0	A pedal_B02 iso_match
+item	B · BuzzRig · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_pedal_B02.wav	223.805	0	103.057	0	B pedal_B02 iso_match
+region	329.858	455.838	Чистый стереозвук · A03	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/fixed/pre_clean_A03.wav	329.858	0	125.979	0	DI A03
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_A03.wav	329.858	0	125.979	0	A clean_stereo_A03 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_A03.wav	329.858	0	125.979	0	B clean_stereo_A03 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_A03.wav	329.858	0	125.979	0	A clean_stereo_A03 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_A03.wav	329.858	0	125.979	3.15	B clean_stereo_A03 LUFS +3.15 dB
+marker	341.858	341.858	TC1 clean_stereo_A03: тембр 9.3 dB, уровень +0.5 dB	230,200,40
+region	337.858	349.858	BLIND 19	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_A03.wav	337.858	8.000	12.000	3.15	X BLIND 19
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_A03.wav	337.858	8.000	12.000	0	Y BLIND 19
+marker	372.858	372.858	TC2 clean_stereo_A03: тембр 9.3 dB, уровень +1.1 dB	230,200,40
+region	368.858	380.858	BLIND 20	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_A03.wav	368.858	39.000	12.000	3.15	X BLIND 20
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_A03.wav	368.858	39.000	12.000	0	Y BLIND 20
+marker	347.858	347.858	TC3 clean_stereo_A03: тембр 9.1 dB, уровень +1.4 dB	230,200,40
+region	343.858	355.858	BLIND 21	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_A03.wav	343.858	14.000	12.000	0	X BLIND 21
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_A03.wav	343.858	14.000	12.000	3.15	Y BLIND 21
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_clean_stereo_A03.wav	329.858	0	125.980	0	A clean_stereo_A03 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_clean_stereo_A03.wav	329.858	0	125.980	0	B clean_stereo_A03 iso
+item	A · Gojira X · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_clean_stereo_A03.wav	329.858	0	125.980	0	A clean_stereo_A03 iso_match
+item	B · BuzzRig · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_clean_stereo_A03.wav	329.858	0	125.980	0	B clean_stereo_A03 iso_match
+region	458.838	561.896	Чистый стереозвук · B02	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/fixed/pre_clean_B02.wav	458.838	0	103.058	0	DI B02
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_B02.wav	458.838	0	103.058	0	A clean_stereo_B02 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_B02.wav	458.838	0	103.058	0	B clean_stereo_B02 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_B02.wav	458.838	0	103.058	0	A clean_stereo_B02 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_B02.wav	458.838	0	103.058	4.55	B clean_stereo_B02 LUFS +4.55 dB
+marker	466.838	466.838	TC1 clean_stereo_B02: тембр 7.9 dB, уровень -0.8 dB	230,200,40
+region	462.838	474.838	BLIND 22	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_B02.wav	462.838	4.000	12.000	0	X BLIND 22
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_B02.wav	462.838	4.000	12.000	4.55	Y BLIND 22
+marker	473.838	473.838	TC2 clean_stereo_B02: тембр 7.8 dB, уровень +0.6 dB	230,200,40
+region	469.838	481.838	BLIND 23	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_B02.wav	469.838	11.000	12.000	0	X BLIND 23
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_B02.wav	469.838	11.000	12.000	4.55	Y BLIND 23
+marker	509.838	509.838	TC3 clean_stereo_B02: тембр 7.6 dB, уровень +1.1 dB	230,200,40
+region	505.838	517.838	BLIND 24	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_clean_stereo_B02.wav	505.838	47.000	12.000	4.55	X BLIND 24
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_clean_stereo_B02.wav	505.838	47.000	12.000	0	Y BLIND 24
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_clean_stereo_B02.wav	458.838	0	103.057	0	A clean_stereo_B02 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_clean_stereo_B02.wav	458.838	0	103.057	0	B clean_stereo_B02 iso
+item	A · Gojira X · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_clean_stereo_B02.wav	458.838	0	103.057	0	A clean_stereo_B02 iso_match
+item	B · BuzzRig · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_clean_stereo_B02.wav	458.838	0	103.057	0	B clean_stereo_B02 iso_match
+region	564.896	605.383	Пространственный хвост · A04	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A04.wav	564.896	0	40.487	0	DI A04
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_A04.wav	564.896	0	40.487	0	A space_A04 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_A04.wav	564.896	0	40.487	0	B space_A04 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_A04.wav	564.896	0	40.487	0	A space_A04 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_A04.wav	564.896	0	40.487	-0.85	B space_A04 LUFS -0.85 dB
+marker	602.896	602.896	TC1 space_A04: тембр 4.8 dB, уровень +4.5 dB	230,200,40
+region	598.896	605.383	BLIND 25	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_A04.wav	598.896	34.000	6.487	-0.85	X BLIND 25
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_A04.wav	598.896	34.000	6.487	0	Y BLIND 25
+marker	579.896	579.896	TC2 space_A04: тембр 3.3 dB, уровень +1.1 dB	230,200,40
+region	575.896	587.896	BLIND 26	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_A04.wav	575.896	11.000	12.000	0	X BLIND 26
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_A04.wav	575.896	11.000	12.000	-0.85	Y BLIND 26
+marker	597.896	597.896	TC3 space_A04: тембр 2.2 dB, уровень +0.3 dB	230,200,40
+region	593.896	605.383	BLIND 27	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_A04.wav	593.896	29.000	11.487	-0.85	X BLIND 27
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_A04.wav	593.896	29.000	11.487	0	Y BLIND 27
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_space_A04.wav	564.896	0	40.487	0	A space_A04 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_space_A04.wav	564.896	0	40.487	0	B space_A04 iso
+region	608.383	711.441	Пространственный хвост · B02	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_B02.wav	608.383	0	103.058	0	DI B02
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_B02.wav	608.383	0	103.058	0	A space_B02 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_B02.wav	608.383	0	103.058	0	B space_B02 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_B02.wav	608.383	0	103.058	0	A space_B02 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_B02.wav	608.383	0	103.058	-1.54	B space_B02 LUFS -1.54 dB
+marker	687.383	687.383	TC1 space_B02: тембр 4.3 dB, уровень +8.8 dB	230,200,40
+region	683.383	695.383	BLIND 28	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_B02.wav	683.383	75.000	12.000	-1.54	X BLIND 28
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_B02.wav	683.383	75.000	12.000	0	Y BLIND 28
+marker	623.383	623.383	TC2 space_B02: тембр 4.0 dB, уровень +5.3 dB	230,200,40
+region	619.383	631.383	BLIND 29	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_B02.wav	619.383	11.000	12.000	-1.54	X BLIND 29
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_B02.wav	619.383	11.000	12.000	0	Y BLIND 29
+marker	708.383	708.383	TC3 space_B02: тембр 3.7 dB, уровень +3.9 dB	230,200,40
+region	704.383	711.441	BLIND 30	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_space_B02.wav	704.383	96.000	7.058	0	X BLIND 30
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_space_B02.wav	704.383	96.000	7.058	-1.54	Y BLIND 30
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_space_B02.wav	608.383	0	103.058	0	A space_B02 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_space_B02.wav	608.383	0	103.058	0	B space_B02 iso
+region	714.441	753.037	Ширина ритма · A06	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_A06.wav	714.441	0	38.596	0	DI A06
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_A06.wav	714.441	0	38.596	0	A wide_rhythm_A06 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_A06.wav	714.441	0	38.596	0	B wide_rhythm_A06 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_A06.wav	714.441	0	38.596	0	A wide_rhythm_A06 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_A06.wav	714.441	0	38.596	11.76	B wide_rhythm_A06 LUFS +11.76 dB
+marker	747.441	747.441	TC1 wide_rhythm_A06: тембр 11.3 dB, уровень +2.5 dB	230,200,40
+region	743.441	753.037	BLIND 31	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_A06.wav	743.441	29.000	9.596	11.76	X BLIND 31
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_A06.wav	743.441	29.000	9.596	0	Y BLIND 31
+marker	737.441	737.441	TC2 wide_rhythm_A06: тембр 6.9 dB, уровень +0.7 dB	230,200,40
+region	733.441	745.441	BLIND 32	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_A06.wav	733.441	19.000	12.000	11.76	X BLIND 32
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_A06.wav	733.441	19.000	12.000	0	Y BLIND 32
+marker	714.441	714.441	TC3 wide_rhythm_A06: тембр 6.8 dB, уровень -5.7 dB	230,200,40
+region	714.441	726.441	BLIND 33	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_A06.wav	714.441	0.000	12.000	0	X BLIND 33
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_A06.wav	714.441	0.000	12.000	11.76	Y BLIND 33
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_wide_rhythm_A06.wav	714.441	0	38.599	0	A wide_rhythm_A06 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_wide_rhythm_A06.wav	714.441	0	38.599	0	B wide_rhythm_A06 iso
+item	A · Gojira X · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_wide_rhythm_A06.wav	714.441	0	38.599	0	A wide_rhythm_A06 iso_match
+item	B · BuzzRig · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_wide_rhythm_A06.wav	714.441	0	38.599	0	B wide_rhythm_A06 iso_match
+region	756.037	793.344	Ширина ритма · B01	90,90,90
+item	DI (сухой)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/in/DI_B01.wav	756.037	0	37.307	0	DI B01
+item	A · Gojira X · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_B01.wav	756.037	0	37.307	0	A wide_rhythm_B01 full
+item	B · BuzzRig · полная	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_B01.wav	756.037	0	37.307	0	B wide_rhythm_B01 full
+item	A · Gojira X · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_B01.wav	756.037	0	37.307	0	A wide_rhythm_B01 LUFS
+item	B · BuzzRig · полная · LUFS	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_B01.wav	756.037	0	37.307	11.54	B wide_rhythm_B01 LUFS +11.54 dB
+marker	791.037	791.037	TC1 wide_rhythm_B01: тембр 8.1 dB, уровень +0.7 dB	230,200,40
+region	787.037	793.344	BLIND 34	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_B01.wav	787.037	31.000	6.307	0	X BLIND 34
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_B01.wav	787.037	31.000	6.307	11.54	Y BLIND 34
+marker	763.037	763.037	TC2 wide_rhythm_B01: тембр 7.6 dB, уровень +0.2 dB	230,200,40
+region	759.037	771.037	BLIND 35	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_B01.wav	759.037	3.000	12.000	0	X BLIND 35
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_B01.wav	759.037	3.000	12.000	11.54	Y BLIND 35
+marker	757.037	757.037	TC3 wide_rhythm_B01: тембр 7.1 dB, уровень -8.0 dB	230,200,40
+region	756.037	768.037	BLIND 36	40,160,90
+item	X	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_A_gojira_wide_rhythm_B01.wav	756.037	0.000	12.000	0	X BLIND 36
+item	Y	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/full_B_buzzrig_wide_rhythm_B01.wav	756.037	0.000	12.000	11.54	Y BLIND 36
+item	A · Gojira X · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_A_gojira_wide_rhythm_B01.wav	756.037	0	37.304	0	A wide_rhythm_B01 iso
+item	B · BuzzRig · изолир. (фикс. тракт)	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_B_buzzrig_wide_rhythm_B01.wav	756.037	0	37.304	0	B wide_rhythm_B01 iso
+item	A · Gojira X · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_A_gojira_wide_rhythm_B01.wav	756.037	0	37.304	0	A wide_rhythm_B01 iso_match
+item	B · BuzzRig · изолир. · выравн. до усилителя	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/ab/iso_match_B_buzzrig_wide_rhythm_B01.wav	756.037	0	37.304	0	B wide_rhythm_B01 iso_match
+notes	BuzzRig vs Gojira X, SPEC-V2 §7. Слушать соло по одной дорожке (эксклюзивное соло), с одинакового места.\nA/B: исходный уровень и выровненные по BS.1770 (≤0.2 LU, постоянная поправка на фрагмент). Изолир.: эффект Gojira / BuzzRig через один фиксированный Amp+Cab BuzzRig.\nX/Y в регионах BLIND: случайное соответствие, ключ в blind-key.json — не открывать до записи ответов.

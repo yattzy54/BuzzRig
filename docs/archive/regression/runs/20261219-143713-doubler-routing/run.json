@@ -1,0 +1,30 @@
+{
+ "block": "Doubler",
+ "label": "doubler-routing",
+ "timestamp": "20261219-143713",
+ "backend": "plugin",
+ "binary": "build/archetype_render",
+ "binary_sha256": "210555fa783c60aa97162cf39a5234f27a84f37259b2bb307afeff0862c98124",
+ "n_cases": 28,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-143713-doubler-routing",
+ "argv": [
+  "--block",
+  "Doubler",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--label",
+  "doubler-routing",
+  "--scratch",
+  "/private/tmp/claude-501/s/188936302003/scratchpad/regress"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/archetype_render --in /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-c0f9ecfc0e12d001-u.wav --out /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-143713-doubler-routing/doubler_3_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set doublerOn=1 --set doublerSpread=3 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/archetype_render --in /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-c0f9ecfc0e12d001-u.wav --out /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-143713-doubler-routing/doubler_6_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set doublerOn=1 --set doublerSpread=6 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/archetype_render --in /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-c0f9ecfc0e12d001-u.wav --out /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-143713-doubler-routing/doubler_9_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set doublerOn=1 --set doublerSpread=9 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

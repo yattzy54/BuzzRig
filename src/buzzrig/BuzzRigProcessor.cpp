@@ -8,8 +8,9 @@ namespace buzzrig {
 
 namespace {
 // Formant correction for live mode is not used by SplicePitchEngine (time-domain).
-// For optional HQ mode (pitchHq = true -> PolyPitchEngine Ultra), Wave 1 fixed formant correction is enabled.
-constexpr float kFormantPreserveHq = 0.70f;
+// For optional HQ mode (pitchHq = true -> PolyPitchEngine Ultra), use mild formant preservation
+// (reduced from 0.70f -> 0.35f in TC-04 to cut DI coloration while keeping attack/tremolo stability).
+constexpr float kFormantPreserveHq = 0.35f;
 
 // Output safety clipper: identity below kClipKnee, above it knee + range * tanh((|x| - knee) / range).
 // Value and first derivative are continuous at the knee; output never exceeds kClipCeiling.
@@ -350,7 +351,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
 
     // Pitch stages: live mode uses low-latency SplicePitchEngine (~1.2 ms: 58 smp @48k, 53 @44.1k, 115 @96k).
     // Transpose is always in the path (0 st = latency-matched dry), so the host-reported latency stays constant.
-    // Optional pitchHq=true routes Transpose through PolyPitchEngine (Ultra) with Wave 1 formant correction;
+    // Optional pitchHq=true routes Transpose through PolyPitchEngine (Ultra) with mild formant preservation (0.35);
     // host-reported latency remains SplicePitchEngine's live latency.
     const int pitchLatency = transposeEngine_.getLatencySamples();
     const int spliceWarmup = static_cast<int>(std::lround(0.008 * sampleRate_)); // ~8 ms warmup for SplicePitchEngine
@@ -490,7 +491,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
     uiGateOpen_.store(gate_.getGateOpenAmount(), std::memory_order_relaxed);
 
     // 4. Global Transpose: live mode uses low-latency SplicePitchEngine (0 st = latency-matched dry).
-    //    When pitchHq is true, routes through PolyPitchEngine (Ultra) with Wave 1 formant correction.
+    //    When pitchHq is true, routes through PolyPitchEngine (Ultra) with mild formant preservation (0.35).
     //    Transitions between live and HQ crossfade smoothly over pitchFadeSamples_ (10 ms).
     const float transposeSt = std::round(getRaw(param::kTranspose));
     const bool pitchHq = getBool(param::kPitchHq);
@@ -1336,13 +1337,13 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     xmlState->removeAttribute("t3kStateVersion");
 
     apvts_.replaceState(juce::ValueTree::fromXml(*xmlState));
-    // Stage 9 / AU: report the PDC of the restored pitchHq at once, also before prepareToPlay
     // The restored ampUseNam / cabSecOn / cabA/BOn are authoritative: an explicit NAM/IR load that is still
     // waiting for housekeeping must not override them, neither in the audio path nor when it is published.
     ampUseNamOverride_.store(-1, std::memory_order_release);
     cabSecOnOverride_.store(-1, std::memory_order_release);
     cabAOnOverride_.store(-1, std::memory_order_release);
     cabBOnOverride_.store(-1, std::memory_order_release);
+    // Stage 9 / AU: report the PDC of the restored pitchHq at once, also before prepareToPlay
     // (engines carry a provisional 48 kHz latency from the constructor); not only from the timer.
     updateReportedLatency();
 }

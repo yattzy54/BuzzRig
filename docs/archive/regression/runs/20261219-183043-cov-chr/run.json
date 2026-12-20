@@ -1,0 +1,30 @@
+{
+ "block": "CHR",
+ "label": "cov-chr",
+ "timestamp": "20261219-183043",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "46141715481d249b479116f680836d29646909b770a6cb38bbbbca6abcfae331",
+ "n_cases": 45,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-regress-cov/20261219-183043-cov-chr",
+ "argv": [
+  "--block",
+  "CHR",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/tmp/buzzrig-regress-cov",
+  "--label",
+  "cov-chr"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cov/in-c0f9ecfc0e12d001-u.wav --out /tmp/buzzrig-regress-cov/20261219-183043-cov-chr/chorus_28_0_S7_noise_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set chrOn=1 --set chrRate=0.12 --set chrDepth=5 --set chrFb=5 --set chrMix=10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cov/in-dd881d3844028402-u.wav --out /tmp/buzzrig-regress-cov/20261219-183043-cov-chr/chorus_28_0_S7_tone_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set chrOn=1 --set chrRate=0.12 --set chrDepth=5 --set chrFb=5 --set chrMix=10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cov/in-c0f9ecfc0e12d001-u.wav --out /tmp/buzzrig-regress-cov/20261219-183043-cov-chr/chorus_28_0.25_S7_noise_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set chrOn=1 --set chrRate=0.43 --set chrDepth=5 --set chrFb=5 --set chrMix=10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

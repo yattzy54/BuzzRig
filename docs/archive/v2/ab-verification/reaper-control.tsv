@@ -1,0 +1,14 @@
+AU low_rhythm_A01	48000	file_sr=48000	lag_smp=2	lag_ms=0.042	residual_db=4.9	len_reaper=47.313s	len_cli=47.314s
+VST3 low_rhythm_A01	48000	file_sr=48000	lag_smp=0	lag_ms=0.000	residual_db=-112.8	len_reaper=47.313s	len_cli=47.314s
+AU baseline	44100	file_sr=44100	lag_smp=53	lag_ms=1.202	residual_db=-400.0	len_reaper=8.000s	len_cli=8.000s
+AU baseline	48000	file_sr=48000	lag_smp=58	lag_ms=1.208	residual_db=-400.0	len_reaper=8.000s	len_cli=8.000s
+AU baseline	96000	file_sr=96000	lag_smp=115	lag_ms=1.198	residual_db=-400.0	len_reaper=8.000s	len_cli=8.000s
+AU transpose_-05	44100	file_sr=44100	lag_smp=4	lag_ms=0.091	residual_db=-8.3	len_reaper=38.000s	len_cli=38.000s
+AU transpose_-05	48000	file_sr=48000	lag_smp=5	lag_ms=0.104	residual_db=-7.5	len_reaper=38.000s	len_cli=38.000s
+AU transpose_-05	96000	file_sr=96000	lag_smp=9	lag_ms=0.094	residual_db=-3.6	len_reaper=38.000s	len_cli=38.000s
+AU delay_free_400	44100	file_sr=44100	lag_smp=53	lag_ms=1.202	residual_db=-400.0	len_reaper=4.000s	len_cli=4.000s
+AU delay_free_400	48000	file_sr=48000	lag_smp=58	lag_ms=1.208	residual_db=-400.0	len_reaper=4.000s	len_cli=4.000s
+AU delay_free_400	96000	file_sr=96000	lag_smp=115	lag_ms=1.198	residual_db=-400.0	len_reaper=4.000s	len_cli=4.000s
+AU reverb_mid	44100	file_sr=44100	lag_smp=438	lag_ms=9.932	residual_db=2.9	len_reaper=8.000s	len_cli=8.000s
+AU reverb_mid	48000	file_sr=48000	lag_smp=477	lag_ms=9.938	residual_db=2.9	len_reaper=8.000s	len_cli=8.000s
+AU reverb_mid	96000	file_sr=96000	lag_smp=954	lag_ms=9.938	residual_db=2.9	len_reaper=8.000s	len_cli=8.000s

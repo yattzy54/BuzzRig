@@ -1,0 +1,11 @@
+﻿id,group,file,start_sec,end_sec,guitar,tuning_low_to_high,pickup,volume,tone,interface,input_gain,sample_rate_hz,bit_depth,bpm,notes
+A01,A,,,,,,,,,,,,,,
+A02,A,,,,,,,,,,,,,,
+A03,A,,,,,,,,,,,,,,
+A04,A,,,,,,,,,,,,,,
+A05,A,,,,,,,,,,,,,,
+A06,A,,,,,,,,,,,,,,
+B01,B,,,,,,,,,,,,,,
+B02,B,,,,,,,,,,,,,,
+C01,C,,,,,,,,,,,,,,
+C02,C,,,,,,,,,,,,,,

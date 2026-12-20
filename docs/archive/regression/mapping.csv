@@ -1,0 +1,149 @@
+ref_index,ref_name,ref_scale,ref_min,ref_max,ref_unit,condition,our_id,our_unit,our_expr,match,notes
+0,Input Gain,formatted,,,dB,,inputGain,dB,v,exact,физ. значение берётся из actual_formatted
+1,Output Gain,formatted,-24,24,dB,,outputGain,dB,v,exact,readback 0.6667 → +8.0 dB ⇒ шкала −24…+24 линейно
+2,Gate Active,bool,0,1,,,gateThresh,dB,-96 if v<0.5 else None,approx,отдельного вкл/выкл нет; выключенный gate = порог −96 (минимум)
+3,Gate Threshold,linear,-96,0,dB,,gateThresh,dB,v,approx,"диапазон −96…0 dB; у эталона мягкий экспандер, в gate-thresholds.csv шаг 1 dB"
+4,Transpose,linear,-12,12,st,,transpose,st,v,exact,"x=(st+12)/24, шаг 1 st"
+5,Doubler Active,bool,0,1,,,doublerOn,bool,v,exact,в Stereo у эталона Doubler не действует
+6,Doubler Spread,linear,3,20,ms,,doublerSpread,ms,"round(v,1)",exact,"с 19.12.2026 Spread в мс 3–20 = задержка R (у эталона фактическая задержка случайна 4,9–26 мс)"
+7,Active Pitch Section,bool,0,1,,,pitchSecOn,bool,v,exact,
+8,WOW Active,bool,0,1,,,wowOn,bool,v,exact,
+9,WOW Pedal,linear,0,100,%,,wowPedal,%,v,approx,закон педали в полутонах различается по режимам
+10,WOW Mix,linear,0,100,%,,wowMix,%,v,exact,
+11,WOW Mode,choice,0,2,Fatso|Blade 1|Blade 2,,wowMode,choice,"[2,1,0][int(v)]",approx,Fatso −12…+12 → наш Fatso(−1 oct); Blade 1 0…+12 → Octave(+1); Blade 2 0…+24 → Blade(+2); диапазоны не совпадают
+12,OCT Active,bool,0,1,,,octOn,bool,v,exact,
+13,OCT Oct 1 Level,linear,0,100,%,,oct1,%,v,exact,"100 % = 0 dB линейно (множитель 0,75 убран 19.12.2026)"
+14,OCT Oct 2 Level,linear,0,100,%,,oct2,%,v,exact,"100 % = 0 dB линейно (множитель 0,65 убран 19.12.2026)"
+15,OCT Direct Level,linear,0,100,%,,octDry,%,v,exact,
+16,Active Pre FX Section,bool,0,1,,,preFxSecOn,bool,v,exact,
+17,OD Active,bool,0,1,,,odOn,bool,v,exact,
+18,OD Dist,linear,0,100,%,,odDrive,0–10,v/10,approx,кривые ручек не откалиброваны
+19,OD Level,linear,0,100,%,,odLevel,0–10,v/10,approx,
+20,OD Tone,linear,0,100,%,,odTone,0–10,v/10,approx,
+21,DRT Active,bool,0,1,,,drtOn,bool,v,exact,
+22,DRT Dist,linear,0,100,%,,drtDist,0–10,v/10,approx,
+23,DRT Vol,linear,0,100,%,,drtLevel,0–10,v/10,approx,
+24,DRT Filter,linear,0,100,%,,drtFilter,0–10,v/10,approx,
+25,PHSR Active,bool,0,1,,,phsrOn,bool,v,exact,
+26,PHSR Rate,formatted,0.12,10,Hz,,phsrRate,Hz,"min(10,max(0.12,v))",approx,"берём actual_formatted; с 2026-12-20 закон ручки как у эталона: 0.12…10 Гц, f = 0.12 + 9.88·x^4.87 (skew 1/4.87); Depth/Fb/Mix у эталона нет (= Depth 10, Fb 5.5, Mix 10)"
+27,CHR Active,bool,0,1,,,chrOn,bool,v,exact,
+28,CHR Rate,formatted,0.12,10,Hz,,chrRate,Hz,"min(10,max(0.05,v))",approx,"нелинейная шкала; диапазон 0.05…10 Гц, skew 0.40"
+29,CHR Depth,linear,0,100,%,,chrDepth,0–10,v/10,approx,
+30,CHR Feedback,linear,0,100,%,,chrFb,0–10,v/10,approx,
+31,CHR Mix,linear,0,100,%,,chrMix,0–10,v/10,approx,
+32,Active Amp Section,bool,0,1,,,ampSecOn,bool,v,exact,
+33,Amp/Cab Linked,bool,0,1,,,ampCabLink,bool,v,exact,
+34,Amp Type,choice,0,2,CLN|RST|HOT,,ampChannel,choice,int(v),exact,0=CLEAN 1=RUST 2=HOT; модели усилителей разные (NAM)
+35,CLN Amp Bright,bool,0,1,,34=CLN,ampBright,bool,v,approx,
+36,CLN Amp Gain,linear,0,100,%,34=CLN,ampGain,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+37,CLN Amp Bass,linear,0,100,%,34=CLN,ampBass,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+38,CLN Amp Mid,linear,0,100,%,34=CLN,ampMid,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+39,CLN Amp Treble,linear,0,100,%,34=CLN,ampTreble,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+40,CLN Amp Output,linear,0,100,%,34=CLN,ampOutput,dB,"round(-60+72*(v/100)**0.263033,2)",exact,"закон эталона по V2 stage 3 (Output 0/25/75 %): dB = −60 + 72·x^(1/3.8), 50 % = 0 dB; наш ampOutput −60…+12 dB с тем же законом (state v5, fixes/amp-level.md)"
+40,CLN Amp Output (Master),linear,0,100,%,34=CLN,ampMaster,0–10,5.0,approx,"у CLN эталона нет Master: наш ampMaster ставится в нейтраль 5.0 (0 dB), иначе остаётся дефолт 5.5 (+1.4 dB)"
+41,RST Amp Gain,linear,0,100,%,34=RST,ampGain,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+42,RST Amp Bass,linear,0,100,%,34=RST,ampBass,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+43,RST Amp Mid,linear,0,100,%,34=RST,ampMid,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+44,RST Amp Treble,linear,0,100,%,34=RST,ampTreble,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+45,RST Amp Master,linear,0,100,%,34=RST,ampMaster,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+46,RST Amp Presence,linear,0,100,%,34=RST,ampPresence,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+47,RST Amp Depth,linear,0,100,%,34=RST,ampDepth,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+48,RST Amp Output,linear,0,100,%,34=RST,ampOutput,dB,"round(-60+72*(v/100)**0.263033,2)",exact,"закон эталона по V2 stage 3 (Output 0/25/75 %): dB = −60 + 72·x^(1/3.8), 50 % = 0 dB; наш ampOutput −60…+12 dB с тем же законом (state v5, fixes/amp-level.md)"
+49,HOT Amp Gain,linear,0,100,%,34=HOT,ampGain,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+50,HOT Amp Bass,linear,0,100,%,34=HOT,ampBass,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+51,HOT Amp Mid,linear,0,100,%,34=HOT,ampMid,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+52,HOT Amp Treble,linear,0,100,%,34=HOT,ampTreble,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+53,HOT Amp Master,linear,0,100,%,34=HOT,ampMaster,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+54,HOT Amp Presence,linear,0,100,%,34=HOT,ampPresence,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+55,HOT Amp Depth,linear,0,100,%,34=HOT,ampDepth,0–10,v/10,approx,наши ручки общие для всех каналов — применяется только для активного Amp Type
+56,HOT Amp Output,linear,0,100,%,34=HOT,ampOutput,dB,"round(-60+72*(v/100)**0.263033,2)",exact,"закон эталона по V2 stage 3 (Output 0/25/75 %): dB = −60 + 72·x^(1/3.8), 50 % = 0 dB; наш ampOutput −60…+12 dB с тем же законом (state v5, fixes/amp-level.md)"
+57,Active Cab Section,bool,0,1,,,cabSecOn,bool,v,exact,
+58,Cab Type (Unlinked),choice,0,2,CLN|RST|HOT,,_cab_preset,0–3,int(v),approx,"параметра нет: map_case → --cab-preset A=k B=k (CLN/RST/HOT → встроенный пресет 0/1/2; при Amp/Cab Linked — по Amp Type), fixes/pedal-rust-cab.md"
+59,Cab L Active,bool,0,1,,,cabAOn,bool,v,exact,
+60,CLN Amp Cab Mic L Type,choice,,,mic,,,,,none,"микрофон = выбор IR, параметра нет"
+61,RST Amp Cab Mic L Type,choice,,,mic,,,,,none,"микрофон = выбор IR, параметра нет"
+62,HOT Amp Cab Mic L Type,choice,,,mic,,,,,none,"микрофон = выбор IR, параметра нет"
+63,Cab L Position,linear,0,1,,,cabAMicPos,0–1,v,approx,эталон: Position↑ → темнее; направление нашего закона проверить
+64,Cab L Distance,linear,0,1,,,cabAMicDist,0–1,v,approx,эталон: Distance↑ → ярче
+65,Cab L Level,formatted,,,dB,,cabALevel,dB,"max(-24,min(6,v))",approx,0.5 = 0.0 dB; у нас −24…+6
+66,Cab L Pan,linear,-1,1,,,cabAPan,−1…1,v,exact,0.5 = C
+67,Cab L Phase,bool,0,1,,,cabAPhase,bool,v,exact,
+68,R1,,,,,,,,,none,скрытый параметр
+69,R2,,,,,,,,,none,скрытый параметр
+70,R3,,,,,,,,,none,скрытый параметр
+71,Cab R Active,bool,0,1,,,cabBOn,bool,v,exact,
+72,CLN Amp Cab Mic R Type,choice,,,mic,,,,,none,"микрофон = выбор IR, параметра нет"
+73,RST Amp Cab Mic R Type,choice,,,mic,,,,,none,"микрофон = выбор IR, параметра нет"
+74,HOT Amp Cab Mic R Type,choice,,,mic,,,,,none,"микрофон = выбор IR, параметра нет"
+75,Cab R Position,linear,0,1,,,cabBMicPos,0–1,v,approx,эталон: Position↑ → темнее; направление нашего закона проверить
+76,Cab R Distance,linear,0,1,,,cabBMicDist,0–1,v,approx,эталон: Distance↑ → ярче
+77,Cab R Level,formatted,,,dB,,cabBLevel,dB,"max(-24,min(6,v))",approx,0.5 = 0.0 dB; у нас −24…+6
+78,Cab R Pan,linear,-1,1,,,cabBPan,−1…1,v,exact,0.5 = C
+79,Cab R Phase,bool,0,1,,,cabBPhase,bool,v,exact,
+80,R4,,,,,,,,,none,скрытый параметр
+81,R5,,,,,,,,,none,скрытый параметр
+82,R6,,,,,,,,,none,скрытый параметр
+83,Active EQ Section,bool,0,1,,,eqSecOn,bool,v,exact,
+84,CLN Amp EQ Active,bool,0,1,,34=CLN,eqSecOn,bool,v,approx,у нас один EQ на все каналы
+85,CLN Amp EQ 65 Hz,linear,-12,12,dB,34=CLN,eq65,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+86,CLN Amp EQ 125 Hz,linear,-12,12,dB,34=CLN,eq125,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+87,CLN Amp EQ 250 Hz,linear,-12,12,dB,34=CLN,eq250,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+88,CLN Amp EQ 500 Hz,linear,-12,12,dB,34=CLN,eq500,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+89,CLN Amp EQ 1 kHz,linear,-12,12,dB,34=CLN,eq1k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+90,CLN Amp EQ 2 kHz,linear,-12,12,dB,34=CLN,eq2k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+91,CLN Amp EQ 4 kHz,linear,-12,12,dB,34=CLN,eq4k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+92,CLN Amp EQ 8 kHz,linear,-12,12,dB,34=CLN,eq8k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+93,CLN Amp EQ 16 kHz,linear,-12,12,dB,34=CLN,eq16k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+94,CLN Amp EQ High Pass,formatted,20,500,Hz,34=CLN,eqHpf,Hz,"max(20,min(500,v))",approx,"шкала нелинейная (0.25→68, 0.5→171, 0.75→317 Гц); 20 Гц = выкл у эталона; крутизна разная"
+95,CLN Amp EQ Low Pass,formatted,1000,20000,Hz,34=CLN,eqLpf,Hz,"max(1000,min(20000,v))",approx,"шкала нелинейная (0.25→2,89k, 0.5→6,98k, 0.75→12,8k); 12 dB/oct"
+96,RST Amp EQ Active,bool,0,1,,34=RST,eqSecOn,bool,v,approx,у нас один EQ на все каналы
+97,RST Amp EQ 65 Hz,linear,-12,12,dB,34=RST,eq65,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+98,RST Amp EQ 125 Hz,linear,-12,12,dB,34=RST,eq125,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+99,RST Amp EQ 250 Hz,linear,-12,12,dB,34=RST,eq250,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+100,RST Amp EQ 500 Hz,linear,-12,12,dB,34=RST,eq500,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+101,RST Amp EQ 1 kHz,linear,-12,12,dB,34=RST,eq1k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+102,RST Amp EQ 2 kHz,linear,-12,12,dB,34=RST,eq2k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+103,RST Amp EQ 4 kHz,linear,-12,12,dB,34=RST,eq4k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+104,RST Amp EQ 8 kHz,linear,-12,12,dB,34=RST,eq8k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+105,RST Amp EQ 16 kHz,linear,-12,12,dB,34=RST,eq16k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+106,RST Amp EQ High Pass,formatted,20,500,Hz,34=RST,eqHpf,Hz,"max(20,min(500,v))",approx,"шкала нелинейная (0.25→68, 0.5→171, 0.75→317 Гц); 20 Гц = выкл у эталона; крутизна разная"
+107,RST Amp EQ Low Pass,formatted,1000,20000,Hz,34=RST,eqLpf,Hz,"max(1000,min(20000,v))",approx,"шкала нелинейная (0.25→2,89k, 0.5→6,98k, 0.75→12,8k); 12 dB/oct"
+108,HOT Amp EQ Active,bool,0,1,,34=HOT,eqSecOn,bool,v,approx,у нас один EQ на все каналы
+109,HOT Amp EQ 65 Hz,linear,-12,12,dB,34=HOT,eq65,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+110,HOT Amp EQ 125 Hz,linear,-12,12,dB,34=HOT,eq125,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+111,HOT Amp EQ 250 Hz,linear,-12,12,dB,34=HOT,eq250,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+112,HOT Amp EQ 500 Hz,linear,-12,12,dB,34=HOT,eq500,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+113,HOT Amp EQ 1 kHz,linear,-12,12,dB,34=HOT,eq1k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+114,HOT Amp EQ 2 kHz,linear,-12,12,dB,34=HOT,eq2k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+115,HOT Amp EQ 4 kHz,linear,-12,12,dB,34=HOT,eq4k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+116,HOT Amp EQ 8 kHz,linear,-12,12,dB,34=HOT,eq8k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+117,HOT Amp EQ 16 kHz,linear,-12,12,dB,34=HOT,eq16k,dB,v,approx,"эталон: внутренние полосы peak Q≈0,74, 65 Гц и 16 кГц — полки; у нас peak Q=1,4"
+118,HOT Amp EQ High Pass,formatted,20,500,Hz,34=HOT,eqHpf,Hz,"max(20,min(500,v))",approx,"шкала нелинейная (0.25→68, 0.5→171, 0.75→317 Гц); 20 Гц = выкл у эталона; крутизна разная"
+119,HOT Amp EQ Low Pass,formatted,1000,20000,Hz,34=HOT,eqLpf,Hz,"max(1000,min(20000,v))",approx,"шкала нелинейная (0.25→2,89k, 0.5→6,98k, 0.75→12,8k); 12 dB/oct"
+120,Active Post FX Section,bool,0,1,,,postFxSecOn,bool,v,exact,
+121,DLY Active,bool,0,1,,,dlyOn,bool,v,exact,
+122,DLY Mix,linear,0,100,%,,dlyMix,%,v,approx,"закон Mix: у нас dry ослабляется на m·0,45"
+123,DLY Feedback,linear,0,100,%,,dlyFb,%,"min(100,v)",approx,0..100 % (калибровано к эталону)
+124,DLY Tone,linear,0,100,%,,dlyTone,0–10,v/10,approx,
+125,DLY Time,formatted,,,ms,,dlyTime,ms,"max(20,min(1500,v))",approx,normalized не информативен (одно значение при разных мс) — берём actual_formatted; действует только при Sync=Free
+126,DLY Note,choice,0,20,note,,,,,none,нет tempo sync
+127,DLY Tape Saturation,linear,0,100,%,,dlyDrive,0–10,v/10,approx,
+128,DLY Tape Mod,linear,0,100,%,,,,,none,модуляции ленты нет
+129,DLY Tempo,linear,0,1,,,,,,none,нет Tap tempo
+130,DLY Sync,choice,0,2,Free|DAW|Tap,,,,,none,только Free; кейсы с DAW/Tap пока несопоставимы
+131,DLY Ping Pong,bool,0,1,,,dlyPingPong,bool,v,approx,"эталон L=T, R=2T; у нас R=0,75·T"
+132,REV Active,bool,0,1,,,revOn,bool,v,exact,
+133,REV Mix,linear,0,100,%,,revMix,%,v,approx,
+134,REV Shimmer Active,bool,0,1,,,revShimmer,%,100*v,approx,"у нас Shimmer — уровень %, у эталона вкл/выкл"
+135,REV Decay,linear,0,100,%,,revDecay,0–10,v/10,approx,"эталон RT60 4,7 с @50 %, 8,9 с @100 %; наш не откалиброван"
+136,REV Low Cut,linear,0,100,%,,revLowCut,Hz,"round(40 * (25 ** (v / 100)), 1)",approx,"лог-шкала 0%→40 Гц (широкий диапазон), 100%→1000 Гц"
+137,REV High Cut,linear,0,100,%,,revHighCut,Hz,"round(1500 * ((16000 / 1500) ** (v / 100)), 1)",approx,"лог-шкала 0%→1500 Гц, 100%→16000 Гц (широкий диапазон)"
+138,Bypass,bool,0,1,,,,,,none,
+139,Wet,linear,0,1,,,,,,none,
+140,Delta,bool,0,1,,,,,,none,
+,(нет в эталоне),fixed,,,,,chug,,0,ours-only,"только у нас; в регрессии = 0, иначе задаётся --chug"
+,(нет в эталоне),fixed,,,,,stereoIn,,input_mode,ours-only,"1 если в plan.csv mode=Stereo, иначе 0"
+,(нет в эталоне),fixed,,,,,tunerMute,,0,ours-only,
+,(нет в эталоне),fixed,,,,,revDark,,0,ours-only,только у нас
+,(нет в эталоне),fixed,,,,,ampUseNam,,1,ours-only,только у нас
+,(нет в эталоне),fixed,,,,,ampNormNam,,1,ours-only,только у нас

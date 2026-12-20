@@ -1,0 +1,35 @@
+index	name	locked_normalized	initial_normalized	role
+0	Lo-Fi	0.000	0.000	fixed off
+1	Tone Matching Smooth	0.800	0.800	inactive (Tone Matching Power=0)
+2	Pitch Hi-Cut	0.337	0.337	inactive (Pitch Power=0)
+3	Power	1.000	1.000	fixed on
+4	Low Dirt	0.000	0.000	fixed off
+5	Cab Power	0.000	1.000	disabled for isolation
+6	Pitch Whammy	0.500	0.500	inactive (Pitch Power=0)
+7	Tone Matching Power	0.000	1.000	disabled for isolation
+8	Amp Hi	0.500	0.500	inactive (Amplifier Power=0)
+9	Amp Lo	0.500	0.500	inactive (Amplifier Power=0)
+10	Amp Drive	0.500	0.500	inactive (Amplifier Power=0)
+11	Amplifier Power	0.000	1.000	disabled for isolation
+12	Pitch Latency	0.000	0.000	inactive (Pitch Power=0)
+13	Hi-Cut	1.000	1.000	fixed open
+14	Lo-Cut	0.000	0.000	fixed open
+15	Tighten Chug	SWEEP	0.310	0.00/0.25/0.50/0.75/1.00 (mid); 0.00/1.00 (low/high)
+16	Tighten Frequency	SWEEP	0.523	0.000 (low), 0.500 (mid), 1.000 (high)
+17	Tighten Gate	0.000	0.292	verified neutral (0.00 dB at -60..-12 dBFS)
+18	Amp Mid	0.500	0.500	inactive (Amplifier Power=0)
+19	Output Gain	0.500	0.500	fixed nominal
+20	Thicken Amp Parallel	0.000	0.000	fixed off
+21	Input Gain	0.500	0.500	fixed nominal
+22	Pitch Power	0.000	1.000	disabled for isolation
+23	Tone Matching Amount	0.000	0.300	disabled for isolation
+24	Pitch Transpose	0.500	0.500	inactive (Pitch Power=0)
+25	Host Bypass	0.000	0.000	fixed normal
+26	Amp Presence	0.500	0.500	inactive (Amplifier Power=0)
+27	Pitch Thicken	0.000	0.000	fixed off
+28	Pitch Cleanse	0.000	0.000	fixed off
+29	Shape Power	1.000	1.000	verified active (required for Tighten Chug)
+30	Mono/Stereo Toggle	1.000	1.000	fixed
+31	Bypass	0.000	0.000	REAPER FX normal
+32	Wet	1.000	1.000	REAPER FX 100% wet
+33	Delta	0.000	0.000	REAPER FX normal

@@ -1,0 +1,15 @@
+series,plugin,event,start,classification
+di,thall,palm_mute,425040,missed
+di,thall,palm_mute,479760,missed
+di,thall,palm_mute,573600,missed
+di,thall,palm_mute,426000,additional
+di,thall,palm_mute,480960,additional
+di,thall,palm_mute,574800,additional
+di,thall,alt_pm_open,851280,additional
+di,thall,fast_16ths,917280,additional
+di,before,alt_pm_open,851280,additional
+di,before,fast_16ths,917040,additional
+di,before,fast_16ths,1066320,additional
+di,before,pauses,1367280,additional
+di,after,palm_mute,425040,missed
+di,after,palm_mute,426000,additional

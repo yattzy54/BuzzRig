@@ -1,0 +1,39 @@
+{
+ "block": "TransposeDI",
+ "label": "di-splice-onset-ab",
+ "timestamp": "20261219-141323",
+ "backend": "splice",
+ "binary": "/private/tmp/claude-501/s/188936302003/scratchpad/splice_cli",
+ "binary_sha256": "eec72e6d98ae3b4ea29bb9dc9b9ffc648f9a70603b7377fb5fc024b2cb2d219a",
+ "n_cases": 39,
+ "cases_regex": ".*",
+ "variants": [
+  "splice-onsethf=0_onsetxf=0/f0/chug0",
+  "splice-onsethf=1_onsetxf=0/f0/chug0",
+  "splice-onsethf=0_onsetxf=1/f0/chug0",
+  "splice-onsethf=1_onsetxf=1/f0/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-141323-di-splice-onset-ab",
+ "argv": [
+  "--block",
+  "TransposeDI",
+  "--backend",
+  "splice",
+  "--splice-bin",
+  "/private/tmp/claude-501/s/188936302003/scratchpad/splice_cli",
+  "--no-build",
+  "--splice-args",
+  "onsethf=0 onsetxf=0;onsethf=1 onsetxf=0;onsethf=0 onsetxf=1;onsethf=1 onsetxf=1",
+  "--label",
+  "di-splice-onset-ab",
+  "--scratch",
+  "/private/tmp/claude-501/s/188936302003/scratchpad/regress",
+  "--jobs",
+  "14"
+ ],
+ "commands_sample": [
+  "/private/tmp/claude-501/s/188936302003/scratchpad/splice_cli /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-7a4c9cdc2a74dc98-u.wav /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-141323-di-splice-onset-ab/tr_-12_S5_splice-onsethf=0_onsetxf=0_f0_c0.wav -12 mix=100 onsethf=0 onsetxf=0",
+  "/private/tmp/claude-501/s/188936302003/scratchpad/splice_cli /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-7a4c9cdc2a74dc98-u.wav /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-141323-di-splice-onset-ab/tr_-12_S5_splice-onsethf=1_onsetxf=0_f0_c0.wav -12 mix=100 onsethf=1 onsetxf=0",
+  "/private/tmp/claude-501/s/188936302003/scratchpad/splice_cli /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-7a4c9cdc2a74dc98-u.wav /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-141323-di-splice-onset-ab/tr_-12_S5_splice-onsethf=0_onsetxf=1_f0_c0.wav -12 mix=100 onsethf=0 onsetxf=1"
+ ]
+}

@@ -1,0 +1,19 @@
+case	block	input	params	repeat
+stereo_baseline_L	routing	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_L.wav		1
+stereo_doubler_L	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_L.wav	5=1;6=0.176470588	1
+stereo_chorus_L	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_L.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.5	1
+stereo_delay_L	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_L.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=0;130=0;131=1	1
+stereo_baseline_R	routing	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_R.wav		1
+stereo_doubler_R	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_R.wav	5=1;6=0.176470588	1
+stereo_chorus_R	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_R.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.5	1
+stereo_delay_R	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_R.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=0;130=0;131=1	1
+stereo_baseline_LR	routing	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_LR.wav		1
+stereo_doubler_LR	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_LR.wav	5=1;6=0.176470588	1
+stereo_chorus_LR	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_LR.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.5	1
+stereo_delay_LR	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_LR.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=0;130=0;131=1	1
+stereo_baseline_anti	routing	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_anti.wav		1
+stereo_doubler_anti	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_anti.wav	5=1;6=0.176470588	1
+stereo_chorus_anti	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_anti.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.5	1
+stereo_delay_anti	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_anti.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=0;130=0;131=1	1
+stereo_delay_anti_r02	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_anti.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=0;130=0;131=1	2
+stereo_delay_anti_noping	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_anti.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1

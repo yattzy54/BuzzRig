@@ -1,0 +1,32 @@
+{
+ "block": "WOWAuto",
+ "label": "confirm-WOWAuto",
+ "timestamp": "20261220-122758",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "a8a715f74870ffa701e5a90c9d626d8b56bdcf70714cefd5381b0e0c15be6c33",
+ "n_cases": 15,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzconfirm.47P7XTNY/20261220-122758-confirm-WOWAuto",
+ "argv": [
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--jobs",
+  "4",
+  "--scratch",
+  "/tmp/buzzconfirm.47P7XTNY",
+  "--label",
+  "confirm-WOWAuto",
+  "--block",
+  "WOWAuto"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzconfirm.47P7XTNY/in-7c30211c226af7be-u.wav --out /tmp/buzzconfirm.47P7XTNY/20261220-122758-confirm-WOWAuto/auto_wow_holds_1_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set pitchSecOn=1 --set wowOn=1 --set wowPedal=0 --set wowMix=100 --set wowMode=1 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --automate-env wowPedal=0:0:1,2:25:1,5:50:1,8:75:1,11:100:1,14:0:1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzconfirm.47P7XTNY/in-650416ae16762cb6-u.wav --out /tmp/buzzconfirm.47P7XTNY/20261220-122758-confirm-WOWAuto/auto_wow_0_0.1_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set pitchSecOn=1 --set wowOn=1 --set wowPedal=0 --set wowMix=100 --set wowMode=2 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --automate-env wowPedal=0:0:0,2:0:0,2.1:100:0,2.2:0:0,4.2:0:0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzconfirm.47P7XTNY/in-650416ae16762cb6-u.wav --out /tmp/buzzconfirm.47P7XTNY/20261220-122758-confirm-WOWAuto/auto_wow_0_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set pitchSecOn=1 --set wowOn=1 --set wowPedal=0 --set wowMix=100 --set wowMode=2 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --automate-env wowPedal=0:0:0,2:0:0,2.5:100:0,3:0:0,5:0:0"
+ ]
+}

@@ -1,0 +1,9 @@
+di attack 324 median 0.1847 p90 0.4062
+di body 324 median 0.9132 p90 2.7009
+di max deviation from saved candidate (dB) 0
+tempo attack 192 median 0.3328 p90 0.5278
+tempo body 192 median 0.5382 p90 1.9609
+tempo max deviation from saved candidate (dB) 0
+low attack 120 median 0.4408 p90 2.0594
+low body 120 median 0.6168 p90 2.3399
+low max deviation from saved candidate (dB) 0

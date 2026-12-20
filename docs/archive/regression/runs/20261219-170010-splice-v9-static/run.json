@@ -1,0 +1,31 @@
+{
+ "block": "Transpose",
+ "label": "splice-v9-static",
+ "timestamp": "20261219-170010",
+ "backend": "splice",
+ "binary": "build/splice_cli",
+ "binary_sha256": "0ac992ed48d7694b30c0e5a2e8980aec69452a7f17682e4e8dc964ecbe1cb8dd",
+ "n_cases": 25,
+ "cases_regex": "^tr_[+-]\\d\\d$",
+ "variants": [
+  "splice/f0/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-wow-oct/reg-s9/20261219-170010-splice-v9-static",
+ "argv": [
+  "--block",
+  "Transpose",
+  "--backend",
+  "splice",
+  "--splice-bin",
+  "build/splice_cli",
+  "--label",
+  "splice-v9-static",
+  "--scratch",
+  "/tmp/buzzrig-wow-oct/reg-s9"
+ ],
+ "commands_sample": [
+  "build/splice_cli /tmp/buzzrig-wow-oct/reg-s9/in-49e7cfccc40ced67-u.wav /tmp/buzzrig-wow-oct/reg-s9/20261219-170010-splice-v9-static/tr_-12_splice_f0_c0.wav -12 mix=100",
+  "build/splice_cli /tmp/buzzrig-wow-oct/reg-s9/in-49e7cfccc40ced67-u.wav /tmp/buzzrig-wow-oct/reg-s9/20261219-170010-splice-v9-static/tr_-11_splice_f0_c0.wav -11 mix=100",
+  "build/splice_cli /tmp/buzzrig-wow-oct/reg-s9/in-49e7cfccc40ced67-u.wav /tmp/buzzrig-wow-oct/reg-s9/20261219-170010-splice-v9-static/tr_-10_splice_f0_c0.wav -10 mix=100"
+ ]
+}

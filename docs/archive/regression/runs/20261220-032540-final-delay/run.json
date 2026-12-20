@@ -1,0 +1,32 @@
+{
+ "block": "Delay",
+ "label": "final-delay",
+ "timestamp": "20261220-032540",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "dce590d85d04a83a3cf61471f0cb6f6ed4a5c49dda000a656ee0eaf55e8f578f",
+ "n_cases": 56,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-regress-final/20261220-032540-final-delay",
+ "argv": [
+  "--block",
+  "Delay",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/tmp/buzzrig-regress-final",
+  "--set",
+  "pitchHq=0",
+  "--label",
+  "final-delay"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-final/in-e312c419aef7d938-u.wav --out /tmp/buzzrig-regress-final/20261220-032540-final-delay/delay_122_0_plugin_f_c0.wav --all-off --block 512 --tail-sec 1 --compensate-latency --quiet --set postFxSecOn=1 --set dlyOn=1 --set dlyMix=0 --set dlyFb=0 --set dlyTone=5 --set dlyDrive=0 --set dlyPingPong=0 --set stereoIn=0 --set dlySync=Free --set dlyTime=400 --set chug=0 --set pitchHq=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-final/in-e312c419aef7d938-u.wav --out /tmp/buzzrig-regress-final/20261220-032540-final-delay/delay_122_0.25_plugin_f_c0.wav --all-off --block 512 --tail-sec 1 --compensate-latency --quiet --set postFxSecOn=1 --set dlyOn=1 --set dlyMix=25 --set dlyFb=0 --set dlyTone=5 --set dlyDrive=0 --set dlyPingPong=0 --set stereoIn=0 --set dlySync=Free --set dlyTime=400 --set chug=0 --set pitchHq=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-final/in-e312c419aef7d938-u.wav --out /tmp/buzzrig-regress-final/20261220-032540-final-delay/delay_122_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 1 --compensate-latency --quiet --set postFxSecOn=1 --set dlyOn=1 --set dlyMix=50 --set dlyFb=0 --set dlyTone=5 --set dlyDrive=0 --set dlyPingPong=0 --set stereoIn=0 --set dlySync=Free --set dlyTime=400 --set chug=0 --set pitchHq=0"
+ ]
+}

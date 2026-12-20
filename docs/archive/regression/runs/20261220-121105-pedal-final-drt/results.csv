@@ -1,0 +1,4 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+drt_mid_A05,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+drt_mid_A05,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-37.9559,-37.6990,0.2569,info,
+*,plugin,,0,,*,failed_points,0.0000,0.0000,0.0000,0 из 1,pass

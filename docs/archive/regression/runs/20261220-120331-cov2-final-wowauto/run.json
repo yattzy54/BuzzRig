@@ -1,0 +1,30 @@
+{
+ "block": "WOWAuto",
+ "label": "cov2-final-wowauto",
+ "timestamp": "20261220-120331",
+ "backend": "plugin",
+ "binary": "/private/tmp/claude-501/s/724825147025/scratchpad/regress2/render_final",
+ "binary_sha256": "3e316fadf1647deb7097f07cced525e91d222df59938652a75251a798c70471a",
+ "n_cases": 15,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/724825147025/scratchpad/regress2-scratch/20261220-120331-cov2-final-wowauto",
+ "argv": [
+  "--block",
+  "WOWAuto",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--label",
+  "cov2-final-wowauto",
+  "--scratch",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/regress2-scratch"
+ ],
+ "commands_sample": [
+  "/private/tmp/claude-501/s/724825147025/scratchpad/regress2/render_final --in /private/tmp/claude-501/s/724825147025/scratchpad/regress2-scratch/in-7c30211c226af7be-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/regress2-scratch/20261220-120331-cov2-final-wowauto/auto_wow_holds_1_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set pitchSecOn=1 --set wowOn=1 --set wowPedal=0 --set wowMix=100 --set wowMode=1 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --automate-env wowPedal=0:0:1,2:25:1,5:50:1,8:75:1,11:100:1,14:0:1",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/regress2/render_final --in /private/tmp/claude-501/s/724825147025/scratchpad/regress2-scratch/in-650416ae16762cb6-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/regress2-scratch/20261220-120331-cov2-final-wowauto/auto_wow_0_0.1_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set pitchSecOn=1 --set wowOn=1 --set wowPedal=0 --set wowMix=100 --set wowMode=2 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --automate-env wowPedal=0:0:0,2:0:0,2.1:100:0,2.2:0:0,4.2:0:0",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/regress2/render_final --in /private/tmp/claude-501/s/724825147025/scratchpad/regress2-scratch/in-650416ae16762cb6-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/regress2-scratch/20261220-120331-cov2-final-wowauto/auto_wow_0_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set pitchSecOn=1 --set wowOn=1 --set wowPedal=0 --set wowMix=100 --set wowMode=2 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --automate-env wowPedal=0:0:0,2:0:0,2.5:100:0,3:0:0,5:0:0"
+ ]
+}

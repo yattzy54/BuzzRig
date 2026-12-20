@@ -1,0 +1,341 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+oct_13_0,plugin,,0,chug=0;oct1=0;oct2=0;octDry=0;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_13_0,plugin,,0,chug=0;oct1=0;oct2=0;octDry=0;octOn=1;pitchSecOn=1,L,level_delta_db,-240.0000,-240.0000,0.0000,info,
+oct_13_0,plugin,,0,chug=0;oct1=0;oct2=0;octDry=0;octOn=1;pitchSecOn=1,all voices,silence_dbfs,-240.0000,-240.0000,0.0000,≤-100,pass
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,L,level_delta_db,-34.9703,-34.8224,0.1479,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 41.2 Hz,voice_level_db,-30.0281,-30.0412,-0.0131,|Δ|≤0.5 (info),
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 41.2 Hz,leak_dbfs,-93.3511,-102.5508,-9.1997,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 55 Hz,voice_level_db,-30.0248,-30.0412,-0.0164,|Δ|≤0.5 (info),
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 55 Hz,leak_dbfs,-97.2903,-111.2615,-13.9712,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 61.74 Hz,voice_level_db,-30.0294,-30.0412,-0.0118,|Δ|≤0.5 (info),
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 61.74 Hz,leak_dbfs,-90.9694,-111.6768,-20.7074,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 73.42 Hz,voice_level_db,-30.0320,-30.0412,-0.0092,|Δ|≤0.5 (info),
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 73.42 Hz,leak_dbfs,-95.0163,-116.7605,-21.7442,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 82.41 Hz,voice_level_db,-30.0443,-30.0412,0.0031,|Δ|≤0.5,pass
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 82.41 Hz,leak_dbfs,-93.0822,-119.1553,-26.0731,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 110 Hz,voice_level_db,-30.0256,-30.0412,-0.0156,|Δ|≤0.5,pass
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 110 Hz,leak_dbfs,-90.3522,-126.1889,-35.8367,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 147 Hz,voice_level_db,-30.0251,-30.0412,-0.0161,|Δ|≤0.5,pass
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 147 Hz,leak_dbfs,-114.3132,-136.6411,-22.3279,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 220 Hz,voice_level_db,-30.0460,-30.0412,0.0048,|Δ|≤0.5,pass
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 220 Hz,leak_dbfs,-101.0356,-143.5688,-42.5332,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 440 Hz,voice_level_db,-30.0281,-30.0412,-0.0131,|Δ|≤0.5,pass
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 440 Hz,leak_dbfs,-130.0095,-142.6266,-12.6171,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 880 Hz,voice_level_db,-30.0385,-30.0411,-0.0027,|Δ|≤0.5,pass
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 880 Hz,leak_dbfs,-140.5139,-139.2397,1.2741,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 1760 Hz,voice_level_db,-30.0801,-30.0408,0.0393,|Δ|≤0.5,pass
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 1760 Hz,leak_dbfs,-164.6918,-177.8804,-13.1886,info,
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 3520 Hz,voice_level_db,-30.2188,-30.0464,0.1724,|Δ|≤0.5,pass
+oct_13_0.25,plugin,,0,chug=0;oct1=25;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 3520 Hz,leak_dbfs,-186.3929,-135.4155,50.9774,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,L,level_delta_db,-28.9497,-28.8018,0.1479,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 41.2 Hz,voice_level_db,-24.0075,-24.0206,-0.0131,|Δ|≤0.5 (info),
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 41.2 Hz,leak_dbfs,-87.3303,-96.5302,-9.1999,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 55 Hz,voice_level_db,-24.0042,-24.0206,-0.0164,|Δ|≤0.5 (info),
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 55 Hz,leak_dbfs,-91.2694,-105.2409,-13.9715,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 61.74 Hz,voice_level_db,-24.0088,-24.0206,-0.0118,|Δ|≤0.5 (info),
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 61.74 Hz,leak_dbfs,-84.9488,-105.6562,-20.7074,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 73.42 Hz,voice_level_db,-24.0114,-24.0206,-0.0092,|Δ|≤0.5 (info),
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 73.42 Hz,leak_dbfs,-88.9955,-110.7399,-21.7444,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 82.41 Hz,voice_level_db,-24.0237,-24.0206,0.0031,|Δ|≤0.5,pass
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 82.41 Hz,leak_dbfs,-87.0617,-113.1347,-26.0730,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 110 Hz,voice_level_db,-24.0050,-24.0206,-0.0156,|Δ|≤0.5,pass
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 110 Hz,leak_dbfs,-84.3316,-120.1683,-35.8367,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 147 Hz,voice_level_db,-24.0045,-24.0206,-0.0161,|Δ|≤0.5,pass
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 147 Hz,leak_dbfs,-108.2923,-130.6205,-22.3282,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 220 Hz,voice_level_db,-24.0254,-24.0206,0.0048,|Δ|≤0.5,pass
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 220 Hz,leak_dbfs,-95.0145,-137.5482,-42.5337,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 440 Hz,voice_level_db,-24.0075,-24.0206,-0.0131,|Δ|≤0.5,pass
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 440 Hz,leak_dbfs,-123.9888,-136.6060,-12.6172,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 880 Hz,voice_level_db,-24.0179,-24.0206,-0.0027,|Δ|≤0.5,pass
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 880 Hz,leak_dbfs,-134.4795,-133.2191,1.2603,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 1760 Hz,voice_level_db,-24.0595,-24.0202,0.0393,|Δ|≤0.5,pass
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 1760 Hz,leak_dbfs,-158.7393,-171.8598,-13.1205,info,
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 3520 Hz,voice_level_db,-24.1982,-24.0258,0.1724,|Δ|≤0.5,pass
+oct_13_0.5,plugin,,0,chug=0;oct1=50;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 3520 Hz,leak_dbfs,-180.4578,-129.3949,51.0628,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,L,level_delta_db,-25.4278,-25.2799,0.1479,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 41.2 Hz,voice_level_db,-20.4857,-20.4988,-0.0131,|Δ|≤0.5 (info),
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 41.2 Hz,leak_dbfs,-83.8085,-93.0084,-9.1999,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 55 Hz,voice_level_db,-20.4823,-20.4988,-0.0164,|Δ|≤0.5 (info),
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 55 Hz,leak_dbfs,-87.7477,-101.7191,-13.9714,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 61.74 Hz,voice_level_db,-20.4870,-20.4988,-0.0118,|Δ|≤0.5 (info),
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 61.74 Hz,leak_dbfs,-81.4270,-102.1344,-20.7074,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 73.42 Hz,voice_level_db,-20.4896,-20.4988,-0.0092,|Δ|≤0.5 (info),
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 73.42 Hz,leak_dbfs,-85.4738,-107.2181,-21.7444,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 82.41 Hz,voice_level_db,-20.5018,-20.4988,0.0031,|Δ|≤0.5,pass
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 82.41 Hz,leak_dbfs,-83.5398,-109.6129,-26.0730,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 110 Hz,voice_level_db,-20.4832,-20.4988,-0.0156,|Δ|≤0.5,pass
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 110 Hz,leak_dbfs,-80.8098,-116.6465,-35.8368,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 147 Hz,voice_level_db,-20.4826,-20.4987,-0.0161,|Δ|≤0.5,pass
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 147 Hz,leak_dbfs,-104.7711,-127.0987,-22.3276,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 220 Hz,voice_level_db,-20.5036,-20.4988,0.0048,|Δ|≤0.5,pass
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 220 Hz,leak_dbfs,-91.4927,-134.0269,-42.5341,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 440 Hz,voice_level_db,-20.4856,-20.4987,-0.0131,|Δ|≤0.5,pass
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 440 Hz,leak_dbfs,-120.4663,-133.0842,-12.6179,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 880 Hz,voice_level_db,-20.4960,-20.4987,-0.0027,|Δ|≤0.5,pass
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 880 Hz,leak_dbfs,-130.9535,-129.6974,1.2561,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 1760 Hz,voice_level_db,-20.5377,-20.4984,0.0393,|Δ|≤0.5,pass
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 1760 Hz,leak_dbfs,-155.1699,-168.3054,-13.1355,info,
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 3520 Hz,voice_level_db,-20.6764,-20.5040,0.1724,|Δ|≤0.5,pass
+oct_13_0.75,plugin,,0,chug=0;oct1=75;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 3520 Hz,leak_dbfs,-174.3482,-125.8735,48.4747,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,L,level_delta_db,-22.9291,-22.7812,0.1479,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 41.2 Hz,voice_level_db,-17.9869,-18.0000,-0.0131,|Δ|≤0.5 (info),
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 41.2 Hz,leak_dbfs,-81.3098,-90.5096,-9.1998,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 55 Hz,voice_level_db,-17.9836,-18.0000,-0.0164,|Δ|≤0.5 (info),
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 55 Hz,leak_dbfs,-85.2488,-99.2203,-13.9715,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 61.74 Hz,voice_level_db,-17.9882,-18.0000,-0.0118,|Δ|≤0.5 (info),
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 61.74 Hz,leak_dbfs,-78.9282,-99.6356,-20.7074,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 73.42 Hz,voice_level_db,-17.9908,-18.0000,-0.0092,|Δ|≤0.5 (info),
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 73.42 Hz,leak_dbfs,-82.9750,-104.7193,-21.7443,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 82.41 Hz,voice_level_db,-18.0031,-18.0000,0.0031,|Δ|≤0.5,pass
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 82.41 Hz,leak_dbfs,-81.0411,-107.1141,-26.0730,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 110 Hz,voice_level_db,-17.9844,-18.0000,-0.0156,|Δ|≤0.5,pass
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 110 Hz,leak_dbfs,-78.3110,-114.1477,-35.8367,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 147 Hz,voice_level_db,-17.9839,-18.0000,-0.0161,|Δ|≤0.5,pass
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 147 Hz,leak_dbfs,-102.2730,-124.5999,-22.3269,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 220 Hz,voice_level_db,-18.0048,-18.0000,0.0048,|Δ|≤0.5,pass
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 220 Hz,leak_dbfs,-88.9940,-131.5276,-42.5336,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 440 Hz,voice_level_db,-17.9869,-18.0000,-0.0131,|Δ|≤0.5,pass
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 440 Hz,leak_dbfs,-117.9653,-130.5854,-12.6202,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 880 Hz,voice_level_db,-17.9973,-18.0000,-0.0027,|Δ|≤0.5,pass
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 880 Hz,leak_dbfs,-128.4696,-127.1985,1.2711,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 1760 Hz,voice_level_db,-18.0389,-17.9996,0.0393,|Δ|≤0.5,pass
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 1760 Hz,leak_dbfs,-152.6799,-165.8392,-13.1593,info,
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 3520 Hz,voice_level_db,-18.1776,-18.0052,0.1724,|Δ|≤0.5,pass
+oct_13_1,plugin,,0,chug=0;oct1=100;oct2=0;octDry=0;octOn=1;pitchSecOn=1,oct1 3520 Hz,leak_dbfs,-173.9583,-123.3743,50.5839,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,L,level_delta_db,-34.9779,-34.8354,0.1424,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 41.2 Hz,voice_level_db,-30.0349,-30.0410,-0.0062,|Δ|≤0.5 (info),
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 41.2 Hz,leak_dbfs,-97.2511,-102.6023,-5.3512,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 55 Hz,voice_level_db,-30.0251,-30.0411,-0.0159,|Δ|≤0.5 (info),
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 55 Hz,leak_dbfs,-101.4109,-110.9454,-9.5345,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 61.74 Hz,voice_level_db,-30.0314,-30.0412,-0.0098,|Δ|≤0.5 (info),
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 61.74 Hz,leak_dbfs,-91.9075,-111.6050,-19.6975,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 73.42 Hz,voice_level_db,-30.0265,-30.0412,-0.0148,|Δ|≤0.5 (info),
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 73.42 Hz,leak_dbfs,-91.3888,-116.8729,-25.4842,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 82.41 Hz,voice_level_db,-30.0640,-30.0412,0.0228,|Δ|≤0.5,pass
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 82.41 Hz,leak_dbfs,-89.5238,-119.4956,-29.9718,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 110 Hz,voice_level_db,-30.0282,-30.0412,-0.0130,|Δ|≤0.5,pass
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 110 Hz,leak_dbfs,-100.5811,-125.7212,-25.1402,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 147 Hz,voice_level_db,-30.0247,-30.0412,-0.0165,|Δ|≤0.5,pass
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 147 Hz,leak_dbfs,-109.7889,-132.7873,-22.9984,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 220 Hz,voice_level_db,-30.0738,-30.0412,0.0326,|Δ|≤0.5,pass
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 220 Hz,leak_dbfs,-104.0126,-135.7571,-31.7444,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 440 Hz,voice_level_db,-30.0276,-30.0411,-0.0135,|Δ|≤0.5,pass
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 440 Hz,leak_dbfs,-118.5800,-133.6470,-15.0671,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 880 Hz,voice_level_db,-30.0374,-30.0410,-0.0036,|Δ|≤0.5,pass
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 880 Hz,leak_dbfs,-128.5002,-135.9597,-7.4595,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 1760 Hz,voice_level_db,-30.0761,-30.0409,0.0352,|Δ|≤0.5,pass
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 1760 Hz,leak_dbfs,-160.8846,-149.7887,11.0959,info,
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 3520 Hz,voice_level_db,-30.2236,-30.0535,0.1701,|Δ|≤0.5,pass
+oct_14_0.25,plugin,,0,chug=0;oct1=0;oct2=25;octDry=0;octOn=1;pitchSecOn=1,oct2 3520 Hz,leak_dbfs,-173.5359,-152.9390,20.5970,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,L,level_delta_db,-28.9573,-28.8148,0.1424,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 41.2 Hz,voice_level_db,-24.0143,-24.0204,-0.0062,|Δ|≤0.5 (info),
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 41.2 Hz,leak_dbfs,-91.2307,-96.5817,-5.3510,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 55 Hz,voice_level_db,-24.0045,-24.0205,-0.0159,|Δ|≤0.5 (info),
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 55 Hz,leak_dbfs,-95.3900,-104.9248,-9.5348,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 61.74 Hz,voice_level_db,-24.0108,-24.0206,-0.0098,|Δ|≤0.5 (info),
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 61.74 Hz,leak_dbfs,-85.8869,-105.5844,-19.6975,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 73.42 Hz,voice_level_db,-24.0059,-24.0206,-0.0148,|Δ|≤0.5 (info),
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 73.42 Hz,leak_dbfs,-85.3682,-110.8523,-25.4841,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 82.41 Hz,voice_level_db,-24.0434,-24.0206,0.0228,|Δ|≤0.5,pass
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 82.41 Hz,leak_dbfs,-83.5032,-113.4750,-29.9718,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 110 Hz,voice_level_db,-24.0076,-24.0206,-0.0130,|Δ|≤0.5,pass
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 110 Hz,leak_dbfs,-94.5606,-119.7006,-25.1400,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 147 Hz,voice_level_db,-24.0041,-24.0206,-0.0165,|Δ|≤0.5,pass
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 147 Hz,leak_dbfs,-103.7691,-126.7667,-22.9975,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 220 Hz,voice_level_db,-24.0532,-24.0206,0.0326,|Δ|≤0.5,pass
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 220 Hz,leak_dbfs,-97.9916,-129.7365,-31.7449,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 440 Hz,voice_level_db,-24.0070,-24.0205,-0.0135,|Δ|≤0.5,pass
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 440 Hz,leak_dbfs,-112.5601,-127.6264,-15.0664,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 880 Hz,voice_level_db,-24.0168,-24.0204,-0.0036,|Δ|≤0.5,pass
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 880 Hz,leak_dbfs,-122.4776,-129.9391,-7.4615,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 1760 Hz,voice_level_db,-24.0555,-24.0203,0.0352,|Δ|≤0.5,pass
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 1760 Hz,leak_dbfs,-155.0193,-143.7681,11.2513,info,
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 3520 Hz,voice_level_db,-24.2030,-24.0329,0.1701,|Δ|≤0.5,pass
+oct_14_0.5,plugin,,0,chug=0;oct1=0;oct2=50;octDry=0;octOn=1;pitchSecOn=1,oct2 3520 Hz,leak_dbfs,-168.6018,-146.9184,21.6835,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,L,level_delta_db,-25.4354,-25.2930,0.1424,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 41.2 Hz,voice_level_db,-20.4924,-20.4986,-0.0062,|Δ|≤0.5 (info),
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 41.2 Hz,leak_dbfs,-87.7089,-93.0598,-5.3509,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 55 Hz,voice_level_db,-20.4827,-20.4987,-0.0159,|Δ|≤0.5 (info),
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 55 Hz,leak_dbfs,-91.8683,-101.4030,-9.5347,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 61.74 Hz,voice_level_db,-20.4890,-20.4988,-0.0098,|Δ|≤0.5 (info),
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 61.74 Hz,leak_dbfs,-82.3651,-102.0626,-19.6975,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 73.42 Hz,voice_level_db,-20.4840,-20.4988,-0.0148,|Δ|≤0.5 (info),
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 73.42 Hz,leak_dbfs,-81.8463,-107.3305,-25.4842,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 82.41 Hz,voice_level_db,-20.5215,-20.4988,0.0228,|Δ|≤0.5,pass
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 82.41 Hz,leak_dbfs,-79.9813,-109.9531,-29.9718,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 110 Hz,voice_level_db,-20.4857,-20.4988,-0.0130,|Δ|≤0.5,pass
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 110 Hz,leak_dbfs,-91.0387,-116.1788,-25.1401,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 147 Hz,voice_level_db,-20.4823,-20.4987,-0.0165,|Δ|≤0.5,pass
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 147 Hz,leak_dbfs,-100.2470,-123.2451,-22.9981,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 220 Hz,voice_level_db,-20.5313,-20.4988,0.0326,|Δ|≤0.5,pass
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 220 Hz,leak_dbfs,-94.4701,-126.2144,-31.7444,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 440 Hz,voice_level_db,-20.4852,-20.4987,-0.0135,|Δ|≤0.5,pass
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 440 Hz,leak_dbfs,-109.0383,-124.1046,-15.0663,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 880 Hz,voice_level_db,-20.4950,-20.4986,-0.0036,|Δ|≤0.5,pass
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 880 Hz,leak_dbfs,-118.9564,-126.4172,-7.4609,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 1760 Hz,voice_level_db,-20.5337,-20.4985,0.0352,|Δ|≤0.5,pass
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 1760 Hz,leak_dbfs,-151.4633,-140.2455,11.2178,info,
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 3520 Hz,voice_level_db,-20.6812,-20.5111,0.1701,|Δ|≤0.5,pass
+oct_14_0.75,plugin,,0,chug=0;oct1=0;oct2=75;octDry=0;octOn=1;pitchSecOn=1,oct2 3520 Hz,leak_dbfs,-165.0549,-143.3956,21.6593,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,L,level_delta_db,-22.9367,-22.7942,0.1424,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 41.2 Hz,voice_level_db,-17.9937,-17.9998,-0.0062,|Δ|≤0.5 (info),
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 41.2 Hz,leak_dbfs,-85.2101,-90.5611,-5.3510,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 55 Hz,voice_level_db,-17.9839,-17.9999,-0.0159,|Δ|≤0.5 (info),
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 55 Hz,leak_dbfs,-89.3695,-98.9042,-9.5347,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 61.74 Hz,voice_level_db,-17.9902,-18.0000,-0.0098,|Δ|≤0.5 (info),
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 61.74 Hz,leak_dbfs,-79.8663,-99.5638,-19.6976,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 73.42 Hz,voice_level_db,-17.9853,-18.0000,-0.0148,|Δ|≤0.5 (info),
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 73.42 Hz,leak_dbfs,-79.3475,-104.8317,-25.4842,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 82.41 Hz,voice_level_db,-18.0228,-18.0000,0.0228,|Δ|≤0.5,pass
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 82.41 Hz,leak_dbfs,-77.4826,-107.4544,-29.9718,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 110 Hz,voice_level_db,-17.9870,-18.0000,-0.0130,|Δ|≤0.5,pass
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 110 Hz,leak_dbfs,-88.5400,-113.6800,-25.1400,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 147 Hz,voice_level_db,-17.9835,-18.0000,-0.0165,|Δ|≤0.5,pass
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 147 Hz,leak_dbfs,-97.7482,-120.7461,-22.9978,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 220 Hz,voice_level_db,-18.0326,-18.0000,0.0326,|Δ|≤0.5,pass
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 220 Hz,leak_dbfs,-91.9710,-123.7159,-31.7448,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 440 Hz,voice_level_db,-17.9864,-17.9999,-0.0135,|Δ|≤0.5,pass
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 440 Hz,leak_dbfs,-106.5394,-121.6058,-15.0664,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 880 Hz,voice_level_db,-17.9962,-17.9998,-0.0036,|Δ|≤0.5,pass
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 880 Hz,leak_dbfs,-116.4558,-123.9185,-7.4628,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 1760 Hz,voice_level_db,-18.0349,-17.9997,0.0352,|Δ|≤0.5,pass
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 1760 Hz,leak_dbfs,-148.8828,-137.7475,11.1353,info,
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 3520 Hz,voice_level_db,-18.1824,-18.0123,0.1701,|Δ|≤0.5,pass
+oct_14_1,plugin,,0,chug=0;oct1=0;oct2=100;octDry=0;octOn=1;pitchSecOn=1,oct2 3520 Hz,leak_dbfs,-162.0840,-140.8978,21.1863,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,L,level_delta_db,-34.9802,-34.8295,0.1507,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 41.2 Hz,voice_level_db,-30.0245,-30.0412,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 41.2 Hz,leak_dbfs,-119.0348,-119.1414,-0.1067,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 55 Hz,voice_level_db,-30.0245,-30.0412,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 55 Hz,leak_dbfs,-126.0005,-126.1177,-0.1171,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 61.74 Hz,voice_level_db,-30.0245,-30.0412,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 61.74 Hz,leak_dbfs,-137.4244,-136.8176,0.6068,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 73.42 Hz,voice_level_db,-30.0245,-30.0412,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 73.42 Hz,leak_dbfs,-135.7323,-135.8503,-0.1180,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 82.41 Hz,voice_level_db,-30.0245,-30.0412,-0.0167,|Δ|≤0.5,pass
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 82.41 Hz,leak_dbfs,-141.6477,-141.0503,0.5973,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 110 Hz,voice_level_db,-30.0246,-30.0412,-0.0166,|Δ|≤0.5,pass
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 110 Hz,leak_dbfs,-153.2504,-154.9802,-1.7298,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 147 Hz,voice_level_db,-30.0246,-30.0412,-0.0166,|Δ|≤0.5,pass
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 147 Hz,leak_dbfs,-151.8148,-151.7816,0.0332,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 220 Hz,voice_level_db,-30.0248,-30.0412,-0.0164,|Δ|≤0.5,pass
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 220 Hz,leak_dbfs,-206.3265,-204.4258,1.9008,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 440 Hz,voice_level_db,-30.0260,-30.0412,-0.0152,|Δ|≤0.5,pass
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 440 Hz,leak_dbfs,-218.3680,-218.2625,0.1056,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 880 Hz,voice_level_db,-30.0304,-30.0412,-0.0108,|Δ|≤0.5,pass
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 880 Hz,leak_dbfs,-230.4075,-229.9784,0.4291,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 1760 Hz,voice_level_db,-30.0477,-30.0412,0.0065,|Δ|≤0.5,pass
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 1760 Hz,leak_dbfs,-240.0000,-240.0000,0.0000,info,
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 3520 Hz,voice_level_db,-30.1079,-30.0412,0.0667,|Δ|≤0.5,pass
+oct_15_0.25,plugin,,0,chug=0;oct1=0;oct2=0;octDry=25;octOn=1;pitchSecOn=1,direct 3520 Hz,leak_dbfs,-240.0000,-240.0000,0.0000,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,L,level_delta_db,-28.9596,-28.8089,0.1507,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 41.2 Hz,voice_level_db,-24.0039,-24.0206,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 41.2 Hz,leak_dbfs,-113.0168,-113.1208,-0.1040,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 55 Hz,voice_level_db,-24.0039,-24.0206,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 55 Hz,leak_dbfs,-119.9791,-120.0971,-0.1179,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 61.74 Hz,voice_level_db,-24.0039,-24.0206,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 61.74 Hz,leak_dbfs,-131.4085,-130.7970,0.6115,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 73.42 Hz,voice_level_db,-24.0039,-24.0206,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 73.42 Hz,leak_dbfs,-129.7031,-129.8297,-0.1265,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 82.41 Hz,voice_level_db,-24.0039,-24.0206,-0.0167,|Δ|≤0.5,pass
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 82.41 Hz,leak_dbfs,-135.5951,-135.0297,0.5654,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 110 Hz,voice_level_db,-24.0040,-24.0206,-0.0166,|Δ|≤0.5,pass
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 110 Hz,leak_dbfs,-147.2383,-148.9596,-1.7213,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 147 Hz,voice_level_db,-24.0040,-24.0206,-0.0166,|Δ|≤0.5,pass
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 147 Hz,leak_dbfs,-145.8147,-145.7610,0.0537,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 220 Hz,voice_level_db,-24.0042,-24.0206,-0.0164,|Δ|≤0.5,pass
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 220 Hz,leak_dbfs,-200.3060,-198.4052,1.9008,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 440 Hz,voice_level_db,-24.0054,-24.0206,-0.0152,|Δ|≤0.5,pass
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 440 Hz,leak_dbfs,-212.3473,-212.2419,0.1055,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 880 Hz,voice_level_db,-24.0098,-24.0206,-0.0108,|Δ|≤0.5,pass
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 880 Hz,leak_dbfs,-224.3871,-223.9578,0.4293,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 1760 Hz,voice_level_db,-24.0271,-24.0206,0.0065,|Δ|≤0.5,pass
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 1760 Hz,leak_dbfs,-236.4217,-235.1463,1.2754,info,
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 3520 Hz,voice_level_db,-24.0873,-24.0206,0.0667,|Δ|≤0.5,pass
+oct_15_0.5,plugin,,0,chug=0;oct1=0;oct2=0;octDry=50;octOn=1;pitchSecOn=1,direct 3520 Hz,leak_dbfs,-240.0000,-240.0000,0.0000,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,L,level_delta_db,-25.4378,-25.2871,0.1507,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 41.2 Hz,voice_level_db,-20.4820,-20.4988,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 41.2 Hz,leak_dbfs,-109.4944,-109.5989,-0.1045,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 55 Hz,voice_level_db,-20.4821,-20.4988,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 55 Hz,leak_dbfs,-116.4576,-116.5752,-0.1176,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 61.74 Hz,voice_level_db,-20.4821,-20.4988,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 61.74 Hz,leak_dbfs,-127.8859,-127.2753,0.6106,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 73.42 Hz,voice_level_db,-20.4821,-20.4988,-0.0167,|Δ|≤0.5 (info),
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 73.42 Hz,leak_dbfs,-126.1864,-126.3079,-0.1215,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 82.41 Hz,voice_level_db,-20.4821,-20.4988,-0.0167,|Δ|≤0.5,pass
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 82.41 Hz,leak_dbfs,-132.0826,-131.5083,0.5744,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 110 Hz,voice_level_db,-20.4821,-20.4988,-0.0166,|Δ|≤0.5,pass
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 110 Hz,leak_dbfs,-143.7142,-145.4378,-1.7237,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 147 Hz,voice_level_db,-20.4822,-20.4988,-0.0166,|Δ|≤0.5,pass
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 147 Hz,leak_dbfs,-142.3019,-142.2394,0.0624,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 220 Hz,voice_level_db,-20.4824,-20.4988,-0.0164,|Δ|≤0.5,pass
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 220 Hz,leak_dbfs,-196.7842,-194.8833,1.9008,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 440 Hz,voice_level_db,-20.4835,-20.4988,-0.0152,|Δ|≤0.5,pass
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 440 Hz,leak_dbfs,-208.8256,-208.7201,0.1055,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 880 Hz,voice_level_db,-20.4880,-20.4988,-0.0108,|Δ|≤0.5,pass
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 880 Hz,leak_dbfs,-220.8652,-220.4359,0.4292,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 1760 Hz,voice_level_db,-20.5053,-20.4988,0.0065,|Δ|≤0.5,pass
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 1760 Hz,leak_dbfs,-232.8997,-231.6245,1.2752,info,
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 3520 Hz,voice_level_db,-20.5655,-20.4988,0.0667,|Δ|≤0.5,pass
+oct_15_0.75,plugin,,0,chug=0;oct1=0;oct2=0;octDry=75;octOn=1;pitchSecOn=1,direct 3520 Hz,leak_dbfs,-240.0000,-240.0000,0.0000,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,L,level_delta_db,-22.9390,-22.7883,0.1507,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 41.2 Hz,voice_level_db,-17.9833,-18.0000,-0.0167,|Δ|≤0.5 (info),
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 41.2 Hz,leak_dbfs,-106.9967,-107.1002,-0.1035,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 55 Hz,voice_level_db,-17.9833,-18.0000,-0.0167,|Δ|≤0.5 (info),
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 55 Hz,leak_dbfs,-113.9586,-114.0765,-0.1178,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 61.74 Hz,voice_level_db,-17.9833,-18.0000,-0.0167,|Δ|≤0.5 (info),
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 61.74 Hz,leak_dbfs,-125.3957,-124.7764,0.6193,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 73.42 Hz,voice_level_db,-17.9833,-18.0000,-0.0167,|Δ|≤0.5 (info),
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 73.42 Hz,leak_dbfs,-123.6846,-123.8091,-0.1244,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 82.41 Hz,voice_level_db,-17.9833,-18.0000,-0.0167,|Δ|≤0.5,pass
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 82.41 Hz,leak_dbfs,-129.5854,-129.0091,0.5763,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 110 Hz,voice_level_db,-17.9834,-18.0000,-0.0166,|Δ|≤0.5,pass
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 110 Hz,leak_dbfs,-141.2145,-142.9390,-1.7245,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 147 Hz,voice_level_db,-17.9834,-18.0000,-0.0166,|Δ|≤0.5,pass
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 147 Hz,leak_dbfs,-139.7887,-139.7404,0.0484,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 220 Hz,voice_level_db,-17.9836,-18.0000,-0.0164,|Δ|≤0.5,pass
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 220 Hz,leak_dbfs,-194.2854,-192.3846,1.9008,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 440 Hz,voice_level_db,-17.9848,-18.0000,-0.0152,|Δ|≤0.5,pass
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 440 Hz,leak_dbfs,-206.3268,-206.2213,0.1055,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 880 Hz,voice_level_db,-17.9892,-18.0000,-0.0108,|Δ|≤0.5,pass
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 880 Hz,leak_dbfs,-218.3665,-217.9372,0.4293,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 1760 Hz,voice_level_db,-18.0065,-18.0000,0.0065,|Δ|≤0.5,pass
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 1760 Hz,leak_dbfs,-230.4009,-229.1257,1.2752,info,
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 3520 Hz,voice_level_db,-18.0667,-18.0000,0.0667,|Δ|≤0.5,pass
+oct_15_1,plugin,,0,chug=0;oct1=0;oct2=0;octDry=100;octOn=1;pitchSecOn=1,direct 3520 Hz,leak_dbfs,-240.0000,-240.0000,0.0000,info,
+oct_mix_A01,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_mix_A01,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,L,level_delta_db,-38.1732,-37.9152,0.2581,info,
+oct_mix_A02,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_mix_A02,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,L,level_delta_db,-32.4603,-32.3149,0.1454,info,
+oct_mix_A03,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_mix_A03,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,L,level_delta_db,-31.2501,-31.1238,0.1264,info,
+oct_mix_A04,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_mix_A04,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,L,level_delta_db,-39.5878,-39.4833,0.1045,info,
+oct_mix_A05,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_mix_A05,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,L,level_delta_db,-46.6798,-46.6781,0.0017,info,
+oct_mix_A06,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+oct_mix_A06,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,L,level_delta_db,-29.4928,-29.3604,0.1324,info,
+oct_alloc_check,plugin,,0,chug=0;oct1=50;oct2=50;octDry=50;octOn=1;pitchSecOn=1,processBlock,alloc_new_calls,0.0000,0.0000,0.0000,≤0,pass
+*,plugin,,0,,oct1 0.25 vs 1,oct_law_db,-12.0412,-12.0412,-0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,oct1 0.5 vs 1,oct_law_db,-6.0206,-6.0206,0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,oct1 0.75 vs 1,oct_law_db,-2.4988,-2.4988,-0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,oct2 0.25 vs 1,oct_law_db,-12.0412,-12.0412,-0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,oct2 0.5 vs 1,oct_law_db,-6.0206,-6.0206,0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,oct2 0.75 vs 1,oct_law_db,-2.4988,-2.4988,-0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,direct 0.25 vs 1,oct_law_db,-12.0412,-12.0412,-0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,direct 0.5 vs 1,oct_law_db,-6.0206,-6.0206,0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,direct 0.75 vs 1,oct_law_db,-2.4988,-2.4988,-0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,oct1 vs direct,voice_align_ms,11.6615,3.5000,-8.1615,Δ≤2,pass
+*,plugin,,0,,oct2 vs direct,voice_align_ms,20.4479,6.1719,-14.2760,Δ≤2,pass
+*,plugin,,0,,*,failed_points,0.0000,0.0000,0.0000,0 из 128,pass

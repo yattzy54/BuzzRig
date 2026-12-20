@@ -1,0 +1,20 @@
+{
+  "reaper": "7.86/macOS-arm64",
+  "macos": "26.6.2",
+  "au": "Archetype Gojira X",
+  "au_version": "1.0.2",
+  "original_project": "unsaved",
+  "audio_device_in": "CoreAudio (0 input channels)",
+  "audio_device_out": "CoreAudio MacBook Pro speakers",
+  "sample_rate": 48000,
+  "buffer_samples": 512,
+  "bpm": 120,
+  "primary_input_mode": "Mono",
+  "reference_format": "PCM signed 24-bit stereo WAV",
+  "capture": "isolated REAPER project tabs; static Apply FX 40209; automated project render 42230",
+  "candidate_cli": "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/pitch_cli",
+  "candidate_sha256": "e78f9ae16618487e298daed60ef54554d2bea382dc5401bdd3443bf76d955128",
+  "source_initial_inventory": "inventory.tsv",
+  "source_recovery": "Recovered-test-project.RPP",
+  "physical_round_trip": "unavailable: no input; loopback not connected"
+}

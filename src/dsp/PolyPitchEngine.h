@@ -39,7 +39,7 @@ struct EngineParams {
  *  3. Rigid Peak Translation with 7-tap Windowed-Sinc Fractional-Bin Interpolation (zero AM warble)
  *  4. Transient Onset Detection with Sample-Accurate Vertical Phase Alignment (razor-sharp palm mutes)
  *  5. Upper-Envelope Bark-Band Formant Preservation (preserves guitar pickup resonance when down-tuned)
- *  6. Residual Broadband Gap Filling for Upward Shifts + Nyquist Anti-Aliasing + 25 Hz Sub-Rumble HPF
+ *  6. Residual Broadband Gap Filling for Upward Shifts + Nyquist Anti-Aliasing + 10 Hz Sub-Rumble / DC HPF
  *
  * Strictly zero heap allocations inside process().
  */
@@ -91,16 +91,17 @@ private:
     };
 
     struct BiquadHPF {
-        float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f;
-        float z1 = 0.0f, z2 = 0.0f;
+        double b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
+        double z1 = 0.0, z2 = 0.0;
 
         void configure(double sampleRate, double cutoffHz);
-        void reset() { z1 = z2 = 0.0f; }
+        void reset() { z1 = z2 = 0.0; }
         inline float process(float x) noexcept {
-            float y = b0 * x + z1;
-            z1 = b1 * x - a1 * y + z2;
-            z2 = b2 * x - a2 * y;
-            return y;
+            const double xd = static_cast<double>(x);
+            const double y = b0 * xd + z1;
+            z1 = b1 * xd - a1 * y + z2;
+            z2 = b2 * xd - a2 * y;
+            return static_cast<float>(y);
         }
     };
 

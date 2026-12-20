@@ -1,0 +1,28 @@
+{
+ "block": "EQ",
+ "label": "run",
+ "timestamp": "20261219-222244",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "7d9e5aeda461730623608c3be5ba0820e064539d079704462870ed377d4e60bc",
+ "n_cases": 45,
+ "cases_regex": "^(eq_flat|eq_1(?:09|1[0-7])_[+-](?:06|12)|eq_11[89]_[\\d.]+)$",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-regress-amp/20261219-222244-run",
+ "argv": [
+  "--block",
+  "EQ",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/tmp/buzzrig-regress-amp"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-amp/in-ad213042c61bb651-u.wav --out /tmp/buzzrig-regress-amp/20261219-222244-run/eq_flat_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set ampChannel=2 --set eqSecOn=1 --set eq65=0 --set eq125=0 --set eq250=0 --set eq500=0 --set eq1k=0 --set eq2k=0 --set eq4k=0 --set eq8k=0 --set eq16k=0 --set eqHpf=20 --set eqLpf=20000 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-amp/in-ad213042c61bb651-u.wav --out /tmp/buzzrig-regress-amp/20261219-222244-run/eq_109_-12_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set ampChannel=2 --set eqSecOn=1 --set eq65=-12 --set eq125=0 --set eq250=0 --set eq500=0 --set eq1k=0 --set eq2k=0 --set eq4k=0 --set eq8k=0 --set eq16k=0 --set eqHpf=20 --set eqLpf=20000 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-amp/in-ad213042c61bb651-u.wav --out /tmp/buzzrig-regress-amp/20261219-222244-run/eq_109_-06_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set ampChannel=2 --set eqSecOn=1 --set eq65=-6 --set eq125=0 --set eq250=0 --set eq500=0 --set eq1k=0 --set eq2k=0 --set eq4k=0 --set eq8k=0 --set eq16k=0 --set eqHpf=20 --set eqLpf=20000 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

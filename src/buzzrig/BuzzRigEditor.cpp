@@ -73,10 +73,10 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kGate_          = &addKnob(*this, param::kGateThresh,  "GATE",      palette::kTextPrimary, false, " dB", 1);
     kTranspose_     = &addKnob(*this, param::kTranspose,   "TRANSPOSE", palette::kTextPrimary, true,  " st", 0);
     setupToggle(*this, pitchHqBtn_, param::kPitchHq, palette::kCyan);
-    pitchHqBtn_.setTooltip("PITCH HQ: Ultra STFT engine (~21 ms latency, formant preservation) vs Live low-latency engine (~1.2 ms)");
+    pitchHqBtn_.setTooltip("PITCH HQ: Ultra STFT engine (~21 ms latency, mild formant preservation) vs Live low-latency engine (~1.2 ms)");
     kChug_          = &addKnob(*this, param::kChug,        "CHUG",      palette::kChug,        false, "%",   0, false, true, "hexGain");
     kChug_->slider->getProperties().set("glowArc", true);
-    kChug_->slider->setTooltip("CHUG: Tightens sub-bass (68 Hz HPF), tames palm-mute boom (185 Hz), sharpens pick attack");
+    kChug_->slider->setTooltip("CHUG: Filters subsonic rumble (20 Hz HPF) and dynamically controls palm-mute boom (115 Hz)");
     kDoublerSpread_ = &addKnob(*this, param::kDoublerSprd, "DOUBLER",   palette::kTextPrimary, false, " ms", 1);
     kDoublerSpread_->slider->setTooltip("DOUBLER SPREAD: R = delayed copy (3-20 ms), L stays dry. Mono input mode only");
     kOutput_        = &addKnob(*this, param::kOutputGain,  "OUTPUT",    palette::kTextPrimary, true,  " dB", 1);

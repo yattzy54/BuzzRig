@@ -1,0 +1,32 @@
+{
+ "block": "TransposeDI",
+ "label": "di-splice-v5",
+ "timestamp": "20261219-144632",
+ "backend": "splice",
+ "binary": "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/bin/splice_cli_dev",
+ "binary_sha256": "1095dc3278744bd7d2d8fe5a4e08bb123daf238f2be5f8a90d6ca161d122cdff",
+ "n_cases": 39,
+ "cases_regex": ".*",
+ "variants": [
+  "splice/f0/chug0"
+ ],
+ "scratch_audio": "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/20261219-144632-di-splice-v5",
+ "argv": [
+  "--block",
+  "TransposeDI",
+  "--backend",
+  "splice",
+  "--splice-bin",
+  "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/bin/splice_cli_dev",
+  "--no-build",
+  "--label",
+  "di-splice-v5",
+  "--scratch",
+  "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/bin/splice_cli_dev /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/in-7a4c9cdc2a74dc98-u.wav /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/20261219-144632-di-splice-v5/tr_-12_S5_splice_f0_c0.wav -12 mix=100",
+  "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/bin/splice_cli_dev /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/in-7a4c9cdc2a74dc98-u.wav /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/20261219-144632-di-splice-v5/tr_-05_S5_splice_f0_c0.wav -5 mix=100",
+  "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/bin/splice_cli_dev /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/in-7a4c9cdc2a74dc98-u.wav /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/20261219-144632-di-splice-v5/tr_+07_S5_splice_f0_c0.wav 7 mix=100"
+ ]
+}

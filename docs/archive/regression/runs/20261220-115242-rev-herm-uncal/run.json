@@ -1,0 +1,30 @@
+{
+ "block": "Reverb",
+ "label": "rev-herm-uncal",
+ "timestamp": "20261220-115242",
+ "backend": "plugin",
+ "binary": "build-reverb/buzzrig_render",
+ "binary_sha256": "0c624cba39e8b47782acd0b714c7f16cbfdb582458a399ae6d59f9f3c0f54600",
+ "n_cases": 14,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/724825147025/scratchpad/reverb-regress/20261220-115242-rev-herm-uncal",
+ "argv": [
+  "--block",
+  "Reverb",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/reverb-regress",
+  "--label",
+  "rev-herm-uncal"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build-reverb/buzzrig_render --in /private/tmp/claude-501/s/724825147025/scratchpad/reverb-regress/in-2a73869683da8f7c-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/reverb-regress/20261220-115242-rev-herm-uncal/stereo_reverb0_anti_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set stereoIn=1 --set postFxSecOn=1 --set revOn=1 --set revMix=100 --set revDecay=5 --set revShimmer=0 --set revDark=0 --set revLowCut=40 --set revHighCut=16000 --set chug=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build-reverb/buzzrig_render --in /private/tmp/claude-501/s/724825147025/scratchpad/reverb-regress/in-2a73869683da8f7c-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/reverb-regress/20261220-115242-rev-herm-uncal/stereo_reverb1_anti_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set stereoIn=1 --set postFxSecOn=1 --set revOn=1 --set revMix=100 --set revDecay=5 --set revShimmer=100 --set revDark=0 --set revLowCut=40 --set revHighCut=16000 --set chug=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build-reverb/buzzrig_render --in /private/tmp/claude-501/s/724825147025/scratchpad/reverb-regress/20261220-115242-rev-herm-uncal/rev-impulses/imp_44100.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/reverb-regress/20261220-115242-rev-herm-uncal/rev_predelay_44100_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set stereoIn=0 --set postFxSecOn=1 --set revOn=1 --set revMix=100 --set revDecay=5 --set revShimmer=0 --set revDark=0 --set revLowCut=40 --set revHighCut=16000 --set chug=0"
+ ]
+}

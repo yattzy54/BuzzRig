@@ -1,0 +1,28 @@
+{
+ "block": "Gate",
+ "label": "run",
+ "timestamp": "20261219-222247",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "7d9e5aeda461730623608c3be5ba0820e064539d079704462870ed377d4e60bc",
+ "n_cases": 14,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-regress-amp/20261219-222247-run",
+ "argv": [
+  "--block",
+  "Gate",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/tmp/buzzrig-regress-amp"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-amp/in-86e9faebe6880e0e-u.wav --out /tmp/buzzrig-regress-amp/20261219-222247-run/gate_-72_220_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set gateThresh=-74.4 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-amp/in-0965f988e3df82cc-u.wav --out /tmp/buzzrig-regress-amp/20261219-222247-run/gate_-60_82_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set gateThresh=-60 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-amp/in-e87d6ffa0fefe2fb-u.wav --out /tmp/buzzrig-regress-amp/20261219-222247-run/gate_-60_220_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set gateThresh=-60 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

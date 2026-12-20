@@ -1,0 +1,32 @@
+{
+ "block": "OCT",
+ "label": "pitch-final-hq-oct",
+ "timestamp": "20261220-121016",
+ "backend": "plugin",
+ "binary": "/private/tmp/claude-501/s/724825147025/scratchpad/bin2/buzzrig_render",
+ "binary_sha256": "af256cb23ec3c16964a6f7ad0742125c9baac10e114b8519ece1ccdb07156937",
+ "n_cases": 20,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/20261220-121016-pitch-final-hq-oct",
+ "argv": [
+  "--block",
+  "OCT",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress",
+  "--set",
+  "pitchHq=1",
+  "--label",
+  "pitch-final-hq-oct"
+ ],
+ "commands_sample": [
+  "/private/tmp/claude-501/s/724825147025/scratchpad/bin2/buzzrig_render --in /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/in-49e7cfccc40ced67-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/20261220-121016-pitch-final-hq-oct/oct_13_0_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set pitchSecOn=1 --set octOn=1 --set oct1=0 --set oct2=0 --set octDry=0 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=1",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/bin2/buzzrig_render --in /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/in-49e7cfccc40ced67-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/20261220-121016-pitch-final-hq-oct/oct_13_0.25_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set pitchSecOn=1 --set octOn=1 --set oct1=25 --set oct2=0 --set octDry=0 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=1",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/bin2/buzzrig_render --in /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/in-49e7cfccc40ced67-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pitch-regress/20261220-121016-pitch-final-hq-oct/oct_13_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set pitchSecOn=1 --set octOn=1 --set oct1=50 --set oct2=0 --set octDry=0 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=1"
+ ]
+}

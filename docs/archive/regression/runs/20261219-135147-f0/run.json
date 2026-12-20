@@ -1,0 +1,34 @@
+{
+ "block": "Transpose",
+ "label": "f0",
+ "timestamp": "20261219-135147",
+ "backend": "pitch",
+ "binary": "build/pitch_cli",
+ "binary_sha256": "e78f9ae16618487e298daed60ef54554d2bea382dc5401bdd3443bf76d955128",
+ "n_cases": 25,
+ "cases_regex": "^tr_[+-]\\d\\d$",
+ "variants": [
+  "tight/f0/chug0",
+  "balanced/f0/chug0",
+  "ultra/f0/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-135147-f0",
+ "argv": [
+  "--block",
+  "Transpose",
+  "--backend",
+  "pitch",
+  "--formant",
+  "0",
+  "--label",
+  "f0",
+  "--no-build",
+  "--scratch",
+  "/private/tmp/claude-501/s/188936302003/scratchpad/regress"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/pitch_cli /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-49e7cfccc40ced67.wav /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-135147-f0/tr_-12_tight_f0_c0.wav -12 tight 0 100 0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/pitch_cli /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-49e7cfccc40ced67.wav /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-135147-f0/tr_-12_balanced_f0_c0.wav -12 balanced 0 100 0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/pitch_cli /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-49e7cfccc40ced67.wav /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-135147-f0/tr_-12_ultra_f0_c0.wav -12 ultra 0 100 0"
+ ]
+}

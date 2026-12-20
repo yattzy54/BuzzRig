@@ -1,0 +1,32 @@
+{
+ "block": "AmpCab",
+ "label": "audit-AmpCab",
+ "timestamp": "20261220-131759",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "0f0f519cd9d4daea5a4d1f5a3794e86cf3bafe3a49ae22468638fe7024be490c",
+ "n_cases": 1,
+ "cases_regex": "^amp_1_gain_0.5$",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/20261220-131759-audit-AmpCab",
+ "argv": [
+  "--block",
+  "AmpCab",
+  "--cases",
+  "^amp_1_gain_0.5$",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd",
+  "--label",
+  "audit-AmpCab",
+  "--jobs",
+  "2"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/in-35ee7560c517df67-u.wav --out /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/20261220-131759-audit-AmpCab/amp_1_gain_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set ampSecOn=1 --set ampCabLink=0 --set ampChannel=1 --set ampGain=5 --set ampBass=5 --set ampMid=5 --set ampTreble=5 --set ampMaster=5 --set ampPresence=5 --set ampDepth=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

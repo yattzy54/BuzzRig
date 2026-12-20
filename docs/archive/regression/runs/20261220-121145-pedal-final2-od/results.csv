@@ -1,0 +1,135 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+pedal_17_0_0,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0_0,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,L,level_delta_db,-28.8809,-27.7728,1.1080,info,
+pedal_17_0_0,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.9799,0.9799,info,
+pedal_17_0_0,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,S3,thd_delta_median_db,0.0000,2.1180,2.1180,info,
+pedal_17_0_0,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,220Hz −60→−3,compression_db,-6.8230,-8.0637,-1.2406,info,
+pedal_17_0_0.5,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0_0.5,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-26.8762,-26.7771,0.0991,info,
+pedal_17_0_0.5,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.5185,1.5185,info,
+pedal_17_0_0.5,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S3,thd_delta_median_db,0.0000,2.6147,2.6147,info,
+pedal_17_0_0.5,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-6.8070,-8.0572,-1.2503,info,
+pedal_17_0_1,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0_1,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,L,level_delta_db,-23.0618,-26.4596,-3.3979,info,
+pedal_17_0_1,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,2.7125,2.7125,info,
+pedal_17_0_1,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,S3,thd_delta_median_db,0.0000,1.2150,1.2150,info,
+pedal_17_0_1,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,220Hz −60→−3,compression_db,-6.7657,-8.0568,-1.2912,info,
+pedal_17_0_S4_-18,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0_S4_-18,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-30.9602,-30.3745,0.5857,info,
+pedal_17_0_S5,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0_S5,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-26.8841,-27.4828,-0.5987,info,
+pedal_17_0_S5,plugin,,0,chug=0;odDrive=0;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S5,imd_abs_delta_median_db,0.0000,5.4563,5.4563,info,
+pedal_17_0.5_0,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.5_0,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,L,level_delta_db,-28.2709,-27.3590,0.9119,info,
+pedal_17_0.5_0,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.0750,1.0750,info,
+pedal_17_0.5_0,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-1.5014,-1.5014,info,
+pedal_17_0.5_0,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,220Hz −60→−3,compression_db,-28.5171,-28.2805,0.2367,info,
+pedal_17_0.5_0.5,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.5_0.5,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-26.3760,-26.3888,-0.0128,info,
+pedal_17_0.5_0.5,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.3383,1.3383,info,
+pedal_17_0.5_0.5,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S3,thd_delta_median_db,0.0000,0.1650,0.1650,info,
+pedal_17_0.5_0.5,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-28.4985,-28.2689,0.2297,info,
+pedal_17_0.5_1,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.5_1,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,L,level_delta_db,-22.7052,-26.0783,-3.3731,info,
+pedal_17_0.5_1,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.8731,1.8731,info,
+pedal_17_0.5_1,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.8627,-0.8627,info,
+pedal_17_0.5_1,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,220Hz −60→−3,compression_db,-28.4464,-28.2665,0.1799,info,
+pedal_17_0.5_S4_-18,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.5_S4_-18,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-29.6723,-29.4165,0.2558,info,
+pedal_17_0.5_S5,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.5_S5,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-25.9021,-26.6221,-0.7200,info,
+pedal_17_0.5_S5,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S5,imd_abs_delta_median_db,0.0000,4.1317,4.1317,info,
+pedal_17_1_0,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_1_0,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,L,level_delta_db,-28.2212,-27.3040,0.9172,info,
+pedal_17_1_0,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.0909,1.0909,info,
+pedal_17_1_0,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-1.2067,-1.2067,info,
+pedal_17_1_0,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=0;preFxSecOn=1,220Hz −60→−3,compression_db,-32.7895,-32.7897,-0.0002,info,
+pedal_17_1_0.5,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_1_0.5,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-26.3353,-26.3364,-0.0011,info,
+pedal_17_1_0.5,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.3242,1.3242,info,
+pedal_17_1_0.5,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S3,thd_delta_median_db,0.0000,0.5952,0.5952,info,
+pedal_17_1_0.5,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-32.7823,-32.7781,0.0042,info,
+pedal_17_1_1,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_1_1,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,L,level_delta_db,-22.6767,-26.0267,-3.3500,info,
+pedal_17_1_1,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.7350,1.7350,info,
+pedal_17_1_1,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.3236,-0.3236,info,
+pedal_17_1_1,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,220Hz −60→−3,compression_db,-32.7499,-32.7757,-0.0258,info,
+pedal_17_1_S4_-18,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_1_S4_-18,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-29.6009,-29.3734,0.2275,info,
+pedal_17_1_S5,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_1_S5,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-25.8629,-26.5744,-0.7115,info,
+pedal_17_1_S5,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S5,imd_abs_delta_median_db,0.0000,3.9867,3.9867,info,
+pedal_17_0.25_level_0,plugin,,0,chug=0;odDrive=2.5;odLevel=0;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.25_level_0,plugin,,0,chug=0;odDrive=2.5;odLevel=0;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-240.0000,-240.0000,0.0000,info,
+pedal_17_0.25_level_0,plugin,,0,chug=0;odDrive=2.5;odLevel=0;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,,,info,
+pedal_17_0.25_level_0,plugin,,0,chug=0;odDrive=2.5;odLevel=0;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-57.0000,-57.0000,0.0000,info,
+pedal_17_0.25_level_0,plugin,,0,chug=0;odDrive=2.5;odLevel=0;odOn=1;odTone=5;preFxSecOn=1,S3,level0_silence_dbfs,-240.0000,-240.0000,0.0000,≤-100,pass
+pedal_17_0.25_level_0.25,plugin,,0,chug=0;odDrive=2.5;odLevel=2.5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.25_level_0.25,plugin,,0,chug=0;odDrive=2.5;odLevel=2.5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-32.4457,-32.4675,-0.0219,info,
+pedal_17_0.25_level_0.25,plugin,,0,chug=0;odDrive=2.5;odLevel=2.5;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.4465,1.4465,info,
+pedal_17_0.25_level_0.25,plugin,,0,chug=0;odDrive=2.5;odLevel=2.5;odOn=1;odTone=5;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.1690,-0.1690,info,
+pedal_17_0.25_level_0.25,plugin,,0,chug=0;odDrive=2.5;odLevel=2.5;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-23.5326,-23.9004,-0.3678,info,
+pedal_17_0.25_level_0.5,plugin,,0,chug=0;odDrive=2.5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.25_level_0.5,plugin,,0,chug=0;odDrive=2.5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-26.4358,-26.4469,-0.0112,info,
+pedal_17_0.25_level_0.5,plugin,,0,chug=0;odDrive=2.5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.4465,1.4465,info,
+pedal_17_0.25_level_0.5,plugin,,0,chug=0;odDrive=2.5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.1690,-0.1690,info,
+pedal_17_0.25_level_0.5,plugin,,0,chug=0;odDrive=2.5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-23.5326,-23.9004,-0.3678,info,
+pedal_17_0.25_level_0.75,plugin,,0,chug=0;odDrive=2.5;odLevel=7.5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.25_level_0.75,plugin,,0,chug=0;odDrive=2.5;odLevel=7.5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-22.9172,-22.9251,-0.0079,info,
+pedal_17_0.25_level_0.75,plugin,,0,chug=0;odDrive=2.5;odLevel=7.5;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.4465,1.4465,info,
+pedal_17_0.25_level_0.75,plugin,,0,chug=0;odDrive=2.5;odLevel=7.5;odOn=1;odTone=5;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.1690,-0.1690,info,
+pedal_17_0.25_level_0.75,plugin,,0,chug=0;odDrive=2.5;odLevel=7.5;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-23.5326,-23.9004,-0.3678,info,
+pedal_17_0.25_level_1,plugin,,0,chug=0;odDrive=2.5;odLevel=10;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.25_level_1,plugin,,0,chug=0;odDrive=2.5;odLevel=10;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-20.4143,-20.4263,-0.0120,info,
+pedal_17_0.25_level_1,plugin,,0,chug=0;odDrive=2.5;odLevel=10;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.4465,1.4465,info,
+pedal_17_0.25_level_1,plugin,,0,chug=0;odDrive=2.5;odLevel=10;odOn=1;odTone=5;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.1690,-0.1690,info,
+pedal_17_0.25_level_1,plugin,,0,chug=0;odDrive=2.5;odLevel=10;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-23.5326,-23.9004,-0.3678,info,
+pedal_17_0.75_level_0,plugin,,0,chug=0;odDrive=7.5;odLevel=0;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.75_level_0,plugin,,0,chug=0;odDrive=7.5;odLevel=0;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-240.0000,-240.0000,0.0000,info,
+pedal_17_0.75_level_0,plugin,,0,chug=0;odDrive=7.5;odLevel=0;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,,,info,
+pedal_17_0.75_level_0,plugin,,0,chug=0;odDrive=7.5;odLevel=0;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-57.0000,-57.0000,0.0000,info,
+pedal_17_0.75_level_0,plugin,,0,chug=0;odDrive=7.5;odLevel=0;odOn=1;odTone=5;preFxSecOn=1,S3,level0_silence_dbfs,-240.0000,-240.0000,0.0000,≤-100,pass
+pedal_17_0.75_level_0.25,plugin,,0,chug=0;odDrive=7.5;odLevel=2.5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.75_level_0.25,plugin,,0,chug=0;odDrive=7.5;odLevel=2.5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-32.3605,-32.3780,-0.0175,info,
+pedal_17_0.75_level_0.25,plugin,,0,chug=0;odDrive=7.5;odLevel=2.5;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.3288,1.3288,info,
+pedal_17_0.75_level_0.25,plugin,,0,chug=0;odDrive=7.5;odLevel=2.5;odOn=1;odTone=5;preFxSecOn=1,S3,thd_delta_median_db,0.0000,0.1137,0.1137,info,
+pedal_17_0.75_level_0.25,plugin,,0,chug=0;odDrive=7.5;odLevel=2.5;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-31.1462,-30.9054,0.2408,info,
+pedal_17_0.75_level_0.5,plugin,,0,chug=0;odDrive=7.5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.75_level_0.5,plugin,,0,chug=0;odDrive=7.5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-26.3506,-26.3574,-0.0068,info,
+pedal_17_0.75_level_0.5,plugin,,0,chug=0;odDrive=7.5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.3288,1.3288,info,
+pedal_17_0.75_level_0.5,plugin,,0,chug=0;odDrive=7.5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,S3,thd_delta_median_db,0.0000,0.1137,0.1137,info,
+pedal_17_0.75_level_0.5,plugin,,0,chug=0;odDrive=7.5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-31.1462,-30.9054,0.2408,info,
+pedal_17_0.75_level_0.75,plugin,,0,chug=0;odDrive=7.5;odLevel=7.5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.75_level_0.75,plugin,,0,chug=0;odDrive=7.5;odLevel=7.5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-22.8321,-22.8356,-0.0035,info,
+pedal_17_0.75_level_0.75,plugin,,0,chug=0;odDrive=7.5;odLevel=7.5;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.3288,1.3288,info,
+pedal_17_0.75_level_0.75,plugin,,0,chug=0;odDrive=7.5;odLevel=7.5;odOn=1;odTone=5;preFxSecOn=1,S3,thd_delta_median_db,0.0000,0.1137,0.1137,info,
+pedal_17_0.75_level_0.75,plugin,,0,chug=0;odDrive=7.5;odLevel=7.5;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-31.1462,-30.9054,0.2408,info,
+pedal_17_0.75_level_1,plugin,,0,chug=0;odDrive=7.5;odLevel=10;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_17_0.75_level_1,plugin,,0,chug=0;odDrive=7.5;odLevel=10;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-20.3292,-20.3368,-0.0076,info,
+pedal_17_0.75_level_1,plugin,,0,chug=0;odDrive=7.5;odLevel=10;odOn=1;odTone=5;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,1.3288,1.3288,info,
+pedal_17_0.75_level_1,plugin,,0,chug=0;odDrive=7.5;odLevel=10;odOn=1;odTone=5;preFxSecOn=1,S3,thd_delta_median_db,0.0000,0.1137,0.1137,info,
+pedal_17_0.75_level_1,plugin,,0,chug=0;odDrive=7.5;odLevel=10;odOn=1;odTone=5;preFxSecOn=1,220Hz −60→−3,compression_db,-31.1462,-30.9054,0.2408,info,
+od_mid_A01,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+od_mid_A01,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-36.4834,-36.0331,0.4503,info,
+od_mid_A02,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+od_mid_A02,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-31.1447,-31.5808,-0.4361,info,
+od_mid_A03,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+od_mid_A03,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-29.4714,-30.0617,-0.5904,info,
+od_mid_A04,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+od_mid_A04,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-33.1347,-32.3117,0.8230,info,
+od_mid_A05,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+od_mid_A05,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-36.2954,-36.0525,0.2428,info,
+od_mid_A06,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+od_mid_A06,plugin,,0,chug=0;odDrive=5;odLevel=5;odOn=1;odTone=5;preFxSecOn=1,L,level_delta_db,-29.6973,-30.1567,-0.4594,info,
+od_alloc_check,plugin,,0,chug=0;odDrive=10;odLevel=5;odOn=1;odTone=10;preFxSecOn=1,processBlock,alloc_new_calls,0.0000,0.0000,0.0000,≤0,pass
+*,plugin,,0,,"drive 0.25, level 0.5",level_law_db,6.0099,6.0206,0.0107,|Δ|≤0.5,pass
+*,plugin,,0,,"drive 0.25, level 0.75",level_law_db,9.5285,9.5424,0.0140,|Δ|≤0.5,pass
+*,plugin,,0,,"drive 0.25, level 1",level_law_db,12.0314,12.0412,0.0098,|Δ|≤0.5,pass
+*,plugin,,0,,"drive 0.75, level 0.5",level_law_db,6.0099,6.0206,0.0107,|Δ|≤0.5,pass
+*,plugin,,0,,"drive 0.75, level 0.75",level_law_db,9.5285,9.5424,0.0140,|Δ|≤0.5,pass
+*,plugin,,0,,"drive 0.75, level 1",level_law_db,12.0314,12.0412,0.0098,|Δ|≤0.5,pass
+*,plugin,,0,,drive 0,tone_direction_db,15.9913,16.1346,0.1433,"знак как у эталона, |cand|≥1",pass
+*,plugin,,0,,drive 0.5,tone_direction_db,15.4390,16.1401,0.7011,"знак как у эталона, |cand|≥1",pass
+*,plugin,,0,,drive 1,tone_direction_db,15.3305,16.1150,0.7844,"знак как у эталона, |cand|≥1",pass
+*,plugin,,0,,S3 220/1000 Hz,even_h2_max_dbc,-17.5372,-30.4421,-12.9049,≥-50,pass
+*,plugin,,0,,*,failed_points,0.0000,0.0000,0.0000,0 из 44,pass

@@ -1,0 +1,10 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+amp_1_gain_0.5,plugin,,0,ampBass=5;ampCabLink=0;ampChannel=1;ampDepth=5;ampGain=5;ampMaster=5;ampMid=5;ampOutput=0;ampPresence=5;ampSecOn=1;ampTreble=5;chug=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+amp_1_gain_0.5,plugin,,0,ampBass=5;ampCabLink=0;ampChannel=1;ampDepth=5;ampGain=5;ampMaster=5;ampMid=5;ampOutput=0;ampPresence=5;ampSecOn=1;ampTreble=5;chug=0,LR,peak_dbfs,-13.7576,-11.9286,1.8290,≤0,pass
+amp_1_gain_0.5,plugin,,0,ampBass=5;ampCabLink=0;ampChannel=1;ampDepth=5;ampGain=5;ampMaster=5;ampMid=5;ampOutput=0;ampPresence=5;ampSecOn=1;ampTreble=5;chug=0,L,level_delta_db,-22.0532,-21.7112,0.3420,info,
+amp_1_gain_0.5,plugin,,0,ampBass=5;ampCabLink=0;ampChannel=1;ampDepth=5;ampGain=5;ampMaster=5;ampMid=5;ampOutput=0;ampPresence=5;ampSecOn=1;ampTreble=5;chug=0,55 Hz -48 dBFS,rst_quiet_55_db,-46.3191,-44.7060,1.6132,|Δ|≤3,pass
+amp_1_gain_0.5,plugin,,0,ampBass=5;ampCabLink=0;ampChannel=1;ampDepth=5;ampGain=5;ampMaster=5;ampMid=5;ampOutput=0;ampPresence=5;ampSecOn=1;ampTreble=5;chug=0,55 Hz -36 dBFS,rst_quiet_55_db,-34.3285,-32.8460,1.4825,|Δ|≤3,pass
+amp_1_gain_0.5,plugin,,0,ampBass=5;ampCabLink=0;ampChannel=1;ampDepth=5;ampGain=5;ampMaster=5;ampMid=5;ampOutput=0;ampPresence=5;ampSecOn=1;ampTreble=5;chug=0,220 Hz −18,rms_220_db,-19.6345,-19.7860,-0.1515,info,
+amp_1_gain_0.5,plugin,,0,ampBass=5;ampCabLink=0;ampChannel=1;ampDepth=5;ampGain=5;ampMaster=5;ampMid=5;ampOutput=0;ampPresence=5;ampSecOn=1;ampTreble=5;chug=0,220 Hz −18,thd_220_db,-13.3419,-11.9522,1.3897,info,
+amp_1_gain_0.5,plugin,,0,ampBass=5;ampCabLink=0;ampChannel=1;ampDepth=5;ampGain=5;ampMaster=5;ampMid=5;ampOutput=0;ampPresence=5;ampSecOn=1;ampTreble=5;chug=0,220 Hz −36→−6,compression_db,-29.4800,-29.5800,-0.1000,info,
+*,plugin,,0,,*,failed_points,0.0000,0.0000,0.0000,0 из 4,pass

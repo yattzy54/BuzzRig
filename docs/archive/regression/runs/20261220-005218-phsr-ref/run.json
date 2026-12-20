@@ -1,0 +1,30 @@
+{
+ "block": "PHSR",
+ "label": "phsr-ref",
+ "timestamp": "20261220-005218",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "dce590d85d04a83a3cf61471f0cb6f6ed4a5c49dda000a656ee0eaf55e8f578f",
+ "n_cases": 12,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-regress-phsr/20261220-005218-phsr-ref",
+ "argv": [
+  "--block",
+  "PHSR",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/tmp/buzzrig-regress-phsr",
+  "--label",
+  "phsr-ref"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-phsr/in-c0f9ecfc0e12d001-u.wav --out /tmp/buzzrig-regress-phsr/20261220-005218-phsr-ref/phaser_0_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set phsrOn=1 --set phsrRate=0.12 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set phsrDepth=10 --set phsrFb=5.5 --set phsrMix=10",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-phsr/in-c0f9ecfc0e12d001-u.wav --out /tmp/buzzrig-regress-phsr/20261220-005218-phsr-ref/phaser_0.25_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set phsrOn=1 --set phsrRate=0.13 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set phsrDepth=10 --set phsrFb=5.5 --set phsrMix=10",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-phsr/in-c0f9ecfc0e12d001-u.wav --out /tmp/buzzrig-regress-phsr/20261220-005218-phsr-ref/phaser_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set phsrOn=1 --set phsrRate=0.46 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set phsrDepth=10 --set phsrFb=5.5 --set phsrMix=10"
+ ]
+}

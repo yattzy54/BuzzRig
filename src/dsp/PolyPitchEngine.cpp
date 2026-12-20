@@ -29,11 +29,11 @@ void PolyPitchEngine::BiquadHPF::configure(double sampleRate, double cutoffHz) {
     const double alpha = sinw / (2.0 * q);
     const double a0 = 1.0 + alpha;
 
-    b0 = static_cast<float>((1.0 + cosw) * 0.5 / a0);
-    b1 = static_cast<float>(-(1.0 + cosw) / a0);
-    b2 = static_cast<float>((1.0 + cosw) * 0.5 / a0);
-    a1 = static_cast<float>(-2.0 * cosw / a0);
-    a2 = static_cast<float>((1.0 - alpha) / a0);
+    b0 = (1.0 + cosw) * 0.5 / a0;
+    b1 = -(1.0 + cosw) / a0;
+    b2 = (1.0 + cosw) * 0.5 / a0;
+    a1 = -2.0 * cosw / a0;
+    a2 = (1.0 - alpha) / a0;
 }
 
 void PolyPitchEngine::TptSvf::setStandard(double sampleRate, double cutoffHz, double q) noexcept {
@@ -177,7 +177,7 @@ void PolyPitchEngine::configureGeometry(double sampleRate, QualityMode mode) {
     buildFormantBands();
 
     for (int ch = 0; ch < kMaxChannels; ++ch) {
-        wetHpf_[static_cast<size_t>(ch)].configure(sampleRate_, 25.0);
+        wetHpf_[static_cast<size_t>(ch)].configure(sampleRate_, 10.0);
     }
     configureChugFilters(sampleRate_);
 }
@@ -1160,7 +1160,25 @@ void PolyPitchEngine::processHop(int activeChannels) {
         supportGain_ = 1.0f;
     } else if (eSpecIn > 1e-12 && eSupOut > 1e-14) {
         constexpr double kSupportTauSec = 0.050;
-        const double target = eSupIn * (eSpecOut / eSpecIn);
+        double specRatio = eSpecOut / eSpecIn;
+        if (params_.formantPreserve <= 1e-4f) {
+            // Without formant EQ, avoid exposing the 11-tap sinc kernel's far-tail L2 attenuation
+            // (~-0.38 dB at half-bin shifts) while still honoring Nyquist anti-aliasing rolloff.
+            double eSpecKept = 0.0;
+            for (int ch = 0; ch < activeChannels; ++ch) {
+                const float* iRe = specRe_[static_cast<size_t>(ch)].data();
+                const float* iIm = specIm_[static_cast<size_t>(ch)].data();
+                for (int k = 1; k < numBins_ - 1; ++k) {
+                    const int dst = static_cast<int>(std::lround(static_cast<float>(k) * smoothedPitchRatio_));
+                    if (dst > 0 && dst < numBins_ - 1) {
+                        const double tap = static_cast<double>(nyquistTaper_[static_cast<size_t>(dst)]);
+                        eSpecKept += (static_cast<double>(iRe[k]) * iRe[k] + static_cast<double>(iIm[k]) * iIm[k]) * tap * tap;
+                    }
+                }
+            }
+            specRatio = eSpecKept / eSpecIn;
+        }
+        const double target = eSupIn * specRatio;
         const double hopSecD = static_cast<double>(hopSize_) / sampleRate_;
         const double alpha = (supportActualEma_ > 0.0) ? (1.0 - std::exp(-hopSecD / kSupportTauSec)) : 1.0;
         supportTargetEma_ += alpha * (target - supportTargetEma_);

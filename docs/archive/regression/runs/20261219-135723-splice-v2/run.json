@@ -1,0 +1,32 @@
+{
+ "block": "Transpose",
+ "label": "splice-v2",
+ "timestamp": "20261219-135723",
+ "backend": "splice",
+ "binary": "/private/tmp/claude-501/s/188936302003/scratchpad/splice_cli",
+ "binary_sha256": "2e7eadf2ad11baa172979b2a18fb8b518232ab5c91142c81e792d8987faccee9",
+ "n_cases": 25,
+ "cases_regex": "^tr_[+-]\\d\\d$",
+ "variants": [
+  "splice/f0/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-135723-splice-v2",
+ "argv": [
+  "--block",
+  "Transpose",
+  "--backend",
+  "splice",
+  "--splice-bin",
+  "/private/tmp/claude-501/s/188936302003/scratchpad/splice_cli",
+  "--no-build",
+  "--label",
+  "splice-v2",
+  "--scratch",
+  "/private/tmp/claude-501/s/188936302003/scratchpad/regress"
+ ],
+ "commands_sample": [
+  "/private/tmp/claude-501/s/188936302003/scratchpad/splice_cli /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-49e7cfccc40ced67.wav /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-135723-splice-v2/tr_-12_splice_f0_c0.wav -12 mix=100",
+  "/private/tmp/claude-501/s/188936302003/scratchpad/splice_cli /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-49e7cfccc40ced67.wav /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-135723-splice-v2/tr_-11_splice_f0_c0.wav -11 mix=100",
+  "/private/tmp/claude-501/s/188936302003/scratchpad/splice_cli /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-49e7cfccc40ced67.wav /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-135723-splice-v2/tr_-10_splice_f0_c0.wav -10 mix=100"
+ ]
+}

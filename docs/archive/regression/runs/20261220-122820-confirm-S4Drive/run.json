@@ -1,0 +1,32 @@
+{
+ "block": "S4Drive",
+ "label": "confirm-S4Drive",
+ "timestamp": "20261220-122820",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "a8a715f74870ffa701e5a90c9d626d8b56bdcf70714cefd5381b0e0c15be6c33",
+ "n_cases": 6,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzconfirm.47P7XTNY/20261220-122820-confirm-S4Drive",
+ "argv": [
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--jobs",
+  "4",
+  "--scratch",
+  "/tmp/buzzconfirm.47P7XTNY",
+  "--label",
+  "confirm-S4Drive",
+  "--block",
+  "S4Drive"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzconfirm.47P7XTNY/in-b5d3c175d0544133-u.wav --out /tmp/buzzconfirm.47P7XTNY/20261220-122820-confirm-S4Drive/pedal_17_0_S4_-18_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=0 --set odLevel=5 --set odTone=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzconfirm.47P7XTNY/in-b5d3c175d0544133-u.wav --out /tmp/buzzconfirm.47P7XTNY/20261220-122820-confirm-S4Drive/pedal_17_0.5_S4_-18_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=5 --set odLevel=5 --set odTone=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzconfirm.47P7XTNY/in-b5d3c175d0544133-u.wav --out /tmp/buzzconfirm.47P7XTNY/20261220-122820-confirm-S4Drive/pedal_17_1_S4_-18_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=10 --set odLevel=5 --set odTone=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

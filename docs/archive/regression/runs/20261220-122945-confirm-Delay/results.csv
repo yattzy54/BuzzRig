@@ -1,0 +1,602 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+delay_122_0.25,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=25;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_122_0.25,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=25;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-28.3523,-28.2656,0.0867,|Δ|≤1,pass
+delay_122_0.25,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=25;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_122_0.25,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=25;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-28.3523,-28.2656,0.0867,|Δ|≤1,pass
+delay_122_0.5,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_122_0.5,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-22.3317,-22.2450,0.0867,|Δ|≤1,pass
+delay_122_0.5,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_122_0.5,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-22.3317,-22.2450,0.0867,|Δ|≤1,pass
+delay_122_0.75,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=75;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_122_0.75,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=75;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1,pass
+delay_122_0.75,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=75;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_122_0.75,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=75;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1,pass
+delay_122_1,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_122_1,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1,pass
+delay_122_1,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_122_1,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-31.9932,-32.0803,-0.0871,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-44.6252,-44.8772,-0.2520,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-57.0691,-57.4831,-0.4140,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-69.4187,-69.9929,-0.5742,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-81.7146,-82.4447,-0.7301,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-31.9932,-32.0803,-0.0871,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-44.6252,-44.8772,-0.2520,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-57.0691,-57.4831,-0.4140,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-69.4187,-69.9929,-0.5742,|Δ|≤1,pass
+delay_123_0.25,plugin,,0,dlyDrive=0;dlyFb=25;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-81.7146,-82.4447,-0.7301,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.9726,-26.0346,-0.0620,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-32.5840,-32.7845,-0.2006,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-39.0077,-39.3433,-0.3356,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-45.3368,-45.8060,-0.4693,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-51.6086,-52.2107,-0.6021,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9726,-26.0346,-0.0620,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5840,-32.7845,-0.2006,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0077,-39.3433,-0.3356,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3368,-45.8060,-0.4693,|Δ|≤1,pass
+delay_123_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6086,-52.2107,-0.6021,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-22.7453,-22.8108,-0.0655,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-26.1293,-26.3356,-0.2063,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-29.3256,-29.6688,-0.3432,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-32.4273,-32.9058,-0.4785,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-35.4718,-36.0847,-0.6129,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-22.7453,-22.8108,-0.0655,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-26.1293,-26.3356,-0.2063,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-29.3256,-29.6688,-0.3432,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-32.4273,-32.9058,-0.4785,|Δ|≤1,pass
+delay_123_0.75,plugin,,0,dlyDrive=0;dlyFb=75;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-35.4718,-36.0847,-0.6129,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-42.8101,-42.7046,0.1055,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-44.3978,-44.3831,0.0146,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-45.4340,-45.5005,-0.0665,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-46.2826,-46.4265,-0.1439,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-47.0365,-47.2564,-0.2199,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-47.7335,-48.0283,-0.2948,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-42.8101,-42.7046,0.1055,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-44.3978,-44.3831,0.0146,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-45.4340,-45.5005,-0.0665,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-46.2826,-46.4265,-0.1439,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-47.0365,-47.2564,-0.2199,|Δ|≤1,pass
+delay_123_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-47.7335,-48.0283,-0.2948,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,L k=1,first_repeat_ms,400.1250,400.1042,-0.0208,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,L k=1,repeat_level_db,-23.9061,-24.0070,-0.1009,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,L k=2,repeat_level_db,-31.3559,-31.6011,-0.2452,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,L k=3,repeat_level_db,-38.1078,-38.4896,-0.3819,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,L k=4,repeat_level_db,-44.6362,-45.1533,-0.5171,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,L k=5,repeat_level_db,-51.0535,-51.7051,-0.6517,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,L k=6,repeat_level_db,-57.4034,-58.1897,-0.7862,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,R k=1,first_repeat_ms,400.1250,400.1042,-0.0208,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,R k=1,repeat_level_db,-23.9061,-24.0070,-0.1009,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,R k=2,repeat_level_db,-31.3559,-31.6011,-0.2452,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,R k=3,repeat_level_db,-38.1078,-38.4896,-0.3819,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,R k=4,repeat_level_db,-44.6362,-45.1533,-0.5171,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,R k=5,repeat_level_db,-51.0535,-51.7051,-0.6517,|Δ|≤1,pass
+delay_124_0,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=0;postFxSecOn=1,R k=6,repeat_level_db,-57.4034,-58.1897,-0.7862,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,L k=1,first_repeat_ms,400.1042,400.0833,-0.0208,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,L k=1,repeat_level_db,-21.9179,-21.8857,0.0322,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,L k=2,repeat_level_db,-29.2658,-29.3766,-0.1107,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,L k=3,repeat_level_db,-35.9581,-36.2027,-0.2446,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,L k=4,repeat_level_db,-42.4381,-42.8151,-0.3770,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,L k=5,repeat_level_db,-48.8125,-49.3214,-0.5089,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,L k=6,repeat_level_db,-55.1240,-55.7640,-0.6400,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,R k=1,first_repeat_ms,400.1042,400.0833,-0.0208,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,R k=1,repeat_level_db,-21.9179,-21.8857,0.0322,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,R k=2,repeat_level_db,-29.2658,-29.3766,-0.1107,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,R k=3,repeat_level_db,-35.9581,-36.2027,-0.2446,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,R k=4,repeat_level_db,-42.4381,-42.8151,-0.3770,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,R k=5,repeat_level_db,-48.8125,-49.3214,-0.5089,|Δ|≤1,pass
+delay_124_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=2.5;postFxSecOn=1,R k=6,repeat_level_db,-55.1240,-55.7640,-0.6400,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,L k=1,first_repeat_ms,400.0417,400.0208,-0.0208,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,L k=1,repeat_level_db,-16.3031,-16.2246,0.0785,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,L k=2,repeat_level_db,-23.2212,-23.2775,-0.0563,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,L k=3,repeat_level_db,-29.7322,-29.9255,-0.1934,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,L k=4,repeat_level_db,-36.0936,-36.4230,-0.3294,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,L k=5,repeat_level_db,-42.3773,-42.8419,-0.4646,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,L k=6,repeat_level_db,-48.6130,-49.2123,-0.5992,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,R k=1,first_repeat_ms,400.0417,400.0208,-0.0208,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,R k=1,repeat_level_db,-16.3031,-16.2246,0.0785,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,R k=2,repeat_level_db,-23.2212,-23.2775,-0.0563,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,R k=3,repeat_level_db,-29.7322,-29.9255,-0.1934,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,R k=4,repeat_level_db,-36.0936,-36.4230,-0.3294,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,R k=5,repeat_level_db,-42.3773,-42.8419,-0.4646,|Δ|≤1,pass
+delay_124_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=7.5;postFxSecOn=1,R k=6,repeat_level_db,-48.6130,-49.2123,-0.5992,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,L k=1,first_repeat_ms,400.0417,400.0208,-0.0208,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,L k=1,repeat_level_db,-14.2587,-14.2422,0.0165,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,L k=2,repeat_level_db,-20.8488,-20.9442,-0.0955,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,L k=3,repeat_level_db,-27.2056,-27.4216,-0.2160,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,L k=4,repeat_level_db,-33.4687,-33.8092,-0.3405,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,L k=5,repeat_level_db,-39.6807,-40.1481,-0.4674,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,L k=6,repeat_level_db,-45.8604,-46.4560,-0.5957,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,R k=1,first_repeat_ms,400.0417,400.0208,-0.0208,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,R k=1,repeat_level_db,-14.2587,-14.2422,0.0165,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,R k=2,repeat_level_db,-20.8488,-20.9442,-0.0955,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,R k=3,repeat_level_db,-27.2056,-27.4216,-0.2160,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,R k=4,repeat_level_db,-33.4687,-33.8092,-0.3405,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,R k=5,repeat_level_db,-39.6807,-40.1481,-0.4674,|Δ|≤1,pass
+delay_124_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=10;postFxSecOn=1,R k=6,repeat_level_db,-45.8604,-46.4560,-0.5957,|Δ|≤1,pass
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0833,399.9792,-0.1042,|Δ|≤1,pass
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4556,-18.8892,0.5664,|Δ|≤1 (info),
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7394,-26.2814,-0.5421,|Δ|≤1 (info),
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2689,-33.0877,-1.8187,|Δ|≤1 (info),
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5107,-39.6198,-3.1091,|Δ|≤1 (info),
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5992,-46.1302,-4.5311,|Δ|≤1 (info),
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5921,-52.5757,-5.9836,|Δ|≤1 (info),
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0833,400.1042,0.0208,|Δ|≤1,pass
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-19.4556,-18.8874,0.5682,|Δ|≤1 (info),
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.7394,-26.2795,-0.5401,|Δ|≤1 (info),
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-31.2689,-33.0888,-1.8199,|Δ|≤1 (info),
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-36.5107,-39.6232,-3.1125,|Δ|≤1 (info),
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-41.5992,-46.1345,-4.5353,|Δ|≤1 (info),
+delay_127_0.25,plugin,,0,dlyDrive=2.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-46.5921,-52.5773,-5.9853,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0833,399.9167,-0.1667,|Δ|≤1,pass
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.5560,-19.0388,0.5172,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.8429,-26.3462,-0.5033,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.3776,-33.0614,-1.6838,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.6171,-39.6213,-3.0043,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.7038,-46.1178,-4.4140,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.6956,-52.5654,-5.8698,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0833,400.1667,0.0833,|Δ|≤1,pass
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-19.5560,-19.0304,0.5257,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.8429,-26.3394,-0.4964,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-31.3776,-33.0675,-1.6899,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-36.6171,-39.6269,-3.0099,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-41.7038,-46.1242,-4.4204,|Δ|≤1 (info),
+delay_127_0.5,plugin,,0,dlyDrive=5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-46.6956,-52.5676,-5.8720,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0833,399.8542,-0.2292,|Δ|≤1,pass
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.7013,-19.1623,0.5390,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.9772,-26.4392,-0.4620,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.5048,-33.2356,-1.7308,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.7423,-39.7923,-3.0500,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.8278,-46.2651,-4.4373,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.8185,-52.6604,-5.8419,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0833,400.2292,0.1458,|Δ|≤1,pass
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-19.7013,-19.1512,0.5500,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9772,-26.4282,-0.4510,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-31.5048,-33.2282,-1.7234,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-36.7423,-39.7847,-3.0424,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-41.8278,-46.2609,-4.4331,|Δ|≤1 (info),
+delay_127_0.75,plugin,,0,dlyDrive=7.5;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-46.8185,-52.6518,-5.8333,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0833,399.8125,-0.2708,|Δ|≤1,pass
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.8874,-19.2579,0.6295,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-26.1575,-26.5883,-0.4308,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.6789,-33.2908,-1.6119,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.9170,-39.8652,-2.9482,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-42.0003,-46.3739,-4.3736,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.9893,-52.8224,-5.8331,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0833,400.2708,0.1875,|Δ|≤1,pass
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-19.8874,-19.2501,0.6374,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-26.1575,-26.5764,-0.4189,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-31.6789,-33.3163,-1.6374,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-36.9170,-39.8825,-2.9655,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-42.0003,-46.3919,-4.3916,|Δ|≤1 (info),
+delay_127_1,plugin,,0,dlyDrive=10;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-46.9893,-52.8318,-5.8425,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0833,400.0417,-0.0417,|Δ|≤1,pass
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-18.7721,-18.7232,0.0489,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.9317,-26.0346,-0.1029,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-32.5346,-32.7845,-0.2500,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-38.9474,-39.3433,-0.3959,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-45.2651,-45.8060,-0.5409,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-51.5238,-52.2107,-0.6870,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.7739,-18.7232,0.0507,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9402,-26.0346,-0.0944,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5365,-32.7845,-0.2480,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-38.9472,-39.3433,-0.3962,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.2643,-45.8060,-0.5417,|Δ|≤1 (info),
+delay_128_0.25,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.5247,-52.2107,-0.6860,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.1042,400.0417,-0.0625,|Δ|≤1,pass
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-18.7744,-18.7232,0.0511,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.9513,-26.0346,-0.0833,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-32.5846,-32.7845,-0.2000,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-39.0279,-39.3433,-0.3154,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-45.3648,-45.8060,-0.4412,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-51.6477,-52.2107,-0.5631,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,399.9792,400.0417,0.0625,|Δ|≤1,pass
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.7758,-18.7232,0.0526,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9584,-26.0346,-0.0762,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5934,-32.7845,-0.1911,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0285,-39.3433,-0.3148,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3609,-45.8060,-0.4451,|Δ|≤1 (info),
+delay_128_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6366,-52.2107,-0.5742,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0417,400.0417,0.0000,|Δ|≤1,pass
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-18.7694,-18.7232,0.0462,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.9502,-26.0346,-0.0844,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-32.5629,-32.7845,-0.2216,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-38.9823,-39.3433,-0.3610,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-45.2989,-45.8060,-0.5071,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-51.5603,-52.2107,-0.6504,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,399.9792,400.0417,0.0625,|Δ|≤1,pass
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.7778,-18.7232,0.0546,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9425,-26.0346,-0.0921,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5628,-32.7845,-0.2217,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-38.9783,-39.3433,-0.3650,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.2953,-45.8060,-0.5108,|Δ|≤1 (info),
+delay_128_0.75,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.5574,-52.2107,-0.6534,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,399.9167,400.0417,0.1250,|Δ|≤1,pass
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-18.7803,-18.7232,0.0571,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.9709,-26.0346,-0.0637,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-32.6029,-32.7845,-0.1816,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-39.0445,-39.3433,-0.2988,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-45.3751,-45.8060,-0.4309,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-51.6453,-52.2107,-0.5654,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,399.8958,400.0417,0.1458,|Δ|≤1,pass
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.7723,-18.7232,0.0490,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9584,-26.0346,-0.0761,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.6103,-32.7845,-0.1742,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0562,-39.3433,-0.2871,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3903,-45.8060,-0.4157,|Δ|≤1 (info),
+delay_128_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6586,-52.2107,-0.5522,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,100.0833,100.0417,-0.0417,|Δ|≤1,pass
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4543,-18.7232,0.7311,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0346,-0.3045,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2601,-32.7845,-1.5244,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3433,-2.8410,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5911,-45.8060,-4.2149,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5842,-52.2107,-5.6265,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,100.0625,100.0417,-0.0208,|Δ|≤1,pass
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8100,-18.7232,0.0868,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9727,-26.0346,-0.0619,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5841,-32.7845,-0.2004,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0077,-39.3433,-0.3356,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3368,-45.8060,-0.4692,|Δ|≤1 (info),
+delay_free_100ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=100;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6085,-52.2107,-0.6022,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,250.0833,250.0417,-0.0417,|Δ|≤1,pass
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4543,-18.7232,0.7311,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0346,-0.3045,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2601,-32.7845,-1.5244,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3433,-2.8410,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5912,-45.8060,-4.2149,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5844,-52.2107,-5.6264,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,250.0625,250.0417,-0.0208,|Δ|≤1,pass
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9727,-26.0346,-0.0619,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5841,-32.7845,-0.2005,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0077,-39.3433,-0.3357,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3368,-45.8060,-0.4692,|Δ|≤1 (info),
+delay_free_250ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=250;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6086,-52.2107,-0.6021,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0833,400.0417,-0.0417,|Δ|≤1,pass
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-13.4530,-12.7985,0.6545,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-19.7396,-20.1098,-0.3702,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-25.2699,-26.8589,-1.5890,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-30.5120,-33.4172,-2.9052,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-35.6006,-39.8796,-4.2790,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-40.5937,-46.2841,-5.6904,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-12.8307,-12.7985,0.0322,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-19.9935,-20.1098,-0.1163,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-26.6048,-26.8589,-0.2541,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-33.0285,-33.4172,-0.3887,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-39.3576,-39.8796,-0.5221,|Δ|≤1 (info),
+delay_free_400ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-45.6295,-46.2841,-0.6547,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,750.0833,750.0417,-0.0417,|Δ|≤1,pass
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4542,-18.7273,0.7269,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0391,-0.3090,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2601,-32.7897,-1.5296,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3491,-2.8468,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5911,-45.8124,-4.2213,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5843,-52.2178,-5.6335,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,750.0625,750.0417,-0.0208,|Δ|≤1,pass
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8097,-18.7273,0.0824,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9726,-26.0391,-0.0665,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5839,-32.7897,-0.2057,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0077,-39.3491,-0.3415,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3367,-45.8124,-0.4757,|Δ|≤1 (info),
+delay_free_750ms,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=750;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6086,-52.2178,-0.6092,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,375.0833,375.0417,-0.0417,|Δ|≤1,pass
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4543,-18.7253,0.7290,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0368,-0.3067,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2601,-32.7871,-1.5270,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3462,-2.8439,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5912,-45.8092,-4.2181,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5844,-52.2143,-5.6299,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,375.0625,375.0417,-0.0208,|Δ|≤1,pass
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8099,-18.7253,0.0846,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9726,-26.0368,-0.0642,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5840,-32.7871,-0.2031,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0077,-39.3462,-0.3385,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3367,-45.8092,-0.4725,|Δ|≤1 (info),
+delay_host_8D_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6087,-52.2143,-0.6056,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,281.3333,281.2917,-0.0417,|Δ|≤1,pass
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4543,-18.7232,0.7311,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0346,-0.3045,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2601,-32.7845,-1.5244,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3433,-2.8410,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5912,-45.8060,-4.2149,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5844,-52.2107,-5.6263,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,281.3125,281.2917,-0.0208,|Δ|≤1,pass
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9727,-26.0346,-0.0619,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5840,-32.7845,-0.2005,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0078,-39.3433,-0.3356,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3368,-45.8060,-0.4692,|Δ|≤1 (info),
+delay_host_8D_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6086,-52.2107,-0.6022,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,562.5833,562.5417,-0.0417,|Δ|≤1,pass
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4542,-18.7232,0.7310,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0346,-0.3045,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2601,-32.7845,-1.5244,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3433,-2.8410,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5911,-45.8060,-4.2149,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5843,-52.2107,-5.6264,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,562.5625,562.5417,-0.0208,|Δ|≤1,pass
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8098,-18.7232,0.0866,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9726,-26.0346,-0.0620,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5840,-32.7845,-0.2005,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0077,-39.3433,-0.3356,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3367,-45.8060,-0.4693,|Δ|≤1 (info),
+delay_host_8D_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6086,-52.2107,-0.6021,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,250.0833,250.0417,-0.0417,|Δ|≤1,pass
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4543,-18.7232,0.7311,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0346,-0.3045,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2601,-32.7845,-1.5244,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3433,-2.8410,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5912,-45.8060,-4.2149,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5844,-52.2107,-5.6264,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,250.0625,250.0417,-0.0208,|Δ|≤1,pass
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9727,-26.0346,-0.0619,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5841,-32.7845,-0.2005,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0077,-39.3433,-0.3357,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3368,-45.8060,-0.4692,|Δ|≤1 (info),
+delay_host_eighth_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6086,-52.2107,-0.6021,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,187.5833,187.5417,-0.0417,|Δ|≤1,pass
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4543,-18.7242,0.7300,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0357,-0.3056,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2601,-32.7858,-1.5257,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3448,-2.8425,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5911,-45.8077,-4.2165,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5844,-52.2125,-5.6282,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,187.5625,187.5417,-0.0208,|Δ|≤1,pass
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8100,-18.7242,0.0857,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9727,-26.0357,-0.0631,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5841,-32.7858,-0.2018,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0078,-39.3448,-0.3370,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3368,-45.8077,-0.4708,|Δ|≤1 (info),
+delay_host_eighth_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6086,-52.2125,-0.6039,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,375.0833,375.0417,-0.0417,|Δ|≤1,pass
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4543,-18.7253,0.7290,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0368,-0.3067,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2601,-32.7871,-1.5270,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3462,-2.8439,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5912,-45.8092,-4.2181,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5844,-52.2143,-5.6299,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,375.0625,375.0417,-0.0208,|Δ|≤1,pass
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8099,-18.7253,0.0846,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9726,-26.0368,-0.0642,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5840,-32.7871,-0.2031,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0077,-39.3462,-0.3385,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3367,-45.8092,-0.4725,|Δ|≤1 (info),
+delay_host_eighth_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6087,-52.2143,-0.6056,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,500.0833,500.0417,-0.0417,|Δ|≤1,pass
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4542,-18.7232,0.7310,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0346,-0.3045,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2602,-32.7845,-1.5244,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3433,-2.8410,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5912,-45.8060,-4.2148,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5843,-52.2107,-5.6264,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,500.0625,500.0417,-0.0208,|Δ|≤1,pass
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8098,-18.7232,0.0866,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9726,-26.0346,-0.0620,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5840,-32.7845,-0.2005,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0077,-39.3433,-0.3356,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3368,-45.8060,-0.4692,|Δ|≤1 (info),
+delay_host_quarter_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6086,-52.2107,-0.6022,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,375.0833,375.0417,-0.0417,|Δ|≤1,pass
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4543,-18.7253,0.7290,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0368,-0.3067,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2601,-32.7871,-1.5270,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3462,-2.8439,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5912,-45.8092,-4.2181,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5844,-52.2143,-5.6299,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,375.0625,375.0417,-0.0208,|Δ|≤1,pass
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8099,-18.7253,0.0846,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9726,-26.0368,-0.0642,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5840,-32.7871,-0.2031,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0077,-39.3462,-0.3385,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3367,-45.8092,-0.4725,|Δ|≤1 (info),
+delay_host_quarter_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6087,-52.2143,-0.6056,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,750.0833,750.0417,-0.0417,|Δ|≤1,pass
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4542,-18.7273,0.7269,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7301,-26.0391,-0.3090,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2601,-32.7897,-1.5296,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5023,-39.3491,-2.8468,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5911,-45.8124,-4.2213,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5843,-52.2178,-5.6335,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,750.0625,750.0417,-0.0208,|Δ|≤1,pass
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8097,-18.7273,0.0824,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9726,-26.0391,-0.0665,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5839,-32.7897,-0.2057,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0077,-39.3491,-0.3415,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3367,-45.8124,-0.4757,|Δ|≤1 (info),
+delay_host_quarter_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/4;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6086,-52.2178,-0.6092,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,166.7500,166.7083,-0.0417,|Δ|≤1,pass
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4502,-18.7242,0.7260,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7276,-26.0357,-0.3082,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2584,-32.7858,-1.5274,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5010,-39.3448,-2.8438,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5900,-45.8077,-4.2177,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5834,-52.2125,-5.6292,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,166.7292,166.7083,-0.0208,|Δ|≤1,pass
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8031,-18.7242,0.0788,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9643,-26.0357,-0.0714,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5763,-32.7858,-0.2096,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0002,-39.3448,-0.3446,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3293,-45.8077,-0.4783,|Δ|≤1 (info),
+delay_host_triplet_120,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6015,-52.2125,-0.6111,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,125.0833,125.0417,-0.0417,|Δ|≤1,pass
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4512,-18.7232,0.7280,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7281,-26.0346,-0.3065,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2588,-32.7845,-1.5257,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5013,-39.3433,-2.8420,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5903,-45.8060,-4.2157,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5835,-52.2107,-5.6272,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,125.0625,125.0417,-0.0208,|Δ|≤1,pass
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8050,-18.7232,0.0818,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9662,-26.0346,-0.0684,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5780,-32.7845,-0.2065,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0018,-39.3433,-0.3415,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3310,-45.8060,-0.4750,|Δ|≤1 (info),
+delay_host_triplet_160,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6028,-52.2107,-0.6080,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,250.0833,250.0417,-0.0417,|Δ|≤1,pass
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-19.4482,-18.7232,0.7249,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.7265,-26.0346,-0.3081,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-31.2578,-32.7845,-1.5268,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-36.5005,-39.3433,-2.8428,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-41.5896,-45.8060,-4.2164,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-46.5830,-52.2107,-5.6277,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,250.0625,250.0417,-0.0208,|Δ|≤1,pass
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.7988,-18.7232,0.0756,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9607,-26.0346,-0.0739,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5730,-32.7845,-0.2116,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-38.9971,-39.3433,-0.3463,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3264,-45.8060,-0.4796,|Δ|≤1 (info),
+delay_host_triplet_80,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8T;dlyOn=1;dlyPingPong=0;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.5983,-52.2107,-0.6125,|Δ|≤1 (info),
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-18.8099,-18.7232,0.0867,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-25.9726,-26.0346,-0.0620,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-32.5839,-32.7845,-0.2006,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-39.0076,-39.3433,-0.3357,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-45.3368,-45.8060,-0.4692,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-51.6085,-52.2107,-0.6022,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,800.0833,800.0417,-0.0417,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-18.8097,-18.7232,0.0865,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-25.9725,-26.0346,-0.0621,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-32.5839,-32.7845,-0.2006,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-39.0076,-39.3433,-0.3358,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-45.3366,-45.8060,-0.4694,|Δ|≤1,pass
+delay_pingpong_1,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-51.6085,-52.2107,-0.6022,|Δ|≤1,pass
+stereo_delay_L,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+stereo_delay_L,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-30.8512,-30.7264,0.1248,|Δ|≤1,pass
+stereo_delay_L,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-38.0138,-38.0378,-0.0240,|Δ|≤1,pass
+stereo_delay_L,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-44.6252,-44.7880,-0.1627,|Δ|≤1,pass
+stereo_delay_L,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-51.0490,-51.3469,-0.2980,|Δ|≤1,pass
+stereo_delay_L,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-57.3780,-57.8097,-0.4318,|Δ|≤1,pass
+stereo_delay_L,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,800.0833,800.0417,-0.0417,|Δ|≤1,pass
+stereo_delay_L,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-30.8510,-30.7264,0.1246,|Δ|≤1,pass
+stereo_delay_L,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-38.0138,-38.0378,-0.0240,|Δ|≤1,pass
+stereo_delay_L,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-44.6252,-44.7880,-0.1627,|Δ|≤1,pass
+stereo_delay_L,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-51.0490,-51.3469,-0.2979,|Δ|≤1,pass
+stereo_delay_LR,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+stereo_delay_LR,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-24.8306,-24.7093,0.1213,|Δ|≤1,pass
+stereo_delay_LR,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-31.9932,-32.0207,-0.0274,|Δ|≤1,pass
+stereo_delay_LR,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-38.6046,-38.7708,-0.1662,|Δ|≤1,pass
+stereo_delay_LR,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-45.0283,-45.3297,-0.3014,|Δ|≤1,pass
+stereo_delay_LR,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-51.3573,-51.7925,-0.4352,|Δ|≤1,pass
+stereo_delay_LR,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,800.0833,800.0417,-0.0417,|Δ|≤1,pass
+stereo_delay_LR,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-24.8304,-24.7093,0.1211,|Δ|≤1,pass
+stereo_delay_LR,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-31.9932,-32.0207,-0.0275,|Δ|≤1,pass
+stereo_delay_LR,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-38.6046,-38.7708,-0.1662,|Δ|≤1,pass
+stereo_delay_LR,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-45.0282,-45.3297,-0.3015,|Δ|≤1,pass
+stereo_delay_R,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-30.8512,-30.7264,0.1248,|Δ|≤1,pass
+stereo_delay_R,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-38.0138,-38.0378,-0.0240,|Δ|≤1,pass
+stereo_delay_R,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-44.6252,-44.7880,-0.1627,|Δ|≤1,pass
+stereo_delay_R,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-51.0490,-51.3469,-0.2980,|Δ|≤1,pass
+stereo_delay_R,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-57.3780,-57.8097,-0.4318,|Δ|≤1,pass
+stereo_delay_R,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-30.8510,-30.7264,0.1246,|Δ|≤1,pass
+stereo_delay_R,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-38.0138,-38.0378,-0.0240,|Δ|≤1,pass
+stereo_delay_R,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-44.6252,-44.7880,-0.1627,|Δ|≤1,pass
+stereo_delay_R,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-51.0490,-51.3469,-0.2979,|Δ|≤1,pass
+stereo_delay_anti,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,LR,silence_db,-600.0000,-600.0000,0.0000,≤-120,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-24.8306,-24.7093,0.1213,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-31.9933,-32.0207,-0.0274,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-38.6047,-38.7708,-0.1661,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-45.0283,-45.3297,-0.3014,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-51.3573,-51.7925,-0.4352,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-57.6296,-58.1973,-0.5677,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,400.0625,400.0417,-0.0208,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-24.8306,-24.7093,0.1213,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-31.9933,-32.0207,-0.0274,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-38.6047,-38.7708,-0.1661,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-45.0283,-45.3297,-0.3014,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-51.3573,-51.7925,-0.4352,|Δ|≤1,pass
+stereo_delay_anti_noping,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-57.6296,-58.1973,-0.5677,|Δ|≤1,pass
+tail_delay_feedback_0,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,375.0833,375.0417,-0.0417,|Δ|≤1,pass
+tail_delay_feedback_0,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-13.4532,-12.8005,0.6526,|Δ|≤1 (info),
+tail_delay_feedback_0,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,750.1042,750.0417,-0.0625,|Δ|≤1,pass
+tail_delay_feedback_0,plugin,,0,dlyDrive=0;dlyFb=0;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-13.4531,-12.8026,0.6505,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,375.0833,375.0417,-0.0417,|Δ|≤1,pass
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-13.4532,-12.8005,0.6526,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-19.7395,-20.1132,-0.3737,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-25.2697,-26.8632,-1.5935,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-30.5118,-33.4223,-2.9105,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-35.6005,-39.8855,-4.2849,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-40.5936,-46.2906,-5.6970,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,750.1042,750.0417,-0.0625,|Δ|≤1,pass
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-13.4531,-12.8026,0.6505,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-19.7395,-20.1143,-0.3749,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-25.2697,-26.8641,-1.5944,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-30.5118,-33.4231,-2.9112,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-35.6005,-39.8861,-4.2856,|Δ|≤1 (info),
+tail_delay_feedback_0.5,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-40.5936,-46.2912,-5.6976,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,375.0833,375.0417,-0.0417,|Δ|≤1,pass
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-13.4532,-12.8005,0.6526,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-14.1766,-14.4994,-0.3228,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-14.1401,-15.6272,-1.4871,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-13.8155,-16.5600,-2.7446,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-13.3379,-17.3954,-4.0574,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-12.7644,-18.1721,-5.4077,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,750.1042,750.0417,-0.0625,|Δ|≤1,pass
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-13.4531,-12.8026,0.6505,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-14.1766,-14.5005,-0.3239,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-14.1401,-15.6280,-1.4880,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-13.8155,-16.5608,-2.7453,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-13.3379,-17.3960,-4.0581,|Δ|≤1 (info),
+tail_delay_feedback_1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-12.7644,-18.1727,-5.4083,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,400.0833,400.0417,-0.0417,|Δ|≤1,pass
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-13.4532,-12.7985,0.6547,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-19.7394,-20.1098,-0.3703,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-25.2697,-26.8589,-1.5892,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-30.5118,-33.4172,-2.9054,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-35.6005,-39.8796,-4.2791,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-40.5937,-46.2841,-5.6905,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,800.1042,800.0417,-0.0625,|Δ|≤1,pass
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-13.4531,-12.7985,0.6546,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-19.7394,-20.1098,-0.3704,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-25.2697,-26.8589,-1.5892,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-30.5118,-33.4172,-2.9054,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-35.6005,-39.8796,-4.2791,|Δ|≤1 (info),
+tail_delay_free,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-40.5937,-46.2841,-5.6905,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,first_repeat_ms,375.0833,375.0417,-0.0417,|Δ|≤1,pass
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=1,repeat_level_db,-13.4532,-12.8005,0.6526,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=2,repeat_level_db,-19.7395,-20.1132,-0.3737,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=3,repeat_level_db,-25.2697,-26.8632,-1.5935,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=4,repeat_level_db,-30.5118,-33.4223,-2.9105,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=5,repeat_level_db,-35.6005,-39.8855,-4.2849,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,L k=6,repeat_level_db,-40.5936,-46.2906,-5.6970,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,first_repeat_ms,750.1042,750.0417,-0.0625,|Δ|≤1,pass
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=1,repeat_level_db,-13.4531,-12.8026,0.6505,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=2,repeat_level_db,-19.7395,-20.1143,-0.3749,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=3,repeat_level_db,-25.2697,-26.8641,-1.5944,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=4,repeat_level_db,-30.5118,-33.4231,-2.9112,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=5,repeat_level_db,-35.6005,-39.8861,-4.2856,|Δ|≤1 (info),
+tail_delay_host,plugin,,0,dlyDrive=0;dlyFb=50;dlyMix=100;dlyNote=1/8D;dlyOn=1;dlyPingPong=1;dlySync=Host;dlyTone=5;postFxSecOn=1,R k=6,repeat_level_db,-40.5936,-46.2912,-5.6976,|Δ|≤1 (info),
+stab_di_pp0_drive0,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,peak,stability_peak_dbfs,0.0000,-9.7559,-9.7559,≤0,pass
+stab_di_pp0_drive0,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,growth,stability_growth_db,-23.7528,-100.9155,-77.1628,≤1,pass
+stab_di_pp0_drive4,plugin,,0,dlyDrive=4;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,peak,stability_peak_dbfs,0.0000,-10.3575,-10.3575,≤0,pass
+stab_di_pp0_drive4,plugin,,0,dlyDrive=4;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,growth,stability_growth_db,-24.2864,-103.9870,-79.7007,≤1,pass
+stab_di_pp0_drive10,plugin,,0,dlyDrive=10;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,peak,stability_peak_dbfs,0.0000,-9.5630,-9.5630,≤0,pass
+stab_di_pp0_drive10,plugin,,0,dlyDrive=10;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,growth,stability_growth_db,-25.3973,-106.7448,-81.3475,≤1,pass
+stab_di_pp1_drive0,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,peak,stability_peak_dbfs,0.0000,-10.7882,-10.7882,≤0,pass
+stab_di_pp1_drive0,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,growth,stability_growth_db,-25.5418,-67.4685,-41.9266,≤1,pass
+stab_di_pp1_drive4,plugin,,0,dlyDrive=4;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,peak,stability_peak_dbfs,0.0000,-11.1721,-11.1721,≤0,pass
+stab_di_pp1_drive4,plugin,,0,dlyDrive=4;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,growth,stability_growth_db,-25.7136,-70.2492,-44.5356,≤1,pass
+stab_di_pp1_drive10,plugin,,0,dlyDrive=10;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,peak,stability_peak_dbfs,0.0000,-11.6013,-11.6013,≤0,pass
+stab_di_pp1_drive10,plugin,,0,dlyDrive=10;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,growth,stability_growth_db,-26.0862,-72.4526,-46.3664,≤1,pass
+stab_imp_pp1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,peak,stability_peak_dbfs,0.0000,-12.0000,-12.0000,≤0,pass
+stab_imp_pp1,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=1;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,growth,stability_growth_db,-58.4202,-106.0693,-47.6491,≤1,pass
+stab_imp_pp0,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,peak,stability_peak_dbfs,0.0000,-12.0000,-12.0000,≤0,pass
+stab_imp_pp0,plugin,,0,dlyDrive=0;dlyFb=100;dlyMix=50;dlyOn=1;dlyPingPong=0;dlySync=Free;dlyTime=400;dlyTone=5;inputGain=0;postFxSecOn=1,growth,stability_growth_db,-58.1729,-137.0587,-78.8858,≤1,pass
+*,plugin,,0,,*,failed_points,0.0000,0.0000,0.0000,0 из 262,pass

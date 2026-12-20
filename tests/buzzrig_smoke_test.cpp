@@ -189,6 +189,73 @@ int main() {
             return 1;
         }
 
+        // TC-05: Thall leaves steady low tones at -18 dBFS within rounding of unity.
+        // Include intermediate mixes to catch cancellation between dry and filtered audio.
+        for (double hz : {41.2, 46.2, 55.0, 65.4, 82.4}) {
+            for (float mix : {0.25f, 0.5f, 0.75f, 1.0f}) {
+                chugCheck.reset();
+                double inEnergy = 0.0, outEnergy = 0.0;
+                for (int b = 0; b < 150; ++b) {
+                    for (int i = 0; i < blockSize; ++i) {
+                        const double phase = juce::MathConstants<double>::twoPi * hz * (b * blockSize + i) / sr;
+                        const float x = 0.12589254f * static_cast<float>(std::sin(phase));
+                        dryBuf.setSample(0, i, x);
+                        dryBuf.setSample(1, i, x);
+                        if (b >= 50) inEnergy += x * x;
+                    }
+                    chugCheck.process(dryBuf, mix, true);
+                    if (b >= 50) {
+                        for (int i = 0; i < blockSize; ++i) {
+                            const float y = dryBuf.getSample(0, i);
+                            outEnergy += y * y;
+                        }
+                    }
+                }
+                const double deltaDb = 10.0 * std::log10(outEnergy / inEnergy);
+                if (!std::isfinite(deltaDb) || std::abs(deltaDb) > 2.0) {
+                    std::cerr << "[FAIL] ChugShaper " << hz << " Hz mix=" << mix << " delta=" << deltaDb << " dB\n";
+                    return 1;
+                }
+            }
+        }
+        chugCheck.reset();
+        std::cout << "[PASS] ChugShaper sustained low tones within 2 dB" << std::endl;
+
+        // TC-07: knob positions must not dip below both ends (the former parallel
+        // dry/HPF mix gave -4.2 dB at 20 Hz for 60 % against -2.2 dB at 100 %).
+        for (double hz : {20.0, 25.96, 30.87}) {
+            std::vector<double> gains;
+            for (int step = 0; step <= 10; ++step) {
+                const float mix = 0.1f * static_cast<float>(step);
+                chugCheck.reset();
+                double inEnergy = 0.0, outEnergy = 0.0;
+                for (int b = 0; b < 200; ++b) {
+                    for (int i = 0; i < blockSize; ++i) {
+                        const double phase = juce::MathConstants<double>::twoPi * hz * (b * blockSize + i) / sr;
+                        const float x = 0.12589254f * static_cast<float>(std::sin(phase));
+                        dryBuf.setSample(0, i, x);
+                        dryBuf.setSample(1, i, x);
+                        if (b >= 100) inEnergy += x * x;
+                    }
+                    chugCheck.process(dryBuf, mix, true);
+                    if (b >= 100)
+                        for (int i = 0; i < blockSize; ++i)
+                            outEnergy += dryBuf.getSample(0, i) * dryBuf.getSample(0, i);
+                }
+                gains.push_back(10.0 * std::log10(outEnergy / inEnergy));
+            }
+            const double ends = std::min(gains.front(), gains.back());
+            for (size_t s = 1; s + 1 < gains.size(); ++s) {
+                if (!std::isfinite(gains[s]) || gains[s] < ends - 0.5) {
+                    std::cerr << "[FAIL] ChugShaper " << hz << " Hz mix=" << 0.1 * s << " gain=" << gains[s]
+                              << " dB below both ends (" << ends << " dB)\n";
+                    return 1;
+                }
+            }
+        }
+        chugCheck.reset();
+        std::cout << "[PASS] ChugShaper intermediate positions stay between the ends (20-31 Hz)" << std::endl;
+
         // Feed 185 Hz palm-mute boom burst at 100% CHUG and confirm dynamic activity triggers & stays finite
         double p185 = 0.0;
         for (int b = 0; b < 20; ++b) {

@@ -1,0 +1,30 @@
+{
+ "block": "Delay",
+ "label": "pedal-final2-delay",
+ "timestamp": "20261220-121202",
+ "backend": "plugin",
+ "binary": "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final",
+ "binary_sha256": "8e28f73136e8bc3b1356b3abb95615ea9472ebf1f8721d825c1c65b18a979325",
+ "n_cases": 56,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121202-pedal-final2-delay",
+ "argv": [
+  "--block",
+  "Delay",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--label",
+  "pedal-final2-delay",
+  "--scratch",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress"
+ ],
+ "commands_sample": [
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-e312c419aef7d938-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121202-pedal-final2-delay/delay_123_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 1 --compensate-latency --quiet --set postFxSecOn=1 --set dlyOn=1 --set dlyMix=100 --set dlyFb=50 --set dlyTone=5 --set dlyDrive=0 --set dlyPingPong=0 --set stereoIn=0 --set dlySync=Free --set dlyTime=400 --set chug=0",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-e312c419aef7d938-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121202-pedal-final2-delay/delay_124_0.75_plugin_f_c0.wav --all-off --block 512 --tail-sec 1 --compensate-latency --quiet --set postFxSecOn=1 --set dlyOn=1 --set dlyMix=100 --set dlyFb=50 --set dlyTone=7.5 --set dlyDrive=0 --set dlyPingPong=0 --set stereoIn=0 --set dlySync=Free --set dlyTime=400 --set chug=0",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-37584cc6e60cf055-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121202-pedal-final2-delay/stereo_delay_L_plugin_f_c0.wav --all-off --block 512 --tail-sec 1 --compensate-latency --quiet --set postFxSecOn=1 --set dlyOn=1 --set dlyMix=100 --set dlyFb=50 --set dlyTone=5 --set dlyDrive=0 --set dlyPingPong=1 --set stereoIn=1 --set dlySync=Free --set dlyTime=400 --set chug=0"
+ ]
+}

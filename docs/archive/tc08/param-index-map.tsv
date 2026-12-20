@@ -1,0 +1,131 @@
+id	name	vst3_index	au_index	au_param_id_hex
+inputGain	Input Gain	0	109	65b82269
+outputGain	Output Gain	1	73	340c7020
+gateThresh	Noise Gate	2	129	7d9e44e7
+transpose	Transpose	3	78	3ec2f739
+pitchHq	Pitch HQ (Ultra)	4	106	5e77fc69
+chug	Chug	5	0	002e95b7
+stereoIn	Stereo Input	6	100	5549833d
+doublerOn	Doubler	7	93	4ff35c80
+doublerSpread	Doubler Spread	8	77	3d160794
+tunerMute	Tuner Mute	9	33	169df8b3
+pitchSecOn	Pitch Section	10	123	6d7d4ab0
+preFxSecOn	Pre-FX Section	11	63	2aec643b
+ampSecOn	Amp Section	12	59	263906ac
+eqSecOn	EQ Section	13	56	246a04c4
+cabSecOn	Cab Section	14	108	634cc0ac
+postFxSecOn	Post-FX Section	15	11	0527379e
+wowOn	WOW On	16	26	06c12ade
+wowMode	WOW Mode	17	104	5b2112e2
+wowPedal	WOW Pedal	18	28	0927041b
+wowMix	WOW Mix	19	96	5164293d
+octOn	OCT On	20	24	064aef1f
+octDry	OCT Dry	21	80	4312cc6b
+oct1	OCT -1	22	7	0033f711
+oct2	OCT -2	23	8	0033f712
+odOn	OD On	24	6	0033f694
+odDrive	OD Drive	25	43	1e6bf8b5
+odTone	OD Tone	26	81	4312f8e7
+odLevel	OD Level	27	47	1ed6faaf
+drtOn	DRT On	28	17	05b6be25
+drtDist	DRT Dist	29	126	72fac46c
+drtFilter	DRT Filter	30	54	22c1e8be
+drtLevel	DRT Level	31	122	6cccbd7e
+phsrOn	PHSR On	32	84	450e4e96
+phsrRate	PHSR Rate	33	76	3ab63bd7
+phsrDepth	PHSR Depth	34	39	1b4dbaac
+phsrFb	PHSR Fb	35	83	450e4d73
+phsrMix	PHSR Mix	36	105	5cbb7c85
+chrOn	CHR On	37	14	05a4136c
+chrRate	CHR Rate	38	66	2cee232d
+chrDepth	CHR Depth	39	125	7012be16
+chrFb	CHR Fb	40	13	05a41249
+chrMix	CHR Mix	41	69	2ede526f
+ampChannel	Amp Channel	42	72	32bed69f
+ampGain	Amp Gain	43	92	4b88b763
+ampBass	Amp Bass	44	91	4b8672c3
+ampMid	Amp Mid	45	64	2bba2de4
+ampTreble	Amp Treble	46	55	23550938
+ampPresence	Amp Presence	47	9	039f76df
+ampDepth	Amp Depth	48	58	2565db5f
+ampMaster	Amp Master	49	32	167a2d46
+ampOutput	Amp Output	50	38	1afe1be5
+ampBright	Amp Bright	51	10	049fb1de
+ampUseNam	Use NAM Model	52	57	2517acf7
+ampNormNam	NAM Loudness Norm	53	12	0583f15a
+ampCabLink	Amp/Cab Link	54	60	26cb7b7a
+eq65	EQ 65Hz	55	4	002f986b
+eq125	EQ 125Hz	56	18	05c36208
+eq250	EQ 250Hz	57	20	05c36621
+eq500	EQ 500Hz	58	21	05c370c9
+eq1k	EQ 1kHz	59	1	002f9806
+eq2k	EQ 2kHz	60	2	002f9825
+eq4k	EQ 4kHz	61	3	002f9863
+eq8k	EQ 8kHz	62	5	002f98df
+eq16k	EQ 16kHz	63	19	05c362ba
+eqHpf	EQ HPF	64	22	05c3c012
+eqLpf	EQ LPF	65	23	05c3cf16
+eqMode	EQ Mode	66	71	32b6846f
+apiLfFreq	API LF Freq	67	101	5a4f35cc
+apiLfGain	API LF Gain	68	102	5a4f6ad3
+apiLfPeak	API LF Peak	69	103	5a539033
+apiLmfFreq	API LMF Freq	70	127	7d388fa3
+apiLmfGain	API LMF Gain	71	128	7d38c4aa
+apiHmfFreq	API HMF Freq	72	61	299fa29f
+apiHmfGain	API HMF Gain	73	62	299fd7a6
+apiHfFreq	API HF Freq	74	97	537bd350
+apiHfGain	API HF Gain	75	98	537c0857
+apiHfPeak	API HF Peak	76	99	53802db7
+apiFilter	API Filter	77	94	504db632
+apiOut	API Output	78	65	2be14ed4
+sslType	SSL Type	79	31	0dc3db66
+sslHpf	SSL HPF	80	86	4ac412b2
+sslLpf	SSL LPF	81	87	4ac421b6
+sslLfFreq	SSL LF Freq	82	41	1d753c3e
+sslLfGain	SSL LF Gain	83	42	1d757145
+sslLfBell	SSL LF Bell	84	40	1d733ac9
+sslLmfFreq	SSL LMF Freq	85	45	1ed35771
+sslLmfGain	SSL LMF Gain	86	46	1ed38c78
+sslLmfQ	SSL LMF Q	87	30	0dc00a18
+sslLmfDiv3	SSL LMF /3	88	44	1ed24ebb
+sslHmfFreq	SSL HMF Freq	89	88	4b3a6a6d
+sslHmfGain	SSL HMF Gain	90	89	4b3a9f74
+sslHmfQ	SSL HMF Q	91	29	0dbe389c
+sslHmfMul3	SSL HMF x3	92	90	4b3da4e4
+sslHfFreq	SSL Hf Freq	93	35	16a1d9c2
+sslHfGain	SSL HF Gain	94	36	16a20ec9
+sslHfBell	SSL HF Bell	95	34	169fd84d
+cabAOn	Cab A On	96	67	2e7437bc
+cabALevel	Cab A Level	97	111	66354887
+cabAPan	Cab A Pan	98	50	2012c260
+cabADelay	Cab A Delay	99	110	65c46686
+cabAPhase	Cab A Phase	100	112	666eb67e
+cabAHpf	Cab A HPF	101	48	2012a621
+cabALpf	Cab A LPF	102	49	2012b525
+cabAMicPos	Cab A Mic Pos	103	107	62580dea
+cabAMicDist	Cab A Mic Dist	104	116	68a424d0
+cabBOn	Cab B On	105	68	2e743b7d
+cabBLevel	Cab B Level	106	114	67ea2126
+cabBPan	Cab B Pan	107	53	201336bf
+cabBDelay	Cab B Delay	108	113	67793f25
+cabBPhase	Cab B Phase	109	115	68238f1d
+cabBHpf	Cab B HPF	110	51	20131a80
+cabBLpf	Cab B LPF	111	52	20132984
+cabBMicPos	Cab B Mic Pos	112	37	173e492b
+cabBMicDist	Cab B Mic Dist	113	95	508551af
+dlyOn	DLY On	114	16	05b416b0
+dlyTime	DLY Time	115	119	690b6b5e
+dlyFb	DLY Feedback	116	15	05b4158d
+dlyTone	DLY Tone	117	120	690b8203
+dlyDrive	DLY Tape Drive	118	75	37849319
+dlyMix	DLY Mix	119	70	30ceb7ab
+dlyPingPong	DLY Ping-Pong	120	74	36fcec9b
+dlySync	DLY Sync	121	118	690b332c
+dlyNote	DLY Note	122	117	6908c883
+revOn	REV On	123	25	067625e2
+revDecay	REV Decay	124	124	6e64dcd7
+revMix	REV Mix	125	85	484e8eb9
+revShimmer	REV Shimmer	126	27	0796e6de
+revDark	REV Dark Mode	127	79	417f12b9
+revLowCut	REV Low Cut	128	121	6c7314d1
+revHighCut	REV High Cut	129	82	4348231d

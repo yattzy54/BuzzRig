@@ -1,0 +1,137 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+auto_wow_holds_1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_holds_1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,L,level_delta_db,-21.6967,-21.7174,-0.0207,info,
+auto_wow_holds_1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,static (806 окон),static_med_cents,0.0000,0.0897,0.0897,≤2,pass
+auto_wow_holds_1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,0.4890,0.4890,≤3,pass
+auto_wow_holds_1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion (23 окон),motion_med_cents,0.0000,2.6669,2.6669,≤15,pass
+auto_wow_holds_1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,234.0082,234.0082,info,
+auto_wow_holds_1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,2.0858,2.0858,|Δ|≤10,pass
+auto_wow_holds_1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0168,-0.0168,|Δ|≤1,pass
+auto_wow_holds_1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,steady,level_span_db,1.3646,1.4676,0.1031,|Δ|≤1,pass
+auto_wow_0_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_0_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,L,level_delta_db,-21.5746,-21.5904,-0.0158,info,
+auto_wow_0_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,static (1025 окон),static_med_cents,0.0000,1201.2506,1201.2506,≤2 (info),
+auto_wow_0_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,1201.6084,1201.6084,≤3 (info),
+auto_wow_0_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion (16 окон),motion_med_cents,0.0000,1177.6361,1177.6361,≤15 (info),
+auto_wow_0_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,2200.0457,2200.0457,info,
+auto_wow_0_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,-1.0460,-1.0460,|Δ|≤10 (info),
+auto_wow_0_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0171,-0.0171,|Δ|≤1 (info),
+auto_wow_0_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,steady,level_span_db,1.3144,1.4679,0.1535,|Δ|≤1 (info),
+auto_wow_0_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_0_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,L,level_delta_db,-21.5699,-21.5906,-0.0207,info,
+auto_wow_0_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,static (991 окон),static_med_cents,0.0000,1201.2524,1201.2524,≤2 (info),
+auto_wow_0_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,1201.6131,1201.6131,≤3 (info),
+auto_wow_0_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion (53 окон),motion_med_cents,0.0000,951.0457,951.0457,≤15 (info),
+auto_wow_0_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,2239.6668,2239.6668,info,
+auto_wow_0_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,-1.2617,-1.2617,|Δ|≤10 (info),
+auto_wow_0_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0164,-0.0164,|Δ|≤1 (info),
+auto_wow_0_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,steady,level_span_db,1.1265,3.2559,2.1294,|Δ|≤1 (info),
+auto_wow_0_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_0_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,L,level_delta_db,-21.5706,-21.5902,-0.0196,info,
+auto_wow_0_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,static (838 окон),static_med_cents,0.0000,1201.2514,1201.2514,≤2 (info),
+auto_wow_0_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,1201.6123,1201.6123,≤3 (info),
+auto_wow_0_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion (204 окон),motion_med_cents,0.0000,919.4614,919.4614,≤15 (info),
+auto_wow_0_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,2213.4335,2213.4335,info,
+auto_wow_0_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,-0.9274,-0.9274,|Δ|≤10 (info),
+auto_wow_0_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0156,-0.0156,|Δ|≤1 (info),
+auto_wow_0_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,steady,level_span_db,1.3349,3.2476,1.9128,|Δ|≤1 (info),
+auto_wow_0_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_0_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,L,level_delta_db,-21.5726,-21.5902,-0.0177,info,
+auto_wow_0_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,static (245 окон),static_med_cents,0.0000,1201.2585,1201.2585,≤2 (info),
+auto_wow_0_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,1201.6131,1201.6131,≤3 (info),
+auto_wow_0_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion (782 окон),motion_med_cents,0.0000,893.9593,893.9593,≤15 (info),
+auto_wow_0_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,2219.0832,2219.0832,info,
+auto_wow_0_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,-0.4019,-0.4019,|Δ|≤10 (info),
+auto_wow_0_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0186,-0.0186,|Δ|≤1 (info),
+auto_wow_0_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,steady,level_span_db,0.6300,1.5016,0.8716,|Δ|≤1 (info),
+auto_wow_holds_0,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_holds_0,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,L,level_delta_db,-21.6952,-21.7161,-0.0209,info,
+auto_wow_holds_0,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,static (808 окон),static_med_cents,0.0000,1201.2502,1201.2502,≤2 (info),
+auto_wow_holds_0,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,2400.1002,2400.1002,≤3 (info),
+auto_wow_holds_0,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion (21 окон),motion_med_cents,0.0000,1166.5647,1166.5647,≤15 (info),
+auto_wow_holds_0,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,2330.0917,2330.0917,info,
+auto_wow_holds_0,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,-0.3772,-0.3772,|Δ|≤10 (info),
+auto_wow_holds_0,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0179,-0.0179,|Δ|≤1 (info),
+auto_wow_holds_0,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=2;wowOn=1;wowPedal=0,steady,level_span_db,1.0848,3.2417,2.1569,|Δ|≤1 (info),
+auto_wow_1_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_1_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,L,level_delta_db,-21.5733,-21.5912,-0.0179,info,
+auto_wow_1_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,static (1030 окон),static_med_cents,0.0000,0.0000,0.0000,≤2,pass
+auto_wow_1_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,0.0000,0.0000,≤3,pass
+auto_wow_1_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion (15 окон),motion_med_cents,0.0000,13.6627,13.6627,≤15 (info),
+auto_wow_1_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,102.0981,102.0981,info,
+auto_wow_1_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,1.9898,1.9898,|Δ|≤10,pass
+auto_wow_1_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0134,-0.0134,|Δ|≤1,pass
+auto_wow_1_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,steady,level_span_db,1.3646,1.4676,0.1031,|Δ|≤1,pass
+auto_wow_1_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_1_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,L,level_delta_db,-21.5751,-21.5910,-0.0159,info,
+auto_wow_1_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,static (992 окон),static_med_cents,0.0000,0.0001,0.0001,≤2,pass
+auto_wow_1_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,0.0001,0.0001,≤3,pass
+auto_wow_1_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion (53 окон),motion_med_cents,0.0000,5.2030,5.2030,≤15,pass
+auto_wow_1_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,8.9624,8.9624,info,
+auto_wow_1_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,2.4091,2.4091,|Δ|≤10,pass
+auto_wow_1_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0194,-0.0194,|Δ|≤1,pass
+auto_wow_1_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,steady,level_span_db,1.4801,1.4676,-0.0125,|Δ|≤1,pass
+auto_wow_1_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_1_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,L,level_delta_db,-21.5717,-21.5911,-0.0195,info,
+auto_wow_1_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,static (842 окон),static_med_cents,0.0000,0.0000,0.0000,≤2,pass
+auto_wow_1_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,0.0000,0.0000,≤3,pass
+auto_wow_1_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion (203 окон),motion_med_cents,0.0000,1.3449,1.3449,≤15,pass
+auto_wow_1_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,3.5082,3.5082,info,
+auto_wow_1_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,2.3964,2.3964,|Δ|≤10,pass
+auto_wow_1_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0134,-0.0134,|Δ|≤1,pass
+auto_wow_1_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,steady,level_span_db,1.3646,1.4676,0.1031,|Δ|≤1,pass
+auto_wow_1_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_1_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,L,level_delta_db,-21.5716,-21.5904,-0.0188,info,
+auto_wow_1_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,static (246 окон),static_med_cents,0.0000,0.0001,0.0001,≤2,pass
+auto_wow_1_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,0.0003,0.0003,≤3,pass
+auto_wow_1_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion (697 окон),motion_med_cents,0.0000,1.4040,1.4040,≤15,pass
+auto_wow_1_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,3.2709,3.2709,info,
+auto_wow_1_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,2.7798,2.7798,|Δ|≤10,pass
+auto_wow_1_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0157,-0.0157,|Δ|≤1,pass
+auto_wow_1_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=1;wowOn=1;wowPedal=0,steady,level_span_db,1.3646,1.4676,0.1031,|Δ|≤1,pass
+auto_wow_2_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_2_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,L,level_delta_db,-21.5736,-21.5906,-0.0170,info,
+auto_wow_2_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,static (1030 окон),static_med_cents,0.0000,0.0002,0.0002,≤2,pass
+auto_wow_2_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,0.0003,0.0003,≤3,pass
+auto_wow_2_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion (15 окон),motion_med_cents,0.0000,52.6771,52.6771,≤15 (info),
+auto_wow_2_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,276.6736,276.6736,info,
+auto_wow_2_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,4.9384,4.9384,|Δ|≤10,pass
+auto_wow_2_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0041,-0.0041,|Δ|≤1,pass
+auto_wow_2_0.1,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,steady,level_span_db,1.3646,1.4676,0.1031,|Δ|≤1,pass
+auto_wow_2_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_2_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,L,level_delta_db,-21.5720,-21.5902,-0.0182,info,
+auto_wow_2_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,static (991 окон),static_med_cents,0.0000,0.0001,0.0001,≤2,pass
+auto_wow_2_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,0.0001,0.0001,≤3,pass
+auto_wow_2_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion (54 окон),motion_med_cents,0.0000,9.8431,9.8431,≤15,pass
+auto_wow_2_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,27.5385,27.5385,info,
+auto_wow_2_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,2.1651,2.1651,|Δ|≤10,pass
+auto_wow_2_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0099,-0.0099,|Δ|≤1,pass
+auto_wow_2_0.5,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,steady,level_span_db,1.3646,1.4676,0.1031,|Δ|≤1,pass
+auto_wow_2_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_2_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,L,level_delta_db,-21.5731,-21.5909,-0.0178,info,
+auto_wow_2_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,static (842 окон),static_med_cents,0.0000,0.0001,0.0001,≤2,pass
+auto_wow_2_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,0.0002,0.0002,≤3,pass
+auto_wow_2_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion (203 окон),motion_med_cents,0.0000,2.4884,2.4884,≤15,pass
+auto_wow_2_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,6.6837,6.6837,info,
+auto_wow_2_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,2.3619,2.3619,|Δ|≤10,pass
+auto_wow_2_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0067,-0.0067,|Δ|≤1,pass
+auto_wow_2_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,steady,level_span_db,1.3646,1.4676,0.1031,|Δ|≤1,pass
+auto_wow_2_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_2_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,L,level_delta_db,-21.5751,-21.5911,-0.0160,info,
+auto_wow_2_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,static (246 окон),static_med_cents,0.0000,0.0002,0.0002,≤2,pass
+auto_wow_2_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,0.0003,0.0003,≤3,pass
+auto_wow_2_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion (789 окон),motion_med_cents,0.0000,2.3407,2.3407,≤15,pass
+auto_wow_2_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,6.1938,6.1938,info,
+auto_wow_2_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,2.8980,2.8980,|Δ|≤10,pass
+auto_wow_2_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0146,-0.0146,|Δ|≤1,pass
+auto_wow_2_8,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,steady,level_span_db,1.3958,1.4676,0.0719,|Δ|≤1,pass
+auto_wow_holds_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+auto_wow_holds_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,L,level_delta_db,-21.6995,-21.7162,-0.0168,info,
+auto_wow_holds_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,static (813 окон),static_med_cents,0.0000,0.0626,0.0626,≤2,pass
+auto_wow_holds_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,static,static_p95_cents,0.0000,0.3691,0.3691,≤3,pass
+auto_wow_holds_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion (16 окон),motion_med_cents,0.0000,8.7232,8.7232,≤15,pass
+auto_wow_holds_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion,motion_p95_cents,0.0000,594.7130,594.7130,info,
+auto_wow_holds_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,motion,lag_ms,0.0000,2.3166,2.3166,|Δ|≤10,pass
+auto_wow_holds_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,steady,auto_level_delta_db,0.0000,-0.0145,-0.0145,|Δ|≤1,pass
+auto_wow_holds_2,plugin,,0,chug=0;pitchSecOn=1;wowMix=100;wowMode=0;wowOn=1;wowPedal=0,steady,level_span_db,1.3646,1.4676,0.1031,|Δ|≤1,pass
+*,plugin,,0,,*,failed_points,0.0000,0.0000,0.0000,0 из 73,pass

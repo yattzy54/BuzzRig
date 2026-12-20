@@ -1,0 +1,22 @@
+state	AU	DLY Time	390	390	OK
+state	AU	DLY Note	1/8T	1/8T	OK
+state	AU	WOW Mode	Sub (-2 Oct)	Sub (-2 Oct)	OK
+state	AU	Doubler	on	on	OK
+state	AU	Amp Channel	RUST	RUST	OK
+state	AU	DLY Sync	Host	Host	OK
+state	AU	Noise Gate	-73.4	-73.4	OK
+state	AU	Transpose	-5	-5	OK
+state	AU	Pitch HQ (Ultra)	on	on	OK
+state	AU	Doubler Spread	17.3	17.3	OK
+pdc	AU	after reload (hq=1)	0	1023	
+state	VST3	DLY Time	390	390	OK
+state	VST3	DLY Note	1/8T	1/8T	OK
+state	VST3	WOW Mode	Sub (-2 Oct)	Sub (-2 Oct)	OK
+state	VST3	Doubler	On	On	OK
+state	VST3	Amp Channel	RUST	RUST	OK
+state	VST3	DLY Sync	Host	Host	OK
+state	VST3	Noise Gate	-73.4	-73.4	OK
+state	VST3	Transpose	-5	-5	OK
+state	VST3	Pitch HQ (Ultra)	On	On	OK
+state	VST3	Doubler Spread	17.3	17.3	OK
+pdc	VST3	after reload (hq=1)	1023	1023	

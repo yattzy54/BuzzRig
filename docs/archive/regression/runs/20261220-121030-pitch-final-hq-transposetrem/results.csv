@@ -1,0 +1,154 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+tr_m12_A02,plugin,,0,chug=0;transpose=-12,case,trem_dropouts_pct,0.6536,0.0000,-0.6536,Δ≤1,pass
+tr_m12_A02,plugin,,0,chug=0;transpose=-12,case,trem_lost_attacks_pct,28.7582,65.3595,36.6013, (info),
+tr_m12_A02,plugin,,0,chug=0;transpose=-12,case,trem_extra_attacks_pct,48.3660,18.9542,-29.4118,Δ≤10,pass
+tr_m12_A02,plugin,,0,chug=0;transpose=-12,case,trem_note_spread_db,2.3321,1.4221,-0.9100,Δ≤0.5,pass
+tr_m12_A02,plugin,,0,chug=0;transpose=-12,case,trem_level_db,-0.0610,-0.0110,0.0500,1,pass
+tr_m12_A02,plugin,,0,chug=0;transpose=-12,case,trem_tail_db,,,,≤-30,
+tr_m05_A02,plugin,,0,chug=0;transpose=-5,case,trem_dropouts_pct,0.0000,0.0000,0.0000,Δ≤1,pass
+tr_m05_A02,plugin,,0,chug=0;transpose=-5,case,trem_lost_attacks_pct,21.5686,73.2026,51.6340, (info),
+tr_m05_A02,plugin,,0,chug=0;transpose=-5,case,trem_extra_attacks_pct,65.3595,15.6863,-49.6732,Δ≤10,pass
+tr_m05_A02,plugin,,0,chug=0;transpose=-5,case,trem_note_spread_db,1.7900,2.1519,0.3619,Δ≤0.5,pass
+tr_m05_A02,plugin,,0,chug=0;transpose=-5,case,trem_level_db,-0.0780,0.0639,0.1419,1,pass
+tr_m05_A02,plugin,,0,chug=0;transpose=-5,case,trem_tail_db,,,,≤-30,
+tr_p07_A02,plugin,,0,chug=0;transpose=7,case,trem_dropouts_pct,0.0000,0.0000,0.0000,Δ≤1,pass
+tr_p07_A02,plugin,,0,chug=0;transpose=7,case,trem_lost_attacks_pct,50.3268,83.0065,32.6797, (info),
+tr_p07_A02,plugin,,0,chug=0;transpose=7,case,trem_extra_attacks_pct,33.9869,8.4967,-25.4902,Δ≤10,pass
+tr_p07_A02,plugin,,0,chug=0;transpose=7,case,trem_note_spread_db,1.5695,1.7343,0.1649,Δ≤0.5,pass
+tr_p07_A02,plugin,,0,chug=0;transpose=7,case,trem_level_db,-0.1700,0.3338,0.5038,1,pass
+tr_p07_A02,plugin,,0,chug=0;transpose=7,case,trem_tail_db,,,,≤-30,
+tr_m12_A03,plugin,,0,chug=0;transpose=-12,case,trem_dropouts_pct,1.7544,0.0000,-1.7544,Δ≤1,pass
+tr_m12_A03,plugin,,0,chug=0;transpose=-12,case,trem_lost_attacks_pct,25.5183,65.6300,40.1116, (info),
+tr_m12_A03,plugin,,0,chug=0;transpose=-12,case,trem_extra_attacks_pct,52.3126,18.3413,-33.9713,Δ≤10,pass
+tr_m12_A03,plugin,,0,chug=0;transpose=-12,case,trem_note_spread_db,3.0706,2.4460,-0.6246,Δ≤0.5,pass
+tr_m12_A03,plugin,,0,chug=0;transpose=-12,case,trem_level_db,-0.0798,-0.0506,0.0292,1,pass
+tr_m12_A03,plugin,,0,chug=0;transpose=-12,case,trem_tail_db,,,,≤-30,
+tr_m05_A03,plugin,,0,chug=0;transpose=-5,case,trem_dropouts_pct,0.2392,0.0000,-0.2392,Δ≤1,pass
+tr_m05_A03,plugin,,0,chug=0;transpose=-5,case,trem_lost_attacks_pct,11.0048,66.0287,55.0239, (info),
+tr_m05_A03,plugin,,0,chug=0;transpose=-5,case,trem_extra_attacks_pct,68.4211,17.9426,-50.4785,Δ≤10,pass
+tr_m05_A03,plugin,,0,chug=0;transpose=-5,case,trem_note_spread_db,1.9555,1.7106,-0.2448,Δ≤0.5,pass
+tr_m05_A03,plugin,,0,chug=0;transpose=-5,case,trem_level_db,-0.0771,0.0221,0.0992,1,pass
+tr_m05_A03,plugin,,0,chug=0;transpose=-5,case,trem_tail_db,,,,≤-30,
+tr_p07_A03,plugin,,0,chug=0;transpose=7,case,trem_dropouts_pct,0.0797,0.0000,-0.0797,Δ≤1,pass
+tr_p07_A03,plugin,,0,chug=0;transpose=7,case,trem_lost_attacks_pct,25.8373,75.0399,49.2026, (info),
+tr_p07_A03,plugin,,0,chug=0;transpose=7,case,trem_extra_attacks_pct,60.2073,9.0909,-51.1164,Δ≤10,pass
+tr_p07_A03,plugin,,0,chug=0;transpose=7,case,trem_note_spread_db,1.8434,2.5585,0.7151,Δ≤0.5,FAIL
+tr_p07_A03,plugin,,0,chug=0;transpose=7,case,trem_level_db,-0.1592,0.1515,0.3107,1,pass
+tr_p07_A03,plugin,,0,chug=0;transpose=7,case,trem_tail_db,,,,≤-30,
+trem_syn_ioi50_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_dropouts_pct,,5.0000,,≤0,FAIL
+trem_syn_ioi50_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_lost_attacks_pct,,0.0000,, (info),
+trem_syn_ioi50_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_extra_attacks_pct,,13.3333,,≤20,pass
+trem_syn_ioi50_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_note_spread_db,,1.5823,,≤2,pass
+trem_syn_ioi50_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_level_db,,-0.1960,,1.5,pass
+trem_syn_ioi50_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_tail_db,,-12.9763,,≤-40,FAIL
+trem_syn_ioi50_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_dropouts_pct,,0.0000,,≤0,pass
+trem_syn_ioi50_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_lost_attacks_pct,,8.3333,, (info),
+trem_syn_ioi50_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_extra_attacks_pct,,1.6667,,≤20,pass
+trem_syn_ioi50_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_note_spread_db,,1.4744,,≤2,pass
+trem_syn_ioi50_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_level_db,,0.0288,,1.5,pass
+trem_syn_ioi50_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_tail_db,,-16.6382,,≤-40,FAIL
+trem_syn_ioi50_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_dropouts_pct,,0.0000,,≤0,pass
+trem_syn_ioi50_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_lost_attacks_pct,,23.3333,, (info),
+trem_syn_ioi50_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_extra_attacks_pct,,3.3333,,≤20,pass
+trem_syn_ioi50_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_note_spread_db,,1.1025,,≤2,pass
+trem_syn_ioi50_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_level_db,,0.0602,,1.5,pass
+trem_syn_ioi50_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_tail_db,,-15.7646,,≤-40,FAIL
+trem_syn_ioi50_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_dropouts_pct,,1.6667,,≤0,FAIL
+trem_syn_ioi50_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_lost_attacks_pct,,6.6667,, (info),
+trem_syn_ioi50_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_extra_attacks_pct,,8.3333,,≤20,pass
+trem_syn_ioi50_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_note_spread_db,,1.3730,,≤2,pass
+trem_syn_ioi50_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_level_db,,-0.3105,,1.5,pass
+trem_syn_ioi50_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_tail_db,,-12.8860,,≤-40,FAIL
+trem_syn_ioi50_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_dropouts_pct,,1.6667,,≤0,FAIL
+trem_syn_ioi50_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_lost_attacks_pct,,50.0000,, (info),
+trem_syn_ioi50_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_extra_attacks_pct,,8.3333,,≤20,pass
+trem_syn_ioi50_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_note_spread_db,,1.1252,,≤2,pass
+trem_syn_ioi50_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_level_db,,-0.3168,,1.5,pass
+trem_syn_ioi50_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_tail_db,,-15.2178,,≤-40,FAIL
+trem_syn_ioi50_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_dropouts_pct,,0.0000,,≤0,pass
+trem_syn_ioi50_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_lost_attacks_pct,,63.3333,, (info),
+trem_syn_ioi50_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_extra_attacks_pct,,1.6667,,≤20,pass
+trem_syn_ioi50_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_note_spread_db,,0.7175,,≤2,pass
+trem_syn_ioi50_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_level_db,,-0.1080,,1.5,pass
+trem_syn_ioi50_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_tail_db,,-15.6439,,≤-40,FAIL
+trem_syn_ioi70_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_dropouts_pct,,0.0000,,≤0,pass
+trem_syn_ioi70_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_lost_attacks_pct,,9.5238,, (info),
+trem_syn_ioi70_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_extra_attacks_pct,,33.3333,,≤20,FAIL
+trem_syn_ioi70_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_note_spread_db,,1.1798,,≤2,pass
+trem_syn_ioi70_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_level_db,,0.0237,,1.5,pass
+trem_syn_ioi70_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_tail_db,,-23.1084,,≤-40,FAIL
+trem_syn_ioi70_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_dropouts_pct,,0.0000,,≤0,pass
+trem_syn_ioi70_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_lost_attacks_pct,,2.3810,, (info),
+trem_syn_ioi70_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_extra_attacks_pct,,4.7619,,≤20,pass
+trem_syn_ioi70_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_note_spread_db,,1.1015,,≤2,pass
+trem_syn_ioi70_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_level_db,,0.0537,,1.5,pass
+trem_syn_ioi70_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_tail_db,,-16.2018,,≤-40,FAIL
+trem_syn_ioi70_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_dropouts_pct,,0.0000,,≤0,pass
+trem_syn_ioi70_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_lost_attacks_pct,,0.0000,, (info),
+trem_syn_ioi70_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_extra_attacks_pct,,19.0476,,≤20,pass
+trem_syn_ioi70_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_note_spread_db,,0.7779,,≤2,pass
+trem_syn_ioi70_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_level_db,,0.2656,,1.5,pass
+trem_syn_ioi70_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_tail_db,,-17.3113,,≤-40,FAIL
+trem_syn_ioi70_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_dropouts_pct,,2.3810,,≤0,FAIL
+trem_syn_ioi70_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_lost_attacks_pct,,73.8095,, (info),
+trem_syn_ioi70_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_extra_attacks_pct,,80.9524,,≤20,FAIL
+trem_syn_ioi70_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_note_spread_db,,1.0941,,≤2,pass
+trem_syn_ioi70_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_level_db,,-0.5267,,1.5,pass
+trem_syn_ioi70_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_tail_db,,-11.6261,,≤-40,FAIL
+trem_syn_ioi70_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_dropouts_pct,,2.3810,,≤0,FAIL
+trem_syn_ioi70_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_lost_attacks_pct,,21.4286,, (info),
+trem_syn_ioi70_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_extra_attacks_pct,,2.3810,,≤20,pass
+trem_syn_ioi70_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_note_spread_db,,1.1179,,≤2,pass
+trem_syn_ioi70_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_level_db,,-0.1479,,1.5,pass
+trem_syn_ioi70_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_tail_db,,-10.9993,,≤-40,FAIL
+trem_syn_ioi70_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_dropouts_pct,,0.0000,,≤0,pass
+trem_syn_ioi70_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_lost_attacks_pct,,40.4762,, (info),
+trem_syn_ioi70_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_extra_attacks_pct,,4.7619,,≤20,pass
+trem_syn_ioi70_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_note_spread_db,,0.7171,,≤2,pass
+trem_syn_ioi70_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_level_db,,-0.0271,,1.5,pass
+trem_syn_ioi70_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_tail_db,,-10.6191,,≤-40,FAIL
+trem_syn_ioi100_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_dropouts_pct,,6.6667,,≤0,FAIL
+trem_syn_ioi100_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_lost_attacks_pct,,3.3333,, (info),
+trem_syn_ioi100_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_extra_attacks_pct,,66.6667,,≤20,FAIL
+trem_syn_ioi100_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_note_spread_db,,0.9838,,≤2,pass
+trem_syn_ioi100_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_level_db,,-0.1935,,1.5,pass
+trem_syn_ioi100_tau40_-12,plugin,,0,chug=0;transpose=-12,case,trem_tail_db,,-24.4539,,≤-40,FAIL
+trem_syn_ioi100_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_dropouts_pct,,0.0000,,≤0,pass
+trem_syn_ioi100_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_lost_attacks_pct,,0.0000,, (info),
+trem_syn_ioi100_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_extra_attacks_pct,,13.3333,,≤20,pass
+trem_syn_ioi100_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_note_spread_db,,0.9154,,≤2,pass
+trem_syn_ioi100_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_level_db,,0.3607,,1.5,pass
+trem_syn_ioi100_tau40_-05,plugin,,0,chug=0;transpose=-5,case,trem_tail_db,,-21.3433,,≤-40,FAIL
+trem_syn_ioi100_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_dropouts_pct,,0.0000,,≤0,pass
+trem_syn_ioi100_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_lost_attacks_pct,,0.0000,, (info),
+trem_syn_ioi100_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_extra_attacks_pct,,30.0000,,≤20,FAIL
+trem_syn_ioi100_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_note_spread_db,,0.5480,,≤2,pass
+trem_syn_ioi100_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_level_db,,-0.1018,,1.5,pass
+trem_syn_ioi100_tau40_+07,plugin,,0,chug=0;transpose=7,case,trem_tail_db,,-20.6739,,≤-40,FAIL
+trem_syn_ioi100_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_dropouts_pct,,0.0000,,≤0,pass
+trem_syn_ioi100_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_lost_attacks_pct,,0.0000,, (info),
+trem_syn_ioi100_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_extra_attacks_pct,,36.6667,,≤20,FAIL
+trem_syn_ioi100_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_note_spread_db,,0.5351,,≤2,pass
+trem_syn_ioi100_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_level_db,,-0.2324,,1.5,pass
+trem_syn_ioi100_tau250_-12,plugin,,0,chug=0;transpose=-12,case,trem_tail_db,,-22.6416,,≤-40,FAIL
+trem_syn_ioi100_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_dropouts_pct,,3.3333,,≤0,FAIL
+trem_syn_ioi100_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_lost_attacks_pct,,0.0000,, (info),
+trem_syn_ioi100_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_extra_attacks_pct,,20.0000,,≤20,pass
+trem_syn_ioi100_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_note_spread_db,,0.6702,,≤2,pass
+trem_syn_ioi100_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_level_db,,-0.2171,,1.5,pass
+trem_syn_ioi100_tau250_-05,plugin,,0,chug=0;transpose=-5,case,trem_tail_db,,-13.6186,,≤-40,FAIL
+trem_syn_ioi100_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_dropouts_pct,,0.0000,,≤0,pass
+trem_syn_ioi100_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_lost_attacks_pct,,33.3333,, (info),
+trem_syn_ioi100_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_extra_attacks_pct,,13.3333,,≤20,pass
+trem_syn_ioi100_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_note_spread_db,,0.4926,,≤2,pass
+trem_syn_ioi100_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_level_db,,-0.0896,,1.5,pass
+trem_syn_ioi100_tau250_+07,plugin,,0,chug=0;transpose=7,case,trem_tail_db,,-20.0390,,≤-40,FAIL
+*,plugin,,0,,real,trem_notes_real,4221,4221,,info,
+*,plugin,,0,,real,trem_dropouts_pct_real,0.6397,0.0000,,info,
+*,plugin,,0,,real,trem_extra_attacks_pct_real,59.1092,15.0438,,info,
+*,plugin,,0,,real,trem_tail_db_max_real,,,,info,
+*,plugin,,0,,syn,trem_notes_syn,,792,,info,
+*,plugin,,0,,syn,trem_dropouts_pct_syn,,1.2626,,info,
+*,plugin,,0,,syn,trem_extra_attacks_pct_syn,,17.2980,,info,
+*,plugin,,0,,syn,trem_tail_db_max_syn,,-10.6191,,info,
+*,plugin,,0,,*,failed_points,0.0000,31.0000,31.0000,0 из 114,FAIL

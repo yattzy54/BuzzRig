@@ -1,0 +1,30 @@
+{
+ "block": "Transpose",
+ "label": "plugin-v6-static",
+ "timestamp": "20261219-165422",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "9f48aceed395822574a5a12485cfa1bd5a4d599f0b554ff2bfc22bfb9b56ab4f",
+ "n_cases": 25,
+ "cases_regex": "^tr_[+-]\\d\\d$",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-wow-oct/reg-p6/20261219-165422-plugin-v6-static",
+ "argv": [
+  "--block",
+  "Transpose",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--label",
+  "plugin-v6-static",
+  "--scratch",
+  "/tmp/buzzrig-wow-oct/reg-p6"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-wow-oct/reg-p6/in-49e7cfccc40ced67-u.wav --out /tmp/buzzrig-wow-oct/reg-p6/20261219-165422-plugin-v6-static/tr_-12_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-12 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-wow-oct/reg-p6/in-49e7cfccc40ced67-u.wav --out /tmp/buzzrig-wow-oct/reg-p6/20261219-165422-plugin-v6-static/tr_-11_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-11 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-wow-oct/reg-p6/in-49e7cfccc40ced67-u.wav --out /tmp/buzzrig-wow-oct/reg-p6/20261219-165422-plugin-v6-static/tr_-10_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

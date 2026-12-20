@@ -27,3 +27,24 @@ Makefile
 *.so
 *.dylib
 *.exe
+
+# Audio renders, DI, models, IR (local only)
+*.wav
+*.flac
+*.aif
+*.aiff
+*.mp3
+*.ogg
+*.nam
+*.reapeaks
+*.pkf
+
+# REAPER backups / media
+*.RPP-bak
+*.rpp-bak
+Backups/
+Media/
+
+# Python
+__pycache__/
+*.pyc

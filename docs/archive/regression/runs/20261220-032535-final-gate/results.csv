@@ -1,0 +1,90 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+gate_-72_220,plugin,,0,chug=0;gateThresh=-74.4,open_max@-57dB,gain_curve_db,-0.1770,-0.2498,-0.0729,|Δ|≤0.5,pass
+gate_-72_220,plugin,,0,chug=0;gateThresh=-74.4,trans_max@-78dB,gain_curve_db,-24.6791,-21.9286,2.7505,|Δ|≤0.5 (info),
+gate_-72_220,plugin,,0,chug=0;gateThresh=-74.4,open,open_close_level_dbfs,-60,-60,0,|Δ|≤1,pass
+gate_-72_220,plugin,,0,chug=0;gateThresh=-74.4,close,open_close_level_dbfs,-61,-61,0,|Δ|≤1,pass
+gate_-72_220,plugin,,0,chug=0;gateThresh=-74.4,hysteresis,hysteresis_db,1,1,0,|Δ|≤1,pass
+gate_-60_82,plugin,,0,chug=0;gateThresh=-60,open_max@-48dB,gain_curve_db,-0.0572,-0.1286,-0.0713,|Δ|≤0.5,pass
+gate_-60_82,plugin,,0,chug=0;gateThresh=-60,trans_max@-65dB,gain_curve_db,-16.3213,-16.7811,-0.4598,|Δ|≤0.5 (info),
+gate_-60_82,plugin,,0,chug=0;gateThresh=-60,open,open_close_level_dbfs,-52,-51,1,|Δ|≤1,pass
+gate_-60_82,plugin,,0,chug=0;gateThresh=-60,close,open_close_level_dbfs,-53,-52,1,|Δ|≤1,pass
+gate_-60_82,plugin,,0,chug=0;gateThresh=-60,hysteresis,hysteresis_db,1,1,0,|Δ|≤1,pass
+gate_-60_220,plugin,,0,chug=0;gateThresh=-60,open_max@-48dB,gain_curve_db,-0.0526,-0.1232,-0.0706,|Δ|≤0.5,pass
+gate_-60_220,plugin,,0,chug=0;gateThresh=-60,trans_max@-65dB,gain_curve_db,-16.2935,-16.7843,-0.4908,|Δ|≤0.5 (info),
+gate_-60_220,plugin,,0,chug=0;gateThresh=-60,open,open_close_level_dbfs,-52,-51,1,|Δ|≤1,pass
+gate_-60_220,plugin,,0,chug=0;gateThresh=-60,close,open_close_level_dbfs,-53,-52,1,|Δ|≤1,pass
+gate_-60_220,plugin,,0,chug=0;gateThresh=-60,hysteresis,hysteresis_db,1,1,0,|Δ|≤1,pass
+gate_-60_1000,plugin,,0,chug=0;gateThresh=-60,open_max@-50dB,gain_curve_db,-1.1651,-1.0798,0.0853,|Δ|≤0.5,pass
+gate_-60_1000,plugin,,0,chug=0;gateThresh=-60,trans_max@-65dB,gain_curve_db,-16.2676,-16.7377,-0.4700,|Δ|≤0.5 (info),
+gate_-60_1000,plugin,,0,chug=0;gateThresh=-60,open,open_close_level_dbfs,-51,-52,-1,|Δ|≤1,pass
+gate_-60_1000,plugin,,0,chug=0;gateThresh=-60,close,open_close_level_dbfs,-52,-53,-1,|Δ|≤1,pass
+gate_-60_1000,plugin,,0,chug=0;gateThresh=-60,hysteresis,hysteresis_db,1,1,0,|Δ|≤1,pass
+gate_-48_220,plugin,,0,chug=0;gateThresh=-45.6,open_max@-43dB,gain_curve_db,-2.7388,-2.8133,-0.0745,|Δ|≤0.5,pass
+gate_-48_220,plugin,,0,chug=0;gateThresh=-45.6,trans_max@-56dB,gain_curve_db,-16.8137,-17.6057,-0.7920,|Δ|≤0.5 (info),
+gate_-48_220,plugin,,0,chug=0;gateThresh=-45.6,open,open_close_level_dbfs,-43,-43,0,|Δ|≤1,pass
+gate_-48_220,plugin,,0,chug=0;gateThresh=-45.6,close,open_close_level_dbfs,-44,-44,0,|Δ|≤1,pass
+gate_-48_220,plugin,,0,chug=0;gateThresh=-45.6,hysteresis,hysteresis_db,1,1,0,|Δ|≤1,pass
+gate_-36_220,plugin,,0,chug=0;gateThresh=-31.2,open_max@-31dB,gain_curve_db,-0.1094,-0.2112,-0.1017,|Δ|≤0.5,pass
+gate_-36_220,plugin,,0,chug=0;gateThresh=-31.2,trans_max@-46dB,gain_curve_db,-16.0013,-17.1474,-1.1461,|Δ|≤0.5 (info),
+gate_-36_220,plugin,,0,chug=0;gateThresh=-31.2,open,open_close_level_dbfs,-34,-34,0,|Δ|≤1,pass
+gate_-36_220,plugin,,0,chug=0;gateThresh=-31.2,close,open_close_level_dbfs,-35,-35,0,|Δ|≤1,pass
+gate_-36_220,plugin,,0,chug=0;gateThresh=-31.2,hysteresis,hysteresis_db,1,1,0,|Δ|≤1,pass
+gate_-24_220,plugin,,0,chug=0;gateThresh=-16.8,open_max@-20dB,gain_curve_db,-0.4322,-0.6364,-0.2042,|Δ|≤0.5,pass
+gate_-24_220,plugin,,0,chug=0;gateThresh=-16.8,trans_max@-37dB,gain_curve_db,-24.7764,-22.2241,2.5523,|Δ|≤0.5 (info),
+gate_-24_220,plugin,,0,chug=0;gateThresh=-16.8,open,open_close_level_dbfs,-22,-22,0,|Δ|≤1,pass
+gate_-24_220,plugin,,0,chug=0;gateThresh=-16.8,close,open_close_level_dbfs,-23,-23,0,|Δ|≤1,pass
+gate_-24_220,plugin,,0,chug=0;gateThresh=-16.8,hysteresis,hysteresis_db,1,1,0,|Δ|≤1,pass
+gate_m60_A02,plugin,,0,chug=0;gateThresh=-60,open_med_abs,gain_curve_db,0.0000,0.0160,0.0160,|Δ|≤0.5,pass
+gate_m60_A02,plugin,,0,chug=0;gateThresh=-60,open_max_abs,gain_curve_db,0.0000,1.7496,1.7496,|Δ|≤0.5 (info),
+gate_m60_A02,plugin,,0,chug=0;gateThresh=-60,trans_med,di_transition_db,0.0000,-0.0164,-0.0164,|Δ|≤ (info),
+gate_m60_A02,plugin,,0,chug=0;gateThresh=-60,trans_p90_abs,di_transition_db,0.0000,0.0170,0.0170,|Δ|≤ (info),
+gate_m60_A05,plugin,,0,chug=0;gateThresh=-60,open_med_abs,gain_curve_db,0.0000,0.0149,0.0149,|Δ|≤0.5,pass
+gate_m60_A05,plugin,,0,chug=0;gateThresh=-60,open_max_abs,gain_curve_db,0.0000,2.7450,2.7450,|Δ|≤0.5 (info),
+gate_m60_A05,plugin,,0,chug=0;gateThresh=-60,trans_med,di_transition_db,0.0000,-0.0152,-0.0152,|Δ|≤ (info),
+gate_m60_A05,plugin,,0,chug=0;gateThresh=-60,trans_p90_abs,di_transition_db,0.0000,0.1653,0.1653,|Δ|≤ (info),
+dynamic_gate_0,plugin,,0,gateThresh=-96,atk_b0,attack_release_ms,,0.0000,,|Δ|≤ (info),
+dynamic_gate_0,plugin,,0,gateThresh=-96,b1,gain_curve_db,0.0164,0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0,plugin,,0,gateThresh=-96,atk_b1,attack_release_ms,3.0000,0.0000,-3.0000,|Δ|≤ (info),
+dynamic_gate_0,plugin,,0,gateThresh=-96,b2,gain_curve_db,0.0164,0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0,plugin,,0,gateThresh=-96,atk_b2,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0,plugin,,0,gateThresh=-96,b3,gain_curve_db,0.0164,0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0,plugin,,0,gateThresh=-96,atk_b3,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0,plugin,,0,gateThresh=-96,b4,gain_curve_db,0.0164,0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0,plugin,,0,gateThresh=-96,atk_b4,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0,plugin,,0,gateThresh=-96,b5,gain_curve_db,0.0164,0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0,plugin,,0,gateThresh=-96,atk_b5,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0,plugin,,0,gateThresh=-96,rel_s0,attack_release_ms,319.0000,,,|Δ|≤ (info),
+dynamic_gate_0.25,plugin,,0,gateThresh=-72,atk_b0,attack_release_ms,,14.0000,,|Δ|≤ (info),
+dynamic_gate_0.25,plugin,,0,gateThresh=-72,atk_b1,attack_release_ms,11.0000,10.0000,-1.0000,|Δ|≤ (info),
+dynamic_gate_0.25,plugin,,0,gateThresh=-72,b2,gain_curve_db,0.0164,-0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0.25,plugin,,0,gateThresh=-72,atk_b2,attack_release_ms,2.0000,3.0000,1.0000,|Δ|≤ (info),
+dynamic_gate_0.25,plugin,,0,gateThresh=-72,b3,gain_curve_db,0.0164,0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0.25,plugin,,0,gateThresh=-72,atk_b3,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0.25,plugin,,0,gateThresh=-72,b4,gain_curve_db,0.0164,-0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0.25,plugin,,0,gateThresh=-72,atk_b4,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0.25,plugin,,0,gateThresh=-72,b5,gain_curve_db,0.0164,0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0.25,plugin,,0,gateThresh=-72,atk_b5,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0.25,plugin,,0,gateThresh=-72,rel_s0,attack_release_ms,476.0000,478.0000,2.0000,|Δ|≤ (info),
+dynamic_gate_0.5,plugin,,0,gateThresh=-48,atk_b1,attack_release_ms,16.0000,15.0000,-1.0000,|Δ|≤ (info),
+dynamic_gate_0.5,plugin,,0,gateThresh=-48,atk_b2,attack_release_ms,11.0000,11.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0.5,plugin,,0,gateThresh=-48,b3,gain_curve_db,0.0164,0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0.5,plugin,,0,gateThresh=-48,atk_b3,attack_release_ms,2.0000,3.0000,1.0000,|Δ|≤ (info),
+dynamic_gate_0.5,plugin,,0,gateThresh=-48,b4,gain_curve_db,0.0164,-0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0.5,plugin,,0,gateThresh=-48,atk_b4,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0.5,plugin,,0,gateThresh=-48,b5,gain_curve_db,0.0164,-0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0.5,plugin,,0,gateThresh=-48,atk_b5,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0.5,plugin,,0,gateThresh=-48,rel_s0,attack_release_ms,1410.0000,1407.0000,-3.0000,|Δ|≤ (info),
+dynamic_gate_0.5,plugin,,0,gateThresh=-48,rel_s1,attack_release_ms,24.0000,,,|Δ|≤ (info),
+dynamic_gate_0.75,plugin,,0,gateThresh=-24,atk_b3,attack_release_ms,12.0000,13.0000,1.0000,|Δ|≤ (info),
+dynamic_gate_0.75,plugin,,0,gateThresh=-24,b4,gain_curve_db,0.0164,0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0.75,plugin,,0,gateThresh=-24,atk_b4,attack_release_ms,3.0000,4.0000,1.0000,|Δ|≤ (info),
+dynamic_gate_0.75,plugin,,0,gateThresh=-24,b5,gain_curve_db,0.0164,-0.0000,-0.0164,|Δ|≤0.5,pass
+dynamic_gate_0.75,plugin,,0,gateThresh=-24,atk_b5,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0.75,plugin,,0,gateThresh=-24,rel_s0,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_0.75,plugin,,0,gateThresh=-24,rel_s1,attack_release_ms,24.0000,33.0000,9.0000,|Δ|≤ (info),
+dynamic_gate_1,plugin,,0,gateThresh=0,atk_b4,attack_release_ms,20.0000,15.0000,-5.0000,|Δ|≤ (info),
+dynamic_gate_1,plugin,,0,gateThresh=0,b5,gain_curve_db,-1.9740,-2.0841,-0.1101,|Δ|≤0.5,pass
+dynamic_gate_1,plugin,,0,gateThresh=0,atk_b5,attack_release_ms,15.0000,13.0000,-2.0000,|Δ|≤ (info),
+dynamic_gate_1,plugin,,0,gateThresh=0,rel_s0,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+dynamic_gate_1,plugin,,0,gateThresh=0,rel_s1,attack_release_ms,0.0000,0.0000,0.0000,|Δ|≤ (info),
+*,plugin,,0,,*,failed_points,0.0000,0.0000,0.0000,0 из 45,pass

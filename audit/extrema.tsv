@@ -1,0 +1,211 @@
+block	metric	N	fail	median_abs_delta	case	point	reference	candidate	delta	tolerance	result
+AmpCab	nonfinite	74	0	0.0	amp_0_gain_0	LR	0.0000	0.0000	0.0000	≤0	pass
+AmpCab	peak_dbfs	30	0	4.3517	amp_0_gain_0	LR	-90.8335	-5.6183	85.2152	≤0	pass
+AmpCab	level_delta_db	30	0	3.6493	amp_0_gain_0	L	-90.8684	-20.5240	70.3444	info	
+AmpCab	rms_220_db	18	0	2.4532	amp_2_gain_0	220 Hz −18	-96.6757	-25.7609	70.9148	info	
+AmpCab	thd_220_db	18	0	4.5671	amp_0_gain_0	220 Hz −18	47.7576	-34.7929	-82.5504	info	
+AmpCab	compression_db	18	0	4.525	amp_0_gain_0	220 Hz −36→−6	-30.0000	-2.2800	27.7200	info	
+AmpCab	centroid_hz	21	0	660.737	cab_pos0.5_dist1_cln	centroid	3388.0000	2133.8066	-1254.1934	info	
+AmpCab	ir_ms	21	0	0.6875	cab_pos1_dist0_cln	IR −60 dB	21.0000	19.6458	-1.3542	|Δ|≤5	pass
+AmpCab	cab_gain_db	21	0	3.3236	cab_pos0_dist1_rst	gain	-13.9600	-4.9441	9.0159	info	
+AmpCab	rst_quiet_55_db	2	0	1.5478	amp_1_gain_0.5	55 Hz -48 dBFS	-46.3191	-44.7060	1.6132	|Δ|≤3	pass
+AmpCab	knob_band_db	26	0	2.4436	s3_rst_knob46_0	band 3520 Hz	-19.7000	-28.1059	-8.4059	info	
+AmpCab	alloc_new_calls	1	0	0.0	ampcab_alloc_check	processBlock	0.0000	0.0000	0.0000	≤0	pass
+AmpCab	knob_direction_db	13	0	1.4678	*	rst ampPresence @3520 Hz	6.5100	11.7982	5.2882	знак как у эталона, |cand|≥1	pass
+AmpCab	gain_thd_direction_db	3	0	2.5204	*	rst gain 0.25→1	4.1346	1.2392	-2.8954	знак как у эталона, |cand|≥1	pass
+AmpCab	cab_pos_direction_hz	6	0	1087.2748	*	rst dist 0: pos 0→1	-1437.0000	-2764.5814	-1327.5814	знак как у эталона, |cand|≥50	pass
+AmpCab	cab_dist_direction_hz	9	0	125.3864	*	hot pos 1: dist 0→1	650.0000	253.7151	-396.2849	знак как у эталона, |cand|≥50	pass
+AmpCab	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 202	pass
+CHR	nonfinite	44	0	0.0	chorus_28_0_S7_noise	LR	0.0000	0.0000	0.0000	≤0	pass
+CHR	level_delta_db	44	0	0.2031	chorus_29_0_S7_tone	L	-16.7705	-14.6885	2.0821	info	
+CHR	lfo_hz	17	0	0.0393	chorus_29_0_S7_noise	LFO	1.8705	1.5745	-0.2960	|Δ%|≤1 (info)	
+CHR	g_dry	17	0	0.0002	chorus_28_0.75_S7_noise	dry	0.9993	1.0003	0.0009	|Δ|≤0.05	pass
+CHR	wet_dry_db	16	0	0.3804	chorus_29_0_S7_noise	wet/dry	-2.9571	-2.3671	0.5900	|Δ|≤1	pass
+CHR	g2_over_gw	17	0	0.0191	chorus_29_0.75_S7_noise	feedback	-0.3100	-0.2583	0.0518	|Δ|≤0.1	pass
+CHR	lfo_amp_ms	17	0	0.0637	chorus_29_1_S7_noise	LFO	1.8015	2.5114	0.7099	info	
+CHR	base_delay_ms	17	0	1.2112	chorus_28_0.75_S7_noise	delay	7.1158	3.2504	-3.8654	info	
+CHR	corr_lr	44	0	0.3155	chorus_30_1_S7_tone	L/R	1.0000	0.4019	-0.5981	info	
+CHR	carrier_dbfs	17	0	0.5465	chorus_29_0_S7_tone	997 Hz	-15.5946	-11.8014	3.7932	|Δ|≤1 (info)	
+CHR	dom_sb_df_hz	17	0	0.0076	chorus_28_0.75_S7_tone	sideband	-34.5172	24.6395	59.1567	info	
+CHR	wet_dry_lin	1	0	0.0	chorus_31_0_S7_noise	wet/dry	0.0000	0.0000	0.0000	|Δ|≤0.05	pass
+CHR	imp_echo1_dt_ms	4	0	1.2083	stereo_chorus_R	echo1	0.6875	4.6667	3.9792	info	
+CHR	alloc_new_calls	1	0	0.0	chr_alloc_check	processBlock	0.0000	0.0000	0.0000	≤0	pass
+CHR	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 116	pass
+DRT	nonfinite	31	0	0.0	pedal_21_0_0	LR	0.0000	0.0000	0.0000	≤0	pass
+DRT	level_delta_db	31	0	0.3505	pedal_21_0.5_1	L	-37.9009	-36.4597	1.4412	info	
+DRT	seg_rms_abs_delta_median_db	17	0	0.7465	pedal_21_0_1	S3	0.0000	1.7073	1.7073	info	
+DRT	thd_delta_median_db	17	0	0.1468	pedal_21_0_1	S3	0.0000	-2.4668	-2.4668	info	
+DRT	compression_db	19	0	0.414	pedal_21_0.75_level_0.25	220Hz −60→−3	-53.4600	-54.2264	-0.7664	info	
+DRT	imd_abs_delta_median_db	3	0	4.7182	pedal_21_1_S5	S5	0.0000	5.6747	5.6747	info	
+DRT	level0_silence_dbfs	2	0	0.0	pedal_21_0.25_level_0	S3	-240.0000	-240.0000	0.0000	≤-100	pass
+DRT	alloc_new_calls	1	0	0.0	drt_alloc_check	processBlock	0.0000	0.0000	0.0000	≤0	pass
+DRT	level_law_db	6	0	0.1549	*	drive 0.25, level 1	30.7802	30.5846	-0.1955	|Δ|≤0.5	pass
+DRT	tone_direction_db	3	0	3.8003	*	drive 1	-17.4042	-21.2522	-3.8480	знак как у эталона, |cand|≥1	pass
+DRT	even_h2_max_dbc	1	0	83.4481	*	S3 220/1000 Hz	-21.8046	-105.2526	-83.4481	≤-90	pass
+DRT	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 44	pass
+Delay	first_repeat_ms	90	0	0.0208	delay_127_1	L k=1	400.0833	399.8125	-0.2708	|Δ|≤1	pass
+Delay	repeat_level_db	493	0	0.462	delay_127_0.25	R k=6	-46.5921	-52.5773	-5.9853	|Δ|≤1 (info)	
+Delay	silence_db	1	0	0.0	stereo_delay_anti	LR	-600.0000	-600.0000	0.0000	≤-120	pass
+Delay	stability_peak_dbfs	8	0	10.9802	stab_imp_pp1	peak	0.0000	-12.0000	-12.0000	≤0	pass
+Delay	stability_growth_db	8	0	62.406	stab_di_pp0_drive10	growth	-25.3973	-106.7448	-81.3475	≤1	pass
+Delay	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 262	pass
+Doubler	peak_L_db	28	0	0.0373	doubler_3	-	-17.5667	-18.0000	-0.4333	|Δ|≤0.1 (info)	
+Doubler	peak_R_db	28	0	0.2041	doubler_12	-	-14.9253	-16.7004	-1.7751	|Δ|≤0.1 (info)	
+Doubler	dry_L_db	25	0	0.0406	doubler_3	-	0.0616	0.0000	-0.0616	|Δ|≤0.2	pass
+Doubler	wet_rms_db	25	0	0.0432	doubler_12	-	1.3619	1.2996	-0.0623	|Δ|≤1	pass
+Doubler	corr0	28	0	0.0003	doubler_6_A05	-	0.0765	-0.0935	-0.1700	|Δ|≤0.02 (info)	
+Doubler	lag_ms	16	0	0.0	doubler_6_A02	-	6.0000	6.0003	0.0003	|Δ|≤0.05	pass
+Doubler	lag_ref_ms	16	0	7.3129	doubler_12	-	26.2500	12.0000	-14.2500	|Δ|≤ (info)	
+Doubler	lag_spread_ms	16	0	0.0	doubler_6_A04_repeat	-	16.6626	0.0000	-16.6626	|Δ|≤0.05 (info)	
+Doubler	lag_corr	16	0	0.0	doubler_6_A06	-	0.2041	1.0000	0.7959	|Δ|≤0.01 (info)	
+Doubler	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 120	pass
+EQ	curve_rms_error_db	46	29	0.853	eq_112_+12	65-8k	0.0000	3.2531	3.2531	≤0.5 [65–8000 Hz]	FAIL
+EQ	curve_rms_full_db	45	0	0.7497	eq_110_+12	full	0.0000	2.7198	2.7198	≤ [20–20000 Hz] (info)	
+EQ	band_peak_gain_db	36	0	0.0382	eq_110_+12	125Hz	11.9874	11.8270	-0.1604	|Δ|≤0.5	pass
+EQ	filter_fc_pct	8	0	0.0633	eq_118_0.25	fc	67.6655	68.2817	0.9107	|Δ%|≤5	pass
+EQ	filter_slope_db_oct	7	0	0.0055	eq_118_0.25	slope	-9.3477	-9.4915	-0.1438	|Δ|≤ (info)	
+EQ	failed_points	1	1	28.0	*	*	0.0000	28.0000	28.0000	0 из 89	FAIL
+Gate	gain_curve_db	33	0	0.0706	gate_-72_220	trans_max@-78dB	-24.6791	-21.9286	2.7505	|Δ|≤0.5 (info)	
+Gate	open_close_level_dbfs	14	0	0.0	gate_-60_82	open	-52	-51	1	|Δ|≤1	pass
+Gate	hysteresis_db	7	0	0.0	gate_-72_220	hysteresis	1	1	0	|Δ|≤1	pass
+Gate	di_transition_db	4	0	0.0167	gate_m60_A05	trans_p90_abs	0.0000	0.1653	0.1653	|Δ|≤ (info)	
+Gate	attack_release_ms	26	0	0.0	dynamic_gate_0.75	rel_s1	24.0000	33.0000	9.0000	|Δ|≤ (info)	
+Gate	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 45	pass
+OCT	nonfinite	19	0	0.0	oct_13_0	LR	0.0000	0.0000	0.0000	≤0	pass
+OCT	level_delta_db	19	0	0.1439	oct_mix_A01	L	-38.1732	-37.9017	0.2715	info	
+OCT	silence_dbfs	1	0	0.0	oct_13_0	all voices	-240.0000	-240.0000	0.0000	≤-100	pass
+OCT	voice_level_db	144	0	0.016	oct_13_0.25	oct1 3520 Hz	-30.2188	-30.0464	0.1724	|Δ|≤0.5	pass
+OCT	leak_dbfs	144	0	11.9342	oct_13_0.5	oct1 3520 Hz	-180.4578	-129.3949	51.0628	info	
+OCT	alloc_new_calls	1	0	0.0	oct_alloc_check	processBlock	0.0000	0.0000	0.0000	≤0	pass
+OCT	oct_law_db	9	0	0.0	*	oct1 0.25 vs 1	-12.0412	-12.0412	-0.0000	|Δ|≤0.2	pass
+OCT	voice_align_ms	2	0	11.2188	*	oct2 vs direct	20.4479	6.1719	-14.2760	Δ≤2	pass
+OCT	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 128	pass
+OD	nonfinite	31	0	0.0	pedal_17_0_0	LR	0.0000	0.0000	0.0000	≤0	pass
+OD	level_delta_db	31	0	0.2558	pedal_17_0_1	L	-23.0618	-26.4596	-3.3979	info	
+OD	seg_rms_abs_delta_median_db	17	0	1.3383	pedal_17_0_1	S3	0.0000	2.7125	2.7125	info	
+OD	thd_delta_median_db	17	0	0.169	pedal_17_0_0.5	S3	0.0000	2.6147	2.6147	info	
+OD	compression_db	19	0	0.2408	pedal_17_0_1	220Hz −60→−3	-6.7657	-8.0568	-1.2912	info	
+OD	imd_abs_delta_median_db	3	0	4.1317	pedal_17_0_S5	S5	0.0000	5.4563	5.4563	info	
+OD	level0_silence_dbfs	2	0	0.0	pedal_17_0.25_level_0	S3	-240.0000	-240.0000	0.0000	≤-100	pass
+OD	alloc_new_calls	1	0	0.0	od_alloc_check	processBlock	0.0000	0.0000	0.0000	≤0	pass
+OD	level_law_db	6	0	0.0107	*	drive 0.25, level 0.75	9.5285	9.5424	0.0140	|Δ|≤0.5	pass
+OD	tone_direction_db	3	0	0.7011	*	drive 1	15.3305	16.1150	0.7844	знак как у эталона, |cand|≥1	pass
+OD	even_h2_max_dbc	1	0	12.9049	*	S3 220/1000 Hz	-17.5372	-30.4421	-12.9049	≥-50	pass
+OD	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 44	pass
+PHSR	nonfinite	11	0	0.0	phaser_0	LR	0.0000	0.0000	0.0000	≤0	pass
+PHSR	level_delta_db	11	0	0.2672	phaser_0.75	L	-21.9258	-21.3665	0.5593	info	
+PHSR	lfo_hz	5	0	0.0355	phaser_0.25	LFO	0.1295	0.1302	0.5832	|Δ%|≤1	pass
+PHSR	avg_notches	5	0	0.0652	phaser_0.75	notches	3.4278	2.5018	-0.9260	≥1.5	pass
+PHSR	notch_range_oct	20	0	0.0417	phaser_1	n2_min_hz	570.8194	880.3239	0.6250	|Δ|≤0.5 (info)	
+PHSR	notch_depth_db	5	0	0.1362	phaser_0	N2	-12.5659	-12.7324	-0.1665	|Δ|≤1.5	pass
+PHSR	inter_peak_db	5	0	0.0934	phaser_1	N1..N2	4.1484	4.2861	0.1377	|Δ|≤1	pass
+PHSR	n2_n1_ratio	5	0	0.0	phaser_1	N2/N1	5.3394	5.1874	-0.1520	|Δ|≤0.3	pass
+PHSR	corr_lr	5	0	0.0	phaser_0	L/R	1.0000	1.0000	0.0000	|Δ|≤0.01	pass
+PHSR	alloc_new_calls	1	0	0.0	phsr_alloc_check	processBlock	0.0000	0.0000	0.0000	≤0	pass
+PHSR	sweep_narrow_oct	8	0	0.0	*	phaser_0.5 n2_max_hz / phaser_0	-0.0417	0.0000	0.0417	|Δ|≤0.2	pass
+PHSR	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 68	pass
+Reverb	mono_anti_silence_db	2	0	0.0	stereo_reverb0_anti	LR	-300.0000	-300.0000	0.0000	≤-120	pass
+Reverb	predelay_ms	3	0	0.2092	rev_predelay_96000	96000Hz	51.0200	51.2500	0.2300	|Δ|≤1.5	pass
+Reverb	rt60_pct	4	0	5.3012	reverb_1_1	BB	25.9653	23.9177	-7.8860	|Δ%|≤15	pass
+Reverb	rt60_octave_pct	28	0	4.1163	reverb_1_1	4000Hz	23.8596	21.0848	-11.6299	|Δ%|≤15 (info)	
+Reverb	window_energy_pct	4	0	6.2162	reverb_1_1	100-1000ms	64.9216	58.7357	-9.5284	|Δ%|≤15	pass
+Reverb	tail_level_delta_db	4	0	0.2494	reverb_1_1	total	0.0000	0.7389	0.7389	|Δ|≤ (info)	
+Reverb	rev_mix_dry_db	9	0	0.0612	reverb_133_0	mix 0%	0.0612	0.0000	-0.0612	|Δ|≤0.5	pass
+Reverb	rev_shimmer_gtr_wet_db	6	0	0.3585	shimmer_mid_A06	wet/in	-13.1719	-12.0111	1.1608	|Δ|≤2	pass
+Reverb	rev_rate_rt60_8k_pct	2	0	0.9173	*	44100/48000	3.2340	3.1999	-1.0569	|Δ%|≤10	pass
+Reverb	rev_dark_hf_delta_db	1	0	5.4224	*	dark1-dark0	-3.0643	-8.4867	-5.4224	≤-2	pass
+Reverb	rev_dark_rt60_8k_ratio	1	0	0.6723	*	8k_fft_ratio	2.2947	1.5427	0.6723	≤0.85	pass
+Reverb	rev_mix_wet_rel_db	8	0	0.0	*	mix 0%	-100.0000	-100.0000	0.0000	|Δ|≤0.5	pass
+Reverb	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 40	pass
+S4Drive	nonfinite	6	0	0.0	pedal_17_0_S4_-18	LR	0.0000	0.0000	0.0000	≤0	pass
+S4Drive	level_delta_db	6	0	0.4823	pedal_21_1_S4_-18	L	-35.5143	-34.6963	0.8179	info	
+S4Drive	alias_dbc	30	0	11.8319	pedal_17_0_S4_-18	f0 4–8 кГц	-38.4065	-91.4844	-46.5935	Δ≤6	pass
+S4Drive	fr_offset_db	6	0	0.1695	pedal_17_1_S4_-18	65 Гц–8 кГц	0.0000	-0.7782	-0.7782	info	
+S4Drive	fr_rms_db	6	0	2.5774	pedal_17_1_S4_-18	65 Гц–8 кГц	0.0000	3.5265	3.5265	≤0.5 (info)	
+S4Drive	fr_max_db	6	0	6.5304	pedal_17_1_S4_-18	65 Гц–8 кГц	0.0000	7.5440	7.5440	info	
+S4Drive	dc_offset_dbc	6	0	8.0555	pedal_21_0_S4_-18	S4 12 с	-145.1812	-115.4759	29.7053	≤-40	pass
+S4Drive	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 36	pass
+Transpose	rms_db	300	0	0.0473	tr_-12	41.2Hz	-20.9875	-25.7714	-4.7840	|Δ|≤1 [20–81.9 Hz] (info)	
+Transpose	pitch_cents	300	0	0.0608	tr_-12	41.2Hz	2.5420	0.2807	-2.2614	|cand|≤max(2,|ref|) [20–20000 Hz]	pass
+Transpose	residual_db	300	0	2.1424	tr_-12	41.2Hz	-49.7729	-26.3763	23.3966	Δ≤3 [20–20000 Hz] (info)	
+Transpose	pitch_abs_cents_max	1	0	2.1628	*	*	2.5420	0.3793	-2.1628	≤2 [20–20000 Hz]	pass
+Transpose	pitch_abs_cents_max_low	1	0	2.1628	*	*	2.5420	0.3793	-2.1628	 [20–81.9 Hz] (info)	
+Transpose	pitch_abs_cents_median	1	0	0.0931	*	*	0.1400	0.0469	-0.0931	≤0.15 [20–20000 Hz] (info)	
+Transpose	residual_delta_median	1	0	0.466	*	*	-44.0666	-42.2927	0.4660	≤3 [20–20000 Hz]	pass
+TransposeDI	attack_delay_ms	39	0	7.5532	s4_transpose_-12_B01	case	20.1865	0.1451	-19.7767	Δ≤2	pass
+TransposeDI	attack_delay_p90_ms	39	0	2.5905	s4_transpose_-05_B01	case	25.7716	0.6286	-15.0455	Δ≤ (info)	
+TransposeDI	double_attacks_per_min	39	0	7.5	tr_m12_A06	case	74.6133	6.2178	-68.3956	 (info)	
+TransposeDI	dropouts_per_min	39	0	3.1089	v1_dyn_+12	case	48.7500	0.0000	-48.7500	 (info)	
+TransposeDI	level_abs_delta_median_db	40	0	0.1588	tr_p07_A04	case		0.4455	0.4455	≤1	pass
+TransposeDI	level_abs_delta_p90_db	40	0	0.4027	tr_m12_A01	case		5.8099	5.8099	≤ (info)	
+TransposeDI	level_bias_db	39	0	0.0686	tr_p07_A04	case		0.4388	0.4388	 (info)	
+TransposeDI	warble_ratio_db	40	0	1.6048	v1_dyn_+05	case	0.1543	0.1337	7.2614	 (info)	
+TransposeDI	warble_ratio_p90_db	40	0	1.5545	v1_dyn_+05	case			15.4605	 (info)	
+TransposeDI	spectral_rms_db	40	0	2.5387	tr_-12_S5	case		6.2712	6.2712	 (info)	
+TransposeDI	spectral_shape_rms_db	40	0	2.1306	tr_-12_S5	case		5.7724	5.7724	 (info)	
+TransposeDI	attack_front_ms	37	0	8.0404	s4_transpose_-05_B01	case	17.8599	0.0904	-17.7694	Δ≤ (info)	
+TransposeTrem	trem_dropouts_pct	6	0	0.1196	tr_m12_A02	case	0.6536	1.3072	0.6536	Δ≤1	pass
+TransposeTrem	trem_lost_attacks_pct	6	0	2.6144	tr_m05_A02	case	21.5686	13.7255	-7.8431	 (info)	
+TransposeTrem	trem_extra_attacks_pct	6	0	3.0701	tr_m12_A03	case	52.3126	46.2520	-6.0606	Δ≤10	pass
+TransposeTrem	trem_note_spread_db	6	0	0.4404	tr_m12_A03	case	3.0706	2.3563	-0.7143	Δ≤0.5	pass
+TransposeTrem	trem_level_db	6	0	0.2177	tr_m12_A03	case	-0.0798	0.2884	0.3682	1	pass
+TransposeTrem	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 114	pass
+WOW	nonfinite	96	0	0.0	wow_0_000	LR	0.0000	0.0000	0.0000	≤0	pass
+WOW	level_delta_db	96	0	0.4172	wow_0_mix_0.5	L	-21.4501	-27.0534	-5.6033	info	
+WOW	shift_cents	225	0	0.2438	wow_0_100	110 Hz	1200.4683	-1201.3732	-2401.8415	|cand|≤max(2,|ref|) (info)	
+WOW	seg_rms_db	225	0	0.0087	wow_0_mix_0.5	110 Hz	-17.9944	-24.0588	-6.0643	|Δ|≤1 (info)	
+WOW	alloc_new_calls	1	0	0.0	wow_alloc_check	processBlock	0.0000	0.0000	0.0000	≤0	pass
+WOW	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 349	pass
+WOWAuto	nonfinite	15	0	0.0	auto_wow_holds_1	LR	0.0000	0.0000	0.0000	≤0	pass
+WOWAuto	level_delta_db	15	0	0.0179	auto_wow_holds_0	L	-21.6952	-21.7161	-0.0209	info	
+WOWAuto	static_med_cents	15	0	0.0002	auto_wow_0_8	static (245 окон)	0.0000	1201.2585	1201.2585	≤2 (info)	
+WOWAuto	static_p95_cents	15	0	0.0003	auto_wow_holds_0	static	0.0000	2400.1002	2400.1002	≤3 (info)	
+WOWAuto	motion_med_cents	15	0	9.8431	auto_wow_0_0.1	motion (16 окон)	0.0000	1177.6361	1177.6361	≤15 (info)	
+WOWAuto	motion_p95_cents	15	0	234.0082	auto_wow_holds_0	motion	0.0000	2330.0917	2330.0917	info	
+WOWAuto	lag_ms	15	0	2.1651	auto_wow_2_0.1	motion	0.0000	4.9384	4.9384	|Δ|≤10	pass
+WOWAuto	auto_level_delta_db	15	0	0.0156	auto_wow_1_0.5	steady	0.0000	-0.0194	-0.0194	|Δ|≤1	pass
+WOWAuto	level_span_db	15	0	0.1031	auto_wow_holds_0	steady	1.0848	3.2417	2.1569	|Δ|≤1 (info)	
+WOWAuto	failed_points	1	0	0.0	*	*	0.0000	0.0000	0.0000	0 из 73	pass
+alt-Transpose	rms_db	300	0	0.0164	tr_+12	3520Hz	-21.3713	-21.0038	0.3675	|Δ|≤1 [82–3520 Hz]	pass
+alt-Transpose	pitch_cents	300	0	0.0606	tr_-12	41.2Hz	2.5420	0.2832	-2.2588	|cand|≤max(2,|ref|) [20–20000 Hz]	pass
+alt-Transpose	residual_db	300	0	0.7293	tr_+05	147Hz	-49.8029	-65.6115	-15.8086	Δ≤3 [20–20000 Hz] (info)	
+alt-Transpose	pitch_abs_cents_max	1	0	2.1603	*	*	2.5420	0.3817	-2.1603	≤2 [20–20000 Hz]	pass
+alt-Transpose	pitch_abs_cents_max_low	1	0	2.1603	*	*	2.5420	0.3817	-2.1603	 [20–81.9 Hz] (info)	
+alt-Transpose	pitch_abs_cents_median	1	0	0.093	*	*	0.1400	0.0470	-0.0930	≤0.15 [20–20000 Hz] (info)	
+alt-Transpose	residual_delta_median	1	0	0.7234	*	*	-44.0666	-45.9235	-0.7234	≤3 [20–20000 Hz]	pass
+alt-TransposeDI	attack_delay_ms	40	0	5.5933	tr_-12_S5	case	21.6476	2.9085	-19.4158	Δ≤2	pass
+alt-TransposeDI	attack_delay_p90_ms	40	0	2.1413	tr_-12_S5	case	22.7303	4.3172	-18.5484	Δ≤ (info)	
+alt-TransposeDI	double_attacks_per_min	39	0	7.4098	v1_dyn_+07	case	60.0000	0.0000	-60.0000	 (info)	
+alt-TransposeDI	dropouts_per_min	39	0	3.1579	v1_dyn_+12	case	48.7500	0.0000	-48.7500	 (info)	
+alt-TransposeDI	level_abs_delta_median_db	40	0	0.1275	tr_m12_A02	case		0.3821	0.3821	≤1	pass
+alt-TransposeDI	level_abs_delta_p90_db	40	0	0.5468	tr_m12_A01	case		3.0599	3.0599	≤ (info)	
+alt-TransposeDI	level_bias_db	39	0	0.0667	tr_m12_A02	case		0.3821	0.3821	 (info)	
+alt-TransposeDI	warble_ratio_db	40	0	0.165	v1_dyn_-01	case	0.1010	0.1040	1.7165	 (info)	
+alt-TransposeDI	warble_ratio_p90_db	40	0	0.2904	v1_dyn_+05	case			3.9512	 (info)	
+alt-TransposeDI	spectral_rms_db	40	0	0.8694	tr_-12_S5	case		4.0564	4.0564	 (info)	
+alt-TransposeDI	spectral_shape_rms_db	40	0	0.6776	tr_+07_S5	case		3.8459	3.8459	 (info)	
+alt-TransposeDI	attack_front_ms	37	0	5.7093	tr_m05_A01	case	-12.3478	5.0344	17.3821	Δ≤ (info)	
+alt-TransposeTrem	trem_dropouts_pct	6	0	0.1594	tr_m12_A03	case	1.7544	0.0000	-1.7544	Δ≤1	pass
+alt-TransposeTrem	trem_lost_attacks_pct	6	0	44.6571	tr_m05_A03	case	11.0048	66.0287	55.0239	 (info)	
+alt-TransposeTrem	trem_extra_attacks_pct	6	0	41.8222	tr_p07_A03	case	60.2073	9.0909	-51.1164	Δ≤10	pass
+alt-TransposeTrem	trem_note_spread_db	6	1	0.4933	tr_m12_A02	case	2.3321	1.4221	-0.9100	Δ≤0.5	pass
+alt-TransposeTrem	trem_level_db	6	0	0.1205	tr_p07_A02	case	-0.1700	0.3338	0.5038	1	pass
+alt-TransposeTrem	failed_points	1	1	31.0	*	*	0.0000	31.0000	31.0000	0 из 114	FAIL
+mode0	curve_rms_error_db	46	29	0.961	eq_112_-12	65-8k	0.0000	1.9738	1.9738	≤0.5 [65–8000 Hz]	FAIL
+mode0	curve_rms_full_db	45	0	0.8381	eq_111_-12	full	0.0000	1.6368	1.6368	≤ [20–20000 Hz] (info)	
+mode0	band_peak_gain_db	36	0	0.0121	eq_110_-12	125Hz	-11.9885	-11.9518	0.0367	|Δ|≤0.5	pass
+mode0	filter_fc_pct	8	0	0.1034	eq_118_0.25	fc	67.6655	67.9439	0.4114	|Δ%|≤5	pass
+mode0	filter_slope_db_oct	7	0	0.0066	eq_118_0.25	slope	-9.3477	-9.3636	-0.0158	|Δ|≤ (info)	
+mode0	failed_points	1	1	28.0	*	*	0.0000	28.0000	28.0000	0 из 89	FAIL
+mode1	curve_rms_error_db	46	29	0.853	eq_112_-12	65-8k	0.0000	3.2485	3.2485	≤0.5 [65–8000 Hz]	FAIL
+mode1	curve_rms_full_db	45	0	0.746	eq_111_-12	full	0.0000	2.6944	2.6944	≤ [20–20000 Hz] (info)	
+mode1	band_peak_gain_db	36	0	0.0095	eq_110_-12	125Hz	-11.9885	-11.8410	0.1475	|Δ|≤0.5	pass
+mode1	filter_fc_pct	8	0	0.1034	eq_118_0.25	fc	67.6655	67.9439	0.4114	|Δ%|≤5	pass
+mode1	filter_slope_db_oct	7	0	0.0066	eq_118_0.25	slope	-9.3477	-9.3636	-0.0158	|Δ|≤ (info)	
+mode1	failed_points	1	1	28.0	*	*	0.0000	28.0000	28.0000	0 из 89	FAIL
+mode2	curve_rms_error_db	46	34	1.4731	eq_118_1	65-8k	0.0000	5.4069	5.4069	≤0.5 [65–8000 Hz]	FAIL
+mode2	curve_rms_full_db	45	0	1.2253	eq_118_1	full	0.0000	11.1168	11.1168	≤ [20–20000 Hz] (info)	
+mode2	band_peak_gain_db	36	0	0.1463	eq_110_-12	125Hz	-11.9885	-11.7140	0.2746	|Δ|≤0.5	pass
+mode2	filter_fc_pct	8	3	2.2974	eq_119_0	fc	997.4603	1067.1420	6.9859	|Δ%|≤5	FAIL
+mode2	filter_slope_db_oct	7	0	5.7693	eq_118_0.25	slope	-9.3477	-15.2326	-5.8848	|Δ|≤ (info)	
+mode2	failed_points	1	1	36.0	*	*	0.0000	36.0000	36.0000	0 из 89	FAIL

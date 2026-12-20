@@ -1,0 +1,83 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,L,level_delta_db,-21.9196,-21.3917,0.5279,info,
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,LFO,lfo_hz,0.1202,0.1202,0.0355,|Δ%|≤1,pass
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,notches,avg_notches,1.9862,1.9210,-0.0652,≥1.5,pass
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,n1_min_hz,notch_range_oct,71.3524,95.2441,0.4167,|Δ|≤0.5,pass
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,n1_max_hz,notch_range_oct,1017.0846,988.1301,-0.0417,|Δ|≤0.5,pass
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,n2_min_hz,notch_range_oct,466.3353,480.0000,0.0417,|Δ|≤0.5,pass
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,n2_max_hz,notch_range_oct,4979.8638,4979.8638,0.0000,|Δ|≤0.5,pass
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,N2,notch_depth_db,-12.5659,-12.7324,-0.1665,|Δ|≤1.5,pass
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,N1..N2,inter_peak_db,4.4708,4.5642,0.0934,|Δ|≤1,pass
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,N2/N1,n2_n1_ratio,4.8962,4.8962,0.0000,|Δ|≤0.3,pass
+phaser_0,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.12;preFxSecOn=1,L/R,corr_lr,1.0000,1.0000,0.0000,|Δ|≤0.01,pass
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,L,level_delta_db,-21.9279,-21.3865,0.5414,info,
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,LFO,lfo_hz,0.1295,0.1302,0.5832,|Δ%|≤1,pass
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,notches,avg_notches,1.9754,1.9225,-0.0530,≥1.5,pass
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,n1_min_hz,notch_range_oct,71.3524,95.2441,0.4167,|Δ|≤0.5,pass
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,n1_max_hz,notch_range_oct,1017.0846,988.1301,-0.0417,|Δ|≤0.5,pass
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,n2_min_hz,notch_range_oct,466.3353,480.0000,0.0417,|Δ|≤0.5,pass
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,n2_max_hz,notch_range_oct,4979.8638,4979.8638,0.0000,|Δ|≤0.5,pass
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,N2,notch_depth_db,-12.5812,-12.7112,-0.1300,|Δ|≤1.5,pass
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,N1..N2,inter_peak_db,4.4884,4.5285,0.0401,|Δ|≤1,pass
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,N2/N1,n2_n1_ratio,4.8962,4.8962,0.0000,|Δ|≤0.3,pass
+phaser_0.25,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.13;preFxSecOn=1,L/R,corr_lr,1.0000,1.0000,0.0000,|Δ|≤0.01,pass
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,L,level_delta_db,-21.9209,-21.3796,0.5413,info,
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,LFO,lfo_hz,0.4604,0.4599,-0.1292,|Δ%|≤1,pass
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,notches,avg_notches,1.9679,1.9427,-0.0252,≥1.5,pass
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,n1_min_hz,notch_range_oct,71.3524,95.2441,0.4167,|Δ|≤0.5,pass
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,n1_max_hz,notch_range_oct,1017.0846,988.1301,-0.0417,|Δ|≤0.5,pass
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,n2_min_hz,notch_range_oct,466.3353,480.0000,0.0417,|Δ|≤0.5,pass
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,n2_max_hz,notch_range_oct,4838.0967,4979.8638,0.0417,|Δ|≤0.5,pass
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,N2,notch_depth_db,-12.5269,-12.6631,-0.1362,|Δ|≤1.5,pass
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,N1..N2,inter_peak_db,4.3607,4.4579,0.0972,|Δ|≤1,pass
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,N2/N1,n2_n1_ratio,4.8962,4.8962,0.0000,|Δ|≤0.3,pass
+phaser_0.5,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,L/R,corr_lr,1.0000,1.0000,0.0000,|Δ|≤0.01,pass
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,L,level_delta_db,-21.9258,-21.3665,0.5593,info,
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,LFO,lfo_hz,2.5497,2.5499,0.0090,|Δ%|≤1,pass
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,notches,avg_notches,3.4278,2.5018,-0.9260,≥1.5,pass
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,n1_min_hz,notch_range_oct,77.8104,77.8104,0.0000,|Δ|≤0.5,pass
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,n1_max_hz,notch_range_oct,960.0000,932.6707,-0.0417,|Δ|≤0.5,pass
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,n2_min_hz,notch_range_oct,523.4437,480.0000,-0.1250,|Δ|≤0.5,pass
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,n2_max_hz,notch_range_oct,4700.3657,4700.3657,0.0000,|Δ|≤0.5,pass
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,N2,notch_depth_db,-12.6458,-12.7809,-0.1351,|Δ|≤1.5,pass
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,N1..N2,inter_peak_db,4.3337,4.3873,0.0535,|Δ|≤1,pass
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,N2/N1,n2_n1_ratio,5.0397,5.0397,0.0000,|Δ|≤0.3,pass
+phaser_0.75,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=2.55;preFxSecOn=1,L/R,corr_lr,1.0000,1.0000,0.0000,|Δ|≤0.01,pass
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,L,level_delta_db,-21.8751,-21.3187,0.5564,info,
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,LFO,lfo_hz,9.9997,9.9995,-0.0021,|Δ%|≤1,pass
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,notches,avg_notches,5.5185,5.1393,-0.3792,≥1.5,pass
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,n1_min_hz,notch_range_oct,92.5326,130.8609,0.5000,|Δ|≤0.5 (info),
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,n1_max_hz,notch_range_oct,570.8194,570.8194,0.0000,|Δ|≤0.5,pass
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,n2_min_hz,notch_range_oct,570.8194,880.3239,0.6250,|Δ|≤0.5 (info),
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,n2_max_hz,notch_range_oct,2715.2900,2794.8540,0.0417,|Δ|≤0.5,pass
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,N2,notch_depth_db,-12.8733,-13.0264,-0.1531,|Δ|≤1.5,pass
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,N1..N2,inter_peak_db,4.1484,4.2861,0.1377,|Δ|≤1,pass
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,N2/N1,n2_n1_ratio,5.3394,5.1874,-0.1520,|Δ|≤0.3,pass
+phaser_1,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,L/R,corr_lr,1.0000,1.0000,0.0000,|Δ|≤0.01,pass
+phaser_mid_A01,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+phaser_mid_A01,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,L,level_delta_db,-37.0191,-37.0095,0.0096,info,
+phaser_mid_A02,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+phaser_mid_A02,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,L,level_delta_db,-31.4637,-31.4880,-0.0243,info,
+phaser_mid_A03,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+phaser_mid_A03,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,L,level_delta_db,-30.2359,-30.3433,-0.1074,info,
+phaser_mid_A04,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+phaser_mid_A04,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,L,level_delta_db,-38.0200,-37.7528,0.2672,info,
+phaser_mid_A05,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+phaser_mid_A05,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,L,level_delta_db,-46.2661,-46.0346,0.2315,info,
+phaser_mid_A06,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+phaser_mid_A06,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=0.46;preFxSecOn=1,L,level_delta_db,-28.7243,-28.5152,0.2091,info,
+phsr_alloc_check,plugin,,0,chug=0;phsrDepth=10;phsrFb=5.5;phsrMix=10;phsrOn=1;phsrRate=10;preFxSecOn=1,processBlock,alloc_new_calls,0.0000,0.0000,0.0000,≤0,pass
+*,plugin,,0,,phaser_0.25 n1_max_hz / phaser_0,sweep_narrow_oct,0.0000,0.0000,0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,phaser_0.25 n2_max_hz / phaser_0,sweep_narrow_oct,0.0000,0.0000,0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,phaser_0.5 n1_max_hz / phaser_0,sweep_narrow_oct,0.0000,0.0000,0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,phaser_0.5 n2_max_hz / phaser_0,sweep_narrow_oct,-0.0417,0.0000,0.0417,|Δ|≤0.2,pass
+*,plugin,,0,,phaser_0.75 n1_max_hz / phaser_0,sweep_narrow_oct,-0.0833,-0.0833,0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,phaser_0.75 n2_max_hz / phaser_0,sweep_narrow_oct,-0.0833,-0.0833,0.0000,|Δ|≤0.2,pass
+*,plugin,,0,,phaser_1 n1_max_hz / phaser_0,sweep_narrow_oct,-0.8333,-0.7917,0.0417,|Δ|≤0.2,pass
+*,plugin,,0,,phaser_1 n2_max_hz / phaser_0,sweep_narrow_oct,-0.8750,-0.8333,0.0417,|Δ|≤0.2,pass
+*,plugin,,0,,*,failed_points,0.0000,0.0000,0.0000,0 из 68,pass

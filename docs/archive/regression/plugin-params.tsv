@@ -1,0 +1,100 @@
+id	name	type	min	max	step	skew	default	unit	choices
+inputGain	Input Gain	float	-24	24	0.1	1	0	dB	
+outputGain	Output Gain	float	-24	24	0.1	1	0	dB	
+gateThresh	Noise Gate	float	-96	0	0.1	1	-58	dB	
+transpose	Transpose	float	-12	12	1	1	0	st	
+pitchHq	Pitch HQ (Ultra)	bool	0	1	1	1	0		0=off; 1=on
+chug	Chug	float	0	100	1	1	0	%	
+stereoIn	Stereo Input	bool	0	1	1	1	0		0=off; 1=on
+doublerOn	Doubler	bool	0	1	1	1	0		0=off; 1=on
+doublerSpread	Doubler Spread	float	3	20	0.1	1	11.5	ms	
+tunerMute	Tuner Mute	bool	0	1	1	1	0		0=off; 1=on
+pitchSecOn	Pitch Section	bool	0	1	1	1	1		0=off; 1=on
+preFxSecOn	Pre-FX Section	bool	0	1	1	1	1		0=off; 1=on
+ampSecOn	Amp Section	bool	0	1	1	1	1		0=off; 1=on
+eqSecOn	EQ Section	bool	0	1	1	1	1		0=off; 1=on
+cabSecOn	Cab Section	bool	0	1	1	1	1		0=off; 1=on
+postFxSecOn	Post-FX Section	bool	0	1	1	1	1		0=off; 1=on
+wowOn	WOW On	bool	0	1	1	1	0		0=off; 1=on
+wowMode	WOW Mode	choice	0	4	1	1	1		0=Blade (+2 Oct); 1=Octave (+1 Oct); 2=Fatso (-1 Oct); 3=Sub (-2 Oct); 4=Fifth (+7 st)
+wowPedal	WOW Pedal	float	0	100	0.5	1	100	%	
+wowMix	WOW Mix	float	0	100	1	1	100	%	
+octOn	OCT On	bool	0	1	1	1	0		0=off; 1=on
+octDry	OCT Dry	float	0	100	1	1	100	%	
+oct1	OCT -1	float	0	100	1	1	41	%	
+oct2	OCT -2	float	0	100	1	1	20	%	
+odOn	OD On	bool	0	1	1	1	1		0=off; 1=on
+odDrive	OD Drive	float	0	10	0.1	1	1.5		
+odTone	OD Tone	float	0	10	0.1	1	6.2		
+odLevel	OD Level	float	0	10	0.1	1	7.5		
+drtOn	DRT On	bool	0	1	1	1	0		0=off; 1=on
+drtDist	DRT Dist	float	0	10	0.1	1	5.5		
+drtFilter	DRT Filter	float	0	10	0.1	1	6		
+drtLevel	DRT Level	float	0	10	0.1	1	5.5		
+phsrOn	PHSR On	bool	0	1	1	1	0		0=off; 1=on
+phsrRate	PHSR Rate	float	0.05	6	0.05	1	0.65	Hz	
+phsrDepth	PHSR Depth	float	0	10	0.1	1	6		
+phsrFb	PHSR Fb	float	0	10	0.1	1	4.5		
+phsrMix	PHSR Mix	float	0	10	0.1	1	5		
+chrOn	CHR On	bool	0	1	1	1	0		0=off; 1=on
+chrRate	CHR Rate	float	0.05	5	0.05	1	0.85	Hz	
+chrDepth	CHR Depth	float	0	10	0.1	1	5.5		
+chrFb	CHR Fb	float	0	10	0.1	1	2		
+chrMix	CHR Mix	float	0	10	0.1	1	4.5		
+ampChannel	Amp Channel	choice	0	3	1	1	2		0=CLEAN; 1=RUST; 2=HOT; 3=BUZZ
+ampGain	Amp Gain	float	0	10	0.05	1	6.2		
+ampBass	Amp Bass	float	0	10	0.05	1	5.2		
+ampMid	Amp Mid	float	0	10	0.05	1	5.4		
+ampTreble	Amp Treble	float	0	10	0.05	1	6		
+ampPresence	Amp Presence	float	0	10	0.05	1	5.8		
+ampDepth	Amp Depth	float	0	10	0.05	1	5.5		
+ampMaster	Amp Master	float	0	10	0.05	1	5.5		
+ampBright	Amp Bright	bool	0	1	1	1	0		0=off; 1=on
+ampUseNam	Use NAM Model	bool	0	1	1	1	1		0=off; 1=on
+ampNormNam	NAM Loudness Norm	bool	0	1	1	1	1		0=off; 1=on
+ampCabLink	Amp/Cab Link	bool	0	1	1	1	1		0=off; 1=on
+eq65	EQ 65Hz	float	-12	12	0.1	1	0	dB	
+eq125	EQ 125Hz	float	-12	12	0.1	1	0	dB	
+eq250	EQ 250Hz	float	-12	12	0.1	1	0	dB	
+eq500	EQ 500Hz	float	-12	12	0.1	1	0	dB	
+eq1k	EQ 1kHz	float	-12	12	0.1	1	0	dB	
+eq2k	EQ 2kHz	float	-12	12	0.1	1	0	dB	
+eq4k	EQ 4kHz	float	-12	12	0.1	1	0	dB	
+eq8k	EQ 8kHz	float	-12	12	0.1	1	0	dB	
+eq16k	EQ 16kHz	float	-12	12	0.1	1	0	dB	
+eqHpf	EQ HPF	float	20	500	1	0.6	65	Hz	
+eqLpf	EQ LPF	float	1000	20000	10	0.6	14500	Hz	
+cabAOn	Cab A On	bool	0	1	1	1	1		0=off; 1=on
+cabALevel	Cab A Level	float	-24	6	0.1	1	0	dB	
+cabAPan	Cab A Pan	float	-1	1	0.01	1	-0.18		
+cabADelay	Cab A Delay	float	0	20	0.05	1	0	ms	
+cabAPhase	Cab A Phase	bool	0	1	1	1	0		0=off; 1=on
+cabAHpf	Cab A HPF	float	20	500	1	0.45	75	Hz	
+cabALpf	Cab A LPF	float	2000	20000	10	0.45	11500	Hz	
+cabAMicPos	Cab A Mic Pos	float	0	1	0.01	1	0.22		
+cabAMicDist	Cab A Mic Dist	float	0	1	0.01	1	0.15		
+cabBOn	Cab B On	bool	0	1	1	1	1		0=off; 1=on
+cabBLevel	Cab B Level	float	-24	6	0.1	1	-2.5	dB	
+cabBPan	Cab B Pan	float	-1	1	0.01	1	0.18		
+cabBDelay	Cab B Delay	float	0	20	0.05	1	0.35	ms	
+cabBPhase	Cab B Phase	bool	0	1	1	1	0		0=off; 1=on
+cabBHpf	Cab B HPF	float	20	500	1	0.45	85	Hz	
+cabBLpf	Cab B LPF	float	2000	20000	10	0.45	9800	Hz	
+cabBMicPos	Cab B Mic Pos	float	0	1	0.01	1	0.45		
+cabBMicDist	Cab B Mic Dist	float	0	1	0.01	1	0.25		
+dlyOn	DLY On	bool	0	1	1	1	0		0=off; 1=on
+dlyTime	DLY Time	float	20	1500	1	0.5	380	ms	
+dlyFb	DLY Feedback	float	0	100	1	1	34	%	
+dlyTone	DLY Tone	float	0	10	0.1	1	5.5		
+dlyDrive	DLY Tape Drive	float	0	10	0.1	1	4		
+dlyMix	DLY Mix	float	0	100	1	1	25	%	
+dlyPingPong	DLY Ping-Pong	bool	0	1	1	1	1		0=off; 1=on
+dlySync	DLY Sync	choice	0	1	1	1	0		0=Free; 1=Host
+dlyNote	DLY Note	choice	0	7	1	1	4		0=1/2; 1=1/4D; 2=1/4; 3=1/4T; 4=1/8D; 5=1/8; 6=1/8T; 7=1/16
+revOn	REV On	bool	0	1	1	1	0		0=off; 1=on
+revDecay	REV Decay	float	0	10	0.1	1	5.5		
+revMix	REV Mix	float	0	100	1	1	28	%	
+revShimmer	REV Shimmer	float	0	100	1	1	35	%	
+revDark	REV Dark Mode	bool	0	1	1	1	1		0=off; 1=on
+revLowCut	REV Low Cut	float	40	1000	5	1	180	Hz	
+revHighCut	REV High Cut	float	1500	16000	25	1	5200	Hz	

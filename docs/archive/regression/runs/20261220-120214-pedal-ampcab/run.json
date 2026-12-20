@@ -1,0 +1,30 @@
+{
+ "block": "AmpCab",
+ "label": "pedal-ampcab",
+ "timestamp": "20261220-120214",
+ "backend": "plugin",
+ "binary": "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.v2",
+ "binary_sha256": "3e316fadf1647deb7097f07cced525e91d222df59938652a75251a798c70471a",
+ "n_cases": 75,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-120214-pedal-ampcab",
+ "argv": [
+  "--block",
+  "AmpCab",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--label",
+  "pedal-ampcab",
+  "--scratch",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress"
+ ],
+ "commands_sample": [
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.v2 --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-35ee7560c517df67-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-120214-pedal-ampcab/amp_0_gain_0_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set ampSecOn=1 --set ampCabLink=0 --set ampChannel=0 --set ampGain=0 --set ampBass=5 --set ampMid=5 --set ampTreble=5 --set ampMaster=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.v2 --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-35ee7560c517df67-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-120214-pedal-ampcab/amp_0_gain_0.25_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set ampSecOn=1 --set ampCabLink=0 --set ampChannel=0 --set ampGain=2.5 --set ampBass=5 --set ampMid=5 --set ampTreble=5 --set ampMaster=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.v2 --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-35ee7560c517df67-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-120214-pedal-ampcab/amp_0_gain_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set ampSecOn=1 --set ampCabLink=0 --set ampChannel=0 --set ampGain=5 --set ampBass=5 --set ampMid=5 --set ampTreble=5 --set ampMaster=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

@@ -1,0 +1,192 @@
+block,metric,scope,band_min_hz,band_max_hz,rule,limit,status,source,definition
+Transpose,rms_db,point,82,3520,abs_delta_le,1,active,IMPLEMENTATION §4; PLAN 1N,"RMS L-канала в окне [t0+0,3; t0+1,3] с каждого тона S2 (t0=1+2i с); delta = cand − ref, dB"
+Transpose,rms_db,point,20,81.9,abs_delta_le,1,info,—,"то же для 41–73 Гц: вне зоны допуска, только для информации"
+Transpose,rms_abs_delta_median,aggregate,82,3520,value_le,0.5,active,IMPLEMENTATION §4; PLAN 1N,"медиана |ΔRMS| по всем интервалам и тонам 82–3520 Гц в группе (режим, formant)"
+Transpose,rms_abs_delta_max,aggregate,82,3520,value_le,1,active,IMPLEMENTATION §4; PLAN 1N,максимум |ΔRMS| на 82–3520 Гц
+Transpose,rms_abs_delta_median_all,aggregate,20,20000,info,,info,—,медиана |ΔRMS| по всем 12 тонам (41–3520 Гц)
+Transpose,rms_abs_delta_max_all,aggregate,20,20000,info,,info,—,максимум |ΔRMS| по всем тонам
+Transpose,pitch_cents,point,20,20000,abs_cand_le_max_ref,2,active,IMPLEMENTATION §4; PLAN 1N (вкл. 41 Гц),"ошибка частоты пика: Hann 48000 отсчётов от t0+0,3, FFT 65536, параболическая интерполяция; 1200·log2(f/f_expected). Допуск max(2 cent, |ошибка эталона|)"
+Transpose,pitch_abs_cents_max,aggregate,20,20000,value_le,2,active,PLAN 1N,максимум |cents| кандидата по всем тонам 41–3520 Гц
+Transpose,pitch_abs_cents_max_low,aggregate,20,81.9,info,,info,—,максимум |cents| на 41–73 Гц (уже входит в pitch_abs_cents_max)
+Transpose,pitch_abs_cents_median,aggregate,20,20000,value_le,0.15,info,"IMPLEMENTATION §4 (медиана ≤0,15 cent)",медиана |cents|; пока информационно
+Transpose,residual_db,point,20,20000,delta_le,3,info,IMPLEMENTATION §4 (выбросы >3 dB разбирать),"остаток вне ±3 бинов пика, FFT 16384 Hann от t0+0,3 (analyze.peak_metrics); delta = cand − ref"
+Transpose,residual_delta_median,aggregate,20,20000,value_le,3,active,задача регрессии; IMPLEMENTATION §4,"медиана (residual_cand − residual_ref), dB"
+Gate,gain_curve_db,point,,,abs_delta_le,0.5,active,IMPLEMENTATION §4,"S6 (при открытом gate: ref ≥ −3 dB), V1 dynamic_gate_* (открытые пачки) и A02/A05 (открытые 5 мс окна > −45 dBFS); |Δ| ≤ 0.5 dB"
+Gate,open_close_level_dbfs,point,,,abs_delta_le,1,active,metrics/gate-thresholds.csv,"входной пик S6, при котором gain впервые ≥ −3 dB (вверх) и < −3 dB (вниз); |Δ| ≤ 1 dB"
+Gate,hysteresis_db,point,,,abs_delta_le,1,active,metrics/gate-thresholds.csv,"разница уровней открытия и закрытия на S6 (open − close, эталон = 1 dB при шаге 1 dB); |Δ| ≤ 1 dB"
+Gate,attack_release_ms,point,,,abs_delta_le,,info,IMPLEMENTATION §4,"скользящее RMS 2 мс на dynamic_gate_*: время атаки до steady−3 dB и время релиза; информационно"
+Gate,di_transition_db,point,,,abs_delta_le,,info,—,"медиана/p90 разности огибающих 5 мс на переходных окнах A02/A05 (−60…−45 dBFS)"
+Gate,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+EQ,curve_rms_error_db,point,65,8000,value_le,0.5,active,IMPLEMENTATION §4; metrics/eq.csv,"RMS ошибки |H_cand| − |H_ref| в лог-сетке 65 Гц–8 кГц (для HPF/LPF где ref > −30 dB) ≤ 0.5 dB"
+EQ,curve_rms_error_db,aggregate,65,8000,value_le,0.5,active,IMPLEMENTATION §4; metrics/eq.csv,"максимум RMS(65 Гц–8 кГц) по всем кейсам ≤ 0.5 dB"
+EQ,curve_rms_full_db,point,20,20000,value_le,,info,—,"RMS ошибки по полной сетке 20 Гц–20 кГц"
+EQ,band_peak_gain_db,point,,,abs_delta_le,0.5,active,RESULTS EQ,"усиление на центральной частоте полосы при ±6/±12 dB; |Δ| ≤ 0.5 dB"
+EQ,filter_fc_pct,point,,,rel_delta_le,5,active,fixes/gate-eq.md,"частота среза −3 dB для HPF (eq_118_*) и LPF (eq_119_*), отн. ошибка ≤ 5 %"
+EQ,filter_slope_db_oct,point,,,abs_delta_le,,info,fixes/gate-eq.md,"крутизна HPF/LPF на октаву в полосе задерживания, dB/oct"
+EQ,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+Doubler,dry_L_db,point,,,abs_delta_le,0.2,active,IMPLEMENTATION §4; PLAN этап 2,"RMS выходного L относительно ожидаемого сухого сигнала ((L+R)/2 в Mono, L в Stereo) от 50 мс до конца, dB; cand−ref"
+Doubler,wet_rms_db,point,,,abs_delta_le,1,active,IMPLEMENTATION §4,"RMS выходного R относительно того же ожидаемого сухого сигнала, dB; cand−ref"
+Doubler,peak_L_db,point,,,abs_delta_le,0.1,active,metrics/routing.csv,"пик L, dBFS (тишина = −150); маршрутизация Mono L/R/L=R/L=−R и Stereo"
+Doubler,peak_R_db,point,,,abs_delta_le,0.1,active,metrics/routing.csv,"пик R, dBFS (тишина = −150)"
+Doubler,corr0,point,,,abs_delta_le,0.02,active,metrics/routing.csv,корреляция L/R при нулевом сдвиге
+Doubler,lag_ms,point,,,abs_delta_le,0.05,active,metrics/doubler-lag.csv,"задержка R относительно L (максимум нормированной кросс-корреляции, 4 сегмента по 1 с на 20/40/60/80 %, медиана, параболическое уточнение); reference = Spread кейса в мс, потому что эталон выбирает задержку случайно (4,9–26 мс)"
+Doubler,lag_ref_ms,point,,,abs_delta_le,,info,metrics/doubler-summary.csv,задержка R эталона (случайная) против нашей — для справки
+Doubler,lag_spread_ms,point,,,abs_delta_le,0.05,active,metrics/doubler-summary.csv,"разброс задержки между 4 сегментами (max−min), мс: ≈0 без LFO"
+Doubler,lag_corr,point,,,abs_delta_le,0.01,active,metrics/doubler-summary.csv,нормированная корреляция L и R на найденной задержке (эталон 1,0)
+Doubler,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+Delay,first_repeat_ms,point,,,abs_delta_le,1,active,IMPLEMENTATION §4; check_delay.py,"время сильнейшего пика первого повтора L (и R для Ping Pong) после импульса; |Δ| ≤ 1 мс"
+Delay,repeat_level_db,point,,,abs_delta_le,1,active,IMPLEMENTATION §4; check_delay.py,"энергия повторов k=1..6 (сопоставимые кейсы без Tape Sat/Mod/warm); |Δ| ≤ 1 dB"
+Delay,silence_db,point,,,value_le,-120,active,check_delay.py,"пик выхода для stereo_delay_anti (L=−R, Ping Pong) ≤ −120 dBFS"
+Delay,stability_peak_dbfs,point,,,value_le,0,active,check_delay.py,"Feedback 100 % 60 с: пик < 0 dBFS (без клиппинга)"
+Delay,stability_growth_db,point,,,value_le,1,active,check_delay.py,"Feedback 100 % 60 с: RMS последних 10 с − первых 10 с ≤ 1 dB (нет разгона)"
+Delay,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+Reverb,mono_anti_silence_db,point,,,value_le,-120,active,fixes/reverb-shimmer.md,"моно-суммирование L=−R (stereo_reverb0_anti, stereo_reverb1_anti): пик ≤ −120 dBFS"
+Reverb,predelay_ms,point,,,abs_delta_le,1.5,active,PLAN; fixes/reverb-shimmer.md,"положение начала хвоста (>1 % пика) на 44.1 / 48 / 96 кГц против 51.02 мс (±1.5 мс)"
+Reverb,rt60_pct,point,,,rel_delta_le,15,active,metrics/tail-summary.csv,"широкополосный RT60 по T20 L на Reverb 50/100% и Shimmer 50/100%; |Δ%| ≤ 15 %"
+Reverb,rt60_octave_pct,point,,,rel_delta_le,15,info,fixes/v2-analysis-mod-rev-amp.md,"октавные RT60 (125 Гц–8 кГц, 4th-order Butterworth BPF + T20 L); ориентир ±15 %"
+Reverb,window_energy_pct,point,,,rel_delta_le,15,active,IMPLEMENTATION §4; metrics/tail.csv,"нормированная доля энергии хвоста E[100 мс…1 с)/E[100 мс…конца) против metrics/tail.csv; |Δ%| ≤ 15 %"
+Reverb,tail_level_delta_db,point,,,abs_delta_le,,info,—,"разница абсолютного уровня хвоста cand − ref, dB"
+Reverb,rev_dark_hf_delta_db,aggregate,,,value_le,-2,active,fixes/reverb-shimmer.md,"переключение revDark=1 vs revDark=0: спад ВЧ-энергии хвоста ≤ −2 dB"
+Reverb,rev_dark_rt60_8k_ratio,aggregate,,,value_le,0.85,active,fixes/reverb-shimmer.md,"переключение revDark=1 vs revDark=0: отношение RT60(8 кГц) ≤ 0.85"
+Reverb,rev_mix_dry_db,point,,,abs_delta_le,0.5,active,fixes/reverb-mix.md,"закон Mix: усиление dry (выход/вход в окне импульса S8 до predelay) на revMix 0/25/50/75/100 % (reverb_133_*, reverb_0_0.5); пол −100 dB; ±0.5 dB"
+Reverb,rev_mix_wet_rel_db,aggregate,,,abs_delta_le,0.5,active,fixes/reverb-mix.md,"закон Mix: энергия хвоста (L+R, 1.1–3.0 с) на revMix 0/25/50/75 % относительно revMix=100 % (reverb_0_0.5); пол −100 dB; ±0.5 dB"
+Reverb,rev_shimmer_gtr_wet_db,point,,,abs_delta_le,2,active,fixes/reverb-shimmer-interp.md,"Shimmer на A01…A06 при Mix 35 %, wet к входу после вычитания dry, ±2 dB"
+Reverb,rev_rate_rt60_8k_pct,aggregate,,,rel_delta_le,10,active,fixes/reverb-shimmer-interp.md,"RT60 в октаве 8 кГц на 44.1 и 96 кГц относительно 48 кГц, ±10 %"
+Reverb,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+TransposeDI,attack_delay_ms,point,,,delta_le,2,active,PLAN 1N (задержка ≤ эталон + 2 мс),"атаки входа (огибающая >1 кГц, RMS 4 мс, шаг 1 мс; подъём ≥10 dB за 10 мс, изолированные 55 мс); для каждой — самый ранний пик корреляции огибающих dB (окно −10…+15 мс, лаг −2…+40 мс, corr ≥ max(0,6; 0,85·max)) эталона и кандидата со входом; delta = медиана (cand − ref) по атакам кейса, мс"
+TransposeDI,attack_delay_ms,aggregate,,,delta_le,2,active,PLAN 1N,"то же, медиана по всем атакам группы (backend/режим)"
+TransposeDI,attack_delay_p90_ms,point,,,delta_le,,info,—,"90-й перцентиль (cand − ref) по атакам; эталон/кандидат — p90 своих задержек"
+TransposeDI,attack_delay_p90_ms,aggregate,,,delta_le,,info,—,то же по группе
+TransposeDI,attack_front_ms,point,,,delta_le,,info,контрольная оценка,"энергетический фронт: первое пересечение середины (в dB) между уровнем до атаки (медиана [−12; −2) мс) и пиком; выход ищется в [−2; +45] мс; delta = медиана (cand − ref)"
+TransposeDI,attack_front_ms,aggregate,,,delta_le,,info,контрольная оценка,то же по группе
+TransposeDI,double_attacks_per_min,point,,,info,,info,PLAN 1N (нет двойных атак),"пики огибающей >1 кГц в [+5; +40] мс после собственной атаки: локальный максимум, подъём ≥3 dB от минимума за 8 мс и ≥3 dB над линейным трендом окна; у кандидата считаются только пики, которых нет (±3 мс) ни у эталона, ни у входа; эталон — пики, которых нет у входа; на минуту файла"
+TransposeDI,double_attacks_per_min,aggregate,,,info,,info,—,сумма лишних пиков / сумма минут группы
+TransposeDI,level_abs_delta_median_db,point,,,value_le,1,active,PLAN 1N (нет провалов уровня),"RMS в окнах 1 с, где эталон > −65 dBFS; кандидат сдвинут на (медиана задержки кандидата − медиана задержки эталона); медиана |cand − ref|, dB"
+TransposeDI,level_abs_delta_median_db,aggregate,,,value_le,1,active,PLAN 1N,медиана |ΔL| по всем окнам группы
+TransposeDI,level_abs_delta_p90_db,point,,,value_le,,info,—,90-й перцентиль |ΔL| окон 1 с
+TransposeDI,level_abs_delta_p90_db,aggregate,,,value_le,,info,—,то же по группе
+TransposeDI,level_bias_db,point,,,info,,info,—,медиана (cand − ref) по окнам 1 с (знак — громче/тише)
+TransposeDI,level_bias_db,aggregate,,,info,,info,—,то же по группе
+TransposeDI,warble_ratio_db,point,,,info,,info,PLAN 1N (нет «булькания»),"сустейны: между атаками ≥200 мс, отрезок [атака+50; следующая−10] мс, ≤2 с, эталон > −50 dBFS; пульсация = std(env/тренд − 1), env — RMS 5 мс шаг 1 мс, тренд — скользящее среднее 51 мс; delta = медиана 20·log10(пульс. cand / пульс. ref) по сустейнам; эталон/кандидат — медианная пульсация (доля)"
+TransposeDI,warble_ratio_db,aggregate,,,info,,info,—,то же по группе
+TransposeDI,warble_ratio_p90_db,point,,,info,,info,—,90-й перцентиль отношения пульсаций по сустейнам
+TransposeDI,warble_ratio_p90_db,aggregate,,,info,,info,—,то же по группе
+TransposeDI,spectral_rms_db,point,,,info,,info,—,"долговременный спектр (Welch, Hann 16384, шаг 8192) в 1/3-октавных полосах 63 Гц–12,5 кГц; полосы, где эталон выше (макс − 60 dB); RMS разности cand − ref, dB"
+TransposeDI,spectral_rms_db,aggregate,,,info,,info,—,медиана по кейсам
+TransposeDI,spectral_shape_rms_db,point,,,info,,info,—,то же после вычитания средней разности (только форма спектра)
+TransposeDI,spectral_shape_rms_db,aggregate,,,info,,info,—,медиана по кейсам
+TransposeDI,dropouts_per_min,point,,,info,,info,PLAN 1N (нет провалов уровня),"провал сразу после атаки: самая глубокая «яма» огибающей >1 кГц в [−2; +45] мс (min(макс. до, макс. после) − значение) ≥12 dB, на ≥6 dB глубже, чем у эталона, и у входа < 12 dB; эталон — ямы ≥12 dB, которых нет у входа; на минуту"
+TransposeDI,dropouts_per_min,aggregate,,,info,,info,—,сумма / минуты группы
+TransposeTrem,trem_dropouts_pct,point,,,delta_le,1,active,"splice-v11 §5 (тест тремоло); PLAN 1N (нет провалов)","тремоло-серии входа (атаки >1 кГц: подъём ≥8 dB за 10 мс, выше макс.−40 dB, ≥30 мс; серия ≥8 нот с интервалами ≤90 мс); каждая атака входа сопоставляется с атакой выхода в окне лаг серии −10…+15 мс; провал = яма огибающей 4 мс между атаками выхода на ≥12 dB глубже, чем на входе; % нот; candidate ≤ эталон + limit (п. п.)"
+TransposeTrem,trem_dropouts_pct_syn,point,,,value_le,0,active,splice-v11 §5,"то же на синтетическом тремоло (без эталона): провалов нет"
+TransposeTrem,trem_lost_attacks_pct,point,,,info,,info,—,"% атак входа без атаки выхода (подъём ≥8 dB) в окне лаг −10…+15 мс"
+TransposeTrem,trem_lost_attacks_pct_syn,point,,,info,,info,—,то же на синтетике
+TransposeTrem,trem_extra_attacks_pct,point,,,delta_le,10,active,"splice-v11 §2 (эхо фрагмента)","атаки выхода внутри серии, не сопоставленные ни с одной атакой входа (повтор фрагмента), % нот; candidate ≤ эталон + limit (п. п.)"
+TransposeTrem,trem_extra_attacks_pct_syn,point,,,value_le,20,active,splice-v11 §2,"то же на синтетике; лимит 20 % (эталон на реальном тремоло 34–68 %; сбойный детектор ddrop=0.9 djump=0.2 даёт 30–31 %)"
+TransposeTrem,trem_note_spread_db,point,,,delta_le,0.5,active,PLAN 1N,"уровень каждой ноты (средняя мощность между атаками выхода минус то же между атаками входа) относительно медианы серии; p90 |·|, dB; candidate ≤ эталон + limit"
+TransposeTrem,trem_note_spread_db_syn,point,,,value_le,2,active,PLAN 1N,то же на синтетике
+TransposeTrem,trem_level_db,point,,,abs_value_le,1,active,PLAN 1N,"уровень серии выход/вход (мощность серии, выход сдвинут на лаг серии), медиана по сериям, |dB|"
+TransposeTrem,trem_level_db_syn,point,,,abs_value_le,1.5,active,PLAN 1N,то же на синтетике
+TransposeTrem,trem_tail_db,point,,,value_le,-30,active,"splice-v11 §2 (эхо после конца ноты)","после серии, где вход падает ≥30 dB: мощность выхода в [+15; +60] мс после конца серии (+ лаг) относительно мощности серии, максимум по сериям, dB"
+TransposeTrem,trem_tail_db_syn,point,,,value_le,-40,active,splice-v11 §2,"то же на синтетике (жёсткий стоп за 3 мс)"
+OD,nonfinite,point,,,value_le,0,active,PLAN этап 9; fixes/od-drt-amp-cab.md,"число NaN/Inf в выходе L+R (кандидат), должно быть 0"
+OD,level_delta_db,point,,,abs_delta_le,,info,—,"RMS всего файла L, cand − ref, dB (тембр/уровень свой — информационно)"
+OD,seg_rms_abs_delta_median_db,point,,,abs_delta_le,,info,—,"S3: медиана |ΔRMS| по 50 тоновым сегментам (55…4000 Гц × −60…−3 dBFS), dB"
+OD,thd_delta_median_db,point,,,abs_delta_le,,info,metrics/segments.csv,"S3: медиана (THD cand − THD ref) по сегментам; THD по H2…H10 (A.amplitude на [25 %; конец−240] сегмента), dB"
+OD,compression_db,point,,,abs_delta_le,,info,fixes/od-drt-amp-cab.md,"S3 220 Гц: (RMS@−3 − RMS@−60) − 57 dB; 0 = линейно"
+OD,level0_silence_dbfs,point,,,value_le,-100,active,fixes/od-drt-amp-cab.md (Level 0 % = −240 dBFS),"Level = 0: максимум RMS по сегментам S3 ≤ −100 dBFS (эталон — тишина)"
+OD,imd_abs_delta_median_db,point,,,abs_delta_le,,info,metrics/intermodulation.csv,"S5: медиана |Δ| комбинационных линий (dBc к сильнейшему фундаменталу, метод analyze_voices.py) для линий эталона > −80 dBc"
+OD,level_law_db,aggregate,,,abs_delta_le,0.5,active,fixes/od-drt-amp-cab.md (закон Level),"pedal_17_{0.25,0.75}_level_{0.5,0.75,1}: медиана по сегментам S3 (RMS level v − RMS level 0.25), cand vs ref; |Δ| ≤ 0.5 dB"
+OD,tone_direction_db,aggregate,,,sign_match,1,active,PLAN этап 8 (законы Tone),"наклон HF = RMS[4 кГц −36] − RMS[220 Гц −36]; изменение наклона Tone 0→1 при Drive 0/0.5/1: знак как у эталона и |cand| ≥ 1 dB (судится, если |ref| ≥ 2 dB)"
+OD,even_h2_max_dbc,aggregate,,,value_ge,-50,active,fixes/od-drt-amp-cab.md (асимметричный клиппер),"максимум H2 (dBc) по сегментам S3 220/1000 Гц с фундаменталом > −90 dBFS во всех кейсах: OD асимметричен — чётные гармоники есть (≥ −50 dBc)"
+OD,alloc_new_calls,point,,,value_le,0,active,PLAN этап 9,"buzzrig_render --alloc-check (OD Drive 10, Tone 10, S3): probe_active = 1, new_calls = 0, blocks_with_alloc = 0"
+OD,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+DRT,nonfinite,point,,,value_le,0,active,PLAN этап 9; fixes/od-drt-amp-cab.md,"число NaN/Inf в выходе L+R (кандидат), должно быть 0"
+DRT,level_delta_db,point,,,abs_delta_le,,info,—,"RMS всего файла L, cand − ref, dB (уровень DRT калибрует другой агент — информационно)"
+DRT,seg_rms_abs_delta_median_db,point,,,abs_delta_le,,info,—,"S3: медиана |ΔRMS| по 50 тоновым сегментам, dB"
+DRT,thd_delta_median_db,point,,,abs_delta_le,,info,metrics/segments.csv,"S3: медиана (THD cand − THD ref) по сегментам, dB"
+DRT,compression_db,point,,,abs_delta_le,,info,fixes/od-drt-amp-cab.md,"S3 220 Гц: (RMS@−3 − RMS@−60) − 57 dB"
+DRT,level0_silence_dbfs,point,,,value_le,-100,active,fixes/od-drt-amp-cab.md (Level 0 % = −240 dBFS),"Level = 0: максимум RMS по сегментам S3 ≤ −100 dBFS"
+DRT,imd_abs_delta_median_db,point,,,abs_delta_le,,info,metrics/intermodulation.csv,"S5: медиана |Δ| комбинационных линий (dBc) для линий эталона > −80 dBc; чётные продукты у нас подавлены намеренно"
+DRT,level_law_db,aggregate,,,abs_delta_le,0.5,active,fixes/od-drt-amp-cab.md (закон Level x^2.54),"pedal_21_{0.25,0.75}_level_{0.5,0.75,1}: медиана по сегментам S3 (RMS level v − RMS level 0.25), cand vs ref; |Δ| ≤ 0.5 dB"
+DRT,tone_direction_db,aggregate,,,sign_match,1,active,PLAN этап 8; buzzrig_smoke_test (RAT Filter),"изменение HF-наклона (RMS[4 кГц −36] − RMS[220 Гц −36]) при Filter 0→1: знак как у эталона (темнее) и |cand| ≥ 1 dB (судится, если |ref| ≥ 2 dB)"
+DRT,even_h2_max_dbc,aggregate,,,value_le,-90,active,fixes/od-drt-amp-cab.md (строго симметричный клиппер),"максимум H2 (dBc) по сегментам S3 220/1000 Гц с фундаменталом > −90 dBFS: DRT строго симметричен (≤ −90 dBc); у эталона чётные есть на высоких уровнях — это наш выбор, эталон в колонке reference для справки"
+DRT,alloc_new_calls,point,,,value_le,0,active,PLAN этап 9,"buzzrig_render --alloc-check (DRT Dist 10, Filter 0, S3): new_calls = 0"
+DRT,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+PHSR,nonfinite,point,,,value_le,0,active,PLAN этап 9,"число NaN/Inf в выходе L+R, должно быть 0"
+PHSR,level_delta_db,point,,,abs_delta_le,,info,fixes/modulation.md (DI A03/A06),"RMS всего файла L, cand − ref, dB"
+PHSR,lfo_hz,point,,,rel_delta_le,1,active,fixes/modulation.md §3 (LFO 0.1202…9.9995 Гц),"частота LFO развёртки провалов (analyze_modulation.run_phaser, S7_noise; Depth 10, Fb 5.5, Mix 10 у нас), |Δ%| ≤ 1 %"
+PHSR,avg_notches,point,,,value_ge,1.5,active,fixes/modulation.md §2 (баг: провалов не было),"среднее число провалов в спектре wet/dry ≥ 1.5 (у эталона 2 провала)"
+PHSR,notch_range_oct,point,,,abs_delta_le,0.5,active,fixes/modulation.md §1/§3; fixes/phaser-ref.md,"границы развёртки провалов N1 min/max, N2 min/max (Гц, p01/p99 по кадрам до конца возбуждения + 1 с); Δ = log2(cand/ref), |Δ| ≤ 0.5 октавы; при Rate > 3 Гц (Nfft 512, бин 94 Гц) min-границы — info"
+PHSR,notch_depth_db,point,,,abs_delta_le,1.5,active,fixes/phaser-ref.md,"медианная глубина второго провала (dB), |Δ| ≤ 1.5 dB (эталон −12.5…−12.9)"
+PHSR,inter_peak_db,point,,,abs_delta_le,1,active,fixes/phaser-ref.md,"медианный пик между N1 и N2 (dB), |Δ| ≤ 1 dB (эталон +4.1…+4.5)"
+PHSR,n2_n1_ratio,point,,,abs_delta_le,0.3,active,fixes/phaser-ref.md,"медианное отношение частот N2/N1, |Δ| ≤ 0.3 (эталон 4.90…5.34)"
+PHSR,sweep_narrow_oct,aggregate,,,abs_delta_le,0.2,active,fixes/phaser-ref.md,"сужение развёртки с ростом Rate: log2(N1/N2 max кейса / max самого медленного кейса), cand vs ref, |Δ| ≤ 0.2 окт. (эталон 10 Гц: N1 −0.83, N2 −0.87 окт.)"
+PHSR,corr_lr,point,,,abs_delta_le,0.01,active,fixes/modulation.md (dual-mono),"корреляция L/R при Mono-входе (эталон +1.0, dual-mono)"
+PHSR,alloc_new_calls,point,,,value_le,0,active,PLAN этап 9,"--alloc-check (Rate 10, Depth 10, Fb 5.5, Mix 10, S7_noise): new_calls = 0"
+PHSR,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+CHR,nonfinite,point,,,value_le,0,active,PLAN этап 9,"число NaN/Inf в выходе L+R, должно быть 0"
+CHR,level_delta_db,point,,,abs_delta_le,,info,fixes/modulation.md,"RMS всего файла L, cand − ref, dB"
+CHR,lfo_hz,point,,,rel_delta_le,1,active,fixes/modulation.md §1/§3,"частота LFO задержки (analyze_modulation.run_chorus_noise, S7_noise), |Δ%| ≤ 1 %; при Depth 0 или Mix 0 — info (модуляции в выходе нет)"
+CHR,g_dry,point,,,abs_delta_le,0.05,active,fixes/modulation.md (gDry = +1.000),"коэффициент сухого сигнала в выходе (закон Mix: сухой постоянный)"
+CHR,wet_dry_db,point,,,abs_delta_le,1,active,fixes/modulation.md; PLAN этап 6 (±0.6–0.8 dB),"отношение RMS wet/dry, 20·log10, cand − ref; |Δ| ≤ 1 dB"
+CHR,wet_dry_lin,point,,,abs_delta_le,0.05,active,fixes/modulation.md,"то же линейно, когда wet/dry эталона < 0.05 (Mix 0)"
+CHR,g2_over_gw,point,,,abs_delta_le,0.1,active,fixes/modulation.md (инвертированная петля),"отношение второго эха к первому g2/gW (знак и величина обратной связи)"
+CHR,lfo_amp_ms,point,,,abs_delta_le,,info,fixes/modulation.md (rate taper),"амплитуда модуляции задержки на основной частоте LFO, мс"
+CHR,base_delay_ms,point,,,abs_delta_le,,info,fixes/modulation.md,"базовая задержка, мс (у нас 1.5 + 3.5·Depth — характер)"
+CHR,carrier_dbfs,point,,,abs_delta_le,1,active,fixes/modulation.md (S7_tone),"уровень несущей 997 Гц на S7_tone, |Δ| ≤ 1 dB; судится при Rate/Depth/Fb = 50 % (свип Mix — закон постоянного сухого), иначе info: гребёнка на 997 Гц зависит от базовой задержки (характер)"
+CHR,dom_sb_df_hz,point,,,abs_delta_le,,info,—,сдвиг доминирующей боковой полосы относительно несущей
+CHR,imp_echo1_dt_ms,point,,,abs_delta_le,,info,—,"stereo_chorus_* (S1): задержка первого эха импульса, мс"
+CHR,corr_lr,point,,,abs_delta_le,,info,PLAN «Принятые решения» (90° стерео Chorus сохраняем),"корреляция L/R (эталон +1.0 dual-mono, у нас квадратурный LFO — характер)"
+CHR,alloc_new_calls,point,,,value_le,0,active,PLAN этап 9,"--alloc-check (Rate 10, Depth 10, Fb 10, Mix 10, S7_noise): new_calls = 0"
+CHR,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+WOW,nonfinite,point,,,value_le,0,active,PLAN этап 9,"число NaN/Inf в выходе L+R, должно быть 0"
+WOW,level_delta_db,point,,,abs_delta_le,,info,—,"RMS всего файла L, cand − ref, dB (DI wow_blade1_*)"
+WOW,shift_cents,point,,,abs_cand_le_max_ref,2,active,PLAN 1N/этап 5; fixes/pitch-di-wow-oct.md B1.3,"S2_wow 110/220/440 Гц: ошибка сдвига (A.peak_metrics от 25 % сегмента) относительно номинала педали, цент; эталонные Blade 1 (0…+12) ↔ наш Octave, Blade 2 (0…+24) ↔ наш Blade: |cand| ≤ max(2, |ref|). Fatso (у нас −12…0) и Mix < 100 % — info (cand/ref = сдвиг ·100)"
+WOW,seg_rms_db,point,,,abs_delta_le,1,active,fixes/pitch-di-wow-oct.md B1.3,"RMS сегмента S2_wow, |Δ| ≤ 1 dB (Fatso и Mix < 100 % — info)"
+WOW,alloc_new_calls,point,,,value_le,0,active,PLAN этап 9,"--alloc-check (Blade, педаль 70 %, S2_wow): new_calls = 0"
+WOW,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+OCT,nonfinite,point,,,value_le,0,active,PLAN этап 9,"число NaN/Inf в выходе L+R, должно быть 0"
+OCT,level_delta_db,point,,,abs_delta_le,,info,—,"RMS всего файла L, cand − ref, dB (DI oct_mix_*)"
+OCT,silence_dbfs,point,,,value_le,-100,active,metrics/oct-voices.csv (oct_13_0 = −240),"все уровни 0 %: максимум амплитуды голосов ≤ −100 dBFS"
+OCT,voice_level_db,point,,,abs_delta_le,0.5,active,PLAN этап 5; fixes/routing-doubler-oct.md; metrics/oct-voices.csv,"амплитуда активного голоса (A.amplitude на выходной частоте hz·{1, ½, ¼}, окно [t0+0.3; +1] с, L), |Δ| ≤ 0.5 dB на входах 82–3520 Гц; 41–73 Гц — info"
+OCT,leak_dbfs,point,,,abs_delta_le,,info,fixes/pitch-di-wow-oct.md B2.1,"максимум амплитуды неактивных голосов (утечка), dBFS"
+OCT,oct_law_db,aggregate,,,abs_delta_le,0.2,active,"PLAN этап 5 (100 % = 0 dB, линейно)","медиана по входам 82–3520 Гц (уровень v − уровень 100 %) для v = 25/50/75 % (эталон −12.0/−6.0/−2.5 dB), |Δ| ≤ 0.2 dB"
+OCT,voice_align_ms,aggregate,,,delta_le,2,active,"PLAN 1N (задержка ≤ эталон + 2 мс); fixes/pitch-di-wow-oct.md B2.2","S2_-18 oct_1{3,4,5}_1 (голос 100 %): начало тона = трейлинг-RMS за один период выходной частоты достигает −6 dB от устойчивого уровня, поправка −W/4; медиана по входам 220–3520 Гц (Oct − Direct), мс; cand − ref ≤ 2 мс (раньше эталона — допустимо)"
+OCT,alloc_new_calls,point,,,value_le,0,active,PLAN этап 9,"--alloc-check (Dry/Oct1/Oct2 50 %, S2_-18): new_calls = 0"
+OCT,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+AmpCab,nonfinite,point,,,value_le,0,active,PLAN этап 9; fixes/od-drt-amp-cab.md (non-finite = 0),"число NaN/Inf в выходе L+R, должно быть 0"
+AmpCab,peak_dbfs,point,,,value_le,0,active,fixes/od-drt-amp-cab.md (запас по пикам),"пик выхода ≤ 0 dBFS (нет клиппинга)"
+AmpCab,level_delta_db,point,,,abs_delta_le,,info,—,"RMS всего файла L, cand − ref, dB (уровень Amp калибрует другой агент — информационно)"
+AmpCab,rms_220_db,point,,,abs_delta_le,,info,metrics/amp-stage3-summary.csv,"S3 220 Гц −18 dBFS, RMS последних 0.5 с (analyze_amp_stage3.analyze_s3), dB — тембр свой"
+AmpCab,thd_220_db,point,,,abs_delta_le,,info,metrics/amp-stage3-summary.csv,"THD 220 Гц −18 dBFS (H2…H10), dB"
+AmpCab,compression_db,point,,,abs_delta_le,,info,metrics/amp-stage3-summary.csv,"S3 220 Гц: (RMS@−6 − RMS@−36) − 30 dB"
+AmpCab,knob_band_db,point,,,abs_delta_le,,info,metrics/amp-stage3-summary.csv,"S2_-18 (analyze_amp_stage3.analyze_s2): RMS полосы ручки (Bass/Depth 82, Mid 880, Treble/Presence 3520 Гц) при ручке 0 или 10"
+AmpCab,knob_direction_db,aggregate,,,sign_match,1,active,PLAN этап 8; fixes/od-drt-amp-cab.md (ToneStack),"изменение RMS полосы ручки 0→10 при прочих 5: знак как у эталона и |cand| ≥ 1 dB (судится, если |ref| ≥ 2 dB)"
+AmpCab,gain_thd_direction_db,aggregate,,,sign_match,1,active,fixes/od-drt-amp-cab.md (Gain 0→10 растит THD),"THD(220 Гц −18) при Gain 1 минус при Gain 0.25: знак как у эталона и |cand| ≥ 1 dB (судится, если |ref| ≥ 2 dB; HOT у эталона ≈0 — info)"
+AmpCab,centroid_hz,point,,,abs_delta_le,,info,metrics/positions.csv; fixes/cab.md,"спектральный центроид IR кабинета (analyze_mics.analyse, S1), Гц"
+AmpCab,ir_ms,point,,,abs_delta_le,5,active,PLAN этап 8 (IR ≈ 21 мс); fixes/cab.md,"длина IR до −60 dB от пика (analyze_mics.analyse), |Δ| ≤ 5 мс"
+AmpCab,cab_gain_db,point,,,abs_delta_le,,info,fixes/cab.md (решение: нормировка −8.4 dB оставлена),"широкополосное усиление IR, dB"
+AmpCab,cab_pos_direction_hz,aggregate,,,sign_match,50,active,PLAN этап 8 (Position ↑ → темнее),"центроид(pos 1) − центроид(pos 0) при dist 0/1 и пресетах 0/1/2 (--cab-preset A=k, HPF 20, LPF 20k): знак как у эталона (−) и |cand| ≥ 50 Гц"
+AmpCab,cab_dist_direction_hz,aggregate,,,sign_match,50,active,PLAN этап 8 (Distance ↑ → ярче),"центроид(dist 1) − центроид(dist 0) при pos 0/0.5/1: знак как у эталона (+) и |cand| ≥ 50 Гц (судится, если |ref| ≥ 100 Гц)"
+AmpCab,alloc_new_calls,point,,,value_le,0,active,PLAN этап 9,"--alloc-check (HOT Gain 10, Cab A+B, S3): new_calls = 0"
+AmpCab,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+WOWAuto,nonfinite,point,,,value_le,0,active,PLAN этап 9,"число NaN/Inf в выходе L+R, должно быть 0"
+WOWAuto,level_delta_db,point,,,abs_delta_le,,info,—,"RMS всего файла L, cand − ref, dB"
+WOWAuto,static_med_cents,point,,,value_le,2,active,PLAN этап 5; fixes/pitch-di-wow-oct.md B1.3 (≤ 2 цента); fixes/regress-coverage-2.md,"auto_wow_*: траектория высоты как v2/analyze_extra.py (Hann 4096, FFT 8192, шаг 20 мс, полутона к 220 Гц) на эталоне и кандидате с той же огибающей wowPedal (--automate-env); окна с уровнем эталона ≥ медиана − 1,5 dB; «стоят» — эталон не меняется > 2 цента в ±3 окнах; медиана |cand − ref|, цент. Эталонный Fatso (−12…+12 ↔ наш −12…0) — info"
+WOWAuto,static_p95_cents,point,,,value_le,3,active,fixes/regress-coverage-2.md (наблюдено ≤ 0,5),"то же, 95-й процентиль |cand − ref| на окнах «стоят», цент"
+WOWAuto,motion_med_cents,point,,,value_le,15,active,fixes/regress-coverage-2.md (наблюдено 1,3–9,8 на свипах 0,5–8 с и ступенях),"медиана |cand − ref| на окнах, где эталон движется (наклон > 0,5 st/с или > 5 цент. между соседями), цент. Свип 0,1 с — info (окно анализа 85 мс ≈ длительность свипа)"
+WOWAuto,motion_p95_cents,point,,,value_le,,info,—,"95-й процентиль |cand − ref| на окнах движения, цент (переходные окна ступеней, размазывание окна)"
+WOWAuto,lag_ms,point,,,abs_delta_le,10,active,fixes/pitch-di-wow-oct.md B1.3 (лаг −2 мс в REAPER); fixes/regress-coverage-2.md,"запаздывание траектории кандидата относительно эталона по МНК на окнах движения: c(t) ≈ r(t − lag); > 0 — кандидат позже, мс; |lag| ≤ 10 мс (полшага анализа)"
+WOWAuto,auto_level_delta_db,point,,,abs_delta_le,1,active,PLAN этап 5 (уровень на проходе педали),"медиана (уровень cand − уровень ref) по стационарным окнам, dB"
+WOWAuto,level_span_db,point,,,abs_delta_le,1,active,fixes/pitch-di-wow-oct.md B1.3 (rms_span),"размах уровня (max − min) по окнам с уровнем ≥ медиана − 1,5 dB за весь проход педали: |span cand − span ref| ≤ 1 dB"
+WOWAuto,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+S4Drive,nonfinite,point,,,value_le,0,active,PLAN этап 9,"число NaN/Inf в выходе L+R, должно быть 0"
+S4Drive,level_delta_db,point,,,abs_delta_le,,info,—,"RMS всего файла L, cand − ref, dB"
+S4Drive,alias_dbc,point,,,delta_le,6,active,PLAN этап 2 (алиасинг над Найквистом подавлять обязательно); fixes/od-drt-amp-cab.md; fixes/regress-coverage-2.md,"OD/DRT на S4_-18 (лог. свип 20 Гц–20 кГц, −18 dBFS, Drive 0/0,5/1): STFT 2048 Nuttall, шаг 1024, f0 кадра по сухому входу; негармоническая энергия (вне k·f0 ± (k·Δf/2 + 6 бинов), вне DC, 20 Гц–18 кГц) к основному тону, медиана по полосе f0 0,5–1 / 1–2 / 2–4 / 4–8 кГц, dBc. Оба значения ограничены снизу −85 dBc (пол анализа −91); cand − ref ≤ +6 dB. Полоса 8–12 кГц — info (переходная полоса децимации, ФНЧ педали)"
+S4Drive,fr_offset_db,point,,,abs_delta_le,,info,—,"АЧХ основного тона на S4 (энергия k = 1 к сухому входу, медианы в полосах 1/6 окт. 65 Гц–8 кГц): медиана (cand − ref), dB"
+S4Drive,fr_rms_db,point,,,value_le,0.5,info,PLAN этап 4 (≤ 0,5 dB RMS 65 Гц–8 кГц — критерий EQ; для педалей тембр — характер),"RMS отклонения кривой (cand − ref − смещение) по полосам 1/6 окт. 65 Гц–8 кГц, dB"
+S4Drive,fr_max_db,point,,,value_le,,info,—,"максимум |cand − ref − смещение| по полосам 1/6 окт. 65 Гц–8 кГц, dB"
+S4Drive,dc_offset_dbc,point,,,value_le,-40,active,fixes/regress-coverage-2.md (эталон −73…−77 dBc),"постоянная составляющая выхода на свипе (среднее L за 12 с) к RMS, dBc; ≤ −40"
+S4Drive,failed_points,aggregate,,,value_le,0,active,—,число непройденных точек
+AmpCab,rst_quiet_55_db,point,,,abs_delta_le,3,active,fixes/pedal-rust-cab.md §2,"RST Gain 5 без кабинета, основная гармоника 55 Гц на −48 и −36 dBFS, допуск для защиты от повторного подъёма на 13–16 dB"

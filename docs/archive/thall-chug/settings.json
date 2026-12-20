@@ -1,0 +1,41 @@
+{
+  "plugin": "AU: thall amp (Odeholm Audio)",
+  "plugin_version": "1.1.2",
+  "plugin_au_version": 65794,
+  "sample_rate_hz": 48000,
+  "bit_depth_capture": 24,
+  "channels_capture": 2,
+  "channels_input": 1,
+  "latency_samples": 0,
+  "preset": "No preset selected (default instance)",
+  "isolation": {
+    "Cab Power (5)": 0.0,
+    "Tone Matching Power (7)": 0.0,
+    "Amplifier Power (11)": 0.0,
+    "Pitch Power (22)": 0.0,
+    "Tone Matching Amount (23)": 0.0,
+    "Shape Power (29)": 1.0,
+    "Tighten Gate (17)": 0.0,
+    "Mono/Stereo Toggle (30)": 1.0,
+    "Lo-Cut (14)": 0.0,
+    "Hi-Cut (13)": 1.0,
+    "Input Gain (21)": 0.5,
+    "Output Gain (19)": 0.5
+  },
+  "shape_power_probe": {
+    "shape_0_chug0_vs_chug100_max_diff": 0.0,
+    "shape_1_chug0_vs_chug100_max_diff": 0.9940732,
+    "shape_1_chug0_vs_dry_max_diff": 0.0
+  },
+  "gate_probe_220hz_delta_db_vs_dry": {
+    "gate_0.0_chug0": {"-60": 0.0, "-48": 0.0, "-36": 0.0, "-24": 0.0, "-12": 0.0},
+    "gate_0.292_chug0": {"-60": -7.34, "-48": -0.18, "-36": 0.01, "-24": 0.02, "-12": 0.02}
+  },
+  "sweep": {
+    "freq_mid": {"param16": 0.5, "chug": [0.0, 0.25, 0.5, 0.75, 1.0]},
+    "freq_low": {"param16": 0.0, "chug": [0.0, 1.0]},
+    "freq_high": {"param16": 1.0, "chug": [0.0, 1.0]},
+    "passes": 2,
+    "stimuli": ["tc02_tones.wav", "tc02_di.wav"]
+  }
+}

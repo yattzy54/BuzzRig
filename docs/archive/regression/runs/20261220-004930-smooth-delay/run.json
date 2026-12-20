@@ -1,0 +1,30 @@
+{
+ "block": "Delay",
+ "label": "smooth-delay",
+ "timestamp": "20261220-004930",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "1bfae0daf2e46a98ff3612796ac1bd34d3057e538a2ae219816bc86b2739f6c2",
+ "n_cases": 56,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-regress-smooth/d/20261220-004930-smooth-delay",
+ "argv": [
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--block",
+  "Delay",
+  "--scratch",
+  "/tmp/buzzrig-regress-smooth/d",
+  "--label",
+  "smooth-delay"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-smooth/d/in-e312c419aef7d938-u.wav --out /tmp/buzzrig-regress-smooth/d/20261220-004930-smooth-delay/delay_122_0_plugin_f_c0.wav --all-off --block 512 --tail-sec 1 --compensate-latency --quiet --set postFxSecOn=1 --set dlyOn=1 --set dlyMix=0 --set dlyFb=0 --set dlyTone=5 --set dlyDrive=0 --set dlyPingPong=0 --set stereoIn=0 --set dlySync=Free --set dlyTime=400 --set chug=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-smooth/d/in-e312c419aef7d938-u.wav --out /tmp/buzzrig-regress-smooth/d/20261220-004930-smooth-delay/delay_122_0.25_plugin_f_c0.wav --all-off --block 512 --tail-sec 1 --compensate-latency --quiet --set postFxSecOn=1 --set dlyOn=1 --set dlyMix=25 --set dlyFb=0 --set dlyTone=5 --set dlyDrive=0 --set dlyPingPong=0 --set stereoIn=0 --set dlySync=Free --set dlyTime=400 --set chug=0",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-smooth/d/in-e312c419aef7d938-u.wav --out /tmp/buzzrig-regress-smooth/d/20261220-004930-smooth-delay/delay_122_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 1 --compensate-latency --quiet --set postFxSecOn=1 --set dlyOn=1 --set dlyMix=50 --set dlyFb=0 --set dlyTone=5 --set dlyDrive=0 --set dlyPingPong=0 --set stereoIn=0 --set dlySync=Free --set dlyTime=400 --set chug=0"
+ ]
+}

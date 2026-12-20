@@ -1,0 +1,32 @@
+{
+ "block": "Transpose",
+ "label": "splice-v5",
+ "timestamp": "20261219-144628",
+ "backend": "splice",
+ "binary": "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/bin/splice_cli_dev",
+ "binary_sha256": "1095dc3278744bd7d2d8fe5a4e08bb123daf238f2be5f8a90d6ca161d122cdff",
+ "n_cases": 25,
+ "cases_regex": "^tr_[+-]\\d\\d$",
+ "variants": [
+  "splice/f0/chug0"
+ ],
+ "scratch_audio": "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/20261219-144628-splice-v5",
+ "argv": [
+  "--block",
+  "Transpose",
+  "--backend",
+  "splice",
+  "--splice-bin",
+  "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/bin/splice_cli_dev",
+  "--no-build",
+  "--label",
+  "splice-v5",
+  "--scratch",
+  "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/bin/splice_cli_dev /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/in-49e7cfccc40ced67-u.wav /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/20261219-144628-splice-v5/tr_-12_splice_f0_c0.wav -12 mix=100",
+  "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/bin/splice_cli_dev /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/in-49e7cfccc40ced67-u.wav /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/20261219-144628-splice-v5/tr_-11_splice_f0_c0.wav -11 mix=100",
+  "/Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/bin/splice_cli_dev /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/in-49e7cfccc40ced67-u.wav /Users/mamontov/.gemini/antigravity/brain/400c1797-5e1c-45ad-b0c2-64c5a53bd802/scratch/runs/20261219-144628-splice-v5/tr_-10_splice_f0_c0.wav -10 mix=100"
+ ]
+}

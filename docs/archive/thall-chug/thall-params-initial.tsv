@@ -1,0 +1,35 @@
+index	name	initial_normalized	min	max	notes
+0	Lo-Fi	0.000	0.000	1.000	FX/coloring (off at 0)
+1	Tone Matching Smooth	0.800	0.000	1.000	Tone matching
+2	Pitch Hi-Cut	0.337	0.000	1.000	Pitch
+3	Power	1.000	0.000	1.000	Master plugin power
+4	Low Dirt	0.000	0.000	1.000	FX/coloring (off at 0)
+5	Cab Power	1.000	0.000	1.000	Cab block power
+6	Pitch Whammy	0.500	0.000	1.000	Pitch
+7	Tone Matching Power	1.000	0.000	1.000	Tone matching block power
+8	Amp Hi	0.500	0.000	1.000	Amp EQ
+9	Amp Lo	0.500	0.000	1.000	Amp EQ
+10	Amp Drive	0.500	0.000	1.000	Amp drive
+11	Amplifier Power	1.000	0.000	1.000	Amp block power
+12	Pitch Latency	0.000	0.000	1.000	Pitch latency mode
+13	Hi-Cut	1.000	0.000	1.000	Global/shape hi-cut (open at 1)
+14	Lo-Cut	0.000	0.000	1.000	Global/shape lo-cut (open at 0)
+15	Tighten Chug	0.310	0.000	1.000	Target parameter
+16	Tighten Frequency	0.523	0.000	1.000	Target frequency
+17	Tighten Gate	0.292	0.000	1.000	Target gate (probe neutral)
+18	Amp Mid	0.500	0.000	1.000	Amp EQ
+19	Output Gain	0.500	0.000	1.000	Output gain (nominal)
+20	Thicken Amp Parallel	0.000	0.000	1.000	Parallel thicken (off at 0)
+21	Input Gain	0.500	0.000	1.000	Input gain (nominal)
+22	Pitch Power	1.000	0.000	1.000	Pitch block power
+23	Tone Matching Amount	0.300	0.000	1.000	Tone matching amount
+24	Pitch Transpose	0.500	0.000	1.000	Pitch transpose (0 st)
+25	Host Bypass	0.000	0.000	1.000	Host bypass (normal at 0)
+26	Amp Presence	0.500	0.000	1.000	Amp presence
+27	Pitch Thicken	0.000	0.000	1.000	Pitch thicken (off at 0)
+28	Pitch Cleanse	0.000	0.000	1.000	Pitch cleanse (off at 0)
+29	Shape Power	1.000	0.000	1.000	Shape/Tighten power (probe 0 vs 1)
+30	Mono/Stereo Toggle	1.000	0.000	1.000	Initial state 1.000 (fixed)
+31	Bypass	0.000	0.000	1.000	REAPER FX bypass
+32	Wet	1.000	0.000	1.000	REAPER FX wet
+33	Delta	0.000	0.000	1.000	REAPER FX delta

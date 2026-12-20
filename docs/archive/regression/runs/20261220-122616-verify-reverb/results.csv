@@ -1,0 +1,72 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+stereo_reverb0_anti,plugin,,0,postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,LR,mono_anti_silence_db,-300.0000,-300.0000,0.0000,≤-120,pass
+stereo_reverb1_anti,plugin,,0,postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,LR,mono_anti_silence_db,-300.0000,-300.0000,0.0000,≤-120,pass
+rev_predelay_44100,plugin,,0,postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,44100Hz,predelay_ms,51.0200,51.2245,0.2045,|Δ|≤1.5,pass
+rev_predelay_48000,plugin,,0,postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,48000Hz,predelay_ms,51.0200,51.2292,0.2092,|Δ|≤1.5,pass
+rev_predelay_96000,plugin,,0,postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,96000Hz,predelay_ms,51.0200,51.2500,0.2300,|Δ|≤1.5,pass
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,BB,rt60_pct,4.7253,4.4620,-5.5727,|Δ%|≤15,pass
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,125Hz,rt60_octave_pct,5.0047,5.1183,2.2698,|Δ%|≤15 (info),
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,250Hz,rt60_octave_pct,5.1209,5.2504,2.5286,|Δ%|≤15 (info),
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,500Hz,rt60_octave_pct,5.1090,5.1630,1.0560,|Δ%|≤15 (info),
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,1000Hz,rt60_octave_pct,4.9538,4.9929,0.7879,|Δ%|≤15 (info),
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,2000Hz,rt60_octave_pct,4.5473,4.7112,3.6032,|Δ%|≤15 (info),
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,4000Hz,rt60_octave_pct,3.9562,4.0674,2.8101,|Δ%|≤15 (info),
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,8000Hz,rt60_octave_pct,3.3078,3.1211,-5.6448,|Δ%|≤15 (info),
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,100-1000ms,window_energy_pct,93.8990,95.9883,2.2250,|Δ%|≤15,pass
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,total,tail_level_delta_db,0.0000,0.4647,0.4647,|Δ|≤ (info),
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,mix 100%,rev_mix_dry_db,-100.0000,-100.0000,0.0000,|Δ|≤0.5,pass
+reverb_0_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,mix 100%,mix_meta,0.0137,0.0148,,,
+reverb_0_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,BB,rt60_pct,8.8135,8.3702,-5.0297,|Δ%|≤15,pass
+reverb_0_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,125Hz,rt60_octave_pct,8.9377,8.9872,0.5544,|Δ%|≤15 (info),
+reverb_0_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,250Hz,rt60_octave_pct,9.5249,9.4220,-1.0794,|Δ%|≤15 (info),
+reverb_0_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,500Hz,rt60_octave_pct,9.7053,9.6651,-0.4148,|Δ%|≤15 (info),
+reverb_0_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,1000Hz,rt60_octave_pct,9.1637,9.3499,2.0313,|Δ%|≤15 (info),
+reverb_0_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,2000Hz,rt60_octave_pct,8.0438,8.4311,4.8143,|Δ%|≤15 (info),
+reverb_0_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,4000Hz,rt60_octave_pct,6.6558,6.9122,3.8528,|Δ%|≤15 (info),
+reverb_0_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,8000Hz,rt60_octave_pct,5.2221,5.0088,-4.0851,|Δ%|≤15 (info),
+reverb_0_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,100-1000ms,window_energy_pct,79.7955,86.1533,7.9676,|Δ%|≤15,pass
+reverb_0_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,total,tail_level_delta_db,0.0000,0.0092,0.0092,|Δ|≤ (info),
+reverb_1_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,BB,rt60_pct,13.9058,13.2139,-4.9757,|Δ%|≤15,pass
+reverb_1_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,125Hz,rt60_octave_pct,13.1932,12.4709,-5.4743,|Δ%|≤15 (info),
+reverb_1_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,250Hz,rt60_octave_pct,14.3585,13.4520,-6.3135,|Δ%|≤15 (info),
+reverb_1_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,500Hz,rt60_octave_pct,15.0313,14.4199,-4.0673,|Δ%|≤15 (info),
+reverb_1_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,1000Hz,rt60_octave_pct,15.0260,14.1827,-5.6122,|Δ%|≤15 (info),
+reverb_1_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,2000Hz,rt60_octave_pct,14.2669,13.3151,-6.6711,|Δ%|≤15 (info),
+reverb_1_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,4000Hz,rt60_octave_pct,11.9107,11.3318,-4.8602,|Δ%|≤15 (info),
+reverb_1_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,8000Hz,rt60_octave_pct,7.5806,8.0181,5.7704,|Δ%|≤15 (info),
+reverb_1_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,100-1000ms,window_energy_pct,80.1205,76.5434,-4.4648,|Δ%|≤15,pass
+reverb_1_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,total,tail_level_delta_db,0.0000,-0.0341,-0.0341,|Δ|≤ (info),
+reverb_1_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,BB,rt60_pct,25.9653,23.9177,-7.8860,|Δ%|≤15,pass
+reverb_1_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,125Hz,rt60_octave_pct,22.6015,21.3272,-5.6378,|Δ%|≤15 (info),
+reverb_1_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,250Hz,rt60_octave_pct,24.8236,23.6482,-4.7351,|Δ%|≤15 (info),
+reverb_1_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,500Hz,rt60_octave_pct,26.3432,25.2506,-4.1476,|Δ%|≤15 (info),
+reverb_1_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,1000Hz,rt60_octave_pct,26.6538,25.5370,-4.1902,|Δ%|≤15 (info),
+reverb_1_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,2000Hz,rt60_octave_pct,26.2395,23.8431,-9.1328,|Δ%|≤15 (info),
+reverb_1_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,4000Hz,rt60_octave_pct,23.8596,21.0848,-11.6299,|Δ%|≤15 (info),
+reverb_1_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,8000Hz,rt60_octave_pct,16.0001,16.2581,1.6126,|Δ%|≤15 (info),
+reverb_1_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,100-1000ms,window_energy_pct,64.9216,58.7357,-9.5284,|Δ%|≤15,pass
+reverb_1_1,plugin,,0,chug=0;postFxSecOn=1;revDecay=10;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=100,total,tail_level_delta_db,0.0000,0.7389,0.7389,|Δ|≤ (info),
+reverb_133_0,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=0;revOn=1;revShimmer=0,mix 0%,rev_mix_dry_db,0.0612,0.0000,-0.0612,|Δ|≤0.5,pass
+reverb_133_0,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=0;revOn=1;revShimmer=0,mix 0%,mix_meta,0.0000,0.0000,,,
+reverb_133_0.25,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=25;revOn=1;revShimmer=0,mix 25%,rev_mix_dry_db,0.0612,0.0000,-0.0612,|Δ|≤0.5,pass
+reverb_133_0.25,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=25;revOn=1;revShimmer=0,mix 25%,mix_meta,0.0015,0.0016,,,
+reverb_133_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=50;revOn=1;revShimmer=0,mix 50%,rev_mix_dry_db,0.0612,0.0000,-0.0612,|Δ|≤0.5,pass
+reverb_133_0.5,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=50;revOn=1;revShimmer=0,mix 50%,mix_meta,0.0061,0.0066,,,
+reverb_133_0.75,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=75;revOn=1;revShimmer=0,mix 75%,rev_mix_dry_db,0.0612,0.0000,-0.0612,|Δ|≤0.5,pass
+reverb_133_0.75,plugin,,0,chug=0;postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=75;revOn=1;revShimmer=0,mix 75%,mix_meta,0.0137,0.0148,,,
+shimmer_mid_A01,plugin,,0,chug=0;postFxSecOn=1;revDecay=6;revHighCut=16000;revLowCut=40;revMix=35;revOn=1;revShimmer=100,wet/in,rev_shimmer_gtr_wet_db,-12.7806,-12.5840,0.1966,|Δ|≤2,pass
+shimmer_mid_A02,plugin,,0,chug=0;postFxSecOn=1;revDecay=6;revHighCut=16000;revLowCut=40;revMix=35;revOn=1;revShimmer=100,wet/in,rev_shimmer_gtr_wet_db,-12.9222,-12.9244,-0.0022,|Δ|≤2,pass
+shimmer_mid_A03,plugin,,0,chug=0;postFxSecOn=1;revDecay=6;revHighCut=16000;revLowCut=40;revMix=35;revOn=1;revShimmer=100,wet/in,rev_shimmer_gtr_wet_db,-13.7779,-12.8214,0.9565,|Δ|≤2,pass
+shimmer_mid_A04,plugin,,0,chug=0;postFxSecOn=1;revDecay=6;revHighCut=16000;revLowCut=40;revMix=35;revOn=1;revShimmer=100,wet/in,rev_shimmer_gtr_wet_db,-13.0178,-12.6643,0.3535,|Δ|≤2,pass
+shimmer_mid_A05,plugin,,0,chug=0;postFxSecOn=1;revDecay=6;revHighCut=16000;revLowCut=40;revMix=35;revOn=1;revShimmer=100,wet/in,rev_shimmer_gtr_wet_db,-11.7179,-12.0815,-0.3635,|Δ|≤2,pass
+shimmer_mid_A06,plugin,,0,chug=0;postFxSecOn=1;revDecay=6;revHighCut=16000;revLowCut=40;revMix=35;revOn=1;revShimmer=100,wet/in,rev_shimmer_gtr_wet_db,-13.1719,-12.0111,1.1608,|Δ|≤2,pass
+rev_dark_1,plugin,,0,postFxSecOn=1;revDecay=5;revHighCut=16000;revLowCut=40;revMix=100;revOn=1;revShimmer=0,dark,dark_mode_meta,,-8.4867,,,
+*,plugin,,0,,44100/48000,rev_rate_rt60_8k_pct,3.2340,3.1999,-1.0569,|Δ%|≤10,pass
+*,plugin,,0,,96000/48000,rev_rate_rt60_8k_pct,3.2340,3.2592,0.7777,|Δ%|≤10,pass
+*,plugin,,0,,dark1-dark0,rev_dark_hf_delta_db,-3.0643,-8.4867,-5.4224,≤-2,pass
+*,plugin,,0,,8k_fft_ratio,rev_dark_rt60_8k_ratio,2.2947,1.5427,0.6723,≤0.85,pass
+*,plugin,,0,,mix 0%,rev_mix_wet_rel_db,-100.0000,-100.0000,0.0000,|Δ|≤0.5,pass
+*,plugin,,0,,mix 25%,rev_mix_wet_rel_db,-9.5424,-9.5424,-0.0000,|Δ|≤0.5,pass
+*,plugin,,0,,mix 50%,rev_mix_wet_rel_db,-3.5218,-3.5218,0.0000,|Δ|≤0.5,pass
+*,plugin,,0,,mix 75%,rev_mix_wet_rel_db,0.0000,0.0000,0.0000,|Δ|≤0.5,pass
+*,plugin,,0,,*,failed_points,0.0000,0.0000,0.0000,0 из 32,pass

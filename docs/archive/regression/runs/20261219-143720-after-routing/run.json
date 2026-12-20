@@ -1,0 +1,30 @@
+{
+ "block": "Transpose",
+ "label": "after-routing",
+ "timestamp": "20261219-143720",
+ "backend": "plugin",
+ "binary": "build/archetype_render",
+ "binary_sha256": "210555fa783c60aa97162cf39a5234f27a84f37259b2bb307afeff0862c98124",
+ "n_cases": 25,
+ "cases_regex": "^tr_[+-]\\d\\d$",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-143720-after-routing",
+ "argv": [
+  "--block",
+  "Transpose",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--label",
+  "after-routing",
+  "--scratch",
+  "/private/tmp/claude-501/s/188936302003/scratchpad/regress"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/archetype_render --in /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-49e7cfccc40ced67-u.wav --out /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-143720-after-routing/tr_-12_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-12 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/archetype_render --in /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-49e7cfccc40ced67-u.wav --out /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-143720-after-routing/tr_-11_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-11 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/archetype_render --in /private/tmp/claude-501/s/188936302003/scratchpad/regress/in-49e7cfccc40ced67-u.wav --out /private/tmp/claude-501/s/188936302003/scratchpad/regress/20261219-143720-after-routing/tr_-10_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

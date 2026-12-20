@@ -1,0 +1,909 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+tr_-12,plugin,,0,chug=0;transpose=-12,41.2Hz,rms_db,-20.9875,-26.4433,-5.4558,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,41.2Hz,pitch_cents,2.5420,-53.2573,50.7153,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-12,plugin,,0,chug=0;transpose=-12,41.2Hz,residual_db,-49.7729,-0.9151,48.8578,Δ≤3 [20–20000 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,55Hz,rms_db,-20.9944,-24.3617,-3.3673,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,55Hz,pitch_cents,-0.4123,-0.1481,-0.2642,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-12,plugin,,0,chug=0;transpose=-12,55Hz,residual_db,-43.1352,-22.1506,20.9847,Δ≤3 [20–20000 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,61.74Hz,rms_db,-20.9976,-23.7289,-2.7313,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,61.74Hz,pitch_cents,-1.1633,0.2163,-0.9471,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-12,plugin,,0,chug=0;transpose=-12,61.74Hz,residual_db,-41.7561,-24.4900,17.2661,Δ≤3 [20–20000 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,73.42Hz,rms_db,-20.9826,-22.6871,-1.7045,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,73.42Hz,pitch_cents,1.4887,0.1538,-1.3349,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-12,plugin,,0,chug=0;transpose=-12,73.42Hz,residual_db,-40.4185,-27.9219,12.4967,Δ≤3 [20–20000 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,82.41Hz,rms_db,-20.9843,-22.0579,-1.0736,|Δ|≤1 [82–3520 Hz],FAIL
+tr_-12,plugin,,0,chug=0;transpose=-12,82.41Hz,pitch_cents,2.4533,0.2271,-2.2262,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-12,plugin,,0,chug=0;transpose=-12,82.41Hz,residual_db,-50.0662,-31.1177,18.9485,Δ≤3 [20–20000 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,110Hz,rms_db,-20.9929,-21.5576,-0.5647,|Δ|≤1 [82–3520 Hz],pass
+tr_-12,plugin,,0,chug=0;transpose=-12,110Hz,pitch_cents,-0.5881,0.0807,-0.5073,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-12,plugin,,0,chug=0;transpose=-12,110Hz,residual_db,-45.1922,-37.3666,7.8256,Δ≤3 [20–20000 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,147Hz,rms_db,-20.9933,-21.2355,-0.2422,|Δ|≤1 [82–3520 Hz],pass
+tr_-12,plugin,,0,chug=0;transpose=-12,147Hz,pitch_cents,-0.0962,0.1195,0.0233,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-12,plugin,,0,chug=0;transpose=-12,147Hz,residual_db,-53.2936,-42.7075,10.5861,Δ≤3 [20–20000 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,220Hz,rms_db,-20.9936,-21.0806,-0.0870,|Δ|≤1 [82–3520 Hz],pass
+tr_-12,plugin,,0,chug=0;transpose=-12,220Hz,pitch_cents,-0.9164,0.0720,-0.8444,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-12,plugin,,0,chug=0;transpose=-12,220Hz,residual_db,-40.5150,-40.2487,0.2663,Δ≤3 [20–20000 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,440Hz,rms_db,-20.9969,-21.0113,-0.0144,|Δ|≤1 [82–3520 Hz],pass
+tr_-12,plugin,,0,chug=0;transpose=-12,440Hz,pitch_cents,0.0129,0.0372,0.0243,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-12,plugin,,0,chug=0;transpose=-12,440Hz,residual_db,-53.5446,-47.1708,6.3738,Δ≤3 [20–20000 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,880Hz,rms_db,-21.0075,-21.0108,-0.0033,|Δ|≤1 [82–3520 Hz],pass
+tr_-12,plugin,,0,chug=0;transpose=-12,880Hz,pitch_cents,-0.0219,-0.0212,-0.0008,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-12,plugin,,0,chug=0;transpose=-12,880Hz,residual_db,-47.7242,-47.6911,0.0331,Δ≤3 [20–20000 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,1760Hz,rms_db,-21.0490,-21.0104,0.0386,|Δ|≤1 [82–3520 Hz],pass
+tr_-12,plugin,,0,chug=0;transpose=-12,1760Hz,pitch_cents,-0.0000,0.0007,0.0007,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-12,plugin,,0,chug=0;transpose=-12,1760Hz,residual_db,-42.5172,-42.7831,-0.2660,Δ≤3 [20–20000 Hz] (info),
+tr_-12,plugin,,0,chug=0;transpose=-12,3520Hz,rms_db,-21.2200,-21.0104,0.2096,|Δ|≤1 [82–3520 Hz],pass
+tr_-12,plugin,,0,chug=0;transpose=-12,3520Hz,pitch_cents,0.0002,-0.0005,0.0002,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-12,plugin,,0,chug=0;transpose=-12,3520Hz,residual_db,-44.9287,-45.3831,-0.4544,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,41.2Hz,rms_db,-20.9971,-26.1780,-5.1810,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,41.2Hz,pitch_cents,1.7267,-53.8722,52.1454,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-11,plugin,,0,chug=0;transpose=-11,41.2Hz,residual_db,-41.3110,-0.8664,40.4446,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,55Hz,rms_db,-20.9880,-23.9473,-2.9594,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,55Hz,pitch_cents,-0.3737,-0.3016,-0.0721,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-11,plugin,,0,chug=0;transpose=-11,55Hz,residual_db,-50.7282,-22.7027,28.0255,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,61.74Hz,rms_db,-20.9755,-23.4393,-2.4638,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,61.74Hz,pitch_cents,-1.2560,-0.2724,-0.9836,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-11,plugin,,0,chug=0;transpose=-11,61.74Hz,residual_db,-48.7865,-24.7185,24.0680,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,73.42Hz,rms_db,-20.9837,-22.3865,-1.4028,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,73.42Hz,pitch_cents,1.2358,0.1232,-1.1125,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-11,plugin,,0,chug=0;transpose=-11,73.42Hz,residual_db,-41.3024,-28.4182,12.8842,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,82.41Hz,rms_db,-20.9956,-22.0034,-1.0078,|Δ|≤1 [82–3520 Hz],FAIL
+tr_-11,plugin,,0,chug=0;transpose=-11,82.41Hz,pitch_cents,1.7507,-0.1674,-1.5833,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-11,plugin,,0,chug=0;transpose=-11,82.41Hz,residual_db,-50.4339,-31.2450,19.1889,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,110Hz,rms_db,-20.9933,-21.5086,-0.5152,|Δ|≤1 [82–3520 Hz],pass
+tr_-11,plugin,,0,chug=0;transpose=-11,110Hz,pitch_cents,-0.6234,-0.0834,-0.5401,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-11,plugin,,0,chug=0;transpose=-11,110Hz,residual_db,-49.5787,-38.0731,11.5056,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,147Hz,rms_db,-20.9951,-21.2174,-0.2223,|Δ|≤1 [82–3520 Hz],pass
+tr_-11,plugin,,0,chug=0;transpose=-11,147Hz,pitch_cents,-0.0750,0.1200,0.0450,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-11,plugin,,0,chug=0;transpose=-11,147Hz,residual_db,-41.4489,-39.5920,1.8570,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,220Hz,rms_db,-20.9938,-21.0683,-0.0744,|Δ|≤1 [82–3520 Hz],pass
+tr_-11,plugin,,0,chug=0;transpose=-11,220Hz,pitch_cents,-0.8517,0.0467,-0.8050,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-11,plugin,,0,chug=0;transpose=-11,220Hz,residual_db,-42.8546,-42.8181,0.0364,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,440Hz,rms_db,-20.9959,-21.0128,-0.0168,|Δ|≤1 [82–3520 Hz],pass
+tr_-11,plugin,,0,chug=0;transpose=-11,440Hz,pitch_cents,0.0446,0.0386,-0.0060,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-11,plugin,,0,chug=0;transpose=-11,440Hz,residual_db,-41.9352,-41.0880,0.8472,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,880Hz,rms_db,-21.0079,-21.0120,-0.0041,|Δ|≤1 [82–3520 Hz],pass
+tr_-11,plugin,,0,chug=0;transpose=-11,880Hz,pitch_cents,0.0095,0.0059,-0.0036,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-11,plugin,,0,chug=0;transpose=-11,880Hz,residual_db,-51.4685,-51.4634,0.0051,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,1760Hz,rms_db,-21.0463,-21.0107,0.0356,|Δ|≤1 [82–3520 Hz],pass
+tr_-11,plugin,,0,chug=0;transpose=-11,1760Hz,pitch_cents,-0.0039,-0.0035,-0.0004,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-11,plugin,,0,chug=0;transpose=-11,1760Hz,residual_db,-45.3649,-45.9857,-0.6207,Δ≤3 [20–20000 Hz] (info),
+tr_-11,plugin,,0,chug=0;transpose=-11,3520Hz,rms_db,-21.2022,-21.0102,0.1921,|Δ|≤1 [82–3520 Hz],pass
+tr_-11,plugin,,0,chug=0;transpose=-11,3520Hz,pitch_cents,-0.0028,-0.0033,0.0006,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-11,plugin,,0,chug=0;transpose=-11,3520Hz,residual_db,-38.6359,-41.7184,-3.0825,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,41.2Hz,rms_db,-21.0088,-26.0369,-5.0281,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,41.2Hz,pitch_cents,1.4346,-54.9650,53.5303,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-10,plugin,,0,chug=0;transpose=-10,41.2Hz,residual_db,-49.5142,-0.0959,49.4183,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,55Hz,rms_db,-20.9868,-23.5735,-2.5867,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,55Hz,pitch_cents,0.2691,0.2124,-0.0568,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-10,plugin,,0,chug=0;transpose=-10,55Hz,residual_db,-40.7921,-23.2158,17.5763,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,61.74Hz,rms_db,-20.9809,-23.1400,-2.1591,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,61.74Hz,pitch_cents,-0.6123,0.2720,-0.3403,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-10,plugin,,0,chug=0;transpose=-10,61.74Hz,residual_db,-46.8268,-25.0489,21.7779,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,73.42Hz,rms_db,-21.0041,-22.1806,-1.1765,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,73.42Hz,pitch_cents,0.8525,0.2248,-0.6276,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-10,plugin,,0,chug=0;transpose=-10,73.42Hz,residual_db,-45.2627,-28.8962,16.3665,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,82.41Hz,rms_db,-21.0077,-21.9540,-0.9464,|Δ|≤1 [82–3520 Hz],pass
+tr_-10,plugin,,0,chug=0;transpose=-10,82.41Hz,pitch_cents,2.0475,0.1439,-1.9036,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-10,plugin,,0,chug=0;transpose=-10,82.41Hz,residual_db,-45.5668,-31.2256,14.3412,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,110Hz,rms_db,-20.9904,-21.4588,-0.4684,|Δ|≤1 [82–3520 Hz],pass
+tr_-10,plugin,,0,chug=0;transpose=-10,110Hz,pitch_cents,-0.3327,0.1540,-0.1788,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-10,plugin,,0,chug=0;transpose=-10,110Hz,residual_db,-51.4751,-38.1909,13.2843,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,147Hz,rms_db,-20.9936,-21.1902,-0.1965,|Δ|≤1 [82–3520 Hz],pass
+tr_-10,plugin,,0,chug=0;transpose=-10,147Hz,pitch_cents,-0.2620,-0.1045,-0.1575,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-10,plugin,,0,chug=0;transpose=-10,147Hz,residual_db,-48.4011,-42.1347,6.2664,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,220Hz,rms_db,-20.9971,-21.0533,-0.0562,|Δ|≤1 [82–3520 Hz],pass
+tr_-10,plugin,,0,chug=0;transpose=-10,220Hz,pitch_cents,-0.7623,-0.0492,-0.7131,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-10,plugin,,0,chug=0;transpose=-10,220Hz,residual_db,-45.6525,-44.1363,1.5162,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,440Hz,rms_db,-20.9972,-21.0105,-0.0133,|Δ|≤1 [82–3520 Hz],pass
+tr_-10,plugin,,0,chug=0;transpose=-10,440Hz,pitch_cents,0.0264,0.0283,0.0019,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-10,plugin,,0,chug=0;transpose=-10,440Hz,residual_db,-44.2755,-43.1769,1.0985,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,880Hz,rms_db,-21.0062,-21.0103,-0.0042,|Δ|≤1 [82–3520 Hz],pass
+tr_-10,plugin,,0,chug=0;transpose=-10,880Hz,pitch_cents,0.0179,0.0189,0.0010,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-10,plugin,,0,chug=0;transpose=-10,880Hz,residual_db,-42.0987,-42.1388,-0.0401,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,1760Hz,rms_db,-21.0477,-21.0102,0.0375,|Δ|≤1 [82–3520 Hz],pass
+tr_-10,plugin,,0,chug=0;transpose=-10,1760Hz,pitch_cents,-0.0079,-0.0084,0.0005,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-10,plugin,,0,chug=0;transpose=-10,1760Hz,residual_db,-47.8442,-49.1195,-1.2753,Δ≤3 [20–20000 Hz] (info),
+tr_-10,plugin,,0,chug=0;transpose=-10,3520Hz,rms_db,-21.2035,-21.0104,0.1931,|Δ|≤1 [82–3520 Hz],pass
+tr_-10,plugin,,0,chug=0;transpose=-10,3520Hz,pitch_cents,0.0055,0.0047,-0.0008,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-10,plugin,,0,chug=0;transpose=-10,3520Hz,residual_db,-39.5655,-43.8311,-4.2656,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,41.2Hz,rms_db,-20.9968,-25.5339,-4.5371,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,41.2Hz,pitch_cents,1.8831,-52.7390,50.8559,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-09,plugin,,0,chug=0;transpose=-9,41.2Hz,residual_db,-42.2735,-0.8972,41.3762,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,55Hz,rms_db,-21.0097,-23.2663,-2.2566,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,55Hz,pitch_cents,-0.3687,-0.2723,-0.0965,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-09,plugin,,0,chug=0;transpose=-9,55Hz,residual_db,-49.1860,-23.8717,25.3144,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,61.74Hz,rms_db,-20.9906,-22.8455,-1.8549,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,61.74Hz,pitch_cents,-0.6642,0.1551,-0.5091,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-09,plugin,,0,chug=0;transpose=-9,61.74Hz,residual_db,-41.5444,-25.4751,16.0693,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,73.42Hz,rms_db,-20.9792,-22.0787,-1.0995,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,73.42Hz,pitch_cents,0.8481,-0.1680,-0.6801,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-09,plugin,,0,chug=0;transpose=-9,73.42Hz,residual_db,-48.1974,-29.2081,18.9892,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,82.41Hz,rms_db,-20.9906,-21.9188,-0.9283,|Δ|≤1 [82–3520 Hz],pass
+tr_-09,plugin,,0,chug=0;transpose=-9,82.41Hz,pitch_cents,1.5600,-0.0940,-1.4660,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-09,plugin,,0,chug=0;transpose=-9,82.41Hz,residual_db,-44.1635,-31.2273,12.9362,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,110Hz,rms_db,-20.9967,-21.4228,-0.4261,|Δ|≤1 [82–3520 Hz],pass
+tr_-09,plugin,,0,chug=0;transpose=-9,110Hz,pitch_cents,-0.3056,0.1449,-0.1608,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-09,plugin,,0,chug=0;transpose=-9,110Hz,residual_db,-43.1639,-37.3098,5.8541,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,147Hz,rms_db,-20.9910,-21.1724,-0.1813,|Δ|≤1 [82–3520 Hz],pass
+tr_-09,plugin,,0,chug=0;transpose=-9,147Hz,pitch_cents,-0.0507,0.1035,0.0528,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-09,plugin,,0,chug=0;transpose=-9,147Hz,residual_db,-49.1110,-42.1171,6.9940,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,220Hz,rms_db,-20.9917,-21.0456,-0.0538,|Δ|≤1 [82–3520 Hz],pass
+tr_-09,plugin,,0,chug=0;transpose=-9,220Hz,pitch_cents,-0.6961,-0.0557,-0.6404,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-09,plugin,,0,chug=0;transpose=-9,220Hz,residual_db,-41.5277,-41.1242,0.4035,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,440Hz,rms_db,-20.9955,-21.0132,-0.0176,|Δ|≤1 [82–3520 Hz],pass
+tr_-09,plugin,,0,chug=0;transpose=-9,440Hz,pitch_cents,0.0148,0.0322,0.0173,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-09,plugin,,0,chug=0;transpose=-9,440Hz,residual_db,-44.1553,-43.0405,1.1147,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,880Hz,rms_db,-21.0072,-21.0120,-0.0048,|Δ|≤1 [82–3520 Hz],pass
+tr_-09,plugin,,0,chug=0;transpose=-9,880Hz,pitch_cents,0.0105,0.0125,0.0019,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-09,plugin,,0,chug=0;transpose=-9,880Hz,residual_db,-42.3636,-42.4346,-0.0710,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,1760Hz,rms_db,-21.0478,-21.0104,0.0375,|Δ|≤1 [82–3520 Hz],pass
+tr_-09,plugin,,0,chug=0;transpose=-9,1760Hz,pitch_cents,-0.0072,-0.0073,0.0001,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-09,plugin,,0,chug=0;transpose=-9,1760Hz,residual_db,-46.1964,-46.9655,-0.7690,Δ≤3 [20–20000 Hz] (info),
+tr_-09,plugin,,0,chug=0;transpose=-9,3520Hz,rms_db,-21.2052,-21.0104,0.1947,|Δ|≤1 [82–3520 Hz],pass
+tr_-09,plugin,,0,chug=0;transpose=-9,3520Hz,pitch_cents,-0.0037,-0.0043,0.0006,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-09,plugin,,0,chug=0;transpose=-9,3520Hz,residual_db,-38.9597,-42.2594,-3.2997,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,41.2Hz,rms_db,-20.9938,-25.2971,-4.3033,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,41.2Hz,pitch_cents,1.4082,-53.7792,52.3710,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-08,plugin,,0,chug=0;transpose=-8,41.2Hz,residual_db,-48.7250,-2.5359,46.1892,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,55Hz,rms_db,-20.9810,-23.0211,-2.0401,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,55Hz,pitch_cents,0.4327,0.2732,-0.1595,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-08,plugin,,0,chug=0;transpose=-8,55Hz,residual_db,-46.1046,-24.4351,21.6695,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,61.74Hz,rms_db,-21.0045,-22.5664,-1.5619,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,61.74Hz,pitch_cents,-0.7182,0.1252,-0.5929,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-08,plugin,,0,chug=0;transpose=-8,61.74Hz,residual_db,-44.7602,-26.1610,18.5992,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,73.42Hz,rms_db,-20.9859,-21.9963,-1.0105,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,73.42Hz,pitch_cents,0.8386,0.1443,-0.6943,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-08,plugin,,0,chug=0;transpose=-8,73.42Hz,residual_db,-41.1795,-29.3974,11.7821,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,82.41Hz,rms_db,-20.9952,-21.8622,-0.8670,|Δ|≤1 [82–3520 Hz],pass
+tr_-08,plugin,,0,chug=0;transpose=-8,82.41Hz,pitch_cents,1.2801,-0.1063,-1.1738,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-08,plugin,,0,chug=0;transpose=-8,82.41Hz,residual_db,-44.0749,-31.3650,12.7099,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,110Hz,rms_db,-20.9966,-21.3868,-0.3901,|Δ|≤1 [82–3520 Hz],pass
+tr_-08,plugin,,0,chug=0;transpose=-8,110Hz,pitch_cents,-0.3541,-0.1102,-0.2438,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-08,plugin,,0,chug=0;transpose=-8,110Hz,residual_db,-42.9661,-37.3470,5.6190,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,147Hz,rms_db,-20.9903,-21.1489,-0.1587,|Δ|≤1 [82–3520 Hz],pass
+tr_-08,plugin,,0,chug=0;transpose=-8,147Hz,pitch_cents,-0.0332,0.0564,0.0232,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-08,plugin,,0,chug=0;transpose=-8,147Hz,residual_db,-41.2437,-39.8452,1.3985,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,220Hz,rms_db,-20.9958,-21.0344,-0.0386,|Δ|≤1 [82–3520 Hz],pass
+tr_-08,plugin,,0,chug=0;transpose=-8,220Hz,pitch_cents,-0.5471,0.0637,-0.4834,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-08,plugin,,0,chug=0;transpose=-8,220Hz,residual_db,-42.9304,-41.6976,1.2328,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,440Hz,rms_db,-20.9992,-21.0102,-0.0110,|Δ|≤1 [82–3520 Hz],pass
+tr_-08,plugin,,0,chug=0;transpose=-8,440Hz,pitch_cents,0.0171,0.0162,-0.0009,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-08,plugin,,0,chug=0;transpose=-8,440Hz,residual_db,-42.4341,-41.8644,0.5698,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,880Hz,rms_db,-21.0081,-21.0101,-0.0020,|Δ|≤1 [82–3520 Hz],pass
+tr_-08,plugin,,0,chug=0;transpose=-8,880Hz,pitch_cents,-0.0093,-0.0090,-0.0003,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-08,plugin,,0,chug=0;transpose=-8,880Hz,residual_db,-46.2388,-46.3035,-0.0648,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,1760Hz,rms_db,-21.0489,-21.0103,0.0386,|Δ|≤1 [82–3520 Hz],pass
+tr_-08,plugin,,0,chug=0;transpose=-8,1760Hz,pitch_cents,-0.0079,-0.0078,-0.0001,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-08,plugin,,0,chug=0;transpose=-8,1760Hz,residual_db,-41.6175,-41.8987,-0.2812,Δ≤3 [20–20000 Hz] (info),
+tr_-08,plugin,,0,chug=0;transpose=-8,3520Hz,rms_db,-21.2069,-21.0103,0.1966,|Δ|≤1 [82–3520 Hz],pass
+tr_-08,plugin,,0,chug=0;transpose=-8,3520Hz,pitch_cents,-0.0027,-0.0027,-0.0001,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-08,plugin,,0,chug=0;transpose=-8,3520Hz,residual_db,-41.3242,-52.3701,-11.0459,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,41.2Hz,rms_db,-20.9968,-25.0642,-4.0674,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,41.2Hz,pitch_cents,1.1399,-53.4177,52.2779,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-07,plugin,,0,chug=0;transpose=-7,41.2Hz,residual_db,-42.5322,-2.9001,39.6321,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,55Hz,rms_db,-20.9872,-22.8433,-1.8561,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,55Hz,pitch_cents,0.1991,0.1498,-0.0493,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-07,plugin,,0,chug=0;transpose=-7,55Hz,residual_db,-41.4815,-24.8261,16.6554,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,61.74Hz,rms_db,-21.0082,-22.3785,-1.3703,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,61.74Hz,pitch_cents,-0.3096,0.2273,-0.0823,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-07,plugin,,0,chug=0;transpose=-7,61.74Hz,residual_db,-52.0400,-26.8869,25.1531,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,73.42Hz,rms_db,-20.9912,-21.9917,-1.0005,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,73.42Hz,pitch_cents,0.4443,-0.0929,-0.3513,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-07,plugin,,0,chug=0;transpose=-7,73.42Hz,residual_db,-40.7411,-29.6142,11.1269,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,82.41Hz,rms_db,-20.9974,-21.7890,-0.7917,|Δ|≤1 [82–3520 Hz],pass
+tr_-07,plugin,,0,chug=0;transpose=-7,82.41Hz,pitch_cents,1.3431,0.0827,-1.2604,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-07,plugin,,0,chug=0;transpose=-7,82.41Hz,residual_db,-45.9360,-31.6404,14.2956,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,110Hz,rms_db,-20.9883,-21.3677,-0.3794,|Δ|≤1 [82–3520 Hz],pass
+tr_-07,plugin,,0,chug=0;transpose=-7,110Hz,pitch_cents,-0.2049,0.1236,-0.0813,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-07,plugin,,0,chug=0;transpose=-7,110Hz,residual_db,-56.0456,-38.8560,17.1896,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,147Hz,rms_db,-20.9965,-21.1381,-0.1416,|Δ|≤1 [82–3520 Hz],pass
+tr_-07,plugin,,0,chug=0;transpose=-7,147Hz,pitch_cents,-0.1943,-0.0230,-0.1713,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-07,plugin,,0,chug=0;transpose=-7,147Hz,residual_db,-41.3597,-39.3256,2.0341,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,220Hz,rms_db,-20.9908,-21.0238,-0.0330,|Δ|≤1 [82–3520 Hz],pass
+tr_-07,plugin,,0,chug=0;transpose=-7,220Hz,pitch_cents,-0.4459,0.0156,-0.4304,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-07,plugin,,0,chug=0;transpose=-7,220Hz,residual_db,-47.3120,-44.5340,2.7780,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,440Hz,rms_db,-20.9987,-21.0128,-0.0141,|Δ|≤1 [82–3520 Hz],pass
+tr_-07,plugin,,0,chug=0;transpose=-7,440Hz,pitch_cents,-0.0131,-0.0083,-0.0048,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-07,plugin,,0,chug=0;transpose=-7,440Hz,residual_db,-45.8660,-44.9699,0.8961,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,880Hz,rms_db,-21.0080,-21.0104,-0.0024,|Δ|≤1 [82–3520 Hz],pass
+tr_-07,plugin,,0,chug=0;transpose=-7,880Hz,pitch_cents,-0.0066,-0.0081,0.0015,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-07,plugin,,0,chug=0;transpose=-7,880Hz,residual_db,-41.6522,-41.6610,-0.0088,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,1760Hz,rms_db,-21.0487,-21.0105,0.0382,|Δ|≤1 [82–3520 Hz],pass
+tr_-07,plugin,,0,chug=0;transpose=-7,1760Hz,pitch_cents,-0.0083,-0.0070,-0.0013,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-07,plugin,,0,chug=0;transpose=-7,1760Hz,residual_db,-52.6887,-58.8794,-6.1906,Δ≤3 [20–20000 Hz] (info),
+tr_-07,plugin,,0,chug=0;transpose=-7,3520Hz,rms_db,-21.2089,-21.0106,0.1983,|Δ|≤1 [82–3520 Hz],pass
+tr_-07,plugin,,0,chug=0;transpose=-7,3520Hz,pitch_cents,-0.0027,-0.0032,0.0005,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-07,plugin,,0,chug=0;transpose=-7,3520Hz,residual_db,-41.3789,-52.9914,-11.6125,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,41.2Hz,rms_db,-21.0058,-24.7959,-3.7901,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,41.2Hz,pitch_cents,0.7680,-54.0038,53.2358,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-06,plugin,,0,chug=0;transpose=-6,41.2Hz,residual_db,-52.3174,-2.9944,49.3230,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,55Hz,rms_db,-20.9887,-22.7094,-1.7208,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,55Hz,pitch_cents,0.0600,0.1198,0.0598,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-06,plugin,,0,chug=0;transpose=-6,55Hz,residual_db,-45.3761,-25.1383,20.2378,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,61.74Hz,rms_db,-21.0048,-22.2862,-1.2814,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,61.74Hz,pitch_cents,-0.5954,-0.1699,-0.4256,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-06,plugin,,0,chug=0;transpose=-6,61.74Hz,residual_db,-51.2230,-27.4232,23.7998,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,73.42Hz,rms_db,-20.9909,-21.9824,-0.9915,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,73.42Hz,pitch_cents,0.5735,-0.1055,-0.4679,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-06,plugin,,0,chug=0;transpose=-6,73.42Hz,residual_db,-42.9074,-29.9786,12.9288,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,82.41Hz,rms_db,-20.9928,-21.7339,-0.7411,|Δ|≤1 [82–3520 Hz],pass
+tr_-06,plugin,,0,chug=0;transpose=-6,82.41Hz,pitch_cents,0.7546,-0.0864,-0.6682,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-06,plugin,,0,chug=0;transpose=-6,82.41Hz,residual_db,-50.4861,-32.1000,18.3861,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,110Hz,rms_db,-20.9999,-21.3292,-0.3293,|Δ|≤1 [82–3520 Hz],pass
+tr_-06,plugin,,0,chug=0;transpose=-6,110Hz,pitch_cents,-0.1899,0.0997,-0.0903,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-06,plugin,,0,chug=0;transpose=-6,110Hz,residual_db,-41.7470,-37.2851,4.4618,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,147Hz,rms_db,-20.9963,-21.1191,-0.1228,|Δ|≤1 [82–3520 Hz],pass
+tr_-06,plugin,,0,chug=0;transpose=-6,147Hz,pitch_cents,-0.1830,-0.0373,-0.1457,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-06,plugin,,0,chug=0;transpose=-6,147Hz,residual_db,-41.4403,-39.5536,1.8867,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,220Hz,rms_db,-20.9952,-21.0203,-0.0251,|Δ|≤1 [82–3520 Hz],pass
+tr_-06,plugin,,0,chug=0;transpose=-6,220Hz,pitch_cents,-0.3405,0.0470,-0.2935,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-06,plugin,,0,chug=0;transpose=-6,220Hz,residual_db,-47.0795,-44.6611,2.4183,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,440Hz,rms_db,-20.9961,-21.0093,-0.0132,|Δ|≤1 [82–3520 Hz],pass
+tr_-06,plugin,,0,chug=0;transpose=-6,440Hz,pitch_cents,-0.0253,-0.0273,0.0021,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-06,plugin,,0,chug=0;transpose=-6,440Hz,residual_db,-47.3043,-46.6819,0.6224,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,880Hz,rms_db,-21.0087,-21.0115,-0.0028,|Δ|≤1 [82–3520 Hz],pass
+tr_-06,plugin,,0,chug=0;transpose=-6,880Hz,pitch_cents,-0.0079,-0.0103,0.0024,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-06,plugin,,0,chug=0;transpose=-6,880Hz,residual_db,-42.4566,-42.4491,0.0075,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,1760Hz,rms_db,-21.0495,-21.0103,0.0392,|Δ|≤1 [82–3520 Hz],pass
+tr_-06,plugin,,0,chug=0;transpose=-6,1760Hz,pitch_cents,0.0068,0.0059,-0.0009,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-06,plugin,,0,chug=0;transpose=-6,1760Hz,residual_db,-46.0221,-46.8953,-0.8732,Δ≤3 [20–20000 Hz] (info),
+tr_-06,plugin,,0,chug=0;transpose=-6,3520Hz,rms_db,-21.2114,-21.0103,0.2011,|Δ|≤1 [82–3520 Hz],pass
+tr_-06,plugin,,0,chug=0;transpose=-6,3520Hz,pitch_cents,0.0042,0.0036,-0.0006,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-06,plugin,,0,chug=0;transpose=-6,3520Hz,residual_db,-38.9497,-42.2152,-3.2655,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,41.2Hz,rms_db,-20.9812,-24.5097,-3.5285,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,41.2Hz,pitch_cents,1.1683,-53.9864,52.8182,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-05,plugin,,0,chug=0;transpose=-5,41.2Hz,residual_db,-42.3942,-3.9567,38.4375,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,55Hz,rms_db,-20.9824,-22.5739,-1.5914,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,55Hz,pitch_cents,0.2871,0.2265,-0.0606,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-05,plugin,,0,chug=0;transpose=-5,55Hz,residual_db,-55.6027,-25.2034,30.3994,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,61.74Hz,rms_db,-20.9811,-22.2045,-1.2234,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,61.74Hz,pitch_cents,-0.2565,0.1453,-0.1111,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-05,plugin,,0,chug=0;transpose=-5,61.74Hz,residual_db,-45.8283,-27.6414,18.1869,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,73.42Hz,rms_db,-20.9947,-21.9401,-0.9453,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,73.42Hz,pitch_cents,0.5175,0.0835,-0.4339,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-05,plugin,,0,chug=0;transpose=-5,73.42Hz,residual_db,-43.9123,-30.5005,13.4118,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,82.41Hz,rms_db,-20.9904,-21.7039,-0.7135,|Δ|≤1 [82–3520 Hz],pass
+tr_-05,plugin,,0,chug=0;transpose=-5,82.41Hz,pitch_cents,0.9470,0.1540,-0.7930,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-05,plugin,,0,chug=0;transpose=-5,82.41Hz,residual_db,-50.2248,-32.7088,17.5160,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,110Hz,rms_db,-20.9914,-21.3140,-0.3227,|Δ|≤1 [82–3520 Hz],pass
+tr_-05,plugin,,0,chug=0;transpose=-5,110Hz,pitch_cents,-0.2209,-0.0150,-0.2059,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-05,plugin,,0,chug=0;transpose=-5,110Hz,residual_db,-50.9369,-39.0606,11.8762,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,147Hz,rms_db,-20.9904,-21.1045,-0.1141,|Δ|≤1 [82–3520 Hz],pass
+tr_-05,plugin,,0,chug=0;transpose=-5,147Hz,pitch_cents,-0.0555,0.0784,0.0229,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-05,plugin,,0,chug=0;transpose=-5,147Hz,residual_db,-42.3386,-39.7525,2.5861,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,220Hz,rms_db,-20.9922,-21.0180,-0.0258,|Δ|≤1 [82–3520 Hz],pass
+tr_-05,plugin,,0,chug=0;transpose=-5,220Hz,pitch_cents,-0.3279,0.0077,-0.3201,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-05,plugin,,0,chug=0;transpose=-5,220Hz,residual_db,-43.0708,-42.2462,0.8246,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,440Hz,rms_db,-20.9956,-21.0095,-0.0139,|Δ|≤1 [82–3520 Hz],pass
+tr_-05,plugin,,0,chug=0;transpose=-5,440Hz,pitch_cents,0.0204,0.0076,-0.0128,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-05,plugin,,0,chug=0;transpose=-5,440Hz,residual_db,-41.5438,-41.4116,0.1322,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,880Hz,rms_db,-21.0068,-21.0115,-0.0047,|Δ|≤1 [82–3520 Hz],pass
+tr_-05,plugin,,0,chug=0;transpose=-5,880Hz,pitch_cents,0.0099,0.0074,-0.0025,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-05,plugin,,0,chug=0;transpose=-5,880Hz,residual_db,-62.4302,-63.0750,-0.6448,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,1760Hz,rms_db,-21.0502,-21.0105,0.0397,|Δ|≤1 [82–3520 Hz],pass
+tr_-05,plugin,,0,chug=0;transpose=-5,1760Hz,pitch_cents,0.0062,0.0063,0.0002,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-05,plugin,,0,chug=0;transpose=-5,1760Hz,residual_db,-52.7527,-58.6035,-5.8507,Δ≤3 [20–20000 Hz] (info),
+tr_-05,plugin,,0,chug=0;transpose=-5,3520Hz,rms_db,-21.2139,-21.0105,0.2034,|Δ|≤1 [82–3520 Hz],pass
+tr_-05,plugin,,0,chug=0;transpose=-5,3520Hz,pitch_cents,0.0024,0.0023,-0.0001,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-05,plugin,,0,chug=0;transpose=-5,3520Hz,residual_db,-41.4588,-52.6977,-11.2389,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,41.2Hz,rms_db,-21.0107,-24.3367,-3.3260,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,41.2Hz,pitch_cents,0.4935,-54.2366,53.7431,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-04,plugin,,0,chug=0;transpose=-4,41.2Hz,residual_db,-48.4512,-3.8530,44.5981,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,55Hz,rms_db,-20.9903,-22.4415,-1.4512,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,55Hz,pitch_cents,-0.0371,-0.1656,0.1285,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-04,plugin,,0,chug=0;transpose=-4,55Hz,residual_db,-50.7380,-24.9444,25.7935,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,61.74Hz,rms_db,-20.9942,-22.1791,-1.1849,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,61.74Hz,pitch_cents,-0.3942,-0.0914,-0.3027,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-04,plugin,,0,chug=0;transpose=-4,61.74Hz,residual_db,-44.1388,-27.4903,16.6484,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,73.42Hz,rms_db,-20.9829,-21.8728,-0.8899,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,73.42Hz,pitch_cents,0.5179,-0.0876,-0.4303,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-04,plugin,,0,chug=0;transpose=-4,73.42Hz,residual_db,-50.5175,-30.9034,19.6141,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,82.41Hz,rms_db,-20.9971,-21.6863,-0.6892,|Δ|≤1 [82–3520 Hz],pass
+tr_-04,plugin,,0,chug=0;transpose=-4,82.41Hz,pitch_cents,0.7440,0.1447,-0.5993,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-04,plugin,,0,chug=0;transpose=-4,82.41Hz,residual_db,-43.2848,-32.9033,10.3814,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,110Hz,rms_db,-20.9966,-21.3059,-0.3093,|Δ|≤1 [82–3520 Hz],pass
+tr_-04,plugin,,0,chug=0;transpose=-4,110Hz,pitch_cents,-0.1007,0.0957,-0.0050,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-04,plugin,,0,chug=0;transpose=-4,110Hz,residual_db,-45.7721,-39.0805,6.6916,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,147Hz,rms_db,-20.9939,-21.0902,-0.0964,|Δ|≤1 [82–3520 Hz],pass
+tr_-04,plugin,,0,chug=0;transpose=-4,147Hz,pitch_cents,0.0259,0.0813,0.0554,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-04,plugin,,0,chug=0;transpose=-4,147Hz,residual_db,-48.4096,-42.0280,6.3817,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,220Hz,rms_db,-20.9956,-21.0158,-0.0202,|Δ|≤1 [82–3520 Hz],pass
+tr_-04,plugin,,0,chug=0;transpose=-4,220Hz,pitch_cents,-0.2041,0.0391,-0.1650,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-04,plugin,,0,chug=0;transpose=-4,220Hz,residual_db,-42.1777,-40.5579,1.6198,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,440Hz,rms_db,-20.9976,-21.0109,-0.0133,|Δ|≤1 [82–3520 Hz],pass
+tr_-04,plugin,,0,chug=0;transpose=-4,440Hz,pitch_cents,-0.0217,-0.0227,0.0010,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-04,plugin,,0,chug=0;transpose=-4,440Hz,residual_db,-46.9129,-46.5026,0.4103,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,880Hz,rms_db,-21.0081,-21.0104,-0.0023,|Δ|≤1 [82–3520 Hz],pass
+tr_-04,plugin,,0,chug=0;transpose=-4,880Hz,pitch_cents,-0.0098,-0.0117,0.0019,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-04,plugin,,0,chug=0;transpose=-4,880Hz,residual_db,-42.2960,-42.3248,-0.0288,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,1760Hz,rms_db,-21.0508,-21.0102,0.0406,|Δ|≤1 [82–3520 Hz],pass
+tr_-04,plugin,,0,chug=0;transpose=-4,1760Hz,pitch_cents,0.0069,0.0067,-0.0003,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-04,plugin,,0,chug=0;transpose=-4,1760Hz,residual_db,-46.8976,-47.7370,-0.8394,Δ≤3 [20–20000 Hz] (info),
+tr_-04,plugin,,0,chug=0;transpose=-4,3520Hz,rms_db,-21.2166,-21.0102,0.2064,|Δ|≤1 [82–3520 Hz],pass
+tr_-04,plugin,,0,chug=0;transpose=-4,3520Hz,pitch_cents,-0.0006,-0.0002,-0.0004,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-04,plugin,,0,chug=0;transpose=-4,3520Hz,residual_db,-39.2880,-42.7725,-3.4845,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,41.2Hz,rms_db,-21.0092,-24.0664,-3.0572,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,41.2Hz,pitch_cents,0.6630,-53.7146,53.0516,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-03,plugin,,0,chug=0;transpose=-3,41.2Hz,residual_db,-47.4795,-4.5745,42.9049,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,55Hz,rms_db,-20.9941,-22.3226,-1.3285,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,55Hz,pitch_cents,0.2335,0.1419,-0.0915,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-03,plugin,,0,chug=0;transpose=-3,55Hz,residual_db,-45.7483,-24.3846,21.3637,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,61.74Hz,rms_db,-20.9864,-22.1114,-1.1250,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,61.74Hz,pitch_cents,-0.4099,-0.1040,-0.3059,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-03,plugin,,0,chug=0;transpose=-3,61.74Hz,residual_db,-44.9637,-26.9780,17.9858,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,73.42Hz,rms_db,-21.0039,-21.7974,-0.7935,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,73.42Hz,pitch_cents,0.6145,0.1540,-0.4605,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-03,plugin,,0,chug=0;transpose=-3,73.42Hz,residual_db,-54.2617,-30.7358,23.5259,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,82.41Hz,rms_db,-20.9949,-21.6410,-0.6460,|Δ|≤1 [82–3520 Hz],pass
+tr_-03,plugin,,0,chug=0;transpose=-3,82.41Hz,pitch_cents,0.3287,-0.1122,-0.2165,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-03,plugin,,0,chug=0;transpose=-3,82.41Hz,residual_db,-42.2660,-32.9309,9.3351,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,110Hz,rms_db,-20.9936,-21.2880,-0.2944,|Δ|≤1 [82–3520 Hz],pass
+tr_-03,plugin,,0,chug=0;transpose=-3,110Hz,pitch_cents,-0.0276,0.1028,0.0751,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-03,plugin,,0,chug=0;transpose=-3,110Hz,residual_db,-41.7784,-38.2255,3.5530,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,147Hz,rms_db,-20.9935,-21.0759,-0.0823,|Δ|≤1 [82–3520 Hz],pass
+tr_-03,plugin,,0,chug=0;transpose=-3,147Hz,pitch_cents,-0.1378,-0.0721,-0.0657,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-03,plugin,,0,chug=0;transpose=-3,147Hz,residual_db,-46.8875,-41.8282,5.0593,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,220Hz,rms_db,-20.9945,-21.0118,-0.0172,|Δ|≤1 [82–3520 Hz],pass
+tr_-03,plugin,,0,chug=0;transpose=-3,220Hz,pitch_cents,-0.2191,-0.0340,-0.1851,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-03,plugin,,0,chug=0;transpose=-3,220Hz,residual_db,-47.6886,-46.2317,1.4569,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,440Hz,rms_db,-20.9973,-21.0107,-0.0134,|Δ|≤1 [82–3520 Hz],pass
+tr_-03,plugin,,0,chug=0;transpose=-3,440Hz,pitch_cents,0.0161,0.0197,0.0036,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-03,plugin,,0,chug=0;transpose=-3,440Hz,residual_db,-44.4390,-43.9355,0.5034,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,880Hz,rms_db,-21.0083,-21.0104,-0.0021,|Δ|≤1 [82–3520 Hz],pass
+tr_-03,plugin,,0,chug=0;transpose=-3,880Hz,pitch_cents,0.0120,0.0124,0.0004,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-03,plugin,,0,chug=0;transpose=-3,880Hz,residual_db,-42.1809,-42.1987,-0.0177,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,1760Hz,rms_db,-21.0519,-21.0104,0.0415,|Δ|≤1 [82–3520 Hz],pass
+tr_-03,plugin,,0,chug=0;transpose=-3,1760Hz,pitch_cents,-0.0069,-0.0062,-0.0007,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-03,plugin,,0,chug=0;transpose=-3,1760Hz,residual_db,-47.5272,-48.7193,-1.1921,Δ≤3 [20–20000 Hz] (info),
+tr_-03,plugin,,0,chug=0;transpose=-3,3520Hz,rms_db,-21.2197,-21.0104,0.2093,|Δ|≤1 [82–3520 Hz],pass
+tr_-03,plugin,,0,chug=0;transpose=-3,3520Hz,pitch_cents,0.0035,0.0031,-0.0004,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-03,plugin,,0,chug=0;transpose=-3,3520Hz,residual_db,-39.6133,-43.5092,-3.8959,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,41.2Hz,rms_db,-20.9917,-23.8863,-2.8946,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,41.2Hz,pitch_cents,0.4657,-54.0346,53.5689,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-02,plugin,,0,chug=0;transpose=-2,41.2Hz,residual_db,-41.9858,-4.9523,37.0335,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,55Hz,rms_db,-20.9936,-22.1815,-1.1879,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,55Hz,pitch_cents,-0.0761,-0.0963,0.0203,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-02,plugin,,0,chug=0;transpose=-2,55Hz,residual_db,-44.7056,-24.7604,19.9452,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,61.74Hz,rms_db,-20.9935,-21.9968,-1.0032,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,61.74Hz,pitch_cents,-0.1001,0.0851,-0.0149,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-02,plugin,,0,chug=0;transpose=-2,61.74Hz,residual_db,-46.1768,-26.4918,19.6851,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,73.42Hz,rms_db,-20.9957,-21.7293,-0.7336,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,73.42Hz,pitch_cents,0.7004,0.1445,-0.5560,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-02,plugin,,0,chug=0;transpose=-2,73.42Hz,residual_db,-42.5240,-29.6563,12.8677,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,82.41Hz,rms_db,-20.9898,-21.5752,-0.5855,|Δ|≤1 [82–3520 Hz],pass
+tr_-02,plugin,,0,chug=0;transpose=-2,82.41Hz,pitch_cents,0.4186,0.1245,-0.2941,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-02,plugin,,0,chug=0;transpose=-2,82.41Hz,residual_db,-52.6496,-32.5755,20.0741,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,110Hz,rms_db,-20.9940,-21.2611,-0.2671,|Δ|≤1 [82–3520 Hz],pass
+tr_-02,plugin,,0,chug=0;transpose=-2,110Hz,pitch_cents,-0.1886,-0.0843,-0.1043,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-02,plugin,,0,chug=0;transpose=-2,110Hz,residual_db,-41.8518,-38.1953,3.6565,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,147Hz,rms_db,-20.9953,-21.0697,-0.0744,|Δ|≤1 [82–3520 Hz],pass
+tr_-02,plugin,,0,chug=0;transpose=-2,147Hz,pitch_cents,-0.0944,-0.0619,-0.0325,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-02,plugin,,0,chug=0;transpose=-2,147Hz,residual_db,-43.8359,-40.6573,3.1786,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,220Hz,rms_db,-20.9947,-21.0108,-0.0161,|Δ|≤1 [82–3520 Hz],pass
+tr_-02,plugin,,0,chug=0;transpose=-2,220Hz,pitch_cents,-0.1525,-0.0370,-0.1155,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-02,plugin,,0,chug=0;transpose=-2,220Hz,residual_db,-51.0293,-44.4161,6.6133,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,440Hz,rms_db,-20.9973,-21.0107,-0.0134,|Δ|≤1 [82–3520 Hz],pass
+tr_-02,plugin,,0,chug=0;transpose=-2,440Hz,pitch_cents,0.0212,0.0214,0.0002,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-02,plugin,,0,chug=0;transpose=-2,440Hz,residual_db,-47.2844,-46.7100,0.5744,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,880Hz,rms_db,-21.0085,-21.0104,-0.0019,|Δ|≤1 [82–3520 Hz],pass
+tr_-02,plugin,,0,chug=0;transpose=-2,880Hz,pitch_cents,0.0077,0.0085,0.0008,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-02,plugin,,0,chug=0;transpose=-2,880Hz,residual_db,-42.4059,-42.4352,-0.0293,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,1760Hz,rms_db,-21.0529,-21.0106,0.0423,|Δ|≤1 [82–3520 Hz],pass
+tr_-02,plugin,,0,chug=0;transpose=-2,1760Hz,pitch_cents,-0.0046,-0.0051,0.0004,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-02,plugin,,0,chug=0;transpose=-2,1760Hz,residual_db,-46.2214,-47.0332,-0.8117,Δ≤3 [20–20000 Hz] (info),
+tr_-02,plugin,,0,chug=0;transpose=-2,3520Hz,rms_db,-21.2231,-21.0105,0.2127,|Δ|≤1 [82–3520 Hz],pass
+tr_-02,plugin,,0,chug=0;transpose=-2,3520Hz,pitch_cents,-0.0025,-0.0028,0.0003,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-02,plugin,,0,chug=0;transpose=-2,3520Hz,residual_db,-39.0802,-42.2997,-3.2195,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,41.2Hz,rms_db,-21.0049,-23.6820,-2.6770,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,41.2Hz,pitch_cents,0.2185,-53.9070,53.6885,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_-01,plugin,,0,chug=0;transpose=-1,41.2Hz,residual_db,-44.8432,-6.0069,38.8363,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,55Hz,rms_db,-21.0007,-22.0437,-1.0430,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,55Hz,pitch_cents,-0.1973,-0.1050,-0.0923,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-01,plugin,,0,chug=0;transpose=-1,55Hz,residual_db,-44.4070,-40.1978,4.2092,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,61.74Hz,rms_db,-20.9928,-21.8795,-0.8866,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,61.74Hz,pitch_cents,-0.1468,-0.0877,-0.0591,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-01,plugin,,0,chug=0;transpose=-1,61.74Hz,residual_db,-52.3980,-43.1217,9.2762,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,73.42Hz,rms_db,-20.9960,-21.6495,-0.6535,|Δ|≤1 [20–81.9 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,73.42Hz,pitch_cents,0.1403,-0.1135,-0.0268,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-01,plugin,,0,chug=0;transpose=-1,73.42Hz,residual_db,-41.4444,-40.3964,1.0480,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,82.41Hz,rms_db,-20.9939,-21.4957,-0.5019,|Δ|≤1 [82–3520 Hz],pass
+tr_-01,plugin,,0,chug=0;transpose=-1,82.41Hz,pitch_cents,0.2529,0.1072,-0.1457,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-01,plugin,,0,chug=0;transpose=-1,82.41Hz,residual_db,-42.2517,-38.7248,3.5270,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,110Hz,rms_db,-20.9960,-21.2136,-0.2176,|Δ|≤1 [82–3520 Hz],pass
+tr_-01,plugin,,0,chug=0;transpose=-1,110Hz,pitch_cents,-0.1567,-0.0883,-0.0685,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-01,plugin,,0,chug=0;transpose=-1,110Hz,residual_db,-42.0242,-37.1810,4.8432,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,147Hz,rms_db,-20.9962,-21.0477,-0.0515,|Δ|≤1 [82–3520 Hz],pass
+tr_-01,plugin,,0,chug=0;transpose=-1,147Hz,pitch_cents,0.0123,0.0358,0.0235,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-01,plugin,,0,chug=0;transpose=-1,147Hz,residual_db,-42.9975,-39.9984,2.9990,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,220Hz,rms_db,-20.9957,-21.0109,-0.0152,|Δ|≤1 [82–3520 Hz],pass
+tr_-01,plugin,,0,chug=0;transpose=-1,220Hz,pitch_cents,-0.0612,-0.0067,-0.0545,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-01,plugin,,0,chug=0;transpose=-1,220Hz,residual_db,-51.4905,-44.1775,7.3130,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,440Hz,rms_db,-20.9967,-21.0098,-0.0131,|Δ|≤1 [82–3520 Hz],pass
+tr_-01,plugin,,0,chug=0;transpose=-1,440Hz,pitch_cents,0.0052,0.0034,-0.0017,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-01,plugin,,0,chug=0;transpose=-1,440Hz,residual_db,-45.6365,-45.2488,0.3878,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,880Hz,rms_db,-21.0083,-21.0104,-0.0021,|Δ|≤1 [82–3520 Hz],pass
+tr_-01,plugin,,0,chug=0;transpose=-1,880Hz,pitch_cents,0.0036,0.0034,-0.0002,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-01,plugin,,0,chug=0;transpose=-1,880Hz,residual_db,-41.5943,-41.6065,-0.0122,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,1760Hz,rms_db,-21.0540,-21.0102,0.0438,|Δ|≤1 [82–3520 Hz],pass
+tr_-01,plugin,,0,chug=0;transpose=-1,1760Hz,pitch_cents,0.0035,0.0032,-0.0003,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-01,plugin,,0,chug=0;transpose=-1,1760Hz,residual_db,-53.5842,-63.3770,-9.7927,Δ≤3 [20–20000 Hz] (info),
+tr_-01,plugin,,0,chug=0;transpose=-1,3520Hz,rms_db,-21.2268,-21.0104,0.2164,|Δ|≤1 [82–3520 Hz],pass
+tr_-01,plugin,,0,chug=0;transpose=-1,3520Hz,pitch_cents,0.0020,0.0026,0.0006,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_-01,plugin,,0,chug=0;transpose=-1,3520Hz,residual_db,-41.7214,-57.4870,-15.7657,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,41.2Hz,rms_db,-21.0075,-21.0243,-0.0167,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,41.2Hz,pitch_cents,0.2251,0.2251,-0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,41.2Hz,residual_db,-56.9307,-56.9307,0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,55Hz,rms_db,-20.9936,-21.0103,-0.0167,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,55Hz,pitch_cents,0.0806,0.0806,-0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,55Hz,residual_db,-46.2337,-46.2337,-0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,61.74Hz,rms_db,-20.9913,-21.0080,-0.0167,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,61.74Hz,pitch_cents,0.1539,0.1539,0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,61.74Hz,residual_db,-55.5444,-55.5444,0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,73.42Hz,rms_db,-20.9891,-21.0058,-0.0167,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,73.42Hz,pitch_cents,0.1247,0.1247,0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,73.42Hz,residual_db,-57.2389,-57.2389,-0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,82.41Hz,rms_db,-20.9964,-21.0130,-0.0167,|Δ|≤1 [82–3520 Hz],pass
+tr_+00,plugin,,0,chug=0;transpose=0,82.41Hz,pitch_cents,-0.0196,-0.0196,0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,82.41Hz,residual_db,-50.7853,-50.7853,-0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,110Hz,rms_db,-20.9937,-21.0103,-0.0166,|Δ|≤1 [82–3520 Hz],pass
+tr_+00,plugin,,0,chug=0;transpose=0,110Hz,pitch_cents,0.0720,0.0720,0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,110Hz,residual_db,-41.8412,-41.8412,-0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,147Hz,rms_db,-20.9937,-21.0103,-0.0166,|Δ|≤1 [82–3520 Hz],pass
+tr_+00,plugin,,0,chug=0;transpose=0,147Hz,pitch_cents,-0.0646,-0.0646,-0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,147Hz,residual_db,-48.2378,-48.2378,-0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,220Hz,rms_db,-20.9939,-21.0103,-0.0164,|Δ|≤1 [82–3520 Hz],pass
+tr_+00,plugin,,0,chug=0;transpose=0,220Hz,pitch_cents,0.0372,0.0372,0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,220Hz,residual_db,-53.5441,-53.5441,0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,440Hz,rms_db,-20.9951,-21.0103,-0.0152,|Δ|≤1 [82–3520 Hz],pass
+tr_+00,plugin,,0,chug=0;transpose=0,440Hz,pitch_cents,-0.0211,-0.0211,-0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,440Hz,residual_db,-47.7627,-47.7627,-0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,880Hz,rms_db,-20.9995,-21.0103,-0.0108,|Δ|≤1 [82–3520 Hz],pass
+tr_+00,plugin,,0,chug=0;transpose=0,880Hz,pitch_cents,0.0007,0.0007,0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,880Hz,residual_db,-42.7870,-42.7870,-0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,1760Hz,rms_db,-21.0168,-21.0103,0.0065,|Δ|≤1 [82–3520 Hz],pass
+tr_+00,plugin,,0,chug=0;transpose=0,1760Hz,pitch_cents,-0.0004,-0.0004,0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,1760Hz,residual_db,-45.3889,-45.3889,-0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+00,plugin,,0,chug=0;transpose=0,3520Hz,rms_db,-21.0770,-21.0103,0.0667,|Δ|≤1 [82–3520 Hz],pass
+tr_+00,plugin,,0,chug=0;transpose=0,3520Hz,pitch_cents,-0.0004,-0.0004,0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+00,plugin,,0,chug=0;transpose=0,3520Hz,residual_db,-41.5640,-41.5640,-0.0000,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,41.2Hz,rms_db,-21.0066,-23.4847,-2.4781,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,41.2Hz,pitch_cents,-0.2050,-53.7043,53.4993,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+01,plugin,,0,chug=0;transpose=1,41.2Hz,residual_db,-53.0045,-4.5754,48.4291,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,55Hz,rms_db,-20.9840,-21.8841,-0.9001,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,55Hz,pitch_cents,0.1704,-0.0824,-0.0880,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+01,plugin,,0,chug=0;transpose=1,55Hz,residual_db,-52.0466,-39.1599,12.8867,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,61.74Hz,rms_db,-20.9915,-21.7621,-0.7706,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,61.74Hz,pitch_cents,0.1637,0.1453,-0.0184,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+01,plugin,,0,chug=0;transpose=1,61.74Hz,residual_db,-43.6617,-39.7945,3.8672,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,73.42Hz,rms_db,-21.0003,-21.5283,-0.5281,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,73.42Hz,pitch_cents,0.6237,0.1081,-0.5157,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+01,plugin,,0,chug=0;transpose=1,73.42Hz,residual_db,-38.5931,-29.2520,9.3411,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,82.41Hz,rms_db,-20.9890,-21.4126,-0.4236,|Δ|≤1 [82–3520 Hz],pass
+tr_+01,plugin,,0,chug=0;transpose=1,82.41Hz,pitch_cents,0.0745,0.0971,0.0226,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+01,plugin,,0,chug=0;transpose=1,82.41Hz,residual_db,-47.2908,-32.7861,14.5047,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,110Hz,rms_db,-20.9924,-21.1606,-0.1682,|Δ|≤1 [82–3520 Hz],pass
+tr_+01,plugin,,0,chug=0;transpose=1,110Hz,pitch_cents,0.0771,0.0468,-0.0303,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+01,plugin,,0,chug=0;transpose=1,110Hz,residual_db,-46.6406,-36.4081,10.2325,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,147Hz,rms_db,-20.9976,-21.0337,-0.0361,|Δ|≤1 [82–3520 Hz],pass
+tr_+01,plugin,,0,chug=0;transpose=1,147Hz,pitch_cents,-0.0399,-0.0548,0.0149,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+01,plugin,,0,chug=0;transpose=1,147Hz,residual_db,-49.0355,-41.6433,7.3921,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,220Hz,rms_db,-20.9958,-21.0118,-0.0160,|Δ|≤1 [82–3520 Hz],pass
+tr_+01,plugin,,0,chug=0;transpose=1,220Hz,pitch_cents,-0.0803,0.0388,-0.0415,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+01,plugin,,0,chug=0;transpose=1,220Hz,residual_db,-41.2222,-40.2930,0.9291,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,440Hz,rms_db,-20.9973,-21.0111,-0.0137,|Δ|≤1 [82–3520 Hz],pass
+tr_+01,plugin,,0,chug=0;transpose=1,440Hz,pitch_cents,0.0068,0.0061,-0.0007,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+01,plugin,,0,chug=0;transpose=1,440Hz,residual_db,-51.5994,-49.9620,1.6374,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,880Hz,rms_db,-21.0101,-21.0100,0.0001,|Δ|≤1 [82–3520 Hz],pass
+tr_+01,plugin,,0,chug=0;transpose=1,880Hz,pitch_cents,-0.0034,-0.0032,-0.0002,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+01,plugin,,0,chug=0;transpose=1,880Hz,residual_db,-45.9305,-45.9450,-0.0145,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,1760Hz,rms_db,-21.0569,-21.0101,0.0468,|Δ|≤1 [82–3520 Hz],pass
+tr_+01,plugin,,0,chug=0;transpose=1,1760Hz,pitch_cents,-0.0031,-0.0031,0.0001,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+01,plugin,,0,chug=0;transpose=1,1760Hz,residual_db,-41.4392,-41.7156,-0.2764,Δ≤3 [20–20000 Hz] (info),
+tr_+01,plugin,,0,chug=0;transpose=1,3520Hz,rms_db,-21.2348,-21.0104,0.2244,|Δ|≤1 [82–3520 Hz],pass
+tr_+01,plugin,,0,chug=0;transpose=1,3520Hz,pitch_cents,-0.0026,-0.0025,-0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+01,plugin,,0,chug=0;transpose=1,3520Hz,residual_db,-41.6793,-56.9779,-15.2986,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,41.2Hz,rms_db,-21.0011,-23.2618,-2.2607,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,41.2Hz,pitch_cents,0.5857,-53.2876,52.7018,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+02,plugin,,0,chug=0;transpose=2,41.2Hz,residual_db,-46.9128,-6.2256,40.6872,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,55Hz,rms_db,-20.9865,-21.8682,-0.8817,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,55Hz,pitch_cents,0.4737,0.1540,-0.3197,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+02,plugin,,0,chug=0;transpose=2,55Hz,residual_db,-53.9963,-22.0782,31.9181,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,61.74Hz,rms_db,-20.9991,-21.7432,-0.7442,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,61.74Hz,pitch_cents,-0.0068,-0.1138,0.1070,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+02,plugin,,0,chug=0;transpose=2,61.74Hz,residual_db,-43.0872,-24.1915,18.8957,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,73.42Hz,rms_db,-20.9954,-21.5361,-0.5407,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,73.42Hz,pitch_cents,0.1456,-0.0213,-0.1243,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+02,plugin,,0,chug=0;transpose=2,73.42Hz,residual_db,-48.4759,-27.3530,21.1229,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,82.41Hz,rms_db,-20.9929,-21.4100,-0.4171,|Δ|≤1 [82–3520 Hz],pass
+tr_+02,plugin,,0,chug=0;transpose=2,82.41Hz,pitch_cents,0.0622,0.1027,0.0405,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+02,plugin,,0,chug=0;transpose=2,82.41Hz,residual_db,-40.7508,-29.5497,11.2011,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,110Hz,rms_db,-20.9930,-21.1654,-0.1724,|Δ|≤1 [82–3520 Hz],pass
+tr_+02,plugin,,0,chug=0;transpose=2,110Hz,pitch_cents,-0.0063,-0.0492,0.0430,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+02,plugin,,0,chug=0;transpose=2,110Hz,residual_db,-49.3890,-37.5596,11.8294,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,147Hz,rms_db,-20.9940,-21.0350,-0.0410,|Δ|≤1 [82–3520 Hz],pass
+tr_+02,plugin,,0,chug=0;transpose=2,147Hz,pitch_cents,0.0317,0.0575,0.0258,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+02,plugin,,0,chug=0;transpose=2,147Hz,residual_db,-43.6184,-40.1224,3.4960,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,220Hz,rms_db,-20.9955,-21.0098,-0.0142,|Δ|≤1 [82–3520 Hz],pass
+tr_+02,plugin,,0,chug=0;transpose=2,220Hz,pitch_cents,0.1423,0.0283,-0.1140,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+02,plugin,,0,chug=0;transpose=2,220Hz,residual_db,-44.0426,-41.8291,2.2136,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,440Hz,rms_db,-20.9970,-21.0098,-0.0128,|Δ|≤1 [82–3520 Hz],pass
+tr_+02,plugin,,0,chug=0;transpose=2,440Hz,pitch_cents,0.0214,0.0190,-0.0024,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+02,plugin,,0,chug=0;transpose=2,440Hz,residual_db,-42.1074,-41.9333,0.1741,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,880Hz,rms_db,-21.0095,-21.0100,-0.0005,|Δ|≤1 [82–3520 Hz],pass
+tr_+02,plugin,,0,chug=0;transpose=2,880Hz,pitch_cents,-0.0078,-0.0085,0.0007,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+02,plugin,,0,chug=0;transpose=2,880Hz,residual_db,-49.0539,-49.1080,-0.0541,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,1760Hz,rms_db,-21.0582,-21.0106,0.0476,|Δ|≤1 [82–3520 Hz],pass
+tr_+02,plugin,,0,chug=0;transpose=2,1760Hz,pitch_cents,0.0050,0.0047,-0.0003,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+02,plugin,,0,chug=0;transpose=2,1760Hz,residual_db,-43.4851,-43.8338,-0.3486,Δ≤3 [20–20000 Hz] (info),
+tr_+02,plugin,,0,chug=0;transpose=2,3520Hz,rms_db,-21.2395,-21.0103,0.2291,|Δ|≤1 [82–3520 Hz],pass
+tr_+02,plugin,,0,chug=0;transpose=2,3520Hz,pitch_cents,-0.0001,-0.0006,0.0005,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+02,plugin,,0,chug=0;transpose=2,3520Hz,residual_db,-39.2839,-42.8460,-3.5621,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,41.2Hz,rms_db,-20.9937,-23.2598,-2.2661,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,41.2Hz,pitch_cents,-0.2456,-53.9034,53.6578,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+03,plugin,,0,chug=0;transpose=3,41.2Hz,residual_db,-44.7870,-5.5894,39.1975,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,55Hz,rms_db,-20.9914,-21.8721,-0.8807,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,55Hz,pitch_cents,0.2396,0.1449,-0.0947,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+03,plugin,,0,chug=0;transpose=3,55Hz,residual_db,-43.5666,-22.2332,21.3334,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,61.74Hz,rms_db,-20.9951,-21.7217,-0.7266,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,61.74Hz,pitch_cents,0.3334,0.1252,-0.2082,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+03,plugin,,0,chug=0;transpose=3,61.74Hz,residual_db,-53.2084,-24.5393,28.6691,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,73.42Hz,rms_db,-21.0004,-21.5399,-0.5395,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,73.42Hz,pitch_cents,0.0994,0.0974,-0.0019,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+03,plugin,,0,chug=0;transpose=3,73.42Hz,residual_db,-44.7122,-27.6627,17.0495,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,82.41Hz,rms_db,-20.9938,-21.4182,-0.4244,|Δ|≤1 [82–3520 Hz],pass
+tr_+03,plugin,,0,chug=0;transpose=3,82.41Hz,pitch_cents,-0.4529,-0.0828,-0.3701,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+03,plugin,,0,chug=0;transpose=3,82.41Hz,residual_db,-41.5776,-29.8113,11.7663,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,110Hz,rms_db,-20.9915,-21.1661,-0.1747,|Δ|≤1 [82–3520 Hz],pass
+tr_+03,plugin,,0,chug=0;transpose=3,110Hz,pitch_cents,0.0303,-0.0557,0.0254,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+03,plugin,,0,chug=0;transpose=3,110Hz,residual_db,-43.5325,-36.7025,6.8300,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,147Hz,rms_db,-20.9926,-21.0334,-0.0408,|Δ|≤1 [82–3520 Hz],pass
+tr_+03,plugin,,0,chug=0;transpose=3,147Hz,pitch_cents,-0.1510,-0.0534,-0.0976,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+03,plugin,,0,chug=0;transpose=3,147Hz,residual_db,-44.1329,-40.0089,4.1239,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,220Hz,rms_db,-20.9931,-21.0113,-0.0182,|Δ|≤1 [82–3520 Hz],pass
+tr_+03,plugin,,0,chug=0;transpose=3,220Hz,pitch_cents,-0.0476,0.0322,-0.0155,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+03,plugin,,0,chug=0;transpose=3,220Hz,residual_db,-40.8962,-41.6658,-0.7696,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,440Hz,rms_db,-20.9967,-21.0115,-0.0148,|Δ|≤1 [82–3520 Hz],pass
+tr_+03,plugin,,0,chug=0;transpose=3,440Hz,pitch_cents,0.0140,0.0124,-0.0016,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+03,plugin,,0,chug=0;transpose=3,440Hz,residual_db,-42.3707,-42.2243,0.1465,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,880Hz,rms_db,-21.0104,-21.0104,-0.0001,|Δ|≤1 [82–3520 Hz],pass
+tr_+03,plugin,,0,chug=0;transpose=3,880Hz,pitch_cents,-0.0067,-0.0073,0.0005,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+03,plugin,,0,chug=0;transpose=3,880Hz,residual_db,-46.8903,-46.9626,-0.0723,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,1760Hz,rms_db,-21.0598,-21.0106,0.0492,|Δ|≤1 [82–3520 Hz],pass
+tr_+03,plugin,,0,chug=0;transpose=3,1760Hz,pitch_cents,-0.0041,-0.0043,0.0002,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+03,plugin,,0,chug=0;transpose=3,1760Hz,residual_db,-41.9527,-42.2594,-0.3067,Δ≤3 [20–20000 Hz] (info),
+tr_+03,plugin,,0,chug=0;transpose=3,3520Hz,rms_db,-21.2444,-21.0104,0.2340,|Δ|≤1 [82–3520 Hz],pass
+tr_+03,plugin,,0,chug=0;transpose=3,3520Hz,pitch_cents,0.0020,0.0021,0.0001,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+03,plugin,,0,chug=0;transpose=3,3520Hz,residual_db,-40.8846,-48.2428,-7.3582,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,41.2Hz,rms_db,-20.9914,-23.1979,-2.2064,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,41.2Hz,pitch_cents,0.1328,-53.6957,53.5629,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+04,plugin,,0,chug=0;transpose=4,41.2Hz,residual_db,-44.3062,-5.9719,38.3344,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,55Hz,rms_db,-20.9842,-21.8734,-0.8892,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,55Hz,pitch_cents,0.2250,-0.1102,-0.1148,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+04,plugin,,0,chug=0;transpose=4,55Hz,residual_db,-43.4918,-22.5467,20.9451,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,61.74Hz,rms_db,-20.9915,-21.7387,-0.7471,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,61.74Hz,pitch_cents,0.3136,0.1083,-0.2052,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+04,plugin,,0,chug=0;transpose=4,61.74Hz,residual_db,-41.8503,-24.7170,17.1334,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,73.42Hz,rms_db,-20.9956,-21.5347,-0.5391,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,73.42Hz,pitch_cents,0.3405,0.1026,-0.2378,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+04,plugin,,0,chug=0;transpose=4,73.42Hz,residual_db,-39.0368,-27.6072,11.4296,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,82.41Hz,rms_db,-20.9884,-21.4039,-0.4155,|Δ|≤1 [82–3520 Hz],pass
+tr_+04,plugin,,0,chug=0;transpose=4,82.41Hz,pitch_cents,-0.1270,-0.0871,-0.0399,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+04,plugin,,0,chug=0;transpose=4,82.41Hz,residual_db,-38.7381,-29.7300,9.0081,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,110Hz,rms_db,-20.9962,-21.1611,-0.1649,|Δ|≤1 [82–3520 Hz],pass
+tr_+04,plugin,,0,chug=0;transpose=4,110Hz,pitch_cents,0.1908,0.0636,-0.1273,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+04,plugin,,0,chug=0;transpose=4,110Hz,residual_db,-43.5525,-36.6884,6.8641,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,147Hz,rms_db,-20.9972,-21.0320,-0.0349,|Δ|≤1 [82–3520 Hz],pass
+tr_+04,plugin,,0,chug=0;transpose=4,147Hz,pitch_cents,-0.1984,-0.0320,-0.1664,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+04,plugin,,0,chug=0;transpose=4,147Hz,residual_db,-46.3089,-42.7712,3.5377,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,220Hz,rms_db,-20.9935,-21.0077,-0.0142,|Δ|≤1 [82–3520 Hz],pass
+tr_+04,plugin,,0,chug=0;transpose=4,220Hz,pitch_cents,-0.1513,0.0162,-0.1351,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+04,plugin,,0,chug=0;transpose=4,220Hz,residual_db,-39.8507,-40.7112,-0.8605,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,440Hz,rms_db,-20.9970,-21.0096,-0.0126,|Δ|≤1 [82–3520 Hz],pass
+tr_+04,plugin,,0,chug=0;transpose=4,440Hz,pitch_cents,-0.0104,-0.0090,-0.0015,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+04,plugin,,0,chug=0;transpose=4,440Hz,residual_db,-46.5183,-45.8861,0.6322,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,880Hz,rms_db,-21.0111,-21.0105,0.0007,|Δ|≤1 [82–3520 Hz],pass
+tr_+04,plugin,,0,chug=0;transpose=4,880Hz,pitch_cents,-0.0092,-0.0077,-0.0015,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+04,plugin,,0,chug=0;transpose=4,880Hz,residual_db,-41.8762,-41.8984,-0.0222,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,1760Hz,rms_db,-21.0616,-21.0103,0.0513,|Δ|≤1 [82–3520 Hz],pass
+tr_+04,plugin,,0,chug=0;transpose=4,1760Hz,pitch_cents,-0.0029,-0.0027,-0.0002,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+04,plugin,,0,chug=0;transpose=4,1760Hz,residual_db,-50.1088,-52.3926,-2.2838,Δ≤3 [20–20000 Hz] (info),
+tr_+04,plugin,,0,chug=0;transpose=4,3520Hz,rms_db,-21.2497,-21.0103,0.2394,|Δ|≤1 [82–3520 Hz],pass
+tr_+04,plugin,,0,chug=0;transpose=4,3520Hz,pitch_cents,0.0012,0.0014,0.0002,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+04,plugin,,0,chug=0;transpose=4,3520Hz,residual_db,-40.5590,-46.6971,-6.1381,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,41.2Hz,rms_db,-20.9935,-23.2365,-2.2430,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,41.2Hz,pitch_cents,0.1686,-54.0518,53.8831,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+05,plugin,,0,chug=0;transpose=5,41.2Hz,residual_db,-44.1390,-5.7362,38.4028,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,55Hz,rms_db,-20.9899,-21.8538,-0.8640,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,55Hz,pitch_cents,0.6152,0.1236,-0.4916,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+05,plugin,,0,chug=0;transpose=5,55Hz,residual_db,-53.7845,-22.8117,30.9727,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,61.74Hz,rms_db,-20.9948,-21.7162,-0.7214,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,61.74Hz,pitch_cents,0.2555,-0.0241,-0.2315,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+05,plugin,,0,chug=0;transpose=5,61.74Hz,residual_db,-49.9890,-24.8526,25.1364,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,73.42Hz,rms_db,-20.9949,-21.5233,-0.5284,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,73.42Hz,pitch_cents,0.4910,-0.0824,-0.4085,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+05,plugin,,0,chug=0;transpose=5,73.42Hz,residual_db,-39.1855,-27.4456,11.7399,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,82.41Hz,rms_db,-20.9954,-21.4034,-0.4081,|Δ|≤1 [82–3520 Hz],pass
+tr_+05,plugin,,0,chug=0;transpose=5,82.41Hz,pitch_cents,0.2887,0.0734,-0.2152,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+05,plugin,,0,chug=0;transpose=5,82.41Hz,residual_db,-40.9186,-29.5647,11.3539,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,110Hz,rms_db,-20.9969,-21.1580,-0.1611,|Δ|≤1 [82–3520 Hz],pass
+tr_+05,plugin,,0,chug=0;transpose=5,110Hz,pitch_cents,0.1843,0.0155,-0.1688,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+05,plugin,,0,chug=0;transpose=5,110Hz,residual_db,-50.8641,-37.5313,13.3328,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,147Hz,rms_db,-20.9914,-21.0359,-0.0445,|Δ|≤1 [82–3520 Hz],pass
+tr_+05,plugin,,0,chug=0;transpose=5,147Hz,pitch_cents,-0.1482,-0.0224,-0.1258,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+05,plugin,,0,chug=0;transpose=5,147Hz,residual_db,-49.8029,-42.5130,7.2899,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,220Hz,rms_db,-20.9959,-21.0080,-0.0122,|Δ|≤1 [82–3520 Hz],pass
+tr_+05,plugin,,0,chug=0;transpose=5,220Hz,pitch_cents,0.0322,-0.0083,-0.0239,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+05,plugin,,0,chug=0;transpose=5,220Hz,residual_db,-44.0584,-42.5644,1.4940,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,440Hz,rms_db,-20.9971,-21.0114,-0.0143,|Δ|≤1 [82–3520 Hz],pass
+tr_+05,plugin,,0,chug=0;transpose=5,440Hz,pitch_cents,-0.0053,-0.0081,0.0027,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+05,plugin,,0,chug=0;transpose=5,440Hz,residual_db,-41.5959,-41.4720,0.1239,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,880Hz,rms_db,-21.0118,-21.0099,0.0019,|Δ|≤1 [82–3520 Hz],pass
+tr_+05,plugin,,0,chug=0;transpose=5,880Hz,pitch_cents,-0.0062,-0.0071,0.0009,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+05,plugin,,0,chug=0;transpose=5,880Hz,residual_db,-58.3097,-58.7272,-0.4175,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,1760Hz,rms_db,-21.0635,-21.0108,0.0528,|Δ|≤1 [82–3520 Hz],pass
+tr_+05,plugin,,0,chug=0;transpose=5,1760Hz,pitch_cents,-0.0029,-0.0031,0.0002,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+05,plugin,,0,chug=0;transpose=5,1760Hz,residual_db,-50.5161,-52.9814,-2.4653,Δ≤3 [20–20000 Hz] (info),
+tr_+05,plugin,,0,chug=0;transpose=5,3520Hz,rms_db,-21.2549,-21.0106,0.2443,|Δ|≤1 [82–3520 Hz],pass
+tr_+05,plugin,,0,chug=0;transpose=5,3520Hz,pitch_cents,0.0018,0.0017,-0.0002,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+05,plugin,,0,chug=0;transpose=5,3520Hz,residual_db,-40.6594,-47.2504,-6.5909,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,41.2Hz,rms_db,-20.9901,-23.2499,-2.2598,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,41.2Hz,pitch_cents,0.0800,-53.7483,53.6683,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+06,plugin,,0,chug=0;transpose=6,41.2Hz,residual_db,-48.7971,-5.9481,42.8491,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,55Hz,rms_db,-20.9939,-21.8398,-0.8460,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,55Hz,pitch_cents,0.5950,0.1052,-0.4898,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+06,plugin,,0,chug=0;transpose=6,55Hz,residual_db,-40.6976,-23.0500,17.6477,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,61.74Hz,rms_db,-20.9998,-21.6953,-0.6955,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,61.74Hz,pitch_cents,0.5204,0.0982,-0.4222,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+06,plugin,,0,chug=0;transpose=6,61.74Hz,residual_db,-47.3720,-24.9486,22.4235,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,73.42Hz,rms_db,-20.9963,-21.5129,-0.5166,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,73.42Hz,pitch_cents,0.4399,-0.0871,-0.3528,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+06,plugin,,0,chug=0;transpose=6,73.42Hz,residual_db,-39.1945,-27.5187,11.6758,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,82.41Hz,rms_db,-20.9952,-21.4022,-0.4070,|Δ|≤1 [82–3520 Hz],pass
+tr_+06,plugin,,0,chug=0;transpose=6,82.41Hz,pitch_cents,0.8445,0.0489,-0.7957,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+06,plugin,,0,chug=0;transpose=6,82.41Hz,residual_db,-42.9223,-29.8551,13.0673,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,110Hz,rms_db,-20.9934,-21.1592,-0.1658,|Δ|≤1 [82–3520 Hz],pass
+tr_+06,plugin,,0,chug=0;transpose=6,110Hz,pitch_cents,0.2431,0.0470,-0.1961,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+06,plugin,,0,chug=0;transpose=6,110Hz,residual_db,-50.9646,-37.5751,13.3895,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,147Hz,rms_db,-20.9960,-21.0322,-0.0362,|Δ|≤1 [82–3520 Hz],pass
+tr_+06,plugin,,0,chug=0;transpose=6,147Hz,pitch_cents,0.0419,-0.0343,-0.0075,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+06,plugin,,0,chug=0;transpose=6,147Hz,residual_db,-52.8362,-42.4670,10.3691,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,220Hz,rms_db,-20.9959,-21.0109,-0.0150,|Δ|≤1 [82–3520 Hz],pass
+tr_+06,plugin,,0,chug=0;transpose=6,220Hz,pitch_cents,-0.0593,-0.0273,-0.0320,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+06,plugin,,0,chug=0;transpose=6,220Hz,residual_db,-43.4992,-43.1767,0.3225,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,440Hz,rms_db,-20.9992,-21.0113,-0.0121,|Δ|≤1 [82–3520 Hz],pass
+tr_+06,plugin,,0,chug=0;transpose=6,440Hz,pitch_cents,-0.0075,-0.0103,0.0027,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+06,plugin,,0,chug=0;transpose=6,440Hz,residual_db,-42.4491,-42.2350,0.2141,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,880Hz,rms_db,-21.0121,-21.0104,0.0017,|Δ|≤1 [82–3520 Hz],pass
+tr_+06,plugin,,0,chug=0;transpose=6,880Hz,pitch_cents,0.0060,0.0059,-0.0001,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+06,plugin,,0,chug=0;transpose=6,880Hz,residual_db,-46.8984,-46.8909,0.0075,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,1760Hz,rms_db,-21.0661,-21.0104,0.0556,|Δ|≤1 [82–3520 Hz],pass
+tr_+06,plugin,,0,chug=0;transpose=6,1760Hz,pitch_cents,0.0036,0.0036,-0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+06,plugin,,0,chug=0;transpose=6,1760Hz,residual_db,-41.9118,-42.2131,-0.3013,Δ≤3 [20–20000 Hz] (info),
+tr_+06,plugin,,0,chug=0;transpose=6,3520Hz,rms_db,-21.2607,-21.0106,0.2502,|Δ|≤1 [82–3520 Hz],pass
+tr_+06,plugin,,0,chug=0;transpose=6,3520Hz,pitch_cents,-0.0021,-0.0019,-0.0001,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+06,plugin,,0,chug=0;transpose=6,3520Hz,residual_db,-40.8302,-48.5993,-7.7691,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,41.2Hz,rms_db,-20.9926,-23.1332,-2.1406,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,41.2Hz,pitch_cents,0.3815,-54.0948,53.7133,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+07,plugin,,0,chug=0;transpose=7,41.2Hz,residual_db,-46.8723,-6.2588,40.6135,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,55Hz,rms_db,-20.9903,-21.8245,-0.8343,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,55Hz,pitch_cents,0.5055,-0.0149,-0.4906,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+07,plugin,,0,chug=0;transpose=7,55Hz,residual_db,-49.0148,-23.7560,25.2588,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,61.74Hz,rms_db,-20.9944,-21.6982,-0.7038,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,61.74Hz,pitch_cents,0.5117,0.1026,-0.4091,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+07,plugin,,0,chug=0;transpose=7,61.74Hz,residual_db,-41.9339,-25.3906,16.5433,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,73.42Hz,rms_db,-20.9920,-21.5180,-0.5260,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,73.42Hz,pitch_cents,0.5685,0.0740,-0.4945,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+07,plugin,,0,chug=0;transpose=7,73.42Hz,residual_db,-39.4452,-27.8965,11.5486,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,82.41Hz,rms_db,-20.9936,-21.4011,-0.4075,|Δ|≤1 [82–3520 Hz],pass
+tr_+07,plugin,,0,chug=0;transpose=7,82.41Hz,pitch_cents,0.1819,-0.0519,-0.1299,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+07,plugin,,0,chug=0;transpose=7,82.41Hz,residual_db,-41.8734,-30.1198,11.7537,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,110Hz,rms_db,-20.9928,-21.1624,-0.1696,|Δ|≤1 [82–3520 Hz],pass
+tr_+07,plugin,,0,chug=0;transpose=7,110Hz,pitch_cents,0.2254,0.0076,-0.2177,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+07,plugin,,0,chug=0;transpose=7,110Hz,residual_db,-44.9834,-37.0331,7.9503,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,147Hz,rms_db,-20.9959,-21.0291,-0.0332,|Δ|≤1 [82–3520 Hz],pass
+tr_+07,plugin,,0,chug=0;transpose=7,147Hz,pitch_cents,-0.1066,-0.0431,-0.0635,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+07,plugin,,0,chug=0;transpose=7,147Hz,residual_db,-47.5901,-41.4603,6.1299,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,220Hz,rms_db,-20.9947,-21.0113,-0.0166,|Δ|≤1 [82–3520 Hz],pass
+tr_+07,plugin,,0,chug=0;transpose=7,220Hz,pitch_cents,-0.5179,0.0076,-0.5103,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+07,plugin,,0,chug=0;transpose=7,220Hz,residual_db,-40.7690,-40.0983,0.6707,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,440Hz,rms_db,-20.9977,-21.0113,-0.0137,|Δ|≤1 [82–3520 Hz],pass
+tr_+07,plugin,,0,chug=0;transpose=7,440Hz,pitch_cents,0.0024,0.0074,0.0050,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+07,plugin,,0,chug=0;transpose=7,440Hz,residual_db,-62.5170,-54.7994,7.7176,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,880Hz,rms_db,-21.0128,-21.0106,0.0022,|Δ|≤1 [82–3520 Hz],pass
+tr_+07,plugin,,0,chug=0;transpose=7,880Hz,pitch_cents,0.0072,0.0065,-0.0007,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+07,plugin,,0,chug=0;transpose=7,880Hz,residual_db,-58.2630,-58.4247,-0.1616,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,1760Hz,rms_db,-21.0686,-21.0104,0.0582,|Δ|≤1 [82–3520 Hz],pass
+tr_+07,plugin,,0,chug=0;transpose=7,1760Hz,pitch_cents,0.0026,0.0023,-0.0002,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+07,plugin,,0,chug=0;transpose=7,1760Hz,residual_db,-50.3802,-52.6959,-2.3158,Δ≤3 [20–20000 Hz] (info),
+tr_+07,plugin,,0,chug=0;transpose=7,3520Hz,rms_db,-21.2665,-21.0105,0.2561,|Δ|≤1 [82–3520 Hz],pass
+tr_+07,plugin,,0,chug=0;transpose=7,3520Hz,pitch_cents,-0.0009,-0.0016,0.0007,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+07,plugin,,0,chug=0;transpose=7,3520Hz,residual_db,-40.4639,-46.9799,-6.5160,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,41.2Hz,rms_db,-20.9956,-23.2061,-2.2105,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,41.2Hz,pitch_cents,0.5118,-54.4061,53.8943,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+08,plugin,,0,chug=0;transpose=8,41.2Hz,residual_db,-41.7089,-6.4197,35.2893,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,55Hz,rms_db,-20.9974,-21.8269,-0.8295,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,55Hz,pitch_cents,0.6894,0.0958,-0.5936,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+08,plugin,,0,chug=0;transpose=8,55Hz,residual_db,-45.2194,-25.2719,19.9475,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,61.74Hz,rms_db,-20.9948,-21.7007,-0.7059,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,61.74Hz,pitch_cents,0.3477,-0.0814,-0.2662,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+08,plugin,,0,chug=0;transpose=8,61.74Hz,residual_db,-41.3042,-26.6263,14.6780,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,73.42Hz,rms_db,-20.9938,-21.5164,-0.5226,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,73.42Hz,pitch_cents,0.4570,0.0496,-0.4074,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+08,plugin,,0,chug=0;transpose=8,73.42Hz,residual_db,-44.4478,-28.7045,15.7433,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,82.41Hz,rms_db,-20.9944,-21.3946,-0.4002,|Δ|≤1 [82–3520 Hz],pass
+tr_+08,plugin,,0,chug=0;transpose=8,82.41Hz,pitch_cents,0.2593,-0.0578,-0.2015,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+08,plugin,,0,chug=0;transpose=8,82.41Hz,residual_db,-38.3228,-30.3762,7.9466,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,110Hz,rms_db,-20.9915,-21.1561,-0.1646,|Δ|≤1 [82–3520 Hz],pass
+tr_+08,plugin,,0,chug=0;transpose=8,110Hz,pitch_cents,0.2712,0.0391,-0.2321,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+08,plugin,,0,chug=0;transpose=8,110Hz,residual_db,-41.8436,-36.5648,5.2788,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,147Hz,rms_db,-20.9966,-21.0296,-0.0330,|Δ|≤1 [82–3520 Hz],pass
+tr_+08,plugin,,0,chug=0;transpose=8,147Hz,pitch_cents,-0.0665,-0.0302,-0.0363,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+08,plugin,,0,chug=0;transpose=8,147Hz,residual_db,-43.7477,-39.8100,3.9376,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,220Hz,rms_db,-20.9942,-21.0108,-0.0166,|Δ|≤1 [82–3520 Hz],pass
+tr_+08,plugin,,0,chug=0;transpose=8,220Hz,pitch_cents,-0.5633,-0.0227,-0.5405,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+08,plugin,,0,chug=0;transpose=8,220Hz,residual_db,-42.1250,-43.7200,-1.5950,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,440Hz,rms_db,-20.9984,-21.0101,-0.0117,|Δ|≤1 [82–3520 Hz],pass
+tr_+08,plugin,,0,chug=0;transpose=8,440Hz,pitch_cents,-0.0062,-0.0117,0.0055,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+08,plugin,,0,chug=0;transpose=8,440Hz,residual_db,-42.2541,-42.0933,0.1608,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,880Hz,rms_db,-21.0137,-21.0105,0.0031,|Δ|≤1 [82–3520 Hz],pass
+tr_+08,plugin,,0,chug=0;transpose=8,880Hz,pitch_cents,0.0073,0.0066,-0.0007,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+08,plugin,,0,chug=0;transpose=8,880Hz,residual_db,-47.7769,-47.7238,0.0531,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,1760Hz,rms_db,-21.0713,-21.0102,0.0612,|Δ|≤1 [82–3520 Hz],pass
+tr_+08,plugin,,0,chug=0;transpose=8,1760Hz,pitch_cents,0.0001,-0.0001,0.0000,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+08,plugin,,0,chug=0;transpose=8,1760Hz,residual_db,-42.3663,-42.7714,-0.4051,Δ≤3 [20–20000 Hz] (info),
+tr_+08,plugin,,0,chug=0;transpose=8,3520Hz,rms_db,-21.2722,-21.0107,0.2615,|Δ|≤1 [82–3520 Hz],pass
+tr_+08,plugin,,0,chug=0;transpose=8,3520Hz,pitch_cents,-0.0001,0.0000,-0.0001,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+08,plugin,,0,chug=0;transpose=8,3520Hz,residual_db,-40.1156,-45.4322,-5.3166,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,41.2Hz,rms_db,-20.9985,-23.1739,-2.1754,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,41.2Hz,pitch_cents,0.2949,-53.9646,53.6697,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+09,plugin,,0,chug=0;transpose=9,41.2Hz,residual_db,-42.3470,-6.5919,35.7551,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,55Hz,rms_db,-20.9943,-21.8322,-0.8379,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,55Hz,pitch_cents,0.7364,0.1028,-0.6336,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+09,plugin,,0,chug=0;transpose=9,55Hz,residual_db,-40.9842,-28.1032,12.8810,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,61.74Hz,rms_db,-20.9970,-21.7079,-0.7109,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,61.74Hz,pitch_cents,0.4096,-0.0865,-0.3231,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+09,plugin,,0,chug=0;transpose=9,61.74Hz,residual_db,-41.7714,-29.0212,12.7502,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,73.42Hz,rms_db,-20.9939,-21.5171,-0.5232,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,73.42Hz,pitch_cents,0.1397,-0.0529,-0.0868,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+09,plugin,,0,chug=0;transpose=9,73.42Hz,residual_db,-46.3434,-30.5183,15.8251,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,82.41Hz,rms_db,-20.9929,-21.4004,-0.4075,|Δ|≤1 [82–3520 Hz],pass
+tr_+09,plugin,,0,chug=0;transpose=9,82.41Hz,pitch_cents,0.2036,0.0646,-0.1390,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+09,plugin,,0,chug=0;transpose=9,82.41Hz,residual_db,-39.3519,-31.7021,7.6497,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,110Hz,rms_db,-20.9938,-21.1577,-0.1639,|Δ|≤1 [82–3520 Hz],pass
+tr_+09,plugin,,0,chug=0;transpose=9,110Hz,pitch_cents,0.2340,-0.0341,-0.1999,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+09,plugin,,0,chug=0;transpose=9,110Hz,residual_db,-48.4881,-38.4649,10.0232,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,147Hz,rms_db,-20.9953,-21.0319,-0.0366,|Δ|≤1 [82–3520 Hz],pass
+tr_+09,plugin,,0,chug=0;transpose=9,147Hz,pitch_cents,-0.1032,-0.0150,-0.0882,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+09,plugin,,0,chug=0;transpose=9,147Hz,residual_db,-41.3996,-39.5463,1.8533,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,220Hz,rms_db,-20.9947,-21.0095,-0.0149,|Δ|≤1 [82–3520 Hz],pass
+tr_+09,plugin,,0,chug=0;transpose=9,220Hz,pitch_cents,0.1390,0.0197,-0.1193,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+09,plugin,,0,chug=0;transpose=9,220Hz,residual_db,-41.4711,-43.1116,-1.6404,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,440Hz,rms_db,-20.9988,-21.0106,-0.0118,|Δ|≤1 [82–3520 Hz],pass
+tr_+09,plugin,,0,chug=0;transpose=9,440Hz,pitch_cents,0.0094,0.0124,0.0030,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+09,plugin,,0,chug=0;transpose=9,440Hz,residual_db,-42.2481,-42.0069,0.2412,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,880Hz,rms_db,-21.0145,-21.0104,0.0042,|Δ|≤1 [82–3520 Hz],pass
+tr_+09,plugin,,0,chug=0;transpose=9,880Hz,pitch_cents,-0.0057,-0.0062,0.0004,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+09,plugin,,0,chug=0;transpose=9,880Hz,residual_db,-48.7954,-48.7002,0.0952,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,1760Hz,rms_db,-21.0744,-21.0105,0.0639,|Δ|≤1 [82–3520 Hz],pass
+tr_+09,plugin,,0,chug=0;transpose=9,1760Hz,pitch_cents,0.0026,0.0031,0.0005,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+09,plugin,,0,chug=0;transpose=9,1760Hz,residual_db,-43.0404,-43.5080,-0.4676,Δ≤3 [20–20000 Hz] (info),
+tr_+09,plugin,,0,chug=0;transpose=9,3520Hz,rms_db,-21.2780,-21.0105,0.2675,|Δ|≤1 [82–3520 Hz],pass
+tr_+09,plugin,,0,chug=0;transpose=9,3520Hz,pitch_cents,-0.0010,-0.0015,0.0006,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+09,plugin,,0,chug=0;transpose=9,3520Hz,residual_db,-39.4577,-43.3970,-3.9393,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,41.2Hz,rms_db,-20.9972,-23.1627,-2.1655,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,41.2Hz,pitch_cents,0.2328,-53.7159,53.4830,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+10,plugin,,0,chug=0;transpose=10,41.2Hz,residual_db,-52.6276,-6.3696,46.2580,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,55Hz,rms_db,-20.9945,-21.8336,-0.8390,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,55Hz,pitch_cents,0.5708,-0.0842,-0.4866,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+10,plugin,,0,chug=0;transpose=10,55Hz,residual_db,-41.5163,-32.4267,9.0896,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,61.74Hz,rms_db,-20.9924,-21.7018,-0.7093,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,61.74Hz,pitch_cents,0.6176,0.0748,-0.5428,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+10,plugin,,0,chug=0;transpose=10,61.74Hz,residual_db,-41.5903,-33.1074,8.4829,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,73.42Hz,rms_db,-20.9903,-21.5163,-0.5260,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,73.42Hz,pitch_cents,0.2438,-0.0586,-0.1852,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+10,plugin,,0,chug=0;transpose=10,73.42Hz,residual_db,-42.0776,-34.1608,7.9168,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,82.41Hz,rms_db,-20.9909,-21.4036,-0.4126,|Δ|≤1 [82–3520 Hz],pass
+tr_+10,plugin,,0,chug=0;transpose=10,82.41Hz,pitch_cents,0.5553,0.0111,-0.5442,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+10,plugin,,0,chug=0;transpose=10,82.41Hz,residual_db,-44.5659,-35.5067,9.0592,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,110Hz,rms_db,-20.9933,-21.1574,-0.1641,|Δ|≤1 [82–3520 Hz],pass
+tr_+10,plugin,,0,chug=0;transpose=10,110Hz,pitch_cents,0.2332,-0.0370,-0.1961,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+10,plugin,,0,chug=0;transpose=10,110Hz,residual_db,-50.3483,-39.6061,10.7421,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,147Hz,rms_db,-20.9943,-21.0319,-0.0376,|Δ|≤1 [82–3520 Hz],pass
+tr_+10,plugin,,0,chug=0;transpose=10,147Hz,pitch_cents,-0.0438,-0.0295,-0.0143,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+10,plugin,,0,chug=0;transpose=10,147Hz,residual_db,-40.5852,-39.4482,1.1370,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,220Hz,rms_db,-20.9948,-21.0096,-0.0148,|Δ|≤1 [82–3520 Hz],pass
+tr_+10,plugin,,0,chug=0;transpose=10,220Hz,pitch_cents,0.0261,0.0214,-0.0047,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+10,plugin,,0,chug=0;transpose=10,220Hz,residual_db,-43.6214,-44.4315,-0.8101,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,440Hz,rms_db,-20.9991,-21.0105,-0.0114,|Δ|≤1 [82–3520 Hz],pass
+tr_+10,plugin,,0,chug=0;transpose=10,440Hz,pitch_cents,0.0086,0.0085,-0.0001,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+10,plugin,,0,chug=0;transpose=10,440Hz,residual_db,-42.3410,-42.2244,0.1166,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,880Hz,rms_db,-21.0154,-21.0105,0.0049,|Δ|≤1 [82–3520 Hz],pass
+tr_+10,plugin,,0,chug=0;transpose=10,880Hz,pitch_cents,-0.0069,-0.0050,-0.0019,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+10,plugin,,0,chug=0;transpose=10,880Hz,residual_db,-46.6491,-47.0216,-0.3725,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,1760Hz,rms_db,-21.0778,-21.0106,0.0672,|Δ|≤1 [82–3520 Hz],pass
+tr_+10,plugin,,0,chug=0;transpose=10,1760Hz,pitch_cents,-0.0037,-0.0028,-0.0009,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+10,plugin,,0,chug=0;transpose=10,1760Hz,residual_db,-41.9985,-42.2987,-0.3003,Δ≤3 [20–20000 Hz] (info),
+tr_+10,plugin,,0,chug=0;transpose=10,3520Hz,rms_db,-21.2835,-21.0103,0.2732,|Δ|≤1 [82–3520 Hz],pass
+tr_+10,plugin,,0,chug=0;transpose=10,3520Hz,pitch_cents,0.0017,0.0014,-0.0003,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+10,plugin,,0,chug=0;transpose=10,3520Hz,residual_db,-40.7645,-47.9447,-7.1802,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,41.2Hz,rms_db,-21.0013,-23.1480,-2.1467,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,41.2Hz,pitch_cents,0.1746,-53.8330,53.6584,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+11,plugin,,0,chug=0;transpose=11,41.2Hz,residual_db,-40.9406,-6.4873,34.4533,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,55Hz,rms_db,-20.9886,-21.8366,-0.8480,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,55Hz,pitch_cents,0.4337,-0.0882,-0.3455,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+11,plugin,,0,chug=0;transpose=11,55Hz,residual_db,-42.0284,-35.9094,6.1190,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,61.74Hz,rms_db,-20.9949,-21.7031,-0.7082,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,61.74Hz,pitch_cents,0.6427,0.0509,-0.5918,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+11,plugin,,0,chug=0;transpose=11,61.74Hz,residual_db,-46.4435,-37.6094,8.8341,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,73.42Hz,rms_db,-20.9922,-21.5162,-0.5240,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,73.42Hz,pitch_cents,0.0364,0.0649,0.0285,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+11,plugin,,0,chug=0;transpose=11,73.42Hz,residual_db,-41.8446,-38.9355,2.9091,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,82.41Hz,rms_db,-20.9931,-21.4004,-0.4074,|Δ|≤1 [82–3520 Hz],pass
+tr_+11,plugin,,0,chug=0;transpose=11,82.41Hz,pitch_cents,0.3339,0.0447,-0.2893,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+11,plugin,,0,chug=0;transpose=11,82.41Hz,residual_db,-41.5964,-41.9171,-0.3207,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,110Hz,rms_db,-20.9925,-21.1571,-0.1646,|Δ|≤1 [82–3520 Hz],pass
+tr_+11,plugin,,0,chug=0;transpose=11,110Hz,pitch_cents,0.2722,-0.0068,-0.2654,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+11,plugin,,0,chug=0;transpose=11,110Hz,residual_db,-49.0956,-42.4873,6.6083,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,147Hz,rms_db,-20.9942,-21.0314,-0.0372,|Δ|≤1 [82–3520 Hz],pass
+tr_+11,plugin,,0,chug=0;transpose=11,147Hz,pitch_cents,-0.0319,-0.0203,-0.0116,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+11,plugin,,0,chug=0;transpose=11,147Hz,residual_db,-44.0829,-40.6040,3.4790,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,220Hz,rms_db,-20.9947,-21.0084,-0.0137,|Δ|≤1 [82–3520 Hz],pass
+tr_+11,plugin,,0,chug=0;transpose=11,220Hz,pitch_cents,-0.3703,0.0034,-0.3668,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+11,plugin,,0,chug=0;transpose=11,220Hz,residual_db,-39.1600,-42.6155,-3.4555,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,440Hz,rms_db,-20.9998,-21.0106,-0.0108,|Δ|≤1 [82–3520 Hz],pass
+tr_+11,plugin,,0,chug=0;transpose=11,440Hz,pitch_cents,0.0025,0.0034,0.0009,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+11,plugin,,0,chug=0;transpose=11,440Hz,residual_db,-41.5310,-41.4409,0.0901,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,880Hz,rms_db,-21.0163,-21.0109,0.0054,|Δ|≤1 [82–3520 Hz],pass
+tr_+11,plugin,,0,chug=0;transpose=11,880Hz,pitch_cents,0.0068,0.0032,-0.0036,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+11,plugin,,0,chug=0;transpose=11,880Hz,residual_db,-61.2725,-62.9322,-1.6597,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,1760Hz,rms_db,-21.0815,-21.0105,0.0709,|Δ|≤1 [82–3520 Hz],pass
+tr_+11,plugin,,0,chug=0;transpose=11,1760Hz,pitch_cents,0.0031,0.0027,-0.0004,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+11,plugin,,0,chug=0;transpose=11,1760Hz,residual_db,-52.5097,-57.4545,-4.9448,Δ≤3 [20–20000 Hz] (info),
+tr_+11,plugin,,0,chug=0;transpose=11,3520Hz,rms_db,-21.2884,-21.0106,0.2779,|Δ|≤1 [82–3520 Hz],pass
+tr_+11,plugin,,0,chug=0;transpose=11,3520Hz,pitch_cents,0.0003,0.0003,-0.0001,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+11,plugin,,0,chug=0;transpose=11,3520Hz,residual_db,-41.3244,-51.5892,-10.2647,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,41.2Hz,rms_db,-20.9960,-23.1355,-2.1395,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,41.2Hz,pitch_cents,-0.1806,-53.7860,53.6054,"|cand|≤max(2,|ref|) [20–20000 Hz]",FAIL
+tr_+12,plugin,,0,chug=0;transpose=12,41.2Hz,residual_db,-48.1387,-6.5044,41.6343,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,55Hz,rms_db,-20.9914,-21.8301,-0.8387,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,55Hz,pitch_cents,0.6697,0.0720,-0.5977,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+12,plugin,,0,chug=0;transpose=12,55Hz,residual_db,-41.2448,-35.8010,5.4438,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,61.74Hz,rms_db,-20.9933,-21.7001,-0.7068,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,61.74Hz,pitch_cents,0.5429,-0.0545,-0.4884,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+12,plugin,,0,chug=0;transpose=12,61.74Hz,residual_db,-47.6423,-37.7382,9.9041,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,73.42Hz,rms_db,-20.9940,-21.5165,-0.5225,|Δ|≤1 [20–81.9 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,73.42Hz,pitch_cents,0.2334,0.0094,-0.2240,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+12,plugin,,0,chug=0;transpose=12,73.42Hz,residual_db,-47.4562,-40.8506,6.6056,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,82.41Hz,rms_db,-20.9937,-21.3962,-0.4025,|Δ|≤1 [82–3520 Hz],pass
+tr_+12,plugin,,0,chug=0;transpose=12,82.41Hz,pitch_cents,0.5710,0.0102,-0.5608,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+12,plugin,,0,chug=0;transpose=12,82.41Hz,residual_db,-40.5671,-41.4764,-0.9094,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,110Hz,rms_db,-20.9934,-21.1572,-0.1638,|Δ|≤1 [82–3520 Hz],pass
+tr_+12,plugin,,0,chug=0;transpose=12,110Hz,pitch_cents,0.3414,0.0372,-0.3042,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+12,plugin,,0,chug=0;transpose=12,110Hz,residual_db,-50.8648,-43.3142,7.5506,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,147Hz,rms_db,-20.9942,-21.0315,-0.0373,|Δ|≤1 [82–3520 Hz],pass
+tr_+12,plugin,,0,chug=0;transpose=12,147Hz,pitch_cents,0.0208,0.0230,0.0022,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+12,plugin,,0,chug=0;transpose=12,147Hz,residual_db,-43.0521,-39.9645,3.0876,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,220Hz,rms_db,-20.9953,-21.0094,-0.0141,|Δ|≤1 [82–3520 Hz],pass
+tr_+12,plugin,,0,chug=0;transpose=12,220Hz,pitch_cents,0.0691,-0.0211,-0.0480,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+12,plugin,,0,chug=0;transpose=12,220Hz,residual_db,-41.2557,-43.3399,-2.0843,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,440Hz,rms_db,-21.0005,-21.0106,-0.0101,|Δ|≤1 [82–3520 Hz],pass
+tr_+12,plugin,,0,chug=0;transpose=12,440Hz,pitch_cents,0.0051,0.0007,-0.0044,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+12,plugin,,0,chug=0;transpose=12,440Hz,residual_db,-42.5262,-42.5498,-0.0236,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,880Hz,rms_db,-21.0121,-21.0103,0.0018,|Δ|≤1 [82–3520 Hz],pass
+tr_+12,plugin,,0,chug=0;transpose=12,880Hz,pitch_cents,-0.0009,-0.0004,-0.0005,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+12,plugin,,0,chug=0;transpose=12,880Hz,residual_db,-45.3877,-45.3780,0.0098,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,1760Hz,rms_db,-21.1012,-21.0104,0.0909,|Δ|≤1 [82–3520 Hz],pass
+tr_+12,plugin,,0,chug=0;transpose=12,1760Hz,pitch_cents,-0.0009,-0.0004,-0.0004,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+12,plugin,,0,chug=0;transpose=12,1760Hz,residual_db,-41.4892,-41.5625,-0.0733,Δ≤3 [20–20000 Hz] (info),
+tr_+12,plugin,,0,chug=0;transpose=12,3520Hz,rms_db,-21.3713,-21.0105,0.3607,|Δ|≤1 [82–3520 Hz],pass
+tr_+12,plugin,,0,chug=0;transpose=12,3520Hz,pitch_cents,-0.0010,-0.0004,-0.0006,"|cand|≤max(2,|ref|) [20–20000 Hz]",pass
+tr_+12,plugin,,0,chug=0;transpose=12,3520Hz,residual_db,-67.4157,-69.4998,-2.0842,Δ≤3 [20–20000 Hz] (info),
+*,plugin,,0,,*,rms_abs_delta_median,,0.0472,,≤0.5 [82–3520 Hz],pass
+*,plugin,,0,,*,rms_abs_delta_max,,1.0736,,≤1 [82–3520 Hz],FAIL
+*,plugin,,0,,*,rms_abs_delta_median_all,,0.2079,, [20–20000 Hz] (info),
+*,plugin,,0,,*,rms_abs_delta_max_all,,5.4558,, [20–20000 Hz] (info),
+*,plugin,,0,,*,pitch_abs_cents_max,2.5420,54.9650,52.4229,≤2 [20–20000 Hz],FAIL
+*,plugin,,0,,*,pitch_abs_cents_max_low,2.5420,54.9650,52.4229, [20–81.9 Hz] (info),
+*,plugin,,0,,*,pitch_abs_cents_median,0.1400,0.0470,-0.0931,≤0.15 [20–20000 Hz] (info),
+*,plugin,,0,,*,residual_delta_median,-44.0666,-40.2233,4.0308,≤3 [20–20000 Hz],FAIL

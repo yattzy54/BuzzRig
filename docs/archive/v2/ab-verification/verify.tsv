@@ -1,0 +1,12 @@
+pdc_window_closed	VST3	hq=0	58	58	false
+pdc_window_closed	AU	hq=0	58	58	false
+pdc_window_closed	VST3	hq=1	1023	1023	false
+pdc_window_closed	AU	hq=1	1023	1023	false
+pdc_window_closed	VST3	hq=0	58	58	false
+pdc_window_closed	AU	hq=0	58	58	false
+pdc_window_closed	VST3	hq=1	1023	1023	false
+pdc_window_closed	AU	hq=1	1023	1023	false
+pdc_window_closed	VST3	hq=0	58	58	false
+pdc_window_closed	AU	hq=0	58	58	false
+render	VST3	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/reaper/verify_vst3_control_low_rhythm_A01.wav
+render	AU	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/ab-verification/work/reaper/verify_au_control_low_rhythm_A01.wav

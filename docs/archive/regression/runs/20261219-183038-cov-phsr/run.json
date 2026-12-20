@@ -1,0 +1,30 @@
+{
+ "block": "PHSR",
+ "label": "cov-phsr",
+ "timestamp": "20261219-183038",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "46141715481d249b479116f680836d29646909b770a6cb38bbbbca6abcfae331",
+ "n_cases": 12,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-regress-cov/20261219-183038-cov-phsr",
+ "argv": [
+  "--block",
+  "PHSR",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/tmp/buzzrig-regress-cov",
+  "--label",
+  "cov-phsr"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cov/in-c0f9ecfc0e12d001-u.wav --out /tmp/buzzrig-regress-cov/20261219-183038-cov-phsr/phaser_0_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set phsrOn=1 --set phsrRate=0.12 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set phsrDepth=10 --set phsrFb=5.5 --set phsrMix=10",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cov/in-c0f9ecfc0e12d001-u.wav --out /tmp/buzzrig-regress-cov/20261219-183038-cov-phsr/phaser_0.25_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set phsrOn=1 --set phsrRate=0.13 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set phsrDepth=10 --set phsrFb=5.5 --set phsrMix=10",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cov/in-c0f9ecfc0e12d001-u.wav --out /tmp/buzzrig-regress-cov/20261219-183038-cov-phsr/phaser_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set phsrOn=1 --set phsrRate=0.46 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set phsrDepth=10 --set phsrFb=5.5 --set phsrMix=10"
+ ]
+}

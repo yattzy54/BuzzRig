@@ -1,0 +1,30 @@
+{
+ "block": "AmpCab",
+ "label": "cab-fix",
+ "timestamp": "20261220-003226",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "5238952260a0d31a5675088dce5d01b1e3850f76f381db696cc5150e9dbeb012",
+ "n_cases": 75,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-regress-cab/20261220-003226-cab-fix",
+ "argv": [
+  "--block",
+  "AmpCab",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/tmp/buzzrig-regress-cab",
+  "--label",
+  "cab-fix"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cab/in-35ee7560c517df67-u.wav --out /tmp/buzzrig-regress-cab/20261220-003226-cab-fix/amp_0_gain_0_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set ampSecOn=1 --set ampCabLink=0 --set ampChannel=0 --set ampGain=0 --set ampBass=5 --set ampMid=5 --set ampTreble=5 --set ampMaster=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cab/in-35ee7560c517df67-u.wav --out /tmp/buzzrig-regress-cab/20261220-003226-cab-fix/amp_0_gain_0.25_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set ampSecOn=1 --set ampCabLink=0 --set ampChannel=0 --set ampGain=2.5 --set ampBass=5 --set ampMid=5 --set ampTreble=5 --set ampMaster=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cab/in-35ee7560c517df67-u.wav --out /tmp/buzzrig-regress-cab/20261220-003226-cab-fix/amp_0_gain_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set ampSecOn=1 --set ampCabLink=0 --set ampChannel=0 --set ampGain=5 --set ampBass=5 --set ampMid=5 --set ampTreble=5 --set ampMaster=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

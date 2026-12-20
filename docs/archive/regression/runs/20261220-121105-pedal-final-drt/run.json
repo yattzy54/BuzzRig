@@ -1,0 +1,28 @@
+{
+ "block": "DRT",
+ "label": "pedal-final-drt",
+ "timestamp": "20261220-121105",
+ "backend": "plugin",
+ "binary": "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final",
+ "binary_sha256": "8e28f73136e8bc3b1356b3abb95615ea9472ebf1f8721d825c1c65b18a979325",
+ "n_cases": 32,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121105-pedal-final-drt",
+ "argv": [
+  "--block",
+  "DRT",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--label",
+  "pedal-final-drt",
+  "--scratch",
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress"
+ ],
+ "commands_sample": [
+  "/private/tmp/claude-501/s/724825147025/scratchpad/pedal2/buzzrig_render.final --in /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/in-786cabdb63aa86df-u.wav --out /private/tmp/claude-501/s/724825147025/scratchpad/pedal-regress/20261220-121105-pedal-final-drt/drt_mid_A05_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set drtOn=1 --set drtDist=5 --set drtLevel=5 --set drtFilter=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

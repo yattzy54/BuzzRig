@@ -1,0 +1,30 @@
+{
+ "block": "OD",
+ "label": "cov-od",
+ "timestamp": "20261219-183026",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "46141715481d249b479116f680836d29646909b770a6cb38bbbbca6abcfae331",
+ "n_cases": 32,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/tmp/buzzrig-regress-cov/20261219-183026-cov-od",
+ "argv": [
+  "--block",
+  "OD",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/tmp/buzzrig-regress-cov",
+  "--label",
+  "cov-od"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cov/in-35ee7560c517df67-u.wav --out /tmp/buzzrig-regress-cov/20261219-183026-cov-od/pedal_17_0_0_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=0 --set odLevel=5 --set odTone=0 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cov/in-35ee7560c517df67-u.wav --out /tmp/buzzrig-regress-cov/20261219-183026-cov-od/pedal_17_0_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=0 --set odLevel=5 --set odTone=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /tmp/buzzrig-regress-cov/in-35ee7560c517df67-u.wav --out /tmp/buzzrig-regress-cov/20261219-183026-cov-od/pedal_17_0_1_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=0 --set odLevel=5 --set odTone=10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

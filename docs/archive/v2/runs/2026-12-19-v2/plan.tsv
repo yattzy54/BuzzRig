@@ -1,0 +1,450 @@
+case	block	input	params	repeat
+baseline_S1	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav		1
+baseline_S1_high	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1_high.wav		1
+baseline_S2_-18	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav		1
+baseline_S2_-36	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-36.wav		1
+baseline_S2_-6	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-6.wav		1
+baseline_S2_wow	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav		1
+baseline_S3	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav		1
+baseline_S4_-18	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S4_-18.wav		1
+baseline_S4_-36	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S4_-36.wav		1
+baseline_S4_-6	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S4_-6.wav		1
+baseline_S5	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S5.wav		1
+baseline_S6_-24_220	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-24_220.wav		1
+baseline_S6_-36_220	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-36_220.wav		1
+baseline_S6_-48_220	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-48_220.wav		1
+baseline_S6_-60_1000	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-60_1000.wav		1
+baseline_S6_-60_220	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-60_220.wav		1
+baseline_S6_-60_82	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-60_82.wav		1
+baseline_S6_-72_220	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-72_220.wav		1
+baseline_S7_noise	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav		1
+baseline_S7_tone	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav		1
+baseline_S8	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav		1
+baseline_S8_long	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8_long.wav		1
+baseline_S8_shimmer	baseline	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8_shimmer.wav		1
+tr_-12	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0	1
+tr_-11	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.0416666667	1
+tr_-10	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.0833333333	1
+tr_-09	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.125	1
+tr_-08	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.166666667	1
+tr_-07	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.208333333	1
+tr_-06	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.25	1
+tr_-05	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.291666667	1
+tr_-04	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.333333333	1
+tr_-03	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.375	1
+tr_-02	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.416666667	1
+tr_-01	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.458333333	1
+tr_+00	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.5	1
+tr_+01	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.541666667	1
+tr_+02	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.583333333	1
+tr_+03	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.625	1
+tr_+04	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.666666667	1
+tr_+05	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.708333333	1
+tr_+06	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.75	1
+tr_+07	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.791666667	1
+tr_+08	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.833333333	1
+tr_+09	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.875	1
+tr_+10	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.916666667	1
+tr_+11	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=0.958333333	1
+tr_+12	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	4=1	1
+tr_-12_-36	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-36.wav	4=0	1
+tr_-12_-6	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-6.wav	4=0	1
+tr_-05_-36	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-36.wav	4=0.291666667	1
+tr_-05_-6	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-6.wav	4=0.291666667	1
+tr_+07_-36	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-36.wav	4=0.791666667	1
+tr_+07_-6	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-6.wav	4=0.791666667	1
+tr_-12_S5	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S5.wav	4=0	1
+tr_-05_S5	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S5.wav	4=0.291666667	1
+tr_+07_S5	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S5.wav	4=0.791666667	1
+wow_0_000	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0;10=1;11=0	1
+wow_0_005	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.05;10=1;11=0	1
+wow_0_010	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.1;10=1;11=0	1
+wow_0_015	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.15;10=1;11=0	1
+wow_0_020	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.2;10=1;11=0	1
+wow_0_025	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.25;10=1;11=0	1
+wow_0_030	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.3;10=1;11=0	1
+wow_0_035	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.35;10=1;11=0	1
+wow_0_040	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.4;10=1;11=0	1
+wow_0_045	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.45;10=1;11=0	1
+wow_0_050	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.5;10=1;11=0	1
+wow_0_055	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.55;10=1;11=0	1
+wow_0_060	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.6;10=1;11=0	1
+wow_0_065	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.65;10=1;11=0	1
+wow_0_070	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.7;10=1;11=0	1
+wow_0_075	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=1;11=0	1
+wow_0_080	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.8;10=1;11=0	1
+wow_0_085	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.85;10=1;11=0	1
+wow_0_090	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.9;10=1;11=0	1
+wow_0_095	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.95;10=1;11=0	1
+wow_0_100	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=1;10=1;11=0	1
+wow_0_mix_0	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0;11=0	1
+wow_0_mix_0.25	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0.25;11=0	1
+wow_0_mix_0.5	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0.5;11=0	1
+wow_0_mix_0.75	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0.75;11=0	1
+wow_1_000	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0;10=1;11=0.5	1
+wow_1_005	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.05;10=1;11=0.5	1
+wow_1_010	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.1;10=1;11=0.5	1
+wow_1_015	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.15;10=1;11=0.5	1
+wow_1_020	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.2;10=1;11=0.5	1
+wow_1_025	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.25;10=1;11=0.5	1
+wow_1_030	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.3;10=1;11=0.5	1
+wow_1_035	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.35;10=1;11=0.5	1
+wow_1_040	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.4;10=1;11=0.5	1
+wow_1_045	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.45;10=1;11=0.5	1
+wow_1_050	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.5;10=1;11=0.5	1
+wow_1_055	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.55;10=1;11=0.5	1
+wow_1_060	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.6;10=1;11=0.5	1
+wow_1_065	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.65;10=1;11=0.5	1
+wow_1_070	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.7;10=1;11=0.5	1
+wow_1_075	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=1;11=0.5	1
+wow_1_080	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.8;10=1;11=0.5	1
+wow_1_085	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.85;10=1;11=0.5	1
+wow_1_090	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.9;10=1;11=0.5	1
+wow_1_095	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.95;10=1;11=0.5	1
+wow_1_100	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=1;10=1;11=0.5	1
+wow_1_mix_0	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0;11=0.5	1
+wow_1_mix_0.25	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0.25;11=0.5	1
+wow_1_mix_0.5	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0.5;11=0.5	1
+wow_1_mix_0.75	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0.75;11=0.5	1
+wow_2_000	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0;10=1;11=1	1
+wow_2_005	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.05;10=1;11=1	1
+wow_2_010	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.1;10=1;11=1	1
+wow_2_015	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.15;10=1;11=1	1
+wow_2_020	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.2;10=1;11=1	1
+wow_2_025	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.25;10=1;11=1	1
+wow_2_030	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.3;10=1;11=1	1
+wow_2_035	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.35;10=1;11=1	1
+wow_2_040	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.4;10=1;11=1	1
+wow_2_045	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.45;10=1;11=1	1
+wow_2_050	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.5;10=1;11=1	1
+wow_2_055	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.55;10=1;11=1	1
+wow_2_060	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.6;10=1;11=1	1
+wow_2_065	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.65;10=1;11=1	1
+wow_2_070	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.7;10=1;11=1	1
+wow_2_075	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=1;11=1	1
+wow_2_080	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.8;10=1;11=1	1
+wow_2_085	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.85;10=1;11=1	1
+wow_2_090	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.9;10=1;11=1	1
+wow_2_095	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.95;10=1;11=1	1
+wow_2_100	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=1;10=1;11=1	1
+wow_2_mix_0	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0;11=1	1
+wow_2_mix_0.25	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0.25;11=1	1
+wow_2_mix_0.5	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0.5;11=1	1
+wow_2_mix_0.75	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_wow.wav	7=1;8=1;9=0.75;10=0.75;11=1	1
+oct_13_0	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0;14=0;15=0	1
+oct_13_0.25	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0.25;14=0;15=0	1
+oct_13_0.5	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0.5;14=0;15=0	1
+oct_13_0.75	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0.75;14=0;15=0	1
+oct_13_1	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=1;14=0;15=0	1
+oct_14_0.25	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0;14=0.25;15=0	1
+oct_14_0.5	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0;14=0.5;15=0	1
+oct_14_0.75	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0;14=0.75;15=0	1
+oct_14_1	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0;14=1;15=0	1
+oct_15_0.25	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0;14=0;15=0.25	1
+oct_15_0.5	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0;14=0;15=0.5	1
+oct_15_0.75	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0;14=0;15=0.75	1
+oct_15_1	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S2_-18.wav	7=1;12=1;13=0;14=0;15=1	1
+gate_-72_220	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-72_220.wav	2=1;3=0.225	1
+gate_-60_82	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-60_82.wav	2=1;3=0.375	1
+gate_-60_220	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-60_220.wav	2=1;3=0.375	1
+gate_-60_1000	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-60_1000.wav	2=1;3=0.375	1
+gate_-48_220	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-48_220.wav	2=1;3=0.525	1
+gate_-36_220	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-36_220.wav	2=1;3=0.675	1
+gate_-24_220	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S6_-24_220.wav	2=1;3=0.825	1
+doubler_3	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	5=1;6=0	1
+doubler_6	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	5=1;6=0.176470588	1
+doubler_9	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	5=1;6=0.352941176	1
+doubler_12	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	5=1;6=0.529411765	1
+doubler_16	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	5=1;6=0.764705882	1
+doubler_20	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	5=1;6=1	1
+phaser_0	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;25=1;26=0	1
+phaser_0.25	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;25=1;26=0.25	1
+phaser_0.5	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;25=1;26=0.5	1
+phaser_0.75	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;25=1;26=0.75	1
+phaser_1	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;25=1;26=1	1
+chorus_28_0_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0;29=0.5;30=0.5;31=1	1
+chorus_28_0_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0;29=0.5;30=0.5;31=1	1
+chorus_28_0.25_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.25;29=0.5;30=0.5;31=1	1
+chorus_28_0.25_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.25;29=0.5;30=0.5;31=1	1
+chorus_28_0.5_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	1
+chorus_28_0.5_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	1
+chorus_28_0.75_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.75;29=0.5;30=0.5;31=1	1
+chorus_28_0.75_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.75;29=0.5;30=0.5;31=1	1
+chorus_28_1_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=1;29=0.5;30=0.5;31=1	1
+chorus_28_1_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=1;29=0.5;30=0.5;31=1	1
+chorus_29_0_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0;30=0.5;31=1	1
+chorus_29_0_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0;30=0.5;31=1	1
+chorus_29_0.25_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.25;30=0.5;31=1	1
+chorus_29_0.25_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.25;30=0.5;31=1	1
+chorus_29_0.75_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.75;30=0.5;31=1	1
+chorus_29_0.75_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.75;30=0.5;31=1	1
+chorus_29_1_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=1;30=0.5;31=1	1
+chorus_29_1_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=1;30=0.5;31=1	1
+chorus_30_0_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0;31=1	1
+chorus_30_0_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0;31=1	1
+chorus_30_0.25_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0.25;31=1	1
+chorus_30_0.25_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0.25;31=1	1
+chorus_30_0.75_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0.75;31=1	1
+chorus_30_0.75_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0.75;31=1	1
+chorus_30_1_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=1;31=1	1
+chorus_30_1_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=1;31=1	1
+chorus_31_0_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0	1
+chorus_31_0_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0	1
+chorus_31_0.25_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.25	1
+chorus_31_0.25_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.25	1
+chorus_31_0.5_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.5	1
+chorus_31_0.5_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.5	1
+chorus_31_0.75_S7_noise	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.75	1
+chorus_31_0.75_S7_tone	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.75	1
+pedal_17_0_0	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0;19=0.5;20=0	1
+pedal_17_0_0.5	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0;19=0.5;20=0.5	1
+pedal_17_0_1	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0;19=0.5;20=1	1
+pedal_17_0_S4_-18	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S4_-18.wav	16=1;17=1;18=0;19=0.5;20=0.5	1
+pedal_17_0_S5	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S5.wav	16=1;17=1;18=0;19=0.5;20=0.5	1
+pedal_17_0.5_0	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.5;19=0.5;20=0	1
+pedal_17_0.5_0.5	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.5;19=0.5;20=0.5	1
+pedal_17_0.5_1	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.5;19=0.5;20=1	1
+pedal_17_0.5_S4_-18	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S4_-18.wav	16=1;17=1;18=0.5;19=0.5;20=0.5	1
+pedal_17_0.5_S5	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S5.wav	16=1;17=1;18=0.5;19=0.5;20=0.5	1
+pedal_17_1_0	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=1;19=0.5;20=0	1
+pedal_17_1_0.5	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=1;19=0.5;20=0.5	1
+pedal_17_1_1	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=1;19=0.5;20=1	1
+pedal_17_1_S4_-18	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S4_-18.wav	16=1;17=1;18=1;19=0.5;20=0.5	1
+pedal_17_1_S5	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S5.wav	16=1;17=1;18=1;19=0.5;20=0.5	1
+pedal_17_0.25_level_0	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.25;19=0;20=0.5	1
+pedal_17_0.25_level_0.25	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.25;19=0.25;20=0.5	1
+pedal_17_0.25_level_0.5	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.25;19=0.5;20=0.5	1
+pedal_17_0.25_level_0.75	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.25;19=0.75;20=0.5	1
+pedal_17_0.25_level_1	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.25;19=1;20=0.5	1
+pedal_17_0.75_level_0	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.75;19=0;20=0.5	1
+pedal_17_0.75_level_0.25	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.75;19=0.25;20=0.5	1
+pedal_17_0.75_level_0.5	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.75;19=0.5;20=0.5	1
+pedal_17_0.75_level_0.75	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.75;19=0.75;20=0.5	1
+pedal_17_0.75_level_1	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;17=1;18=0.75;19=1;20=0.5	1
+pedal_21_0_0	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0;23=0.5;24=0	1
+pedal_21_0_0.5	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0;23=0.5;24=0.5	1
+pedal_21_0_1	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0;23=0.5;24=1	1
+pedal_21_0_S4_-18	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S4_-18.wav	16=1;21=1;22=0;23=0.5;24=0.5	1
+pedal_21_0_S5	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S5.wav	16=1;21=1;22=0;23=0.5;24=0.5	1
+pedal_21_0.5_0	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.5;23=0.5;24=0	1
+pedal_21_0.5_0.5	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.5;23=0.5;24=0.5	1
+pedal_21_0.5_1	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.5;23=0.5;24=1	1
+pedal_21_0.5_S4_-18	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S4_-18.wav	16=1;21=1;22=0.5;23=0.5;24=0.5	1
+pedal_21_0.5_S5	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S5.wav	16=1;21=1;22=0.5;23=0.5;24=0.5	1
+pedal_21_1_0	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=1;23=0.5;24=0	1
+pedal_21_1_0.5	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=1;23=0.5;24=0.5	1
+pedal_21_1_1	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=1;23=0.5;24=1	1
+pedal_21_1_S4_-18	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S4_-18.wav	16=1;21=1;22=1;23=0.5;24=0.5	1
+pedal_21_1_S5	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S5.wav	16=1;21=1;22=1;23=0.5;24=0.5	1
+pedal_21_0.25_level_0	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.25;23=0;24=0.5	1
+pedal_21_0.25_level_0.25	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.25;23=0.25;24=0.5	1
+pedal_21_0.25_level_0.5	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.25;23=0.5;24=0.5	1
+pedal_21_0.25_level_0.75	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.25;23=0.75;24=0.5	1
+pedal_21_0.25_level_1	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.25;23=1;24=0.5	1
+pedal_21_0.75_level_0	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.75;23=0;24=0.5	1
+pedal_21_0.75_level_0.25	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.75;23=0.25;24=0.5	1
+pedal_21_0.75_level_0.5	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.75;23=0.5;24=0.5	1
+pedal_21_0.75_level_0.75	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.75;23=0.75;24=0.5	1
+pedal_21_0.75_level_1	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S3.wav	16=1;21=1;22=0.75;23=1;24=0.5	1
+eq_flat	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_109_-12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_109_-06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.25;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_109_-03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.375;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_109_+03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.625;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_109_+06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.75;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_109_+12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=1;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_110_-12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_110_-06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.25;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_110_-03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.375;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_110_+03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.625;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_110_+06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.75;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_110_+12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=1;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_111_-12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_111_-06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.25;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_111_-03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.375;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_111_+03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.625;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_111_+06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.75;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_111_+12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=1;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_112_-12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_112_-06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.25;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_112_-03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.375;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_112_+03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.625;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_112_+06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.75;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_112_+12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=1;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_113_-12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_113_-06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.25;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_113_-03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.375;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_113_+03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.625;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_113_+06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.75;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_113_+12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=1;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_114_-12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_114_-06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.25;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_114_-03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.375;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_114_+03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.625;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_114_+06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.75;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_114_+12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=1;115=0.5;116=0.5;117=0.5;118=0;119=1	1
+eq_115_-12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0;116=0.5;117=0.5;118=0;119=1	1
+eq_115_-06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.25;116=0.5;117=0.5;118=0;119=1	1
+eq_115_-03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.375;116=0.5;117=0.5;118=0;119=1	1
+eq_115_+03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.625;116=0.5;117=0.5;118=0;119=1	1
+eq_115_+06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.75;116=0.5;117=0.5;118=0;119=1	1
+eq_115_+12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=1;116=0.5;117=0.5;118=0;119=1	1
+eq_116_-12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0;117=0.5;118=0;119=1	1
+eq_116_-06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.25;117=0.5;118=0;119=1	1
+eq_116_-03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.375;117=0.5;118=0;119=1	1
+eq_116_+03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.625;117=0.5;118=0;119=1	1
+eq_116_+06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.75;117=0.5;118=0;119=1	1
+eq_116_+12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=1;117=0.5;118=0;119=1	1
+eq_117_-12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0;118=0;119=1	1
+eq_117_-06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.25;118=0;119=1	1
+eq_117_-03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.375;118=0;119=1	1
+eq_117_+03	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.625;118=0;119=1	1
+eq_117_+06	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.75;118=0;119=1	1
+eq_117_+12	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=1;118=0;119=1	1
+eq_118_0.25	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0.25;119=1	1
+eq_118_0.5	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0.5;119=1	1
+eq_118_0.75	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0.75;119=1	1
+eq_118_1	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=1;119=1	1
+eq_119_0	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=0	1
+eq_119_0.25	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=0.25	1
+eq_119_0.5	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=0.5	1
+eq_119_0.75	EQ	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S1.wav	34=1;83=1;108=1;109=0.5;110=0.5;111=0.5;112=0.5;113=0.5;114=0.5;115=0.5;116=0.5;117=0.5;118=0;119=0.75	1
+delay_122_0	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=0;123=0;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_122_0.25	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=0.25;123=0;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_122_0.5	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=0.5;123=0;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_122_0.75	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=0.75;123=0;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_122_1	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_123_0.25	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.25;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_123_0.5	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_123_0.75	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.75;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_123_1	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8_long.wav	120=1;121=1;122=1;123=1;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_124_0	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_124_0.25	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.25;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_124_0.75	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.75;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_124_1	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=1;125=0.295781821;127=0;128=0;130=0;131=0	1
+delay_127_0.25	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0.25;128=0;130=0;131=0	1
+delay_127_0.5	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0.5;128=0;130=0;131=0	1
+delay_127_0.75	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0.75;128=0;130=0;131=0	1
+delay_127_1	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=1;128=0;130=0;131=0	1
+delay_128_0.25	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=0.25;130=0;131=0	1
+delay_128_0.5	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=0.5;130=0;131=0	1
+delay_128_0.75	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=0.75;130=0;131=0	1
+delay_128_1	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=1;130=0;131=0	1
+delay_pingpong_1	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;121=1;122=1;123=0.5;124=0.5;125=0.295781821;127=0;128=0;130=0;131=1	1
+reverb_0_0	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0;136=0;137=1	1
+reverb_0_0.25	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0.25;136=0;137=1	1
+reverb_0_0.5	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0.5;136=0;137=1	1
+reverb_0_0.75	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0.75;136=0;137=1	1
+reverb_0_1	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8_long.wav	120=1;132=1;133=1;134=0;135=1;136=0;137=1	1
+reverb_1_0	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=1;135=0;136=0;137=1	1
+reverb_1_0.25	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=1;135=0.25;136=0;137=1	1
+reverb_1_0.5	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=1;135=0.5;136=0;137=1	1
+reverb_1_0.75	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=1;135=0.75;136=0;137=1	1
+reverb_1_1	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8_long.wav	120=1;132=1;133=1;134=1;135=1;136=0;137=1	1
+reverb_133_0	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=0;134=0;135=0.5;136=0;137=1	1
+reverb_133_0.25	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=0.25;134=0;135=0.5;136=0;137=1	1
+reverb_133_0.5	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=0.5;134=0;135=0.5;136=0;137=1	1
+reverb_133_0.75	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=0.75;134=0;135=0.5;136=0;137=1	1
+reverb_136_0.25	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0.5;136=0.25;137=1	1
+reverb_136_0.5	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0.5;136=0.5;137=1	1
+reverb_136_0.75	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0.5;136=0.75;137=1	1
+reverb_136_1	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0.5;136=1;137=1	1
+reverb_137_0	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0.5;136=0;137=0	1
+reverb_137_0.25	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0.5;136=0;137=0.25	1
+reverb_137_0.5	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0.5;136=0;137=0.5	1
+reverb_137_0.75	Reverb	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8.wav	120=1;132=1;133=1;134=0;135=0.5;136=0;137=0.75	1
+shimmer_220_0	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8_shimmer.wav	120=1;132=1;133=1;134=1;135=0;136=0;137=1	1
+shimmer_220_0.25	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8_shimmer.wav	120=1;132=1;133=1;134=1;135=0.25;136=0;137=1	1
+shimmer_220_0.5	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8_shimmer.wav	120=1;132=1;133=1;134=1;135=0.5;136=0;137=1	1
+shimmer_220_0.75	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8_shimmer.wav	120=1;132=1;133=1;134=1;135=0.75;136=0;137=1	1
+shimmer_220_1	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S8_shimmer.wav	120=1;132=1;133=1;134=1;135=1;136=0;137=1	1
+doubler_6_r2	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	5=1;6=0.176470588	2
+doubler_6_r3	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	5=1;6=0.176470588	3
+phaser_0.5_r2	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;25=1;26=0.5	2
+phaser_0.5_r3	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;25=1;26=0.5	3
+chorus_28_0.5_S7_noise_r2	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	2
+chorus_28_0.5_S7_noise_r3	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	3
+chorus_28_0.5_S7_tone_r2	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	2
+chorus_28_0.5_S7_tone_r3	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	3
+chorus_31_0.5_S7_noise_r2	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.5	2
+chorus_31_0.5_S7_noise_r3	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_noise.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.5	3
+chorus_31_0.5_S7_tone_r2	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.5	2
+chorus_31_0.5_S7_tone_r3	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v2/inputs/synthetic/S7_tone.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=0.5	3
+tr_m12_A01	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	4=0	1
+tr_m05_A01	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	4=0.291666667	1
+tr_p07_A01	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	4=0.791666667	1
+gate_m60_A01	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	2=1;3=0.375	1
+wow_blade1_A01	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	7=1;8=1;9=0.75;10=1;11=0.5	1
+oct_mix_A01	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	7=1;12=1;13=0.5;14=0.5;15=0.5	1
+doubler_6_A01	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	5=1;6=0.176470588	1
+phaser_mid_A01	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	16=1;25=1;26=0.5	1
+chorus_mid_A01	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	1
+od_mid_A01	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	16=1;17=1;18=0.5;19=0.5;20=0.5	1
+drt_mid_A01	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	16=1;21=1;22=0.5;23=0.5;24=0.5	1
+delay_400_A01	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	120=1;121=1;122=0.3;123=0.4;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+shimmer_mid_A01	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Hold Me Up/Media/67-GRT SOLO 1-260612_2056.wav	120=1;132=1;133=0.35;134=1;135=0.6;136=0;137=1	1
+tr_m12_A02	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	4=0	1
+tr_m05_A02	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	4=0.291666667	1
+tr_p07_A02	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	4=0.791666667	1
+gate_m60_A02	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	2=1;3=0.375	1
+wow_blade1_A02	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	7=1;8=1;9=0.75;10=1;11=0.5	1
+oct_mix_A02	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	7=1;12=1;13=0.5;14=0.5;15=0.5	1
+doubler_6_A02	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	5=1;6=0.176470588	1
+phaser_mid_A02	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	16=1;25=1;26=0.5	1
+chorus_mid_A02	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	1
+od_mid_A02	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	16=1;17=1;18=0.5;19=0.5;20=0.5	1
+drt_mid_A02	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	16=1;21=1;22=0.5;23=0.5;24=0.5	1
+delay_400_A02	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	120=1;121=1;122=0.3;123=0.4;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+shimmer_mid_A02	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Dark Clouds/Media/28-Rythm Guitar 1 L-260226_1929.wav	120=1;132=1;133=0.35;134=1;135=0.6;136=0;137=1	1
+tr_m12_A03	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	4=0	1
+tr_m05_A03	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	4=0.291666667	1
+tr_p07_A03	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	4=0.791666667	1
+gate_m60_A03	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	2=1;3=0.375	1
+wow_blade1_A03	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	7=1;8=1;9=0.75;10=1;11=0.5	1
+oct_mix_A03	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	7=1;12=1;13=0.5;14=0.5;15=0.5	1
+doubler_6_A03	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	5=1;6=0.176470588	1
+phaser_mid_A03	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	16=1;25=1;26=0.5	1
+chorus_mid_A03	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	1
+od_mid_A03	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	16=1;17=1;18=0.5;19=0.5;20=0.5	1
+drt_mid_A03	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	16=1;21=1;22=0.5;23=0.5;24=0.5	1
+delay_400_A03	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	120=1;121=1;122=0.3;123=0.4;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+shimmer_mid_A03	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Young and bold/Media/31-Rythm Guitar 2 L-260224_2315.wav	120=1;132=1;133=0.35;134=1;135=0.6;136=0;137=1	1
+tr_m12_A04	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	4=0	1
+tr_m05_A04	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	4=0.291666667	1
+tr_p07_A04	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	4=0.791666667	1
+gate_m60_A04	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	2=1;3=0.375	1
+wow_blade1_A04	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	7=1;8=1;9=0.75;10=1;11=0.5	1
+oct_mix_A04	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	7=1;12=1;13=0.5;14=0.5;15=0.5	1
+doubler_6_A04	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	5=1;6=0.176470588	1
+phaser_mid_A04	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	16=1;25=1;26=0.5	1
+chorus_mid_A04	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	1
+od_mid_A04	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	16=1;17=1;18=0.5;19=0.5;20=0.5	1
+drt_mid_A04	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	16=1;21=1;22=0.5;23=0.5;24=0.5	1
+delay_400_A04	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	120=1;121=1;122=0.3;123=0.4;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+shimmer_mid_A04	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Crash Down/Media/28-YMH-260301_1517.wav	120=1;132=1;133=0.35;134=1;135=0.6;136=0;137=1	1
+tr_m12_A05	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	4=0	1
+tr_m05_A05	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	4=0.291666667	1
+tr_p07_A05	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	4=0.791666667	1
+gate_m60_A05	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	2=1;3=0.375	1
+wow_blade1_A05	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	7=1;8=1;9=0.75;10=1;11=0.5	1
+oct_mix_A05	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	7=1;12=1;13=0.5;14=0.5;15=0.5	1
+doubler_6_A05	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	5=1;6=0.176470588	1
+phaser_mid_A05	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	16=1;25=1;26=0.5	1
+chorus_mid_A05	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	1
+od_mid_A05	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	16=1;17=1;18=0.5;19=0.5;20=0.5	1
+drt_mid_A05	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	16=1;21=1;22=0.5;23=0.5;24=0.5	1
+delay_400_A05	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	120=1;121=1;122=0.3;123=0.4;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+shimmer_mid_A05	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/IF TMRW WE DIE/Media/116-GTR L CLEAN-260603_1955.wav	120=1;132=1;133=0.35;134=1;135=0.6;136=0;137=1	1
+tr_m12_A06	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	4=0	1
+tr_m05_A06	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	4=0.291666667	1
+tr_p07_A06	Transpose	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	4=0.791666667	1
+gate_m60_A06	Gate	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	2=1;3=0.375	1
+wow_blade1_A06	WOW	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	7=1;8=1;9=0.75;10=1;11=0.5	1
+oct_mix_A06	OCT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	7=1;12=1;13=0.5;14=0.5;15=0.5	1
+doubler_6_A06	Doubler	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	5=1;6=0.176470588	1
+phaser_mid_A06	Phaser	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	16=1;25=1;26=0.5	1
+chorus_mid_A06	Chorus	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	16=1;27=1;28=0.5;29=0.5;30=0.5;31=1	1
+od_mid_A06	OD	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	16=1;17=1;18=0.5;19=0.5;20=0.5	1
+drt_mid_A06	DRT	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	16=1;21=1;22=0.5;23=0.5;24=0.5	1
+delay_400_A06	Delay	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	120=1;121=1;122=0.3;123=0.4;124=0.5;125=0.295781821;127=0;128=0;130=0;131=0	1
+shimmer_mid_A06	Shimmer	/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Burn It Down/Media/28-Rythm Guitar 1 L-260226_1438.wav	120=1;132=1;133=0.35;134=1;135=0.6;136=0;137=1	1

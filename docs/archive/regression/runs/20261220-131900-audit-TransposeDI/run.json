@@ -1,0 +1,34 @@
+{
+ "block": "TransposeDI",
+ "label": "audit-TransposeDI",
+ "timestamp": "20261220-131900",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "0f0f519cd9d4daea5a4d1f5a3794e86cf3bafe3a49ae22468638fe7024be490c",
+ "n_cases": 39,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/20261220-131900-audit-TransposeDI",
+ "argv": [
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--jobs",
+  "4",
+  "--scratch",
+  "/var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd",
+  "--label",
+  "audit-TransposeDI",
+  "--block",
+  "TransposeDI",
+  "--set",
+  "pitchHq=1"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/in-7a4c9cdc2a74dc98-u.wav --out /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/20261220-131900-audit-TransposeDI/tr_-12_S5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-12 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/in-7a4c9cdc2a74dc98-u.wav --out /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/20261220-131900-audit-TransposeDI/tr_-05_S5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=-5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/in-7a4c9cdc2a74dc98-u.wav --out /var/folders/yt/3bn2jg6s7ps146brlml_fq2m0000gn/T/tmps1wf79hd/20261220-131900-audit-TransposeDI/tr_+07_S5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set transpose=7 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1 --set pitchHq=1"
+ ]
+}

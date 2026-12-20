@@ -1,0 +1,48 @@
+check	format	param	value	expected	note
+env		REAPER	7.86/macOS-arm64		
+env		device	 / 		
+env		device_srate			
+env		device_bsize			
+load	AU	fx_index	0	0	AU: BuzzRig (BuzzOuter)
+load	AU	num_params	102		
+load	VST3	fx_index	0	0	VST3: BuzzRig (BuzzOuter)
+load	VST3	num_params	2184		
+pdc	AU	48k hq=0 dev_sr=48000	58	58	
+pdc	VST3	48k hq=0 dev_sr=48000	58	58	
+pdc	AU	48k hq=1 dev_sr=48000	58	1023	
+pdc	VST3	48k hq=1 dev_sr=48000	58	1023	
+pdc	AU	after 20 toggles (hq=0)	58	58	
+pdc	VST3	after 20 toggles (hq=0)	58	58	
+pdc	AU	44.1k hq=0 dev_sr=44100	53	53	
+pdc	VST3	44.1k hq=0 dev_sr=44100	53	53	
+pdc	AU	44.1k hq=1 dev_sr=44100	53	1023	
+pdc	VST3	44.1k hq=1 dev_sr=44100	53	1023	
+pdc	AU	96k hq=0 dev_sr=96000	115	115	
+pdc	VST3	96k hq=0 dev_sr=96000	115	115	
+pdc	AU	96k hq=1 dev_sr=96000	115	2047	
+pdc	VST3	96k hq=1 dev_sr=96000	115	2047	
+pdc	AU	48k restored hq=0 dev_sr=48000	58	58	
+pdc	VST3	48k restored hq=0 dev_sr=48000	58	58	
+state	AU	Noise Gate	-73.4	-73.4	OK
+state	AU	Transpose	-5	-5	OK
+state	AU	Pitch HQ (Ultra)	on	on	OK
+state	AU	DLY Note	1/8T	1/8T	OK
+state	AU	Amp Channel	RUST	RUST	OK
+state	AU	WOW Mode	Sub (-2 Oct)	Sub (-2 Oct)	OK
+state	AU	DLY Sync	Host	Host	OK
+state	AU	DLY Time	390	390	OK
+state	AU	Doubler	on	on	OK
+state	AU	Doubler Spread	17.3	17.3	OK
+pdc	AU	after reload (hq=1)	1023	1023	
+state	VST3	Noise Gate	-58.0	-73.4	MISMATCH
+state	VST3	Transpose	-5	-5	OK
+state	VST3	Pitch HQ (Ultra)	Off	On	MISMATCH
+state	VST3	DLY Note	1/8D	1/8T	MISMATCH
+state	VST3	Amp Channel	HOT	RUST	MISMATCH
+state	VST3	WOW Mode	Octave (+1 Oct)	Sub (-2 Oct)	MISMATCH
+state	VST3	DLY Sync	Free	Host	MISMATCH
+state	VST3	DLY Time	380	390	MISMATCH
+state	VST3	Doubler	Off	On	MISMATCH
+state	VST3	Doubler Spread	11.5	17.3	MISMATCH
+pdc	VST3	after reload (hq=1)	58	1023	
+env		device_restored	48000 / 512	 / 	

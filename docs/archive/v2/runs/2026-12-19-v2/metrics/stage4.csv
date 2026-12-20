@@ -1,0 +1,16 @@
+case,mode,block,input,rate,channels,seconds,peak_L_db,peak_R_db,rms_L_db,rms_R_db,corr_LR,lr_diff_db,nan_inf,silent
+s4_chain_low_rhythm_B01,mono,Chain,113-GTR L RIFF AZ-260603_1911.wav,48000,2,38.308,-17.757,-17.757,-31.547,-31.547,1.0,0.0,0,0
+s4_chain_pedal_B02,mono,Chain,67-GTR ADD 1-260612_2032.wav,48000,2,104.058,-17.851,-17.851,-32.455,-32.455,1.0,0.0,0,0
+s4_chain_clean_stereo_B02,mono,Chain,67-GTR ADD 1-260612_2032.wav,48000,2,104.058,-19.861,-19.681,-38.976,-39.203,0.9549,-0.226,0,0
+s4_chain_space_B02,mono,Chain,67-GTR ADD 1-260612_2032.wav,48000,2,104.058,-18.494,-18.866,-39.594,-39.674,0.9678,-0.08,0,0
+s4_chain_wide_rhythm_B01,mono,Chain,113-GTR L RIFF AZ-260603_1911.wav,48000,2,38.308,-14.263,-12.963,-30.87,-29.592,-0.026,1.279,0,0
+s4_chain_clean_stereo_A03_tail,mono,Chain,31-Rythm Guitar 2 L-260224_2315.wav,48000,2,136.98,-14.032,-14.09,-27.402,-27.465,0.9535,-0.062,0,0
+s4_chain_clean_stereo_B02_tail,mono,Chain,67-GTR ADD 1-260612_2032.wav,48000,2,114.058,-19.861,-19.681,-39.375,-39.601,0.9549,-0.226,0,0
+s4_chain_space_A04_tail,mono,Chain,28-YMH-260301_1517.wav,48000,2,61.487,-15.552,-15.439,-38.861,-38.866,0.9601,-0.005,0,0
+s4_chain_space_B02_tail,mono,Chain,67-GTR ADD 1-260612_2032.wav,48000,2,124.058,-18.411,-18.825,-40.349,-40.434,0.967,-0.085,0,0
+s4_transpose_-12_B01,mono,Transpose,113-GTR L RIFF AZ-260603_1911.wav,48000,2,38.308,-7.379,-7.379,-27.043,-27.043,1.0,0.0,0,0
+s4_transpose_-05_B01,mono,Transpose,113-GTR L RIFF AZ-260603_1911.wav,48000,2,38.308,-7.384,-7.384,-26.949,-26.949,1.0,0.0,0,0
+s4_transpose_+07_B01,mono,Transpose,113-GTR L RIFF AZ-260603_1911.wav,48000,2,38.308,-7.381,-7.381,-27.11,-27.11,1.0,0.0,0,0
+s4_transpose_-12_B02,mono,Transpose,67-GTR ADD 1-260612_2032.wav,48000,2,104.058,-19.22,-19.22,-40.621,-40.621,1.0,0.0,0,0
+s4_transpose_-05_B02,mono,Transpose,67-GTR ADD 1-260612_2032.wav,48000,2,104.058,-19.207,-19.207,-40.602,-40.602,1.0,0.0,0,0
+s4_transpose_+07_B02,mono,Transpose,67-GTR ADD 1-260612_2032.wav,48000,2,104.058,-19.254,-19.254,-40.66,-40.66,1.0,0.0,0,0

@@ -1,0 +1,254 @@
+[
+ {
+  "excerpt": "BLIND 01",
+  "case": "low_rhythm_A01",
+  "start_s": 16.0,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 02",
+  "case": "low_rhythm_A01",
+  "start_s": 4.0,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 03",
+  "case": "low_rhythm_A01",
+  "start_s": 40.0,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 04",
+  "case": "low_rhythm_A02",
+  "start_s": 68.321,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 05",
+  "case": "low_rhythm_A02",
+  "start_s": 73.321,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 06",
+  "case": "low_rhythm_A02",
+  "start_s": 79.321,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 07",
+  "case": "low_rhythm_A06",
+  "start_s": 127.402,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 08",
+  "case": "low_rhythm_A06",
+  "start_s": 123.402,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 09",
+  "case": "low_rhythm_A06",
+  "start_s": 119.402,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 10",
+  "case": "low_rhythm_B01",
+  "start_s": 171.007,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 11",
+  "case": "low_rhythm_B01",
+  "start_s": 143.007,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 12",
+  "case": "low_rhythm_B01",
+  "start_s": 158.007,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 13",
+  "case": "pedal_A04",
+  "start_s": 198.318,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 14",
+  "case": "pedal_A04",
+  "start_s": 180.318,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 15",
+  "case": "pedal_A04",
+  "start_s": 184.318,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 16",
+  "case": "pedal_B02",
+  "start_s": 242.805,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 17",
+  "case": "pedal_B02",
+  "start_s": 305.805,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 18",
+  "case": "pedal_B02",
+  "start_s": 280.805,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 19",
+  "case": "clean_stereo_A03",
+  "start_s": 337.858,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 20",
+  "case": "clean_stereo_A03",
+  "start_s": 368.858,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 21",
+  "case": "clean_stereo_A03",
+  "start_s": 343.858,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 22",
+  "case": "clean_stereo_B02",
+  "start_s": 462.838,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 23",
+  "case": "clean_stereo_B02",
+  "start_s": 469.838,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 24",
+  "case": "clean_stereo_B02",
+  "start_s": 505.838,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 25",
+  "case": "space_A04",
+  "start_s": 598.896,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 26",
+  "case": "space_A04",
+  "start_s": 575.896,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 27",
+  "case": "space_A04",
+  "start_s": 593.896,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 28",
+  "case": "space_B02",
+  "start_s": 683.383,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 29",
+  "case": "space_B02",
+  "start_s": 619.383,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 30",
+  "case": "space_B02",
+  "start_s": 704.383,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 31",
+  "case": "wide_rhythm_A06",
+  "start_s": 743.441,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 32",
+  "case": "wide_rhythm_A06",
+  "start_s": 733.441,
+  "X": "BuzzRig",
+  "Y": "Gojira X"
+ },
+ {
+  "excerpt": "BLIND 33",
+  "case": "wide_rhythm_A06",
+  "start_s": 714.441,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 34",
+  "case": "wide_rhythm_B01",
+  "start_s": 787.037,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 35",
+  "case": "wide_rhythm_B01",
+  "start_s": 759.037,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ },
+ {
+  "excerpt": "BLIND 36",
+  "case": "wide_rhythm_B01",
+  "start_s": 756.037,
+  "X": "Gojira X",
+  "Y": "BuzzRig"
+ }
+]

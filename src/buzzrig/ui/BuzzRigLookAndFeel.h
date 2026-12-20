@@ -1117,7 +1117,7 @@ public:
         }
 
         // Default Industrial Hive button
-        juce::Colour fill = toggled ? tokens::accent::hiveOrange.withAlpha(0.20f) : tokens::surface::bgPanelElevated;
+        juce::Colour fill = toggled ? tokens::accent::acid.withAlpha(0.20f) : tokens::surface::bgPanelElevated;
         if (isDown) fill = fill.brighter(0.14f);
         else if (isHighlighted) fill = fill.brighter(0.08f);
 
