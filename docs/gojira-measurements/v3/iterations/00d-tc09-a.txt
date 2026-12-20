@@ -1,0 +1,75 @@
+vs ref: rows new=10496 ref=10496 common=10496 max|diff|=0.0000 dB
+filter series window band n median p90 p95 | TC09(med<=1.5,p90<=3) M1(med<=1,p95<=3)
+causal di    w0_20   atk_1k_5k    n=324  0.02  0.13  0.23 | - PASS
+causal di    w0_20   body_120_250 n=324  0.29  2.14  2.61 | - PASS
+causal di    w0_20   low_60_120   n=324  0.89  6.79 10.39 | FAIL FAIL
+causal di    w0_20   sub_20_60    n=324  2.16  8.72 11.92 | FAIL FAIL
+causal di    w20_100 atk_1k_5k    n=324  0.01  0.10  0.13 | - PASS
+causal di    w20_100 body_120_250 n=324  0.56  2.24  3.23 | - FAIL
+causal di    w20_100 low_60_120   n=324  1.07  4.56  6.31 | FAIL FAIL
+causal di    w20_100 sub_20_60    n=324  1.60  6.09  8.55 | FAIL FAIL
+causal low   w0_20   atk_1k_5k    n=112  0.33  3.88  7.56 | - FAIL
+causal low   w0_20   body_120_250 n=120  0.88  3.13  3.33 | - FAIL
+causal low   w0_20   low_60_120   n=120  1.72  7.59  9.49 | FAIL FAIL
+causal low   w0_20   sub_20_60    n=120  4.17  7.65  7.99 | FAIL FAIL
+causal low   w20_100 atk_1k_5k    n= 88  0.07  1.13  2.01 | - PASS
+causal low   w20_100 body_120_250 n=120  0.50  1.83  2.33 | - PASS
+causal low   w20_100 low_60_120   n=120  0.95  3.57  4.07 | FAIL FAIL
+causal low   w20_100 sub_20_60    n=120  1.47  4.95  7.73 | FAIL FAIL
+causal nat   w0_20   atk_1k_5k    n= 40  0.59  8.70 11.35 | - FAIL
+causal nat   w0_20   body_120_250 n= 40  1.06  3.33  3.72 | - FAIL
+causal nat   w0_20   low_60_120   n= 40  1.23  3.02  7.59 | FAIL FAIL
+causal nat   w0_20   sub_20_60    n= 40  4.28  6.90  7.56 | FAIL FAIL
+causal nat   w20_100 atk_1k_5k    n= 20  0.28  2.01 10.03 | - FAIL
+causal nat   w20_100 body_120_250 n= 40  0.38  1.52  2.33 | - PASS
+causal nat   w20_100 low_60_120   n= 40  0.52  3.58  4.03 | FAIL FAIL
+causal nat   w20_100 sub_20_60    n= 40  1.17  6.18  7.06 | FAIL FAIL
+causal tempo w0_20   atk_1k_5k    n=192  0.05  0.19  0.27 | - PASS
+causal tempo w0_20   body_120_250 n=192  1.01  2.18  2.41 | - FAIL
+causal tempo w0_20   low_60_120   n=192  1.56  4.35  4.64 | FAIL FAIL
+causal tempo w0_20   sub_20_60    n=192  2.32  6.23  8.67 | FAIL FAIL
+causal tempo w20_100 atk_1k_5k    n= 24  0.01  2.83  2.83 | - PASS
+causal tempo w20_100 body_120_250 n=192  0.09  1.14  1.19 | - PASS
+causal tempo w20_100 low_60_120   n=192  0.56  1.78  1.85 | PASS PASS
+causal tempo w20_100 sub_20_60    n=192  1.51  3.52  3.71 | FAIL FAIL
+fft0   di    w0_20   atk_1k_5k    n=324  0.02  0.14  0.24 | - PASS
+fft0   di    w0_20   body_120_250 n=324  0.36  2.06  2.71 | - PASS
+fft0   di    w0_20   low_60_120   n=324  0.79  4.44  5.23 | FAIL FAIL
+fft0   di    w0_20   sub_20_60    n=324  1.51  6.34  9.13 | FAIL FAIL
+fft0   di    w20_100 atk_1k_5k    n=324  0.02  0.13  0.19 | - PASS
+fft0   di    w20_100 body_120_250 n=324  0.53  2.10  2.85 | - PASS
+fft0   di    w20_100 low_60_120   n=324  0.93  3.74  6.16 | FAIL FAIL
+fft0   di    w20_100 sub_20_60    n=324  1.19  6.94  9.50 | FAIL FAIL
+fft0   low   w0_20   atk_1k_5k    n=116  0.32  5.86 10.05 | - FAIL
+fft0   low   w0_20   body_120_250 n=120  0.40  3.37  4.55 | - FAIL
+fft0   low   w0_20   low_60_120   n=120  1.31  8.35  9.14 | FAIL FAIL
+fft0   low   w0_20   sub_20_60    n=120  2.17 10.24 11.98 | FAIL FAIL
+fft0   low   w20_100 atk_1k_5k    n=104  0.09  4.00  5.51 | - FAIL
+fft0   low   w20_100 body_120_250 n=120  0.40  2.47  2.88 | - PASS
+fft0   low   w20_100 low_60_120   n=120  0.84  5.89  6.71 | FAIL FAIL
+fft0   low   w20_100 sub_20_60    n=120  0.85  6.56  7.58 | FAIL FAIL
+fft0   nat   w0_20   atk_1k_5k    n= 40  0.69  9.98 12.09 | - FAIL
+fft0   nat   w0_20   body_120_250 n= 40  0.41  3.11  4.51 | - FAIL
+fft0   nat   w0_20   low_60_120   n= 40  1.25  8.35  9.05 | FAIL FAIL
+fft0   nat   w0_20   sub_20_60    n= 40  2.38  9.75 10.94 | FAIL FAIL
+fft0   nat   w20_100 atk_1k_5k    n= 32  0.29  5.51  7.23 | - FAIL
+fft0   nat   w20_100 body_120_250 n= 40  0.43  2.40  2.88 | - PASS
+fft0   nat   w20_100 low_60_120   n= 40  1.07  6.12  6.52 | FAIL FAIL
+fft0   nat   w20_100 sub_20_60    n= 40  1.32  6.74  7.57 | FAIL FAIL
+fft0   tempo w0_20   atk_1k_5k    n=192  0.03  0.19  0.24 | - PASS
+fft0   tempo w0_20   body_120_250 n=192  0.36  1.35  1.52 | - PASS
+fft0   tempo w0_20   low_60_120   n=192  0.89  2.36  2.42 | PASS PASS
+fft0   tempo w0_20   sub_20_60    n=192  2.72  5.11  5.28 | FAIL FAIL
+fft0   tempo w20_100 atk_1k_5k    n=128  0.03  0.27  0.43 | - PASS
+fft0   tempo w20_100 body_120_250 n=192  0.09  1.47  1.91 | - PASS
+fft0   tempo w20_100 low_60_120   n=192  0.17  2.18  2.56 | PASS PASS
+fft0   tempo w20_100 sub_20_60    n=192  0.53  2.63  3.32 | PASS FAIL
+fft0 chug25 20-120Hz n=676 med=1.63 p90=4.02 p95=4.84
+fft0 chug50 20-120Hz n=676 med=1.69 p90=5.49 p95=7.42
+fft0 chug75 20-120Hz n=676 med=0.82 p90=6.52 p95=8.66
+fft0 chug100 20-120Hz n=676 med=0.22 p90=5.87 p95=9.05
+causal chug25 20-120Hz n=676 med=1.67 p90=4.34 p95=5.30
+causal chug50 20-120Hz n=676 med=1.97 p90=5.95 p95=7.65
+causal chug75 20-120Hz n=676 med=1.20 p90=6.60 p95=8.89
+causal chug100 20-120Hz n=676 med=0.51 p90=7.06 p95=9.63
+FAIL cells: 70
