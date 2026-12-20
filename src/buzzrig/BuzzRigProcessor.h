@@ -1,0 +1,353 @@
+#pragma once
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include "dsp/DualCabIR.h"
+#include "dsp/BuzzRigEffects.h"
+#include "dsp/ReverbEngine.h"
+#include "dsp/NamAmpEngine.h"
+#include "dsp/PitchStage.h"
+#include "dsp/PolyPitchEngine.h"
+#include "dsp/SplicePitchEngine.h"
+#include "t3k/T3KClient.h"
+
+#include <array>
+#include <atomic>
+#include <functional>
+
+namespace buzzrig {
+
+namespace param {
+// Global top bar
+inline constexpr const char* kInputGain    = "inputGain";
+inline constexpr const char* kOutputGain   = "outputGain";
+inline constexpr const char* kGateThresh   = "gateThresh";
+inline constexpr const char* kTranspose    = "transpose";
+inline constexpr const char* kPitchHq      = "pitchHq";
+inline constexpr const char* kChug         = "chug";
+inline constexpr const char* kStereoIn     = "stereoIn";
+inline constexpr const char* kDoublerOn    = "doublerOn";
+inline constexpr const char* kDoublerSprd  = "doublerSpread";
+inline constexpr const char* kTunerMute    = "tunerMute";
+
+// Section bypasses
+inline constexpr const char* kPitchSecOn   = "pitchSecOn";
+inline constexpr const char* kPreFxSecOn   = "preFxSecOn";
+inline constexpr const char* kAmpSecOn     = "ampSecOn";
+inline constexpr const char* kEqSecOn      = "eqSecOn";
+inline constexpr const char* kCabSecOn     = "cabSecOn";
+inline constexpr const char* kPostFxSecOn  = "postFxSecOn";
+
+// Pitch Pedals: WOW (Pitch Pedal) + OCT (Polyphonic Sub-Octaver)
+inline constexpr const char* kWowOn        = "wowOn";
+inline constexpr const char* kWowMode      = "wowMode";      // 0=Blade(+24), 1=OctUp(+12), 2=Fatso(-12), 3=Sub(-24), 4=Fifth(+7)
+inline constexpr const char* kWowPedal     = "wowPedal";     // 0..100% expression
+inline constexpr const char* kWowMix       = "wowMix";       // 0..100%
+
+inline constexpr const char* kOctOn        = "octOn";
+inline constexpr const char* kOctDry       = "octDry";       // 0..100%
+inline constexpr const char* kOct1         = "oct1";         // 0..100% (-1 octave)
+inline constexpr const char* kOct2         = "oct2";         // 0..100% (-2 octaves)
+
+// Pre-FX Pedals: OD, DRT, PHSR, CHR
+inline constexpr const char* kOdOn         = "odOn";
+inline constexpr const char* kOdDrive      = "odDrive";
+inline constexpr const char* kOdTone       = "odTone";
+inline constexpr const char* kOdLevel      = "odLevel";
+
+inline constexpr const char* kDrtOn        = "drtOn";
+inline constexpr const char* kDrtDist      = "drtDist";
+inline constexpr const char* kDrtFilter    = "drtFilter";
+inline constexpr const char* kDrtLevel     = "drtLevel";
+
+inline constexpr const char* kPhsrOn       = "phsrOn";
+inline constexpr const char* kPhsrRate     = "phsrRate";
+inline constexpr const char* kPhsrDepth    = "phsrDepth";
+inline constexpr const char* kPhsrFb       = "phsrFb";
+inline constexpr const char* kPhsrMix      = "phsrMix";
+
+inline constexpr const char* kChrOn        = "chrOn";
+inline constexpr const char* kChrRate      = "chrRate";
+inline constexpr const char* kChrDepth     = "chrDepth";
+inline constexpr const char* kChrFb        = "chrFb";
+inline constexpr const char* kChrMix       = "chrMix";
+
+// Amp Head (Clean=0, Rust=1, Hot=2, Buzz=3)
+inline constexpr const char* kAmpChannel   = "ampChannel";
+inline constexpr const char* kAmpGain      = "ampGain";
+inline constexpr const char* kAmpBass      = "ampBass";
+inline constexpr const char* kAmpMid       = "ampMid";
+inline constexpr const char* kAmpTreble    = "ampTreble";
+inline constexpr const char* kAmpPresence  = "ampPresence";
+inline constexpr const char* kAmpDepth     = "ampDepth";
+inline constexpr const char* kAmpMaster    = "ampMaster";
+inline constexpr const char* kAmpOutput    = "ampOutput";
+inline constexpr const char* kAmpBright    = "ampBright";
+inline constexpr const char* kAmpUseNam    = "ampUseNam";
+inline constexpr const char* kAmpNormNam   = "ampNormNam";
+inline constexpr const char* kAmpCabLink   = "ampCabLink";
+
+// 9-Band Graphic EQ
+inline constexpr const char* kEqBand[9] = {
+    "eq65", "eq125", "eq250", "eq500", "eq1k", "eq2k", "eq4k", "eq8k", "eq16k"
+};
+inline constexpr const char* kEqHpf        = "eqHpf";
+inline constexpr const char* kEqLpf        = "eqLpf";
+inline constexpr const char* kEqMode       = "eqMode";   // 0=Classic, 1=API 550B, 2=SSL 4000
+
+// API 550B 4-Band Stepped Proportional-Q EQ
+inline constexpr const char* kApiLfFreq    = "apiLfFreq";
+inline constexpr const char* kApiLfGain    = "apiLfGain";
+inline constexpr const char* kApiLfPeak    = "apiLfPeak";
+inline constexpr const char* kApiLmfFreq   = "apiLmfFreq";
+inline constexpr const char* kApiLmfGain   = "apiLmfGain";
+inline constexpr const char* kApiHmfFreq   = "apiHmfFreq";
+inline constexpr const char* kApiHmfGain   = "apiHmfGain";
+inline constexpr const char* kApiHfFreq    = "apiHfFreq";
+inline constexpr const char* kApiHfGain    = "apiHfGain";
+inline constexpr const char* kApiHfPeak    = "apiHfPeak";
+inline constexpr const char* kApiFilter    = "apiFilter";
+inline constexpr const char* kApiOut       = "apiOut";
+
+// SSL 4000 E/G 4-Band Console EQ
+inline constexpr const char* kSslType      = "sslType";    // 0=E (242 Black), 1=G (292 Pink)
+inline constexpr const char* kSslHpf       = "sslHpf";
+inline constexpr const char* kSslLpf       = "sslLpf";
+inline constexpr const char* kSslLfFreq    = "sslLfFreq";
+inline constexpr const char* kSslLfGain    = "sslLfGain";
+inline constexpr const char* kSslLfBell    = "sslLfBell";
+inline constexpr const char* kSslLmfFreq   = "sslLmfFreq";
+inline constexpr const char* kSslLmfGain   = "sslLmfGain";
+inline constexpr const char* kSslLmfQ      = "sslLmfQ";
+inline constexpr const char* kSslLmfDiv3   = "sslLmfDiv3";
+inline constexpr const char* kSslHmfFreq   = "sslHmfFreq";
+inline constexpr const char* kSslHmfGain   = "sslHmfGain";
+inline constexpr const char* kSslHmfQ      = "sslHmfQ";
+inline constexpr const char* kSslHmfMul3   = "sslHmfMul3";
+inline constexpr const char* kSslHfFreq    = "sslHfFreq";
+inline constexpr const char* kSslHfGain    = "sslHfGain";
+inline constexpr const char* kSslHfBell    = "sslHfBell";
+
+// Dual Cab IR (Cab A & Cab B)
+inline constexpr const char* kCabAOn       = "cabAOn";
+inline constexpr const char* kCabALevel    = "cabALevel";
+inline constexpr const char* kCabAPan      = "cabAPan";
+inline constexpr const char* kCabADelay    = "cabADelay";
+inline constexpr const char* kCabAPhase    = "cabAPhase";
+inline constexpr const char* kCabAHpf      = "cabAHpf";
+inline constexpr const char* kCabALpf      = "cabALpf";
+inline constexpr const char* kCabAMicPos   = "cabAMicPos";
+inline constexpr const char* kCabAMicDist  = "cabAMicDist";
+
+inline constexpr const char* kCabBOn       = "cabBOn";
+inline constexpr const char* kCabBLevel    = "cabBLevel";
+inline constexpr const char* kCabBPan      = "cabBPan";
+inline constexpr const char* kCabBDelay    = "cabBDelay";
+inline constexpr const char* kCabBPhase    = "cabBPhase";
+inline constexpr const char* kCabBHpf      = "cabBHpf";
+inline constexpr const char* kCabBLpf      = "cabBLpf";
+inline constexpr const char* kCabBMicPos   = "cabBMicPos";
+inline constexpr const char* kCabBMicDist  = "cabBMicDist";
+
+// Post-FX: DLY + REV
+inline constexpr const char* kDlyOn        = "dlyOn";
+inline constexpr const char* kDlyTime      = "dlyTime";
+inline constexpr const char* kDlyFb        = "dlyFb";
+inline constexpr const char* kDlyTone      = "dlyTone";
+inline constexpr const char* kDlyDrive     = "dlyDrive";
+inline constexpr const char* kDlyMix       = "dlyMix";
+inline constexpr const char* kDlyPingPong  = "dlyPingPong";
+inline constexpr const char* kDlySync      = "dlySync";  // choice: Free (dlyTime ms) / Host (dlyNote @ host tempo)
+inline constexpr const char* kDlyNote      = "dlyNote";  // choice: 1/2, 1/4D, 1/4, 1/4T, 1/8D, 1/8, 1/8T, 1/16
+
+inline constexpr const char* kRevOn        = "revOn";
+inline constexpr const char* kRevDecay     = "revDecay";
+inline constexpr const char* kRevMix       = "revMix";
+inline constexpr const char* kRevShimmer   = "revShimmer";
+inline constexpr const char* kRevDark      = "revDark";
+inline constexpr const char* kRevLowCut    = "revLowCut";
+inline constexpr const char* kRevHighCut   = "revHighCut";
+} // namespace param
+
+class BuzzRigProcessor : public juce::AudioProcessor,
+                              public juce::ChangeBroadcaster,
+                              private juce::Timer {
+public:
+    // Saved-state format version (root attribute "t3kStateVersion"; absent = 1).
+    // 2 (19.12.2026): doublerSpread in ms 3..20 (was %), oct1/oct2 without hidden trims.
+    // 3 (19.12.2026): gateThresh −96…0 dB (≤ −95.5 = off), was −80…0 (≤ −79.5 = off).
+    // 4 (19.12.2026): pitchHq (bool, default false) switches Transpose to PolyPitchEngine (Ultra).
+    // 5 (19.12.2026): ampOutput (dB, −60…+12, 0 = reference Output 50 %) + built-in amp trims; older states get
+    //                 ampOutput = −trim of their channel (loudness kept), see fixes/amp-level.md.
+    // 6 (20.12.2026): eqMode (0=Classic, 1=API, 2=SSL) and eqAnalog (removed in v7).
+    // 7 (20.12.2026): eqAnalog removed; added authentic API 550B & SSL 4000 E/G EQ parameters; eqMode default 0 (Classic).
+    static constexpr int kStateVersion = 7;
+
+    BuzzRigProcessor();
+    ~BuzzRigProcessor() override;
+
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+    bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
+    void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 30.0; }
+
+    int getNumPrograms() override;
+    int getCurrentProgram() override { return currentProgram_; }
+    void setCurrentProgram(int index) override;
+    const juce::String getProgramName(int index) override;
+    void changeProgramName(int, const juce::String&) override {}
+
+    void getStateInformation(juce::MemoryBlock& destData) override;
+    void setStateInformation(const void* data, int sizeInBytes) override;
+
+    juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts_; }
+    t3k::Client& getT3KClient() noexcept { return t3kClient_; }
+
+    // Async NAM & IR Loading (runs file parsing on worker thread, notifies UI via ChangeBroadcaster)
+    void loadNamFileAsync(int ampChannel,
+                          const juce::File& namFile,
+                          const juce::String& displayName = {},
+                          int toneId = 0,
+                          int modelId = 0,
+                          const juce::String& gear = "amp",
+                          std::function<void(const juce::String& error)> onDone = {},
+                          bool applySideEffects = true);
+    void clearNamSlot(int ampChannel);
+    NamSlotInfo getNamSlotInfo(int ampChannel) const { return ampEngine_.getSlotInfo(ampChannel); }
+
+    void loadCabIrFileAsync(int cabIndex,
+                            const juce::File& irFile,
+                            const juce::String& displayName = {},
+                            int toneId = 0,
+                            int modelId = 0,
+                            std::function<void(const juce::String& error)> onDone = {},
+                            bool applySideEffects = true);
+    void loadBuiltinCab(int cabIndex, int builtinPresetIndex);
+    void selectCabPreset(int cabIndex, int presetIndex);
+    void clearCustomCabIr(int cabIndex);
+    CabSlotInfo getCabSlotInfo(int cabIndex) const { return cabEngine_.getSlotInfo(cabIndex); }
+
+    // Download a TONE3000 model and load it directly into an Amp slot (0..3) or Cab slot (0..1)
+    void downloadAndLoadT3KModel(const t3k::Tone& tone,
+                                 const t3k::Model& model,
+                                 int targetAmpOrCabSlot,
+                                 bool isCabTarget,
+                                 std::function<void(const juce::String& statusOrError, bool isError)> onStatus);
+
+    // Message-thread housekeeping: reports PDC after pitchHq changes, reclaims retired NAM DSP objects,
+    // syncs lock-free MIDI overrides back to APVTS/host. Driven by the processor's own timer (works with
+    // the editor closed: automation / host generic UI); safe to call additionally from the editor.
+    // Also publishes NAM/IR loader side-effects (ampUseNam, cabSecOn, cabA/BOn) to APVTS/host; offline
+    // tools without a running message loop call it directly after a load (message thread only).
+    void performHousekeeping();
+
+    // Lock-free UI telemetry
+    float getInputLevelDb() const noexcept  { return uiInDb_.load(std::memory_order_relaxed); }
+    float getOutputLevelDb() const noexcept { return uiOutDb_.load(std::memory_order_relaxed); }
+    float getGateOpen() const noexcept      { return uiGateOpen_.load(std::memory_order_relaxed); }
+    float getChugActivity() const noexcept  { return uiChugActivity_.load(std::memory_order_relaxed); }
+    ChromaticTuner::Reading getTunerReading() const noexcept { return tuner_.getReading(); }
+    float getDelayEffectiveMs() const noexcept { return uiDlyTimeMs_.load(std::memory_order_relaxed); }
+    float getDelayHostBpm() const noexcept     { return uiDlyBpm_.load(std::memory_order_relaxed); }
+    juce::String getLastStatusMessage() const;
+
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+    static juce::StringArray getFactoryPresetNames();
+
+private:
+    float getRaw(const char* paramId) const noexcept;
+    bool getBool(const char* paramId) const noexcept { return getRaw(paramId) >= 0.5f; }
+    void setStatusMessage(const juce::String& msg);
+    void updateReportedLatency();
+
+    juce::AudioProcessorValueTreeState apvts_;
+    t3k::Client t3kClient_;
+    juce::ThreadPool loaderPool_{2};
+
+    // DSP Chain
+    NoiseGate gate_;
+    polypitch::SplicePitchEngine transposeEngine_;
+    polypitch::PolyPitchEngine transposeHqEngine_;
+    ChugShaper chugShaper_;
+    polypitch::SplicePitchEngine wowEngine_;
+    polypitch::SplicePitchEngine oct1Engine_;
+    polypitch::SplicePitchEngine oct2Engine_;
+
+    OverdrivePedal odPedal_;
+    DistortionPedal drtPedal_;
+    PhaserPedal phsrPedal_;
+    ChorusPedal chrPedal_;
+    NamAmpEngine ampEngine_;
+    GraphicEQ9 eq9_;
+    Api550bEQ eqApi_;
+    Ssl4000EQ eqSsl_;
+    DualCabIR cabEngine_;
+    StereoDoubler doubler_;
+    TapeDelayPedal delayPedal_;
+    std::atomic<float> uiDlyTimeMs_{380.0f}; // effective DLY time (Free ms or Host note @ tempo)
+    std::atomic<float> uiDlyBpm_{120.0f};    // host tempo seen by the DLY (120 when the host gives none)
+    FdnShimmerReverb reverbPedal_;
+    ChromaticTuner tuner_;
+
+    // Latency-aligned pitch stages (constant reported latency, no time jumps when intervals change)
+    PitchStage<polypitch::SplicePitchEngine> transposeStage_;
+    PitchStage<polypitch::PolyPitchEngine> transposeHqStage_;
+    PitchStage<polypitch::SplicePitchEngine> wowStage_;
+    PitchStage<polypitch::SplicePitchEngine> oct1Stage_;
+    PitchStage<polypitch::SplicePitchEngine> oct2Stage_;
+    FixedDelay octDryDelay_;          // OCT dry voice aligned with the octave voices
+    float octEnableGain_ = 0.0f;      // crossfade OCT in/out of the path
+    int pitchFadeSamples_ = 480;
+
+    juce::AudioBuffer<float> transposeXfadeScratch_;
+    juce::AudioBuffer<float> octDryScratch_;
+    juce::AudioBuffer<float> oct1Scratch_;
+    juce::AudioBuffer<float> oct2Scratch_;
+
+    float hqBlend_ = 0.0f;
+    // Stage 9 anti-zipper: per-block parameters ramped linearly across the block (snap on prepare/reset)
+    float inGainSm_ = 1.0f;
+    float outGainSm_ = 1.0f;
+    float octLvlSm_[3] = {1.0f, 1.0f, 0.0f}; // dry, -1 oct, -2 oct
+    bool rampSnap_ = true;
+    std::atomic<int>  lastReportedLatency_{0};
+    void timerCallback() override { performHousekeeping(); }
+    static constexpr int kHousekeepingHz = 20; // PDC follows pitchHq within <= 50 ms
+
+    double sampleRate_ = 48000.0;
+    int maxBlockSize_ = 512;
+    int currentProgram_ = 0;
+
+    // RT-safe MIDI CC #1 / CC #11 override for WOW pedal (synced to APVTS in performHousekeeping)
+    std::atomic<float> midiWowOverride_{1.0f}; // normalized 0..1
+    std::atomic<bool>  midiWowDirty_{false};
+
+    // Offline-safe atomic overrides for NAM/IR loader side-effects (-1 = use APVTS)
+    std::atomic<int> ampUseNamOverride_{-1};
+    std::atomic<int> cabSecOnOverride_{-1};
+    std::atomic<int> cabAOnOverride_{-1};
+    std::atomic<int> cabBOnOverride_{-1};
+    // Stage 9: copies the overrides above into APVTS (message thread), then releases them (-1).
+    void applyLoaderOverridesToParams();
+
+    std::atomic<float> uiInDb_{-96.0f};
+    std::atomic<float> uiOutDb_{-96.0f};
+    std::atomic<float> uiGateOpen_{1.0f};
+    std::atomic<float> uiChugActivity_{0.0f};
+
+    mutable std::mutex statusMutex_;
+    juce::String statusMessage_{"Ready  /  BuzzRig Engine + TONE3000 NAM/IR"};
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BuzzRigProcessor)
+};
+
+} // namespace buzzrig

@@ -1,0 +1,2305 @@
+#include "BuzzRigEditor.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace buzzrig {
+
+namespace {
+constexpr int kTopNavH = 56;
+constexpr int kGlobalBarH = 98; // y = 56..154
+constexpr int kStageY = kTopNavH + kGlobalBarH; // 154
+constexpr int kSwitcherZoneH = 64;
+constexpr int kFooterH = 38;
+
+const char* kNoteNames[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+
+juce::String midiToNoteName(int midi) {
+    if (midi <= 0) return "--";
+    const int pc = ((midi % 12) + 12) % 12;
+    const int oct = (midi / 12) - 1;
+    return juce::String(kNoteNames[pc]) + juce::String(oct);
+}
+
+// Screen-printed breakbeat motif. Each group of four bars represents one sixteenth.
+void drawBreakPrint(juce::Graphics& g, juce::Rectangle<float> area, juce::Colour ink, int offset) {
+    constexpr float hits[] = {1.f,.12f,.32f,.16f,.92f,.24f,.44f,.14f,.32f,.26f,.88f,.16f,1.f,.28f,.42f,.58f};
+    const float step = area.getWidth() / 64.f;
+    g.setColour(ink);
+    for (int i = 0; i < 64; ++i) {
+        const float h = area.getHeight() * hits[(i / 4 + offset) % 16] * (1.f - .21f * static_cast<float>(i % 4));
+        g.fillRect(area.getX() + step * static_cast<float>(i), area.getCentreY() - h * .5f, step * .68f, h);
+    }
+}
+
+} // namespace
+
+// ============================================================================
+// Construction / Destruction
+// ============================================================================
+
+BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
+    : AudioProcessorEditor(&p),
+      processor_(p),
+      t3kPage_(p) {
+    setOpaque(true);
+    setLookAndFeel(&lnf_);
+
+    processor_.addChangeListener(this);
+    processor_.getT3KClient().addChangeListener(this);
+
+    auto& apvts = processor_.getAPVTS();
+
+    // ---- Zone 1: Top Icon Signal-Chain Bar ----
+    addAndMakeVisible(navBar_);
+    navBar_.onSelectTab = [this](int idx) {
+        switchTab(static_cast<ActiveTab>(std::clamp(idx, 0, 6)));
+    };
+    navBar_.onToggleSectionBypass = [this](int secIdx) {
+        static constexpr const char* kSecParams[6] = {
+            param::kPitchSecOn, param::kPreFxSecOn, param::kAmpSecOn,
+            param::kCabSecOn, param::kEqSecOn, param::kPostFxSecOn
+        };
+        if (secIdx >= 0 && secIdx < 6) {
+            if (auto* prm = processor_.getAPVTS().getParameter(kSecParams[secIdx])) {
+                const bool cur = prm->getValue() >= 0.5f;
+                prm->setValueNotifyingHost(cur ? 0.0f : 1.0f);
+            }
+        }
+    };
+
+    // ---- Zone 2: Global Control Bar ----
+    kInput_         = &addKnob(*this, param::kInputGain,   "INPUT",     palette::kTextPrimary, true,  " dB", 1);
+    kGate_          = &addKnob(*this, param::kGateThresh,  "GATE",      palette::kTextPrimary, false, " dB", 1);
+    kTranspose_     = &addKnob(*this, param::kTranspose,   "TRANSPOSE", palette::kTextPrimary, true,  " st", 0);
+    setupToggle(*this, pitchHqBtn_, param::kPitchHq, palette::kCyan);
+    pitchHqBtn_.setTooltip("PITCH HQ: Ultra STFT engine (~21 ms latency, formant preservation) vs Live low-latency engine (~1.2 ms)");
+    kChug_          = &addKnob(*this, param::kChug,        "CHUG",      palette::kChug,        false, "%",   0, false, true, "hexGain");
+    kChug_->slider->getProperties().set("glowArc", true);
+    kChug_->slider->setTooltip("CHUG: Tightens sub-bass (68 Hz HPF), tames palm-mute boom (185 Hz), sharpens pick attack");
+    kDoublerSpread_ = &addKnob(*this, param::kDoublerSprd, "DOUBLER",   palette::kTextPrimary, false, " ms", 1);
+    kDoublerSpread_->slider->setTooltip("DOUBLER SPREAD: R = delayed copy (3-20 ms), L stays dry. Mono input mode only");
+    kOutput_        = &addKnob(*this, param::kOutputGain,  "OUTPUT",    palette::kTextPrimary, true,  " dB", 1);
+
+    // Gate pill toggle (turns gate off by setting threshold to -96 dB (≤ -95.5 = off), restores last active value)
+    gateToggleBtn_.setClickingTogglesState(true);
+    gateToggleBtn_.getProperties().set("btnStyle", "pill");
+    gateToggleBtn_.setToggleState(*apvts.getRawParameterValue(param::kGateThresh) > -95.5f, juce::dontSendNotification);
+    gateToggleBtn_.onClick = [this] {
+        auto& a = processor_.getAPVTS();
+        if (auto* prm = a.getParameter(param::kGateThresh)) {
+            if (gateToggleBtn_.getToggleState()) {
+                const float restore = (lastActiveGateDb_ > -95.5f) ? lastActiveGateDb_ : -58.0f;
+                prm->setValueNotifyingHost(prm->convertTo0to1(restore));
+            } else {
+                const float cur = *a.getRawParameterValue(param::kGateThresh);
+                if (cur > -95.5f) lastActiveGateDb_ = cur;
+                prm->setValueNotifyingHost(prm->convertTo0to1(-96.0f));
+            }
+        }
+    };
+    addAndMakeVisible(gateToggleBtn_);
+
+    // Input Mode (Stereo / Mono)
+    addAndMakeVisible(inputModeSwitch_);
+    inputModeSwitch_.onToggle = [this](bool isStereo) {
+        if (auto* prm = processor_.getAPVTS().getParameter(param::kStereoIn))
+            prm->setValueNotifyingHost(isStereo ? 1.0f : 0.0f);
+    };
+
+    // Center Preset Cluster
+    auto styleGhost = [&](juce::TextButton& b, juce::Colour textCol = palette::kTextSecondary) {
+        b.getProperties().set("btnStyle", "ghost");
+        b.setColour(juce::TextButton::textColourOffId, textCol);
+        b.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+        addAndMakeVisible(b);
+    };
+    styleGhost(presetPrevBtn_);
+    styleGhost(presetNextBtn_);
+    topT3KBtn_.getProperties().set("btnStyle", "hiveOutline");
+    topT3KBtn_.setColour(juce::TextButton::textColourOffId, tokens::accent::neonCyanBright);
+    topT3KBtn_.setColour(juce::TextButton::textColourOnId, tokens::text::primary);
+    addAndMakeVisible(topT3KBtn_);
+    topLoadNamBtn_.getProperties().set("btnStyle", "hiveOutline");
+    topLoadNamBtn_.setColour(juce::TextButton::textColourOffId, tokens::text::primary);
+    topLoadNamBtn_.setColour(juce::TextButton::textColourOnId, tokens::text::primary);
+    addAndMakeVisible(topLoadNamBtn_);
+
+    auto presetNames = BuzzRigProcessor::getFactoryPresetNames();
+    for (int i = 0; i < presetNames.size(); ++i)
+        presetBox_.addItem(presetNames[i], i + 1);
+    presetBox_.setSelectedId(processor_.getCurrentProgram() + 1, juce::dontSendNotification);
+    presetBox_.onChange = [this] {
+        const int idx = presetBox_.getSelectedId() - 1;
+        if (idx >= 0) processor_.setCurrentProgram(idx);
+    };
+    addAndMakeVisible(presetBox_);
+
+    presetPrevBtn_.onClick = [this] {
+        const int count = presetBox_.getNumItems();
+        if (count <= 0) return;
+        const int next = (processor_.getCurrentProgram() - 1 + count) % count;
+        processor_.setCurrentProgram(next);
+        presetBox_.setSelectedId(next + 1, juce::dontSendNotification);
+    };
+    presetNextBtn_.onClick = [this] {
+        const int count = presetBox_.getNumItems();
+        if (count <= 0) return;
+        const int next = (processor_.getCurrentProgram() + 1) % count;
+        processor_.setCurrentProgram(next);
+        presetBox_.setSelectedId(next + 1, juce::dontSendNotification);
+    };
+    topT3KBtn_.onClick = [this] { switchTab(ActiveTab::Tone3000); };
+    topLoadNamBtn_.onClick = [this] {
+        const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
+        t3kPage_.openLocalFileForSlot(ch, false);
+    };
+
+    setupToggle(*this, doublerBtn_, param::kDoublerOn, palette::kTextPrimary, "pill");
+
+    // ---- Zone 3: Stage Pages ----
+    addChildComponent(pitchPage_);
+    addChildComponent(preFxPage_);
+    addChildComponent(ampPage_);
+    addChildComponent(cabPage_);
+    addChildComponent(eqPage_);
+    addChildComponent(postFxPage_);
+    addChildComponent(t3kPage_);
+
+    // 1. PITCH PAGE (WOW + OCT)
+    pitchPage_.addAndMakeVisible(wowTreadle_);
+    wowTreadle_.onValueChanged = [this](float v01) {
+        if (auto* prm = processor_.getAPVTS().getParameter(param::kWowPedal))
+            prm->setValueNotifyingHost(v01);
+    };
+    pitchPage_.addAndMakeVisible(wowModeSel_);
+    wowModeSel_.onModeSelected = [this](int modeIdx) {
+        if (auto* prm = processor_.getAPVTS().getParameter(param::kWowMode))
+            prm->setValueNotifyingHost(prm->convertTo0to1(static_cast<float>(modeIdx)));
+    };
+    kWowMix_ = &addKnob(pitchPage_, param::kWowMix, "MIX", palette::kGold, false, "%", 0, false, true, "hexBezel");
+    setupToggle(pitchPage_, wowOnBtn_, param::kWowOn, palette::kGold, "footswitch");
+    wowOnBtn_.getProperties().set("ledPos", "top");
+
+    kOct1_   = &addKnob(pitchPage_, param::kOct1,   "OCT 1",        palette::kAmber,       false, "%", 0, false, true, "apiStepped");
+    kOct2_   = &addKnob(pitchPage_, param::kOct2,   "OCT 2",        palette::kAmber,       false, "%", 0, false, true, "apiStepped");
+    kOctDry_ = &addKnob(pitchPage_, param::kOctDry, "DIRECT LEVEL", palette::kTextPrimary, false, "%", 0, false, true, "apiStepped");
+    setupToggle(pitchPage_, octOnBtn_, param::kOctOn, palette::kAmber, "footswitch");
+    octOnBtn_.getProperties().set("ledPos", "right");
+
+    // 2. PRE-FX PAGE (OD, DRT, PHSR, CHR)
+    kOdDrive_ = &addKnob(preFxPage_, param::kOdDrive, "DRIVE", palette::kEmerald, false, "", 1, false, true, "apiStepped");
+    kOdLevel_ = &addKnob(preFxPage_, param::kOdLevel, "LEVEL", palette::kEmerald, false, "", 1, false, true, "apiStepped");
+    kOdTone_  = &addKnob(preFxPage_, param::kOdTone,  "TONE",  palette::kEmerald, false, "", 1, false, true, "apiStepped");
+    setupToggle(preFxPage_, odOnBtn_, param::kOdOn, palette::kEmerald, "footswitch");
+
+    kDrtDist_   = &addKnob(preFxPage_, param::kDrtDist,   "DIST",   palette::kCrimson, false, "", 1, false, true, "hexGain");
+    kDrtLevel_  = &addKnob(preFxPage_, param::kDrtLevel,  "VOL",    palette::kCrimson, false, "", 1, false, true, "hexGain");
+    kDrtFilter_ = &addKnob(preFxPage_, param::kDrtFilter, "FILTER", palette::kCrimson, false, "", 1, false, true, "hexGain");
+    setupToggle(preFxPage_, drtOnBtn_, param::kDrtOn, palette::kCrimson, "footswitch");
+
+    kPhsrRate_  = &addKnob(preFxPage_, param::kPhsrRate,  "RATE",     palette::kTeal, false, " Hz", 2, false, true, "apiStepped");
+    kPhsrDepth_ = &addKnob(preFxPage_, param::kPhsrDepth, "DEPTH",    palette::kTeal, false, "",    1, false, true, "apiStepped");
+    kPhsrFb_    = &addKnob(preFxPage_, param::kPhsrFb,    "FEEDBACK", palette::kTeal, false, "",    1, false, true, "apiStepped");
+    kPhsrMix_   = &addKnob(preFxPage_, param::kPhsrMix,   "MIX",      palette::kTeal, false, "",    1, false, true, "apiStepped");
+    setupToggle(preFxPage_, phsrOnBtn_, param::kPhsrOn, palette::kTeal, "footswitch");
+
+    kChrRate_  = &addKnob(preFxPage_, param::kChrRate,  "RATE",     palette::kTextPrimary, false, " Hz", 2, false, true, "apiStepped");
+    kChrDepth_ = &addKnob(preFxPage_, param::kChrDepth, "DEPTH",    palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
+    kChrFb_    = &addKnob(preFxPage_, param::kChrFb,    "FEEDBACK", palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
+    kChrMix_   = &addKnob(preFxPage_, param::kChrMix,   "MIX",      palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
+    setupToggle(preFxPage_, chrOnBtn_, param::kChrOn, palette::kCyan, "footswitch");
+
+    // 3. AMP PAGE (NAM / TONE3000 strip + 7 Hardware Amp Knobs)
+    ampSlotNameLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    ampSlotNameLabel_.setColour(juce::Label::textColourId, palette::kTextSecondary);
+    ampPage_.addAndMakeVisible(ampSlotNameLabel_);
+
+    setupToggle(ampPage_, ampUseNamBtn_,  param::kAmpUseNam,  palette::kCyan);
+    setupToggle(ampPage_, ampNormNamBtn_, param::kAmpNormNam, palette::kTeal);
+    setupToggle(ampPage_, ampBrightBtn_,  param::kAmpBright,  palette::kCyan, "metalToggle");
+
+    auto styleAmpAction = [&](juce::TextButton& b, juce::Colour col) {
+        b.setColour(juce::TextButton::textColourOffId, col);
+        b.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+        b.getProperties().set("btnStyle", "ghost");
+        ampPage_.addAndMakeVisible(b);
+    };
+    styleAmpAction(ampBrowseT3KBtn_, palette::kCyan);
+    styleAmpAction(ampWebPickBtn_,   palette::kTextPrimary);
+    styleAmpAction(ampLocalNamBtn_,  palette::kTextPrimary);
+    styleAmpAction(ampClearNamBtn_,  palette::kTextMuted);
+
+    ampBrowseT3KBtn_.onClick = [this] {
+        t3kPage_.focusFilter(t3k::gear::kAmp);
+        switchTab(ActiveTab::Tone3000);
+    };
+    ampWebPickBtn_.onClick = [this] {
+        const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
+        t3kPage_.openWebPickerForSlot(ch, false);
+    };
+    ampLocalNamBtn_.onClick = [this] {
+        const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
+        t3kPage_.openLocalFileForSlot(ch, false);
+    };
+    ampClearNamBtn_.onClick = [this] {
+        const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
+        processor_.clearNamSlot(ch);
+        refreshRigLabels();
+    };
+
+    // Integrated BuzzÖuter grille OLED dock buttons (shown only when BUZZ channel is active)
+    auto styleBuzzDockBtn = [&](juce::TextButton& b, juce::Colour accent) {
+        b.setColour(juce::TextButton::textColourOffId, palette::kTextPrimary);
+        b.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+        b.getProperties().set("accent", accent.toString());
+        b.setToggleState(false, juce::dontSendNotification);
+        ampPage_.addChildComponent(b);
+    };
+    styleBuzzDockBtn(buzzT3kBtn_, palette::kCyan);
+    styleBuzzDockBtn(buzzWebPickBtn_, palette::kBuzzYellow);
+    styleBuzzDockBtn(buzzLoadNamBtn_, palette::kBuzzOrange);
+    buzzT3kBtn_.onClick = [this] {
+        t3kPage_.focusFilter(t3k::gear::kAmp);
+        switchTab(ActiveTab::Tone3000);
+    };
+    buzzWebPickBtn_.onClick = [this] { t3kPage_.openWebPickerForSlot(3, false); };
+    buzzLoadNamBtn_.onClick = [this] { t3kPage_.openLocalFileForSlot(3, false); };
+
+    kAmpGain_   = &addKnob(ampPage_, param::kAmpGain,     "GAIN",     palette::kTextPrimary, false, "", 1, false, true);
+    kAmpBass_   = &addKnob(ampPage_, param::kAmpBass,     "BASS",     palette::kTextPrimary, false, "", 1, false, true);
+    kAmpMid_    = &addKnob(ampPage_, param::kAmpMid,      "MID",      palette::kTextPrimary, false, "", 1, false, true);
+    kAmpTreble_ = &addKnob(ampPage_, param::kAmpTreble,   "TREBLE",   palette::kTextPrimary, false, "", 1, false, true);
+    kAmpMaster_ = &addKnob(ampPage_, param::kAmpMaster,   "MASTER",   palette::kTextPrimary, false, "", 1, false, true);
+    kAmpPres_   = &addKnob(ampPage_, param::kAmpPresence, "PRESENCE", palette::kTextPrimary, false, "", 1, false, true);
+    kAmpDepth_  = &addKnob(ampPage_, param::kAmpDepth,    "DEPTH",    palette::kTextPrimary, false, "", 1, false, true);
+    kAmpOutput_ = &addKnob(ampPage_, param::kAmpOutput,   "OUTPUT",   palette::kTextPrimary, false, " dB", 1, false, true);
+
+    // 4. CAB PAGE (DualSpeakerStack + Flanking Side Columns)
+    cabPage_.addAndMakeVisible(speakerStack_);
+    speakerStack_.onMicAChanged = [this](float pos, float dist) {
+        if (auto* p1 = processor_.getAPVTS().getParameter(param::kCabAMicPos))  p1->setValueNotifyingHost(pos);
+        if (auto* p2 = processor_.getAPVTS().getParameter(param::kCabAMicDist)) p2->setValueNotifyingHost(dist);
+    };
+    speakerStack_.onMicBChanged = [this](float pos, float dist) {
+        if (auto* p1 = processor_.getAPVTS().getParameter(param::kCabBMicPos))  p1->setValueNotifyingHost(pos);
+        if (auto* p2 = processor_.getAPVTS().getParameter(param::kCabBMicDist)) p2->setValueNotifyingHost(dist);
+    };
+    speakerStack_.onAmpHeadClicked = [this] { switchTab(ActiveTab::Amp); };
+
+    auto setupCabSide = [&](int idx,
+                            juce::TextButton& prevB, juce::TextButton& nextB,
+                            juce::ComboBox& builtinBox, juce::TextButton& onB, const char* onParam,
+                            juce::TextButton& t3kB, juce::TextButton& locB,
+                            juce::Label& statusLbl, juce::TextButton& clearIrB,
+                            juce::TextButton& phB, const char* phParam) {
+        prevB.getProperties().set("btnStyle", "ghost");
+        nextB.getProperties().set("btnStyle", "ghost");
+        prevB.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
+        nextB.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
+        cabPage_.addAndMakeVisible(prevB);
+        cabPage_.addAndMakeVisible(nextB);
+
+        builtinBox.addItem("Clean 2x12 Open", 1);
+        builtinBox.addItem("Rust 4x12 Modern", 2);
+        builtinBox.addItem("Hot 4x12 Oversized", 3);
+        builtinBox.addItem("BuzzOuter Custom IR", 4);
+        builtinBox.setSelectedId(idx == 0 ? 3 : 2, juce::dontSendNotification);
+        builtinBox.onChange = [this, idx, &builtinBox] {
+            const int sel = builtinBox.getSelectedId() - 1;
+            if (sel >= 0) {
+                processor_.selectCabPreset(idx, sel);
+                refreshRigLabels();
+            }
+        };
+        cabPage_.addAndMakeVisible(builtinBox);
+
+        prevB.onClick = [&builtinBox] {
+            const int n = builtinBox.getNumItems();
+            const int cur = std::max(0, builtinBox.getSelectedId() - 1);
+            builtinBox.setSelectedId(((cur - 1 + n) % n) + 1, juce::sendNotification);
+        };
+        nextB.onClick = [&builtinBox] {
+            const int n = builtinBox.getNumItems();
+            const int cur = std::max(0, builtinBox.getSelectedId() - 1);
+            builtinBox.setSelectedId(((cur + 1) % n) + 1, juce::sendNotification);
+        };
+
+        setupToggle(cabPage_, onB, onParam, palette::kTextPrimary, "iconPower");
+        setupToggle(cabPage_, phB, phParam, palette::kTextPrimary, "phase");
+
+        // Prominent bordered studio buttons for TONE3000 IR & custom .WAV loading
+        t3kB.setColour(juce::TextButton::textColourOffId, palette::kCyan);
+        t3kB.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+        t3kB.getProperties().set("accent", palette::kCyan.toString());
+        t3kB.onClick = [this] {
+            t3kPage_.focusFilter(t3k::gear::kCab);
+            switchTab(ActiveTab::Tone3000);
+        };
+        cabPage_.addAndMakeVisible(t3kB);
+
+        locB.setColour(juce::TextButton::textColourOffId, palette::kBuzzYellow);
+        locB.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+        locB.getProperties().set("accent", palette::kBuzzYellow.toString());
+        locB.onClick = [this, idx] { t3kPage_.openLocalFileForSlot(idx, true); };
+        cabPage_.addAndMakeVisible(locB);
+
+        statusLbl.setFont(juce::FontOptions(9.5f, juce::Font::bold));
+        statusLbl.setColour(juce::Label::textColourId, palette::kTextMuted);
+        cabPage_.addAndMakeVisible(statusLbl);
+
+        clearIrB.getProperties().set("btnStyle", "ghost");
+        clearIrB.setColour(juce::TextButton::textColourOffId, palette::kCrimson);
+        clearIrB.onClick = [this, idx] {
+            processor_.clearCustomCabIr(idx);
+            refreshRigLabels();
+        };
+        cabPage_.addChildComponent(clearIrB);
+    };
+
+    setupCabSide(0, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_, param::kCabAOn,
+                 cabAT3KBtn_, cabALocalBtn_, cabAIrStatusLabel_, cabAClearIrBtn_, cabAPhaseBtn_, param::kCabAPhase);
+    kCabAPos_  = &addKnob(cabPage_, param::kCabAMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
+    kCabADist_ = &addKnob(cabPage_, param::kCabAMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
+    kCabALvl_  = &addKnob(cabPage_, param::kCabALevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
+    kCabAPan_  = &addKnob(cabPage_, param::kCabAPan,     "PAN",       palette::kTextPrimary, true,  "",    2, false, false, "miniTrim");
+    kCabADly_  = &addKnob(cabPage_, param::kCabADelay,   "DELAY",     palette::kTeal,        false, " ms", 2, false, false, "miniTrim");
+    kCabAHpf_  = &addKnob(cabPage_, param::kCabAHpf,     "HPF",       palette::kTeal,        false, " Hz", 0, false, false, "miniTrim");
+    kCabALpf_  = &addKnob(cabPage_, param::kCabALpf,     "LPF",       palette::kTeal,        false, " Hz", 0, false, false, "miniTrim");
+
+    setupCabSide(1, cabBPrevBtn_, cabBNextBtn_, cabBBuiltinBox_, cabBOnBtn_, param::kCabBOn,
+                 cabBT3KBtn_, cabBLocalBtn_, cabBIrStatusLabel_, cabBClearIrBtn_, cabBPhaseBtn_, param::kCabBPhase);
+    kCabBPos_  = &addKnob(cabPage_, param::kCabBMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
+    kCabBDist_ = &addKnob(cabPage_, param::kCabBMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
+    kCabBLvl_  = &addKnob(cabPage_, param::kCabBLevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
+    kCabBPan_  = &addKnob(cabPage_, param::kCabBPan,     "PAN",       palette::kTextPrimary, true,  "",    2, false, false, "miniTrim");
+    kCabBDly_  = &addKnob(cabPage_, param::kCabBDelay,   "DELAY",     palette::kAmber,       false, " ms", 2, false, false, "miniTrim");
+    kCabBHpf_  = &addKnob(cabPage_, param::kCabBHpf,     "HPF",       palette::kAmber,       false, " Hz", 0, false, false, "miniTrim");
+    kCabBLpf_  = &addKnob(cabPage_, param::kCabBLpf,     "LPF",       palette::kAmber,       false, " Hz", 0, false, false, "miniTrim");
+
+    // 5. EQ PAGE (Classic 9-Band / API 550B / SSL 4000 E/G)
+    eqClassicPane_.setInterceptsMouseClicks(false, true);
+    eqApiPane_.setInterceptsMouseClicks(false, true);
+    eqSslPane_.setInterceptsMouseClicks(false, true);
+    eqPage_.addAndMakeVisible(eqClassicPane_);
+    eqPage_.addAndMakeVisible(eqApiPane_);
+    eqPage_.addAndMakeVisible(eqSslPane_);
+
+    auto wireInstantEqKnob = [this](KnobUnit* k) {
+        if (!k || !k->slider) return;
+        k->slider->onValueChange = [this, k] {
+            if (k->value) {
+                const float v = static_cast<float>(k->slider->getValue());
+                juce::String txt = k->customFormat ? k->customFormat(v)
+                                                   : (juce::String(v, k->decimals) + k->suffix);
+                if (!k->customFormat && k->slider->getProperties().getWithDefault("bipolar", false) && v > 0.05f)
+                    txt = "+" + txt;
+                k->value->setText(txt, juce::dontSendNotification);
+            }
+            invalidateEqCurve();
+        };
+    };
+
+    // 5a. Classic 9-Band Graphic EQ
+    const char* bandNames[9] = {"65 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz"};
+    for (int i = 0; i < 9; ++i) {
+        kEqBands_[static_cast<size_t>(i)] = &addKnob(eqClassicPane_, param::kEqBand[i], bandNames[i], palette::kTextPrimary, true, " dB", 1, true);
+        wireInstantEqKnob(kEqBands_[static_cast<size_t>(i)]);
+    }
+
+    kEqHpf_ = &addKnob(eqClassicPane_, param::kEqHpf, "HPF", palette::kTextPrimary, false, " Hz", 0, false, true);
+    kEqLpf_ = &addKnob(eqClassicPane_, param::kEqLpf, "LPF", palette::kTextPrimary, false, " Hz", 0, false, true);
+    wireInstantEqKnob(kEqHpf_);
+    wireInstantEqKnob(kEqLpf_);
+
+    eqHpfLabel_.setJustificationType(juce::Justification::centred);
+    eqHpfLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    eqHpfLabel_.setColour(juce::Label::textColourId, palette::kTextPrimary);
+    eqClassicPane_.addAndMakeVisible(eqHpfLabel_);
+
+    eqLpfLabel_.setJustificationType(juce::Justification::centred);
+    eqLpfLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    eqLpfLabel_.setColour(juce::Label::textColourId, palette::kTextPrimary);
+    eqClassicPane_.addAndMakeVisible(eqLpfLabel_);
+
+    setupToggle(eqClassicPane_, eqPowerBtn_, param::kEqSecOn, palette::kTextPrimary, "footswitch");
+    eqPowerBtn_.getProperties().set("ledPos", "right");
+    eqPowerBtn_.onClick = [this] { invalidateEqCurve(); };
+
+    // 5b. API 550B 4-Band Stepped Parametric EQ
+    auto fmtChoiceFreq = [](const char* const* labels, float v) -> juce::String {
+        return labels[std::clamp(static_cast<int>(std::lround(v)), 0, 6)];
+    };
+    static constexpr const char* kApiLfLabels[7]  = {"30 Hz", "40 Hz", "50 Hz", "100 Hz", "200 Hz", "300 Hz", "400 Hz"};
+    static constexpr const char* kApiLmfLabels[7] = {"75 Hz", "150 Hz", "180 Hz", "240 Hz", "500 Hz", "700 Hz", "1 kHz"};
+    static constexpr const char* kApiHmfLabels[7] = {"800 Hz", "1.5 kHz", "3 kHz", "5 kHz", "8 kHz", "10 kHz", "12.5 kHz"};
+    static constexpr const char* kApiHfLabels[7]  = {"2.5 kHz", "5 kHz", "7 kHz", "10 kHz", "12.5 kHz", "15 kHz", "20 kHz"};
+    const juce::Colour apiBlue{0xff5ba4f5};
+
+    kApiLfFreq_  = &addKnob(eqApiPane_, param::kApiLfFreq,  "LF FREQ",  apiBlue, false, "", 0, false, false, "apiFreq");
+    kApiLfGain_  = &addKnob(eqApiPane_, param::kApiLfGain,  "LF GAIN",  apiBlue, true,  " dB", 1, false, false, "apiFluted");
+    kApiLmfFreq_ = &addKnob(eqApiPane_, param::kApiLmfFreq, "LMF FREQ", apiBlue, false, "", 0, false, false, "apiFreq");
+    kApiLmfGain_ = &addKnob(eqApiPane_, param::kApiLmfGain, "LMF GAIN", apiBlue, true,  " dB", 1, false, false, "apiFluted");
+    kApiHmfFreq_ = &addKnob(eqApiPane_, param::kApiHmfFreq, "HMF FREQ", apiBlue, false, "", 0, false, false, "apiFreq");
+    kApiHmfGain_ = &addKnob(eqApiPane_, param::kApiHmfGain, "HMF GAIN", apiBlue, true,  " dB", 1, false, false, "apiFluted");
+    kApiHfFreq_  = &addKnob(eqApiPane_, param::kApiHfFreq,  "HF FREQ",  apiBlue, false, "", 0, false, false, "apiFreq");
+    kApiHfGain_  = &addKnob(eqApiPane_, param::kApiHfGain,  "HF GAIN",  apiBlue, true,  " dB", 1, false, false, "apiFluted");
+    kApiOut_     = &addKnob(eqApiPane_, param::kApiOut,     "OUTPUT",   tokens::accent::neonPinkGlow, true, " dB", 1, false, false, "apiFluted");
+
+    kApiLfFreq_->customFormat  = [fmtChoiceFreq](float v) { return fmtChoiceFreq(kApiLfLabels, v); };
+    kApiLmfFreq_->customFormat = [fmtChoiceFreq](float v) { return fmtChoiceFreq(kApiLmfLabels, v); };
+    kApiHmfFreq_->customFormat = [fmtChoiceFreq](float v) { return fmtChoiceFreq(kApiHmfLabels, v); };
+    kApiHfFreq_->customFormat  = [fmtChoiceFreq](float v) { return fmtChoiceFreq(kApiHfLabels, v); };
+
+    for (auto* k : {kApiLfFreq_, kApiLfGain_, kApiLmfFreq_, kApiLmfGain_, kApiHmfFreq_, kApiHmfGain_, kApiHfFreq_, kApiHfGain_, kApiOut_})
+        wireInstantEqKnob(k);
+
+    setupToggle(eqApiPane_, apiInBtn_,     param::kEqSecOn,   juce::Colour{0xffe03a2e}, "apiPush");
+    setupToggle(eqApiPane_, apiFilterBtn_, param::kApiFilter, juce::Colour{0xffff9b3d}, "apiPush");
+    setupToggle(eqApiPane_, apiLfPeakBtn_, param::kApiLfPeak, apiBlue,                  "apiPush");
+    setupToggle(eqApiPane_, apiHfPeakBtn_, param::kApiHfPeak, apiBlue,                  "apiPush");
+    for (auto* b : {&apiInBtn_, &apiFilterBtn_, &apiLfPeakBtn_, &apiHfPeakBtn_})
+        b->onClick = [this] { invalidateEqCurve(); };
+
+    // 5c. SSL 4000 E/G 4-Band Console EQ
+    auto fmtHz = [](float f) -> juce::String {
+        return f >= 1000.0f ? (juce::String(f / 1000.0f, f >= 10000.0f ? 1 : 2) + " kHz")
+                            : (juce::String(static_cast<int>(std::lround(f))) + " Hz");
+    };
+    kSslHpf_     = &addKnob(eqSslPane_, param::kSslHpf,     "HPF 18dB", juce::Colour{0xff8a929e}, false, " Hz", 0, false, false, "sslGrey");
+    kSslLpf_     = &addKnob(eqSslPane_, param::kSslLpf,     "LPF 12dB", juce::Colour{0xff8a929e}, false, " Hz", 0, false, false, "sslGrey");
+    kSslLfFreq_  = &addKnob(eqSslPane_, param::kSslLfFreq,  "LF FREQ",  juce::Colour{0xffd64b8a}, false, " Hz", 0, false, false, "sslBlack");
+    kSslLfGain_  = &addKnob(eqSslPane_, param::kSslLfGain,  "LF GAIN",  juce::Colour{0xffd64b8a}, true,  " dB", 1, false, false, "sslBlack");
+    kSslLmfFreq_ = &addKnob(eqSslPane_, param::kSslLmfFreq, "LMF FREQ", juce::Colour{0xff2d74c4}, false, " Hz", 0, false, false, "sslBlue");
+    kSslLmfGain_ = &addKnob(eqSslPane_, param::kSslLmfGain, "LMF GAIN", juce::Colour{0xff2d74c4}, true,  " dB", 1, false, false, "sslBlue");
+    kSslLmfQ_    = &addKnob(eqSslPane_, param::kSslLmfQ,    "LMF Q",    juce::Colour{0xff2d74c4}, false, "",    2, false, false, "sslBlue");
+    kSslHmfFreq_ = &addKnob(eqSslPane_, param::kSslHmfFreq, "HMF FREQ", juce::Colour{0xff2f995b}, false, " Hz", 0, false, false, "sslGreen");
+    kSslHmfGain_ = &addKnob(eqSslPane_, param::kSslHmfGain, "HMF GAIN", juce::Colour{0xff2f995b}, true,  " dB", 1, false, false, "sslGreen");
+    kSslHmfQ_    = &addKnob(eqSslPane_, param::kSslHmfQ,    "HMF Q",    juce::Colour{0xff2f995b}, false, "",    2, false, false, "sslGreen");
+    kSslHfFreq_  = &addKnob(eqSslPane_, param::kSslHfFreq,  "HF FREQ",  juce::Colour{0xffc83d3d}, false, " Hz", 0, false, false, "sslRed");
+    kSslHfGain_  = &addKnob(eqSslPane_, param::kSslHfGain,  "HF GAIN",  juce::Colour{0xffc83d3d}, true,  " dB", 1, false, false, "sslRed");
+
+    kSslHpf_->customFormat = [](float v) { return v <= Ssl4000EQ::kHpfOffHz ? "OUT" : (juce::String(static_cast<int>(std::lround(v))) + " Hz"); };
+    kSslLpf_->customFormat = [](float v) { return v >= Ssl4000EQ::kLpfOffHz ? "OUT" : (juce::String(v / 1000.0f, 1) + " kHz"); };
+    kSslLfFreq_->customFormat = [fmtHz](float v) { return fmtHz(v); };
+    kSslHfFreq_->customFormat = [fmtHz](float v) { return fmtHz(v); };
+    kSslLmfFreq_->customFormat = [this, fmtHz](float v) {
+        const bool isG = *processor_.getAPVTS().getRawParameterValue(param::kSslType) >= 0.5f;
+        const bool div3 = *processor_.getAPVTS().getRawParameterValue(param::kSslLmfDiv3) >= 0.5f;
+        return fmtHz((isG && div3) ? (v / 3.0f) : v);
+    };
+    kSslHmfFreq_->customFormat = [this, fmtHz](float v) {
+        const bool isG = *processor_.getAPVTS().getRawParameterValue(param::kSslType) >= 0.5f;
+        const bool mul3 = *processor_.getAPVTS().getRawParameterValue(param::kSslHmfMul3) >= 0.5f;
+        return fmtHz((isG && mul3) ? (v * 3.0f) : v);
+    };
+    kSslLmfQ_->customFormat = [](float v) { return juce::String(v, 2); };
+    kSslHmfQ_->customFormat = [](float v) { return juce::String(v, 2); };
+
+    for (auto* k : {kSslHpf_, kSslLpf_, kSslLfFreq_, kSslLfGain_, kSslLmfFreq_, kSslLmfGain_, kSslLmfQ_,
+                    kSslHmfFreq_, kSslHmfGain_, kSslHmfQ_, kSslHfFreq_, kSslHfGain_})
+        wireInstantEqKnob(k);
+
+    setupToggle(eqSslPane_, sslInBtn_,      param::kEqSecOn,    juce::Colour{0xfff2c94c}, "sslPush");
+    setupToggle(eqSslPane_, sslLfBellBtn_,  param::kSslLfBell,  juce::Colour{0xff54dfed}, "sslPush");
+    setupToggle(eqSslPane_, sslHfBellBtn_,  param::kSslHfBell,  juce::Colour{0xff54dfed}, "sslPush");
+    setupToggle(eqSslPane_, sslLmfDiv3Btn_, param::kSslLmfDiv3, juce::Colour{0xffe85b9e}, "sslPush");
+    setupToggle(eqSslPane_, sslHmfMul3Btn_, param::kSslHmfMul3, juce::Colour{0xffe85b9e}, "sslPush");
+    for (auto* b : {&sslInBtn_, &sslLfBellBtn_, &sslHfBellBtn_, &sslLmfDiv3Btn_, &sslHmfMul3Btn_})
+        b->onClick = [this] { invalidateEqCurve(); };
+
+    sslTypeBtn_.setClickingTogglesState(true);
+    sslTypeBtn_.getProperties().set("btnStyle", "sslPush");
+    sslTypeBtn_.getProperties().set("accent", "ffe85b9e");
+    sslTypeBtn_.onClick = [this] {
+        if (auto* prm = processor_.getAPVTS().getParameter(param::kSslType))
+            prm->setValueNotifyingHost(sslTypeBtn_.getToggleState() ? 1.0f : 0.0f);
+        syncEqModeUI(2, sslTypeBtn_.getToggleState());
+        invalidateEqCurve();
+    };
+    eqSslPane_.addAndMakeVisible(sslTypeBtn_);
+
+    // Shared EQ header bar controls (always on top of the 3 panes)
+    eqFlatBtn_.getProperties().set("btnStyle", "ghost");
+    eqFlatBtn_.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
+    eqFlatBtn_.onClick = [this] {
+        auto& a = processor_.getAPVTS();
+        const int mode = std::clamp(static_cast<int>(std::lround(*a.getRawParameterValue(param::kEqMode))), 0, 2);
+        auto zero = [&](const char* id) {
+            if (auto* prm = a.getParameter(id))
+                prm->setValueNotifyingHost(prm->convertTo0to1(0.0f));
+        };
+        if (mode == 0) {
+            for (int i = 0; i < 9; ++i) zero(param::kEqBand[i]);
+        } else if (mode == 1) {
+            zero(param::kApiLfGain); zero(param::kApiLmfGain); zero(param::kApiHmfGain); zero(param::kApiHfGain); zero(param::kApiOut);
+        } else {
+            zero(param::kSslLfGain); zero(param::kSslLmfGain); zero(param::kSslHmfGain); zero(param::kSslHfGain);
+        }
+        invalidateEqCurve();
+    };
+    eqPage_.addAndMakeVisible(eqFlatBtn_);
+
+    // Precompute log-spaced EQ curve frequency grid once (20 Hz .. 20 kHz)
+    {
+        constexpr double kMinHz = 20.0;
+        constexpr double kMaxHz = 20000.0;
+        const double logRatio = std::log(kMaxHz / kMinHz);
+        for (int i = 0; i < kEqCurvePoints; ++i) {
+            const double t = static_cast<double>(i) / static_cast<double>(kEqCurvePoints - 1);
+            eqCurveFreqs_[static_cast<size_t>(i)] = static_cast<float>(kMinHz * std::exp(t * logRatio));
+        }
+    }
+
+    eqModeSel_.onModeSelected = [this](int mode) {
+        if (auto* prm = processor_.getAPVTS().getParameter(param::kEqMode))
+            prm->setValueNotifyingHost(prm->convertTo0to1(static_cast<float>(mode)));
+        const bool isG = *processor_.getAPVTS().getRawParameterValue(param::kSslType) >= 0.5f;
+        syncEqModeUI(mode, isG);
+        invalidateEqCurve();
+        repaint();
+    };
+    eqPage_.addAndMakeVisible(eqModeSel_);
+    eqFlatBtn_.toFront(false);
+    eqModeSel_.toFront(false);
+
+    syncEqModeUI(std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kEqMode))), 0, 2),
+                 *apvts.getRawParameterValue(param::kSslType) >= 0.5f);
+
+    // 6. POST-FX PAGE (DLY + REV)
+    setupToggle(postFxPage_, dlyPingPongBtn_, param::kDlyPingPong, palette::kTextPrimary, "metalToggle");
+    setupToggle(postFxPage_, dlySyncBtn_, param::kDlySync, palette::kAmber, "metalToggle");
+    dlySyncBtn_.setTooltip("DLY SYNC: off = Free (TIME knob / TAP TEMPO), on = host tempo x note value");
+    if (auto* noteP = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kDlyNote)))
+        dlyNoteBox_.addItemList(noteP->choices, 1);
+    dlyNoteBox_.setTooltip("DLY NOTE: note value used when SYNC = host tempo");
+    postFxPage_.addAndMakeVisible(dlyNoteBox_);
+    comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+        processor_.getAPVTS(), param::kDlyNote, dlyNoteBox_));
+    kDlyMix_   = &addKnob(postFxPage_, param::kDlyMix,   "MIX",      palette::kTextPrimary, false, "%",   0, false, true);
+    kDlyFb_    = &addKnob(postFxPage_, param::kDlyFb,    "FEEDBACK", palette::kTextPrimary, false, "%",   0, false, true);
+    kDlyTone_  = &addKnob(postFxPage_, param::kDlyTone,  "TONE",     palette::kTextPrimary, false, "",    1, false, true);
+    kDlyTime_  = &addKnob(postFxPage_, param::kDlyTime,  "TIME",     palette::kTextPrimary, false, " ms", 0, false, true);
+    kDlyDrive_ = &addKnob(postFxPage_, param::kDlyDrive, "TAPE SAT", palette::kTextPrimary, false, "",    1, false, true);
+    setupToggle(postFxPage_, dlyOnBtn_, param::kDlyOn, palette::kTeal, "footswitch");
+    dlyOnBtn_.getProperties().set("ledPos", "top");
+
+    dlyTapBtn_.getProperties().set("btnStyle", "footswitch");
+    dlyTapBtn_.getProperties().set("ledPos", "top");
+    dlyTapBtn_.getProperties().set("accent", palette::kAmber.toString());
+    dlyTapBtn_.onClick = [this] { handleTapTempo(); };
+    postFxPage_.addAndMakeVisible(dlyTapBtn_);
+
+    kRevMix_     = &addKnob(postFxPage_, param::kRevMix,     "MIX",     palette::kTextPrimary, false, "%",   0, false, false, "miniTrim");
+    kRevDecay_   = &addKnob(postFxPage_, param::kRevDecay,   "DECAY",   palette::kTextPrimary, false, "",    1, false, false, "miniTrim");
+    kRevLowCut_  = &addKnob(postFxPage_, param::kRevLowCut,  "LO CUT",  palette::kTextPrimary, false, " Hz", 0, false, false, "miniTrim");
+    kRevHighCut_ = &addKnob(postFxPage_, param::kRevHighCut, "HI CUT",  palette::kTextPrimary, false, " Hz", 0, false, false, "miniTrim");
+    kRevShimmer_ = &addKnob(postFxPage_, param::kRevShimmer, "SHIMMER", palette::kViolet,      false, "%",   0, false, true,  "hexBezel");
+    setupToggle(postFxPage_, revDarkBtn_, param::kRevDark, palette::kViolet, "metalToggle");
+    setupToggle(postFxPage_, revOnBtn_, param::kRevOn, palette::kViolet, "footswitch");
+    revOnBtn_.getProperties().set("ledPos", "right");
+
+    // ---- Zone 4: Floating Bottom Rig Quick-Switcher ----
+    addAndMakeVisible(rigSwitcher_);
+    rigSwitcher_.onSelectAmp = [this](int ampIdx) {
+        if (auto* prm = processor_.getAPVTS().getParameter(param::kAmpChannel))
+            prm->setValueNotifyingHost(prm->convertTo0to1(static_cast<float>(ampIdx)));
+        const bool linked = *processor_.getAPVTS().getRawParameterValue(param::kAmpCabLink) >= 0.5f;
+        if (linked) {
+            processor_.selectCabPreset(0, ampIdx);
+            cabABuiltinBox_.setSelectedId(ampIdx + 1, juce::dontSendNotification);
+        }
+        refreshRigLabels();
+    };
+    rigSwitcher_.onSelectCab = [this](int cabIdx) {
+        processor_.selectCabPreset(0, cabIdx);
+        cabABuiltinBox_.setSelectedId(cabIdx + 1, juce::dontSendNotification);
+        refreshRigLabels();
+    };
+    rigSwitcher_.onToggleLink = [this] {
+        if (auto* prm = processor_.getAPVTS().getParameter(param::kAmpCabLink))
+            prm->setValueNotifyingHost(prm->getValue() >= 0.5f ? 0.0f : 1.0f);
+    };
+
+    // ---- Zone 5: Footer Utility Bar + Floating Tuner Overlay ----
+    styleGhost(footerTunerBtn_, palette::kTextSecondary);
+    footerTunerBtn_.setClickingTogglesState(true);
+    footerTunerBtn_.onClick = [this] {
+        tunerOverlay_.setVisible(footerTunerBtn_.getToggleState());
+        tunerOverlay_.toFront(true);
+    };
+
+    setupToggle(*this, tunerMuteBtn_, param::kTunerMute, palette::kCrimson, "ghost");
+    tunerMuteBtn_.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
+    tunerMuteBtn_.setColour(juce::TextButton::textColourOnId, palette::kCrimson);
+
+    styleGhost(footerTapBtn_, palette::kTextSecondary);
+    footerTapBtn_.onClick = [this] { handleTapTempo(); };
+
+    footerBpmLabel_.setFont(juce::FontOptions(10.5f, juce::Font::bold));
+    footerBpmLabel_.setColour(juce::Label::textColourId, palette::kTextSecondary);
+    footerBpmLabel_.setJustificationType(juce::Justification::centredLeft);
+    addAndMakeVisible(footerBpmLabel_);
+
+    rigSummaryLabel_.setFont(juce::FontOptions(10.5f));
+    rigSummaryLabel_.setColour(juce::Label::textColourId, palette::kTextMuted);
+    rigSummaryLabel_.setJustificationType(juce::Justification::centredLeft);
+    addAndMakeVisible(rigSummaryLabel_);
+
+    addChildComponent(tunerOverlay_);
+    tunerOverlay_.onClose = [this] {
+        footerTunerBtn_.setToggleState(false, juce::dontSendNotification);
+    };
+
+    switchTab(ActiveTab::Amp);
+    refreshRigLabels();
+    setSize(1140, 780);
+    startTimerHz(30);
+}
+
+BuzzRigEditor::~BuzzRigEditor() {
+    stopTimer();
+    processor_.removeChangeListener(this);
+    processor_.getT3KClient().removeChangeListener(this);
+    btnAttachments_.clear();
+    comboAttachments_.clear();
+    knobs_.clear();
+    setLookAndFeel(nullptr);
+}
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+BuzzRigEditor::KnobUnit& BuzzRigEditor::addKnob(
+    juce::Component& parent, const juce::String& paramId, const juce::String& title,
+    juce::Colour accent, bool bipolar, const juce::String& suffix, int decimals,
+    bool verticalFader, bool hardwareStyle, const juce::String& knobStyle) {
+    auto k = std::make_unique<KnobUnit>();
+    k->paramId = paramId;
+    k->suffix = suffix;
+    k->decimals = decimals;
+    k->isLinearVertical = verticalFader;
+
+    k->slider = std::make_unique<juce::Slider>();
+    if (verticalFader) {
+        k->slider->setSliderStyle(juce::Slider::LinearVertical);
+    } else {
+        k->slider->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+        k->slider->setRotaryParameters(juce::MathConstants<float>::pi * 1.22f,
+                                       juce::MathConstants<float>::pi * 2.78f, true);
+    }
+    k->slider->setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    k->slider->getProperties().set("accent", accent.toString());
+    k->slider->getProperties().set("bipolar", bipolar);
+    const juce::String resolvedStyle = knobStyle.isNotEmpty()
+                                           ? knobStyle
+                                           : (hardwareStyle ? "hexGain" : "apiStepped");
+    k->slider->getProperties().set("knobStyle", resolvedStyle);
+    if (auto* prm = processor_.getAPVTS().getParameter(paramId))
+        k->slider->setDoubleClickReturnValue(true, prm->convertFrom0to1(prm->getDefaultValue()));
+    parent.addAndMakeVisible(*k->slider);
+
+    k->title = std::make_unique<juce::Label>();
+    k->title->setText(title, juce::dontSendNotification);
+    k->title->setJustificationType(juce::Justification::centred);
+    k->title->setFont(tokens::typography::displayFont(11.5f, true, 0.065f));
+    k->title->setColour(juce::Label::textColourId, hardwareStyle ? tokens::text::primary : tokens::text::secondary);
+    parent.addAndMakeVisible(*k->title);
+
+    k->value = std::make_unique<juce::Label>();
+    k->value->setJustificationType(juce::Justification::centred);
+    k->value->setFont(tokens::typography::monoFont(10.0f, true));
+    k->value->setColour(juce::Label::textColourId, tokens::text::primary);
+    parent.addAndMakeVisible(*k->value);
+
+    k->attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
+        processor_.getAPVTS(), paramId, *k->slider);
+
+    knobs_.push_back(std::move(k));
+    return *knobs_.back();
+}
+
+void BuzzRigEditor::placeKnob(KnobUnit& k, int x, int y, int w, int h, bool showValue, bool showTitle) {
+    k.title->setVisible(showTitle);
+    if (showTitle)
+        k.title->setBounds(x - 14, y - 16, w + 28, 14);
+    k.slider->setBounds(x, y, w, h);
+    k.value->setVisible(showValue);
+    if (showValue)
+        k.value->setBounds(x - 14, y + h + 2, w + 28, 15);
+}
+
+void BuzzRigEditor::setupToggle(juce::Component& parent, juce::TextButton& btn,
+                                     const char* paramId, juce::Colour accent,
+                                     const juce::String& btnStyle) {
+    btn.setClickingTogglesState(true);
+    btn.setColour(juce::TextButton::textColourOffId, palette::kTextMuted);
+    btn.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+    btn.getProperties().set("accent", accent.toString());
+    if (btnStyle.isNotEmpty())
+        btn.getProperties().set("btnStyle", btnStyle);
+    parent.addAndMakeVisible(btn);
+    btnAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+        processor_.getAPVTS(), paramId, btn));
+}
+
+void BuzzRigEditor::handleTapTempo() {
+    const double nowMs = juce::Time::getMillisecondCounterHiRes();
+    if (!tapTimesMs_.empty() && (nowMs - tapTimesMs_.back()) > 2200.0)
+        tapTimesMs_.clear();
+    tapTimesMs_.push_back(nowMs);
+    if (tapTimesMs_.size() > 5)
+        tapTimesMs_.erase(tapTimesMs_.begin());
+
+    if (tapTimesMs_.size() >= 2) {
+        double sum = 0.0;
+        for (size_t i = 1; i < tapTimesMs_.size(); ++i)
+            sum += (tapTimesMs_[i] - tapTimesMs_[i - 1]);
+        const float avgMs = static_cast<float>(std::clamp(sum / static_cast<double>(tapTimesMs_.size() - 1), 60.0, 1500.0));
+        if (auto* prm = processor_.getAPVTS().getParameter(param::kDlyTime))
+            prm->setValueNotifyingHost(prm->convertTo0to1(avgMs));
+        if (auto* prm = processor_.getAPVTS().getParameter(param::kDlySync)) // tap = Free time
+            prm->setValueNotifyingHost(0.0f);
+    }
+}
+
+void BuzzRigEditor::switchTab(ActiveTab tab) {
+    activeTab_ = tab;
+    pitchPage_.setVisible(tab == ActiveTab::Pitch);
+    preFxPage_.setVisible(tab == ActiveTab::PreFx);
+    ampPage_.setVisible(tab == ActiveTab::Amp);
+    cabPage_.setVisible(tab == ActiveTab::Cab);
+    eqPage_.setVisible(tab == ActiveTab::Eq);
+    postFxPage_.setVisible(tab == ActiveTab::PostFx);
+    t3kPage_.setVisible(tab == ActiveTab::Tone3000);
+
+    navBar_.setActiveTab(static_cast<int>(tab));
+    rigSwitcher_.setVisible(tab != ActiveTab::Tone3000);
+    repaint();
+}
+
+void BuzzRigEditor::changeListenerCallback(juce::ChangeBroadcaster*) {
+    refreshRigLabels();
+}
+
+void BuzzRigEditor::refreshRigLabels() {
+    const auto& apvts = processor_.getAPVTS();
+    const int ampCh = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kAmpChannel))), 0, 3);
+    const bool isBuzz = (ampCh == 3);
+    ampBrightBtn_.setVisible(ampCh == 0);
+    buzzT3kBtn_.setVisible(false);
+    buzzWebPickBtn_.setVisible(false);
+    buzzLoadNamBtn_.setVisible(false);
+
+    // Match knob style and label contrast to each real amp faceplate
+    const juce::String desiredStyle = (ampCh == 0) ? "apiStepped" : "hexGain";
+    const bool glowHot = (ampCh == 2 || ampCh == 3);
+    const auto lblCol = tokens::text::primary;
+    KnobUnit* ampKnobs[8] = {kAmpGain_, kAmpBass_, kAmpMid_, kAmpTreble_, kAmpMaster_, kAmpPres_, kAmpDepth_, kAmpOutput_};
+    for (auto* k : ampKnobs) {
+        if (k && k->slider) {
+            k->slider->getProperties().set("knobStyle", desiredStyle);
+            k->slider->getProperties().set("glowArc", glowHot);
+            k->slider->repaint();
+        }
+        if (k && k->title)
+            k->title->setColour(juce::Label::textColourId, lblCol);
+    }
+
+    const auto namInfo = processor_.getNamSlotInfo(ampCh);
+    const bool useNam = *apvts.getRawParameterValue(param::kAmpUseNam) >= 0.5f;
+    const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+
+    if (namInfo.hasModel && useNam) {
+        ampSlotNameLabel_.setText("NAM: " + namInfo.displayName + "  [" + juce::String(namInfo.expectedSampleRate / 1000.0, 1)
+                                      + " kHz" + (namInfo.isAmpCab ? " / AMP+CAB]" : " / HEAD]"),
+                                  juce::dontSendNotification);
+        ampSlotNameLabel_.setColour(juce::Label::textColourId, isBuzz ? palette::kBuzzYellow : palette::kCyan);
+    } else if (namInfo.hasModel && !useNam) {
+        ampSlotNameLabel_.setText(juce::String(chNames[ampCh]) + " TUBE  (NAM bypassed: " + namInfo.displayName + ")",
+                                  juce::dontSendNotification);
+        ampSlotNameLabel_.setColour(juce::Label::textColourId, palette::kAmber);
+    } else {
+        ampSlotNameLabel_.setText((isBuzz ? "BUZZOUTER CUSTOM  /  " : ("BUILT-IN " + juce::String(chNames[ampCh]) + " ENGINE  /  "))
+                                  + "Load TONE3000 or .nam",
+                                  juce::dontSendNotification);
+        ampSlotNameLabel_.setColour(juce::Label::textColourId, isBuzz ? palette::kBuzzYellow.withAlpha(0.88f) : palette::kTextSecondary);
+    }
+
+    const bool t3kConn = processor_.getT3KClient().isConnected();
+    topT3KBtn_.setButtonText(t3kConn ? "TONE3000 +" : "TONE3000");
+    navBar_.setT3KConnected(t3kConn);
+
+    const auto cabAInfo = processor_.getCabSlotInfo(0);
+    const auto cabBInfo = processor_.getCabSlotInfo(1);
+
+    cabABuiltinBox_.setSelectedId((cabAInfo.isCustomIr ? 3 : cabAInfo.builtinPreset) + 1, juce::dontSendNotification);
+    cabBBuiltinBox_.setSelectedId((cabBInfo.isCustomIr ? 3 : cabBInfo.builtinPreset) + 1, juce::dontSendNotification);
+
+    auto updateCabStatus = [](juce::Label& lbl, juce::TextButton& clr, const CabSlotInfo& info) {
+        if (info.isCustomIr) {
+            lbl.setText("IR: " + info.displayName, juce::dontSendNotification);
+            lbl.setColour(juce::Label::textColourId, palette::kBuzzYellow);
+            clr.setVisible(true);
+        } else if (info.builtinPreset == 3) {
+            lbl.setText("BUZZ 4x12 / Load custom .wav IR", juce::dontSendNotification);
+            lbl.setColour(juce::Label::textColourId, palette::kTextSecondary);
+            clr.setVisible(false);
+        } else {
+            lbl.setText("Built-in studio cabinet IR", juce::dontSendNotification);
+            lbl.setColour(juce::Label::textColourId, palette::kTextMuted);
+            clr.setVisible(false);
+        }
+    };
+    updateCabStatus(cabAIrStatusLabel_, cabAClearIrBtn_, cabAInfo);
+    updateCabStatus(cabBIrStatusLabel_, cabBClearIrBtn_, cabBInfo);
+
+    speakerStack_.setAmpChannel(ampCh);
+    speakerStack_.setCabA(*apvts.getRawParameterValue(param::kCabAOn) >= 0.5f,
+                          *apvts.getRawParameterValue(param::kCabAMicPos),
+                          *apvts.getRawParameterValue(param::kCabAMicDist),
+                          cabAInfo.displayName,
+                          cabAInfo.builtinPreset,
+                          cabAInfo.isCustomIr);
+    speakerStack_.setCabB(*apvts.getRawParameterValue(param::kCabBOn) >= 0.5f,
+                          *apvts.getRawParameterValue(param::kCabBMicPos),
+                          *apvts.getRawParameterValue(param::kCabBMicDist),
+                          cabBInfo.displayName,
+                          cabBInfo.builtinPreset,
+                          cabBInfo.isCustomIr);
+
+    rigSwitcher_.setState(ampCh, cabAInfo.isCustomIr ? 3 : cabAInfo.builtinPreset,
+                          *apvts.getRawParameterValue(param::kAmpCabLink) >= 0.5f);
+    rigSummaryLabel_.setText(processor_.getLastStatusMessage(), juce::dontSendNotification);
+
+    lastSyncedAmpCh_ = ampCh;
+    lastCabAName_ = cabAInfo.displayName;
+    lastCabBName_ = cabBInfo.displayName;
+    repaint();
+}
+
+void BuzzRigEditor::timerCallback() {
+    processor_.performHousekeeping();
+
+    meterInDb_    = processor_.getInputLevelDb();
+    meterOutDb_   = processor_.getOutputLevelDb();
+    gateOpen_     = processor_.getGateOpen();
+    chugActivity_ = processor_.getChugActivity();
+    tunerReading_ = processor_.getTunerReading();
+
+    const auto& apvts = processor_.getAPVTS();
+
+    // Update section bypass icons
+    static constexpr const char* kSecParams[6] = {
+        param::kPitchSecOn, param::kPreFxSecOn, param::kAmpSecOn,
+        param::kCabSecOn, param::kEqSecOn, param::kPostFxSecOn
+    };
+    for (int i = 0; i < 6; ++i)
+        navBar_.setSectionEnabled(i, *apvts.getRawParameterValue(kSecParams[i]) >= 0.5f);
+
+    // Sync Gate & Doubler dimming
+    const float gateDb = *apvts.getRawParameterValue(param::kGateThresh);
+    const bool gateOn = gateDb > -95.5f;
+    gateToggleBtn_.setToggleState(gateOn, juce::dontSendNotification);
+    kGate_->slider->getProperties().set("dimmed", !gateOn);
+    kGate_->slider->repaint();
+
+    // Doubler works only in Mono input mode (reference hides it in Stereo): dim + disable there.
+    const bool stereoMode = *apvts.getRawParameterValue(param::kStereoIn) >= 0.5f;
+    const bool dblOn = *apvts.getRawParameterValue(param::kDoublerOn) >= 0.5f;
+    kDoublerSpread_->slider->getProperties().set("dimmed", !dblOn || stereoMode);
+    kDoublerSpread_->slider->setEnabled(!stereoMode);
+    kDoublerSpread_->slider->repaint();
+    doublerBtn_.setEnabled(!stereoMode);
+    doublerBtn_.setAlpha(stereoMode ? 0.35f : 1.0f);
+
+    inputModeSwitch_.setStereo(stereoMode);
+
+    // Update numeric readouts for knobs
+    for (auto& k : knobs_) {
+        if (auto* raw = apvts.getRawParameterValue(k->paramId)) {
+            const float v = raw->load(std::memory_order_relaxed);
+            juce::String txt = k->customFormat ? k->customFormat(v)
+                                               : (juce::String(v, k->decimals) + k->suffix);
+            if (!k->customFormat && k->slider->getProperties().getWithDefault("bipolar", false) && v > 0.05f)
+                txt = "+" + txt;
+            k->value->setText(txt, juce::dontSendNotification);
+        }
+    }
+
+    // Sync EQ HPF / LPF readouts, mode selector & pane UI
+    const float eqHpf = *apvts.getRawParameterValue(param::kEqHpf);
+    const float eqLpf = *apvts.getRawParameterValue(param::kEqLpf);
+    const int eqMode = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kEqMode))), 0, 2);
+    const bool sslIsG = *apvts.getRawParameterValue(param::kSslType) >= 0.5f;
+    eqHpfLabel_.setText(eqHpf <= 22.0f ? "HPF : OFF" : ("HPF : " + juce::String(static_cast<int>(eqHpf)) + " Hz"),
+                        juce::dontSendNotification);
+    eqLpfLabel_.setText(eqLpf >= 19800.0f ? "LPF : OFF" : ("LPF : " + juce::String(eqLpf / 1000.0f, 1) + " kHz"),
+                        juce::dontSendNotification);
+    eqModeSel_.setMode(eqMode);
+    syncEqModeUI(eqMode, sslIsG);
+
+    // Sync WOW treadle & mode selector
+    wowTreadle_.setValue(*apvts.getRawParameterValue(param::kWowPedal) * 0.01f);
+    wowModeSel_.setMode(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kWowMode))));
+
+    glitchAnimPhase_ += 0.08f;
+
+    // Sync Cab stack & Rig switcher (and refresh labels whenever channel/IR changes via automation or preset)
+    const int ampCh = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kAmpChannel))), 0, 3);
+    const auto cabAInfo = processor_.getCabSlotInfo(0);
+    const auto cabBInfo = processor_.getCabSlotInfo(1);
+    if (ampCh != lastSyncedAmpCh_ || cabAInfo.displayName != lastCabAName_ || cabBInfo.displayName != lastCabBName_) {
+        refreshRigLabels();
+    }
+    speakerStack_.setAmpChannel(ampCh);
+    speakerStack_.setCabA(*apvts.getRawParameterValue(param::kCabAOn) >= 0.5f,
+                          *apvts.getRawParameterValue(param::kCabAMicPos),
+                          *apvts.getRawParameterValue(param::kCabAMicDist),
+                          cabAInfo.displayName,
+                          cabAInfo.builtinPreset,
+                          cabAInfo.isCustomIr);
+    speakerStack_.setCabB(*apvts.getRawParameterValue(param::kCabBOn) >= 0.5f,
+                          *apvts.getRawParameterValue(param::kCabBMicPos),
+                          *apvts.getRawParameterValue(param::kCabBMicDist),
+                          cabBInfo.displayName,
+                          cabBInfo.builtinPreset,
+                          cabBInfo.isCustomIr);
+    rigSwitcher_.setState(ampCh, cabAInfo.isCustomIr ? 3 : cabAInfo.builtinPreset,
+                          *apvts.getRawParameterValue(param::kAmpCabLink) >= 0.5f);
+
+    // Sync live BPM in footer from DLY Time
+    const bool dlyHost = apvts.getRawParameterValue(param::kDlySync)->load() >= 0.5f;
+    dlyNoteBox_.setEnabled(dlyHost);
+    const float dlyMs = std::max(60.0f, processor_.getDelayEffectiveMs());
+    const float bpm = dlyHost ? processor_.getDelayHostBpm() : 60000.0f / dlyMs;
+    footerBpmLabel_.setText(juce::String(bpm, 1) + " BPM", juce::dontSendNotification);
+
+    // Live note hint in footer TUNER button
+    footerTunerBtn_.setButtonText(tunerReading_.valid ? ("TUNER " + midiToNoteName(tunerReading_.midiNote)) : "TUNER");
+    tunerOverlay_.setReading(tunerReading_);
+
+    // Child controls invalidate themselves. Only redraw the hardware behind them
+    // when the indicators, displays or channel rendered by the parent change.
+    repaint(inMeterRect_.getSmallestIntegerContainer());
+    repaint(outMeterRect_.getSmallestIntegerContainer());
+    repaint(gateToggleBtn_.getBounds().expanded(16));
+    repaint(kChug_->slider->getBounds().expanded(8));
+    auto read = [&](const char* id) { return apvts.getRawParameterValue(id)->load(); };
+    std::array<float, 24> values {};
+    switch (activeTab_) {
+        case ActiveTab::Pitch:
+            values[0] = read(param::kWowOn);
+            values[1] = read(param::kOctOn);
+            values[2] = read(param::kOct1);
+            values[3] = read(param::kOct2);
+            values[4] = read(param::kOctDry);
+            break;
+        case ActiveTab::PreFx:
+            values[0] = read(param::kOdOn);
+            values[1] = read(param::kDrtOn);
+            values[2] = read(param::kPhsrOn);
+            values[3] = read(param::kChrOn);
+            break;
+        case ActiveTab::Amp:
+            values[0] = static_cast<float>(ampCh);
+            break;
+        case ActiveTab::Eq:
+            values[0] = static_cast<float>(eqMode);
+            values[1] = read(param::kEqSecOn);
+            if (eqMode == 0) {
+                for (size_t i = 0; i < 9; ++i) values[2 + i] = read(param::kEqBand[i]);
+                values[11] = read(param::kEqHpf);
+                values[12] = read(param::kEqLpf);
+            } else if (eqMode == 1) {
+                values[2]  = read(param::kApiLfFreq);
+                values[3]  = read(param::kApiLfGain);
+                values[4]  = read(param::kApiLfPeak);
+                values[5]  = read(param::kApiLmfFreq);
+                values[6]  = read(param::kApiLmfGain);
+                values[7]  = read(param::kApiHmfFreq);
+                values[8]  = read(param::kApiHmfGain);
+                values[9]  = read(param::kApiHfFreq);
+                values[10] = read(param::kApiHfGain);
+                values[11] = read(param::kApiHfPeak);
+                values[12] = read(param::kApiFilter);
+                values[13] = read(param::kApiOut);
+            } else {
+                values[2]  = read(param::kSslType);
+                values[3]  = read(param::kSslHpf);
+                values[4]  = read(param::kSslLpf);
+                values[5]  = read(param::kSslLfFreq);
+                values[6]  = read(param::kSslLfGain);
+                values[7]  = read(param::kSslLfBell);
+                values[8]  = read(param::kSslLmfFreq);
+                values[9]  = read(param::kSslLmfGain);
+                values[10] = read(param::kSslLmfQ);
+                values[11] = read(param::kSslLmfDiv3);
+                values[12] = read(param::kSslHmfFreq);
+                values[13] = read(param::kSslHmfGain);
+                values[14] = read(param::kSslHmfQ);
+                values[15] = read(param::kSslHmfMul3);
+                values[16] = read(param::kSslHfFreq);
+                values[17] = read(param::kSslHfGain);
+                values[18] = read(param::kSslHfBell);
+            }
+            break;
+        case ActiveTab::PostFx:
+            values[0] = read(param::kDlyOn);
+            values[1] = read(param::kRevOn);
+            values[2] = read(param::kDlyPingPong);
+            values[3] = read(param::kDlySync);
+            values[4] = processor_.getDelayEffectiveMs();
+            values[5] = bpm;
+            break;
+        case ActiveTab::Cab:
+        case ActiveTab::Tone3000:
+            return;
+    }
+    if (values != lastStageValues_) {
+        lastStageValues_ = values;
+        repaint(stageRect_.getSmallestIntegerContainer().expanded(20));
+    }
+}
+
+// ============================================================================
+// Drawing Helpers
+// ============================================================================
+
+void BuzzRigEditor::drawVerticalMeter(juce::Graphics& g, juce::Rectangle<float> bounds, float db) {
+    finish::face(g, bounds, 2.0f, tokens::surface::bgBase, true);
+    g.setColour(tokens::border::subtle);
+    g.drawRoundedRectangle(bounds, 2.0f, 0.7f);
+
+    constexpr int kSegs = 18;
+    const float gap = 1.5f;
+    const float segH = (bounds.getHeight() - 4.0f - gap * static_cast<float>(kSegs - 1)) / static_cast<float>(kSegs);
+    const float norm = std::clamp((db + 60.0f) / 60.0f, 0.0f, 1.0f);
+    const int litSegs = static_cast<int>(std::round(norm * static_cast<float>(kSegs)));
+
+    for (int i = 0; i < kSegs; ++i) {
+        const float sy = bounds.getBottom() - 2.0f - static_cast<float>(i + 1) * segH - static_cast<float>(i) * gap;
+        const auto seg = juce::Rectangle<float>(bounds.getX() + 1.5f, sy, bounds.getWidth() - 3.0f, segH);
+        if (i < litSegs) {
+            const juce::Colour col = (i >= 16) ? tokens::status::clipRed
+                                   : (i >= 13) ? tokens::accent::neonPinkGlow
+                                               : tokens::accent::neonCyan;
+            g.setColour(col);
+            g.fillRoundedRectangle(seg, 0.8f);
+        } else {
+            g.setColour(tokens::status::ledOff.withAlpha(0.75f));
+            g.fillRoundedRectangle(seg, 0.8f);
+        }
+    }
+}
+
+void BuzzRigEditor::syncEqModeUI(int eqMode, bool sslIsG) {
+    const bool modeChanged = (eqMode != lastEqModeUI_);
+    const bool gChanged = (sslIsG != lastSslIsGUI_);
+    if (!modeChanged && !gChanged) {
+        // Still keep API Peak/Shelf button text in sync with APVTS automation
+        const bool lfP = *processor_.getAPVTS().getRawParameterValue(param::kApiLfPeak) >= 0.5f;
+        const bool hfP = *processor_.getAPVTS().getRawParameterValue(param::kApiHfPeak) >= 0.5f;
+        apiLfPeakBtn_.setButtonText(lfP ? "PEAK" : "SHELF");
+        apiHfPeakBtn_.setButtonText(hfP ? "PEAK" : "SHELF");
+        return;
+    }
+
+    lastEqModeUI_ = eqMode;
+    lastSslIsGUI_ = sslIsG;
+
+    eqClassicPane_.setVisible(eqMode == 0);
+    eqApiPane_.setVisible(eqMode == 1);
+    eqSslPane_.setVisible(eqMode == 2);
+
+    const bool lfP = *processor_.getAPVTS().getRawParameterValue(param::kApiLfPeak) >= 0.5f;
+    const bool hfP = *processor_.getAPVTS().getRawParameterValue(param::kApiHfPeak) >= 0.5f;
+    apiLfPeakBtn_.setButtonText(lfP ? "PEAK" : "SHELF");
+    apiHfPeakBtn_.setButtonText(hfP ? "PEAK" : "SHELF");
+
+    sslTypeBtn_.setToggleState(sslIsG, juce::dontSendNotification);
+    sslTypeBtn_.setButtonText(sslIsG ? "G · 292" : "E · 242");
+
+    const juce::String lfStyle = sslIsG ? "sslPink" : "sslBlack";
+    if (kSslLfFreq_ && kSslLfFreq_->slider) {
+        kSslLfFreq_->slider->getProperties().set("knobStyle", lfStyle);
+        kSslLfFreq_->slider->repaint();
+    }
+    if (kSslLfGain_ && kSslLfGain_->slider) {
+        kSslLfGain_->slider->getProperties().set("knobStyle", lfStyle);
+        kSslLfGain_->slider->repaint();
+    }
+
+    // E-242 has BELL switches; G-292 has /3 and x3 range switches
+    sslLfBellBtn_.setEnabled(!sslIsG);
+    sslHfBellBtn_.setEnabled(!sslIsG);
+    sslLmfDiv3Btn_.setEnabled(sslIsG);
+    sslHmfMul3Btn_.setEnabled(sslIsG);
+
+    eqFlatBtn_.toFront(false);
+    eqModeSel_.toFront(false);
+    eqCurveCacheValid_ = false;
+    repaint(stageRect_.getSmallestIntegerContainer().expanded(20));
+}
+
+void BuzzRigEditor::invalidateEqCurve() {
+    eqCurveCacheValid_ = false;
+    if (!eqCurveRect_.isEmpty())
+        repaint(eqCurveRect_.getSmallestIntegerContainer().expanded(4));
+}
+
+void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds) {
+    eqCurveRect_ = bounds;
+    drawInsetPanel(g, bounds, tokens::radii::md, juce::Colour{0xff090b0f}, tokens::border::strong, false);
+
+    const auto inner = bounds.reduced(30.0f, 10.0f).withTrimmedBottom(8.0f);
+    const float midY = inner.getCentreY();
+    constexpr float kMaxDb = 18.0f;
+    const float pxPerDb = (inner.getHeight() * 0.48f) / kMaxDb;
+
+    // Logarithmic frequency axis: 20 Hz .. 20 kHz
+    constexpr double kMinHz = 20.0;
+    constexpr double kMaxHz = 20000.0;
+    const double logRatio = std::log(kMaxHz / kMinHz);
+    auto freqToX = [&](double f) -> float {
+        const float t = static_cast<float>(std::log(std::clamp(f, kMinHz, kMaxHz) / kMinHz) / logRatio);
+        return inner.getX() + inner.getWidth() * t;
+    };
+
+    const auto& apvts = processor_.getAPVTS();
+    const bool eqOn = *apvts.getRawParameterValue(param::kEqSecOn) >= 0.5f;
+    const int eqModeIdx = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kEqMode))), 0, 2);
+    const bool sslIsG = *apvts.getRawParameterValue(param::kSslType) >= 0.5f;
+    const auto modeAccent = (eqModeIdx == 2 && sslIsG) ? juce::Colour{0xffe85b9e}
+                                                       : EqModeSelector::accentForMode(eqModeIdx);
+    const double sr = processor_.getSampleRate() > 1000.0 ? processor_.getSampleRate() : 48000.0;
+
+    {
+        juce::Graphics::ScopedSaveState saved(g);
+        g.reduceClipRegion(inner.getSmallestIntegerContainer());
+
+        // Horizontal dB grid lines: +12, +6, 0, -6, -12 dB
+        for (float gridDb : {-12.0f, -6.0f, 0.0f, 6.0f, 12.0f}) {
+            const float gy = midY - gridDb * pxPerDb;
+            g.setColour(gridDb == 0.0f ? tokens::border::strong.withAlpha(0.65f)
+                                       : tokens::border::subtle.withAlpha(0.45f));
+            g.drawHorizontalLine(static_cast<int>(std::round(gy)), inner.getX(), inner.getRight());
+        }
+
+        // Vertical log-frequency grid lines
+        static constexpr double kGridFreqs[] = {30.0, 60.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0};
+        g.setColour(tokens::border::subtle.withAlpha(0.35f));
+        for (double f : kGridFreqs)
+            g.drawVerticalLine(static_cast<int>(std::round(freqToX(f))), inner.getY(), inner.getBottom());
+
+        std::array<float, 24> key{};
+        key[0] = static_cast<float>(eqModeIdx);
+        key[1] = static_cast<float>(sr);
+
+        if (eqModeIdx == 0) {
+            std::array<float, GraphicEQ9::kNumBands> gainsDb{};
+            for (int i = 0; i < GraphicEQ9::kNumBands; ++i) {
+                const float v = *apvts.getRawParameterValue(param::kEqBand[i]);
+                gainsDb[static_cast<size_t>(i)] = v;
+                key[2 + static_cast<size_t>(i)] = v;
+            }
+            const float hpfHz = *apvts.getRawParameterValue(param::kEqHpf);
+            const float lpfHz = *apvts.getRawParameterValue(param::kEqLpf);
+            key[11] = hpfHz;
+            key[12] = lpfHz;
+            if (!eqCurveCacheValid_ || key != eqCurveCacheKey_) {
+                GraphicEQ9::evaluateResponseDb(sr, gainsDb, hpfHz, lpfHz,
+                                               eqCurveFreqs_.data(), eqCurveRespDb_.data(),
+                                               kEqCurvePoints, EqMode::Classic);
+                eqCurveCacheKey_ = key;
+                eqCurveCacheValid_ = true;
+            }
+        } else if (eqModeIdx == 1) {
+            Api550bParams ap;
+            ap.freqIdx[0] = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kApiLfFreq))), 0, 6);
+            ap.freqIdx[1] = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kApiLmfFreq))), 0, 6);
+            ap.freqIdx[2] = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kApiHmfFreq))), 0, 6);
+            ap.freqIdx[3] = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kApiHfFreq))), 0, 6);
+            ap.gainDb[0]  = *apvts.getRawParameterValue(param::kApiLfGain);
+            ap.gainDb[1]  = *apvts.getRawParameterValue(param::kApiLmfGain);
+            ap.gainDb[2]  = *apvts.getRawParameterValue(param::kApiHmfGain);
+            ap.gainDb[3]  = *apvts.getRawParameterValue(param::kApiHfGain);
+            ap.lfPeak     = *apvts.getRawParameterValue(param::kApiLfPeak) >= 0.5f;
+            ap.hfPeak     = *apvts.getRawParameterValue(param::kApiHfPeak) >= 0.5f;
+            ap.filterOn   = *apvts.getRawParameterValue(param::kApiFilter) >= 0.5f;
+            ap.outputDb   = *apvts.getRawParameterValue(param::kApiOut);
+            for (int i = 0; i < 4; ++i) {
+                key[2 + static_cast<size_t>(i)] = static_cast<float>(ap.freqIdx[static_cast<size_t>(i)]);
+                key[6 + static_cast<size_t>(i)] = ap.gainDb[static_cast<size_t>(i)];
+            }
+            key[10] = ap.lfPeak ? 1.0f : 0.0f;
+            key[11] = ap.hfPeak ? 1.0f : 0.0f;
+            key[12] = ap.filterOn ? 1.0f : 0.0f;
+            key[13] = ap.outputDb;
+            if (!eqCurveCacheValid_ || key != eqCurveCacheKey_) {
+                Api550bEQ::evaluateResponseDb(sr, ap, eqCurveFreqs_.data(), eqCurveRespDb_.data(), kEqCurvePoints);
+                eqCurveCacheKey_ = key;
+                eqCurveCacheValid_ = true;
+            }
+        } else {
+            Ssl4000Params sp;
+            sp.isGSeries = sslIsG;
+            sp.hpfHz     = *apvts.getRawParameterValue(param::kSslHpf);
+            sp.lpfHz     = *apvts.getRawParameterValue(param::kSslLpf);
+            sp.lfFreqHz  = *apvts.getRawParameterValue(param::kSslLfFreq);
+            sp.lfGainDb  = *apvts.getRawParameterValue(param::kSslLfGain);
+            sp.lfBell    = *apvts.getRawParameterValue(param::kSslLfBell) >= 0.5f;
+            sp.lmfFreqHz = *apvts.getRawParameterValue(param::kSslLmfFreq);
+            sp.lmfGainDb = *apvts.getRawParameterValue(param::kSslLmfGain);
+            sp.lmfQ      = *apvts.getRawParameterValue(param::kSslLmfQ);
+            sp.lmfDiv3   = *apvts.getRawParameterValue(param::kSslLmfDiv3) >= 0.5f;
+            sp.hmfFreqHz = *apvts.getRawParameterValue(param::kSslHmfFreq);
+            sp.hmfGainDb = *apvts.getRawParameterValue(param::kSslHmfGain);
+            sp.hmfQ      = *apvts.getRawParameterValue(param::kSslHmfQ);
+            sp.hmfMul3   = *apvts.getRawParameterValue(param::kSslHmfMul3) >= 0.5f;
+            sp.hfFreqHz  = *apvts.getRawParameterValue(param::kSslHfFreq);
+            sp.hfGainDb  = *apvts.getRawParameterValue(param::kSslHfGain);
+            sp.hfBell    = *apvts.getRawParameterValue(param::kSslHfBell) >= 0.5f;
+            key[2]  = sp.isGSeries ? 1.0f : 0.0f;
+            key[3]  = sp.hpfHz; key[4] = sp.lpfHz;
+            key[5]  = sp.lfFreqHz; key[6] = sp.lfGainDb; key[7] = sp.lfBell ? 1.0f : 0.0f;
+            key[8]  = sp.lmfFreqHz; key[9] = sp.lmfGainDb; key[10] = sp.lmfQ; key[11] = sp.lmfDiv3 ? 1.0f : 0.0f;
+            key[12] = sp.hmfFreqHz; key[13] = sp.hmfGainDb; key[14] = sp.hmfQ; key[15] = sp.hmfMul3 ? 1.0f : 0.0f;
+            key[16] = sp.hfFreqHz; key[17] = sp.hfGainDb; key[18] = sp.hfBell ? 1.0f : 0.0f;
+            if (!eqCurveCacheValid_ || key != eqCurveCacheKey_) {
+                Ssl4000EQ::evaluateResponseDb(sr, sp, eqCurveFreqs_.data(), eqCurveRespDb_.data(), kEqCurvePoints);
+                eqCurveCacheKey_ = key;
+                eqCurveCacheValid_ = true;
+            }
+        }
+
+        // Filled curve + glow + crisp 2px trace
+        juce::Path curve;
+        juce::Path fillPath;
+        for (int i = 0; i < kEqCurvePoints; ++i) {
+            const float t = static_cast<float>(i) / static_cast<float>(kEqCurvePoints - 1);
+            const float x = inner.getX() + inner.getWidth() * t;
+            const float y = midY - std::clamp(eqCurveRespDb_[static_cast<size_t>(i)], -kMaxDb * 1.1f, kMaxDb * 1.1f) * pxPerDb;
+            if (i == 0) {
+                curve.startNewSubPath(x, y);
+                fillPath.startNewSubPath(x, midY);
+                fillPath.lineTo(x, y);
+            } else {
+                curve.lineTo(x, y);
+                fillPath.lineTo(x, y);
+            }
+        }
+        fillPath.lineTo(inner.getRight(), midY);
+        fillPath.closeSubPath();
+
+        g.setColour(modeAccent.withAlpha(eqOn ? 0.16f : 0.05f));
+        g.fillPath(fillPath);
+        g.setColour(modeAccent.withAlpha(eqOn ? 0.25f : 0.06f));
+        g.strokePath(curve, juce::PathStrokeType(4.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(eqOn ? modeAccent : tokens::text::muted);
+        g.strokePath(curve, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+        // Helper to sample curve Y at a given frequency
+        auto curveYAtFreq = [&](double f) -> float {
+            const float t = static_cast<float>(std::log(std::clamp(f, kMinHz, kMaxHz) / kMinHz) / logRatio);
+            const int idx = std::clamp(static_cast<int>(std::lround(t * static_cast<float>(kEqCurvePoints - 1))), 0, kEqCurvePoints - 1);
+            return midY - std::clamp(eqCurveRespDb_[static_cast<size_t>(idx)], -kMaxDb * 1.1f, kMaxDb * 1.1f) * pxPerDb;
+        };
+        auto drawNode = [&](double f, juce::Colour col) {
+            const float nx = freqToX(f);
+            const float ny = curveYAtFreq(f);
+            g.setColour(col.withAlpha(eqOn ? 0.35f : 0.12f));
+            g.fillEllipse(finish::disc({nx, ny}, 6.5f));
+            g.setColour(eqOn ? col : tokens::text::muted);
+            g.fillEllipse(finish::disc({nx, ny}, 3.6f));
+            g.setColour(juce::Colours::white.withAlpha(eqOn ? 0.90f : 0.40f));
+            g.drawEllipse(finish::disc({nx, ny}, 3.6f), 0.9f);
+        };
+
+        if (eqModeIdx == 1) {
+            const int fi[4] = {
+                std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kApiLfFreq))), 0, 6),
+                std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kApiLmfFreq))), 0, 6),
+                std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kApiHmfFreq))), 0, 6),
+                std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kApiHfFreq))), 0, 6)
+            };
+            for (int b = 0; b < 4; ++b)
+                drawNode(Api550bEQ::bandFreqHz(b, fi[b]), juce::Colour{0xff5ba4f5});
+            if (*apvts.getRawParameterValue(param::kApiFilter) >= 0.5f) {
+                drawNode(Api550bEQ::kFilterHpfHz, juce::Colour{0xffff9b3d});
+                drawNode(Api550bEQ::kFilterLpfHz, juce::Colour{0xffff9b3d});
+            }
+        } else if (eqModeIdx == 2) {
+            Ssl4000Params sp;
+            sp.isGSeries = sslIsG;
+            sp.lmfFreqHz = *apvts.getRawParameterValue(param::kSslLmfFreq);
+            sp.lmfDiv3   = *apvts.getRawParameterValue(param::kSslLmfDiv3) >= 0.5f;
+            sp.hmfFreqHz = *apvts.getRawParameterValue(param::kSslHmfFreq);
+            sp.hmfMul3   = *apvts.getRawParameterValue(param::kSslHmfMul3) >= 0.5f;
+            drawNode(*apvts.getRawParameterValue(param::kSslLfFreq), sslIsG ? juce::Colour{0xffe85b9e} : juce::Colour{0xffdce2ea});
+            drawNode(Ssl4000EQ::effectiveLmfFreq(sp), juce::Colour{0xff2d74c4});
+            drawNode(Ssl4000EQ::effectiveHmfFreq(sp), juce::Colour{0xff2f995b});
+            drawNode(*apvts.getRawParameterValue(param::kSslHfFreq), juce::Colour{0xffc83d3d});
+            const float hpf = *apvts.getRawParameterValue(param::kSslHpf);
+            const float lpf = *apvts.getRawParameterValue(param::kSslLpf);
+            if (hpf > Ssl4000EQ::kHpfOffHz) drawNode(hpf, juce::Colour{0xff9aa3b0});
+            if (lpf < Ssl4000EQ::kLpfOffHz) drawNode(lpf, juce::Colour{0xff9aa3b0});
+        }
+    }
+
+    // dB scale labels on left edge
+    g.setColour(tokens::text::muted.withAlpha(0.85f));
+    g.setFont(tokens::typography::monoFont(8.0f, true));
+    for (float gridDb : {12.0f, 6.0f, 0.0f, -6.0f, -12.0f}) {
+        const float gy = midY - gridDb * pxPerDb;
+        const juce::String lbl = (gridDb > 0.0f ? "+" : "") + juce::String(static_cast<int>(gridDb));
+        g.drawText(lbl, static_cast<int>(bounds.getX() + 4.0f), static_cast<int>(gy - 5.5f), 24, 11,
+                   juce::Justification::centredRight);
+    }
+
+    // Log-frequency labels on bottom edge
+    static constexpr double kLblFreqs[] = {30.0, 60.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0};
+    static constexpr const char* kLblTexts[] = {"30", "60", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"};
+    for (int i = 0; i < 10; ++i) {
+        const float lx = freqToX(kLblFreqs[i]);
+        g.drawText(kLblTexts[i], static_cast<int>(lx - 14.0f), static_cast<int>(bounds.getBottom() - 13.0f), 28, 11,
+                   juce::Justification::centred);
+    }
+
+    // Mode status badge in top-right of curve glass
+    const juce::String status = (eqModeIdx == 0) ? "CLASSIC · CONST-Q"
+                              : (eqModeIdx == 1) ? "API 550B · PROP-Q"
+                              : (sslIsG ? "SSL 4000 · G-292 PINK" : "SSL 4000 · E-242 BLACK");
+    g.setColour(eqOn ? modeAccent.withAlpha(0.95f) : tokens::text::muted);
+    g.setFont(tokens::typography::monoFont(8.5f, true));
+    g.drawText(status, static_cast<int>(inner.getRight() - 200.0f), static_cast<int>(bounds.getY() + 3.0f),
+               196, 12, juce::Justification::centredRight);
+}
+
+void BuzzRigEditor::paintPitchStage(juce::Graphics& g) {
+    const float sy = static_cast<float>(kStageY);
+    const auto wowBox = juce::Rectangle<float>(185.0f, sy + 52.0f, 400.0f, 420.0f);
+    const auto octBox = juce::Rectangle<float>(700.0f, sy + 78.0f, 246.0f, 368.0f);
+    const auto& apvts = processor_.getAPVTS();
+    const bool wowOn = *apvts.getRawParameterValue(param::kWowOn) >= 0.5f;
+    const bool octOn = *apvts.getRawParameterValue(param::kOctOn) >= 0.5f;
+
+    // WOW Expression Pedal
+    drawStompboxChassis(g, wowBox, juce::Colour{0xff2e3238}, juce::Colour{0xff14161a}, 10.0f, false, true);
+    buzz::drawHazardTrim(g, juce::Rectangle<float>(wowBox.getX() + 242.0f, wowBox.getY() + 14.0f, 128.0f, 8.0f),
+                         tokens::accent::neonCyan, juce::Colour{0xff121417}, 0.72f);
+    g.setColour(tokens::text::muted);
+    g.setFont(tokens::typography::monoFont(8.0f, true));
+    g.drawText("9VDC  /  EXP", static_cast<int>(wowBox.getX() + 42.0f), static_cast<int>(wowBox.getY() + 12.0f), 128, 12, juce::Justification::centred);
+    drawInsetPanel(g, juce::Rectangle<float>(wowBox.getX() + 224.0f, wowBox.getY() + 128.0f, 158.0f, 140.0f),
+                   5.0f, tokens::surface::bgBase, tokens::border::strong.withAlpha(0.6f), false);
+    drawIndustrialNameplate(g, juce::Rectangle<float>(wowBox.getX() + 228.0f, wowBox.getBottom() - 34.0f, 150.0f, 22.0f),
+                            "WOW", wowOn, "PITCH");
+
+    // OCT Sub-Octave Pedal
+    drawStompboxChassis(g, octBox, juce::Colour{0xff272a30}, juce::Colour{0xff121418}, 10.0f, false, true);
+    g.setColour(tokens::text::muted);
+    g.setFont(tokens::typography::monoFont(8.0f, true));
+    g.drawText("9VDC", octBox.withHeight(18.0f).translated(0.0f, 6.0f), juce::Justification::centred);
+
+    // Recessed meter window below kOctDry_ (local y = 264..334)
+    const auto meterWin = juce::Rectangle<float>(octBox.getX() + 18.0f, octBox.getY() + 186.0f, octBox.getWidth() - 36.0f, 70.0f);
+    drawInsetPanel(g, meterWin, 5.0f, tokens::surface::bgBase, tokens::border::strong.withAlpha(0.65f), false);
+    drawHexMeshFill(g, juce::Rectangle<float>(meterWin.getX() + 6.0f, meterWin.getY() + 6.0f, 44.0f, meterWin.getHeight() - 12.0f),
+                    3.0f, 40.0f, 0.85f, octOn ? 0.22f : 0.02f, tokens::accent::neonCyan);
+    drawHexMeshFill(g, juce::Rectangle<float>(meterWin.getRight() - 50.0f, meterWin.getY() + 6.0f, 44.0f, meterWin.getHeight() - 12.0f),
+                    3.0f, 40.0f, 0.85f, octOn ? 0.22f : 0.02f, tokens::accent::neonCyan);
+
+    const float octVals[3] = {
+        *apvts.getRawParameterValue(param::kOct1) * 0.01f,
+        *apvts.getRawParameterValue(param::kOct2) * 0.01f,
+        *apvts.getRawParameterValue(param::kOctDry) * 0.01f
+    };
+    for (int i = 0; i < 3; ++i) {
+        const float bx = meterWin.getCentreX() - 34.0f + static_cast<float>(i) * 26.0f;
+        const auto bar = juce::Rectangle<float>(bx, meterWin.getY() + 8.0f, 16.0f, meterWin.getHeight() - 16.0f);
+        finish::face(g, bar, 2.5f, juce::Colour{0xff08090c}, true);
+        g.setColour(tokens::border::subtle);
+        g.drawRoundedRectangle(bar, 2.5f, 0.7f);
+        if (octOn && octVals[i] > 0.02f) {
+            constexpr int kSegs = 8;
+            const int lit = std::clamp(static_cast<int>(std::round(octVals[i] * static_cast<float>(kSegs))), 0, kSegs);
+            const float segH = (bar.getHeight() - 4.0f - 1.5f * (kSegs - 1)) / static_cast<float>(kSegs);
+            for (int s = 0; s < lit; ++s) {
+                const float syBar = bar.getBottom() - 2.0f - static_cast<float>(s + 1) * segH - static_cast<float>(s) * 1.5f;
+                g.setColour(s >= 6 ? tokens::accent::neonPinkGlow : tokens::accent::neonCyan);
+                g.fillRoundedRectangle(bar.getX() + 2.0f, syBar, bar.getWidth() - 4.0f, segH, 1.0f);
+            }
+        }
+    }
+
+    drawIndustrialNameplate(g, juce::Rectangle<float>(octBox.getX() + 28.0f, octBox.getBottom() - 34.0f, octBox.getWidth() - 56.0f, 22.0f),
+                            "OCT", octOn, "SUB");
+}
+
+void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
+    const float sy = static_cast<float>(kStageY);
+    const float w = 228.0f, h = 396.0f, gap = 32.0f, x0 = 66.0f, y0 = sy + 64.0f;
+    static constexpr const char* kNames[4]    = {"OD", "DRT", "PHSR", "CHR"};
+    static constexpr const char* kSubs[4]     = {"OVERDRIVE", "DISTORTION", "PHASER", "CHORUS"};
+    static constexpr const char* kOnParams[4] = {param::kOdOn, param::kDrtOn, param::kPhsrOn, param::kChrOn};
+    const auto& apvts = processor_.getAPVTS();
+
+    for (int i = 0; i < 4; ++i) {
+        const auto card = juce::Rectangle<float>(x0 + static_cast<float>(i) * (w + gap), y0, w, h);
+        if (!g.clipRegionIntersects(card.expanded(20.f).getSmallestIntegerContainer())) continue;
+        const bool isOn = *apvts.getRawParameterValue(kOnParams[i]) >= 0.5f;
+
+        // Distinct industrial material finish per stompbox
+        juce::Colour topCol{0xff2f333a}, botCol{0xff16181c};
+        bool isRust = false;
+        if (i == 1) { topCol = juce::Colour{0xff332620}; botCol = juce::Colour{0xff171210}; isRust = true; }
+        else if (i == 2) { topCol = juce::Colour{0xff292e36}; botCol = juce::Colour{0xff13161b}; }
+        else if (i == 3) { topCol = juce::Colour{0xff2b2f35}; botCol = juce::Colour{0xff14161a}; }
+
+        drawStompboxChassis(g, card, topCol, botCol, 10.0f, isRust, true);
+
+        const juce::Colour inks[] = {tokens::accent::acid, juce::Colour{0xffff7542},
+                                     juce::Colour{0xff54dfed}, juce::Colour{0xffbc9cff}};
+        const auto ink = inks[i];
+        g.setColour(ink);
+        g.fillRect(card.reduced(30.f, 0.f).withHeight(3.f).translated(0.f, 9.f));
+
+        const auto win = card.reduced(17.f, 0.f).withHeight(94.f).translated(0.f, 192.f);
+        drawInsetPanel(g, win, 3.f, tokens::surface::bgBase, ink.withAlpha(isOn ? .95f : .45f), false);
+        drawBreakPrint(g, win.reduced(10.f, 8.f).withTrimmedTop(47.f), ink.withAlpha(isOn ? 1.f : .65f), i * 3);
+        const auto line = win.reduced(11.f, 6.f).withHeight(42.f);
+        g.setColour(ink);
+        g.setFont(tokens::typography::displayFont(35.f, true, .025f));
+        g.drawText(kNames[i], line, juce::Justification::centredLeft);
+        g.setFont(tokens::typography::monoFont(12.f, true));
+        g.drawText("0" + juce::String(i+1) + (isOn ? " / ON" : " / OFF"), line, juce::Justification::centredRight);
+
+        // Riveted industrial nameplate
+        drawIndustrialNameplate(g, juce::Rectangle<float>(card.getX() + 20.0f, card.getBottom() - 34.0f, card.getWidth() - 40.0f, 22.0f),
+                                kNames[i], isOn, kSubs[i]);
+    }
+}
+
+void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
+    const float sy = static_cast<float>(kStageY);
+    const int ampCh = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
+    const bool isBuzz = (ampCh == 3);
+
+    // Top slim NAM / TONE3000 capture bar (all 4 channels)
+    const auto bar = juce::Rectangle<float>(68.0f, sy + 10.0f, 1004.0f, 34.0f);
+    drawInsetPanel(g, bar, 5.0f, tokens::surface::bgPanel,
+                   isBuzz ? tokens::accent::neonCyan.withAlpha(0.55f) : tokens::border::subtle, false);
+
+    // Peeking cabinet top underneath amp head
+    const auto cabPeek = juce::Rectangle<float>(58.0f, sy + 422.0f, 1024.0f, 92.0f);
+    drawIndustrialChassis(g, cabPeek, tokens::surface::bgPanelElevated, tokens::surface::bgBase, 6.0f, 0.05f, false);
+
+    const auto cloth = cabPeek.reduced(12.f, 9.f);
+    drawHexMeshFill(g, cloth, 3.f, 48.f, .72f, .05f, tokens::accent::neonCyan);
+    const auto plaque = cloth.withSizeKeepingCentre(184.f, 36.f);
+    drawInsetPanel(g, plaque, 2.f, tokens::surface::bgBase, tokens::border::strong, false);
+    g.setColour(tokens::text::primary);
+    g.setFont(tokens::typography::displayFont(19.f, true, .12f));
+    g.drawText("BUZZOUTER", plaque, juce::Justification::centred);
+    for (float x : {cloth.getX()+36.f, cloth.getRight()-364.f})
+        drawBreakPrint(g, {x, cloth.getCentreY()-20.f, 328.f, 40.f}, tokens::accent::acid.withAlpha(.66f), ampCh);
+
+    if (isBuzz) {
+        // Real photorealistic BUZZOUTER CUSTOM // INDUSTRIAL HIVE hero amp head
+        const auto hero = juce::Rectangle<float>(58.0f, sy + 52.0f, 1024.0f, 360.0f);
+        finish::shadow(g, hero, 8.f);
+        const auto& buzzImg = getAmpBuzzHead();
+        if (buzzImg.isValid()) {
+            g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+            g.drawImage(buzzImg, hero, juce::RectanglePlacement::stretchToFit);
+        }
+
+        // Seamless recessed matte-black control faceplate covering the "> > >" chevrons
+        // Preserves 1/4" cable on left and amber pilot jewel + bee sign on right
+        const auto strip = juce::Rectangle<float>(170.0f, sy + 288.0f, 678.0f, 94.0f);
+        finish::face(g, strip, 3.f, juce::Colour(0xff141518), true);
+        g.setColour(tokens::border::strong.withAlpha(0.65f));
+        g.drawRoundedRectangle(strip.reduced(0.5f), 3.0f, 1.0f);
+        g.setColour(tokens::accent::neonCyan.withAlpha(0.32f));
+        g.drawHorizontalLine(static_cast<int>(strip.getY() + 1.0f), strip.getX() + 12.0f, strip.getRight() - 12.0f);
+        // Subtle engraved divider between TREBLE and MASTER
+        g.setColour(tokens::border::strong.withAlpha(0.55f));
+        g.drawVerticalLine(505, strip.getY() + 14.0f, strip.getBottom() - 14.0f);
+        drawSocketScrew(g, {strip.getX() + 9.0f, strip.getY() + 9.0f}, 2.8f);
+        drawSocketScrew(g, {strip.getRight() - 9.0f, strip.getY() + 9.0f}, 2.8f);
+        drawSocketScrew(g, {strip.getX() + 9.0f, strip.getBottom() - 9.0f}, 2.8f);
+        drawSocketScrew(g, {strip.getRight() - 9.0f, strip.getBottom() - 9.0f}, 2.8f);
+        return;
+    }
+
+    // CLEAN (0), RUST (1), HOT (2) — Authentic forged industrial amp heads
+    const auto head = juce::Rectangle<float>(68.0f, sy + 54.0f, 1004.0f, 362.0f);
+    finish::shadow(g, head, 8.f);
+
+    const juce::Colour bodyTop = (ampCh == 0) ? juce::Colour{0xff5e646e}
+                               : (ampCh == 1) ? juce::Colour{0xff3f2f25}
+                                              : juce::Colour{0xff211f22};
+    const juce::Colour bodyBot = (ampCh == 0) ? juce::Colour{0xff393d45}
+                               : (ampCh == 1) ? juce::Colour{0xff1f1713}
+                                              : juce::Colour{0xff0e0d10};
+
+    {
+        juce::Graphics::ScopedSaveState ss(g);
+        juce::Path clip;
+        clip.addRoundedRectangle(head, 8.0f);
+        g.reduceClipRegion(clip);
+        g.setGradientFill(finish::light(head, bodyTop, bodyBot));
+        g.fillRect(head);
+        finish::tile(g, head, 8.f, finish::textures().brushedMetalTile);
+
+        if (ampCh == 1)
+            drawRustPatina(g, head, 0x8A3410u);
+
+        g.setColour(juce::Colours::white.withAlpha(ampCh == 0 ? 0.22f : 0.12f));
+        g.drawHorizontalLine(static_cast<int>(head.getY() + 1.0f), head.getX() + 10.0f, head.getRight() - 10.0f);
+    }
+    g.setColour(tokens::border::strong);
+    finish::bevel(g, head, 8.f);
+
+    // Forged corner armor bumpers with socket screws
+    const juce::Colour bumperCol = (ampCh == 0) ? juce::Colour{0xff858b96}
+                                 : (ampCh == 1) ? juce::Colour{0xff4f3a2c}
+                                                : juce::Colour{0xff2a2c32};
+    constexpr float cs = 24.0f;
+    for (auto corner : {juce::Point<float>(head.getX(), head.getY()),
+                        juce::Point<float>(head.getRight() - cs, head.getY()),
+                        juce::Point<float>(head.getX(), head.getBottom() - cs),
+                        juce::Point<float>(head.getRight() - cs, head.getBottom() - cs)}) {
+        finish::face(g, {corner.x,corner.y,cs,cs}, 4.0f, bumperCol);
+        g.setColour(juce::Colours::black.withAlpha(0.45f));
+        g.drawRoundedRectangle(corner.x, corner.y, cs, cs, 4.0f, 1.0f);
+        drawSocketScrew(g, {corner.x + cs * 0.5f, corner.y + cs * 0.5f}, 3.6f);
+    }
+
+    // 3-Bay Upper Grille (centered natural-aspect tube grille flanked by symmetrical industrial vents)
+    const float gTop = head.getY() + 20.0f;
+    const float gH = 160.0f;
+    const auto centerGrille = juce::Rectangle<float>(head.getCentreX() - 218.0f, gTop, 436.0f, gH);
+    const auto leftBay      = juce::Rectangle<float>(head.getX() + 34.0f, gTop, centerGrille.getX() - head.getX() - 46.0f, gH);
+    const auto rightBay     = juce::Rectangle<float>(centerGrille.getRight() + 12.0f, gTop, head.getRight() - 34.0f - centerGrille.getRight() - 12.0f, gH);
+
+    // Side bays
+    for (const auto& bay : {leftBay, rightBay}) {
+        drawHexMeshFill(g, bay, 4.0f, 68.0f, 0.85f, ampCh == 2 ? 0.34f : (ampCh == 1 ? 0.14f : 0.06f), tokens::accent::neonCyan);
+        if (ampCh == 0) {
+            drawLouverVents(g, bay.reduced(22.0f, 22.0f), 7, true, tokens::accent::neonPinkGlow, 0.10f);
+        } else if (ampCh == 1) {
+            buzz::drawHazardTrim(g, bay.reduced(16.0f, 62.0f), tokens::accent::neonCyan, juce::Colour{0xff141110}, 0.65f);
+        } else {
+            drawLouverVents(g, bay.reduced(22.0f, 22.0f), 7, true, tokens::accent::neonCyan, 0.55f);
+        }
+        g.setColour(tokens::border::strong.withAlpha(0.75f));
+        g.drawRoundedRectangle(bay, 4.0f, 1.2f);
+    }
+
+    // Center tube grille at natural aspect
+    drawHexMeshFill(g, centerGrille, 4.0f, 72.0f, 0.90f, ampCh == 2 ? 0.28f : 0.10f, tokens::accent::neonCyan);
+    const auto& gImg = getAmpGrille(ampCh);
+    if (gImg.isValid()) {
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        juce::Graphics::ScopedSaveState clip(g);
+        g.reduceClipRegion(centerGrille.toNearestInt());
+        g.drawImage(gImg, centerGrille, juce::RectanglePlacement::centred | juce::RectanglePlacement::fillDestination);
+    }
+    g.setColour(tokens::border::strong);
+    g.drawRoundedRectangle(centerGrille, 4.0f, 1.5f);
+
+    // Mid rail with natural-aspect badge band (bottom 4px cropped to remove edge speck)
+    const auto midRail = juce::Rectangle<float>(head.getX() + 26.0f, gTop + gH + 10.0f, head.getWidth() - 52.0f, 52.0f);
+    finish::face(g, midRail, 3.0f, juce::Colours::black.withAlpha(0.28f), true);
+    g.setColour(tokens::border::strong.withAlpha(0.55f));
+    g.drawRoundedRectangle(midRail, 3.0f, 0.9f);
+    const auto& bandImg = getAmpBadgeBand(ampCh);
+    if (bandImg.isValid()) {
+        const float bw = 293.0f, bh = 44.0f;
+        const auto dst = juce::Rectangle<float>(midRail.getCentreX() - bw * 0.5f, midRail.getCentreY() - bh * 0.5f, bw, bh);
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        g.drawImage(bandImg,
+                    static_cast<int>(dst.getX()), static_cast<int>(dst.getY()), static_cast<int>(dst.getWidth()), static_cast<int>(dst.getHeight()),
+                    0, 0, bandImg.getWidth(), std::max(1, bandImg.getHeight() - 4));
+    }
+
+    // Lower recessed dark gunmetal control strip (crisp high contrast for all 7 knobs & labels)
+    const auto ctrl = juce::Rectangle<float>(head.getX() + 26.0f, midRail.getBottom() + 10.0f, head.getWidth() - 52.0f, 94.0f);
+    const juce::Colour ctrlTop = (ampCh == 0) ? juce::Colour{0xff21252c}
+                               : (ampCh == 1) ? juce::Colour{0xff1e1814}
+                                              : juce::Colour{0xff141214};
+    const juce::Colour ctrlBot = (ampCh == 0) ? juce::Colour{0xff14171c}
+                               : (ampCh == 1) ? juce::Colour{0xff120e0c}
+                                              : juce::Colour{0xff0a090b};
+    g.setGradientFill(finish::light(ctrl, ctrlTop, ctrlBot));
+    g.fillRoundedRectangle(ctrl, 4.f);
+    finish::tile(g, ctrl, 4.f, finish::textures().brushedMetalTile);
+    finish::inner(g, ctrl, 4.f);
+    g.setColour(ampCh == 2 ? tokens::accent::neonCyan.withAlpha(0.55f) : tokens::border::strong.withAlpha(0.75f));
+    g.drawRoundedRectangle(ctrl.reduced(0.5f), 4.0f, 1.0f);
+    // Subtle engraved divider between TREBLE and MASTER
+    g.setColour(tokens::border::strong.withAlpha(0.50f));
+    g.drawVerticalLine(505, ctrl.getY() + 14.0f, ctrl.getBottom() - 14.0f);
+
+    // 1/4" Input Jack + Pilot Jewel
+    drawQuarterInchJack(g, {head.getX() + 86.0f, ctrl.getCentreY() - 2.0f}, 11.5f, ampCh == 1);
+    g.setColour(tokens::text::muted);
+    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
+    g.drawText("INPUT", static_cast<int>(head.getX() + 56.0f), static_cast<int>(ctrl.getBottom() - 18.0f), 60, 12, juce::Justification::centred);
+
+    if (ampCh == 0)
+        g.drawText("BRIGHT", 820, static_cast<int>(ctrl.getBottom() - 18.0f), 54, 12, juce::Justification::centred);
+
+    drawLedJewel(g, {head.getRight() - 88.0f, ctrl.getCentreY() - 2.0f}, 6.0f, true, tokens::status::ledOn);
+    g.setColour(tokens::text::muted);
+    g.drawText("POWER", static_cast<int>(head.getRight() - 118.0f), static_cast<int>(ctrl.getBottom() - 18.0f), 60, 12, juce::Justification::centred);
+}
+
+void BuzzRigEditor::paintCabStage(juce::Graphics& g) {
+    const float sy = static_cast<float>(kStageY);
+    const auto leftRack  = juce::Rectangle<float>(12.0f, sy + 10.0f, 270.0f, 504.0f);
+    const auto rightRack = juce::Rectangle<float>(856.0f, sy + 10.0f, 272.0f, 504.0f);
+
+    for (const auto& r : {leftRack, rightRack}) {
+        drawIndustrialChassis(g, r, juce::Colour{0xff1e2127}, juce::Colour{0xff111317}, 8.0f, 0.06f, false);
+        drawSocketScrew(g, {r.getX() + 10.0f, r.getY() + 10.0f}, 3.2f);
+        drawSocketScrew(g, {r.getRight() - 10.0f, r.getY() + 10.0f}, 3.2f);
+        drawSocketScrew(g, {r.getX() + 10.0f, r.getBottom() - 10.0f}, 3.2f);
+        drawSocketScrew(g, {r.getRight() - 10.0f, r.getBottom() - 10.0f}, 3.2f);
+
+        // Engraved horizontal section dividers
+        g.setColour(tokens::border::subtle);
+        g.drawHorizontalLine(static_cast<int>(sy + 114.0f), r.getX() + 12.0f, r.getRight() - 12.0f);
+        g.drawHorizontalLine(static_cast<int>(sy + 340.0f), r.getX() + 12.0f, r.getRight() - 12.0f);
+    }
+}
+
+void BuzzRigEditor::paintEqClassicFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox) {
+    drawIndustrialChassis(g, eqBox, tokens::surface::metalBrushed, tokens::surface::bgPanel, 8.0f);
+
+    g.setColour(tokens::text::secondary);
+    g.setFont(tokens::typography::displayFont(12.5f, true, tokens::typography::labelTracking));
+    g.drawText("CLASSIC 9-BAND GRAPHIC EQ", static_cast<int>(eqBox.getX() + 36.0f), static_cast<int>(eqBox.getY() + 11.0f), 280, 20,
+               juce::Justification::centredLeft);
+
+    const auto badge = juce::Rectangle<float>(eqBox.getCentreX() - 110.0f, eqBox.getY() + 5.0f, 220.0f, 32.0f);
+    const auto& hdrBadge = getEqHeaderBadge();
+    if (hdrBadge.isValid()) {
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        g.drawImage(hdrBadge, badge, juce::RectanglePlacement::centred);
+    }
+
+    // Recessed fader bay
+    const auto bay = juce::Rectangle<float>(eqBox.getX() + 170.0f, eqBox.getY() + 46.0f, 634.0f, 286.0f);
+    drawInsetPanel(g, bay, 5.0f, juce::Colour{0xff101216}, tokens::border::strong.withAlpha(0.75f), false);
+
+    // HPF / LPF slope icons
+    g.setColour(juce::Colour{0xff54dfed}.withAlpha(0.85f));
+    juce::Path hpfIcon;
+    hpfIcon.startNewSubPath(eqBox.getX() + 80.0f, eqBox.getY() + 92.0f);
+    hpfIcon.lineTo(eqBox.getX() + 94.0f, eqBox.getY() + 76.0f);
+    hpfIcon.lineTo(eqBox.getX() + 114.0f, eqBox.getY() + 76.0f);
+    g.strokePath(hpfIcon, juce::PathStrokeType(1.8f));
+
+    juce::Path lpfIcon;
+    lpfIcon.startNewSubPath(eqBox.getRight() - 114.0f, eqBox.getY() + 76.0f);
+    lpfIcon.lineTo(eqBox.getRight() - 94.0f, eqBox.getY() + 76.0f);
+    lpfIcon.lineTo(eqBox.getRight() - 80.0f, eqBox.getY() + 92.0f);
+    g.strokePath(lpfIcon, juce::PathStrokeType(1.8f));
+}
+
+void BuzzRigEditor::paintEqApiFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox) {
+    // Classic API 550B blue-grey brushed aluminum chassis
+    drawIndustrialChassis(g, eqBox, juce::Colour{0xff36485e}, juce::Colour{0xff223042}, 8.0f);
+
+    // Subtle white silkscreen outer frame
+    g.setColour(juce::Colour{0xffd7e2ee}.withAlpha(0.32f));
+    g.drawRoundedRectangle(eqBox.reduced(12.0f, 44.0f).withTop(eqBox.getY() + 42.0f), 4.0f, 1.0f);
+
+    // API 550B Header badge
+    g.setColour(juce::Colour{0xffeef4fa});
+    g.setFont(tokens::typography::displayFont(15.0f, true, 0.14f));
+    g.drawText("API 550B", static_cast<int>(eqBox.getX() + 30.0f), static_cast<int>(eqBox.getY() + 10.0f), 140, 22,
+               juce::Justification::centredLeft);
+    g.setColour(juce::Colour{0xff8db8e6});
+    g.setFont(tokens::typography::monoFont(9.0f, true));
+    g.drawText("4-BAND PROPORTIONAL-Q  ·  2520 DISCRETE", static_cast<int>(eqBox.getX() + 152.0f), static_cast<int>(eqBox.getY() + 14.0f), 340, 16,
+               juce::Justification::centredLeft);
+
+    // 5 Column dividers (LF | LMF | HMF | HF | MASTER)
+    static constexpr float kColX[4] = {276.0f, 466.0f, 656.0f, 846.0f};
+    g.setColour(juce::Colour{0xffd7e2ee}.withAlpha(0.26f));
+    for (float cx : kColX)
+        g.drawVerticalLine(static_cast<int>(cx), eqBox.getY() + 50.0f, eqBox.getBottom() - 18.0f);
+
+    // Column titles
+    static constexpr const char* kApiColTitles[5] = {"LOW BAND", "LOW-MID", "HIGH-MID", "HIGH BAND", "MASTER"};
+    const float colCentres[5] = {180.0f, 371.0f, 561.0f, 751.0f, 951.0f};
+    for (int i = 0; i < 5; ++i) {
+        g.setColour(juce::Colour{0xffd7e2ee}.withAlpha(0.88f));
+        g.setFont(tokens::typography::displayFont(11.0f, true, 0.12f));
+        g.drawText(kApiColTitles[i], static_cast<int>(colCentres[i] - 72.0f), static_cast<int>(eqBox.getY() + 52.0f), 144, 16,
+                   juce::Justification::centred);
+        g.setColour(juce::Colour{0xff5ba4f5}.withAlpha(0.75f));
+        g.fillRect(colCentres[i] - 32.0f, eqBox.getY() + 70.0f, 64.0f, 1.5f);
+    }
+
+    // Silkscreened 7 radial frequency labels around each API stepped frequency dial
+    static constexpr const char* kLfR[7]  = {"30", "40", "50", "100", "200", "300", "400"};
+    static constexpr const char* kLmfR[7] = {"75", "150", "180", "240", "500", "700", "1k"};
+    static constexpr const char* kHmfR[7] = {"800", "1.5k", "3k", "5k", "8k", "10k", "12.5k"};
+    static constexpr const char* kHfR[7]  = {"2.5k", "5k", "7k", "10k", "12.5k", "15k", "20k"};
+    const char* const* kFreqSets[4] = {kLfR, kLmfR, kHmfR, kHfR};
+
+    const float startA = juce::MathConstants<float>::pi * 1.22f;
+    const float endA   = juce::MathConstants<float>::pi * 2.78f;
+    g.setFont(tokens::typography::monoFont(8.0f, true));
+    g.setColour(juce::Colour{0xffe2ecf6}.withAlpha(0.78f));
+    for (int b = 0; b < 4; ++b) {
+        const float cx = colCentres[b];
+        const float cy = eqBox.getY() + 148.0f;
+        for (int s = 0; s < 7; ++s) {
+            const float a = startA + (static_cast<float>(s) / 6.0f) * (endA - startA);
+            const float lx = cx + std::sin(a) * 52.0f;
+            const float ly = cy - std::cos(a) * 52.0f;
+            g.drawText(kFreqSets[b][s], static_cast<int>(lx - 18.0f), static_cast<int>(ly - 6.0f), 36, 12,
+                       juce::Justification::centred);
+        }
+    }
+
+    // Silkscreen -12 / 0 / +12 around gain knobs
+    for (int i = 0; i < 5; ++i) {
+        const float cx = colCentres[i];
+        const float cy = (i < 4) ? (eqBox.getY() + 266.0f) : (eqBox.getY() + 148.0f);
+        g.setColour(juce::Colour{0xffc6d6e6}.withAlpha(0.70f));
+        g.drawText("-12", static_cast<int>(cx - 56.0f), static_cast<int>(cy + 14.0f), 26, 12, juce::Justification::centredRight);
+        g.drawText("+12", static_cast<int>(cx + 30.0f), static_cast<int>(cy + 14.0f), 26, 12, juce::Justification::centredLeft);
+        g.drawText("0",   static_cast<int>(cx - 10.0f), static_cast<int>(cy - 48.0f), 20, 11, juce::Justification::centred);
+    }
+
+    // Bandpass filter caption
+    g.setColour(juce::Colour{0xffffc280}.withAlpha(0.85f));
+    g.setFont(tokens::typography::monoFont(8.5f, true));
+    g.drawText("50 Hz - 15 kHz", static_cast<int>(colCentres[4] - 58.0f), static_cast<int>(eqBox.getY() + 240.0f), 116, 12,
+               juce::Justification::centred);
+}
+
+void BuzzRigEditor::paintEqSslFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox) {
+    const bool sslIsG = *processor_.getAPVTS().getRawParameterValue(param::kSslType) >= 0.5f;
+
+    // Classic SSL 4000 cool brushed slate-grey console faceplate
+    drawIndustrialChassis(g, eqBox, juce::Colour{0xff353a42}, juce::Colour{0xff20242a}, 8.0f);
+
+    // Header title
+    g.setColour(juce::Colour{0xfff0f4f8});
+    g.setFont(tokens::typography::displayFont(15.0f, true, 0.14f));
+    g.drawText("SSL 4000", static_cast<int>(eqBox.getX() + 30.0f), static_cast<int>(eqBox.getY() + 10.0f), 120, 22,
+               juce::Justification::centredLeft);
+    g.setColour(sslIsG ? juce::Colour{0xffe85b9e} : juce::Colour{0xfff2c94c});
+    g.setFont(tokens::typography::monoFont(9.0f, true));
+    g.drawText(sslIsG ? "G-SERIES · 292 PINK KNOB" : "E-SERIES · 242 BLACK KNOB",
+               static_cast<int>(eqBox.getX() + 148.0f), static_cast<int>(eqBox.getY() + 14.0f), 260, 16,
+               juce::Justification::centredLeft);
+
+    // 5 Color-coded SSL console section frames (FILTERS | LF | LMF | HMF | HF)
+    struct SecInfo { float x, w; const char* title; juce::Colour col; };
+    const SecInfo secs[5] = {
+        {eqBox.getX() + 20.0f,  176.0f, "FILTERS",  juce::Colour{0xff8a929e}},
+        {eqBox.getX() + 208.0f, 174.0f, "LF",       sslIsG ? juce::Colour{0xffd64b8a} : juce::Colour{0xffdce2ea}},
+        {eqBox.getX() + 394.0f, 186.0f, "LMF",      juce::Colour{0xff2d74c4}},
+        {eqBox.getX() + 592.0f, 186.0f, "HMF",      juce::Colour{0xff2f995b}},
+        {eqBox.getX() + 790.0f, 162.0f, "HF",       juce::Colour{0xffc83d3d}}
+    };
+
+    for (const auto& s : secs) {
+        const auto fr = juce::Rectangle<float>(s.x, eqBox.getY() + 48.0f, s.w, 312.0f);
+        g.setColour(juce::Colours::black.withAlpha(0.18f));
+        g.fillRoundedRectangle(fr, 4.0f);
+        g.setColour(juce::Colour{0xffd8dfe8}.withAlpha(0.24f));
+        g.drawRoundedRectangle(fr, 4.0f, 1.0f);
+        g.setColour(s.col);
+        g.fillRect(fr.getX() + 12.0f, fr.getY() + 22.0f, fr.getWidth() - 24.0f, 2.5f);
+        g.setColour(juce::Colour{0xfff0f4f8}.withAlpha(0.92f));
+        g.setFont(tokens::typography::displayFont(11.0f, true, 0.14f));
+        g.drawText(s.title, static_cast<int>(fr.getX()), static_cast<int>(fr.getY() + 4.0f), static_cast<int>(fr.getWidth()), 16,
+                   juce::Justification::centred);
+    }
+
+    // Small slope captions in FILTERS section
+    g.setColour(juce::Colour{0xffb9c2ce}.withAlpha(0.75f));
+    g.setFont(tokens::typography::monoFont(8.0f, true));
+    g.drawText("18 dB/OCT", static_cast<int>(secs[0].x + 28.0f), static_cast<int>(eqBox.getY() + 180.0f), 120, 12, juce::Justification::centred);
+    g.drawText("12 dB/OCT", static_cast<int>(secs[0].x + 28.0f), static_cast<int>(eqBox.getY() + 278.0f), 120, 12, juce::Justification::centred);
+}
+
+void BuzzRigEditor::paintEqStage(juce::Graphics& g) {
+    const float sy = static_cast<float>(kStageY);
+    // Live response curve glass bar above rack EQ
+    drawEqCurve(g, juce::Rectangle<float>(84.0f, sy + 8.0f, 972.0f, 104.0f));
+
+    // Shared 19" rack chassis + rubber feet + rack ears
+    const auto eqBox = juce::Rectangle<float>(84.0f, sy + 120.0f, 972.0f, 376.0f);
+    for (float x : {eqBox.getX() + 34.0f, eqBox.getRight() - 86.0f}) {
+        const juce::Rectangle<float> foot(x, eqBox.getBottom() - 2.0f, 52.0f, 16.0f);
+        finish::shadow(g, foot, 3.0f);
+        finish::face(g, foot, 3.0f, tokens::surface::bgBase);
+    }
+
+    const int eqModeIdx = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kEqMode))), 0, 2);
+    if (eqModeIdx == 0)      paintEqClassicFaceplate(g, eqBox);
+    else if (eqModeIdx == 1) paintEqApiFaceplate(g, eqBox);
+    else                     paintEqSslFaceplate(g, eqBox);
+
+    // 19" rack ears
+    const auto& earL = getEqRackEarL();
+    const auto& earR = getEqRackEarR();
+    if (earL.isValid()) {
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        g.drawImage(earL, juce::Rectangle<float>(eqBox.getX() - 42.0f, eqBox.getY(), 50.0f, eqBox.getHeight()),
+                    juce::RectanglePlacement::stretchToFit);
+    }
+    if (earR.isValid()) {
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        g.drawImage(earR, juce::Rectangle<float>(eqBox.getRight() - 8.0f, eqBox.getY(), 50.0f, eqBox.getHeight()),
+                    juce::RectanglePlacement::stretchToFit);
+    }
+}
+
+void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
+    const float sy = static_cast<float>(kStageY);
+    const auto dlyBox = juce::Rectangle<float>(160.0f, sy + 96.0f, 424.0f, 342.0f);
+    const auto revBox = juce::Rectangle<float>(716.0f, sy + 62.0f, 248.0f, 404.0f);
+
+    // Left wide Industrial Hive DELAY pedal
+    const bool dlyOn = *processor_.getAPVTS().getRawParameterValue(param::kDlyOn) >= 0.5f;
+    drawStompboxChassis(g, dlyBox, juce::Colour{0xff2c3037}, juce::Colour{0xff13151a}, 10.0f, false, true);
+    g.setColour(tokens::text::muted);
+    g.setFont(tokens::typography::monoFont(8.0f, true));
+    g.drawText("9VDC", dlyBox.withHeight(18.0f).translated(0.0f, 6.0f), juce::Justification::centred);
+    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
+    g.drawText("PING PONG", static_cast<int>(dlyBox.getCentreX() - 45), static_cast<int>(dlyBox.getY() + 18), 90, 12, juce::Justification::centred);
+    g.drawText("SYNC", static_cast<int>(dlyBox.getCentreX() + 72 - 25), static_cast<int>(dlyBox.getY() + 18), 50, 12, juce::Justification::centred);
+
+    // Recessed glowing orange monospace LED screen inside DELAY
+    const auto lcd = juce::Rectangle<float>(dlyBox.getX() + 112.0f, dlyBox.getY() + 76.0f, 200.0f, 52.0f);
+    drawInsetPanel(g, lcd, 4.0f, juce::Colour{0xff08090b}, tokens::border::active.withAlpha(0.60f), dlyOn);
+
+    const float dlyMs = processor_.getDelayEffectiveMs();
+    const bool dlyHost = *processor_.getAPVTS().getRawParameterValue(param::kDlySync) >= 0.5f;
+    const float bpm = dlyHost ? processor_.getDelayHostBpm() : 60000.0f / std::max(60.0f, dlyMs);
+    const bool pp = *processor_.getAPVTS().getRawParameterValue(param::kDlyPingPong) >= 0.5f;
+    g.setColour(tokens::accent::neonCyanBright);
+    g.setFont(tokens::typography::monoFont(9.5f, true));
+    g.drawText(pp ? "P-P: ON" : "P-P: OFF", lcd.reduced(10.0f, 6.0f).withHeight(14.0f), juce::Justification::centredRight);
+    g.drawText("DELAY", lcd.reduced(10.0f, 6.0f).withHeight(14.0f), juce::Justification::centredLeft);
+    g.setColour(tokens::accent::neonPinkGlow);
+    g.setFont(tokens::typography::monoFont(14.0f, true));
+    g.drawText(juce::String(static_cast<int>(dlyMs)) + " ms", lcd.reduced(10.0f, 6.0f).withTrimmedTop(16.0f), juce::Justification::centredLeft);
+    g.setColour(tokens::text::secondary);
+    g.setFont(tokens::typography::monoFont(9.5f, true));
+    g.drawText((dlyHost ? "HOST " : "FREE ") + juce::String(bpm, 1), lcd.reduced(10.0f, 6.0f).withHeight(14.0f), juce::Justification::centred);
+
+    // Recessed hex-mesh bay between ENGAGE and TAP TEMPO footswitches
+    const auto dlyBay = juce::Rectangle<float>(dlyBox.getCentreX() - 62.0f, dlyBox.getY() + 236.0f, 124.0f, 66.0f);
+    drawInsetPanel(g, dlyBay, 5.0f, tokens::surface::bgBase, tokens::border::strong.withAlpha(0.55f), false);
+    drawHexMeshFill(g, dlyBay.reduced(2.0f), 4.0f, 40.0f, 0.85f, dlyOn ? 0.28f : 0.03f, tokens::accent::neonCyan);
+    drawBreakPrint(g, dlyBay.reduced(8.f), dlyOn ? tokens::accent::acid : tokens::text::muted, 0);
+
+    drawIndustrialNameplate(g, juce::Rectangle<float>(dlyBox.getX() + 34.0f, dlyBox.getBottom() - 28.0f, 100.0f, 18.0f), "ENGAGE", dlyOn);
+    drawIndustrialNameplate(g, juce::Rectangle<float>(dlyBox.getRight() - 134.0f, dlyBox.getBottom() - 28.0f, 100.0f, 18.0f), "TAP TEMPO", true);
+
+    // Right tall Industrial Hive REV pedal with backlit hex-mesh furnace chamber centered behind SHIMMER
+    const bool revOn = *processor_.getAPVTS().getRawParameterValue(param::kRevOn) >= 0.5f;
+    drawStompboxChassis(g, revBox, juce::Colour{0xff282b32}, juce::Colour{0xff121418}, 10.0f, false, true);
+    const auto revChamber = juce::Rectangle<float>(746.0f, sy + 266.0f, 188.0f, 114.0f);
+    drawInsetPanel(g, revChamber, 6.0f, tokens::surface::bgBase, revOn ? tokens::accent::neonCyan.withAlpha(0.75f) : tokens::border::strong.withAlpha(0.55f), revOn);
+    drawHexMeshFill(g, revChamber.reduced(2.0f), 5.0f, 44.0f, 0.85f, revOn ? 0.62f : 0.06f, tokens::accent::neonCyan);
+    if (revOn)
+        drawNeonGlowEllipse(g, revChamber.getCentre(), 68.0f, 0.72f);
+    drawSocketScrew(g, {revChamber.getX() + 7.0f, revChamber.getY() + 7.0f}, 2.4f);
+    drawSocketScrew(g, {revChamber.getRight() - 7.0f, revChamber.getY() + 7.0f}, 2.4f);
+    drawSocketScrew(g, {revChamber.getX() + 7.0f, revChamber.getBottom() - 7.0f}, 2.4f);
+    drawSocketScrew(g, {revChamber.getRight() - 7.0f, revChamber.getBottom() - 7.0f}, 2.4f);
+
+    g.setColour(tokens::text::muted);
+    g.setFont(tokens::typography::monoFont(8.0f, true));
+    g.drawText("9VDC", revBox.withHeight(18.0f).translated(0.0f, 6.0f), juce::Justification::centred);
+    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
+    g.drawText("DARK", static_cast<int>(revBox.getCentreX() - 32), static_cast<int>(revBox.getY() + 186), 64, 12, juce::Justification::centred);
+    drawIndustrialNameplate(g, juce::Rectangle<float>(revBox.getX() + 26.0f, revBox.getBottom() - 32.0f, revBox.getWidth() - 52.0f, 22.0f),
+                            "REV", revOn, "SHIMMER");
+}
+
+// ============================================================================
+// Main Paint
+// ============================================================================
+
+void BuzzRigEditor::paint(juce::Graphics& g) {
+    if (!kInput_ || !kGate_ || !kChug_ || !kOutput_)
+        return;
+
+    g.drawImageAt(backdrop_, 0, 0);
+
+    for (int dx : {126, 486, 872, 996}) {
+        g.setColour(juce::Colour{0xff08090c});
+        g.drawVerticalLine(dx, static_cast<float>(kTopNavH + 14), static_cast<float>(kStageY - 14));
+        g.setColour(juce::Colours::white.withAlpha(0.06f));
+        g.drawVerticalLine(dx + 1, static_cast<float>(kTopNavH + 14), static_cast<float>(kStageY - 14));
+    }
+
+    // Vertical Input & Output Level Meters
+    drawVerticalMeter(g, inMeterRect_, meterInDb_);
+    drawVerticalMeter(g, outMeterRect_, meterOutDb_);
+
+    // Subtle Gate activity LED next to Gate pill
+    const auto gateLed = juce::Point<float>(static_cast<float>(gateToggleBtn_.getRight()) + 6.0f,
+                                            static_cast<float>(gateToggleBtn_.getBounds().getCentreY()));
+    drawLedJewel(g, gateLed, 2.5f, true, gateOpen_ > 0.5f ? palette::kEmerald : palette::kCrimson);
+
+    // Subtle pulsing CHUG halo when engaged & active
+    const float chugAmt = *processor_.getAPVTS().getRawParameterValue(param::kChug) * 0.01f;
+    if (chugAmt > 0.01f && chugActivity_ > 0.04f) {
+        const auto cb = kChug_->slider->getBounds().toFloat().getCentre();
+        finish::halo(g, cb, 24.f + 10.f * std::clamp(chugActivity_, 0.f, 1.f), palette::kChug);
+    }
+
+    // Include the cabinet and pedal shadows beyond the stage bounds.
+    if (g.clipRegionIntersects(stageRect_.getSmallestIntegerContainer().expanded(20))) {
+        switch (activeTab_) {
+            case ActiveTab::Pitch:  paintPitchStage(g);  break;
+            case ActiveTab::PreFx:  paintPreFxStage(g);  break;
+            case ActiveTab::Amp:    paintAmpStage(g);    break;
+            case ActiveTab::Cab:    paintCabStage(g);    break;
+            case ActiveTab::Eq:     paintEqStage(g);     break;
+            case ActiveTab::PostFx: paintPostFxStage(g); break;
+            case ActiveTab::Tone3000:
+                break;
+        }
+    }
+
+    // Zone 5: Slim Footer Bar
+    const int fy = getHeight() - kFooterH;
+    // Footer pipe separators
+    g.setColour(juce::Colour{0xff2c303a});
+    for (int px : {94, 152, 206, 294})
+        g.drawVerticalLine(px, static_cast<float>(fy + 11), static_cast<float>(getHeight() - 11));
+
+    // Original Footer Branding
+    g.setColour(palette::kTextMuted);
+    g.setFont(juce::FontOptions(10.0f, juce::Font::bold));
+    g.drawText("BUZZRIG  /  BUZZOUTER", getWidth() - 220, fy, 204, kFooterH, juce::Justification::centredRight);
+}
+
+// ============================================================================
+// Layout (1140 x 780)
+// ============================================================================
+
+void BuzzRigEditor::resized() {
+    if (!kInput_ || !kGate_ || !kTranspose_ || !kChug_ || !kOutput_ || !kAmpGain_ || !kRevHighCut_)
+        return;
+
+    const int W = getWidth();
+    const int H = getHeight();
+
+    if (W > 0 && H > kStageY + kFooterH && backdrop_.getBounds() != getLocalBounds()) {
+        backdrop_ = juce::Image(juce::Image::RGB, W, H, false);
+        juce::Graphics bg(backdrop_);
+        const auto field = getLocalBounds().withTrimmedTop(kStageY).withTrimmedBottom(kFooterH).toFloat();
+        bg.fillAll(juce::Colour(0xff0d0f12));
+        finish::tile(bg, field, 0.f, finish::textures().noiseTile);
+        bg.setColour(juce::Colour(0xff363b42));
+        for (int x = 18; x < W; x += 24)
+            for (int y = kStageY + 16; y < H - kFooterH - kSwitcherZoneH; y += 24)
+                bg.fillEllipse(static_cast<float>(x), static_cast<float>(y), 2.f, 2.f);
+
+        // Map a circular falloff onto the full width and height of the stage.
+        const auto c = field.getCentre();
+        const juce::ColourGradient vignette(juce::Colours::transparentBlack, c,
+            juce::Colour::fromRGBA(0,0,0,130), field.getTopLeft().withX(c.x), true);
+        juce::FillType shade(vignette);
+        shade.transform = juce::AffineTransform::scale(field.getWidth()/field.getHeight(),1.f,c.x,c.y);
+        bg.setFillType(shade);
+        bg.fillRect(field);
+        finish::face(bg, getLocalBounds().removeFromTop(kStageY).toFloat(), 1.f, juce::Colour(0xff171a21));
+        finish::face(bg, getLocalBounds().removeFromBottom(kFooterH).toFloat(), 1.f, juce::Colour(0xff101216));
+    }
+
+    navBar_.setBounds(0, 0, W, kTopNavH);
+
+    // ---- Zone 2: Global Control Bar (56..154) ----
+    inMeterRect_  = juce::Rectangle<float>(18.0f, 68.0f, 8.0f, 74.0f);
+    outMeterRect_ = juce::Rectangle<float>(static_cast<float>(W - 26), 68.0f, 8.0f, 74.0f);
+
+    placeKnob(*kInput_, 50, 76, 54, 54);
+    placeKnob(*kGate_, 146, 76, 54, 54);
+    gateToggleBtn_.setBounds(196, 59, 24, 14);
+    placeKnob(*kTranspose_, 236, 76, 54, 54);
+    pitchHqBtn_.setBounds(295, 59, 26, 16);
+    placeKnob(*kChug_, 324, 76, 54, 54);
+    inputModeSwitch_.setBounds(398, 70, 82, 66);
+
+    // Center preset cluster (x = 504..856)
+    presetPrevBtn_.setBounds(504, 62, 26, 22);
+    presetNextBtn_.setBounds(534, 62, 26, 22);
+    topT3KBtn_.setBounds(682, 62, 92, 22);
+    topLoadNamBtn_.setBounds(778, 62, 78, 22);
+    presetBox_.setBounds(504, 88, 352, 38);
+
+    // Doubler + Output
+    placeKnob(*kDoublerSpread_, 908, 76, 54, 54);
+    doublerBtn_.setBounds(960, 59, 24, 14);
+    placeKnob(*kOutput_, W - 102, 76, 54, 54);
+
+    // ---- Zone 3: Stage Containers ----
+    const auto stageBounds = juce::Rectangle<int>(0, kStageY, W, H - kStageY - kSwitcherZoneH - kFooterH);
+    stageRect_ = stageBounds.toFloat();
+    pitchPage_.setBounds(stageBounds);
+    preFxPage_.setBounds(stageBounds);
+    ampPage_.setBounds(stageBounds);
+    cabPage_.setBounds(stageBounds);
+    eqPage_.setBounds(stageBounds);
+    postFxPage_.setBounds(stageBounds);
+    t3kPage_.setBounds(stageBounds.reduced(24, 10));
+
+    // 1. Pitch Page (WOW + OCT)
+    {
+        wowTreadle_.setBounds(212, 78, 174, 368);
+        placeKnob(*kWowMix_, 454, 96, 70, 70);
+        wowModeSel_.setBounds(418, 188, 146, 126);
+        wowOnBtn_.setBounds(458, 362, 64, 64);
+
+        placeKnob(*kOct1_,   734, 108, 58, 58);
+        placeKnob(*kOct2_,   854, 108, 58, 58);
+        placeKnob(*kOctDry_, 794, 186, 58, 58);
+        octOnBtn_.setBounds(786, 346, 74, 62);
+    }
+
+    // 2. Pre-FX Page (OD, DRT, PHSR, CHR)
+    {
+        const int x0 = 66, y0 = 64, w = 228, gap = 32;
+        auto px = [&](int i) { return x0 + i * (w + gap); };
+
+        // OD
+        placeKnob(*kOdDrive_, px(0) + 30,  96,  56, 56);
+        placeKnob(*kOdLevel_, px(0) + 142, 96,  56, 56);
+        placeKnob(*kOdTone_,  px(0) + 86,  178, 56, 56);
+        odOnBtn_.setBounds(px(0) + 77, y0 + 296, 74, 60);
+
+        // DRT
+        placeKnob(*kDrtDist_,   px(1) + 30,  96,  56, 56);
+        placeKnob(*kDrtLevel_,  px(1) + 142, 96,  56, 56);
+        placeKnob(*kDrtFilter_, px(1) + 86,  178, 56, 56);
+        drtOnBtn_.setBounds(px(1) + 77, y0 + 296, 74, 60);
+
+        // PHSR (4 knobs 2x2)
+        placeKnob(*kPhsrRate_,  px(2) + 30,  96,  56, 56);
+        placeKnob(*kPhsrDepth_, px(2) + 142, 96,  56, 56);
+        placeKnob(*kPhsrFb_,    px(2) + 30,  178, 56, 56);
+        placeKnob(*kPhsrMix_,   px(2) + 142, 178, 56, 56);
+        phsrOnBtn_.setBounds(px(2) + 77, y0 + 296, 74, 60);
+
+        // CHR (4 knobs 2x2)
+        placeKnob(*kChrRate_,  px(3) + 30,  96,  56, 56);
+        placeKnob(*kChrDepth_, px(3) + 142, 96,  56, 56);
+        placeKnob(*kChrFb_,    px(3) + 30,  178, 56, 56);
+        placeKnob(*kChrMix_,   px(3) + 142, 178, 56, 56);
+        chrOnBtn_.setBounds(px(3) + 77, y0 + 296, 74, 60);
+    }
+
+    // 3. Amp Page (NAM/TONE3000 bar + 7 Hardware Amp Knobs)
+    {
+        ampSlotNameLabel_.setBounds(82, 12, 430, 30);
+        ampUseNamBtn_.setBounds(522, 14, 96, 26);
+        ampNormNamBtn_.setBounds(624, 14, 96, 26);
+        ampBrowseT3KBtn_.setBounds(730, 14, 86, 26);
+        ampWebPickBtn_.setBounds(820, 14, 82, 26);
+        ampLocalNamBtn_.setBounds(906, 14, 84, 26);
+        ampClearNamBtn_.setBounds(994, 14, 64, 26);
+
+        // BuzzÖuter integrated grille OLED dock buttons
+        buzzT3kBtn_.setBounds(640, 236, 108, 28);
+        buzzWebPickBtn_.setBounds(754, 236, 90, 28);
+        buzzLoadNamBtn_.setBounds(850, 236, 96, 28);
+
+        const int knobY = 324;
+        const int kw = 54;
+        const int startX = 205;   // 8 knobs since Amp Output (state v5); was 235 / step 86 for 7
+        const int step = 78;
+        placeKnob(*kAmpGain_,   startX + step * 0, knobY, kw, kw, false);
+        placeKnob(*kAmpBass_,   startX + step * 1, knobY, kw, kw, false);
+        placeKnob(*kAmpMid_,    startX + step * 2, knobY, kw, kw, false);
+        placeKnob(*kAmpTreble_, startX + step * 3, knobY, kw, kw, false);
+        placeKnob(*kAmpMaster_, startX + step * 4, knobY, kw, kw, false);
+        placeKnob(*kAmpPres_,   startX + step * 5, knobY, kw, kw, false);
+        placeKnob(*kAmpDepth_,  startX + step * 6, knobY, kw, kw, false);
+        placeKnob(*kAmpOutput_, startX + step * 7, knobY, kw, kw, false);
+        ampBrightBtn_.setBounds(startX + step * 8 - 16, knobY + 8, 34, 38);
+    }
+
+    // 4. Cab Page (DualSpeakerStack + Left/Right Side Columns)
+    {
+        speakerStack_.setBounds(295, 14, 550, 502);
+
+        auto layoutSide = [&](int x,
+                              juce::TextButton& prevB, juce::TextButton& nextB,
+                              juce::ComboBox& box, juce::TextButton& onB,
+                              juce::TextButton& t3kB, juce::TextButton& locB,
+                              juce::Label& statusLbl, juce::TextButton& clearIrB,
+                              KnobUnit* pos, KnobUnit* dist, KnobUnit* lvl, KnobUnit* pan,
+                              KnobUnit* dly, KnobUnit* hpf, KnobUnit* lpf,
+                              juce::TextButton& phB) {
+            prevB.setBounds(x, 22, 26, 22);
+            nextB.setBounds(x + 30, 22, 26, 22);
+            t3kB.setBounds(x + 76, 22, 92, 22);
+            locB.setBounds(x + 172, 22, 80, 22);
+
+            box.setBounds(x, 52, 214, 34);
+            onB.setBounds(x + 218, 52, 34, 34);
+
+            statusLbl.setBounds(x, 90, 220, 20);
+            clearIrB.setBounds(x + 224, 90, 28, 20);
+
+            placeKnob(*pos,  x + 28,  132, 66, 66);
+            placeKnob(*dist, x + 158, 132, 66, 66);
+            placeKnob(*lvl,  x + 28,  248, 66, 66);
+            placeKnob(*pan,  x + 158, 248, 66, 66);
+
+            placeKnob(*dly, x + 10,  362, 52, 52);
+            placeKnob(*hpf, x + 100, 362, 52, 52);
+            placeKnob(*lpf, x + 190, 362, 52, 52);
+
+            phB.setBounds(x + 56, 452, 140, 30);
+        };
+
+        layoutSide(22, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_, cabAT3KBtn_, cabALocalBtn_,
+                   cabAIrStatusLabel_, cabAClearIrBtn_,
+                   kCabAPos_, kCabADist_, kCabALvl_, kCabAPan_, kCabADly_, kCabAHpf_, kCabALpf_, cabAPhaseBtn_);
+        layoutSide(866, cabBPrevBtn_, cabBNextBtn_, cabBBuiltinBox_, cabBOnBtn_, cabBT3KBtn_, cabBLocalBtn_,
+                   cabBIrStatusLabel_, cabBClearIrBtn_,
+                   kCabBPos_, kCabBDist_, kCabBLvl_, kCabBPan_, kCabBDly_, kCabBHpf_, kCabBLpf_, cabBPhaseBtn_);
+    }
+
+    // 5. EQ Page (Classic 9-Band / API 550B / SSL 4000 E/G)
+    {
+        const auto eqLocal = eqPage_.getLocalBounds();
+        eqClassicPane_.setBounds(eqLocal);
+        eqApiPane_.setBounds(eqLocal);
+        eqSslPane_.setBounds(eqLocal);
+
+        eqFlatBtn_.setBounds(708, 129, 60, 24);
+        eqModeSel_.setBounds(776, 129, 262, 24);
+        eqFlatBtn_.toFront(false);
+        eqModeSel_.toFront(false);
+
+        // 5a. Classic 9-Band Graphic EQ
+        eqHpfLabel_.setBounds(106, 178, 124, 18);
+        placeKnob(*kEqHpf_, 132, 242, 72, 72, false, false);
+        eqPowerBtn_.setBounds(132, 362, 72, 60);
+
+        const int eqStartX = 278;
+        const int eqSpacing = 69;
+        for (int i = 0; i < 9; ++i) {
+            auto& k = *kEqBands_[static_cast<size_t>(i)];
+            const int fx = eqStartX + i * eqSpacing;
+            k.value->setVisible(true);
+            k.value->setBounds(fx - 12, 178, 60, 16);
+            k.slider->setBounds(fx, 198, 36, 218);
+            k.title->setVisible(true);
+            k.title->setBounds(fx - 12, 420, 60, 16);
+        }
+
+        eqLpfLabel_.setBounds(908, 178, 124, 18);
+        placeKnob(*kEqLpf_, 934, 242, 72, 72, false, false);
+
+        // 5b. API 550B 4-Band Stepped Parametric EQ
+        const int apiCols[5] = {180, 371, 561, 751, 951};
+        placeKnob(*kApiLfFreq_,  apiCols[0] - 32, 236, 64, 64, true, false);
+        placeKnob(*kApiLfGain_,  apiCols[0] - 32, 354, 64, 64, true, false);
+        apiLfPeakBtn_.setBounds( apiCols[0] - 38, 444, 76, 26);
+
+        placeKnob(*kApiLmfFreq_, apiCols[1] - 32, 236, 64, 64, true, false);
+        placeKnob(*kApiLmfGain_, apiCols[1] - 32, 354, 64, 64, true, false);
+
+        placeKnob(*kApiHmfFreq_, apiCols[2] - 32, 236, 64, 64, true, false);
+        placeKnob(*kApiHmfGain_, apiCols[2] - 32, 354, 64, 64, true, false);
+
+        placeKnob(*kApiHfFreq_,  apiCols[3] - 32, 236, 64, 64, true, false);
+        placeKnob(*kApiHfGain_,  apiCols[3] - 32, 354, 64, 64, true, false);
+        apiHfPeakBtn_.setBounds( apiCols[3] - 38, 444, 76, 26);
+
+        placeKnob(*kApiOut_,     apiCols[4] - 32, 236, 64, 64, true, false);
+        apiFilterBtn_.setBounds( apiCols[4] - 42, 378, 84, 30);
+        apiInBtn_.setBounds(     apiCols[4] - 42, 422, 84, 34);
+
+        // 5c. SSL 4000 E/G 4-Band Console EQ
+        // FILTERS
+        placeKnob(*kSslHpf_, 162, 214, 60, 60, true, true);
+        placeKnob(*kSslLpf_, 162, 312, 60, 60, true, true);
+        sslTypeBtn_.setBounds(118, 412, 68, 28);
+        sslInBtn_.setBounds(  196, 412, 68, 28);
+
+        // LF
+        placeKnob(*kSslLfFreq_, 349, 218, 60, 60, true, true);
+        placeKnob(*kSslLfGain_, 349, 322, 60, 60, true, true);
+        sslLfBellBtn_.setBounds(345, 424, 68, 26);
+
+        // LMF
+        placeKnob(*kSslLmfFreq_, 541, 218, 56, 56, true, true);
+        placeKnob(*kSslLmfQ_,    502, 312, 52, 52, true, true);
+        placeKnob(*kSslLmfGain_, 584, 312, 52, 52, true, true);
+        sslLmfDiv3Btn_.setBounds(537, 424, 64, 26);
+
+        // HMF
+        placeKnob(*kSslHmfFreq_, 739, 218, 56, 56, true, true);
+        placeKnob(*kSslHmfQ_,    700, 312, 52, 52, true, true);
+        placeKnob(*kSslHmfGain_, 782, 312, 52, 52, true, true);
+        sslHmfMul3Btn_.setBounds(735, 424, 64, 26);
+
+        // HF
+        placeKnob(*kSslHfFreq_, 925, 218, 60, 60, true, true);
+        placeKnob(*kSslHfGain_, 925, 322, 60, 60, true, true);
+        sslHfBellBtn_.setBounds(921, 424, 68, 26);
+    }
+
+    // 6. Post-FX Page (DLY + REV)
+    {
+        // DLY
+        dlyPingPongBtn_.setBounds(354, 128, 36, 36);
+        dlySyncBtn_.setBounds(426, 128, 36, 36);
+        dlyNoteBox_.setBounds(398, 199, 66, 20); // inside the LCD, bottom-right
+        placeKnob(*kDlyMix_,   186, 134, 62, 62);
+        placeKnob(*kDlyFb_,    496, 134, 62, 62);
+        placeKnob(*kDlyTone_,  206, 240, 58, 58);
+        placeKnob(*kDlyTime_,  343, 240, 58, 58);
+        placeKnob(*kDlyDrive_, 480, 240, 58, 58);
+        dlyOnBtn_.setBounds(206, 347, 64, 64);
+        dlyTapBtn_.setBounds(474, 347, 64, 64);
+
+        // REV
+        placeKnob(*kRevMix_,     746, 108, 60, 60);
+        placeKnob(*kRevDecay_,   874, 108, 60, 60);
+        placeKnob(*kRevLowCut_,  746, 198, 56, 56);
+        revDarkBtn_.setBounds(822, 212, 36, 36);
+        placeKnob(*kRevHighCut_, 878, 198, 56, 56);
+        placeKnob(*kRevShimmer_, 804, 286, 72, 72);
+        revOnBtn_.setBounds(804, 379, 74, 56);
+    }
+
+    // ---- Zone 4: Floating Bottom Rig Quick-Switcher (4 Amp heads + 4 Cab O O switches) ----
+    rigSwitcher_.setBounds((W - 356) / 2, H - kFooterH - 60, 356, 56);
+
+    // ---- Zone 5: Slim Footer Bar + Tuner Overlay ----
+    const int fy = H - kFooterH;
+    footerTunerBtn_.setBounds(10, fy + 6, 82, 26);
+    tunerMuteBtn_.setBounds(98, fy + 6, 50, 26);
+    footerTapBtn_.setBounds(156, fy + 6, 46, 26);
+    footerBpmLabel_.setBounds(212, fy + 6, 76, 26);
+    rigSummaryLabel_.setBounds(304, fy + 6, W - 530, 26);
+
+    tunerOverlay_.setBounds(16, fy - 142, 360, 134);
+}
+
+} // namespace buzzrig

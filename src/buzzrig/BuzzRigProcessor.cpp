@@ -1,0 +1,1339 @@
+#include "BuzzRigProcessor.h"
+#include "BuzzRigEditor.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace buzzrig {
+
+namespace {
+// Formant correction for live mode is not used by SplicePitchEngine (time-domain).
+// For optional HQ mode (pitchHq = true -> PolyPitchEngine Ultra), Wave 1 fixed formant correction is enabled.
+constexpr float kFormantPreserveHq = 0.70f;
+
+// Output safety clipper: identity below kClipKnee, above it knee + range * tanh((|x| - knee) / range).
+// Value and first derivative are continuous at the knee; output never exceeds kClipCeiling.
+constexpr float kClipKnee = 0.89f;    // ~ -1 dBFS
+constexpr float kClipCeiling = 1.0f;
+inline float softClip(float x) noexcept {
+    const float a = std::abs(x);
+    if (a <= kClipKnee)
+        return x;
+    constexpr float range = kClipCeiling - kClipKnee;
+    const float y = kClipKnee + range * std::tanh((a - kClipKnee) / range);
+    return std::copysign(y, x);
+}
+
+inline float dbToGain(float db) noexcept {
+    return std::pow(10.0f, db * 0.05f);
+}
+
+inline float computePeakDb(const juce::AudioBuffer<float>& buf) noexcept {
+    float peak = 0.0f;
+    for (int c = 0; c < buf.getNumChannels(); ++c) {
+        const float* p = buf.getReadPointer(c);
+        for (int i = 0; i < buf.getNumSamples(); ++i)
+            peak = std::max(peak, std::abs(p[i]));
+    }
+    return peak > 1e-6f ? 20.0f * std::log10(peak) : -96.0f;
+}
+} // namespace
+
+// ============================================================================
+// Parameter Layout
+// ============================================================================
+
+juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createParameterLayout() {
+    std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
+
+    auto addFloat = [&](const char* id, const char* name, float lo, float hi, float step, float def,
+                        const char* unit = "", float skew = 1.0f) {
+        juce::NormalisableRange<float> rng(lo, hi, step);
+        if (std::abs(skew - 1.0f) > 1e-4f) rng.skew = skew;
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(
+            juce::ParameterID{id, 1}, name, rng, def,
+            juce::AudioParameterFloatAttributes().withLabel(unit)));
+    };
+    auto addBool = [&](const char* id, const char* name, bool def) {
+        p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{id, 1}, name, def));
+    };
+    auto addChoice = [&](const char* id, const char* name, juce::StringArray choices, int def) {
+        p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{id, 1}, name, choices, def));
+    };
+
+    // Global
+    addFloat(param::kInputGain,   "Input Gain",     -24.0f, 24.0f, 0.1f,  0.0f, "dB");
+    addFloat(param::kOutputGain,  "Output Gain",    -24.0f, 24.0f, 0.1f,  0.0f, "dB");
+    // Gate: soft-knee expander, knob in the reference's scale −96…0 dB; ≤ −95.5 = off
+    // (was −80…0 with ≤ −79.5 = off before state v3; migrated in setStateInformation).
+    addFloat(param::kGateThresh,  "Noise Gate",     -96.0f,  0.0f, 0.1f, -58.0f, "dB");
+    addFloat(param::kTranspose,   "Transpose",      -12.0f, 12.0f, 1.0f,  0.0f, "st");
+    addBool (param::kPitchHq,     "Pitch HQ (Ultra)", false);
+    addFloat(param::kChug,        "Chug",             0.0f, 100.0f, 1.0f,  0.0f, "%");
+    addBool (param::kStereoIn,    "Stereo Input",   false);
+    addBool (param::kDoublerOn,   "Doubler",        false);
+    // Spread = R delay in ms (reference law 3 + 17x). Was 0..100 % (7.5..17 ms + LFO) before 19.12.2026;
+    // old saved states are migrated in setStateInformation (kStateVersion).
+    addFloat(param::kDoublerSprd, "Doubler Spread",   3.0f, 20.0f, 0.1f, 11.5f, "ms");
+    addBool (param::kTunerMute,   "Tuner Mute",     false);
+
+    // Section enables
+    addBool(param::kPitchSecOn,   "Pitch Section",  true);
+    addBool(param::kPreFxSecOn,   "Pre-FX Section", true);
+    addBool(param::kAmpSecOn,     "Amp Section",    true);
+    addBool(param::kEqSecOn,      "EQ Section",     true);
+    addBool(param::kCabSecOn,     "Cab Section",    true);
+    addBool(param::kPostFxSecOn,  "Post-FX Section",true);
+
+    // Pitch Pedals: WOW + OCT
+    addBool  (param::kWowOn,    "WOW On",     false);
+    addChoice(param::kWowMode,  "WOW Mode",   {"Blade (+2 Oct)", "Octave (+1 Oct)", "Fatso (-1 Oct)", "Sub (-2 Oct)", "Fifth (+7 st)"}, 1);
+    addFloat (param::kWowPedal, "WOW Pedal",  0.0f, 100.0f, 0.0f, 100.0f, "%");
+    addFloat (param::kWowMix,   "WOW Mix",    0.0f, 100.0f, 1.0f, 100.0f, "%");
+
+    addBool (param::kOctOn,     "OCT On",     false);
+    addFloat(param::kOctDry,    "OCT Dry",    0.0f, 100.0f, 1.0f, 100.0f, "%");
+    // 100 % = unity (no hidden 0.75/0.65 voice trims since 19.12.2026); defaults keep the old sound
+    addFloat(param::kOct1,      "OCT -1",     0.0f, 100.0f, 1.0f,  41.0f, "%");
+    addFloat(param::kOct2,      "OCT -2",     0.0f, 100.0f, 1.0f,  20.0f, "%");
+
+    // Pre-FX
+    addBool (param::kOdOn,      "OD On",      true);
+    addFloat(param::kOdDrive,   "OD Drive",   0.0f, 10.0f, 0.1f, 1.5f);
+    addFloat(param::kOdTone,    "OD Tone",    0.0f, 10.0f, 0.1f, 6.2f);
+    addFloat(param::kOdLevel,   "OD Level",   0.0f, 10.0f, 0.1f, 7.5f);
+
+    addBool (param::kDrtOn,     "DRT On",     false);
+    addFloat(param::kDrtDist,   "DRT Dist",   0.0f, 10.0f, 0.1f, 5.5f);
+    addFloat(param::kDrtFilter, "DRT Filter", 0.0f, 10.0f, 0.1f, 6.0f);
+    addFloat(param::kDrtLevel,  "DRT Level",  0.0f, 10.0f, 0.1f, 5.5f);
+
+    addBool (param::kPhsrOn,    "PHSR On",    false);
+    // Knob law of the reference: f(x) = 0.12 + 9.88 * x^4.87 (skew 1/4.87); was 0.05..10 Hz, skew 0.25 (state keeps Hz)
+    addFloat(param::kPhsrRate,  "PHSR Rate",  0.12f, 10.0f, 0.01f, 0.65f, "Hz", 1.0f / 4.87f);
+    addFloat(param::kPhsrDepth, "PHSR Depth", 0.0f, 10.0f, 0.1f, 6.0f);
+    addFloat(param::kPhsrFb,    "PHSR Fb",    0.0f, 10.0f, 0.1f, 4.5f);
+    addFloat(param::kPhsrMix,   "PHSR Mix",   0.0f, 10.0f, 0.1f, 5.0f);
+
+    addBool (param::kChrOn,     "CHR On",     false);
+    addFloat(param::kChrRate,   "CHR Rate",   0.05f, 10.0f, 0.01f, 0.85f, "Hz", 0.40f);
+    addFloat(param::kChrDepth,  "CHR Depth",  0.0f, 10.0f, 0.1f, 5.5f);
+    addFloat(param::kChrFb,     "CHR Fb",     0.0f, 10.0f, 0.1f, 2.0f);
+    addFloat(param::kChrMix,    "CHR Mix",    0.0f, 10.0f, 0.1f, 4.5f);
+
+    // Amp Section
+    addChoice(param::kAmpChannel, "Amp Channel", {"CLEAN", "RUST", "HOT", "BUZZ"}, 2);
+    addFloat (param::kAmpGain,    "Amp Gain",     0.0f, 10.0f, 0.05f, 6.2f);
+    addFloat (param::kAmpBass,    "Amp Bass",     0.0f, 10.0f, 0.05f, 5.2f);
+    addFloat (param::kAmpMid,     "Amp Mid",      0.0f, 10.0f, 0.05f, 5.4f);
+    addFloat (param::kAmpTreble,  "Amp Treble",   0.0f, 10.0f, 0.05f, 6.0f);
+    addFloat (param::kAmpPresence,"Amp Presence", 0.0f, 10.0f, 0.05f, 5.8f);
+    addFloat (param::kAmpDepth,   "Amp Depth",    0.0f, 10.0f, 0.05f, 5.5f);
+    addFloat (param::kAmpMaster,  "Amp Master",   0.0f, 10.0f, 0.05f, 5.5f);
+    // Amp Output: reference law −60…+12 dB, 0 dB at the knob centre (skew = ln 0.5 / ln(60/72) = 3.8018).
+    addFloat (param::kAmpOutput,  "Amp Output",  -60.0f, 12.0f, 0.1f, 0.0f, "dB", 3.8018f);
+    addBool  (param::kAmpBright,  "Amp Bright",   false);
+    addBool  (param::kAmpUseNam,  "Use NAM Model",true);
+    addBool  (param::kAmpNormNam, "NAM Loudness Norm", true);
+    addBool  (param::kAmpCabLink, "Amp/Cab Link", true);
+
+    // 9-Band Graphic EQ
+    const char* eqLabels[9] = {"EQ 65Hz", "EQ 125Hz", "EQ 250Hz", "EQ 500Hz", "EQ 1kHz",
+                               "EQ 2kHz", "EQ 4kHz", "EQ 8kHz", "EQ 16kHz"};
+    for (int i = 0; i < 9; ++i)
+        addFloat(param::kEqBand[i], eqLabels[i], -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+    // Knob law as in the reference: f = min + (max − min)·x^(5/3) (skew 0.6); LPF from 1 kHz (was 2 kHz, skew 0.45).
+    addFloat(param::kEqHpf, "EQ HPF", 20.0f, 500.0f, 1.0f, 65.0f, "Hz", 0.6f);
+    addFloat(param::kEqLpf, "EQ LPF", 1000.0f, 20000.0f, 10.0f, 14500.0f, "Hz", 0.6f);
+    addChoice(param::kEqMode, "EQ Mode", {"Classic", "API 550B", "SSL 4000"}, 0);
+
+    // API 550B 4-Band Stepped Proportional-Q EQ
+    addChoice(param::kApiLfFreq,  "API LF Freq",  {"30 Hz", "40 Hz", "50 Hz", "100 Hz", "200 Hz", "300 Hz", "400 Hz"}, 3);
+    addFloat (param::kApiLfGain,  "API LF Gain",  -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+    addBool  (param::kApiLfPeak,  "API LF Peak",  false);
+    addChoice(param::kApiLmfFreq, "API LMF Freq", {"75 Hz", "150 Hz", "180 Hz", "240 Hz", "500 Hz", "700 Hz", "1 kHz"}, 3);
+    addFloat (param::kApiLmfGain, "API LMF Gain", -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+    addChoice(param::kApiHmfFreq, "API HMF Freq", {"800 Hz", "1.5 kHz", "3 kHz", "5 kHz", "8 kHz", "10 kHz", "12.5 kHz"}, 2);
+    addFloat (param::kApiHmfGain, "API HMF Gain", -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+    addChoice(param::kApiHfFreq,  "API HF Freq",  {"2.5 kHz", "5 kHz", "7 kHz", "10 kHz", "12.5 kHz", "15 kHz", "20 kHz"}, 3);
+    addFloat (param::kApiHfGain,  "API HF Gain",  -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+    addBool  (param::kApiHfPeak,  "API HF Peak",  false);
+    addBool  (param::kApiFilter,  "API Filter",   false);
+    addFloat (param::kApiOut,     "API Output",   -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+
+    // SSL 4000 E/G 4-Band Console EQ
+    addChoice(param::kSslType,    "SSL Type",     {"E (242 Black)", "G (292 Pink)"}, 0);
+    addFloat (param::kSslHpf,     "SSL HPF",      16.0f, 350.0f, 1.0f, 16.0f, "Hz", 0.45f);
+    addFloat (param::kSslLpf,     "SSL LPF",      3000.0f, 22000.0f, 10.0f, 22000.0f, "Hz", 0.55f);
+    addFloat (param::kSslLfFreq,  "SSL LF Freq",  30.0f, 450.0f, 1.0f, 100.0f, "Hz", 0.42f);
+    addFloat (param::kSslLfGain,  "SSL LF Gain",  -15.0f, 15.0f, 0.1f, 0.0f, "dB");
+    addBool  (param::kSslLfBell,  "SSL LF Bell",  false);
+    addFloat (param::kSslLmfFreq, "SSL LMF Freq", 200.0f, 2500.0f, 1.0f, 600.0f, "Hz", 0.40f);
+    addFloat (param::kSslLmfGain, "SSL LMF Gain", -15.0f, 15.0f, 0.1f, 0.0f, "dB");
+    addFloat (param::kSslLmfQ,    "SSL LMF Q",    0.5f, 3.5f, 0.01f, 1.2f, "", 0.65f);
+    addBool  (param::kSslLmfDiv3, "SSL LMF /3",   false);
+    addFloat (param::kSslHmfFreq, "SSL HMF Freq", 600.0f, 7000.0f, 1.0f, 2200.0f, "Hz", 0.40f);
+    addFloat (param::kSslHmfGain, "SSL HMF Gain", -15.0f, 15.0f, 0.1f, 0.0f, "dB");
+    addFloat (param::kSslHmfQ,    "SSL HMF Q",    0.5f, 3.5f, 0.01f, 1.2f, "", 0.65f);
+    addBool  (param::kSslHmfMul3, "SSL HMF x3",   false);
+    addFloat (param::kSslHfFreq,  "SSL Hf Freq",  1500.0f, 16000.0f, 10.0f, 8000.0f, "Hz", 0.42f);
+    addFloat (param::kSslHfGain,  "SSL HF Gain",  -15.0f, 15.0f, 0.1f, 0.0f, "dB");
+    addBool  (param::kSslHfBell,  "SSL HF Bell",  false);
+
+    // Dual Cab IR
+    addBool (param::kCabAOn,      "Cab A On",       true);
+    addFloat(param::kCabALevel,   "Cab A Level",    -24.0f, 6.0f, 0.1f, 0.0f, "dB");
+    addFloat(param::kCabAPan,     "Cab A Pan",      -1.0f, 1.0f, 0.01f, -0.18f);
+    addFloat(param::kCabADelay,   "Cab A Delay",    0.0f, 20.0f, 0.05f, 0.0f, "ms");
+    addBool (param::kCabAPhase,   "Cab A Phase",    false);
+    addFloat(param::kCabAHpf,     "Cab A HPF",      20.0f, 500.0f, 1.0f, 75.0f, "Hz", 0.45f);
+    addFloat(param::kCabALpf,     "Cab A LPF",      2000.0f, 20000.0f, 10.0f, 11500.0f, "Hz", 0.45f);
+    addFloat(param::kCabAMicPos,  "Cab A Mic Pos",  0.0f, 1.0f, 0.01f, 0.22f);
+    addFloat(param::kCabAMicDist, "Cab A Mic Dist", 0.0f, 1.0f, 0.01f, 0.15f);
+
+    addBool (param::kCabBOn,      "Cab B On",       true);
+    addFloat(param::kCabBLevel,   "Cab B Level",    -24.0f, 6.0f, 0.1f, -2.5f, "dB");
+    addFloat(param::kCabBPan,     "Cab B Pan",      -1.0f, 1.0f, 0.01f,  0.18f);
+    addFloat(param::kCabBDelay,   "Cab B Delay",    0.0f, 20.0f, 0.05f, 0.35f, "ms");
+    addBool (param::kCabBPhase,   "Cab B Phase",    false);
+    addFloat(param::kCabBHpf,     "Cab B HPF",      20.0f, 500.0f, 1.0f, 85.0f, "Hz", 0.45f);
+    addFloat(param::kCabBLpf,     "Cab B LPF",      2000.0f, 20000.0f, 10.0f, 9800.0f, "Hz", 0.45f);
+    addFloat(param::kCabBMicPos,  "Cab B Mic Pos",  0.0f, 1.0f, 0.01f, 0.45f);
+    addFloat(param::kCabBMicDist, "Cab B Mic Dist", 0.0f, 1.0f, 0.01f, 0.25f);
+
+    // Post-FX
+    addBool (param::kDlyOn,       "DLY On",         false);
+    {   // DLY Time: continuous (no 1 ms snapping: host automation in 1 ms steps made the delay-time glide
+        // uneven -> zipper on dlyTime sweeps; 20.12.2026, fixes/param-smoothing.md). Host text: 1 decimal.
+        // interval 1/1024 ms (exact in float): integer-ms values stay bit-exact after the normalised round trip
+        juce::NormalisableRange<float> rng(20.0f, 1500.0f, 1.0f / 1024.0f);
+        rng.skew = 0.5f;
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(
+            juce::ParameterID{param::kDlyTime, 1}, "DLY Time", rng, 380.0f,
+            juce::AudioParameterFloatAttributes().withLabel("ms").withStringFromValueFunction(
+                [](float v, int len) { auto s = juce::String(v, 1); return len > 0 ? s.substring(0, len) : s; })));
+    }
+    addFloat(param::kDlyFb,       "DLY Feedback",   0.0f, 100.0f, 1.0f, 34.0f, "%"); // was 0..90 before 19.12.2026
+    addFloat(param::kDlyTone,     "DLY Tone",       0.0f, 10.0f, 0.1f, 5.5f);
+    addFloat(param::kDlyDrive,    "DLY Tape Drive", 0.0f, 10.0f, 0.1f, 4.0f);
+    addFloat(param::kDlyMix,      "DLY Mix",        0.0f, 100.0f, 1.0f, 25.0f, "%");
+    addBool (param::kDlyPingPong, "DLY Ping-Pong",  true);
+    addChoice(param::kDlySync,    "DLY Sync",       {"Free", "Host"}, 0);
+    addChoice(param::kDlyNote,    "DLY Note",       {"1/2", "1/4D", "1/4", "1/4T", "1/8D", "1/8", "1/8T", "1/16"}, 4);
+
+    addBool (param::kRevOn,       "REV On",         false);
+    addFloat(param::kRevDecay,    "REV Decay",      0.0f, 10.0f, 0.1f, 5.5f);
+    addFloat(param::kRevMix,      "REV Mix",        0.0f, 100.0f, 1.0f, 28.0f, "%");
+    addFloat(param::kRevShimmer,  "REV Shimmer",    0.0f, 100.0f, 1.0f, 35.0f, "%");
+    addBool (param::kRevDark,     "REV Dark Mode",  true);
+    {   // REV Low Cut: interval 1/64 Hz (was 5 Hz: host automation snapped to 5 Hz steps at block rate ->
+        // zipper -68 dB at block 512; 20.12.2026, fixes/reverb-shimmer-interp.md). Old 5 Hz values stay exact.
+        juce::NormalisableRange<float> rng(40.0f, 1000.0f, 1.0f / 64.0f);
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(
+            juce::ParameterID{param::kRevLowCut, 1}, "REV Low Cut", rng, 180.0f,
+            juce::AudioParameterFloatAttributes().withLabel("Hz").withStringFromValueFunction(
+                [](float v, int len) { auto s = juce::String(v, 0); return len > 0 ? s.substring(0, len) : s; })));
+    }
+    addFloat(param::kRevHighCut,  "REV High Cut",   1500.0f, 16000.0f, 25.0f, 5200.0f, "Hz");
+
+    return {p.begin(), p.end()};
+}
+
+juce::StringArray BuzzRigProcessor::getFactoryPresetNames() {
+    return {
+        "Modern Hot Rhythm (High-Gain)",
+        "Rust Crunch (Tight Rhythm)",
+        "Frozen Shimmer (Ambient Clean)",
+        "Octave Dive (WOW +2 Oct)",
+        "Drop C Chug (-4 st + Doubler)",
+        "Octave Doom Wall (OCT Sub)",
+        "Soaring Tape Lead (Hot + DLY/REV)",
+        "TONE3000 Neutral Rig (Noon EQ)",
+        "BuzzOuter Signature (T3K Amp + Custom IR)"
+    };
+}
+
+// ============================================================================
+// Lifecycle
+// ============================================================================
+
+BuzzRigProcessor::BuzzRigProcessor()
+    : AudioProcessor(BusesProperties()
+                         .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                         .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts_(*this, nullptr, "BUZZRIG_STATE", createParameterLayout()) {
+    // D1 (19.12.2026): housekeeping used to run only from the editor's timer, so with the window closed the
+    // host never learned the new PDC after a pitchHq change (58 vs 1023 smp). Offline tools without a
+    // MessageManager (buzzrig_smoke_test) get no timer; they read getLatencySamples() after prepareToPlay.
+    // Stage 9 / AU (19.12.2026): hosts query the latency right after construction / setStateInformation,
+    // before prepareToPlay; it used to be 0 then (AU in REAPER showed PDC 0 for ~2.5 s after a reload).
+    // Prepare the Transpose engines at a provisional 48 kHz so a valid PDC is reported from the start;
+    // prepareToPlay re-prepares them at the real rate and reports the exact value.
+    transposeEngine_.prepare(48000.0, 2);
+    transposeHqEngine_.prepare(48000.0, 2, polypitch::QualityMode::Ultra);
+    updateReportedLatency();
+    if (juce::MessageManager::getInstanceWithoutCreating() != nullptr)
+        startTimerHz(kHousekeepingHz);
+}
+
+BuzzRigProcessor::~BuzzRigProcessor() {
+    stopTimer();
+    loaderPool_.removeAllJobs(true, 4000);
+}
+
+float BuzzRigProcessor::getRaw(const char* paramId) const noexcept {
+    if (auto* v = apvts_.getRawParameterValue(paramId))
+        return v->load(std::memory_order_relaxed);
+    return 0.0f;
+}
+
+void BuzzRigProcessor::setStatusMessage(const juce::String& msg) {
+    {
+        std::lock_guard<std::mutex> lock(statusMutex_);
+        statusMessage_ = msg;
+    }
+    sendChangeMessage();
+}
+
+juce::String BuzzRigProcessor::getLastStatusMessage() const {
+    std::lock_guard<std::mutex> lock(statusMutex_);
+    return statusMessage_;
+}
+
+void BuzzRigProcessor::updateReportedLatency() {
+    const int want = getBool(param::kPitchHq)
+        ? transposeHqEngine_.getLatencySamples()
+        : transposeEngine_.getLatencySamples();
+    if (lastReportedLatency_.exchange(want) != want)
+        setLatencySamples(want);
+}
+
+void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
+    sampleRate_ = std::max(8000.0, sampleRate);
+    maxBlockSize_ = std::max(64, samplesPerBlock);
+
+    gate_.prepare(sampleRate_);
+    transposeEngine_.prepare(sampleRate_, 2);
+    transposeHqEngine_.prepare(sampleRate_, 2, polypitch::QualityMode::Ultra);
+    chugShaper_.prepare(sampleRate_);
+    wowEngine_.prepare(sampleRate_, 2);
+    oct1Engine_.prepare(sampleRate_, 2);
+    oct2Engine_.prepare(sampleRate_, 2);
+
+    odPedal_.prepare(sampleRate_);
+    drtPedal_.prepare(sampleRate_);
+    phsrPedal_.prepare(sampleRate_);
+    chrPedal_.prepare(sampleRate_);
+    ampEngine_.prepare(sampleRate_, maxBlockSize_);
+    eq9_.prepare(sampleRate_);
+    eqApi_.prepare(sampleRate_);
+    eqSsl_.prepare(sampleRate_);
+    cabEngine_.prepare(sampleRate_, maxBlockSize_);
+    doubler_.prepare(sampleRate_);
+    delayPedal_.prepare(sampleRate_);
+    reverbPedal_.prepare(sampleRate_, maxBlockSize_);
+    tuner_.prepare(sampleRate_);
+
+    transposeXfadeScratch_.setSize(2, maxBlockSize_, false, true, true);
+    octDryScratch_.setSize(2, maxBlockSize_, false, true, true);
+    oct1Scratch_.setSize(2, maxBlockSize_, false, true, true);
+    oct2Scratch_.setSize(2, maxBlockSize_, false, true, true);
+
+    // Pitch stages: live mode uses low-latency SplicePitchEngine (~1.2 ms: 58 smp @48k, 53 @44.1k, 115 @96k).
+    // Transpose is always in the path (0 st = latency-matched dry), so the host-reported latency stays constant.
+    // Optional pitchHq=true routes Transpose through PolyPitchEngine (Ultra) with Wave 1 formant correction;
+    // host-reported latency remains SplicePitchEngine's live latency.
+    const int pitchLatency = transposeEngine_.getLatencySamples();
+    const int spliceWarmup = static_cast<int>(std::lround(0.008 * sampleRate_)); // ~8 ms warmup for SplicePitchEngine
+    const int hqWarmup = static_cast<int>(std::lround(0.09 * sampleRate_));      // STFT history fill for Ultra
+    pitchFadeSamples_ = static_cast<int>(std::lround(0.010 * sampleRate_));
+    using SpliceOff = PitchStage<polypitch::SplicePitchEngine>::OffOutput;
+    using PolyOff = PitchStage<polypitch::PolyPitchEngine>::OffOutput;
+    transposeStage_.prepare(pitchLatency, maxBlockSize_, spliceWarmup, pitchFadeSamples_, SpliceOff::DelayedDry);
+    transposeStage_.setEnabledImmediately(true);
+    transposeHqStage_.prepare(transposeHqEngine_.getLatencySamples(), maxBlockSize_, hqWarmup, pitchFadeSamples_, PolyOff::DelayedDry);
+    transposeHqStage_.setEnabledImmediately(true);
+    wowStage_.prepare(wowEngine_.getLatencySamples(), maxBlockSize_, spliceWarmup, pitchFadeSamples_, SpliceOff::DelayedDry);
+    oct1Stage_.prepare(oct1Engine_.getLatencySamples(), maxBlockSize_, spliceWarmup, pitchFadeSamples_, SpliceOff::Silence);
+    oct1Stage_.setEnabledImmediately(true);
+    oct2Stage_.prepare(oct2Engine_.getLatencySamples(), maxBlockSize_, spliceWarmup, pitchFadeSamples_, SpliceOff::Silence);
+    oct2Stage_.setEnabledImmediately(true);
+    octDryDelay_.prepare(oct1Engine_.getLatencySamples(), maxBlockSize_);
+    octEnableGain_ = 0.0f;
+    hqBlend_ = getBool(param::kPitchHq) ? 1.0f : 0.0f;
+    rampSnap_ = true;
+    lastReportedLatency_ = -1;
+    updateReportedLatency();
+}
+
+void BuzzRigProcessor::releaseResources() {
+    gate_.reset();
+    transposeEngine_.reset();
+    transposeHqEngine_.reset();
+    chugShaper_.reset();
+    wowEngine_.reset();
+    oct1Engine_.reset();
+    oct2Engine_.reset();
+    odPedal_.reset();
+    drtPedal_.reset();
+    phsrPedal_.reset();
+    chrPedal_.reset();
+    ampEngine_.reset();
+    eq9_.reset();
+    eqApi_.reset();
+    eqSsl_.reset();
+    cabEngine_.reset();
+    doubler_.reset();
+    delayPedal_.reset();
+    reverbPedal_.reset();
+    tuner_.reset();
+    transposeStage_.reset();
+    transposeStage_.setEnabledImmediately(true);
+    transposeHqStage_.reset();
+    transposeHqStage_.setEnabledImmediately(true);
+    wowStage_.reset();
+    oct1Stage_.reset();
+    oct1Stage_.setEnabledImmediately(true);
+    oct2Stage_.reset();
+    oct2Stage_.setEnabledImmediately(true);
+    octDryDelay_.reset();
+    octEnableGain_ = 0.0f;
+    hqBlend_ = getBool(param::kPitchHq) ? 1.0f : 0.0f;
+    rampSnap_ = true;
+}
+
+bool BuzzRigProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
+    const auto& outSet = layouts.getMainOutputChannelSet();
+    const auto& inSet = layouts.getMainInputChannelSet();
+    if (outSet != juce::AudioChannelSet::mono() && outSet != juce::AudioChannelSet::stereo())
+        return false;
+    if (inSet != juce::AudioChannelSet::mono() && inSet != juce::AudioChannelSet::stereo())
+        return false;
+    if (inSet == juce::AudioChannelSet::stereo() && outSet == juce::AudioChannelSet::mono())
+        return false;
+    return true;
+}
+
+// ============================================================================
+// Real-Time Audio Processing Chain (BuzzRig Signal Path)
+// ============================================================================
+
+void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
+    juce::ScopedNoDenormals noDenormals;
+
+    const int totalIn = getTotalNumInputChannels();
+    const int totalOut = getTotalNumOutputChannels();
+    const int numSamples = buffer.getNumSamples();
+
+    for (int ch = totalIn; ch < totalOut; ++ch)
+        buffer.clear(ch, 0, numSamples);
+    if (numSamples <= 0 || totalIn <= 0)
+        return;
+
+    // Optional MIDI CC #1 / CC #11 expression control for WOW pedal (RT-safe: no APVTS/host call on audio thread)
+    for (const auto metadata : midiMessages) {
+        const auto msg = metadata.getMessage();
+        if (msg.isController() && (msg.getControllerNumber() == 1 || msg.getControllerNumber() == 11)) {
+            midiWowOverride_.store(static_cast<float>(msg.getControllerValue()) / 127.0f, std::memory_order_relaxed);
+            midiWowDirty_.store(true, std::memory_order_release);
+        }
+    }
+
+    const bool stereoIn = getBool(param::kStereoIn) && (totalIn >= 2);
+    if (!stereoIn && totalOut >= 2) {
+        if (totalIn >= 2) {
+            // Mono mode on a stereo bus: (L+R)/2 to both channels (as the reference:
+            // L-only/R-only -> -6 dB on both outputs, L=R -> unity, L=-R -> silence).
+            float* l = buffer.getWritePointer(0);
+            float* r = buffer.getWritePointer(1);
+            for (int i = 0; i < numSamples; ++i) {
+                const float m = 0.5f * (l[i] + r[i]);
+                l[i] = m;
+                r[i] = m;
+            }
+        } else {
+            // Mono input bus: the only input channel duplicated to both outputs at unity
+            buffer.copyFrom(1, 0, buffer, 0, 0, numSamples);
+        }
+    }
+
+    // 1. Input Gain (Stage 9: linear ramp over the block instead of a per-block step -> no zipper noise)
+    const float inGain = dbToGain(getRaw(param::kInputGain));
+    if (rampSnap_)
+        inGainSm_ = inGain;
+    if (inGainSm_ == inGain)
+        buffer.applyGain(inGain);
+    else
+        buffer.applyGainRamp(0, numSamples, inGainSm_, inGain);
+    inGainSm_ = inGain;
+    uiInDb_.store(computePeakDb(buffer), std::memory_order_relaxed);
+
+    // 2. Feed Live Chromatic Tuner directly from clean DI input
+    tuner_.pushSamples(buffer.getReadPointer(0), numSamples);
+    if (getBool(param::kTunerMute)) {
+        buffer.clear();
+        uiOutDb_.store(-96.0f, std::memory_order_relaxed);
+        return;
+    }
+
+    // 3. Adaptive Noise Gate
+    gate_.process(buffer, getRaw(param::kGateThresh));
+    uiGateOpen_.store(gate_.getGateOpenAmount(), std::memory_order_relaxed);
+
+    // 4. Global Transpose: live mode uses low-latency SplicePitchEngine (0 st = latency-matched dry).
+    //    When pitchHq is true, routes through PolyPitchEngine (Ultra) with Wave 1 formant correction.
+    //    Transitions between live and HQ crossfade smoothly over pitchFadeSamples_ (10 ms).
+    const float transposeSt = std::round(getRaw(param::kTranspose));
+    const bool pitchHq = getBool(param::kPitchHq);
+    const float hqTarget = pitchHq ? 1.0f : 0.0f;
+    const int procCh = std::min(buffer.getNumChannels(), 2);
+    {
+        auto configureLive = [&] {
+            transposeEngine_.setSemitones(transposeSt);
+            transposeEngine_.setMix(1.0f);
+        };
+        auto configureHq = [&] {
+            polypitch::EngineParams tp;
+            tp.semitones = transposeSt;
+            tp.mix = 1.0f;
+            tp.formantPreserve = kFormantPreserveHq;
+            tp.transientPreserve = 0.88f;
+            tp.chugMode = false; // Handled by dedicated zero-latency ChugShaper right after Transpose
+            tp.stereoLink = true;
+            tp.mode = polypitch::QualityMode::Ultra;
+            transposeHqEngine_.setParams(tp);
+        };
+
+        const bool transposeActive = std::abs(transposeSt) > 0.05f;
+        if (!pitchHq && hqBlend_ <= 0.0f) {
+            // Steady live
+            float* io[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
+            configureLive();
+            transposeStage_.process(transposeEngine_, io, procCh, numSamples, true, transposeActive);
+        } else if (pitchHq && hqBlend_ >= 1.0f) {
+            // Steady HQ
+            float* io[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
+            configureHq();
+            transposeHqStage_.process(transposeHqEngine_, io, procCh, numSamples, true, transposeActive);
+        } else {
+            // Click-free crossfade transition between live and HQ
+            if (hqBlend_ <= 0.0f && pitchHq) {
+                transposeHqStage_.reset();
+                transposeHqStage_.setEnabledImmediately(true);
+            } else if (hqBlend_ >= 1.0f && !pitchHq) {
+                transposeStage_.reset();
+                transposeStage_.setEnabledImmediately(true);
+            }
+            configureLive();
+            configureHq();
+            const float step = 1.0f / static_cast<float>(std::max(1, pitchFadeSamples_));
+            const int chunkMax = std::max(1, transposeXfadeScratch_.getNumSamples());
+            for (int pos = 0; pos < numSamples; pos += chunkMax) {
+                const int n = std::min(chunkMax, numSamples - pos);
+                for (int c = 0; c < procCh; ++c)
+                    transposeXfadeScratch_.copyFrom(c, 0, buffer, c, pos, n);
+
+                float* liveP[2] = {buffer.getWritePointer(0) + pos,
+                                   buffer.getWritePointer(std::min(1, procCh - 1)) + pos};
+                float* hqP[2]   = {transposeXfadeScratch_.getWritePointer(0),
+                                   transposeXfadeScratch_.getWritePointer(1)};
+
+                transposeStage_.process(transposeEngine_, liveP, procCh, n, true, transposeActive);
+                transposeHqStage_.process(transposeHqEngine_, hqP, procCh, n, true, transposeActive);
+
+                for (int i = 0; i < n; ++i) {
+                    if (hqBlend_ != hqTarget)
+                        hqBlend_ = (hqBlend_ < hqTarget) ? std::min(hqTarget, hqBlend_ + step)
+                                                         : std::max(hqTarget, hqBlend_ - step);
+                    const float b = hqBlend_;
+                    for (int c = 0; c < procCh; ++c)
+                        liveP[c][i] = (1.0f - b) * liveP[c][i] + b * hqP[c][i];
+                }
+            }
+        }
+    }
+
+    // 4b. Global CHUG Tightener & Dynamic Palm-Mute Shaper (zero-latency, works at any transpose incl. 0 st)
+    chugShaper_.process(buffer, getRaw(param::kChug) * 0.01f, true);
+    uiChugActivity_.store(chugShaper_.getActivity(), std::memory_order_relaxed);
+
+    // 5. Pitch FX Pedals (WOW Pitch Pedal + OCT Polyphonic Sub-Octaver)
+    //    WOW: while switched on the engine keeps running (also at heel / 0 st), so pedal sweeps never
+    //    bypass the engine and the timing never jumps. OCT: dry voice delayed to match the octave voices.
+    const bool pitchSec = getBool(param::kPitchSecOn);
+    {
+        const bool wowOn = pitchSec && getBool(param::kWowOn);
+        const int modeIdx = std::clamp(static_cast<int>(std::lround(getRaw(param::kWowMode))), 0, 4);
+        constexpr float kModeTargets[5] = {24.0f, 12.0f, -12.0f, -24.0f, 7.0f};
+        const float pedalPos = midiWowDirty_.load(std::memory_order_acquire)
+            ? midiWowOverride_.load(std::memory_order_relaxed)
+            : getRaw(param::kWowPedal) * 0.01f;
+        const float mix = getRaw(param::kWowMix) * 0.01f;
+
+        wowEngine_.setSemitones(kModeTargets[modeIdx] * pedalPos);
+        wowEngine_.setMix(mix, numSamples); // glide over the whole host block, even if PitchStage splits it
+
+        float* io[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
+        wowStage_.process(wowEngine_, io, procCh, numSamples, wowOn, mix > 0.01f);
+    }
+
+    {
+        const bool octOn = pitchSec && getBool(param::kOctOn);
+        // Stage 9: voice levels ramp linearly across the block (from the previous block's values)
+        const float lvlTarget[3] = {getRaw(param::kOctDry) * 0.01f, getRaw(param::kOct1) * 0.01f,
+                                    getRaw(param::kOct2) * 0.01f};
+        if (rampSnap_)
+            for (int k = 0; k < 3; ++k) octLvlSm_[k] = lvlTarget[k];
+        const float oct1Lvl = lvlTarget[1];
+        const float oct2Lvl = lvlTarget[2];
+        const float lvlStep[3] = {(lvlTarget[0] - octLvlSm_[0]) / static_cast<float>(numSamples),
+                                  (lvlTarget[1] - octLvlSm_[1]) / static_cast<float>(numSamples),
+                                  (lvlTarget[2] - octLvlSm_[2]) / static_cast<float>(numSamples)};
+        const float lvlStart[3] = {octLvlSm_[0], octLvlSm_[1], octLvlSm_[2]};
+
+        oct1Engine_.setSemitones(-12.0f);
+        oct1Engine_.setMix(1.0f);
+        oct2Engine_.setSemitones(-24.0f);
+        oct2Engine_.setMix(1.0f);
+
+        const float enableStep = 1.0f / static_cast<float>(std::max(1, pitchFadeSamples_));
+        const float enableTarget = octOn ? 1.0f : 0.0f;
+        const int chunkMax = octDryScratch_.getNumSamples();
+
+        // Processed in chunks of the prepared block size: no allocation if the host sends larger blocks.
+        for (int pos = 0; pos < numSamples; pos += chunkMax) {
+            const int n = std::min(chunkMax, numSamples - pos);
+            const float* inP[2] = {buffer.getReadPointer(0) + pos, buffer.getReadPointer(std::min(1, procCh - 1)) + pos};
+            float* dryP[2] = {octDryScratch_.getWritePointer(0), octDryScratch_.getWritePointer(1)};
+            octDryDelay_.process(inP, dryP, procCh, n); // always fed, so re-enabling never plays stale audio
+
+            const bool busy = octOn || octEnableGain_ > 0.0f || oct1Stage_.isEngineRunning() || oct2Stage_.isEngineRunning();
+            if (!busy)
+                continue;
+
+            for (int c = 0; c < procCh; ++c) {
+                oct1Scratch_.copyFrom(c, 0, buffer, c, pos, n);
+                oct2Scratch_.copyFrom(c, 0, buffer, c, pos, n);
+            }
+            float* v1[2] = {oct1Scratch_.getWritePointer(0), oct1Scratch_.getWritePointer(1)};
+            float* v2[2] = {oct2Scratch_.getWritePointer(0), oct2Scratch_.getWritePointer(1)};
+            oct1Stage_.process(oct1Engine_, v1, procCh, n, true, octOn && oct1Lvl > 0.01f);
+            oct2Stage_.process(oct2Engine_, v2, procCh, n, true, octOn && oct2Lvl > 0.01f);
+
+            float* outP[2] = {buffer.getWritePointer(0) + pos, buffer.getWritePointer(std::min(1, procCh - 1)) + pos};
+            for (int i = 0; i < n; ++i) {
+                if (octEnableGain_ != enableTarget)
+                    octEnableGain_ = (octEnableGain_ < enableTarget) ? std::min(enableTarget, octEnableGain_ + enableStep)
+                                                                     : std::max(enableTarget, octEnableGain_ - enableStep);
+                const float e = octEnableGain_;
+                const float t = static_cast<float>(pos + i + 1);
+                const float dryLvl = lvlStart[0] + lvlStep[0] * t;
+                const float l1 = lvlStart[1] + lvlStep[1] * t;
+                const float l2 = lvlStart[2] + lvlStep[2] * t;
+                for (int c = 0; c < procCh; ++c) {
+                    // Linear amplitude law, 100 % = unity for every voice (reference: 50 % = -6 dB)
+                    const float octMix = dryLvl * dryP[c][i] + l1 * v1[c][i] + l2 * v2[c][i];
+                    outP[c][i] = e * octMix + (1.0f - e) * outP[c][i];
+                }
+            }
+        }
+        for (int k = 0; k < 3; ++k)
+            octLvlSm_[k] = lvlTarget[k];
+    }
+
+    // 6. Pre-FX Stompboxes: OD -> DRT -> PHSR -> CHR
+    if (getBool(param::kPreFxSecOn)) {
+        odPedal_.process(buffer, getBool(param::kOdOn),
+                         getRaw(param::kOdDrive) * 0.1f,
+                         getRaw(param::kOdTone) * 0.1f,
+                         getRaw(param::kOdLevel) * 0.1f);
+
+        drtPedal_.process(buffer, getBool(param::kDrtOn),
+                          getRaw(param::kDrtDist) * 0.1f,
+                          getRaw(param::kDrtFilter) * 0.1f,
+                          getRaw(param::kDrtLevel) * 0.1f);
+
+        phsrPedal_.process(buffer, getBool(param::kPhsrOn),
+                           getRaw(param::kPhsrRate),
+                           getRaw(param::kPhsrDepth) * 0.1f,
+                           getRaw(param::kPhsrFb) * 0.085f,
+                           getRaw(param::kPhsrMix) * 0.1f);
+
+        chrPedal_.process(buffer, getBool(param::kChrOn),
+                          getRaw(param::kChrRate),
+                          getRaw(param::kChrDepth) * 0.1f,
+                          getRaw(param::kChrFb) * 0.070f,
+                          getRaw(param::kChrMix) * 0.1f);
+    }
+
+    // 7. 4-Channel Amplifier Section (CLEAN / RUST / HOT / BUZZ — Built-in or TONE3000 NAM!)
+    const int ampCh = std::clamp(static_cast<int>(std::lround(getRaw(param::kAmpChannel))), 0, 3);
+    if (getBool(param::kAmpSecOn)) {
+        AmpChannelParams ap;
+        ap.gain         = getRaw(param::kAmpGain);
+        ap.bass         = getRaw(param::kAmpBass);
+        ap.mid          = getRaw(param::kAmpMid);
+        ap.treble       = getRaw(param::kAmpTreble);
+        ap.presence     = getRaw(param::kAmpPresence);
+        ap.depth        = getRaw(param::kAmpDepth);
+        ap.master       = getRaw(param::kAmpMaster);
+        ap.outputDb     = getRaw(param::kAmpOutput);
+        ap.bright       = getBool(param::kAmpBright);
+        const int useNamOvr = ampUseNamOverride_.load(std::memory_order_acquire);
+        ap.useNam       = (useNamOvr >= 0) ? (useNamOvr != 0) : getBool(param::kAmpUseNam);
+        ap.normalizeNam = getBool(param::kAmpNormNam);
+
+        ampEngine_.process(buffer, ampCh, ap, stereoIn);
+    }
+
+    // 8. EQ Section (Classic 9-Band / API 550B / SSL 4000 E/G)
+    if (getBool(param::kEqSecOn)) {
+        const int eqMode = std::clamp(static_cast<int>(std::lround(getRaw(param::kEqMode))), 0, 2);
+        if (eqMode == 0) {
+            std::array<float, 9> eqGains{};
+            for (int i = 0; i < 9; ++i)
+                eqGains[static_cast<size_t>(i)] = getRaw(param::kEqBand[i]);
+            eq9_.process(buffer, true, eqGains, getRaw(param::kEqHpf), getRaw(param::kEqLpf), EqMode::Classic, false);
+            eqApi_.process(buffer, false, {});
+            eqSsl_.process(buffer, false, {});
+        } else if (eqMode == 1) {
+            Api550bParams ap;
+            ap.freqIdx[0] = std::clamp(static_cast<int>(std::lround(getRaw(param::kApiLfFreq))), 0, 6);
+            ap.freqIdx[1] = std::clamp(static_cast<int>(std::lround(getRaw(param::kApiLmfFreq))), 0, 6);
+            ap.freqIdx[2] = std::clamp(static_cast<int>(std::lround(getRaw(param::kApiHmfFreq))), 0, 6);
+            ap.freqIdx[3] = std::clamp(static_cast<int>(std::lround(getRaw(param::kApiHfFreq))), 0, 6);
+            ap.gainDb[0]  = getRaw(param::kApiLfGain);
+            ap.gainDb[1]  = getRaw(param::kApiLmfGain);
+            ap.gainDb[2]  = getRaw(param::kApiHmfGain);
+            ap.gainDb[3]  = getRaw(param::kApiHfGain);
+            ap.lfPeak     = getBool(param::kApiLfPeak);
+            ap.hfPeak     = getBool(param::kApiHfPeak);
+            ap.filterOn   = getBool(param::kApiFilter);
+            ap.outputDb   = getRaw(param::kApiOut);
+            eq9_.process(buffer, false, {}, 0.0f, 0.0f);
+            eqApi_.process(buffer, true, ap);
+            eqSsl_.process(buffer, false, {});
+        } else {
+            Ssl4000Params sp;
+            sp.isGSeries = static_cast<int>(std::lround(getRaw(param::kSslType))) != 0;
+            sp.hpfHz     = getRaw(param::kSslHpf);
+            sp.lpfHz     = getRaw(param::kSslLpf);
+            sp.lfFreqHz  = getRaw(param::kSslLfFreq);
+            sp.lfGainDb  = getRaw(param::kSslLfGain);
+            sp.lfBell    = getBool(param::kSslLfBell);
+            sp.lmfFreqHz = getRaw(param::kSslLmfFreq);
+            sp.lmfGainDb = getRaw(param::kSslLmfGain);
+            sp.lmfQ      = getRaw(param::kSslLmfQ);
+            sp.lmfDiv3   = getBool(param::kSslLmfDiv3);
+            sp.hmfFreqHz = getRaw(param::kSslHmfFreq);
+            sp.hmfGainDb = getRaw(param::kSslHmfGain);
+            sp.hmfQ      = getRaw(param::kSslHmfQ);
+            sp.hmfMul3   = getBool(param::kSslHmfMul3);
+            sp.hfFreqHz  = getRaw(param::kSslHfFreq);
+            sp.hfGainDb  = getRaw(param::kSslHfGain);
+            sp.hfBell    = getBool(param::kSslHfBell);
+            eq9_.process(buffer, false, {}, 0.0f, 0.0f);
+            eqApi_.process(buffer, false, {});
+            eqSsl_.process(buffer, true, sp);
+        }
+    } else {
+        eq9_.process(buffer, false, {}, 0.0f, 0.0f);
+        eqApi_.process(buffer, false, {});
+        eqSsl_.process(buffer, false, {});
+    }
+
+    // 9. Dual Cabinet / IR Loader Section
+    const int cabSecOvr = cabSecOnOverride_.load(std::memory_order_acquire);
+    if ((cabSecOvr >= 0) ? (cabSecOvr != 0) : getBool(param::kCabSecOn)) {
+        const int cabAOvr = cabAOnOverride_.load(std::memory_order_acquire);
+        const int cabBOvr = cabBOnOverride_.load(std::memory_order_acquire);
+        CabChannelParams cA;
+        cA.enabled     = (cabAOvr >= 0) ? (cabAOvr != 0) : getBool(param::kCabAOn);
+        cA.levelDb     = getRaw(param::kCabALevel);
+        cA.pan         = getRaw(param::kCabAPan);
+        cA.delayMs     = getRaw(param::kCabADelay);
+        cA.phaseInvert = getBool(param::kCabAPhase);
+        cA.hpfHz       = getRaw(param::kCabAHpf);
+        cA.lpfHz       = getRaw(param::kCabALpf);
+        cA.micPos      = getRaw(param::kCabAMicPos);
+        cA.micDist     = getRaw(param::kCabAMicDist);
+
+        CabChannelParams cB;
+        cB.enabled     = (cabBOvr >= 0) ? (cabBOvr != 0) : getBool(param::kCabBOn);
+        cB.levelDb     = getRaw(param::kCabBLevel);
+        cB.pan         = getRaw(param::kCabBPan);
+        cB.delayMs     = getRaw(param::kCabBDelay);
+        cB.phaseInvert = getBool(param::kCabBPhase);
+        cB.hpfHz       = getRaw(param::kCabBHpf);
+        cB.lpfHz       = getRaw(param::kCabBLpf);
+        cB.micPos      = getRaw(param::kCabBMicPos);
+        cB.micDist     = getRaw(param::kCabBMicDist);
+
+        cabEngine_.process(buffer, cA, cB, true);
+    }
+
+    // 10. Global Stereo Doubler
+    // Mono mode only: L dry, R = (L+R)/2 delayed by Spread ms; bypassed in Stereo mode (as the reference).
+    doubler_.process(buffer, getBool(param::kDoublerOn), getRaw(param::kDoublerSprd), stereoIn);
+
+    // 11. Post-FX Time Pedals (Tape DLY -> Shimmer REV)
+    // DLY time: Free = dlyTime ms; Host = dlyNote at the host tempo (no play head / no tempo -> 120 BPM)
+    double dlyBpm = 120.0;
+    if (auto* ph = getPlayHead())
+        if (const auto pos = ph->getPosition())
+            if (const auto hostBpm = pos->getBpm(); hostBpm.hasValue() && *hostBpm > 1.0)
+                dlyBpm = *hostBpm;
+    const bool dlyHostSync = std::lround(getRaw(param::kDlySync)) == 1;
+    const float dlyTimeMs = dlyHostSync
+        ? TapeDelayPedal::noteToMs(static_cast<int>(std::lround(getRaw(param::kDlyNote))), dlyBpm)
+        : getRaw(param::kDlyTime);
+    uiDlyTimeMs_.store(std::clamp(dlyTimeMs, TapeDelayPedal::kMinDelayMs, TapeDelayPedal::kMaxDelayMs), std::memory_order_relaxed);
+    uiDlyBpm_.store(static_cast<float>(dlyBpm), std::memory_order_relaxed);
+
+    if (getBool(param::kPostFxSecOn)) {
+        delayPedal_.process(buffer, getBool(param::kDlyOn),
+                            dlyTimeMs,
+                            getRaw(param::kDlyFb) * 0.01f,
+                            getRaw(param::kDlyTone) * 0.1f,
+                            getRaw(param::kDlyDrive) * 0.1f,
+                            getRaw(param::kDlyMix) * 0.01f,
+                            getBool(param::kDlyPingPong));
+
+        reverbPedal_.process(buffer, getBool(param::kRevOn),
+                             getRaw(param::kRevDecay) * 0.1f,
+                             getRaw(param::kRevMix) * 0.01f,
+                             getRaw(param::kRevShimmer) * 0.01f,
+                             getBool(param::kRevDark),
+                             getRaw(param::kRevLowCut),
+                             getRaw(param::kRevHighCut));
+    }
+
+    // 12. Output Gain + Soft Safety Clipper: linear up to the knee, then a tanh curve that joins it
+    //     with matching value and slope (continuous, no jump) and approaches the ceiling asymptotically.
+    //     Stage 9: the gain ramps linearly from the previous block's value (no zipper on automation).
+    const float outGain = dbToGain(getRaw(param::kOutputGain));
+    if (rampSnap_)
+        outGainSm_ = outGain;
+    const float outStep = (outGain - outGainSm_) / static_cast<float>(numSamples);
+    for (int c = 0; c < procCh; ++c) {
+        float* ptr = buffer.getWritePointer(c);
+        for (int i = 0; i < numSamples; ++i)
+            ptr[i] = softClip(ptr[i] * (outGainSm_ + outStep * static_cast<float>(i + 1)));
+    }
+    outGainSm_ = outGain;
+    rampSnap_ = false;
+
+    uiOutDb_.store(computePeakDb(buffer), std::memory_order_relaxed);
+}
+
+// ============================================================================
+// Async NAM & IR Loading + TONE3000 Integration
+// ============================================================================
+
+void BuzzRigProcessor::performHousekeeping() {
+    if (midiWowDirty_.load(std::memory_order_acquire)) {
+        const float v = midiWowOverride_.load(std::memory_order_relaxed);
+        if (auto* wowParam = apvts_.getParameter(param::kWowPedal))
+            wowParam->setValueNotifyingHost(v);
+        midiWowDirty_.store(false, std::memory_order_release);
+    }
+    applyLoaderOverridesToParams();
+    ampEngine_.collectGarbage();
+    updateReportedLatency(); // engines are valid from the constructor on (provisional 48 kHz)
+}
+
+// Stage 9 (19.12.2026): NAM/IR loader side-effects no longer depend on MessageManager::callAsync.
+// The worker sets the atomic overrides (audio uses them at once); here, on the message thread, they are
+// written to APVTS/host and released. Driven by the processor timer, by the loaders' async finish and,
+// in offline tools without a dispatched message loop, by an explicit performHousekeeping() call.
+void BuzzRigProcessor::applyLoaderOverridesToParams() {
+    if (! juce::MessageManager::existsAndIsCurrentThread())
+        return;
+    auto apply = [this](std::atomic<int>& ovr, const char* id) {
+        int v = ovr.load(std::memory_order_acquire);
+        if (v < 0)
+            return;
+        if (auto* p = apvts_.getParameter(id))
+            p->setValueNotifyingHost(v != 0 ? 1.0f : 0.0f); // APVTS raw value is updated synchronously
+        ovr.compare_exchange_strong(v, -1, std::memory_order_acq_rel); // keep a newer load's value
+    };
+    apply(ampUseNamOverride_, param::kAmpUseNam);
+    apply(cabSecOnOverride_, param::kCabSecOn);
+    apply(cabAOnOverride_, param::kCabAOn);
+    apply(cabBOnOverride_, param::kCabBOn);
+}
+
+void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
+                                             const juce::File& namFile,
+                                             const juce::String& displayName,
+                                             int toneId,
+                                             int modelId,
+                                             const juce::String& gear,
+                                             std::function<void(const juce::String&)> onDone,
+                                             bool applySideEffects) {
+    setStatusMessage("Loading NAM: " + (displayName.isNotEmpty() ? displayName : namFile.getFileName()) + "...");
+    loaderPool_.addJob([this, ampChannel, namFile, displayName, toneId, modelId, gear, onDone, applySideEffects] {
+        auto err = ampEngine_.loadNamModel(ampChannel, namFile, displayName, toneId, modelId, gear);
+        if (err.isEmpty() && applySideEffects) {
+            // Apply side-effects atomically immediately so offline mode without MessageManager works.
+            ampUseNamOverride_.store(1, std::memory_order_release);
+            if (gear == t3k::gear::kAmpCab)
+                cabSecOnOverride_.store(0, std::memory_order_release);
+            else if (gear == t3k::gear::kAmp)
+                cabSecOnOverride_.store(1, std::memory_order_release);
+        }
+        auto finish = [this, ampChannel, displayName, namFile, gear, err, onDone] {
+            if (err.isEmpty()) {
+                // Explicit load: ampUseNam=1; "amp-cab" capture bypasses the Cab section (no double cab),
+                // "amp" enables it. Values were set as atomic overrides by the worker; publish them here.
+                applyLoaderOverridesToParams();
+                const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+                const auto name = displayName.isNotEmpty() ? displayName : namFile.getFileNameWithoutExtension();
+                setStatusMessage("Loaded NAM into " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + ": " + name
+                                 + (gear == t3k::gear::kAmpCab ? " (Amp+Cab: Cab IR auto-bypassed)" : ""));
+            } else {
+                setStatusMessage(err);
+            }
+            if (onDone) onDone(err);
+        };
+        if (juce::MessageManager::getInstanceWithoutCreating() != nullptr)
+            juce::MessageManager::callAsync(finish);
+        else
+            finish();
+    });
+}
+
+void BuzzRigProcessor::clearNamSlot(int ampChannel) {
+    ampEngine_.clearNamModel(ampChannel);
+    const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+    setStatusMessage("Cleared NAM on " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + " (using Built-in Tube Amp)");
+}
+
+void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
+                                               const juce::File& irFile,
+                                               const juce::String& displayName,
+                                               int toneId,
+                                               int modelId,
+                                               std::function<void(const juce::String&)> onDone,
+                                               bool applySideEffects) {
+    setStatusMessage("Loading IR: " + (displayName.isNotEmpty() ? displayName : irFile.getFileName()) + "...");
+    loaderPool_.addJob([this, cabIndex, irFile, displayName, toneId, modelId, onDone, applySideEffects] {
+        auto err = cabEngine_.loadCustomIR(cabIndex, irFile, displayName, toneId, modelId);
+        if (err.isEmpty() && applySideEffects) {
+            // Apply side-effects atomically immediately so offline mode without MessageManager works.
+            cabSecOnOverride_.store(1, std::memory_order_release);
+            (cabIndex == 0 ? cabAOnOverride_ : cabBOnOverride_).store(1, std::memory_order_release);
+        }
+        auto finish = [this, cabIndex, displayName, irFile, err, onDone] {
+            if (err.isEmpty()) {
+                applyLoaderOverridesToParams(); // cabSecOn=1, cabA/BOn=1 (set as overrides by the worker)
+                const auto name = displayName.isNotEmpty() ? displayName : irFile.getFileNameWithoutExtension();
+                setStatusMessage("Loaded IR into Cab " + juce::String(cabIndex == 0 ? "A" : "B") + ": " + name);
+            } else {
+                setStatusMessage(err);
+            }
+            if (onDone) onDone(err);
+        };
+        if (juce::MessageManager::getInstanceWithoutCreating() != nullptr)
+            juce::MessageManager::callAsync(finish);
+        else
+            finish();
+    });
+}
+
+void BuzzRigProcessor::loadBuiltinCab(int cabIndex, int builtinPresetIndex) {
+    cabEngine_.loadBuiltinIR(cabIndex, builtinPresetIndex);
+    setStatusMessage("Cab " + juce::String(cabIndex == 0 ? "A" : "B") + " -> " + DualCabIR::getBuiltinName(builtinPresetIndex));
+}
+
+void BuzzRigProcessor::selectCabPreset(int cabIndex, int presetIndex) {
+    if (presetIndex == 3) {
+        const auto info = cabEngine_.getSlotInfo(cabIndex);
+        if (info.lastCustomIrPath.isNotEmpty() && juce::File(info.lastCustomIrPath).existsAsFile()) {
+            loadCabIrFileAsync(cabIndex, juce::File(info.lastCustomIrPath),
+                               info.lastCustomIrName, info.lastCustomToneId, info.lastCustomModelId);
+            return;
+        }
+    }
+    loadBuiltinCab(cabIndex, presetIndex);
+}
+
+void BuzzRigProcessor::clearCustomCabIr(int cabIndex) {
+    cabEngine_.clearCustomIR(cabIndex);
+    setStatusMessage("Cleared Custom IR on Cab " + juce::String(cabIndex == 0 ? "A" : "B")
+                     + " (using BuzzOuter 4x12 Built-in)");
+}
+
+void BuzzRigProcessor::downloadAndLoadT3KModel(const t3k::Tone& tone,
+                                                    const t3k::Model& model,
+                                                    int targetSlot,
+                                                    bool isCabTarget,
+                                                    std::function<void(const juce::String&, bool)> onStatus) {
+    const juce::String label = tone.title + (model.name.isNotEmpty() ? (" — " + model.name) : "");
+    setStatusMessage("Downloading from TONE3000: " + label + "...");
+    if (onStatus) onStatus("Downloading " + label + "...", false);
+
+    t3kClient_.downloadModelFile(model, [this, tone, model, label, targetSlot, isCabTarget, onStatus](t3k::Result<juce::File> res) {
+        if (!res.ok()) {
+            auto msg = res.error.describe("Download");
+            setStatusMessage(msg);
+            if (onStatus) onStatus(msg, true);
+            return;
+        }
+
+        const auto file = *res;
+        if (isCabTarget || model.isIR() || tone.format == t3k::format::kIr) {
+            const int cabIdx = std::clamp(targetSlot, 0, 1);
+            loadCabIrFileAsync(cabIdx, file, label, tone.id, model.id, [label, cabIdx, onStatus](const juce::String& err) {
+                if (onStatus) {
+                    if (err.isEmpty())
+                        onStatus("Loaded IR into Cab " + juce::String(cabIdx == 0 ? "A" : "B") + ": " + label, false);
+                    else
+                        onStatus(err, true);
+                }
+            });
+        } else {
+            const int ampCh = std::clamp(targetSlot, 0, 3);
+            // Switch active amp channel to the slot we just loaded so user hears it immediately!
+            if (auto* chP = apvts_.getParameter(param::kAmpChannel))
+                chP->setValueNotifyingHost(chP->convertTo0to1(static_cast<float>(ampCh)));
+
+            loadNamFileAsync(ampCh, file, label, tone.id, model.id, tone.gear, [label, ampCh, onStatus](const juce::String& err) {
+                if (onStatus) {
+                    const char* names[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+                    if (err.isEmpty())
+                        onStatus("Loaded NAM into " + juce::String(names[ampCh]) + ": " + label, false);
+                    else
+                        onStatus(err, true);
+                }
+            });
+        }
+    });
+}
+
+// ============================================================================
+// Factory Presets (BuzzRig)
+// ============================================================================
+
+int BuzzRigProcessor::getNumPrograms() {
+    return getFactoryPresetNames().size();
+}
+
+const juce::String BuzzRigProcessor::getProgramName(int index) {
+    auto names = getFactoryPresetNames();
+    return (index >= 0 && index < names.size()) ? names[index] : juce::String();
+}
+
+void BuzzRigProcessor::setCurrentProgram(int index) {
+    if (index < 0 || index >= getNumPrograms())
+        return;
+    currentProgram_ = index;
+
+    auto set = [&](const char* id, float val) {
+        if (auto* p = apvts_.getParameter(id))
+            p->setValueNotifyingHost(p->convertTo0to1(val));
+    };
+
+    // Reset common toggles first
+    set(param::kTranspose, 0.0f);
+    set(param::kChug, 0.0f);
+    set(param::kDoublerOn, 0.0f);
+    set(param::kWowOn, 0.0f);
+    set(param::kOctOn, 0.0f);
+    set(param::kOdOn, 0.0f);
+    set(param::kDrtOn, 0.0f);
+    set(param::kPhsrOn, 0.0f);
+    set(param::kChrOn, 0.0f);
+    set(param::kDlyOn, 0.0f);
+    set(param::kDlySync, 0.0f); // presets set DLY time in ms (Free)
+    set(param::kRevOn, 0.0f);
+    set(param::kAmpBright, 0.0f);
+    set(param::kCabSecOn, 1.0f);
+    for (int i = 0; i < 9; ++i) set(param::kEqBand[i], 0.0f);
+    set(param::kEqMode, 0.0f);
+    set(param::kApiLfGain, 0.0f); set(param::kApiLmfGain, 0.0f); set(param::kApiHmfGain, 0.0f); set(param::kApiHfGain, 0.0f);
+    set(param::kApiLfPeak, 0.0f); set(param::kApiHfPeak, 0.0f); set(param::kApiFilter, 0.0f); set(param::kApiOut, 0.0f);
+    set(param::kSslLfGain, 0.0f); set(param::kSslLmfGain, 0.0f); set(param::kSslHmfGain, 0.0f); set(param::kSslHfGain, 0.0f);
+    set(param::kSslHpf, 16.0f); set(param::kSslLpf, 22000.0f);
+    set(param::kSslLfBell, 0.0f); set(param::kSslHfBell, 0.0f); set(param::kSslLmfDiv3, 0.0f); set(param::kSslHmfMul3, 0.0f);
+
+    switch (index) {
+        case 0: // Modern Hot Rhythm
+            set(param::kGateThresh, -56.0f);
+            set(param::kOdOn, 1.0f); set(param::kOdDrive, 1.2f); set(param::kOdTone, 6.4f); set(param::kOdLevel, 7.8f);
+            set(param::kAmpChannel, 2.0f); set(param::kAmpGain, 6.2f); set(param::kAmpBass, 5.2f);
+            set(param::kAmpMid, 5.5f); set(param::kAmpTreble, 6.2f); set(param::kAmpPresence, 6.0f);
+            set(param::kAmpDepth, 5.6f); set(param::kAmpMaster, 5.5f);
+            set(param::kEqBand[1], -1.8f); set(param::kEqBand[4], 1.5f); set(param::kEqBand[6], 1.8f);
+            break;
+
+        case 1: // Rust Crunch
+            set(param::kGateThresh, -60.0f);
+            set(param::kOdOn, 1.0f); set(param::kOdDrive, 2.0f); set(param::kOdTone, 5.8f); set(param::kOdLevel, 7.0f);
+            set(param::kAmpChannel, 1.0f); set(param::kAmpGain, 5.8f); set(param::kAmpBass, 5.6f);
+            set(param::kAmpMid, 6.2f); set(param::kAmpTreble, 5.8f); set(param::kAmpPresence, 5.5f);
+            set(param::kAmpDepth, 5.4f); set(param::kAmpMaster, 5.8f);
+            break;
+
+        case 2: // Frozen Shimmer (Ambient Clean)
+            set(param::kGateThresh, -74.0f);
+            set(param::kChrOn, 1.0f); set(param::kChrRate, 0.65f); set(param::kChrDepth, 5.0f); set(param::kChrMix, 4.2f);
+            set(param::kAmpChannel, 0.0f); set(param::kAmpGain, 3.2f); set(param::kAmpBass, 5.0f);
+            set(param::kAmpMid, 4.6f); set(param::kAmpTreble, 6.4f); set(param::kAmpPresence, 6.2f);
+            set(param::kAmpDepth, 4.8f); set(param::kAmpMaster, 6.2f); set(param::kAmpBright, 1.0f);
+            set(param::kDlyOn, 1.0f); set(param::kDlyTime, 440.0f); set(param::kDlyFb, 62.0f); set(param::kDlyMix, 24.0f); // was fb 42 / mix 28 before the DLY recalibration
+            set(param::kRevOn, 1.0f); set(param::kRevDecay, 7.8f); set(param::kRevMix, 44.0f); set(param::kRevShimmer, 52.0f);
+            set(param::kRevDark, 1.0f);
+            break;
+
+        case 3: // Octave Dive (WOW +2 Oct)
+            set(param::kGateThresh, -54.0f);
+            set(param::kWowOn, 1.0f); set(param::kWowMode, 0.0f); set(param::kWowPedal, 100.0f); set(param::kWowMix, 100.0f);
+            set(param::kOdOn, 1.0f); set(param::kOdDrive, 1.5f); set(param::kOdLevel, 8.0f);
+            set(param::kAmpChannel, 2.0f); set(param::kAmpGain, 6.8f); set(param::kAmpMid, 6.0f); set(param::kAmpTreble, 6.2f);
+            break;
+
+        case 4: // Drop C Chug (-4 st + Doubler)
+            set(param::kTranspose, -4.0f);
+            set(param::kChug, 100.0f);
+            set(param::kGateThresh, -52.0f);
+            set(param::kDoublerOn, 1.0f); set(param::kDoublerSprd, 13.4f); // was 62 % (7.5 + 0.095*62 ms)
+            set(param::kOdOn, 1.0f); set(param::kOdDrive, 1.0f); set(param::kOdTone, 6.8f); set(param::kOdLevel, 8.2f);
+            set(param::kAmpChannel, 2.0f); set(param::kAmpGain, 6.4f); set(param::kAmpBass, 4.8f);
+            set(param::kAmpMid, 5.8f); set(param::kAmpTreble, 6.4f); set(param::kAmpPresence, 6.5f);
+            set(param::kEqBand[0], -2.5f); set(param::kEqBand[2], -2.0f); set(param::kEqBand[5], 2.2f);
+            break;
+
+        case 5: // Octave Doom Wall
+            set(param::kGateThresh, -55.0f);
+            set(param::kOctOn, 1.0f); set(param::kOctDry, 95.0f); set(param::kOct1, 51.0f); set(param::kOct2, 23.0f); // was 68/35 with 0.75/0.65 trims
+            set(param::kDrtOn, 1.0f); set(param::kDrtDist, 5.8f); set(param::kDrtFilter, 6.0f); set(param::kDrtLevel, 6.2f);
+            set(param::kAmpChannel, 1.0f); set(param::kAmpGain, 6.2f); set(param::kAmpDepth, 6.8f);
+            set(param::kRevOn, 1.0f); set(param::kRevDecay, 6.0f); set(param::kRevMix, 22.0f); set(param::kRevShimmer, 15.0f);
+            break;
+
+        case 6: // Soaring Tape Lead
+            set(param::kGateThresh, -58.0f);
+            set(param::kOdOn, 1.0f); set(param::kOdDrive, 2.4f); set(param::kOdTone, 6.0f); set(param::kOdLevel, 7.6f);
+            set(param::kAmpChannel, 2.0f); set(param::kAmpGain, 7.4f); set(param::kAmpMid, 6.5f); set(param::kAmpTreble, 6.2f);
+            set(param::kDlyOn, 1.0f); set(param::kDlyTime, 410.0f); set(param::kDlyFb, 58.0f); set(param::kDlyDrive, 5.5f); set(param::kDlyMix, 22.0f); // was fb 38 / mix 26
+            set(param::kRevOn, 1.0f); set(param::kRevDecay, 6.2f); set(param::kRevMix, 26.0f); set(param::kRevShimmer, 20.0f);
+            break;
+
+        case 7: // TONE3000 Neutral Rig (Noon EQ for transparent NAM auditioning)
+            set(param::kGateThresh, -62.0f);
+            set(param::kAmpChannel, 2.0f);
+            set(param::kAmpGain, 5.0f); set(param::kAmpBass, 5.0f); set(param::kAmpMid, 5.0f);
+            set(param::kAmpTreble, 5.0f); set(param::kAmpPresence, 5.0f); set(param::kAmpDepth, 5.0f);
+            set(param::kAmpMaster, 5.0f); set(param::kAmpUseNam, 1.0f); set(param::kAmpNormNam, 1.0f);
+            set(param::kEqMode, 0.0f);
+            break;
+
+        case 8: // BuzzOuter Signature (T3K Amp + Custom IR)
+            set(param::kGateThresh, -56.0f);
+            set(param::kAmpChannel, 3.0f);
+            set(param::kAmpGain, 5.0f); set(param::kAmpBass, 5.0f); set(param::kAmpMid, 5.0f);
+            set(param::kAmpTreble, 5.0f); set(param::kAmpPresence, 5.0f); set(param::kAmpDepth, 5.0f);
+            set(param::kAmpMaster, 5.0f); set(param::kAmpUseNam, 1.0f); set(param::kAmpNormNam, 1.0f);
+            selectCabPreset(0, 3);
+            break;
+    }
+
+    // Amp Output: presets keep their previous relative balance after the v5 built-in amp trims
+    // (HOT/BUZZ 0 dB, RUST +3.1 dB, CLEAN −1.6 dB; fixes/amp-level.md).
+    {
+        const int ch = std::clamp(static_cast<int>(std::lround(apvts_.getRawParameterValue(param::kAmpChannel)->load())), 0, 3);
+        set(param::kAmpOutput, NamAmpEngine::kBuiltinTrimDb[2] - NamAmpEngine::kBuiltinTrimDb[static_cast<size_t>(ch)]);
+    }
+}
+
+// ============================================================================
+// State Persistence (Parameters + Loaded NAM & IR Paths/Metadata)
+// ============================================================================
+
+void BuzzRigProcessor::getStateInformation(juce::MemoryBlock& destData) {
+    auto state = apvts_.copyState();
+    std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    xml->setAttribute("t3kStateVersion", kStateVersion);
+
+    // Persist NAM slot assignments
+    auto* namXml = xml->createNewChildElement("NAM_SLOTS");
+    for (int i = 0; i < NamAmpEngine::kNumChannels; ++i) {
+        auto info = ampEngine_.getSlotInfo(i);
+        auto* slotEl = namXml->createNewChildElement("SLOT");
+        slotEl->setAttribute("channel", i);
+        slotEl->setAttribute("hasModel", info.hasModel);
+        slotEl->setAttribute("filePath", info.filePath);
+        slotEl->setAttribute("displayName", info.displayName);
+        slotEl->setAttribute("toneId", info.toneId);
+        slotEl->setAttribute("modelId", info.modelId);
+        slotEl->setAttribute("gear", info.gear);
+    }
+
+    // Persist Cab IR slot assignments
+    auto* cabXml = xml->createNewChildElement("CAB_SLOTS");
+    for (int i = 0; i < DualCabIR::kNumCabs; ++i) {
+        auto info = cabEngine_.getSlotInfo(i);
+        auto* slotEl = cabXml->createNewChildElement("CAB");
+        slotEl->setAttribute("index", i);
+        slotEl->setAttribute("isCustomIr", info.isCustomIr);
+        slotEl->setAttribute("builtinPreset", info.builtinPreset);
+        slotEl->setAttribute("filePath", info.filePath);
+        slotEl->setAttribute("displayName", info.displayName);
+        slotEl->setAttribute("toneId", info.toneId);
+        slotEl->setAttribute("modelId", info.modelId);
+        slotEl->setAttribute("lastCustomIrPath", info.lastCustomIrPath);
+        slotEl->setAttribute("lastCustomIrName", info.lastCustomIrName);
+        slotEl->setAttribute("lastCustomToneId", info.lastCustomToneId);
+        slotEl->setAttribute("lastCustomModelId", info.lastCustomModelId);
+    }
+
+    copyXmlToBinary(*xml, destData);
+}
+
+void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
+    std::unique_ptr<juce::XmlElement> xmlState(getXmlFromBinary(data, sizeInBytes));
+    if (!xmlState || !xmlState->hasTagName(apvts_.state.getType()))
+        return;
+
+    // Extract NAM/IR metadata before replacing APVTS state
+    std::array<bool, NamAmpEngine::kNumChannels> savedNamLoaded{}; // for the state < v5 ampOutput migration
+    if (auto* namXml = xmlState->getChildByName("NAM_SLOTS")) {
+        for (auto* slotEl : namXml->getChildIterator()) {
+            const int ch = slotEl->getIntAttribute("channel", -1);
+            const bool hasModel = slotEl->getBoolAttribute("hasModel", false);
+            const auto path = slotEl->getStringAttribute("filePath");
+            if (ch >= 0 && ch < NamAmpEngine::kNumChannels && hasModel && path.isNotEmpty()) {
+                juce::File f(path);
+                if (f.existsAsFile()) {
+                    savedNamLoaded[static_cast<size_t>(ch)] = true;
+                    loadNamFileAsync(ch, f,
+                                     slotEl->getStringAttribute("displayName"),
+                                     slotEl->getIntAttribute("toneId", 0),
+                                     slotEl->getIntAttribute("modelId", 0),
+                                     slotEl->getStringAttribute("gear", "amp"),
+                                     {}, /*applySideEffects*/ false); // saved params win over loader defaults
+                }
+            }
+        }
+        xmlState->removeChildElement(namXml, true);
+    }
+
+    std::array<bool, DualCabIR::kNumCabs> savedCabBuiltin{true, true}; // for the state < v5 cab level migration
+    if (auto* cabXml = xmlState->getChildByName("CAB_SLOTS")) {
+        for (auto* slotEl : cabXml->getChildIterator()) {
+            const int idx = slotEl->getIntAttribute("index", -1);
+            if (idx < 0 || idx >= DualCabIR::kNumCabs) continue;
+            savedCabBuiltin[static_cast<size_t>(idx)] = !slotEl->getBoolAttribute("isCustomIr", false);
+            if (slotEl->getBoolAttribute("isCustomIr", false)) {
+                juce::File f(slotEl->getStringAttribute("filePath"));
+                if (f.existsAsFile()) {
+                    loadCabIrFileAsync(idx, f,
+                                       slotEl->getStringAttribute("displayName"),
+                                       slotEl->getIntAttribute("toneId", 0),
+                                       slotEl->getIntAttribute("modelId", 0),
+                                       {}, /*applySideEffects*/ false);
+                }
+            } else {
+                loadBuiltinCab(idx, slotEl->getIntAttribute("builtinPreset", idx == 0 ? 2 : 1));
+                const auto lastPath = slotEl->getStringAttribute("lastCustomIrPath");
+                if (lastPath.isNotEmpty()) {
+                    cabEngine_.setRememberedCustomIR(idx, lastPath,
+                                                     slotEl->getStringAttribute("lastCustomIrName"),
+                                                     slotEl->getIntAttribute("lastCustomToneId", 0),
+                                                     slotEl->getIntAttribute("lastCustomModelId", 0));
+                }
+            }
+        }
+        xmlState->removeChildElement(cabXml, true);
+    }
+
+    // State v1 (no attribute, before 19.12.2026) -> v2:
+    //  - doublerSpread was 0..100 % mapped to 7.5..17 ms  -> now ms 3..20;
+    //  - oct1/oct2 had hidden 0.75/0.65 trims             -> now 100 % = unity, keep loudness.
+    if (xmlState->getIntAttribute("t3kStateVersion", 1) < 2) {
+        for (auto* el : xmlState->getChildWithTagNameIterator("PARAM")) {
+            const auto id = el->getStringAttribute("id");
+            if (!el->hasAttribute("value")) continue;
+            const double v = el->getDoubleAttribute("value");
+            if (id == param::kDoublerSprd)
+                el->setAttribute("value", juce::jlimit(3.0, 20.0, 7.5 + 0.095 * v));
+            else if (id == param::kOct1)
+                el->setAttribute("value", juce::jlimit(0.0, 100.0, v * 0.75));
+            else if (id == param::kOct2)
+                el->setAttribute("value", juce::jlimit(0.0, 100.0, v * 0.65));
+        }
+    }
+    // State < v3 -> v3: gateThresh range −80…0 (≤ −79.5 = off) -> −96…0 (≤ −95.5 = off).
+    // Keep "off" off; active values keep their plain dB value (scale of the reference knob).
+    if (xmlState->getIntAttribute("t3kStateVersion", 1) < 3) {
+        for (auto* el : xmlState->getChildWithTagNameIterator("PARAM")) {
+            if (el->getStringAttribute("id") == param::kGateThresh && el->hasAttribute("value")
+                && el->getDoubleAttribute("value") <= -79.5)
+                el->setAttribute("value", -96.0);
+        }
+    }
+    // State < v5 -> v5: built-in amp channels got output trims (kBuiltinTrimDb) and the new ampOutput knob.
+    // Keep the old loudness: ampOutput = −trim of the saved channel (0 if that channel runs a loaded NAM model).
+    if (xmlState->getIntAttribute("t3kStateVersion", 1) < 5) {
+        int ch = 2;
+        bool useNam = true;
+        for (auto* el : xmlState->getChildWithTagNameIterator("PARAM")) {
+            const auto id = el->getStringAttribute("id");
+            if (id == param::kAmpChannel) ch = juce::jlimit(0, NamAmpEngine::kNumChannels - 1, juce::roundToInt(el->getDoubleAttribute("value", 2.0)));
+            else if (id == param::kAmpUseNam) useNam = el->getDoubleAttribute("value", 1.0) >= 0.5;
+        }
+        const bool namRuns = useNam && savedNamLoaded[static_cast<size_t>(ch)];
+        const double comp = namRuns ? 0.0 : -static_cast<double>(NamAmpEngine::kBuiltinTrimDb[static_cast<size_t>(ch)]);
+        auto* el = xmlState->getChildByAttribute("id", param::kAmpOutput);
+        if (el == nullptr) {
+            el = xmlState->createNewChildElement("PARAM");
+            el->setAttribute("id", param::kAmpOutput);
+        }
+        el->setAttribute("value", comp);
+        // Built-in cab IRs are 2.5 dB quieter since v5: keep the old level on Cab A/B Level (custom IRs unchanged).
+        const char* cabLevelIds[DualCabIR::kNumCabs] = {param::kCabALevel, param::kCabBLevel};
+        const double cabDefaults[DualCabIR::kNumCabs] = {0.0, -2.5};
+        for (int i = 0; i < DualCabIR::kNumCabs; ++i) {
+            if (!savedCabBuiltin[static_cast<size_t>(i)]) continue;
+            auto* lv = xmlState->getChildByAttribute("id", cabLevelIds[i]);
+            if (lv == nullptr) {
+                lv = xmlState->createNewChildElement("PARAM");
+                lv->setAttribute("id", cabLevelIds[i]);
+                lv->setAttribute("value", cabDefaults[i]);
+            }
+            lv->setAttribute("value", juce::jlimit(-24.0, 6.0, lv->getDoubleAttribute("value", cabDefaults[i])
+                                                               - static_cast<double>(DualCabIR::kBuiltinLevelTrimDb)));
+        }
+    }
+    // State < v6 -> v6: ensure eqMode exists (default Classic = 0).
+    // State < v7 -> v7: remove legacy eqAnalog parameter.
+    const int savedVersion = xmlState->getIntAttribute("t3kStateVersion", 1);
+    if (savedVersion < 6) {
+        if (xmlState->getChildByAttribute("id", param::kEqMode) == nullptr) {
+            auto* el = xmlState->createNewChildElement("PARAM");
+            el->setAttribute("id", param::kEqMode);
+            el->setAttribute("value", 0);
+        }
+    }
+    if (savedVersion < 7) {
+        if (auto* el = xmlState->getChildByAttribute("id", "eqAnalog"))
+            xmlState->removeChildElement(el, true);
+    }
+    xmlState->removeAttribute("t3kStateVersion");
+
+    apvts_.replaceState(juce::ValueTree::fromXml(*xmlState));
+    // Stage 9 / AU: report the PDC of the restored pitchHq at once, also before prepareToPlay
+    // (engines carry a provisional 48 kHz latency from the constructor); not only from the timer.
+    updateReportedLatency();
+}
+
+juce::AudioProcessorEditor* BuzzRigProcessor::createEditor() {
+    return new BuzzRigEditor(*this);
+}
+
+} // namespace buzzrig
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
+    return new buzzrig::BuzzRigProcessor();
+}

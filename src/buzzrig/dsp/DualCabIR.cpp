@@ -1,0 +1,618 @@
+#include "DualCabIR.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace buzzrig {
+
+namespace {
+constexpr double kPi = 3.14159265358979323846;
+
+inline float dbToGain(float db) noexcept {
+    return std::pow(10.0f, db * 0.05f);
+}
+} // namespace
+
+// ============================================================================
+// Biquad helpers
+// ============================================================================
+
+void DualCabIR::Biquad::setHPF(double sr, double freq, double q) {
+    const double w0 = 2.0 * kPi * std::clamp(freq, 15.0, sr * 0.45) / sr;
+    const double cw = std::cos(w0), sw = std::sin(w0);
+    const double alpha = sw / (2.0 * std::max(0.2, q));
+    const double a0 = 1.0 + alpha;
+    b0 = static_cast<float>(((1.0 + cw) * 0.5) / a0);
+    b1 = static_cast<float>((-(1.0 + cw)) / a0);
+    b2 = static_cast<float>(((1.0 + cw) * 0.5) / a0);
+    a1 = static_cast<float>((-2.0 * cw) / a0);
+    a2 = static_cast<float>((1.0 - alpha) / a0);
+}
+
+void DualCabIR::Biquad::setLPF(double sr, double freq, double q) {
+    const double w0 = 2.0 * kPi * std::clamp(freq, 200.0, sr * 0.48) / sr;
+    const double cw = std::cos(w0), sw = std::sin(w0);
+    const double alpha = sw / (2.0 * std::max(0.2, q));
+    const double a0 = 1.0 + alpha;
+    b0 = static_cast<float>(((1.0 - cw) * 0.5) / a0);
+    b1 = static_cast<float>((1.0 - cw) / a0);
+    b2 = static_cast<float>(((1.0 - cw) * 0.5) / a0);
+    a1 = static_cast<float>((-2.0 * cw) / a0);
+    a2 = static_cast<float>((1.0 - alpha) / a0);
+}
+
+void DualCabIR::Biquad::setLowShelf(double sr, double freq, double q, double gainDb) {
+    const double A = std::pow(10.0, gainDb / 40.0);
+    const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.45) / sr;
+    const double cw = std::cos(w0), sw = std::sin(w0);
+    const double alpha = sw / (2.0 * std::max(0.2, q));
+    const double sA = 2.0 * std::sqrt(A) * alpha;
+    const double a0 = (A + 1.0) + (A - 1.0) * cw + sA;
+    b0 = static_cast<float>((A * ((A + 1.0) - (A - 1.0) * cw + sA)) / a0);
+    b1 = static_cast<float>((2.0 * A * ((A - 1.0) - (A + 1.0) * cw)) / a0);
+    b2 = static_cast<float>((A * ((A + 1.0) - (A - 1.0) * cw - sA)) / a0);
+    a1 = static_cast<float>((-2.0 * ((A - 1.0) + (A + 1.0) * cw)) / a0);
+    a2 = static_cast<float>(((A + 1.0) + (A - 1.0) * cw - sA) / a0);
+}
+
+void DualCabIR::Biquad::setHighShelf(double sr, double freq, double q, double gainDb) {
+    const double A = std::pow(10.0, gainDb / 40.0);
+    const double w0 = 2.0 * kPi * std::clamp(freq, 200.0, sr * 0.45) / sr;
+    const double cw = std::cos(w0), sw = std::sin(w0);
+    const double alpha = sw / (2.0 * std::max(0.2, q));
+    const double sA = 2.0 * std::sqrt(A) * alpha;
+    const double a0 = (A + 1.0) - (A - 1.0) * cw + sA;
+    b0 = static_cast<float>((A * ((A + 1.0) + (A - 1.0) * cw + sA)) / a0);
+    b1 = static_cast<float>((-2.0 * A * ((A - 1.0) + (A + 1.0) * cw)) / a0);
+    b2 = static_cast<float>((A * ((A + 1.0) + (A - 1.0) * cw - sA)) / a0);
+    a1 = static_cast<float>((2.0 * ((A - 1.0) - (A + 1.0) * cw)) / a0);
+    a2 = static_cast<float>(((A + 1.0) - (A - 1.0) * cw - sA) / a0);
+}
+
+void DualCabIR::Biquad::setPeak(double sr, double freq, double q, double gainDb) {
+    const double A = std::pow(10.0, gainDb / 40.0);
+    const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.45) / sr;
+    const double cw = std::cos(w0), sw = std::sin(w0);
+    const double alpha = sw / (2.0 * std::max(0.2, q));
+    const double a0 = 1.0 + alpha / A;
+    b0 = static_cast<float>((1.0 + alpha * A) / a0);
+    b1 = static_cast<float>((-2.0 * cw) / a0);
+    b2 = static_cast<float>((1.0 - alpha * A) / a0);
+    a1 = static_cast<float>((-2.0 * cw) / a0);
+    a2 = static_cast<float>((1.0 - alpha / A) / a0);
+}
+
+// ============================================================================
+// Built-in Studio Cabinet IR Synthesis
+// ============================================================================
+
+juce::String DualCabIR::getBuiltinName(int idx) {
+    switch (std::clamp(idx, 0, kNumBuiltinPresets - 1)) {
+        case 0: return "Built-in: Clean 2x12 Open (Dynamic 57)";
+        case 1: return "Built-in: Rust 4x12 Modern (Dynamic 57 + 421)";
+        case 2: return "Built-in: Hot 4x12 Oversized (Modern 4x12)";
+        default: return "Built-in: BuzzOuter 4x12 Custom (Load .WAV IR)";
+    }
+}
+
+juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double sampleRate) {
+    // Match reference IR decay duration (~21 ms)
+    const int irLen = std::max(512, static_cast<int>(std::lround(sampleRate * 0.021)));
+    juce::AudioBuffer<float> ir(1, irLen);
+    ir.clear();
+
+    // Unit impulse + subtle realistic early reflections from cabinet grille / studio floor
+    ir.setSample(0, 0, 1.0f);
+    const int d1 = std::clamp(static_cast<int>(sampleRate * 0.00042), 4, irLen - 1);
+    const int d2 = std::clamp(static_cast<int>(sampleRate * 0.00115), 8, irLen - 1);
+    const int d3 = std::clamp(static_cast<int>(sampleRate * 0.00260), 16, irLen - 1);
+    const int d4 = std::clamp(static_cast<int>(sampleRate * 0.00490), 24, irLen - 1);
+    ir.setSample(0, d1, -0.22f);
+    ir.setSample(0, d2,  0.14f);
+    ir.setSample(0, d3, -0.07f);
+    ir.setSample(0, d4,  0.035f);
+
+    // Diffuse cabinet tail: deterministic noise (tau 8 ms, from 0.3 ms, 4th-order HPF 300 Hz so it adds no low-end
+    // ringing), shaped by the same cab filters below. Keeps the response above -60 dB re. peak up to the ~21 ms
+    // truncation for every Mic Position / Distance, as the reference cabs do (a hard-truncated ~21 ms FIR whose tail
+    // sits at -40..-50 dB at 20 ms). Level scaled by sqrt(48k/sr): same in-band tail density at any sample rate.
+    {
+        float* x = ir.getWritePointer(0);
+        const double tailAmp = 0.01 * std::sqrt(48000.0 / sampleRate) * std::sqrt(3.0);
+        const double tauSamples = sampleRate * 0.008;
+        const int tailStart = static_cast<int>(std::ceil(sampleRate * 0.0003));
+        Biquad nh1, nh2;
+        nh1.setHPF(sampleRate, 300.0, 0.707);
+        nh2.setHPF(sampleRate, 300.0, 0.707);
+        juce::uint32 rng = 0x9E3779B9u + static_cast<juce::uint32>(presetIndex) * 7919u;
+        for (int i = 0; i < irLen; ++i) {
+            rng ^= rng << 13;
+            rng ^= rng >> 17;
+            rng ^= rng << 5;
+            double v = 0.0;
+            if (i >= tailStart) {
+                const double u = static_cast<double>(rng >> 8) * (1.0 / 16777216.0) * 2.0 - 1.0;
+                v = tailAmp * u * std::exp(-static_cast<double>(i) / tauSamples);
+            }
+            x[i] += nh2.process(nh1.process(static_cast<float>(v)));
+        }
+    }
+
+    // Filter cascade modeling realistic 12" guitar speaker + closed/open cab acoustics:
+    //  - 4th-order HPF (box cutoff)
+    //  - Low resonance thump peak (95-115 Hz)
+    //  - Mid-scoop / woody cab dip (380-520 Hz)
+    //  - British-style upper-mid bite (2.1-3.1 kHz)
+    //  - Cone breakup notch (4.2-4.8 kHz)
+    //  - 4th-order LPF (paper cone roll-off 5.2-6.8 kHz)
+    Biquad hpf1, hpf2, lpf1, lpf2, lowRes, midDip, bitePeak, notch1, airCut;
+
+    if (presetIndex == 0) {
+        // Clean 2x12 Open Back: airy, smooth mids, sparkling top
+        hpf1.setHPF(sampleRate, 72.0, 0.72);
+        hpf2.setHPF(sampleRate, 72.0, 0.72);
+        lowRes.setPeak(sampleRate, 118.0, 1.8, 3.2);
+        midDip.setPeak(sampleRate, 460.0, 1.2, -3.5);
+        bitePeak.setPeak(sampleRate, 2400.0, 1.5, 3.8);
+        notch1.setPeak(sampleRate, 4300.0, 3.0, -5.0);
+        airCut.setHighShelf(sampleRate, 5600.0, 0.8, -6.0);
+        lpf1.setLPF(sampleRate, 6800.0, 0.75);
+        lpf2.setLPF(sampleRate, 7400.0, 0.70);
+    } else if (presetIndex == 1) {
+        // Rust 4x12 Modern. Fitted 20.12 to reference RST Dynamic 57 (S1, pos 0.3; fixes/pedal-rust-cab.md): was
+        // -4...-7 dB at 40-63 Hz, -2...-6 dB at 160-400 Hz, +4...+7 dB at 0.8-2.5 kHz, -4...-7 dB at 4-8 kHz;
+        // now within +-1.5 dB (1.6 kHz +2) from 50 Hz to 8 kHz.
+        hpf1.setHPF(sampleRate, 74.0, 0.81);
+        hpf2.setHPF(sampleRate, 77.0, 0.67);
+        lowRes.setPeak(sampleRate, 112.0, 2.3, 3.6);
+        midDip.setPeak(sampleRate, 985.0, 0.96, -8.8);
+        bitePeak.setPeak(sampleRate, 3490.0, 2.05, 7.3);
+        notch1.setPeak(sampleRate, 3160.0, 3.57, -7.3);
+        airCut.setHighShelf(sampleRate, 5160.0, 0.78, -8.5);
+        lpf1.setLPF(sampleRate, 6070.0, 0.83);
+        lpf2.setLPF(sampleRate, 6260.0, 0.66);
+    } else if (presetIndex == 3) {
+        // BuzzOuter 4x12 Custom fallback: tight alt-metal punch, aggressive 2.55 kHz bark
+        hpf1.setHPF(sampleRate, 88.0, 0.88);
+        hpf2.setHPF(sampleRate, 82.0, 0.72);
+        lowRes.setPeak(sampleRate, 114.0, 2.2, 5.0);
+        midDip.setPeak(sampleRate, 420.0, 1.2, -4.8);
+        bitePeak.setPeak(sampleRate, 2550.0, 1.8, 6.5);
+        notch1.setPeak(sampleRate, 4350.0, 3.2, -8.0);
+        airCut.setHighShelf(sampleRate, 5400.0, 0.8, -8.5);
+        lpf1.setLPF(sampleRate, 5900.0, 0.85);
+        lpf2.setLPF(sampleRate, 6300.0, 0.70);
+    } else {
+        // Hot 4x12 Oversized (BuzzRig Modern Metal): tight sub thump, surgical mid bite, zero fizz
+        hpf1.setHPF(sampleRate, 86.0, 0.90);
+        hpf2.setHPF(sampleRate, 78.0, 0.70);
+        lowRes.setPeak(sampleRate, 102.0, 2.4, 5.8);
+        midDip.setPeak(sampleRate, 360.0, 1.25, -6.2);
+        bitePeak.setPeak(sampleRate, 2850.0, 1.9, 6.8);
+        notch1.setPeak(sampleRate, 4450.0, 3.8, -9.0);
+        airCut.setHighShelf(sampleRate, 4900.0, 0.8, -11.0);
+        lpf1.setLPF(sampleRate, 5350.0, 0.90);
+        lpf2.setLPF(sampleRate, 5800.0, 0.70);
+    }
+
+    float* data = ir.getWritePointer(0);
+    const int fadeLen = std::max(16, static_cast<int>(std::lround(sampleRate * (128.0 / 48000.0))));
+    for (int i = 0; i < irLen; ++i) {
+        float x = data[i];
+        x = hpf1.process(x);
+        x = hpf2.process(x);
+        x = lowRes.process(x);
+        x = midDip.process(x);
+        x = bitePeak.process(x);
+        x = notch1.process(x);
+        x = airCut.process(x);
+        x = lpf1.process(x);
+        x = lpf2.process(x);
+        // Short (2.7 ms) raised-cosine fade at the end: near-hard truncation like the reference FIR cabs
+        if (i > irLen - 1 - fadeLen) {
+            const double t = static_cast<double>(irLen - 1 - i) / static_cast<double>(fadeLen);
+            x *= static_cast<float>(0.5 - 0.5 * std::cos(kPi * t));
+        }
+        data[i] = x;
+    }
+
+    // Remove the DC and first-moment residue left by truncating the filter cascade (projection onto a Hann bump
+    // and a Hann-weighted ramp). Otherwise the post HPF (Cab HPF / mic EQ) rings for 5-10 ms after the IR ends,
+    // stretching the -60 dB length to ~28 ms at dark positions. Changes only < 70 Hz (below the cab's own HPF).
+    {
+        const double n = static_cast<double>(irLen);
+        double m00 = 0.0, m01 = 0.0, m10 = 0.0, m11 = 0.0, r0 = 0.0, r1 = 0.0;
+        for (int i = 0; i < irLen; ++i) {
+            const double w = 0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / (n - 1.0));
+            const double u = (static_cast<double>(i) - 0.5 * n) / n;
+            m00 += w;         m01 += w * u;
+            m10 += w * u;     m11 += w * u * u;
+            r0 += data[i];    r1 += u * data[i];
+        }
+        const double det = m00 * m11 - m01 * m10;
+        if (std::abs(det) > 1e-12) {
+            const double c0 = (r0 * m11 - m01 * r1) / det;
+            const double c1 = (m00 * r1 - m10 * r0) / det;
+            for (int i = 0; i < irLen; ++i) {
+                const double w = 0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / (n - 1.0));
+                const double u = (static_cast<double>(i) - 0.5 * n) / n;
+                data[i] -= static_cast<float>(c0 * w + c1 * w * u);
+            }
+        }
+    }
+
+    double energy = 0.0;
+    for (int i = 0; i < irLen; ++i)
+        energy += static_cast<double>(data[i]) * static_cast<double>(data[i]);
+
+    // Normalize RMS energy for consistent cab loudness
+    const double target = 0.38 * std::pow(10.0, static_cast<double>(kBuiltinLevelTrimDb) / 20.0);
+    const float norm = (energy > 1e-9) ? static_cast<float>(target / std::sqrt(energy)) : 1.0f;
+    for (int i = 0; i < irLen; ++i)
+        data[i] *= norm;
+
+    return ir;
+}
+
+// ============================================================================
+// DualCabIR
+// ============================================================================
+
+DualCabIR::DualCabIR() {
+    cabs_[0].info.builtinPreset = 2; // Default Cab A: Hot 4x12 Oversized
+    cabs_[0].info.displayName = getBuiltinName(2);
+    cabs_[1].info.builtinPreset = 1; // Default Cab B: Rust 4x12 Modern
+    cabs_[1].info.displayName = getBuiltinName(1);
+}
+
+void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
+    sampleRate_ = std::max(8000.0, sampleRate);
+    maxBlockSize_ = std::max(64, maxBlockSize);
+    paramSmoothCoef_ = 1.0f - std::exp(-1.0f / static_cast<float>(sampleRate_ * 0.015));
+    filterGlideCoef_ = 1.0f - std::exp(-static_cast<float>(kFilterUpdateInterval) / static_cast<float>(sampleRate_ * 0.015));
+
+    juce::dsp::ProcessSpec spec{};
+    spec.sampleRate = sampleRate_;
+    spec.maximumBlockSize = static_cast<juce::uint32>(maxBlockSize_);
+    spec.numChannels = 2;
+
+    scratchA_.setSize(2, maxBlockSize_, false, true, true);
+    scratchB_.setSize(2, maxBlockSize_, false, true, true);
+
+    // Delay line for up to 25 ms phase alignment (power-of-2 ring buffer)
+    int needed = static_cast<int>(std::ceil(sampleRate_ * 0.025)) + 16;
+    int ringSize = 1;
+    while (ringSize < needed) ringSize <<= 1;
+
+    for (int i = 0; i < kNumCabs; ++i) {
+        auto& cab = cabs_[static_cast<size_t>(i)];
+        cab.convolution.prepare(spec);
+        cab.delayMask = ringSize - 1;
+        cab.delayWritePos = 0;
+        for (int c = 0; c < 2; ++c) {
+            cab.delayLine[static_cast<size_t>(c)].assign(static_cast<size_t>(ringSize), 0.0f);
+            cab.hpf[static_cast<size_t>(c)].reset();
+            cab.lpf[static_cast<size_t>(c)].reset();
+            cab.micAxisShelf[static_cast<size_t>(c)].reset();
+            cab.micConeDip[static_cast<size_t>(c)].reset();
+            cab.micProxShelf[static_cast<size_t>(c)].reset();
+        }
+        cab.coeffsValid = false;
+        cab.smoothInit = false;
+        cab.filterGlideInit = false;
+    }
+
+    prepared_ = true;
+
+    // Reload active IRs for current sample rate
+    for (int i = 0; i < kNumCabs; ++i) {
+        CabSlotInfo info = getSlotInfo(i);
+        if (info.isCustomIr && info.filePath.isNotEmpty() && juce::File(info.filePath).existsAsFile()) {
+            loadCustomIR(i, juce::File(info.filePath), info.displayName, info.toneId, info.modelId);
+        } else {
+            loadBuiltinIR(i, info.builtinPreset);
+        }
+    }
+}
+
+void DualCabIR::reset() {
+    for (auto& cab : cabs_) {
+        cab.convolution.reset();
+        for (int c = 0; c < 2; ++c) {
+            std::fill(cab.delayLine[static_cast<size_t>(c)].begin(),
+                      cab.delayLine[static_cast<size_t>(c)].end(), 0.0f);
+            cab.hpf[static_cast<size_t>(c)].reset();
+            cab.lpf[static_cast<size_t>(c)].reset();
+            cab.micAxisShelf[static_cast<size_t>(c)].reset();
+            cab.micConeDip[static_cast<size_t>(c)].reset();
+            cab.micProxShelf[static_cast<size_t>(c)].reset();
+        }
+        cab.smoothInit = false;
+        cab.filterGlideInit = false;
+    }
+}
+
+juce::String DualCabIR::loadCustomIR(int cabIndex,
+                                     const juce::File& irFile,
+                                     const juce::String& displayName,
+                                     int toneId,
+                                     int modelId) {
+    if (cabIndex < 0 || cabIndex >= kNumCabs)
+        return "Invalid cabinet slot index.";
+    if (!irFile.existsAsFile())
+        return "IR file does not exist: " + irFile.getFullPathName();
+
+    juce::AudioFormatManager fm;
+    fm.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> reader(fm.createReaderFor(irFile));
+    if (!reader || reader->lengthInSamples <= 0)
+        return "Unsupported or corrupt IR audio file.";
+
+    const int maxSamples = static_cast<int>(std::min<juce::int64>(reader->lengthInSamples, 65536));
+    const int numCh = std::clamp(static_cast<int>(reader->numChannels), 1, 2);
+    juce::AudioBuffer<float> irBuf(numCh, maxSamples);
+    reader->read(&irBuf, 0, maxSamples, 0, true, numCh > 1);
+
+    auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+    cab.convolution.loadImpulseResponse(std::move(irBuf),
+                                        reader->sampleRate,
+                                        numCh > 1 ? juce::dsp::Convolution::Stereo::yes
+                                                  : juce::dsp::Convolution::Stereo::no,
+                                        juce::dsp::Convolution::Trim::yes,
+                                        juce::dsp::Convolution::Normalise::yes);
+
+    std::lock_guard<std::mutex> lock(cab.infoMutex);
+    cab.info.isCustomIr = true;
+    cab.info.builtinPreset = 3; // Custom IRs are associated with the 4th BuzzOuter cab slot
+    cab.info.toneId = toneId;
+    cab.info.modelId = modelId;
+    cab.info.displayName = displayName.isNotEmpty() ? displayName : irFile.getFileNameWithoutExtension();
+    cab.info.filePath = irFile.getFullPathName();
+    cab.info.lastCustomIrPath = cab.info.filePath;
+    cab.info.lastCustomIrName = cab.info.displayName;
+    cab.info.lastCustomToneId = toneId;
+    cab.info.lastCustomModelId = modelId;
+    return {};
+}
+
+void DualCabIR::loadBuiltinIR(int cabIndex, int builtinPresetIndex) {
+    if (cabIndex < 0 || cabIndex >= kNumCabs)
+        return;
+
+    const int clamped = std::clamp(builtinPresetIndex, 0, kNumBuiltinPresets - 1);
+    auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+
+    if (prepared_) {
+        auto irBuf = synthesizeCabinetIR(clamped, sampleRate_);
+        cab.convolution.loadImpulseResponse(std::move(irBuf),
+                                            sampleRate_,
+                                            juce::dsp::Convolution::Stereo::no,
+                                            juce::dsp::Convolution::Trim::no,
+                                            juce::dsp::Convolution::Normalise::no);
+    }
+
+    std::lock_guard<std::mutex> lock(cab.infoMutex);
+    cab.info.isCustomIr = false;
+    cab.info.builtinPreset = clamped;
+    cab.info.toneId = 0;
+    cab.info.modelId = 0;
+    cab.info.displayName = getBuiltinName(clamped);
+    cab.info.filePath.clear();
+    // Preserve lastCustomIrPath / Name / ToneId / ModelId so switching back to slot 3 restores it
+}
+
+void DualCabIR::clearCustomIR(int cabIndex) {
+    if (cabIndex < 0 || cabIndex >= kNumCabs)
+        return;
+
+    {
+        auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+        std::lock_guard<std::mutex> lock(cab.infoMutex);
+        cab.info.lastCustomIrPath.clear();
+        cab.info.lastCustomIrName.clear();
+        cab.info.lastCustomToneId = 0;
+        cab.info.lastCustomModelId = 0;
+    }
+    loadBuiltinIR(cabIndex, 3);
+}
+
+void DualCabIR::setRememberedCustomIR(int cabIndex,
+                                      const juce::String& path,
+                                      const juce::String& name,
+                                      int toneId,
+                                      int modelId) {
+    if (cabIndex < 0 || cabIndex >= kNumCabs)
+        return;
+    auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+    std::lock_guard<std::mutex> lock(cab.infoMutex);
+    cab.info.lastCustomIrPath = path;
+    cab.info.lastCustomIrName = name;
+    cab.info.lastCustomToneId = toneId;
+    cab.info.lastCustomModelId = modelId;
+}
+
+CabSlotInfo DualCabIR::getSlotInfo(int cabIndex) const {
+    if (cabIndex < 0 || cabIndex >= kNumCabs)
+        return {};
+    const auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+    std::lock_guard<std::mutex> lock(cab.infoMutex);
+    return cab.info;
+}
+
+void DualCabIR::updateCabFilters(CabUnit& cab, float hpfHz, float lpfHz, float pos, float dist) {
+    if (cab.coeffsValid &&
+        cab.lastSampleRate == sampleRate_ &&
+        cab.lastHpfHz == hpfHz &&
+        cab.lastLpfHz == lpfHz &&
+        cab.lastMicPos == pos &&
+        cab.lastMicDist == dist) {
+        return;
+    }
+
+    // Calibrated to reference positions.csv:
+    //  - Position 0->1 darkens strongly (rst: ~2984->1547 Hz)
+    //  - Distance 0->1 tightens low end / adds air so centroid rises (rst: ~2984->3272 Hz)
+    const double axisShelfDb = (0.25 - static_cast<double>(pos)) * 18.0 - static_cast<double>(pos) * 4.0 + static_cast<double>(dist) * 3.5;
+    const double coneDipDb   = -static_cast<double>(pos) * 7.5;
+    const double proxDb      = (0.20 - static_cast<double>(dist)) * 10.0;
+
+    for (int c = 0; c < 2; ++c) {
+        cab.hpf[static_cast<size_t>(c)].setHPF(sampleRate_, hpfHz);
+        cab.lpf[static_cast<size_t>(c)].setLPF(sampleRate_, lpfHz);
+        cab.micAxisShelf[static_cast<size_t>(c)].setHighShelf(sampleRate_, 2200.0, 0.70, axisShelfDb);
+        cab.micConeDip[static_cast<size_t>(c)].setPeak(sampleRate_, 3500.0, 1.4, coneDipDb);
+        cab.micProxShelf[static_cast<size_t>(c)].setLowShelf(sampleRate_, 210.0, 0.70, proxDb);
+    }
+
+    cab.coeffsValid = true;
+    cab.lastSampleRate = sampleRate_;
+    cab.lastHpfHz = hpfHz;
+    cab.lastLpfHz = lpfHz;
+    cab.lastMicPos = pos;
+    cab.lastMicDist = dist;
+}
+
+void DualCabIR::process(juce::AudioBuffer<float>& buffer,
+                        const CabChannelParams& cabA,
+                        const CabChannelParams& cabB,
+                        bool cabSectionEnabled) {
+    if (!cabSectionEnabled || !prepared_)
+        return;
+
+    const int numSamples = buffer.getNumSamples();
+    const int numCh = std::min(buffer.getNumChannels(), 2);
+    if (numSamples <= 0 || numCh <= 0)
+        return;
+
+    if (!cabA.enabled && !cabB.enabled)
+        return;
+
+    const int maxScratch = scratchA_.getNumSamples();
+    if (maxScratch <= 0)
+        return;
+
+    auto runCabChunk = [&](int idx, const CabChannelParams& p, juce::AudioBuffer<float>& dst, int offset, int count) {
+        for (int c = 0; c < 2; ++c)
+            dst.copyFrom(c, 0, buffer, std::min(c, numCh - 1), offset, count);
+
+        auto& cab = cabs_[static_cast<size_t>(idx)];
+        juce::dsp::AudioBlock<float> block(dst.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
+        juce::dsp::ProcessContextReplacing<float> ctx(block);
+        cab.convolution.process(ctx);
+
+        // Filter / mic-EQ targets (glided below, anti-zipper)
+        const float tgtLog2Hpf = std::log2(std::clamp(p.hpfHz, 15.0f, 24000.0f));
+        const float tgtLog2Lpf = std::log2(std::clamp(p.lpfHz, 200.0f, 24000.0f));
+        const float tgtPos = std::clamp(p.micPos, 0.0f, 1.0f);
+        const float tgtDist = std::clamp(p.micDist, 0.0f, 1.0f);
+        if (!cab.filterGlideInit) {
+            cab.curLog2Hpf = tgtLog2Hpf;
+            cab.curLog2Lpf = tgtLog2Lpf;
+            cab.curMicPos = tgtPos;
+            cab.curMicDist = tgtDist;
+            cab.filterGlideInit = true;
+        }
+
+        const float targetDelaySamples = std::clamp(p.delayMs, 0.0f, 20.0f) * 0.001f * static_cast<float>(sampleRate_);
+        const float gain = dbToGain(p.levelDb) * (p.phaseInvert ? -1.0f : 1.0f);
+        const float panAngle = (std::clamp(p.pan, -1.0f, 1.0f) + 1.0f) * 0.25f * static_cast<float>(kPi);
+        const float targetGainL = gain * std::cos(panAngle) * 1.41421356f;
+        const float targetGainR = gain * std::sin(panAngle) * 1.41421356f;
+
+        if (!cab.smoothInit) {
+            cab.smoothedGainL = targetGainL;
+            cab.smoothedGainR = targetGainR;
+            cab.smoothedDelaySamples = targetDelaySamples;
+            cab.smoothInit = true;
+        }
+
+        const float coef = paramSmoothCoef_;
+        const float gcoef = filterGlideCoef_;
+        // Snap a glided value once it is within eps of its target (then coefficients stop being recomputed)
+        auto glide = [gcoef](float& cur, float tgt, float eps) {
+            if (cur == tgt)
+                return;
+            cur += gcoef * (tgt - cur);
+            if (std::abs(tgt - cur) < eps)
+                cur = tgt;
+        };
+
+        for (int start = 0; start < count; start += kFilterUpdateInterval) {
+            const int len = std::min(kFilterUpdateInterval, count - start);
+
+            glide(cab.curLog2Hpf, tgtLog2Hpf, 1.0e-4f);   // ~0.007 % in frequency
+            glide(cab.curLog2Lpf, tgtLog2Lpf, 1.0e-4f);
+            glide(cab.curMicPos, tgtPos, 1.0e-5f);
+            glide(cab.curMicDist, tgtDist, 1.0e-5f);
+            const float hpfHz = (cab.curLog2Hpf == tgtLog2Hpf) ? p.hpfHz : std::exp2(cab.curLog2Hpf);
+            const float lpfHz = (cab.curLog2Lpf == tgtLog2Lpf) ? p.lpfHz : std::exp2(cab.curLog2Lpf);
+            updateCabFilters(cab, hpfHz, lpfHz, cab.curMicPos, cab.curMicDist);
+
+            const float startDelay = cab.smoothedDelaySamples;
+            const int startWp = cab.delayWritePos;
+
+            for (int c = 0; c < 2; ++c) {
+                float* ptr = dst.getWritePointer(c) + start;
+                auto& dl = cab.delayLine[static_cast<size_t>(c)];
+                const int mask = cab.delayMask;
+                int wp = startWp;
+                float curGain = (c == 0) ? cab.smoothedGainL : cab.smoothedGainR;
+                const float targetGain = (c == 0) ? targetGainL : targetGainR;
+                float curDelay = startDelay;
+
+                for (int i = 0; i < len; ++i) {
+                    curGain += coef * (targetGain - curGain);
+                    curDelay += coef * (targetDelaySamples - curDelay);
+                    const int dInt = static_cast<int>(curDelay);
+                    const float dFrac = curDelay - static_cast<float>(dInt);
+
+                    float s = ptr[i];
+                    s = cab.hpf[static_cast<size_t>(c)].process(s);
+                    s = cab.lpf[static_cast<size_t>(c)].process(s);
+                    s = cab.micAxisShelf[static_cast<size_t>(c)].process(s);
+                    s = cab.micConeDip[static_cast<size_t>(c)].process(s);
+                    s = cab.micProxShelf[static_cast<size_t>(c)].process(s);
+
+                    dl[static_cast<size_t>(wp)] = s;
+                    const int r0 = (wp - dInt) & mask;
+                    const int r1 = (wp - dInt - 1) & mask;
+                    const float delayed = dl[static_cast<size_t>(r0)] * (1.0f - dFrac) + dl[static_cast<size_t>(r1)] * dFrac;
+                    wp = (wp + 1) & mask;
+
+                    ptr[i] = delayed * curGain;
+                }
+                if (c == 0) {
+                    cab.smoothedGainL = curGain;
+                } else {
+                    cab.smoothedGainR = curGain;
+                    cab.smoothedDelaySamples = curDelay;
+                    cab.delayWritePos = wp;
+                }
+            }
+        }
+    };
+
+    const float sumScale = (cabA.enabled && cabB.enabled) ? 0.70710678f : 1.0f;
+
+    // Process in chunks <= prepared scratch size (zero allocations on audio thread)
+    for (int offset = 0; offset < numSamples; offset += maxScratch) {
+        const int count = std::min(maxScratch, numSamples - offset);
+
+        if (cabA.enabled) runCabChunk(0, cabA, scratchA_, offset, count);
+        if (cabB.enabled) runCabChunk(1, cabB, scratchB_, offset, count);
+
+        for (int c = 0; c < numCh; ++c)
+            buffer.clear(c, offset, count);
+
+        if (cabA.enabled) {
+            for (int c = 0; c < numCh; ++c)
+                buffer.addFrom(c, offset, scratchA_, c, 0, count, sumScale);
+        }
+        if (cabB.enabled) {
+            for (int c = 0; c < numCh; ++c)
+                buffer.addFrom(c, offset, scratchB_, c, 0, count, sumScale);
+        }
+    }
+}
+
+} // namespace buzzrig

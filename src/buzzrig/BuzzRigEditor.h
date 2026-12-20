@@ -1,0 +1,256 @@
+#pragma once
+
+#include <juce_gui_extra/juce_gui_extra.h>
+
+#include "BuzzRigProcessor.h"
+#include "ui/BuzzRigLookAndFeel.h"
+#include "ui/BuzzOuterBranding.h"
+#include "ui/HardwareWidgets.h"
+#include "ui/Tone3000BrowserPanel.h"
+
+#include <array>
+#include <memory>
+#include <vector>
+
+namespace buzzrig {
+
+class BuzzRigEditor : public juce::AudioProcessorEditor,
+                           public juce::ChangeListener,
+                           private juce::Timer {
+public:
+    explicit BuzzRigEditor(BuzzRigProcessor& processor);
+    ~BuzzRigEditor() override;
+
+    void paint(juce::Graphics& g) override;
+    void resized() override;
+    void changeListenerCallback(juce::ChangeBroadcaster* source) override;
+
+private:
+    enum class ActiveTab { Pitch = 0, PreFx, Amp, Cab, Eq, PostFx, Tone3000 };
+
+    struct KnobUnit {
+        std::unique_ptr<juce::Slider> slider;
+        std::unique_ptr<juce::Label> title;
+        std::unique_ptr<juce::Label> value;
+        std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
+        juce::String paramId;
+        juce::String suffix;
+        int decimals = 1;
+        bool isLinearVertical = false;
+        std::function<juce::String(float)> customFormat;
+    };
+
+    juce::Image backdrop_;
+    std::array<float, 24> lastStageValues_ {};
+    void timerCallback() override;
+    void switchTab(ActiveTab tab);
+    void refreshRigLabels();
+    void handleTapTempo();
+
+    KnobUnit& addKnob(juce::Component& parent,
+                      const juce::String& paramId,
+                      const juce::String& title,
+                      juce::Colour accent,
+                      bool bipolar = false,
+                      const juce::String& suffix = {},
+                      int decimals = 1,
+                      bool verticalFader = false,
+                      bool hardwareStyle = false,
+                      const juce::String& knobStyle = {});
+
+    void placeKnob(KnobUnit& k, int x, int y, int w, int h, bool showValue = true, bool showTitle = true);
+    void setupToggle(juce::Component& parent, juce::TextButton& btn, const char* paramId,
+                     juce::Colour accent, const juce::String& btnStyle = {});
+
+    void drawVerticalMeter(juce::Graphics& g, juce::Rectangle<float> bounds, float db);
+    void drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds);
+    void paintPitchStage(juce::Graphics& g);
+    void paintPreFxStage(juce::Graphics& g);
+    void paintAmpStage(juce::Graphics& g);
+    void paintCabStage(juce::Graphics& g);
+    void paintEqStage(juce::Graphics& g);
+    void paintEqClassicFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
+    void paintEqApiFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
+    void paintEqSslFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
+    void syncEqModeUI(int eqMode, bool sslIsG);
+    void invalidateEqCurve();
+    void paintPostFxStage(juce::Graphics& g);
+
+    BuzzRigProcessor& processor_;
+    BuzzRigLookAndFeel lnf_;
+
+    ActiveTab activeTab_ = ActiveTab::Amp;
+
+    // Storage for knobs & attachments
+    std::vector<std::unique_ptr<KnobUnit>> knobs_;
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> btnAttachments_;
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> comboAttachments_;
+
+    // ---- Zone 1: Top Icon Signal-Chain Bar ----
+    SignalChainNavBar navBar_;
+
+    // ---- Zone 2: Global Control Bar ----
+    KnobUnit* kInput_ = nullptr;
+    KnobUnit* kGate_ = nullptr;
+    juce::TextButton gateToggleBtn_;
+    float lastActiveGateDb_ = -58.0f;
+    KnobUnit* kTranspose_ = nullptr;
+    juce::TextButton pitchHqBtn_{"HQ"};
+    KnobUnit* kChug_ = nullptr;
+    InputModeSwitch inputModeSwitch_;
+
+    juce::TextButton presetPrevBtn_{"<"};
+    juce::TextButton presetNextBtn_{">"};
+    juce::TextButton topT3KBtn_{"TONE3000"};
+    juce::TextButton topLoadNamBtn_{"LOAD .NAM"};
+    juce::ComboBox presetBox_;
+
+    juce::TextButton doublerBtn_;
+    KnobUnit* kDoublerSpread_ = nullptr;
+    KnobUnit* kOutput_ = nullptr;
+
+    // ---- Zone 3: Stage Containers ----
+    juce::Component pitchPage_;
+    juce::Component preFxPage_;
+    juce::Component ampPage_;
+    juce::Component cabPage_;
+    juce::Component eqPage_;
+    juce::Component postFxPage_;
+    Tone3000BrowserPanel t3kPage_;
+
+    // Pitch Page controls (WOW + OCT)
+    WowTreadleControl wowTreadle_;
+    WowModeSelector wowModeSel_;
+    juce::TextButton wowOnBtn_;
+    KnobUnit* kWowMix_ = nullptr;
+
+    juce::TextButton octOnBtn_;
+    KnobUnit* kOctDry_ = nullptr;
+    KnobUnit* kOct1_ = nullptr;
+    KnobUnit* kOct2_ = nullptr;
+
+    // Pre-FX Page controls (OD, DRT, PHSR, CHR)
+    juce::TextButton odOnBtn_;
+    KnobUnit *kOdDrive_ = nullptr, *kOdTone_ = nullptr, *kOdLevel_ = nullptr;
+    juce::TextButton drtOnBtn_;
+    KnobUnit *kDrtDist_ = nullptr, *kDrtFilter_ = nullptr, *kDrtLevel_ = nullptr;
+    juce::TextButton phsrOnBtn_;
+    KnobUnit *kPhsrRate_ = nullptr, *kPhsrDepth_ = nullptr, *kPhsrFb_ = nullptr, *kPhsrMix_ = nullptr;
+    juce::TextButton chrOnBtn_;
+    KnobUnit *kChrRate_ = nullptr, *kChrDepth_ = nullptr, *kChrFb_ = nullptr, *kChrMix_ = nullptr;
+
+    // Amp Page controls (NAM/TONE3000 bar + 7 Hardware Amp Knobs)
+    juce::Label ampSlotNameLabel_;
+    juce::TextButton ampUseNamBtn_{"NAM ENGINE"};
+    juce::TextButton ampNormNamBtn_{"NORM -18dB"};
+    juce::TextButton ampBrowseT3KBtn_{"TONE3000"};
+    juce::TextButton ampWebPickBtn_{"WEB PICK"};
+    juce::TextButton ampLocalNamBtn_{"LOAD .NAM"};
+    juce::TextButton ampClearNamBtn_{"CLEAR"};
+    juce::TextButton buzzT3kBtn_{"BROWSE T3K"};
+    juce::TextButton buzzWebPickBtn_{"WEB PICK"};
+    juce::TextButton buzzLoadNamBtn_{"LOAD .NAM"};
+    juce::TextButton ampBrightBtn_;
+    KnobUnit *kAmpGain_ = nullptr, *kAmpBass_ = nullptr, *kAmpMid_ = nullptr, *kAmpTreble_ = nullptr;
+    KnobUnit *kAmpMaster_ = nullptr, *kAmpPres_ = nullptr, *kAmpDepth_ = nullptr, *kAmpOutput_ = nullptr;
+
+    // Cab Page controls (DualSpeakerStack + Left/Right Side Columns)
+    DualSpeakerStack speakerStack_;
+
+    juce::TextButton cabAPrevBtn_{"<"}, cabANextBtn_{">"};
+    juce::ComboBox cabABuiltinBox_;
+    juce::TextButton cabAOnBtn_, cabAPhaseBtn_;
+    juce::TextButton cabAT3KBtn_{"TONE3000 IR"}, cabALocalBtn_{"LOAD .WAV"};
+    juce::Label cabAIrStatusLabel_;
+    juce::TextButton cabAClearIrBtn_{"X"};
+    KnobUnit *kCabAPos_ = nullptr, *kCabADist_ = nullptr, *kCabALvl_ = nullptr, *kCabAPan_ = nullptr;
+    KnobUnit *kCabADly_ = nullptr, *kCabAHpf_ = nullptr, *kCabALpf_ = nullptr;
+
+    juce::TextButton cabBPrevBtn_{"<"}, cabBNextBtn_{">"};
+    juce::ComboBox cabBBuiltinBox_;
+    juce::TextButton cabBOnBtn_, cabBPhaseBtn_;
+    juce::TextButton cabBT3KBtn_{"TONE3000 IR"}, cabBLocalBtn_{"LOAD .WAV"};
+    juce::Label cabBIrStatusLabel_;
+    juce::TextButton cabBClearIrBtn_{"X"};
+    KnobUnit *kCabBPos_ = nullptr, *kCabBDist_ = nullptr, *kCabBLvl_ = nullptr, *kCabBPan_ = nullptr;
+    KnobUnit *kCabBDly_ = nullptr, *kCabBHpf_ = nullptr, *kCabBLpf_ = nullptr;
+
+    // EQ Page controls (Classic 9-Band / API 550B / SSL 4000 E/G)
+    juce::Component eqClassicPane_, eqApiPane_, eqSslPane_;
+
+    // Classic 9-Band Graphic EQ
+    std::array<KnobUnit*, 9> kEqBands_{};
+    KnobUnit *kEqHpf_ = nullptr, *kEqLpf_ = nullptr;
+    juce::TextButton eqPowerBtn_;
+    juce::TextButton eqFlatBtn_{"FLAT"};
+    EqModeSelector eqModeSel_;
+    juce::Label eqHpfLabel_, eqLpfLabel_;
+
+    // API 550B 4-Band Stepped Parametric EQ
+    juce::TextButton apiInBtn_{"IN"}, apiFilterBtn_{"FILTER"}, apiLfPeakBtn_{"SHELF"}, apiHfPeakBtn_{"SHELF"};
+    KnobUnit *kApiLfFreq_ = nullptr, *kApiLfGain_ = nullptr;
+    KnobUnit *kApiLmfFreq_ = nullptr, *kApiLmfGain_ = nullptr;
+    KnobUnit *kApiHmfFreq_ = nullptr, *kApiHmfGain_ = nullptr;
+    KnobUnit *kApiHfFreq_ = nullptr, *kApiHfGain_ = nullptr;
+    KnobUnit *kApiOut_ = nullptr;
+
+    // SSL 4000 E/G 4-Band Console EQ
+    juce::TextButton sslInBtn_{"EQ IN"}, sslTypeBtn_{"E · 242"};
+    juce::TextButton sslLfBellBtn_{"BELL"}, sslHfBellBtn_{"BELL"}, sslLmfDiv3Btn_{"/ 3"}, sslHmfMul3Btn_{"x 3"};
+    KnobUnit *kSslHpf_ = nullptr, *kSslLpf_ = nullptr;
+    KnobUnit *kSslLfFreq_ = nullptr, *kSslLfGain_ = nullptr;
+    KnobUnit *kSslLmfFreq_ = nullptr, *kSslLmfGain_ = nullptr, *kSslLmfQ_ = nullptr;
+    KnobUnit *kSslHmfFreq_ = nullptr, *kSslHmfGain_ = nullptr, *kSslHmfQ_ = nullptr;
+    KnobUnit *kSslHfFreq_ = nullptr, *kSslHfGain_ = nullptr;
+
+    static constexpr int kEqCurvePoints = 320;
+    std::array<float, kEqCurvePoints> eqCurveFreqs_{};
+    std::array<float, kEqCurvePoints> eqCurveRespDb_{};
+    std::array<float, 24> eqCurveCacheKey_{};
+    bool eqCurveCacheValid_ = false;
+    int lastEqModeUI_ = -1;
+    bool lastSslIsGUI_ = false;
+    juce::Rectangle<float> eqCurveRect_;
+
+    // Post-FX Page controls (DLY + REV)
+    juce::TextButton dlyOnBtn_, dlyPingPongBtn_, dlyTapBtn_;
+    juce::TextButton dlySyncBtn_;   // DLY Sync: off = Free (ms/TAP), on = Host tempo
+    juce::ComboBox dlyNoteBox_;     // DLY Note value for Host sync
+    KnobUnit *kDlyTime_ = nullptr, *kDlyFb_ = nullptr, *kDlyTone_ = nullptr, *kDlyDrive_ = nullptr, *kDlyMix_ = nullptr;
+    juce::TextButton revOnBtn_, revDarkBtn_;
+    KnobUnit *kRevDecay_ = nullptr, *kRevShimmer_ = nullptr, *kRevMix_ = nullptr, *kRevLowCut_ = nullptr, *kRevHighCut_ = nullptr;
+
+    // ---- Zone 4: Floating Bottom Rig Quick-Switcher ----
+    RigQuickSwitcher rigSwitcher_;
+
+    // ---- Zone 5: Slim Footer Utility Bar + Tuner Overlay ----
+    juce::TextButton footerTunerBtn_{"TUNER"};
+    juce::TextButton tunerMuteBtn_{"MUTE"};
+    juce::TextButton footerTapBtn_{"TAP"};
+    juce::Label footerBpmLabel_;
+    juce::Label rigSummaryLabel_;
+    TunerOverlay tunerOverlay_;
+
+    // Tap tempo timestamps
+    std::vector<double> tapTimesMs_;
+
+    // Telemetry cached for 30 Hz paint
+    float meterInDb_ = -96.0f;
+    float meterOutDb_ = -96.0f;
+    float gateOpen_ = 1.0f;
+    float chugActivity_ = 0.0f;
+    float glitchAnimPhase_ = 0.0f;
+    int lastSyncedAmpCh_ = -1;
+    juce::String lastCabAName_;
+    juce::String lastCabBName_;
+    ChromaticTuner::Reading tunerReading_;
+
+    // Layout rects
+    juce::Rectangle<float> inMeterRect_;
+    juce::Rectangle<float> outMeterRect_;
+    juce::Rectangle<float> stageRect_;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BuzzRigEditor)
+};
+
+} // namespace buzzrig

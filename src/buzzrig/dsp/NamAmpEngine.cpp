@@ -1,0 +1,705 @@
+#include "NamAmpEngine.h"
+
+#include "NAM/dsp.h"
+#include "NAM/get_dsp.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace buzzrig {
+
+namespace {
+constexpr double kPi = 3.14159265358979323846;
+constexpr double kTargetLoudnessDb = -18.0;
+
+inline float dbToGain(float db) noexcept {
+    return std::pow(10.0f, db * 0.05f);
+}
+
+inline float softTriode(float x, float bias, float asym) noexcept {
+    const float shifted = x + bias;
+    float y = std::tanh(shifted);
+    if (shifted > 0.0f)
+        y = std::tanh(shifted * (1.0f + asym));
+    return y - std::tanh(bias);
+}
+} // namespace
+
+// ============================================================================
+// Biquad
+// ============================================================================
+
+void NamAmpEngine::Biquad::setLowShelf(double sr, double freq, double q, double gainDb) {
+    const double A = std::pow(10.0, gainDb / 40.0);
+    const double w0 = 2.0 * kPi * std::clamp(freq, 15.0, sr * 0.45) / sr;
+    const double cw = std::cos(w0);
+    const double sw = std::sin(w0);
+    const double alpha = sw / (2.0 * std::max(0.2, q));
+    const double sA = 2.0 * std::sqrt(A) * alpha;
+
+    const double a0 = (A + 1.0) + (A - 1.0) * cw + sA;
+    b0 = static_cast<float>((A * ((A + 1.0) - (A - 1.0) * cw + sA)) / a0);
+    b1 = static_cast<float>((2.0 * A * ((A - 1.0) - (A + 1.0) * cw)) / a0);
+    b2 = static_cast<float>((A * ((A + 1.0) - (A - 1.0) * cw - sA)) / a0);
+    a1 = static_cast<float>((-2.0 * ((A - 1.0) + (A + 1.0) * cw)) / a0);
+    a2 = static_cast<float>(((A + 1.0) + (A - 1.0) * cw - sA) / a0);
+}
+
+void NamAmpEngine::Biquad::setHighShelf(double sr, double freq, double q, double gainDb) {
+    const double A = std::pow(10.0, gainDb / 40.0);
+    const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.45) / sr;
+    const double cw = std::cos(w0);
+    const double sw = std::sin(w0);
+    const double alpha = sw / (2.0 * std::max(0.2, q));
+    const double sA = 2.0 * std::sqrt(A) * alpha;
+
+    const double a0 = (A + 1.0) - (A - 1.0) * cw + sA;
+    b0 = static_cast<float>((A * ((A + 1.0) + (A - 1.0) * cw + sA)) / a0);
+    b1 = static_cast<float>((-2.0 * A * ((A - 1.0) + (A + 1.0) * cw)) / a0);
+    b2 = static_cast<float>((A * ((A + 1.0) + (A - 1.0) * cw - sA)) / a0);
+    a1 = static_cast<float>((2.0 * ((A - 1.0) - (A + 1.0) * cw)) / a0);
+    a2 = static_cast<float>(((A + 1.0) - (A - 1.0) * cw - sA) / a0);
+}
+
+void NamAmpEngine::Biquad::setPeak(double sr, double freq, double q, double gainDb) {
+    const double A = std::pow(10.0, gainDb / 40.0);
+    const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.45) / sr;
+    const double cw = std::cos(w0);
+    const double sw = std::sin(w0);
+    const double alpha = sw / (2.0 * std::max(0.2, q));
+
+    const double a0 = 1.0 + alpha / A;
+    b0 = static_cast<float>((1.0 + alpha * A) / a0);
+    b1 = static_cast<float>((-2.0 * cw) / a0);
+    b2 = static_cast<float>((1.0 - alpha * A) / a0);
+    a1 = static_cast<float>((-2.0 * cw) / a0);
+    a2 = static_cast<float>((1.0 - alpha / A) / a0);
+}
+
+void NamAmpEngine::Biquad::setHPF(double sr, double freq, double q) {
+    const double w0 = 2.0 * kPi * std::clamp(freq, 10.0, sr * 0.45) / sr;
+    const double cw = std::cos(w0);
+    const double sw = std::sin(w0);
+    const double alpha = sw / (2.0 * std::max(0.2, q));
+
+    const double a0 = 1.0 + alpha;
+    b0 = static_cast<float>(((1.0 + cw) * 0.5) / a0);
+    b1 = static_cast<float>((-(1.0 + cw)) / a0);
+    b2 = static_cast<float>(((1.0 + cw) * 0.5) / a0);
+    a1 = static_cast<float>((-2.0 * cw) / a0);
+    a2 = static_cast<float>((1.0 - alpha) / a0);
+}
+
+void NamAmpEngine::Biquad::setLPF(double sr, double freq, double q) {
+    const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.48) / sr;
+    const double cw = std::cos(w0);
+    const double sw = std::sin(w0);
+    const double alpha = sw / (2.0 * std::max(0.2, q));
+
+    const double a0 = 1.0 + alpha;
+    b0 = static_cast<float>(((1.0 - cw) * 0.5) / a0);
+    b1 = static_cast<float>((1.0 - cw) / a0);
+    b2 = static_cast<float>(((1.0 - cw) * 0.5) / a0);
+    a1 = static_cast<float>((-2.0 * cw) / a0);
+    a2 = static_cast<float>((1.0 - alpha) / a0);
+}
+
+// ============================================================================
+// ToneStack & BuiltinTubeState
+// ============================================================================
+
+void NamAmpEngine::ToneStack::reset() noexcept {
+    preBright.reset();
+    preTightHpf.reset();
+    bassShelf.reset();
+    midPeak.reset();
+    trebleShelf.reset();
+    presencePeak.reset();
+    depthShelf.reset();
+    dcBlock.reset();
+    fizzLpf.reset();
+    coeffsValid = false;
+}
+
+void NamAmpEngine::ToneStack::update(double sr, int ampChannel, const AmpChannelParams& p, bool isNamActive) {
+    if (coeffsValid &&
+        lastSr == sr &&
+        lastChannel == ampChannel &&
+        lastIsNam == isNamActive &&
+        lastBass == p.bass &&
+        lastMid == p.mid &&
+        lastTreble == p.treble &&
+        lastPresence == p.presence &&
+        lastDepth == p.depth &&
+        lastBright == p.bright) {
+        return;
+    }
+
+    const double brightDb = (p.bright && ampChannel == 0) ? 4.5 : 0.0;
+    preBright.setHighShelf(sr, 2600.0, 0.707, brightDb);
+
+    // Subtle sub-cleanup HPF before built-in high-gain stages; bypassed (14 Hz) for NAM.
+    // RUST 58 -> 30 Hz: reference RST keeps the 63-125 Hz body on real DI (fixes/pedal-lows.md).
+    const double hpfFreq = isNamActive ? 14.0
+                         : (ampChannel == 3 ? 82.0 : (ampChannel == 2 ? 78.0 : (ampChannel == 1 ? 30.0 : 28.0)));
+    preTightHpf.setHPF(sr, hpfFreq, 0.707);
+
+    setToneFilters(sr, ampChannel, p.bass, p.mid, p.treble, p.presence, p.depth);
+    dcBlock.setHPF(sr, 18.0, 0.707);
+    fizzLpf.setLPF(sr, isNamActive ? 19500.0 : (ampChannel == 0 ? 11500.0 : (ampChannel == 3 ? 8600.0 : 8200.0)), 0.707);
+
+    coeffsValid = true;
+    lastSr = sr;
+    lastChannel = ampChannel;
+    lastIsNam = isNamActive;
+    lastBass = p.bass;
+    lastMid = p.mid;
+    lastTreble = p.treble;
+    lastPresence = p.presence;
+    lastDepth = p.depth;
+    lastBright = p.bright;
+}
+
+void NamAmpEngine::ToneStack::setToneFilters(double sr, int ampChannel, float bass, float mid, float treble,
+                                              float presence, float depth) {
+    // At 5.0 (noon), all tone controls are 0 dB neutral so NAM captures stay 100% faithful at noon!
+    const double bassDb     = (static_cast<double>(bass) - 5.0) * 1.3;      // -6.5..+6.5 dB
+    const double midDb      = (static_cast<double>(mid) - 5.0) * 1.1;       // -5.5..+5.5 dB
+    const double trebleDb   = (static_cast<double>(treble) - 5.0) * 1.3;    // -6.5..+6.5 dB
+    const double presenceDb = (static_cast<double>(presence) - 5.0) * 1.3;  // -6.5..+6.5 dB
+    const double depthDb    = (static_cast<double>(depth) - 5.0) * 1.2;     // -6.0..+6.0 dB
+
+    // Channel-tailored interactive tonestack frequencies (Clean / Rust / Hot / BuzzÖuter)
+    const double bassFreq   = (ampChannel == 0) ? 140.0 : (ampChannel == 1 ? 125.0 : (ampChannel == 2 ? 115.0 : 120.0));
+    const double midFreq    = (ampChannel == 0) ? 620.0 : (ampChannel == 1 ? 760.0 : (ampChannel == 2 ? 850.0 : 820.0));
+    const double trebleFreq = (ampChannel == 0) ? 2400.0 : (ampChannel == 1 ? 2900.0 : (ampChannel == 2 ? 3200.0 : 3050.0));
+
+    bassShelf.setLowShelf(sr, bassFreq, 0.75, bassDb);
+    midPeak.setPeak(sr, midFreq, 0.85, midDb);
+    trebleShelf.setHighShelf(sr, trebleFreq, 0.75, trebleDb);
+    presencePeak.setPeak(sr, 4100.0, 0.9, presenceDb);
+    depthShelf.setLowShelf(sr, 92.0, 0.8, depthDb);
+
+    lastBass = bass;
+    lastMid = mid;
+    lastTreble = treble;
+    lastPresence = presence;
+    lastDepth = depth;
+}
+
+void NamAmpEngine::BuiltinTubeState::reset() noexcept {
+    stage1Hpf.reset();
+    stage2Hpf.reset();
+    stage3Lpf.reset();
+    powerLpf.reset();
+    voicingLow.reset();
+    voicingMid.reset();
+    rstPreHpf.reset();
+    lastVoicingChannel_ = -1;
+    sagEnv = 0.0f;
+}
+
+void NamAmpEngine::BuiltinTubeState::prepare(double sr) {
+    sr_ = std::max(8000.0, sr);
+    stage1Hpf.setHPF(sr_, 95.0, 0.707);
+    stage2Hpf.setHPF(sr_, 135.0, 0.707);
+    stage3Lpf.setLPF(sr_, 6400.0, 0.707);
+    powerLpf.setLPF(sr_, 7800.0, 0.707);
+    voicingLow.reset();
+    voicingMid.reset();
+    lastVoicingChannel_ = -1;
+}
+
+void NamAmpEngine::BuiltinTubeState::updateVoicing(int ampChannel) noexcept {
+    if (ampChannel == lastVoicingChannel_)
+        return;
+
+    // Inter-stage coupling HPF: 95 Hz, RUST 40 Hz (see below).
+    stage1Hpf.setHPF(sr_, ampChannel == 1 ? 40.0 : 95.0, 0.707);
+    if (ampChannel == 0) {
+        voicingLow.setHighShelf(sr_, 2600.0, 0.707, 3.0);
+        voicingMid.setPeak(sr_, 930.0, 0.85, -5.5);
+    } else if (ampChannel == 1) {
+        // RUST lows vs reference RST (fixes/pedal-lows.md): pre-HPF 30 Hz, stage-1 HPF 40 Hz.
+        // Gain structure (fixes/pedal-rust-cab.md): reference RST rises ~+6 dB/oct up to ~1 kHz at small signal
+        // (55 Hz at -48 dBFS was +16 dB vs the reference). Pre-emphasis before the first stage: 2nd-order HPF 600 Hz
+        // + 25 dB, so quiet notes get the reference tilt while saturated tones stay at the clipper ceiling;
+        // post-clipper bell 100 Hz +7.5 dB brings the music lows back, 550 Hz -5 dB the 250-500 Hz excess.
+        rstPreHpf.setHPF(sr_, 600.0, 0.7);
+        rstPreGain = dbToGain(25.0f);
+        voicingLow.setPeak(sr_, 100.0, 0.7, 7.5);
+        voicingMid.setPeak(sr_, 550.0, 0.7, -5.0);
+    } else if (ampChannel == 3) {
+        voicingLow.setLowShelf(sr_, 120.0, 0.75, 2.0);
+        voicingMid.setPeak(sr_, 780.0, 0.85, -3.5);
+    } else {
+        // HOT (channel 2)
+        voicingLow.setLowShelf(sr_, 115.0, 0.75, 2.5);
+        voicingMid.setPeak(sr_, 850.0, 0.80, -5.0);
+    }
+    lastVoicingChannel_ = ampChannel;
+}
+
+float NamAmpEngine::BuiltinTubeState::processSample(float x, int ampChannel, float gain01, bool bright) noexcept {
+    // Power supply sag envelope
+    const float ax = std::abs(x);
+    sagEnv += (ax > sagEnv ? 0.004f : 0.0003f) * (ax - sagEnv);
+    const float sagComp = 1.0f / (1.0f + 0.35f * sagEnv);
+
+    float out = 0.0f;
+    if (ampChannel == 0) {
+        // CLEAN: Vintage warm glassy tube amp
+        const float drive = 1.0f + gain01 * 5.6f;
+        float s = x * drive * (bright ? 1.15f : 1.0f);
+        s = softTriode(s, 0.08f, 0.12f) * 0.85f;
+        s = softTriode(s * 1.15f * sagComp, -0.05f, 0.08f);
+        out = s * 0.78f;
+    } else if (ampChannel == 1) {
+        // RUST: Aggressive high-gain crunch / tight metal rhythm
+        const float drive1 = 1.2f + gain01 * 15.0f;
+        const float xp = rstPreHpf.process(x) * rstPreGain;   // pre-emphasis (see updateVoicing)
+        float s = softTriode(xp * drive1, 0.14f, 0.25f);
+        s = stage1Hpf.process(s);
+        s = softTriode(s * (1.5f + gain01 * 5.2f), -0.18f, 0.32f);
+        s = stage3Lpf.process(s);
+        s = std::tanh(s * (1.4f + gain01 * 2.4f) * sagComp);
+        out = s * 0.30f;
+    } else if (ampChannel == 3) {
+        // BUZZ: Raw, gritty BuzzÖuter alt-metal / punk-metal multi-stage asymmetric saturation
+        const float drive1 = 1.6f + gain01 * 20.0f;
+        float s = softTriode(x * drive1, 0.20f, 0.34f);
+        s = stage1Hpf.process(s);
+        s = softTriode(s * (1.6f + gain01 * 7.0f), -0.24f, 0.40f);
+        s = stage2Hpf.process(s);
+        s = softTriode(s * (1.5f + gain01 * 4.5f), 0.14f, 0.26f);
+        s = stage3Lpf.process(s);
+        s = std::tanh(s * (1.5f + gain01 * 2.1f) * sagComp);
+        out = s * 0.29f;
+    } else {
+        // HOT: Ultra-high-gain modern tight lead & chug (asymmetric power stage retains even harmonics)
+        const float drive1 = 1.6f + gain01 * 24.5f;
+        float s = softTriode(x * drive1, 0.18f, 0.28f);
+        s = stage1Hpf.process(s);
+        s = softTriode(s * (1.6f + gain01 * 8.5f), -0.22f, 0.38f);
+        s = stage2Hpf.process(s);
+        s = softTriode(s * (1.6f + gain01 * 5.0f), 0.22f, 0.35f);
+        s = stage3Lpf.process(s);
+        s = softTriode(s * (1.5f + gain01 * 2.1f) * sagComp, 0.14f, 0.24f);
+        out = s * 0.28f;
+    }
+
+    out = voicingLow.process(out);
+    out = voicingMid.process(out);
+    return powerLpf.process(out);
+}
+
+// ============================================================================
+// LoadedNam
+// ============================================================================
+
+void NamAmpEngine::LoadedNam::prepareForHost(double hostSr, int maxBlock) {
+    hostSampleRate = hostSr;
+    const double modelSr = (expectedSampleRate > 0.0) ? expectedSampleRate : hostSr;
+    const bool supportsArbitrary = dspL && dspL->SupportsArbitrarySampleRate();
+
+    needsResample = (!supportsArbitrary) && (std::abs(hostSr - modelSr) > 1.0);
+    const double runRate = needsResample ? modelSr : hostSr;
+    const int maxRunBlock = needsResample
+                                ? static_cast<int>(std::ceil(static_cast<double>(maxBlock) * (modelSr / hostSr))) + 64
+                                : maxBlock + 64;
+
+    if (dspL) dspL->Reset(runRate, maxRunBlock);
+    if (dspR) dspR->Reset(runRate, maxRunBlock);
+
+    upL.reset();
+    upR.reset();
+    downL.reset();
+    downR.reset();
+
+    resampIn.assign(static_cast<size_t>(maxRunBlock), 0.0f);
+    resampOut.assign(static_cast<size_t>(maxRunBlock), 0.0f);
+    namIn.assign(static_cast<size_t>(maxRunBlock), 0.0);
+    namOut.assign(static_cast<size_t>(maxRunBlock), 0.0);
+}
+
+void NamAmpEngine::LoadedNam::processMono(float* data, int numSamples, bool isRight, bool applyLoudnessNorm) {
+    auto* dsp = (isRight && dspR) ? dspR.get() : dspL.get();
+    if (!dsp || numSamples <= 0)
+        return;
+
+    const float normGain = (applyLoudnessNorm && info.hasLoudness) ? loudnessScale : 1.0f;
+
+    if (!needsResample) {
+        const int maxChunk = static_cast<int>(namIn.size());
+        if (maxChunk <= 0)
+            return;
+        for (int offset = 0; offset < numSamples; offset += maxChunk) {
+            const int n = std::min(numSamples - offset, maxChunk);
+            float* chunkData = data + offset;
+            for (int i = 0; i < n; ++i)
+                namIn[static_cast<size_t>(i)] = static_cast<double>(chunkData[i]);
+
+            double* inPtr = namIn.data();
+            double* outPtr = namOut.data();
+            dsp->process(&inPtr, &outPtr, n);
+
+            for (int i = 0; i < n; ++i) {
+                float y = static_cast<float>(namOut[static_cast<size_t>(i)]) * normGain;
+                if (!std::isfinite(y)) y = 0.0f;
+                chunkData[i] = std::clamp(y, -8.0f, 8.0f);
+            }
+        }
+        return;
+    }
+
+    // Resample hostSr -> expectedSampleRate -> NAM -> hostSr (chunked so modelSamples <= resampIn.size())
+    const double upRatio = hostSampleRate / expectedSampleRate;
+    const int resampCap = static_cast<int>(resampIn.size());
+    if (resampCap <= 0)
+        return;
+    const int maxHostChunk = std::max(1, static_cast<int>(std::floor(static_cast<double>(std::max(1, resampCap - 8)) * upRatio)));
+
+    auto& up = isRight ? upR : upL;
+    auto& down = isRight ? downR : downL;
+
+    for (int offset = 0; offset < numSamples; offset += maxHostChunk) {
+        const int chunkHost = std::min(numSamples - offset, maxHostChunk);
+        float* chunkData = data + offset;
+        const int modelSamples = std::clamp(
+            static_cast<int>(std::lround(static_cast<double>(chunkHost) / upRatio)),
+            1, resampCap);
+
+        up.process(upRatio, chunkData, resampIn.data(), modelSamples);
+        for (int i = 0; i < modelSamples; ++i)
+            namIn[static_cast<size_t>(i)] = static_cast<double>(resampIn[static_cast<size_t>(i)]);
+
+        double* inPtr = namIn.data();
+        double* outPtr = namOut.data();
+        dsp->process(&inPtr, &outPtr, modelSamples);
+
+        for (int i = 0; i < modelSamples; ++i) {
+            float y = static_cast<float>(namOut[static_cast<size_t>(i)]) * normGain;
+            if (!std::isfinite(y)) y = 0.0f;
+            resampOut[static_cast<size_t>(i)] = std::clamp(y, -8.0f, 8.0f);
+        }
+
+        const double downRatio = static_cast<double>(modelSamples) / static_cast<double>(chunkHost);
+        down.process(downRatio, resampOut.data(), chunkData, chunkHost);
+    }
+}
+
+// ============================================================================
+// NamAmpEngine
+// ============================================================================
+
+NamAmpEngine::NamAmpEngine() {
+    for (auto& slot : retiredSlots_)
+        slot.store(nullptr, std::memory_order_relaxed);
+}
+
+NamAmpEngine::~NamAmpEngine() {
+    for (auto& slot : slots_) {
+        delete slot.active.exchange(nullptr);
+        delete slot.pending.exchange(nullptr);
+    }
+    collectGarbage();
+}
+
+void NamAmpEngine::prepare(double sampleRate, int maxBlockSize) {
+    sampleRate_ = std::max(8000.0, sampleRate);
+    maxBlockSize_ = std::max(64, maxBlockSize);
+    crossfadeTotalSamples_ = std::max(64, static_cast<int>(sampleRate_ * 0.015));
+    gainSmoothCoef_ = 1.0f - std::exp(-1.0f / static_cast<float>(sampleRate_ * 0.010));
+    smoothInit_ = false;
+
+    for (auto& ts : toneStack_) ts.reset();
+    for (auto& tb : tubeState_) {
+        tb.reset();
+        tb.prepare(sampleRate_);
+    }
+
+    // Re-prepare any already loaded NAM models for the new sample rate / block size
+    for (int ch = 0; ch < kNumChannels; ++ch) {
+        NamSlotInfo info = getSlotInfo(ch);
+        if (info.hasModel && info.filePath.isNotEmpty()) {
+            juce::File f(info.filePath);
+            if (f.existsAsFile()) {
+                loadNamModel(ch, f, info.displayName, info.toneId, info.modelId, info.gear);
+            }
+        }
+    }
+}
+
+void NamAmpEngine::reset() {
+    for (auto& ts : toneStack_) ts.reset();
+    for (auto& tb : tubeState_) tb.reset();
+    crossfadeSamplesRemaining_ = 0;
+    smoothInit_ = false;
+}
+
+juce::String NamAmpEngine::loadNamModel(int ampChannel,
+                                        const juce::File& namFile,
+                                        const juce::String& displayName,
+                                        int toneId,
+                                        int modelId,
+                                        const juce::String& gear) {
+    if (ampChannel < 0 || ampChannel >= kNumChannels)
+        return "Invalid amp channel index.";
+    if (!namFile.existsAsFile())
+        return "NAM file does not exist: " + namFile.getFullPathName();
+
+    try {
+        const auto fsPath = std::filesystem::path(namFile.getFullPathName().toStdString());
+        auto dspL = nam::get_dsp(fsPath);
+        auto dspR = nam::get_dsp(fsPath);
+        if (!dspL || !dspR)
+            return "Failed to instantiate NAM model.";
+
+        auto loaded = std::make_unique<LoadedNam>();
+        loaded->expectedSampleRate = dspL->GetExpectedSampleRate();
+        if (loaded->expectedSampleRate <= 0.0)
+            loaded->expectedSampleRate = 48000.0;
+
+        loaded->info.hasModel = true;
+        loaded->info.isAmpCab = (gear == "amp-cab");
+        loaded->info.hasLoudness = dspL->HasLoudness();
+        loaded->info.loudnessDb = dspL->HasLoudness() ? dspL->GetLoudness() : kTargetLoudnessDb;
+        loaded->info.expectedSampleRate = loaded->expectedSampleRate;
+        loaded->info.toneId = toneId;
+        loaded->info.modelId = modelId;
+        loaded->info.displayName = displayName.isNotEmpty() ? displayName : namFile.getFileNameWithoutExtension();
+        loaded->info.filePath = namFile.getFullPathName();
+        loaded->info.gear = gear;
+
+        if (loaded->info.hasLoudness) {
+            const double deltaDb = std::clamp(kTargetLoudnessDb - loaded->info.loudnessDb, -24.0, 24.0);
+            loaded->loudnessScale = dbToGain(static_cast<float>(deltaDb));
+        } else {
+            loaded->loudnessScale = 1.0f;
+        }
+
+        loaded->dspL = std::move(dspL);
+        loaded->dspR = std::move(dspR);
+        loaded->prepareForHost(sampleRate_, maxBlockSize_);
+
+        auto infoCopy = loaded->info;
+        auto* rawNew = loaded.release();
+
+        auto& slot = slots_[static_cast<size_t>(ampChannel)];
+        LoadedNam* prevPending = slot.pending.exchange(rawNew, std::memory_order_acq_rel);
+        if (prevPending != nullptr) {
+            std::lock_guard<std::mutex> lock(garbageMutex_);
+            garbage_.emplace_back(prevPending);
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(slot.infoMutex);
+            slot.info = infoCopy;
+        }
+        return {};
+    } catch (const std::exception& e) {
+        return juce::String("NAM load error: ") + e.what();
+    } catch (...) {
+        return "Unknown error loading NAM file.";
+    }
+}
+
+void NamAmpEngine::clearNamModel(int ampChannel) {
+    if (ampChannel < 0 || ampChannel >= kNumChannels)
+        return;
+
+    auto& slot = slots_[static_cast<size_t>(ampChannel)];
+    // Swap pending with a sentinel? Better: create an empty LoadedNam or clear active safely via a special empty marker.
+    // To stay 100% lock-free, swap a freshly-created empty LoadedNam whose dspL == nullptr!
+    auto emptyMarker = std::make_unique<LoadedNam>();
+    emptyMarker->info.hasModel = false;
+    LoadedNam* prevPending = slot.pending.exchange(emptyMarker.release(), std::memory_order_acq_rel);
+    if (prevPending != nullptr) {
+        std::lock_guard<std::mutex> lock(garbageMutex_);
+        garbage_.emplace_back(prevPending);
+    }
+
+    std::lock_guard<std::mutex> lock(slot.infoMutex);
+    slot.info = {};
+}
+
+NamSlotInfo NamAmpEngine::getSlotInfo(int ampChannel) const {
+    if (ampChannel < 0 || ampChannel >= kNumChannels)
+        return {};
+    const auto& slot = slots_[static_cast<size_t>(ampChannel)];
+    std::lock_guard<std::mutex> lock(slot.infoMutex);
+    return slot.info;
+}
+
+void NamAmpEngine::collectGarbage() {
+    for (auto& slot : retiredSlots_) {
+        LoadedNam* retired = slot.exchange(nullptr, std::memory_order_acq_rel);
+        delete retired;
+    }
+
+    std::vector<std::unique_ptr<LoadedNam>> toDelete;
+    {
+        std::lock_guard<std::mutex> lock(garbageMutex_);
+        toDelete.swap(garbage_);
+    }
+    toDelete.clear();
+}
+
+void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
+                           int activeAmpChannel,
+                           const AmpChannelParams& params,
+                           bool stereoInput) {
+    const int numSamples = buffer.getNumSamples();
+    const int numCh = std::min(buffer.getNumChannels(), 2);
+    if (numSamples <= 0 || numCh <= 0)
+        return;
+
+    activeAmpChannel = std::clamp(activeAmpChannel, 0, kNumChannels - 1);
+
+    // Check for lock-free pending model swap on all slots
+    bool justSwappedActive = false;
+    for (int i = 0; i < kNumChannels; ++i) {
+        auto& slot = slots_[static_cast<size_t>(i)];
+        if (LoadedNam* incoming = slot.pending.exchange(nullptr, std::memory_order_acq_rel)) {
+            LoadedNam* old = slot.active.exchange(incoming, std::memory_order_acq_rel);
+            if (old != nullptr) {
+                // Lock-free, zero-allocation retire into fixed-size atomic queue
+                for (auto& rSlot : retiredSlots_) {
+                    LoadedNam* expectedNull = nullptr;
+                    if (rSlot.compare_exchange_strong(expectedNull, old, std::memory_order_acq_rel)) {
+                        break;
+                    }
+                }
+            }
+            if (i == activeAmpChannel)
+                justSwappedActive = true;
+        }
+    }
+
+    if (activeAmpChannel != lastAmpChannel_ || justSwappedActive) {
+        lastAmpChannel_ = activeAmpChannel;
+        crossfadeSamplesRemaining_ = crossfadeTotalSamples_;
+    }
+
+    auto* activeNam = slots_[static_cast<size_t>(activeAmpChannel)].active.load(std::memory_order_acquire);
+    const bool runNam = params.useNam && activeNam != nullptr && activeNam->dspL != nullptr;
+
+    // Update interactive tone stack filters. Structural changes (channel, NAM, bright, rate, reset) snap all
+    // coefficients here; knob-only changes of processed channels glide in the post-stage (32-sample sub-blocks).
+    const int procChTs = stereoInput ? numCh : 1;
+    for (int c = 0; c < numCh; ++c) {
+        auto& ts = toneStack_[static_cast<size_t>(c)];
+        if (c >= procChTs || !ts.sameStructure(sampleRate_, activeAmpChannel, params, runNam))
+            ts.update(sampleRate_, activeAmpChannel, params, runNam);
+    }
+
+    // Input gain: for NAM, Gain knob at 5.0 = 0 dB unity, sweeps -12 dB .. +14 dB so you can clean up or push any NAM capture!
+    const float targetInGain = runNam ? dbToGain((params.gain - 5.0f) * 2.6f) : 1.0f;
+    // Master (±14 dB) + Amp Output (−60…+12 dB) + built-in channel trim (NAM: loudness-normalised, no trim)
+    const float trimDb = runNam ? 0.0f : kBuiltinTrimDb[static_cast<size_t>(activeAmpChannel)];
+    const float targetMaster = dbToGain((params.master - 5.0f) * 2.8f + std::clamp(params.outputDb, -60.0f, 12.0f) + trimDb);
+    const float gain01 = std::clamp(params.gain * 0.1f, 0.0f, 1.0f);
+
+    if (!smoothInit_) {
+        smoothedInputGain_ = targetInGain;
+        smoothedMasterGain_ = targetMaster;
+        smoothedTubeGain_ = gain01;
+        prevTargetMaster_ = targetMaster;
+        smoothInit_ = true;
+    }
+    // Master: linear in-block ramp of the target from the previous block (step 0 when static -> bit-exact)
+    const float masterFrom = prevTargetMaster_;
+    const float masterStep = (targetMaster - masterFrom) / static_cast<float>(numSamples);
+    prevTargetMaster_ = targetMaster;
+
+    const float coef = gainSmoothCoef_;
+    const int procCh = stereoInput ? numCh : 1;
+
+    // Pre-stage: input gain + bright + tight HPF
+    for (int c = 0; c < procCh; ++c) {
+        float* ptr = buffer.getWritePointer(c);
+        auto& ts = toneStack_[static_cast<size_t>(c)];
+        float gIn = smoothedInputGain_;
+        for (int i = 0; i < numSamples; ++i) {
+            gIn += coef * (targetInGain - gIn);
+            float s = ptr[i] * gIn;
+            s = ts.preTightHpf.process(s);
+            s = ts.preBright.process(s);
+            ptr[i] = s;
+        }
+        if (c == procCh - 1)
+            smoothedInputGain_ = gIn;
+    }
+
+    // Core Amp Stage: NAM Neural Inference OR Built-in Multi-Stage Tube Amp
+    if (runNam) {
+        for (int c = 0; c < procCh; ++c) {
+            activeNam->processMono(buffer.getWritePointer(c), numSamples, c == 1, params.normalizeNam);
+        }
+        smoothedTubeGain_ = gain01;
+    } else {
+        for (int c = 0; c < procCh; ++c) {
+            float* ptr = buffer.getWritePointer(c);
+            auto& tb = tubeState_[static_cast<size_t>(c)];
+            tb.updateVoicing(activeAmpChannel);
+            float gTube = smoothedTubeGain_;
+            for (int i = 0; i < numSamples; ++i) {
+                gTube += coef * (gain01 - gTube);
+                ptr[i] = tb.processSample(ptr[i], activeAmpChannel, gTube, params.bright);
+            }
+            if (c == procCh - 1)
+                smoothedTubeGain_ = gTube;
+        }
+    }
+
+    // Post-stage: Interactive Bass / Mid / Treble / Presence / Depth / Master + soft fade-in on swap
+    for (int c = 0; c < procCh; ++c) {
+        float* ptr = buffer.getWritePointer(c);
+        auto& ts = toneStack_[static_cast<size_t>(c)];
+        float gOut = smoothedMasterGain_;
+        int fadeRem = crossfadeSamplesRemaining_;
+        const bool toneGlide = !ts.sameKnobs(params);
+        const float tFrom[5] = {ts.lastBass, ts.lastMid, ts.lastTreble, ts.lastPresence, ts.lastDepth};
+        const float tTo[5] = {params.bass, params.mid, params.treble, params.presence, params.depth};
+        constexpr int kToneSub = 32;
+        for (int i = 0; i < numSamples; ++i) {
+            if (toneGlide && i % kToneSub == 0) {
+                // knob values interpolated to the end of this sub-block (last sub-block lands exactly on target)
+                const int e = std::min(numSamples, i + kToneSub);
+                float v[5];
+                for (int k = 0; k < 5; ++k)
+                    v[k] = (e == numSamples) ? tTo[k]
+                         : tFrom[k] + (tTo[k] - tFrom[k]) * (static_cast<float>(e) / static_cast<float>(numSamples));
+                ts.setToneFilters(sampleRate_, activeAmpChannel, v[0], v[1], v[2], v[3], v[4]);
+            }
+            const float tm = (i + 1 == numSamples) ? targetMaster : masterFrom + masterStep * static_cast<float>(i + 1);
+            gOut += coef * (tm - gOut);
+            float s = ts.dcBlock.process(ptr[i]);
+            s = ts.bassShelf.process(s);
+            s = ts.midPeak.process(s);
+            s = ts.trebleShelf.process(s);
+            s = ts.presencePeak.process(s);
+            s = ts.depthShelf.process(s);
+            s = ts.fizzLpf.process(s);
+            s *= gOut;
+
+            if (fadeRem > 0) {
+                const float alpha = 1.0f - static_cast<float>(fadeRem) / static_cast<float>(crossfadeTotalSamples_);
+                s *= alpha;
+                --fadeRem;
+            }
+            ptr[i] = s;
+        }
+        if (c == procCh - 1) {
+            smoothedMasterGain_ = gOut;
+            crossfadeSamplesRemaining_ = fadeRem;
+        }
+    }
+
+    // Mirror mono amp output to stereo right channel if mono input mode
+    if (!stereoInput && numCh >= 2) {
+        buffer.copyFrom(1, 0, buffer, 0, 0, numSamples);
+    }
+}
+
+} // namespace buzzrig

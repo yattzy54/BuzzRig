@@ -1,0 +1,216 @@
+#pragma once
+
+#include <juce_audio_basics/juce_audio_basics.h>
+
+#include <array>
+#include <cmath>
+#include <vector>
+
+namespace buzzrig {
+
+// 8-channel modulated FDN Reverb with +12 st granular Shimmer in the feedback loop.
+// Pre-allocates all memory in prepare() so process() is strictly allocation-free.
+class FdnShimmerReverb {
+public:
+    static constexpr int kNumLines = 8;
+
+    void prepare(double sampleRate, int maxBlockSize = 2048);
+    void reset();
+    // mix 0..1: wet = min(1, mix / 0.75), dry = min(1, (1 - mix) / 0.25) (reference law, see .cpp).
+    void process(juce::AudioBuffer<float>& buffer,
+                 bool enabled,
+                 float decay,
+                 float mix,
+                 float shimmerAmt,
+                 bool darkMode,
+                 float lowCutHz,
+                 float highCutHz);
+
+private:
+    struct Biquad {
+        float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f;
+        float z1 = 0.0f, z2 = 0.0f;
+
+        void reset() noexcept { z1 = z2 = 0.0f; }
+        void setHPF(double sr, double freq, double q = 0.70710678) noexcept;
+        void setLPF(double sr, double freq, double q = 0.70710678) noexcept;
+
+        inline float process(float x) noexcept {
+            const float y = b0 * x + z1;
+            z1 = b1 * x - a1 * y + z2;
+            z2 = b2 * x - a2 * y;
+            return y;
+        }
+    };
+
+    struct OnePoleLP {
+        float a = 0.0f;
+        float z = 0.0f;
+
+        void reset() noexcept { z = 0.0f; }
+        inline float process(float x) noexcept {
+            z = (1.0f - a) * x + a * z;
+            return z;
+        }
+    };
+
+    struct OnePoleHP {
+        float a = 0.0f;
+        float xPrev = 0.0f;
+        float yPrev = 0.0f;
+
+        void reset() noexcept { xPrev = 0.0f; yPrev = 0.0f; }
+        void setCutoff(double sr, double freq) noexcept;
+        inline float process(float x) noexcept {
+            const float y = a * (yPrev + x - xPrev);
+            xPrev = x;
+            yPrev = y;
+            return y;
+        }
+    };
+
+    static inline float hermite4(float xm1, float x0, float x1, float x2, float t) noexcept {
+        const float c1 = 0.5f * (x1 - xm1);
+        const float c2 = xm1 - 2.5f * x0 + 2.0f * x1 - 0.5f * x2;
+        const float c3 = 0.5f * (x2 - xm1) + 1.5f * (x0 - x1);
+        return ((c3 * t + c2) * t + c1) * t + x0;
+    }
+
+    struct ShimmerShifter {
+        std::vector<float> buf;
+        int writePos = 0;
+        int mask = 0;
+        int bufSize = 0;
+        float grainSize = 4096.0f;
+        float phase0 = 0.0f;
+        float phase1 = 0.5f;
+
+        void prepare(double sampleRate);
+        void reset();
+        inline float process(float x) noexcept {
+            if (bufSize <= 0)
+                return 0.0f;
+
+            buf[writePos] = x;
+
+            // +12 st = read at 2.0x speed -> delay offset shrinks at 1.0 sample per sample.
+            // Wrap phase in [0, 1); read offset is (1 - phase) * grainSize so we never overtake writePos.
+            const float inc = 1.0f / grainSize;
+            phase0 += inc;
+            if (phase0 >= 1.0f) phase0 -= 1.0f;
+            phase1 += inc;
+            if (phase1 >= 1.0f) phase1 -= 1.0f;
+
+            const float d0 = (1.0f - phase0) * grainSize + 2.0f;
+            const float d1 = (1.0f - phase1) * grainSize + 2.0f;
+
+            // Hann-squared / raised-cosine window sum = 1.0 at phase offset 0.5
+            const float w0 = 0.5f - 0.5f * std::cos(6.283185307f * phase0);
+            const float w1 = 0.5f - 0.5f * std::cos(6.283185307f * phase1);
+
+            const float s0 = readHermite(d0);
+            const float s1 = readHermite(d1);
+
+            if (++writePos >= bufSize)
+                writePos = 0;
+
+            return s0 * w0 + s1 * w1;
+        }
+
+        // 4-point 3rd-order Hermite (Catmull-Rom). Was linear: its HF loss depended on the sample rate.
+        // delaySamples >= 2 keeps the newest tap (i0 + 2) at or behind writePos.
+        inline float readHermite(float delaySamples) const noexcept {
+            float r = static_cast<float>(writePos) - delaySamples;
+            while (r < 0.0f) r += static_cast<float>(bufSize);
+            while (r >= static_cast<float>(bufSize)) r -= static_cast<float>(bufSize);
+            int i0 = static_cast<int>(r);
+            if (i0 >= bufSize) i0 = bufSize - 1;
+            const float frac = r - static_cast<float>(i0);
+            const int im1 = (i0 == 0) ? bufSize - 1 : i0 - 1;
+            const int i1 = (i0 + 1 >= bufSize) ? i0 + 1 - bufSize : i0 + 1;
+            const int i2 = (i0 + 2 >= bufSize) ? i0 + 2 - bufSize : i0 + 2;
+            return hermite4(buf[im1], buf[i0], buf[i1], buf[i2], frac);
+        }
+    };
+
+    void updateFilterParams(float lowCutHz, float highCutHz, bool darkMode) noexcept;
+    void updateFeedbackParams(float decay, float shimmerAmt, bool darkMode) noexcept;
+    static float solveOnePoleAlpha(float targetMag, float omega) noexcept;
+
+    double sampleRate_ = 48000.0;
+    int maxBlockSize_ = 2048;
+
+    // Predelay (~51 ms, sample-rate independent)
+    std::vector<float> predelayBuf_;
+    int predelayLen_ = 0;
+    int predelayWrite_ = 0;
+
+    // 8 FDN delay lines
+    std::array<std::vector<float>, kNumLines> delayBufs_;
+    std::array<int, kNumLines> delayMaxLen_{};
+    std::array<float, kNumLines> delayBaseSamples_{};
+    std::array<int, kNumLines> writePos_{};
+
+    // LFO modulation for each delay line
+    std::array<float, kNumLines> lfoPhase_{};
+    std::array<float, kNumLines> lfoInc_{};
+    float lfoDepthSamples_ = 0.0f;
+    float interpMag8k_ = 1.0f; // mean |Hermite read| at 8 kHz, divided out of the loop damping
+
+    // Per-line feedback gain and damping filters
+    std::array<float, kNumLines> lineGain_{};
+    std::array<float, kNumLines> targetLineGain_{};
+    std::array<float, kNumLines> targetDampLpA_{};
+    std::array<OnePoleLP, kNumLines> dampLP_;
+    std::array<OnePoleHP, kNumLines> dampHP_;
+
+    // Shimmer pitch shifter (+12 st) in the feedback loop
+    ShimmerShifter shimmer_;
+    OnePoleLP shimWetLPL_;
+    OnePoleLP shimWetLPR_;
+    OnePoleLP shimFeedLP_; // tames the +12 st feed above ~fc so 8 kHz RT60 on Shimmer is not over-fed
+
+    // Input/output tone shaping
+    Biquad inHPF_;
+    Biquad inLPF_;
+    Biquad outHPFL_;
+    Biquad outHPFR_;
+    Biquad outLPFL_;
+    Biquad outLPFR_;
+
+    // Enable/disable crossfade state (10 ms linear ramp)
+    bool wasEnabled_ = false;
+    float enableGain_ = 0.0f;
+    float enableStep_ = 0.002f;
+
+    // Parameter smoothing state (15 ms one-pole)
+    float smoothCoef_ = 0.0f;
+    float smoothSubCoef_ = 0.0f;
+    float smoothMix_ = 0.0f;
+    float smoothShimmer_ = 0.0f;
+    float smoothDecay_ = 0.5f;
+    float smoothLowCut_ = 120.0f;
+    float smoothHighCut_ = 10000.0f;
+    float smoothLogLc_ = 4.787f;  // log(120)
+    float smoothLogHc_ = 9.210f;  // log(10000)
+    // Previous block's targets: in-block linear ramps of host automation
+    float prevTargetMix_ = 0.0f;
+    float prevTargetShim_ = 0.0f;
+    float prevTargetDecay_ = 0.5f;
+    float prevTargetLowCut_ = 120.0f;
+    float prevTargetHighCut_ = 10000.0f;
+    bool paramsInitialized_ = false;
+
+    // Cached parameters to avoid recomputing coefficients every block
+    float lastLowCut_ = -1.0f;
+    float lastHighCut_ = -1.0f;
+    bool lastFilterDarkMode_ = false;
+    bool filterCoeffsValid_ = false;
+    float lastDecay_ = -1.0f;
+    float lastShimmer_ = -1.0f;
+    bool lastFbDarkMode_ = false;
+    bool fbParamsValid_ = false;
+    bool prepared_ = false;
+};
+
+} // namespace buzzrig

@@ -1,0 +1,247 @@
+cmake_minimum_required(VERSION 3.22)
+project(PolyShift VERSION 1.0.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "Minimum macOS deployment target")
+
+# Add local JUCE 8
+add_subdirectory(third_party/JUCE)
+
+# Core DSP static library (shared by plugin, test suite, and CLI)
+add_library(polypitch_dsp STATIC
+    src/dsp/RealFFT.h
+    src/dsp/AsymmetricWindow.h
+    src/dsp/PolyPitchEngine.h
+    src/dsp/PolyPitchEngine.cpp
+    src/dsp/SplicePitchEngine.h
+    src/dsp/SplicePitchEngine.cpp
+)
+target_include_directories(polypitch_dsp PUBLIC src)
+if(APPLE)
+    target_link_libraries(polypitch_dsp PUBLIC "-framework Accelerate")
+endif()
+
+# VST3 + AU Audio Plugin
+juce_add_plugin(PolyShift
+    COMPANY_NAME "BuzzOuter"
+    PLUGIN_MANUFACTURER_CODE BzOt
+    PLUGIN_CODE PShf
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD TRUE
+    FORMATS VST3 AU
+    PRODUCT_NAME "PolyShift"
+    AU_MAIN_TYPE kAudioUnitType_Effect
+)
+
+target_sources(PolyShift PRIVATE
+    src/plugin/PluginProcessor.h
+    src/plugin/PluginProcessor.cpp
+    src/plugin/PluginEditor.h
+    src/plugin/PluginEditor.cpp
+)
+
+target_compile_definitions(PolyShift PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0
+)
+
+target_link_libraries(PolyShift PRIVATE
+    polypitch_dsp
+    juce::juce_audio_utils
+    juce::juce_audio_processors
+    juce::juce_gui_extra
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_lto_flags
+    juce::juce_recommended_warning_flags
+)
+
+# Objective DSP Verification Benchmark
+add_executable(dsp_benchmark tests/dsp_benchmark.cpp)
+target_link_libraries(dsp_benchmark PRIVATE polypitch_dsp)
+
+# Standalone WAV Pitch Shifter CLI
+add_executable(pitch_cli tests/pitch_cli.cpp)
+target_link_libraries(pitch_cli PRIVATE polypitch_dsp)
+
+# Low-latency time-domain engine CLI (plan stage 1N)
+add_executable(splice_cli tests/splice_cli.cpp)
+target_link_libraries(splice_cli PRIVATE polypitch_dsp)
+
+# ============================================================================
+# NeuralAmpModelerCore Static Library (NAM A1 + A2 Inference Engine)
+# ============================================================================
+set(NAM_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/NeuralAmpModelerCore")
+set(NAM_SRC "${NAM_CORE_DIR}/NAM")
+
+add_library(nam_core STATIC
+    ${NAM_SRC}/activations.cpp
+    ${NAM_SRC}/container.cpp
+    ${NAM_SRC}/conv1d.cpp
+    ${NAM_SRC}/convnet.cpp
+    ${NAM_SRC}/dsp.cpp
+    ${NAM_SRC}/get_dsp.cpp
+    ${NAM_SRC}/linear.cpp
+    ${NAM_SRC}/lstm.cpp
+    ${NAM_SRC}/nam_file.cpp
+    ${NAM_SRC}/ring_buffer.cpp
+    ${NAM_SRC}/sequential.cpp
+    ${NAM_SRC}/standard/a2/model.cpp
+    ${NAM_SRC}/util.cpp
+    ${NAM_SRC}/wav.cpp
+    ${NAM_SRC}/wavenet/model.cpp
+    ${NAM_SRC}/wavenet/slimmable.cpp
+)
+target_include_directories(nam_core PUBLIC
+    ${NAM_CORE_DIR}
+    ${NAM_CORE_DIR}/Dependencies/eigen
+    ${NAM_CORE_DIR}/Dependencies/nlohmann
+)
+target_compile_options(nam_core PRIVATE -fPIC -Wno-deprecated-declarations -Wno-unused-parameter)
+set_target_properties(nam_core PROPERTIES
+    C_VISIBILITY_PRESET hidden
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN TRUE
+)
+
+# ============================================================================
+# BuzzRig Embedded Assets (Industrial Hive seamless hex mesh texture)
+# ============================================================================
+juce_add_binary_data(BuzzRigAssets
+    NAMESPACE buzzrig_assets
+    HEADER_NAME BuzzRigAssets.h
+    SOURCES
+        src/buzzrig/assets/hive_hex_mesh.jpg
+        src/buzzrig/assets/plate_clean.png
+        src/buzzrig/assets/plate_rust.png
+        src/buzzrig/assets/plate_hot.png
+        src/buzzrig/assets/plate_buzz.png
+        src/buzzrig/assets/amp_buzz_head.jpg
+        src/buzzrig/assets/amp_clean_grille.jpg
+        src/buzzrig/assets/amp_rust_grille.jpg
+        src/buzzrig/assets/amp_hot_grille.jpg
+        src/buzzrig/assets/amp_clean_badge_band.jpg
+        src/buzzrig/assets/amp_rust_badge_band.jpg
+        src/buzzrig/assets/amp_hot_badge_band.jpg
+        src/buzzrig/assets/eq_header_badge.png
+        src/buzzrig/assets/eq_rack_ear_l.png
+        src/buzzrig/assets/eq_rack_ear_r.png
+        src/buzzrig/assets/pedal_wow_treadle.png
+        src/buzzrig/assets/pedal_drt_window.png
+)
+set_target_properties(BuzzRigAssets PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+
+# ============================================================================
+# BuzzRig (BuzzOuter Guitar Rig + TONE3000 NAM/IR)
+# ============================================================================
+juce_add_plugin(BuzzRig
+    COMPANY_NAME "BuzzOuter"
+    PLUGIN_MANUFACTURER_CODE BzOt
+    PLUGIN_CODE BzRg
+    BUNDLE_ID "com.BuzzOuter.BuzzRig"
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT TRUE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+    COPY_PLUGIN_AFTER_BUILD TRUE
+    FORMATS VST3 AU Standalone
+    PRODUCT_NAME "BuzzRig"
+    AU_MAIN_TYPE kAudioUnitType_Effect
+)
+
+target_sources(BuzzRig PRIVATE
+    src/t3k/T3KTypes.h
+    src/t3k/T3KLoopbackServer.h
+    src/t3k/T3KLoopbackServer.cpp
+    src/t3k/T3KClient.h
+    src/t3k/T3KClient.cpp
+    src/buzzrig/dsp/NamAmpEngine.h
+    src/buzzrig/dsp/NamAmpEngine.cpp
+    src/buzzrig/dsp/DualCabIR.h
+    src/buzzrig/dsp/DualCabIR.cpp
+    src/buzzrig/dsp/BuzzRigEffects.h
+    src/buzzrig/dsp/BuzzRigEffects.cpp
+    src/buzzrig/dsp/ReverbEngine.h
+    src/buzzrig/dsp/ReverbEngine.cpp
+    src/buzzrig/ui/DesignTokens.h
+    src/buzzrig/ui/HardwareFinish.h
+    src/buzzrig/ui/BuzzRigLookAndFeel.h
+    src/buzzrig/ui/BuzzOuterBranding.h
+    src/buzzrig/ui/HardwareWidgets.h
+    src/buzzrig/ui/Tone3000BrowserPanel.h
+    src/buzzrig/ui/Tone3000BrowserPanel.cpp
+    src/buzzrig/BuzzRigProcessor.h
+    src/buzzrig/BuzzRigProcessor.cpp
+    src/buzzrig/BuzzRigEditor.h
+    src/buzzrig/BuzzRigEditor.cpp
+)
+
+target_include_directories(BuzzRig PRIVATE
+    src
+    src/buzzrig
+)
+
+target_compile_definitions(BuzzRig PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0
+)
+
+# Force-load nam_core so static NAM ConfigParserHelper registrations (WaveNet, LSTM, A2, etc.) are never stripped!
+# CMake maps WHOLE_ARCHIVE to -Wl,-force_load on Apple ld64 and --whole-archive on GNU/LLD.
+set(NAM_CORE_LINK_TARGET "$<LINK_LIBRARY:WHOLE_ARCHIVE,nam_core>")
+
+target_link_libraries(BuzzRig PRIVATE
+    polypitch_dsp
+    BuzzRigAssets
+    ${NAM_CORE_LINK_TARGET}
+    juce::juce_audio_utils
+    juce::juce_audio_processors
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_cryptography
+    juce::juce_gui_extra
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_lto_flags
+    juce::juce_recommended_warning_flags
+)
+
+# Smoke test executable for BuzzRig DSP + NAM Core + Dual Cab IR
+add_executable(buzzrig_smoke_test
+    tests/buzzrig_smoke_test.cpp
+    src/buzzrig/dsp/NamAmpEngine.cpp
+    src/buzzrig/dsp/DualCabIR.cpp
+    src/buzzrig/dsp/BuzzRigEffects.cpp
+    src/buzzrig/dsp/ReverbEngine.cpp
+)
+target_include_directories(buzzrig_smoke_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_smoke_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_smoke_test PRIVATE
+    polypitch_dsp
+    ${NAM_CORE_LINK_TARGET}
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_core
+)
+
+# Offline renderer: runs the full BuzzRigProcessor (no GUI/host) over a WAV file.
+# Links the plugin's shared-code static library (target BuzzRig, which already contains the
+# compiled JUCE modules, nam_core link deps and createPluginFilter). Include dirs and compile
+# definitions are taken from the plugin target so the processor header sees identical JUCE config.
+add_executable(buzzrig_render tests/buzzrig_render.cpp)
+target_include_directories(buzzrig_render PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_render PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_render PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
