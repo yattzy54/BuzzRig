@@ -134,7 +134,7 @@ void printUsage() {
         "  --automate-env id=t:v[:h],t:v[:h],...  breakpoint envelope (seconds, plain units; h=1 holds the\n"
         "                          value until the next point, else linear), set once per block; repeatable\n"
         "  --state-check           save state, restore it into a 2nd processor, compare params/slots/latency\n"
-        "  --fixture-in FILE.xml   restore a host-state XML fixture without external NAM/IR assets\n"
+        "  --fixture-in FILE.xml   restore a host-state XML fixture and wait for saved NAM/IR assets\n"
         "  --fixture-out FILE.xml  save effective host-state XML before rendering\n"
         "  --quiet                 less logging\n";
 }
@@ -506,20 +506,36 @@ int main(int argc, char** argv) {
             std::cerr << "ERROR: invalid host-state XML fixture\n";
             return 2;
         }
-        // Asset restoration requires a separate asynchronous loader test.
+        juce::MemoryBlock state;
+        juce::AudioProcessor::copyXmlToBinary(*xml, state);
+        proc->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        // Finish restoring assets before prepareToPlay can reprepare their engines.
         for (const auto* tag : {"NAM_SLOTS", "CAB_SLOTS"}) {
+            const bool nam = juce::String(tag) == "NAM_SLOTS";
             if (const auto* slots = xml->getChildByName(tag)) {
                 for (const auto* slot : slots->getChildIterator()) {
-                    if (slot->getBoolAttribute("hasModel") || slot->getBoolAttribute("isCustomIr")) {
-                        std::cerr << "ERROR: fixture contains external NAM/IR assets\n";
+                    if (!slot->getBoolAttribute(nam ? "hasModel" : "isCustomIr")) continue;
+                    const int index = slot->getIntAttribute(nam ? "channel" : "index", -1);
+                    const auto path = slot->getStringAttribute("filePath");
+                    if (index < 0 || index >= (nam ? 4 : 2) || !juce::File(path).existsAsFile()) {
+                        std::cerr << "ERROR: invalid or missing fixture asset: " << path << "\n";
                         return 2;
+                    }
+                    if (!waitFor([&] {
+                        if (nam) {
+                            const auto info = proc->getNamSlotInfo(index);
+                            return info.hasModel && info.filePath == path;
+                        }
+                        const auto info = proc->getCabSlotInfo(index);
+                        return info.isCustomIr && info.filePath == path;
+                    }, 30000)) {
+                        std::cerr << "ERROR: fixture asset load timed out: " << path << "\n";
+                        return 1;
                     }
                 }
             }
         }
-        juce::MemoryBlock state;
-        juce::AudioProcessor::copyXmlToBinary(*xml, state);
-        proc->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        proc->performHousekeeping();
     }
     if (opt.program >= 0) {
         if (opt.program >= proc->getNumPrograms()) {
