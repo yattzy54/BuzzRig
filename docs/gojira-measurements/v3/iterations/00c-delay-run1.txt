@@ -1,0 +1,26 @@
+block row verdict detail
+64 dly-ctl INCONCLUSIVE repeat@1.4 -28.94/-29.19 dBFS offgrid -72.9/-70.1 lat 58
+64 dly-sec-hard FAIL max -28.94@2.4011s / -29.19@2.4013s
+64 dly-sec-early FAIL max -28.94@1.5011s / -29.19@1.5013s
+64 dly-ped-hard PASS max -240.00@0.0000s / -240.00@0.0000s
+64 dly-ped-early PASS max -240.00@0.0000s / -240.00@0.0000s
+64 rev-ctl INCONCLUSIVE tail 2.1-2.6s -75.29/-74.36 dBFS
+64 rev-sec-hard FAIL max -60.03@2.1124s / -59.88@2.1159s
+64 rev-ped-hard PASS max -240.00@0.0000s / -240.00@0.0000s
+512 dly-ctl INCONCLUSIVE repeat@1.4 -28.94/-29.19 dBFS offgrid -72.9/-70.1 lat 58
+512 dly-sec-hard FAIL max -28.94@2.3931s / -29.19@2.3933s
+512 dly-sec-early FAIL max -28.94@1.4971s / -29.19@1.4973s
+512 dly-ped-hard PASS max -240.00@0.0000s / -240.00@0.0000s
+512 dly-ped-early PASS max -240.00@0.0000s / -240.00@0.0000s
+512 rev-ctl INCONCLUSIVE tail 2.1-2.6s -75.29/-74.36 dBFS
+512 rev-sec-hard FAIL max -60.03@2.1044s / -59.88@2.1079s
+512 rev-ped-hard PASS max -240.00@0.0000s / -240.00@0.0000s
+1024 dly-ctl INCONCLUSIVE repeat@1.4 -28.94/-29.19 dBFS offgrid -72.9/-70.1 lat 58
+1024 dly-sec-hard FAIL max -28.94@2.4038s / -29.19@2.4040s
+1024 dly-sec-early FAIL max -28.94@1.5078s / -29.19@1.5080s
+1024 dly-ped-hard PASS max -240.00@0.0000s / -240.00@0.0000s
+1024 dly-ped-early PASS max -240.00@0.0000s / -240.00@0.0000s
+1024 rev-ctl INCONCLUSIVE tail 2.1-2.6s -75.29/-74.36 dBFS
+1024 rev-sec-hard FAIL max -60.03@2.1151s / -59.88@2.1186s
+1024 rev-ped-hard PASS max -240.00@0.0000s / -240.00@0.0000s
+rows: 24 FAIL 9 INCONCLUSIVE 6
