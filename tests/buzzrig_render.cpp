@@ -15,6 +15,8 @@
 #include <cstdlib>
 #include <cstdio>
 #include <iostream>
+#include <iomanip>
+#include <limits>
 #include <memory>
 #include <thread>
 #include <new>
@@ -79,6 +81,7 @@ struct Options {
     bool printParams = false;
     bool printLatency = false;
     bool printState = false;
+    bool printRawState = false;
     bool compensateLatency = false;
     bool quiet = false;
     bool allocCheck = false;
@@ -122,6 +125,7 @@ void printUsage() {
         "  --sr-check              print sample-rate diagnostics and verify the written file\n"
         "  --print-params          dump all parameters as TSV to stdout and exit (if no --in)\n"
         "  --print-state           dump effective parameter values (TSV) to stderr before render\n"
+        "  --print-raw-state       dump exact APVTS values read by DSP to stderr\n"
         "  --print-latency         print the reported latency to stdout\n"
         "  --alloc-check           count operator-new calls inside processBlock during the render\n"
         "  --bpm B                 report host tempo B (playing, 4/4) via an AudioPlayHead (default: no play head)\n"
@@ -184,6 +188,7 @@ bool parseArgs(int argc, char** argv, Options& o) {
         else if (a == "--print-params") o.printParams = true;
         else if (a == "--print-latency") o.printLatency = true;
         else if (a == "--print-state") o.printState = true;
+        else if (a == "--print-raw-state") o.printRawState = true;
         else if (a == "--compensate-latency") o.compensateLatency = true;
         else if (a == "--quiet") o.quiet = true;
         else if (a == "--alloc-check") o.allocCheck = true;
@@ -608,6 +613,16 @@ int main(int argc, char** argv) {
         std::cout << "latency_samples\t" << latency << "\nlatency_ms\t" << fmt(1000.0 * latency / sr) << "\n";
     if (opt.printState)
         printState(*proc);
+    if (opt.printRawState) {
+        const auto precision = std::cerr.precision();
+        std::cerr << std::setprecision(std::numeric_limits<float>::max_digits10);
+        for (auto* base : proc->getParameters()) {
+            if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(base))
+                if (auto* raw = apvts.getRawParameterValue(p->getParameterID()))
+                    std::cerr << "raw:" << p->getParameterID() << '\t' << raw->load(std::memory_order_relaxed) << '\n';
+        }
+        std::cerr.precision(precision);
+    }
 
     if (opt.fixtureOut != juce::File()) {
         juce::MemoryBlock state;
