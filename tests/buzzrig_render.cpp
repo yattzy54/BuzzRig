@@ -66,6 +66,7 @@ namespace {
 struct Options {
     juce::File inFile, outFile, paramsFile;
     juce::File fixtureIn, fixtureOut;
+    bool housekeepingDuringRestore = false; // emulates the open editor / processor timer
     std::vector<juce::String> sets;            // "id=value"
     std::vector<std::pair<int, juce::File>> namLoads;
     std::vector<std::pair<int, juce::File>> irLoads;
@@ -135,6 +136,8 @@ void printUsage() {
         "                          value until the next point, else linear), set once per block; repeatable\n"
         "  --state-check           save state, restore it into a 2nd processor, compare params/slots/latency\n"
         "  --fixture-in FILE.xml   restore a host-state XML fixture and wait for saved NAM/IR assets\n"
+        "  --housekeeping-during-restore  call performHousekeeping() on every poll while assets load and\n"
+        "                          on every warm-up block (open-editor / timer emulation)\n"
         "  --fixture-out FILE.xml  save effective host-state XML before rendering\n"
         "  --quiet                 less logging\n";
 }
@@ -169,6 +172,7 @@ bool parseArgs(int argc, char** argv, Options& o) {
         if (a == "--in") o.inFile = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--out") o.outFile = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--params") o.paramsFile = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
+        else if (a == "--housekeeping-during-restore") o.housekeepingDuringRestore = true;
         else if (a == "--fixture-in") o.fixtureIn = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--fixture-out") o.fixtureOut = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--set") o.sets.push_back(need(i));
@@ -522,6 +526,7 @@ int main(int argc, char** argv) {
                         return 2;
                     }
                     if (!waitFor([&] {
+                        if (opt.housekeepingDuringRestore) proc->performHousekeeping();
                         if (nam) {
                             const auto info = proc->getNamSlotInfo(index);
                             return info.hasModel && info.filePath == path;
@@ -619,6 +624,7 @@ int main(int argc, char** argv) {
             work.clear();
             proc->processBlock(work, midi);
             midi.clear();
+            if (opt.housekeepingDuringRestore) proc->performHousekeeping();
             std::this_thread::sleep_for(std::chrono::milliseconds(3));
         }
         proc->releaseResources();
