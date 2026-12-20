@@ -1,0 +1,14 @@
+nat: sha A c0/c100 30eebda19e87/ee578ddd4b4d  B 30eebda19e87/ee578ddd4b4d  cache 30eebda19e87/ee578ddd4b4d
+  A==B bytes at chug 0: True; max|A-B|=0.000e+00; max|A-cache|=0.000e+00
+  A==B bytes at chug 100: True; max|A-B|=0.000e+00; max|A-cache|=0.000e+00
+  sub_20_60  w0_20    n= 10 |A-B| med=0.000 p95=0.000 max=0.000 | |A-cache| p95=0.000 max=0.000  PASS
+  sub_20_60  w20_100  n= 10 |A-B| med=0.000 p95=0.000 max=0.000 | |A-cache| p95=0.000 max=0.000  
+  low_60_120 w0_20    n= 10 |A-B| med=0.000 p95=0.000 max=0.000 | |A-cache| p95=0.000 max=0.000  
+  low_60_120 w20_100  n= 10 |A-B| med=0.000 p95=0.000 max=0.000 | |A-cache| p95=0.000 max=0.000  
+low: sha A c0/c100 c7a27276d686/ae5543807c44  B c7a27276d686/ae5543807c44  cache c7a27276d686/ae5543807c44
+  A==B bytes at chug 0: True; max|A-B|=0.000e+00; max|A-cache|=0.000e+00
+  A==B bytes at chug 100: True; max|A-B|=0.000e+00; max|A-cache|=0.000e+00
+  sub_20_60  w0_20    n= 30 |A-B| med=0.000 p95=0.000 max=0.000 | |A-cache| p95=0.000 max=0.000  PASS
+  sub_20_60  w20_100  n= 30 |A-B| med=0.000 p95=0.000 max=0.000 | |A-cache| p95=0.000 max=0.000  
+  low_60_120 w0_20    n= 30 |A-B| med=0.000 p95=0.000 max=0.000 | |A-cache| p95=0.000 max=0.000  
+  low_60_120 w20_100  n= 30 |A-B| med=0.000 p95=0.000 max=0.000 | |A-cache| p95=0.000 max=0.000  
