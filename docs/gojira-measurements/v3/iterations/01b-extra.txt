@@ -1,0 +1,9 @@
+44100 hq 0 wow 0 mix 0 pedal 0 rep 106 meas 106 allocs 0 PASS 
+44100 hq 0 wow 1 mix 0 pedal 0 rep 159 meas 159 allocs 0 PASS 
+44100 hq 1 wow 0 mix 0 pedal 0 rep 1076 meas 1076 allocs 0 PASS 
+44100 hq 1 wow 1 mix 0 pedal 0 rep 1129 meas 1129 allocs 0 PASS 
+96000 hq 0 wow 0 mix 0 pedal 0 rep 230 meas 230 allocs 0 PASS 
+96000 hq 0 wow 1 mix 0 pedal 0 rep 345 meas 345 allocs 0 PASS 
+96000 hq 1 wow 0 mix 0 pedal 0 rep 2162 meas 2162 allocs 0 PASS 
+96000 hq 1 wow 1 mix 0 pedal 0 rep 2277 meas 2277 allocs 0 PASS 
+bad 0

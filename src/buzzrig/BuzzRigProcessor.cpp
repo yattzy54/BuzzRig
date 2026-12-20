@@ -309,6 +309,10 @@ void BuzzRigProcessor::updateReportedLatency() {
     // published from the message thread (timer / state restore / prepare), never from the audio callback.
     if (getBool(param::kPitchSecOn) && getBool(param::kWowOn))
         want += wowEngine_.getLatencySamples();
+    // 01b: OCT is a parallel block (dry + -12/-24 voices), all branches aligned to the Splice latency
+    // (octDryDelay_ == oct1Engine_ latency), so it adds that delay once, and only while it is in the path.
+    if (getBool(param::kPitchSecOn) && getBool(param::kOctOn))
+        want += oct1Engine_.getLatencySamples();
     if (lastReportedLatency_.exchange(want) != want)
         setLatencySamples(want);
 }
