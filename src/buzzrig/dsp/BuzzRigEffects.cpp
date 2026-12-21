@@ -2500,10 +2500,12 @@ void TapeDelayPedal::prepare(double sampleRate) {
     for (auto& dl : delayLine_) dl.assign(static_cast<size_t>(sz), 0.0f);
     timeCoef_ = static_cast<float>(1.0 - std::exp(-1.0 / (0.050 * sampleRate_)));
     enableStep_ = 1.0f / static_cast<float>(std::max(1.0, sampleRate_ * 0.010));
+    ducker_.prepare(sampleRate_);
     reset();
 }
 
 void TapeDelayPedal::clearLines() noexcept {
+    ducker_.reset();
     for (auto& dl : delayLine_) std::fill(dl.begin(), dl.end(), 0.0f);
     for (int c = 0; c < 2; ++c) {
         fbLpf_[static_cast<size_t>(c)].reset();
@@ -2530,7 +2532,8 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
                              float tone,
                              float tapeDrive,
                              float mix,
-                             bool pingPong) {
+                             bool pingPong,
+                             float duck) {
     if (firstBlock_) {
         firstBlock_ = false;
         wasEnabled_ = enabled;
@@ -2621,7 +2624,7 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
         const float g = (i + 1 == numSamples) ? gTarget : gFrom + gStep * k;
         const float m = (i + 1 == numSamples) ? mTarget : mFrom + mStep * k;
         const float drive = (i + 1 == numSamples) ? driveTarget : driveFrom + driveStep * k;
-        const float wetGain = std::min(1.0f, m / 0.75f);          // reference: wet full from Mix 75 %
+        const float wetMix = std::min(1.0f, m / 0.75f);          // reference: wet full from Mix 75 %
         const float dryGain = std::min(1.0f, (1.0f - m) / 0.25f); // reference: dry full up to 75 %, 0 at 100 %
         // Tape saturator in the loop: unity small-signal gain, soft ceiling 0.7 (drive 0) .. 0.175 (drive 10)
         const float ceilAmp = 0.7f / (1.0f + 3.0f * drive);
@@ -2640,6 +2643,7 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
 
         const float inL = pL[i];
         const float inR = pR != nullptr ? pR[i] : inL;
+        const float wetGain = wetMix * ducker_.process(inL, inR, duck);
         const auto w = static_cast<size_t>(writePos_);
 
         if (pingPong) {

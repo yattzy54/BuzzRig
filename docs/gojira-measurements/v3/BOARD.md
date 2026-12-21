@@ -17,6 +17,7 @@
 
 Зависимости выполнены, можно брать после или параллельно с текущими задачами:
 
+- ➡️ **`13-fdn`** — Room / Hall / Plate с общим WetDucker
 - ➡️ **`06-modern-fit2`** — довести Modern: клиппер для Fuzz ≥ 75 %, зависимость глубины Bass/Treble от уровня, ВЧ > 8 кГц (см. `iterations/06-modern.md`)
 
 ## Ждёт ручной проверки, хоста или слуха
@@ -188,9 +189,9 @@
 </details>
 
 <details>
-<summary><b>13 · Пространство (Delay / Reverb / Duck)</b> — 0/3 готово</summary>
+<summary><b>13 · Пространство (Delay / Reverb / Duck)</b> — 0/3 готово, 1 частично</summary>
 
-- ⬜ `13-duck` — общий wet duck по огибающей (0…18 dB GR)
+- 🟡 `13-duck` — Delay wet-only 0…18 dB, 5/200 мс, Legacy побитно; открыты слух и хост ([отчёт](iterations/13-duck.md))
 - ⬜ `13-fdn` — режимы Room / Hall / Plate
 - ⬜ `13-glide` — автоматизация `dlyTime` в REAPER
 </details>

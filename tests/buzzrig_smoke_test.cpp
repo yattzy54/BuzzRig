@@ -244,11 +244,80 @@ static bool checkChugSub() {
     return true;
 }
 
+// Verify the detector time constants and the wet-only routing independently of the rest of the rig.
+static bool testWetDuck() {
+    for (double sr : {44100.0, 48000.0, 96000.0}) {
+        buzzrig::WetDucker duck;
+        duck.prepare(sr);
+        float gain = 1.0f;
+        for (int i = 0; i < std::lround(sr * 0.005); ++i)
+            gain = duck.process(0.0f, -0.5f, 1.0f);
+        if (std::abs(-20.0f * std::log10(gain) - 18.0f * (1.0f - std::exp(-1.0f))) > 0.06f)
+            return false;
+        for (int i = 0; i < sr; ++i)
+            gain = duck.process(0.5f, -0.5f, 1.0f);
+        if (std::abs(-20.0f * std::log10(gain) - 18.0f) > 0.1f)
+            return false;
+        for (int i = 0; i < std::lround(sr * 0.2); ++i)
+            gain = duck.process(0.0f, 0.0f, 1.0f);
+        if (std::abs(-20.0f * std::log10(gain) - 18.0f * std::exp(-1.0f)) > 0.1f)
+            return false;
+        duck.reset();
+        if (duck.process(1.0f, 1.0f, 0.0f) != 1.0f)
+            return false;
+
+        for (bool pingPong : {false, true}) {
+            buzzrig::TapeDelayPedal reference, candidate, dry;
+            reference.prepare(sr);
+            candidate.prepare(sr);
+            dry.prepare(sr);
+            duck.reset();
+            // Vary block sizes, depth and input polarity. The wet signal must equal
+            // the unmodified delay multiplied by the independent detector gain.
+            int pos = 0;
+            for (int block = 0; pos < sr * 2; ++block) {
+                const int size = block % 2 == 0 ? 64 : 1024;
+                juce::AudioBuffer<float> a(2, size), b(2, size), c(2, size);
+                const float depth = block % 7 == 0 ? 0.0f : 1.0f;
+                std::vector<float> gains(static_cast<size_t>(size));
+                for (int i = 0; i < size; ++i) {
+                    const float t = static_cast<float>(pos + i) / static_cast<float>(sr);
+                    const float x = t < 0.3f || (t > 0.5f && t < 1.0f) ? 0.35f * std::sin(345.5752f * t) : 0.0f;
+                    a.setSample(0, i, x);
+                    a.setSample(1, i, -0.7f * x);
+                    gains[static_cast<size_t>(i)] = duck.process(x, -0.7f * x, depth);
+                }
+                b.makeCopyOf(a);
+                c.makeCopyOf(a);
+                reference.process(a, true, 200.0f, 0.8f, 0.5f, 0.0f, 1.0f, pingPong);
+                candidate.process(b, true, 200.0f, 0.8f, 0.5f, 0.0f, 1.0f, pingPong, depth);
+                dry.process(c, true, 200.0f, 0.8f, 0.5f, 0.0f, 0.0f, pingPong, depth);
+                for (int i = 0; i < size; ++i) {
+                    const float t = static_cast<float>(pos + i) / static_cast<float>(sr);
+                    const float x = t < 0.3f || (t > 0.5f && t < 1.0f) ? 0.35f * std::sin(345.5752f * t) : 0.0f;
+                    if (c.getSample(0, i) != x || c.getSample(1, i) != -0.7f * x)
+                        return false;
+                    for (int ch = 0; ch < 2; ++ch)
+                        if (std::abs(b.getSample(ch, i) - a.getSample(ch, i) * gains[static_cast<size_t>(i)]) > 1e-6f)
+                            return false;
+                }
+                pos += size;
+            }
+        }
+    }
+    return true;
+}
+
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "--chug-check")
         return checkAdvancedChug() && checkChugSub() ? 0 : 1;
     if (argc > 1 && std::string(argv[1]) == "--chug-render")
         return renderAdvancedChug(argc, argv);
+    if (!testWetDuck()) {
+        std::cerr << "[FAIL] Wet Duck detector or routing\n";
+        return 1;
+    }
+    std::cout << "[PASS] Wet Duck detector and routing\n";
     // A separate directory per run also allows sandboxed CI to use its writable temp root.
     const auto tempRoot = juce::SystemStats::getEnvironmentVariable("TMPDIR", {});
     const auto scratch = (tempRoot.isEmpty() ? juce::File::getSpecialLocation(juce::File::tempDirectory)

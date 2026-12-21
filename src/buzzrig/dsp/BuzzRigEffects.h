@@ -2,6 +2,8 @@
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
+#include "WetDucker.h"
+
 #include <array>
 #include <atomic>
 #include <cmath>
@@ -738,11 +740,13 @@ public:
                  float tone,
                  float tapeDrive,
                  float mix,
-                 bool pingPong);
+                 bool pingPong,
+                 float duck = 0.0f);
 
 private:
     void clearLines() noexcept;
 
+    WetDucker ducker_;
     double sampleRate_ = 48000.0;
     std::array<std::vector<float>, 2> delayLine_;
     int writePos_ = 0;

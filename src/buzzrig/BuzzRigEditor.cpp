@@ -597,6 +597,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
         processor_.getAPVTS(), param::kDlyNote, dlyNoteBox_));
     kDlyMix_   = &addKnob(postFxPage_, param::kDlyMix,   "MIX",      palette::kTextPrimary, false, "%",   0, false, true);
+    kDlyDuck_  = &addKnob(postFxPage_, param::kDlyDuck,  "DUCK",     palette::kTextPrimary, false, "%",   0, false, true);
     kDlyFb_    = &addKnob(postFxPage_, param::kDlyFb,    "FEEDBACK", palette::kTextPrimary, false, "%",   0, false, true);
     kDlyTone_  = &addKnob(postFxPage_, param::kDlyTone,  "TONE",     palette::kTextPrimary, false, "",    1, false, true);
     kDlyTime_  = &addKnob(postFxPage_, param::kDlyTime,  "TIME",     palette::kTextPrimary, false, " ms", 0, false, true);
@@ -2128,11 +2129,10 @@ void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
     g.setFont(tokens::typography::monoFont(9.5f, true));
     g.drawText((dlyHost ? "HOST " : "FREE ") + juce::String(bpm, 1), lcd.reduced(10.0f, 6.0f).withHeight(14.0f), juce::Justification::centred);
 
-    // Recessed hex-mesh bay between ENGAGE and TAP TEMPO footswitches
+    // Recessed Duck control between ENGAGE and TAP TEMPO footswitches
     const auto dlyBay = juce::Rectangle<float>(dlyBox.getCentreX() - 62.0f, dlyBox.getY() + 236.0f, 124.0f, 66.0f);
     drawInsetPanel(g, dlyBay, 5.0f, tokens::surface::bgBase, tokens::border::strong.withAlpha(0.55f), false);
     drawHexMeshFill(g, dlyBay.reduced(2.0f), 4.0f, 40.0f, 0.85f, dlyOn ? 0.28f : 0.03f, tokens::accent::neonCyan);
-    drawBreakPrint(g, dlyBay.reduced(8.f), dlyOn ? tokens::accent::neonCyan : tokens::text::muted, 0);
 
     drawIndustrialNameplate(g, juce::Rectangle<float>(dlyBox.getX() + 34.0f, dlyBox.getBottom() - 28.0f, 100.0f, 18.0f), "ENGAGE", dlyOn);
     drawIndustrialNameplate(g, juce::Rectangle<float>(dlyBox.getRight() - 134.0f, dlyBox.getBottom() - 28.0f, 100.0f, 18.0f), "TAP TEMPO", true);
@@ -2529,6 +2529,7 @@ void BuzzRigEditor::resized() {
         placeKnob(*kDlyTone_,  206, 240, 58, 58);
         placeKnob(*kDlyTime_,  343, 240, 58, 58);
         placeKnob(*kDlyDrive_, 480, 240, 58, 58);
+        placeKnob(*kDlyDuck_, 343, 347, 58, 58);
         dlyOnBtn_.setBounds(206, 347, 64, 64);
         dlyTapBtn_.setBounds(474, 347, 64, 64);
 

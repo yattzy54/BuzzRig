@@ -323,6 +323,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         juce::ParameterID{param::kPedalNamOut, 2}, "Pedal NAM Output", juce::NormalisableRange<float>(-24.0f, 24.0f, 0.1f), 0.0f));
 
 
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{param::kDlyDuck, 3}, "DLY Duck", juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+
     return {p.begin(), p.end()};
 }
 
@@ -1239,7 +1243,8 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                             getRaw(param::kDlyTone) * 0.1f,
                             getRaw(param::kDlyDrive) * 0.1f,
                             getRaw(param::kDlyMix) * 0.01f,
-                            getBool(param::kDlyPingPong));
+                            getBool(param::kDlyPingPong),
+                            getRaw(param::kDlyDuck) * 0.01f);
 
         reverbPedal_.process(buffer, postFxOn && getBool(param::kRevOn),
                              getRaw(param::kRevDecay) * 0.1f,
@@ -1528,6 +1533,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kPhsrOn, 0.0f);
     set(param::kChrOn, 0.0f);
     set(param::kDlyOn, 0.0f);
+    set(param::kDlyDuck, 0.0f);
     set(param::kDlySync, 0.0f); // presets set DLY time in ms (Free)
     set(param::kRevOn, 0.0f);
     set(param::kAmpBright, 0.0f);
@@ -1780,7 +1786,7 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     // parameter at its current value, so add the defaults explicitly (Grind off) - an old session must not inherit a live Grind.
     for (const char* id : {param::kGrindOn, param::kGrindMode, param::kGrindBoost, param::kGrindSat, param::kGrindTrim,
                            param::kDriveLayout, param::kDriveSel, param::kFuzzOn, param::kFuzzMode, param::kFuzzAmount,
-                           param::kFuzzBass, param::kFuzzTreble, param::kFuzzLevel,
+                           param::kFuzzBass, param::kFuzzTreble, param::kFuzzLevel, param::kDlyDuck,
                            param::kPedalNamOn, param::kPedalNamIn, param::kPedalNamOut}) {
         bool found = false;
         for (auto* e : xmlState->getChildIterator())
