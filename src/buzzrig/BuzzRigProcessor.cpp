@@ -384,6 +384,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     octEnableGain_ = 0.0f;
     hqBlend_ = getBool(param::kPitchHq) ? 1.0f : 0.0f;
     rampSnap_ = true;
+    pendingPostFxReset_.store(false, std::memory_order_relaxed);
     lastReportedLatency_ = -1;
     updateReportedLatency();
 }
@@ -422,6 +423,7 @@ void BuzzRigProcessor::releaseResources() {
     octEnableGain_ = 0.0f;
     hqBlend_ = getBool(param::kPitchHq) ? 1.0f : 0.0f;
     rampSnap_ = true;
+    pendingPostFxReset_.store(false, std::memory_order_relaxed);
 }
 
 bool BuzzRigProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
@@ -816,6 +818,10 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
     // (Delay clears its lines on re-engage, Reverb fades out and resets), so a hard bypass never
     // replays a frozen echo or tail when the section returns (02a).
     const bool postFxOn = getBool(param::kPostFxSecOn);
+    if (pendingPostFxReset_.exchange(false, std::memory_order_acquire)) {
+        delayPedal_.reset();
+        reverbPedal_.reset();
+    }
     {
         delayPedal_.process(buffer, postFxOn && getBool(param::kDlyOn),
                             dlyTimeMs,
@@ -1171,6 +1177,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
         const int ch = std::clamp(static_cast<int>(std::lround(apvts_.getRawParameterValue(param::kAmpChannel)->load())), 0, 3);
         set(param::kAmpOutput, NamAmpEngine::kBuiltinTrimDb[2] - NamAmpEngine::kBuiltinTrimDb[static_cast<size_t>(ch)]);
     }
+    pendingPostFxReset_.store(true, std::memory_order_release);
 }
 
 // ============================================================================
@@ -1355,6 +1362,7 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     cabSecOnOverride_.store(-1, std::memory_order_release);
     cabAOnOverride_.store(-1, std::memory_order_release);
     cabBOnOverride_.store(-1, std::memory_order_release);
+    pendingPostFxReset_.store(true, std::memory_order_release);
     // Stage 9 / AU: report the PDC of the restored pitchHq at once, also before prepareToPlay
     // (engines carry a provisional 48 kHz latency from the constructor); not only from the timer.
     updateReportedLatency();

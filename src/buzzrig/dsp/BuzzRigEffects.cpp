@@ -2099,6 +2099,7 @@ void TapeDelayPedal::prepare(double sampleRate) {
     mask_ = sz - 1;
     for (auto& dl : delayLine_) dl.assign(static_cast<size_t>(sz), 0.0f);
     timeCoef_ = static_cast<float>(1.0 - std::exp(-1.0 / (0.050 * sampleRate_)));
+    enableStep_ = 1.0f / static_cast<float>(std::max(1.0, sampleRate_ * 0.010));
     reset();
 }
 
@@ -2117,6 +2118,8 @@ void TapeDelayPedal::reset() {
     smoothedTimeSamples_ = static_cast<float>(sampleRate_ * 0.38);
     timeInitialised_ = false;
     wasEnabled_ = false;
+    enableGain_ = 0.0f;
+    firstBlock_ = true;
     lastTone_ = -1.0f;
 }
 
@@ -2128,11 +2131,22 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
                              float tapeDrive,
                              float mix,
                              bool pingPong) {
-    if (!enabled) {
-        wasEnabled_ = false;
+    if (firstBlock_) {
+        firstBlock_ = false;
+        wasEnabled_ = enabled;
+        enableGain_ = enabled ? 1.0f : 0.0f;
+        if (!enabled)
+            return;
+    }
+    if (!enabled && enableGain_ <= 0.0f) {
+        if (wasEnabled_) {
+            clearLines();
+            timeInitialised_ = false;
+            wasEnabled_ = false;
+        }
         return;
     }
-    if (!wasEnabled_) { // re-engaged: start from empty lines, snap to the current time
+    if (enabled && !wasEnabled_) {
         clearLines();
         timeInitialised_ = false;
         wasEnabled_ = true;
@@ -2165,6 +2179,7 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
     prevMix_ = mTarget;
     prevDrive_ = driveTarget;
     const float wowInc = kTwoPi * 0.42f / sr;
+    const float enableTarget = enabled ? 1.0f : 0.0f;
 
     // Tone = Butterworth HPF + LPF per pass (fitted to the reference first repeat, rms error 0.2 dB):
     // LPF 1469/2357/4934/9179/15171 Hz and HPF 100 + 148·t² Hz at t = 0/.25/.5/.75/1
@@ -2238,12 +2253,26 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
         }
         writePos_ = (writePos_ + 1) & mask_;
 
+        if (enableGain_ < enableTarget)
+            enableGain_ = std::min(enableTarget, enableGain_ + enableStep_);
+        else if (enableGain_ > enableTarget)
+            enableGain_ = std::max(enableTarget, enableGain_ - enableStep_);
+
         if (pR != nullptr) {
-            pL[i] = inL * dryGain + tapA * wetGain;
-            pR[i] = inR * dryGain + tapB * wetGain;
+            const float procL = inL * dryGain + tapA * wetGain;
+            const float procR = inR * dryGain + tapB * wetGain;
+            pL[i] = (enableGain_ >= 1.0f) ? procL : (inL + enableGain_ * (procL - inL));
+            pR[i] = (enableGain_ >= 1.0f) ? procR : (inR + enableGain_ * (procR - inR));
         } else {
-            pL[i] = inL * dryGain + (pingPong ? 0.5f * (tapA + tapB) : tapA) * wetGain;
+            const float procL = inL * dryGain + (pingPong ? 0.5f * (tapA + tapB) : tapA) * wetGain;
+            pL[i] = (enableGain_ >= 1.0f) ? procL : (inL + enableGain_ * (procL - inL));
         }
+    }
+
+    if (!enabled && enableGain_ <= 0.0f) {
+        clearLines();
+        timeInitialised_ = false;
+        wasEnabled_ = false;
     }
 }
 

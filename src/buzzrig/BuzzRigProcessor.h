@@ -320,6 +320,7 @@ private:
     float octLvlSm_[3] = {1.0f, 1.0f, 0.0f}; // dry, -1 oct, -2 oct
     bool rampSnap_ = true;
     std::atomic<int>  lastReportedLatency_{0};
+    std::atomic<bool> pendingPostFxReset_{false};
     void timerCallback() override { performHousekeeping(); }
     static constexpr int kHousekeepingHz = 20; // PDC follows pitchHq within <= 50 ms
 

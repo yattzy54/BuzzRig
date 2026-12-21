@@ -175,7 +175,7 @@ void FdnShimmerReverb::prepare(double sampleRate, int maxBlockSize) {
     reset();
 }
 
-void FdnShimmerReverb::reset() {
+void FdnShimmerReverb::clearAudioState() {
     std::fill(predelayBuf_.begin(), predelayBuf_.end(), 0.0f);
     predelayWrite_ = 0;
 
@@ -200,6 +200,13 @@ void FdnShimmerReverb::reset() {
     outLPFL_.reset();
     outLPFR_.reset();
     paramsInitialized_ = false;
+}
+
+void FdnShimmerReverb::reset() {
+    clearAudioState();
+    wasEnabled_ = false;
+    enableGain_ = 0.0f;
+    firstBlock_ = true;
 }
 
 float FdnShimmerReverb::solveOnePoleAlpha(float targetMag, float omega) noexcept {
@@ -298,9 +305,17 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
     if (!prepared_)
         return;
 
+    if (firstBlock_) {
+        firstBlock_ = false;
+        wasEnabled_ = enabled;
+        enableGain_ = enabled ? 1.0f : 0.0f;
+        if (!enabled)
+            return;
+    }
+
     if (!enabled && enableGain_ <= 0.0f) {
         if (wasEnabled_) {
-            reset();
+            clearAudioState();
             wasEnabled_ = false;
         }
         return;
@@ -312,7 +327,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
         return;
 
     if (enabled && !wasEnabled_) {
-        reset();
+        clearAudioState();
         wasEnabled_ = true;
     }
 
@@ -521,7 +536,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
     prevTargetHighCut_ = targetHighCut;
 
     if (!enabled && enableGain_ <= 0.0f) {
-        reset();
+        clearAudioState();
         wasEnabled_ = false;
     }
 }

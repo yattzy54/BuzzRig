@@ -133,6 +133,7 @@ private:
         }
     };
 
+    void clearAudioState();
     void updateFilterParams(float lowCutHz, float highCutHz, bool darkMode) noexcept;
     void updateFeedbackParams(float decay, float shimmerAmt, bool darkMode) noexcept;
     static float solveOnePoleAlpha(float targetMag, float omega) noexcept;
@@ -180,6 +181,7 @@ private:
 
     // Enable/disable crossfade state (10 ms linear ramp)
     bool wasEnabled_ = false;
+    bool firstBlock_ = true;
     float enableGain_ = 0.0f;
     float enableStep_ = 0.002f;
 

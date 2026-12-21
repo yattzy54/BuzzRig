@@ -1,0 +1,22 @@
+PASS	alloc-probe-active	active=1
+FAIL	state-load-dly-same	sil=-12.894240/-13.051756 dBFS echo=-12.920931 dBFS
+FAIL	state-load-dly-retime	sil=-12.923796/-12.964157 dBFS echo@180=-12.680846 dBFS
+PASS	state-load-dly-off	sil=-240.000000/-240.000000 dBFS
+FAIL	state-load-rev-on	ctl=-36.475375 sil=-40.294636/-40.176667 ret=-35.837110 dBFS
+FAIL	state-load-rev-off	sil=-46.528798/-47.036407 dBFS
+FAIL	program-switch-shimmer-to-lead	sil=-23.908924/-23.848601 dBFS
+FAIL	program-switch-shimmer-to-dry	sil=-50.396731/-50.902339 dBFS
+FAIL	sr-switch-96000	sil=-240.000000 echo=-16.596278 rev=-240.000000 dBFS
+FAIL	sr-switch-44100	sil=-240.000000 echo=-12.740874 rev=-240.000000 dBFS
+FAIL	sr-switch-48000-return	sil=-240.000000/-240.000000 dBFS
+PASS	rev-shimmer-dark-bypass-44100	sec=-240.000000 ped=-240.000000 dBFS
+PASS	rev-shimmer-dark-bypass-48000	sec=-240.000000 ped=-240.000000 dBFS
+PASS	rev-shimmer-dark-bypass-96000	sec=-240.000000 ped=-240.000000 dBFS
+PASS	rev-mid-ramp-bounce	maxStep=0.005669 finite=1
+FAIL	bypass-click-dly-ped	offMaxStep=0.293198 onMaxStep=0.187744
+FAIL	bypass-click-dly-sec	offMaxStep=0.293198 onMaxStep=0.187744
+PASS	bypass-click-rev-ped	offMaxStep=0.003600 onMaxStep=0.003319
+PASS	bypass-click-rev-sec	offMaxStep=0.003600 onMaxStep=0.003319
+PASS	variable-blocks	maxDiff=0.000000 FS
+PASS	alloc-check-zero	new_calls=0
+SUMMARY	passed=10	failed=11

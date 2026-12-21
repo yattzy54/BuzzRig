@@ -743,6 +743,9 @@ private:
     float timeCoef_ = 0.0004f;     // one-pole glide of the delay time (tau 50 ms, tape-style, no clicks)
     bool timeInitialised_ = false; // first block after reset snaps to the target time
     bool wasEnabled_ = false;      // lines are cleared on re-enable (no stale repeats)
+    float enableGain_ = 0.0f;
+    float enableStep_ = 1.0f / 480.0f; // 10 ms linear bypass ramp
+    bool firstBlock_ = true;
     // Automation smoothing (20.12.2026): time target, feedback, drive and mix ramp linearly across the block
     // from the previous block's values (no per-block steps -> no zipper); snapped on reset/re-enable.
     float prevTargetSamples_ = 0.0f;
