@@ -326,7 +326,7 @@ public:
             const auto seg = juce::Rectangle<float>(meterRect.getX() + 1.0f, sy, meterRect.getWidth() - 2.0f, segH);
             const bool lit = (i < litSegs);
             if (lit) {
-                g.setColour(i >= 11 ? tokens::accent::neonPinkGlow : tokens::accent::neonCyan);
+                g.setColour(i >= 11 ? tokens::accent::neonCyanBright : tokens::accent::neonCyan);
                 g.fillRoundedRectangle(seg, 1.0f);
             } else {
                 g.setColour(tokens::status::ledOff);
@@ -665,7 +665,7 @@ public:
                 drawHexMeshFill(g, grille, 3.0f, 78.0f, 0.85f, 0.16f, tokens::accent::neonCyan);
             }
             static constexpr const char* kChNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
-            g.setColour(tokens::accent::neonPinkGlow.withAlpha(0.92f));
+            g.setColour(tokens::accent::neonCyanBright.withAlpha(0.92f));
             g.setFont(tokens::typography::displayFont(14.0f, true, tokens::typography::labelTracking));
             g.drawText(kChNames[ampChannel_], grille, juce::Justification::centred);
         }
@@ -997,7 +997,7 @@ public:
             if (ampOn)
                 drawNeonGlowRect(g, ampRect, 2.5f, 0.65f);
             finish::face(g, ampRect, 2.5f, ampOn ? tokens::accent::neonCyan : (ampHov ? tokens::surface::metalBrushed : tokens::surface::bgPanel));
-            g.setColour(ampOn ? tokens::accent::neonPinkGlow : (ampHov ? tokens::accent::neonCyanBright : tokens::border::strong));
+            g.setColour(ampOn ? tokens::accent::neonCyanBright : (ampHov ? tokens::accent::neonCyanBright : tokens::border::strong));
             g.drawRoundedRectangle(ampRect, 2.5f, ampOn ? 1.2f : 1.0f);
             // Mini faceplate line + pilot dot
             g.setColour(ampOn ? tokens::surface::bgBase.withAlpha(0.75f) : tokens::border::subtle);
@@ -1013,7 +1013,7 @@ public:
             } else {
                 finish::face(g, cabRect, 3.0f, cabOn ? tokens::accent::neonCyan : (cabHov ? tokens::surface::metalBrushed : tokens::surface::bgPanel));
             }
-            g.setColour(cabOn ? tokens::accent::neonPinkGlow : (cabHov ? tokens::accent::neonCyanBright : tokens::border::strong));
+            g.setColour(cabOn ? tokens::accent::neonCyanBright : (cabHov ? tokens::accent::neonCyanBright : tokens::border::strong));
             g.drawRoundedRectangle(cabRect, 3.0f, cabOn ? 1.4f : 1.0f);
 
             // Two crisp speaker cone rings (O O)

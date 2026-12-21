@@ -138,7 +138,7 @@ Tone3000BrowserPanel::Tone3000BrowserPanel(BuzzRigProcessor& p)
     styleChannelBtn(loadBuzzBtn_,  3);
     styleBtn(loadCabABtn_, tokens::accent::neonCyanBright);
     styleBtn(loadCabBBtn_, tokens::accent::neonCyanBright);
-    styleBtn(favToggleBtn_, tokens::accent::neonPinkGlow);
+    styleBtn(favToggleBtn_, tokens::accent::neonCyanBright);
 
     loadCleanBtn_.onClick = [this] { loadSelectedModelInto(0, false); };
     loadRustBtn_.onClick  = [this] { loadSelectedModelInto(1, false); };

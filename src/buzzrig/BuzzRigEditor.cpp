@@ -415,7 +415,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kApiHmfGain_ = &addKnob(eqApiPane_, param::kApiHmfGain, "HMF GAIN", apiBlue, true,  " dB", 1, false, false, "apiFluted");
     kApiHfFreq_  = &addKnob(eqApiPane_, param::kApiHfFreq,  "HF FREQ",  apiBlue, false, "", 0, false, false, "apiFreq");
     kApiHfGain_  = &addKnob(eqApiPane_, param::kApiHfGain,  "HF GAIN",  apiBlue, true,  " dB", 1, false, false, "apiFluted");
-    kApiOut_     = &addKnob(eqApiPane_, param::kApiOut,     "OUTPUT",   tokens::accent::neonPinkGlow, true, " dB", 1, false, false, "apiFluted");
+    kApiOut_     = &addKnob(eqApiPane_, param::kApiOut,     "OUTPUT",   tokens::accent::neonCyanBright, true, " dB", 1, false, false, "apiFluted");
 
     kApiLfFreq_->customFormat  = [fmtChoiceFreq](float v) { return fmtChoiceFreq(kApiLfLabels, v); };
     kApiLmfFreq_->customFormat = [fmtChoiceFreq](float v) { return fmtChoiceFreq(kApiLmfLabels, v); };
@@ -1093,7 +1093,7 @@ void BuzzRigEditor::drawVerticalMeter(juce::Graphics& g, juce::Rectangle<float> 
         const auto seg = juce::Rectangle<float>(bounds.getX() + 1.5f, sy, bounds.getWidth() - 3.0f, segH);
         if (i < litSegs) {
             const juce::Colour col = (i >= 16) ? tokens::status::clipRed
-                                   : (i >= 13) ? tokens::accent::neonPinkGlow
+                                   : (i >= 13) ? tokens::accent::neonCyanBright
                                                : tokens::accent::neonCyan;
             g.setColour(col);
             g.fillRoundedRectangle(seg, 0.8f);
@@ -1466,7 +1466,7 @@ void BuzzRigEditor::paintPitchStage(juce::Graphics& g) {
             const float segH = (bar.getHeight() - 4.0f - 1.5f * (kSegs - 1)) / static_cast<float>(kSegs);
             for (int s = 0; s < lit; ++s) {
                 const float syBar = bar.getBottom() - 2.0f - static_cast<float>(s + 1) * segH - static_cast<float>(s) * 1.5f;
-                g.setColour(s >= 6 ? tokens::accent::neonPinkGlow : tokens::accent::neonCyan);
+                g.setColour(s >= 6 ? tokens::accent::neonCyanBright : tokens::accent::neonCyan);
                 g.fillRoundedRectangle(bar.getX() + 2.0f, syBar, bar.getWidth() - 4.0f, segH, 1.0f);
             }
         }
@@ -1627,7 +1627,7 @@ void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
     for (const auto& bay : {leftBay, rightBay}) {
         drawHexMeshFill(g, bay, 4.0f, 68.0f, 0.85f, ampCh == 2 ? 0.34f : (ampCh == 1 ? 0.14f : 0.06f), tokens::accent::neonCyan);
         if (ampCh == 0) {
-            drawLouverVents(g, bay.reduced(22.0f, 22.0f), 7, true, tokens::accent::neonPinkGlow, 0.10f);
+            drawLouverVents(g, bay.reduced(22.0f, 22.0f), 7, true, tokens::accent::neonCyanBright, 0.10f);
         } else if (ampCh == 1) {
             buzz::drawHazardTrim(g, bay.reduced(16.0f, 62.0f), tokens::accent::neonCyan, juce::Colour{0xff141110}, 0.65f);
         } else {
@@ -2019,7 +2019,7 @@ void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
     g.setFont(tokens::typography::monoFont(9.5f, true));
     g.drawText(pp ? "P-P: ON" : "P-P: OFF", lcd.reduced(10.0f, 6.0f).withHeight(14.0f), juce::Justification::centredRight);
     g.drawText("DELAY", lcd.reduced(10.0f, 6.0f).withHeight(14.0f), juce::Justification::centredLeft);
-    g.setColour(tokens::accent::neonPinkGlow);
+    g.setColour(tokens::accent::neonCyanBright);
     g.setFont(tokens::typography::monoFont(14.0f, true));
     g.drawText(juce::String(static_cast<int>(dlyMs)) + " ms", lcd.reduced(10.0f, 6.0f).withTrimmedTop(16.0f), juce::Justification::centredLeft);
     g.setColour(tokens::text::secondary);

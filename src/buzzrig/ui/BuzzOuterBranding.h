@@ -12,7 +12,7 @@
 namespace buzzrig::buzz {
 
 // Industrial Hive branding accents (mapped to DesignTokens)
-inline const juce::Colour kBuzzYellow = tokens::accent::neonPinkGlow;
+inline const juce::Colour kBuzzYellow = tokens::accent::neonCyanBright;
 inline const juce::Colour kBuzzRed    = tokens::status::clipRed;
 inline const juce::Colour kBuzzOrange = tokens::accent::neonCyan;
 inline const juce::Colour kBuzzGreen  = tokens::status::inTune;
@@ -97,7 +97,7 @@ inline void drawTransformedPath(juce::Graphics& g,
     g.fillPath(mapped);
 
     if (neonBacklight) {
-        g.setColour(tokens::accent::neonPinkGlow.withAlpha(0.42f));
+        g.setColour(tokens::accent::neonCyanBright.withAlpha(0.42f));
         g.strokePath(mapped, juce::PathStrokeType(0.9f));
     }
 }

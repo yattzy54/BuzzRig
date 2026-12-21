@@ -22,7 +22,6 @@ inline const juce::Colour metalDark       {0xff121318}; // #121318
 namespace accent {
 inline const juce::Colour neonCyan       {0xff00F0FF}; // #00F0FF
 inline const juce::Colour neonCyanBright {0xff00FFFF}; // #00FFFF
-inline const juce::Colour neonPinkGlow   {0xffFF007F}; // #FF007F
 inline const juce::Colour cyberPurple    {0xffB026FF}; // #B026FF
 inline const juce::Colour electricBlue   {0xff0B52FF}; // #0B52FF
 } // namespace accent

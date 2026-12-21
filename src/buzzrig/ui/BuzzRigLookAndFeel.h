@@ -24,15 +24,15 @@ inline const juce::Colour kTextSecondary= tokens::text::secondary;
 inline const juce::Colour kTextMuted    = tokens::text::muted;
 
 inline const juce::Colour kCyan         = tokens::accent::neonCyanBright;
-inline const juce::Colour kAmber        = tokens::accent::neonPinkGlow;
+inline const juce::Colour kAmber        = tokens::accent::neonCyanBright;
 inline const juce::Colour kCrimson      = tokens::status::clipRed;
 inline const juce::Colour kEmerald      = tokens::status::inTune;
 inline const juce::Colour kViolet       = tokens::accent::neonCyan;
 inline const juce::Colour kTeal         = tokens::accent::neonCyanBright;
-inline const juce::Colour kGold         = tokens::accent::neonPinkGlow;
+inline const juce::Colour kGold         = tokens::accent::neonCyanBright;
 inline const juce::Colour kChug         = tokens::accent::neonCyan;
 
-inline const juce::Colour kBuzzYellow   = tokens::accent::neonPinkGlow;
+inline const juce::Colour kBuzzYellow   = tokens::accent::neonCyanBright;
 inline const juce::Colour kBuzzRed      = tokens::status::clipRed;
 inline const juce::Colour kBuzzOrange   = tokens::accent::neonCyan;
 inline const juce::Colour kBuzzGreen    = tokens::status::inTune;
@@ -462,7 +462,7 @@ inline void drawRustPatina(juce::Graphics& g, juce::Rectangle<float> bounds, uin
         const float x = bounds.getX() + nextRand() * bounds.getWidth();
         const float y = bounds.getY() + nextRand() * bounds.getHeight();
         const float r = 10.0f + nextRand() * 36.0f;
-        const auto col = (i % 2 == 0) ? tokens::accent::neonPinkGlow : tokens::accent::cyberPurple;
+        const auto col = (i % 2 == 0) ? tokens::accent::neonCyanBright : tokens::accent::cyberPurple;
         juce::ColourGradient rg(col.withAlpha(0.10f + nextRand() * 0.14f), x, y,
                                 juce::Colours::transparentBlack, x + r, y, true);
         g.setGradientFill(rg);
@@ -502,7 +502,7 @@ inline void drawGlowingTubeRow(juce::Graphics& g, juce::Rectangle<float> grille,
         // Glowing heater filament core
         const float fH = tubeH * 0.44f;
         const float fY = tube.getCentreY() - fH * 0.3f;
-        juce::ColourGradient fil(tokens::accent::neonPinkGlow.withAlpha(0.85f * intensity), cx, fY,
+        juce::ColourGradient fil(tokens::accent::neonCyanBright.withAlpha(0.85f * intensity), cx, fY,
                                  glowCol.withAlpha(0.32f * intensity), cx, fY + fH, false);
         g.setGradientFill(fil);
         g.fillRoundedRectangle(cx - 2.6f, fY, 5.2f, fH, 2.0f);
@@ -934,7 +934,7 @@ public:
             // Glowing inlaid Hive Orange center hairline
             g.setColour(tokens::accent::neonCyan.withAlpha(0.35f));
             g.fillRect(cap.getX() + 2.0f, sliderPos - 2.4f, cap.getWidth() - 4.0f, 4.8f);
-            g.setColour(tokens::accent::neonPinkGlow);
+            g.setColour(tokens::accent::neonCyanBright);
             g.fillRect(cap.getX() + 2.0f, sliderPos - 1.1f, cap.getWidth() - 4.0f, 2.2f);
 
             finish::bevel(g,cap,2.5f);
