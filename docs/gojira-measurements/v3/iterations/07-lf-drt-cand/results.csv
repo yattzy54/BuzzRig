@@ -1,0 +1,133 @@
+case,mode,formant,chug,params,point,metric,reference,candidate,delta,tolerance,pass
+pedal_21_0_0,plugin,,0,chug=0;drtDist=0;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0_0,plugin,,0,chug=0;drtDist=0;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-39.5087,-39.0406,0.4681,info,
+pedal_21_0_0,plugin,,0,chug=0;drtDist=0;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.5355,0.5355,info,
+pedal_21_0_0,plugin,,0,chug=0;drtDist=0;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,0.2006,0.2006,info,
+pedal_21_0_0,plugin,,0,chug=0;drtDist=0;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-10.8413,-11.1648,-0.3235,info,
+pedal_21_0_0.5,plugin,,0,chug=0;drtDist=0;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0_0.5,plugin,,0,chug=0;drtDist=0;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-40.3197,-39.8604,0.4593,info,
+pedal_21_0_0.5,plugin,,0,chug=0;drtDist=0;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,,,info,
+pedal_21_0_1,plugin,,0,chug=0;drtDist=0;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0_1,plugin,,0,chug=0;drtDist=0;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-41.8382,-41.3947,0.4436,info,
+pedal_21_0_1,plugin,,0,chug=0;drtDist=0;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.5185,0.5185,info,
+pedal_21_0_1,plugin,,0,chug=0;drtDist=0;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.2231,-0.2231,info,
+pedal_21_0_1,plugin,,0,chug=0;drtDist=0;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-11.1110,-11.4431,-0.3321,info,
+pedal_21_0_S4_-18,plugin,,0,chug=0;drtDist=0;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0_S4_-18,plugin,,0,chug=0;drtDist=0;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-40.8789,-40.6478,0.2312,info,
+pedal_21_0_S5,plugin,,0,chug=0;drtDist=0;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0_S5,plugin,,0,chug=0;drtDist=0;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-38.9773,-38.5901,0.3872,info,
+pedal_21_0_S5,plugin,,0,chug=0;drtDist=0;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S5,imd_abs_delta_median_db,0.0000,0.9716,0.9716,info,
+pedal_21_0.5_0,plugin,,0,chug=0;drtDist=5;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.5_0,plugin,,0,chug=0;drtDist=5;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-35.1648,-35.0519,0.1129,info,
+pedal_21_0.5_0,plugin,,0,chug=0;drtDist=5;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.0928,0.0928,info,
+pedal_21_0.5_0,plugin,,0,chug=0;drtDist=5;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.0461,-0.0461,info,
+pedal_21_0.5_0,plugin,,0,chug=0;drtDist=5;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-44.4109,-44.7566,-0.3457,info,
+pedal_21_0.5_0.5,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.5_0.5,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-36.1192,-36.0358,0.0835,info,
+pedal_21_0.5_0.5,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.0790,0.0790,info,
+pedal_21_0.5_0.5,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.0687,-0.0687,info,
+pedal_21_0.5_0.5,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-44.5973,-44.9383,-0.3410,info,
+pedal_21_0.5_1,plugin,,0,chug=0;drtDist=5;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.5_1,plugin,,0,chug=0;drtDist=5;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-37.9009,-37.7926,0.1083,info,
+pedal_21_0.5_1,plugin,,0,chug=0;drtDist=5;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.1086,0.1086,info,
+pedal_21_0.5_1,plugin,,0,chug=0;drtDist=5;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.1330,-0.1330,info,
+pedal_21_0.5_1,plugin,,0,chug=0;drtDist=5;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-45.0440,-45.4004,-0.3564,info,
+pedal_21_0.5_S4_-18,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.5_S4_-18,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-35.3585,-35.1339,0.2246,info,
+pedal_21_0.5_S5,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.5_S5,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-33.7469,-33.6451,0.1018,info,
+pedal_21_0.5_S5,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S5,imd_abs_delta_median_db,0.0000,4.2219,4.2219,info,
+pedal_21_1_0,plugin,,0,chug=0;drtDist=10;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_1_0,plugin,,0,chug=0;drtDist=10;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-34.6456,-34.4295,0.2161,info,
+pedal_21_1_0,plugin,,0,chug=0;drtDist=10;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.0623,0.0623,info,
+pedal_21_1_0,plugin,,0,chug=0;drtDist=10;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.0183,-0.0183,info,
+pedal_21_1_0,plugin,,0,chug=0;drtDist=10;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-55.4828,-55.9852,-0.5024,info,
+pedal_21_1_0.5,plugin,,0,chug=0;drtDist=10;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_1_0.5,plugin,,0,chug=0;drtDist=10;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-35.4052,-35.3702,0.0350,info,
+pedal_21_1_0.5,plugin,,0,chug=0;drtDist=10;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.0625,0.0625,info,
+pedal_21_1_0.5,plugin,,0,chug=0;drtDist=10;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.0248,-0.0248,info,
+pedal_21_1_0.5,plugin,,0,chug=0;drtDist=10;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-55.6354,-56.1495,-0.5141,info,
+pedal_21_1_1,plugin,,0,chug=0;drtDist=10;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_1_1,plugin,,0,chug=0;drtDist=10;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-36.8680,-37.0580,-0.1900,info,
+pedal_21_1_1,plugin,,0,chug=0;drtDist=10;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.1113,0.1113,info,
+pedal_21_1_1,plugin,,0,chug=0;drtDist=10;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.0718,-0.0718,info,
+pedal_21_1_1,plugin,,0,chug=0;drtDist=10;drtFilter=10;drtLevel=5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-55.9212,-56.4548,-0.5336,info,
+pedal_21_1_S4_-18,plugin,,0,chug=0;drtDist=10;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_1_S4_-18,plugin,,0,chug=0;drtDist=10;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-35.5143,-35.0750,0.4393,info,
+pedal_21_1_S5,plugin,,0,chug=0;drtDist=10;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_1_S5,plugin,,0,chug=0;drtDist=10;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-33.5875,-33.5391,0.0485,info,
+pedal_21_1_S5,plugin,,0,chug=0;drtDist=10;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S5,imd_abs_delta_median_db,0.0000,4.6353,4.6353,info,
+pedal_21_0.25_level_0,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=0;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.25_level_0,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=0;drtOn=1;preFxSecOn=1,L,level_delta_db,-240.0000,-240.0000,0.0000,info,
+pedal_21_0.25_level_0,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=0;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,,,info,
+pedal_21_0.25_level_0,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=0;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-57.0000,-57.0000,0.0000,info,
+pedal_21_0.25_level_0,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=0;drtOn=1;preFxSecOn=1,S3,level0_silence_dbfs,-240.0000,-240.0000,0.0000,≤-100,pass
+pedal_21_0.25_level_0.25,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=2.5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.25_level_0.25,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=2.5;drtOn=1;preFxSecOn=1,L,level_delta_db,-52.6489,-52.5324,0.1164,info,
+pedal_21_0.25_level_0.25,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=2.5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.1995,0.1995,info,
+pedal_21_0.25_level_0.25,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=2.5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.2382,-0.2382,info,
+pedal_21_0.25_level_0.25,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=2.5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-27.4252,-28.0231,-0.5978,info,
+pedal_21_0.25_level_0.5,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.25_level_0.5,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-37.2588,-37.2401,0.0187,info,
+pedal_21_0.25_level_0.5,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.1407,0.1407,info,
+pedal_21_0.25_level_0.5,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.2382,-0.2382,info,
+pedal_21_0.25_level_0.5,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-27.4252,-28.0231,-0.5978,info,
+pedal_21_0.25_level_0.75,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=7.5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.25_level_0.75,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=7.5;drtOn=1;preFxSecOn=1,L,level_delta_db,-28.2561,-28.2947,-0.0385,info,
+pedal_21_0.25_level_0.75,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=7.5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.1369,0.1369,info,
+pedal_21_0.25_level_0.75,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=7.5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.2382,-0.2382,info,
+pedal_21_0.25_level_0.75,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=7.5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-27.4252,-28.0231,-0.5978,info,
+pedal_21_0.25_level_1,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=10;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.25_level_1,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=10;drtOn=1;preFxSecOn=1,L,level_delta_db,-21.8687,-21.9478,-0.0791,info,
+pedal_21_0.25_level_1,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=10;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.1325,0.1325,info,
+pedal_21_0.25_level_1,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=10;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.2382,-0.2382,info,
+pedal_21_0.25_level_1,plugin,,0,chug=0;drtDist=2.5;drtFilter=5;drtLevel=10;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-27.4252,-28.0231,-0.5978,info,
+pedal_21_0.75_level_0,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=0;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.75_level_0,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=0;drtOn=1;preFxSecOn=1,L,level_delta_db,-240.0000,-240.0000,0.0000,info,
+pedal_21_0.75_level_0,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=0;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,,,info,
+pedal_21_0.75_level_0,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=0;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-57.0000,-57.0000,0.0000,info,
+pedal_21_0.75_level_0,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=0;drtOn=1;preFxSecOn=1,S3,level0_silence_dbfs,-240.0000,-240.0000,0.0000,≤-100,pass
+pedal_21_0.75_level_0.25,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=2.5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.75_level_0.25,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=2.5;drtOn=1;preFxSecOn=1,L,level_delta_db,-51.0444,-50.8297,0.2147,info,
+pedal_21_0.75_level_0.25,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=2.5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.1617,0.1617,info,
+pedal_21_0.75_level_0.25,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=2.5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.0434,-0.0434,info,
+pedal_21_0.75_level_0.25,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=2.5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-53.4600,-54.3592,-0.8992,info,
+pedal_21_0.75_level_0.5,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.75_level_0.5,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-35.6543,-35.5374,0.1169,info,
+pedal_21_0.75_level_0.5,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.0640,0.0640,info,
+pedal_21_0.75_level_0.5,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.0434,-0.0434,info,
+pedal_21_0.75_level_0.5,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-53.4600,-54.3592,-0.8992,info,
+pedal_21_0.75_level_0.75,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=7.5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.75_level_0.75,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=7.5;drtOn=1;preFxSecOn=1,L,level_delta_db,-26.6517,-26.5920,0.0597,info,
+pedal_21_0.75_level_0.75,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=7.5;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.0458,0.0458,info,
+pedal_21_0.75_level_0.75,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=7.5;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.0434,-0.0434,info,
+pedal_21_0.75_level_0.75,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=7.5;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-53.4600,-54.3592,-0.8992,info,
+pedal_21_0.75_level_1,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=10;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+pedal_21_0.75_level_1,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=10;drtOn=1;preFxSecOn=1,L,level_delta_db,-20.2643,-20.2451,0.0192,info,
+pedal_21_0.75_level_1,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=10;drtOn=1;preFxSecOn=1,S3,seg_rms_abs_delta_median_db,0.0000,0.0852,0.0852,info,
+pedal_21_0.75_level_1,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=10;drtOn=1;preFxSecOn=1,S3,thd_delta_median_db,0.0000,-0.0434,-0.0434,info,
+pedal_21_0.75_level_1,plugin,,0,chug=0;drtDist=7.5;drtFilter=5;drtLevel=10;drtOn=1;preFxSecOn=1,220Hz −60→−3,compression_db,-53.4600,-54.3592,-0.8992,info,
+drt_mid_A01,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+drt_mid_A01,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-39.9286,-40.0485,-0.1200,info,
+drt_mid_A02,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+drt_mid_A02,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-34.6670,-34.3632,0.3038,info,
+drt_mid_A03,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+drt_mid_A03,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-33.2790,-33.1771,0.1019,info,
+drt_mid_A04,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+drt_mid_A04,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-35.2486,-35.3096,-0.0610,info,
+drt_mid_A05,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+drt_mid_A05,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-37.9559,-38.0048,-0.0489,info,
+drt_mid_A06,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,LR,nonfinite,0.0000,0.0000,0.0000,≤0,pass
+drt_mid_A06,plugin,,0,chug=0;drtDist=5;drtFilter=5;drtLevel=5;drtOn=1;preFxSecOn=1,L,level_delta_db,-34.2284,-34.1967,0.0316,info,
+drt_alloc_check,plugin,,0,chug=0;drtDist=10;drtFilter=0;drtLevel=5;drtOn=1;preFxSecOn=1,processBlock,alloc_new_calls,0.0000,0.0000,0.0000,≤0,pass
+*,plugin,,0,,"drive 0.25, level 0.5",level_law_db,15.3901,15.2923,-0.0978,|Δ|≤0.5,pass
+*,plugin,,0,,"drive 0.25, level 0.75",level_law_db,24.3927,24.2378,-0.1549,|Δ|≤0.5,pass
+*,plugin,,0,,"drive 0.25, level 1",level_law_db,30.7802,30.5846,-0.1955,|Δ|≤0.5,pass
+*,plugin,,0,,"drive 0.75, level 0.5",level_law_db,15.3901,15.2923,-0.0978,|Δ|≤0.5,pass
+*,plugin,,0,,"drive 0.75, level 0.75",level_law_db,24.3927,24.2378,-0.1549,|Δ|≤0.5,pass
+*,plugin,,0,,"drive 0.75, level 1",level_law_db,30.7802,30.5846,-0.1955,|Δ|≤0.5,pass
+*,plugin,,0,,drive 0,tone_direction_db,-17.6047,-17.7067,-0.1019,"знак как у эталона, |cand|≥1",pass
+*,plugin,,0,,drive 0.5,tone_direction_db,-17.7152,-17.7974,-0.0823,"знак как у эталона, |cand|≥1",pass
+*,plugin,,0,,drive 1,tone_direction_db,-17.4042,-17.5236,-0.1194,"знак как у эталона, |cand|≥1",pass
+*,plugin,,0,,S3 220/1000 Hz,even_h2_max_dbc,-21.8046,-115.6354,-93.8308,≤-90,pass
+*,plugin,,0,,*,failed_points,0.0000,0.0000,0.0000,0 из 44,pass

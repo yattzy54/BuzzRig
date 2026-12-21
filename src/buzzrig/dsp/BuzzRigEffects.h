@@ -278,8 +278,9 @@ class DistortionPedal {
 public:
     void prepare(double sampleRate);
     void reset();
-    // legacyFilter = false: RAT RC low-pass, 1st order at the 4x rate (v3 07-drt-filter); true: the pre-v8 2nd-order
-    // 9000..1200 Hz filter that sessions saved before state v8 keep (bit-identical to the old build).
+    // legacyFilter = false: RAT RC low-pass, 1st order at the 4x rate (v3 07-drt-filter) and the reference low-frequency
+    // law (v3 07-drt-lf); true: the pre-v8 2nd-order 9000..1200 Hz filter with the 80 Hz input high-pass and 60.5 Hz network
+    // corner that sessions saved before state v8 keep (bit-identical to the old build).
     void process(juce::AudioBuffer<float>& buffer, bool enabled, float dist, float filter, float level, bool legacyFilter = false);
 
     // Filter law fitted to Gojira X DRT S4 curves (v3/iterations/07-drt-filter.md): the reference is a pure 1st-order RC
@@ -288,6 +289,7 @@ public:
     static double filterCutoffHz(double filter01) noexcept;
 
 private:
+    void applyLowLaw(bool legacy);   // input high-pass and network-1 corner of the selected law (07-drt-lf)
     static constexpr int kSubBlock = 32;
     double sampleRate_ = 48000.0;
     std::array<double, 2> lpState_{};    // 1-pole TPT state of the RC filter (4x rate)
@@ -302,9 +304,12 @@ private:
     std::array<double, 2> adaaPrev_{};   // ADAA tanh state (previous 4x-rate input)
     float smoothW1_ = 0.0f, smoothW2_ = 0.0f;
     static constexpr double kRatRmaxOhm = 100000.0;  // Dist pot, R = kRatRmaxOhm * dist
-    static constexpr double kRatR1Ohm = 560.0, kRatF1Hz = 60.5;    // 560 Ohm + 4.7 uF
+    static constexpr double kRatR1Ohm = 560.0;
+    static constexpr double kRatF1Hz = 115.0;       // network 1 corner fitted to the reference (07-drt-lf)
+    static constexpr double kRatF1LegacyHz = 60.5;  // 560 Ohm + 4.7 uF, legacy law
     static constexpr double kRatR2Ohm = 150.0, kRatF2Hz = 1539.0;  // RAT: 47 Ohm + 2.2 uF; 150 Ohm fits V2 drt_mid DI
-    static constexpr double kPreHpfHz = 80.0;        // 30-60 Hz: S3 Dist 0 55 Hz closer, but H2 up to -78 dBc (DRT check <= -90)
+    static constexpr double kPreHpfHz = 10.0;        // 1st-order input DC block (07-drt-lf); a 2nd-order 20-30 Hz float biquad fails H2 <= -90 dBc
+    static constexpr double kPreHpfLegacyHz = 80.0;  // legacy 2nd-order input high-pass
     float smoothCoef_ = 0.0014f;
     double subSmoothCoef_ = 0.043;
     float smoothDrive_ = 3.0f;

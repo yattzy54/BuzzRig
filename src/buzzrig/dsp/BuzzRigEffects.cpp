@@ -548,13 +548,27 @@ void DistortionPedal::prepare(double sampleRate) {
     subSmoothCoef_ = 1.0 - std::exp(-static_cast<double>(kSubBlock) / (sampleRate_ * 0.015));
     for (int c = 0; c < 2; ++c) {
         const auto ci = static_cast<size_t>(c);
-        preHpf_[ci].setHPF(sampleRate_, kPreHpfHz, 0.707); // was 140 Hz: V2 pedal_21 Dist 0 has 110 Hz = 220 Hz (we were −4.8 dB)
         postFilter_[ci].setLPF(sampleRate_, 3800.0, 0.75);
     }
-    // one-pole high-passes of the RAT gain network (RC/(RC + dt))
-    ratA1_ = static_cast<float>(1.0 / (1.0 + 2.0 * 3.14159265358979 * kRatF1Hz / sampleRate_));
+    // one-pole high-pass of the RAT gain network 2 (RC/(RC + dt)); network 1 and the input high-pass follow the law
     ratA2_ = static_cast<float>(1.0 / (1.0 + 2.0 * 3.14159265358979 * kRatF2Hz / sampleRate_));
+    applyLowLaw(lastLegacy_);
     reset();
+}
+
+// Low-frequency law of the pedal (v3 07-drt-lf). Legacy (sessions without drtFilterLaw="rc"): input high-pass 80 Hz 2nd order
+// (was 140 Hz: V2 pedal_21 Dist 0 has 110 Hz = 220 Hz) and RAT network 1 corner 60.5 Hz, bit-identical to the old build.
+// New: the reference at Dist 0 is flat down to 55 Hz (S3 small signal, 55/110/220 Hz within 0.01 dB after removing a 10 Hz
+// 1st-order cut), so the input high-pass is only a 10 Hz 1st-order DC/subsonic block, and the network 1 corner is 115 Hz
+// (fit of S3 -60...-36 dBFS at 55/110 Hz, Dist 25...100 %). A 2nd-order biquad at 20-30 Hz in float gives a noise floor
+// near -100 dBc and fails the H2 control (even_h2_max_dbc <= -90), the 1st-order one stays at -115 dBc.
+void DistortionPedal::applyLowLaw(bool legacy) {
+    for (int c = 0; c < 2; ++c) {
+        auto& hpf = preHpf_[static_cast<size_t>(c)];
+        if (legacy) hpf.setHPF(sampleRate_, kPreHpfLegacyHz, 0.707);
+        else hpf.setHPF1(sampleRate_, kPreHpfHz);
+    }
+    ratA1_ = static_cast<float>(1.0 / (1.0 + 2.0 * 3.14159265358979 * (legacy ? kRatF1LegacyHz : kRatF1Hz) / sampleRate_));
 }
 
 void DistortionPedal::reset() {
@@ -600,7 +614,7 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
     const float targetW1 = static_cast<float>(ratR / kRatR1Ohm);
     const float targetW2 = static_cast<float>(ratR / kRatR2Ohm);
     const float ratNorm = [&] {
-        const std::complex<double> j1(0.0, 220.0 / kRatF1Hz), j2(0.0, 220.0 / kRatF2Hz);
+        const std::complex<double> j1(0.0, 220.0 / (legacyFilter ? kRatF1LegacyHz : kRatF1Hz)), j2(0.0, 220.0 / kRatF2Hz);
         return static_cast<float>(1.0 / std::abs(1.0 + static_cast<double>(targetW1) * j1 / (1.0 + j1)
                                                     + static_cast<double>(targetW2) * j2 / (1.0 + j2)));
     }();
@@ -610,8 +624,14 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
     const double targetCutHz = legacyFilter ? 1200.0 * std::pow(7.5, f) : filterCutoffHz(static_cast<double>(filter));
     if (legacyFilter != lastLegacy_) {   // law changed (state load): restart the filter from its target, no sweep
         lastLegacy_ = legacyFilter;
+        applyLowLaw(legacyFilter);
         lastLpfHz_ = -1.0;
         lpState_ = {};
+        for (int c = 0; c < 2; ++c) {
+            const auto ci = static_cast<size_t>(c);
+            preHpf_[ci].reset();
+            ratHp1X_[ci] = ratHp1Y_[ci] = ratHp2X_[ci] = ratHp2Y_[ci] = 0.0f;
+        }
         curLpfHz_ = targetCutHz;
         for (int c = 0; c < 2; ++c) postFilter_[static_cast<size_t>(c)].reset();
     }

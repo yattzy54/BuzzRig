@@ -4,6 +4,10 @@
 // Checks (DSP only, no processor): small-signal gain vs the analytic RC curve at 44.1/48/96 kHz and 9 knob positions,
 // legacy (pre-07) 2nd-order law kept and different, block-size invariance, reset on disable, finite and click-free
 // knob sweeps, smoothing of a knob jump. Exit code 0 = all PASS.
+//
+// Low-frequency law (v3 card 07-drt-lf): at Dist 0 the reference is flat down to 55 Hz (only a ~10 Hz 1st-order cut), the input
+// high-pass is 1st order 10 Hz, RAT network 1 corner 115 Hz, legacy keeps the 80 Hz 2nd-order input high-pass and 60.5 Hz corner,
+// and the H2 control (even_h2_max_dbc <= -90 dBc) holds, which a 2nd-order float biquad at 20-30 Hz breaks (~ -82 dBc).
 #include <juce_audio_basics/juce_audio_basics.h>
 
 #include "buzzrig/dsp/BuzzRigEffects.h"
@@ -38,6 +42,34 @@ static double gainAt(double sr, double hz, float filter, bool legacy, int block 
     return std::sqrt(e / std::max(1e-30, ei));
 }
 static double db(double g) { return 20.0 * std::log10(std::max(g, 1e-12)); }
+
+// steady-state gain at Dist `dist`, small amplitude (linear clipper), Filter fully open
+static double lfGain(double sr, double hz, float dist, bool legacy, float amp = 0.0003f) {
+    DistortionPedal d; d.prepare(sr);
+    const int n = static_cast<int>(sr * 1.0);
+    double e = 0.0, ei = 0.0;
+    for (int pos = 0; pos < n; pos += 512) {
+        const int len = std::min(512, n - pos);
+        juce::AudioBuffer<float> b(2, len);
+        for (int i = 0; i < len; ++i) { const float v = amp * static_cast<float>(std::sin(2.0 * M_PI * hz * (pos + i) / sr)); b.setSample(0, i, v); b.setSample(1, i, v); }
+        d.process(b, true, dist, 0.0f, 1.0f, legacy);
+        if (pos >= n / 2) for (int i = 0; i < len; ++i) { const double y = b.getSample(0, i), x = amp * std::sin(2.0 * M_PI * hz * (pos + i) / sr); e += y * y; ei += x * x; }
+    }
+    return std::sqrt(e / ei);
+}
+// analytic RAT network 1 + R (Y1 + Y2) at f, R = 100 k * dist
+static double ratGain(double hz, double dist, double f1) {
+    const double R = 100000.0 * dist;
+    const std::complex<double> j1(0.0, hz / f1), j2(0.0, hz / 1539.0);
+    return std::abs(1.0 + (R / 560.0) * j1 / (1.0 + j1) + (R / 150.0) * j2 / (1.0 + j2));
+}
+static double hpf1Db(double hz, double fc) { return -10.0 * std::log10(1.0 + (fc / hz) * (fc / hz)); }
+// amplitude of the harmonic h of f0 over the last 0.5 s (integer number of cycles), Goertzel, relative to the fundamental, dB
+static double harmDb(const std::vector<float>& y, double sr, double f0, int h) {
+    const int n = static_cast<int>(sr / 2), off = static_cast<int>(y.size()) - n;
+    auto amp = [&](double f) { double re = 0, im = 0; for (int i = 0; i < n; ++i) { const double w = 2.0 * M_PI * f * i / sr; re += y[static_cast<size_t>(off + i)] * std::cos(w); im += y[static_cast<size_t>(off + i)] * std::sin(w); } return std::hypot(re, im) * 2.0 / n; };
+    return db(amp(f0 * h) / amp(f0));
+}
 
 int main() {
     // 1. analytic 1st-order RC, gain at f relative to 1 kHz (HPF/network flat there), 3 sample rates x 9 positions
@@ -100,6 +132,54 @@ int main() {
         }
         check(finite, "knob sweep finite");
         check(maxStep < 0.05, "knob sweep has no click (max sample step)", std::to_string(maxStep));
+    }
+    // 5. low-frequency law (07-drt-lf)
+    for (double sr : {44100.0, 48000.0, 96000.0}) {
+        // Dist 0: gain(f)/gain(1 kHz) = a 10 Hz 1st-order high-pass only (reference flat to 55 Hz)
+        for (double hz : {30.0, 55.0, 110.0, 220.0}) {
+            const double got = db(lfGain(sr, hz, 0.0f, false) / lfGain(sr, 1000.0, 0.0f, false)), want = hpf1Db(hz, 10.0) - hpf1Db(1000.0, 10.0);
+            check(std::abs(got - want) < 0.06, "Dist 0 LF = 10 Hz 1st-order", std::to_string(sr) + " Hz sr, " + std::to_string(hz) + " Hz: " + std::to_string(got) + " vs " + std::to_string(want));
+        }
+        // Dist 50 %: network corner 115 Hz (plus the 10 Hz high-pass), relative to 220 Hz (far below the 1.5 kHz corner, where
+        // the one-pole discretisation of network 2 is not exact)
+        for (double hz : {55.0, 110.0}) {
+            const double got = db(lfGain(sr, hz, 0.5f, false) / lfGain(sr, 220.0, 0.5f, false));
+            const double want = db(ratGain(hz, 0.5, 115.0) / ratGain(220.0, 0.5, 115.0)) + hpf1Db(hz, 10.0) - hpf1Db(220.0, 10.0);
+            check(std::abs(got - want) < 0.12, "Dist 50% LF = RAT network 115 Hz", std::to_string(sr) + " Hz sr, " + std::to_string(hz) + " Hz: " + std::to_string(got) + " vs " + std::to_string(want));
+        }
+    }
+    // legacy keeps the 80 Hz 2nd-order high-pass: 55 Hz is ~7 dB down at Dist 0 and the new law is far above it
+    {
+        const double leg = db(lfGain(48000.0, 55.0, 0.0f, true) / lfGain(48000.0, 1000.0, 0.0f, true));
+        const double neu = db(lfGain(48000.0, 55.0, 0.0f, false) / lfGain(48000.0, 1000.0, 0.0f, false));
+        check(leg < -6.0 && leg > -8.5, "legacy keeps 80 Hz 2nd-order input high-pass", std::to_string(leg));
+        check(neu - leg > 5.0, "new law differs from legacy at 55 Hz, Dist 0", std::to_string(neu) + " vs " + std::to_string(leg));
+    }
+    // H2 control: strong 220 Hz and 1 kHz tones at Dist 0, even harmonic <= -100 dBc (criterion of the archive check is -90)
+    for (double hz : {220.0, 1000.0})
+        for (float amp : {0.25f, 0.7f}) {
+            DistortionPedal d; d.prepare(48000.0);
+            std::vector<float> y;
+            for (int pos = 0; pos < 48000; pos += 512) {
+                juce::AudioBuffer<float> b(2, 512);
+                for (int i = 0; i < 512; ++i) { const float v = amp * static_cast<float>(std::sin(2.0 * M_PI * hz * (pos + i) / 48000.0)); b.setSample(0, i, v); b.setSample(1, i, v); }
+                d.process(b, true, 0.0f, 0.5f, 0.5f);
+                for (int i = 0; i < 512; ++i) y.push_back(b.getSample(0, i));
+            }
+            const double h2 = harmDb(y, 48000.0, hz, 2);
+            check(h2 < -100.0, "even harmonic H2 <= -100 dBc at Dist 0", std::to_string(hz) + " Hz amp " + std::to_string(amp) + ": " + std::to_string(h2));
+        }
+    // law switch mid-stream restarts cleanly (no NaN, no burst) and returns to the same sound
+    {
+        DistortionPedal d; d.prepare(48000.0);
+        bool finite = true; double peak = 0.0;
+        for (int blk = 0; blk < 200; ++blk) {
+            juce::AudioBuffer<float> b(2, 256);
+            for (int i = 0; i < 256; ++i) for (int c = 0; c < 2; ++c) b.setSample(c, i, 0.1f * std::sin(2.0f * 3.14159265f * 110.0f * static_cast<float>(blk * 256 + i) / 48000.0f));
+            d.process(b, true, 0.5f, 0.5f, 0.5f, (blk / 50) % 2 == 1);
+            for (int i = 0; i < 256; ++i) { const double v = b.getSample(0, i); finite = finite && std::isfinite(v); peak = std::max(peak, std::abs(v)); }
+        }
+        check(finite && peak < 1.0, "law switch mid-stream finite and bounded", std::to_string(peak));
     }
     std::cout << "drt_filter: " << gPass << " PASS, " << gFail << " FAIL\n";
     return gFail == 0 ? 0 : 1;

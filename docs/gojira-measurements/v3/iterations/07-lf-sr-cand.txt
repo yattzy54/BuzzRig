@@ -1,0 +1,9 @@
+44100	Dist 0	fr_rms 0.174	offset -0.09	level_delta -0.05	PASS
+44100	Dist 5	fr_rms 0.041	offset +0.05	level_delta -0.06	PASS
+44100	Dist 10	fr_rms 0.046	offset +0.04	level_delta +0.16	PASS
+48000	Dist 0	fr_rms 0.178	offset -0.09	level_delta -0.05	PASS
+48000	Dist 5	fr_rms 0.043	offset +0.05	level_delta -0.06	PASS
+48000	Dist 10	fr_rms 0.047	offset +0.04	level_delta +0.16	PASS
+96000	Dist 0	fr_rms 0.194	offset -0.09	level_delta -0.05	PASS
+96000	Dist 5	fr_rms 0.051	offset +0.05	level_delta -0.05	PASS
+96000	Dist 10	fr_rms 0.055	offset +0.04	level_delta +0.16	PASS

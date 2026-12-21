@@ -1,0 +1,30 @@
+{
+ "block": "DRT",
+ "label": "lf-drt-base",
+ "timestamp": "20261221-114127",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "02ae6a23a85e34180564a45ab3092c84de45e2c57ce09941671f503dbb7fb648",
+ "n_cases": 32,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/377631933380/scratchpad/drt/20261221-114127-lf-drt-base",
+ "argv": [
+  "--block",
+  "DRT",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/private/tmp/claude-501/s/377631933380/scratchpad/drt",
+  "--label",
+  "lf-drt-base"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /private/tmp/claude-501/s/377631933380/scratchpad/drt/in-94ac247eba227ee0-u.wav --out /private/tmp/claude-501/s/377631933380/scratchpad/drt/20261221-114127-lf-drt-base/pedal_21_0_0_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set drtOn=1 --set drtDist=0 --set drtLevel=5 --set drtFilter=0 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /private/tmp/claude-501/s/377631933380/scratchpad/drt/in-94ac247eba227ee0-u.wav --out /private/tmp/claude-501/s/377631933380/scratchpad/drt/20261221-114127-lf-drt-base/pedal_21_0_0.5_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set drtOn=1 --set drtDist=0 --set drtLevel=5 --set drtFilter=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /private/tmp/claude-501/s/377631933380/scratchpad/drt/in-94ac247eba227ee0-u.wav --out /private/tmp/claude-501/s/377631933380/scratchpad/drt/20261221-114127-lf-drt-base/pedal_21_0_1_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set drtOn=1 --set drtDist=0 --set drtLevel=5 --set drtFilter=10 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

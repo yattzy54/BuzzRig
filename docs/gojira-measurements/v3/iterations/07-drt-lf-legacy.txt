@@ -1,0 +1,33 @@
+PASS L1 S1-64 old build == candidate on legacy fixture (sha256) 049789c57066888a 049789c57066888a
+PASS L2 S1-64 legacy re-save has no drtFilterLaw 
+PASS L2 S1-64 re-opened legacy == original (sha256) 
+PASS L2 S1-64 second re-save still legacy 
+PASS L3 S1-64 fresh instance saves drtFilterLaw=rc 
+PASS L3 S1-64 re-opened new-law state == original (sha256) 6c355eb72ea527cb 6c355eb72ea527cb
+PASS L3 S1-64 new-law second re-save keeps rc 
+PASS L4 S1-64 new law audibly differs from legacy maxdiff 0.0244
+PASS L1 S1-512 old build == candidate on legacy fixture (sha256) 049789c57066888a 049789c57066888a
+PASS L2 S1-512 legacy re-save has no drtFilterLaw 
+PASS L2 S1-512 re-opened legacy == original (sha256) 
+PASS L2 S1-512 second re-save still legacy 
+PASS L3 S1-512 fresh instance saves drtFilterLaw=rc 
+PASS L3 S1-512 re-opened new-law state == original (sha256) 6c355eb72ea527cb 6c355eb72ea527cb
+PASS L3 S1-512 new-law second re-save keeps rc 
+PASS L4 S1-512 new law audibly differs from legacy maxdiff 0.0244
+PASS L1 DI-64 old build == candidate on legacy fixture (sha256) 85c83834b46b7479 85c83834b46b7479
+PASS L2 DI-64 legacy re-save has no drtFilterLaw 
+PASS L2 DI-64 re-opened legacy == original (sha256) 
+PASS L2 DI-64 second re-save still legacy 
+PASS L3 DI-64 fresh instance saves drtFilterLaw=rc 
+PASS L3 DI-64 re-opened new-law state == original (sha256) cfec9a62046a2007 cfec9a62046a2007
+PASS L3 DI-64 new-law second re-save keeps rc 
+PASS L4 DI-64 new law audibly differs from legacy maxdiff 0.0649
+PASS L1 DI-512 old build == candidate on legacy fixture (sha256) 85c83834b46b7479 85c83834b46b7479
+PASS L2 DI-512 legacy re-save has no drtFilterLaw 
+PASS L2 DI-512 re-opened legacy == original (sha256) 
+PASS L2 DI-512 second re-save still legacy 
+PASS L3 DI-512 fresh instance saves drtFilterLaw=rc 
+PASS L3 DI-512 re-opened new-law state == original (sha256) cfec9a62046a2007 cfec9a62046a2007
+PASS L3 DI-512 new-law second re-save keeps rc 
+PASS L4 DI-512 new law audibly differs from legacy maxdiff 0.0649
+FAILS 0
