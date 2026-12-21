@@ -1,0 +1,90 @@
+diff --git a/src/buzzrig/dsp/BuzzRigEffects.cpp b/src/buzzrig/dsp/BuzzRigEffects.cpp
+index 645d041..d27b218 100644
+--- a/src/buzzrig/dsp/BuzzRigEffects.cpp
++++ b/src/buzzrig/dsp/BuzzRigEffects.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <cstdlib>
+ #include <complex>
+ 
+ namespace buzzrig {
+@@ -281,6 +282,16 @@ void ChugShaper::prepare(double sampleRate) {
+     gainAtk_ = timeConst(kGainAtkSec);
+     wetStep_ = static_cast<float>(1.0 / std::max(1.0, kWetFadeSec * sampleRate_));
+ 
++    // EXPERIMENT 04-tc09-h2: parameters from the environment (prepare only, never in process()).
++    auto envD = [](const char* n, double d) { const char* v = std::getenv(n); return v ? std::atof(v) : d; };
++    lvOn_ = envD("BZ_LV", 0.0) > 0.5;
++    lvG_ = onePoleG(envD("BZ_LV_FC", 226.0));
++    lvCoef_ = timeConst(envD("BZ_LV_TAU", 0.002));
++    lvThrDb_ = static_cast<float>(envD("BZ_LV_T", -60.0));
++    lvRangeDb_ = static_cast<float>(envD("BZ_LV_RNG", 5.0));
++    lvRiseLin_ = std::pow(10.0f, static_cast<float>(envD("BZ_LV_R", 8.0)) / 20.0f);
++    lvBucket_ = std::max(1, static_cast<int>(sampleRate_ * 0.001));
++
+     reset();
+ }
+ 
+@@ -375,6 +386,23 @@ void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool
+             const float r = std::clamp((ratioDb - kRatioThrDb) / kRatioRangeDb, 0.0f, 1.0f);
+             const float g = std::clamp((absDb - kAbsThrDb) / kAbsRangeDb, 0.0f, 1.0f);
+             strength[ch] = r * g;
++            if (lvOn_) {
++                const float l1 = x - st.lvA.lp(x, lvG_);
++                const float l2 = l1 - st.lvB.lp(l1, lvG_);
++                st.lvEnv += lvCoef_ * (std::abs(l2) - st.lvEnv);
++                float m = st.lvCur;
++                for (float v : st.lvMin) m = std::min(m, v);
++                st.lvCur = std::min(st.lvCur, st.lvEnv);
++                if (++st.lvCnt >= lvBucket_) {
++                    st.lvCnt = 0;
++                    st.lvMin[static_cast<size_t>(st.lvIdx)] = st.lvCur;
++                    st.lvIdx = (st.lvIdx + 1) & 7;
++                    st.lvCur = st.lvEnv;
++                }
++                const float lvDb = 20.0f * std::log10(st.lvEnv + 1e-12f);
++                if (st.lvEnv > lvRiseLin_ * (m + 1e-9f))
++                    strength[ch] = std::max(strength[ch], std::clamp((lvDb - lvThrDb_) / lvRangeDb_ + 0.0f, 0.0f, 1.0f));
++            }
+         }
+ 
+         for (int ch = 0; ch < numCh; ++ch) {
+diff --git a/src/buzzrig/dsp/BuzzRigEffects.h b/src/buzzrig/dsp/BuzzRigEffects.h
+index c2b6cf7..5a8523f 100644
+--- a/src/buzzrig/dsp/BuzzRigEffects.h
++++ b/src/buzzrig/dsp/BuzzRigEffects.h
+@@ -203,6 +203,12 @@ private:
+         OnePole xoA, xoB, xoC;      // LR2 crossover: LP2 = B(A(x)), HP2 = h - C(h), h = x - A(x)
+         OnePole detA, detB;         // 2nd-order detector high-pass (two 1st-order stages)
+         float envFast = 0.0f, envSlow = 0.0f;
++        // 04-tc09-h2 experiment: level + rise trigger on the band above the crossover.
++        OnePole lvA, lvB;
++        float lvEnv = 0.0f;
++        std::array<float, 8> lvMin{};   // per-ms minima of lvEnv (ring), current bucket in lvCur
++        float lvCur = 1.0f;
++        int lvIdx = 0, lvCnt = 0;
+         float trigger = 0.0f;       // peak-held strength 0..1, linear release
+         float cutDb = 0.0f;         // smoothed gain reduction of the low band, dB (>= 0)
+         float lowGain = 1.0f;       // linear low-band gain, attack-smoothed against modulation clicks
+@@ -211,6 +217,8 @@ private:
+             tightHpf.reset();
+             xoA = xoB = xoC = detA = detB = OnePole{};
+             envFast = envSlow = trigger = cutDb = 0.0f;
++            lvA = lvB = OnePole{};
++            lvEnv = 0.0f; lvMin.fill(1.0f); lvCur = 1.0f; lvIdx = lvCnt = 0;
+             lowGain = 1.0f;
+         }
+     };
+@@ -247,6 +255,10 @@ private:
+     float duckMixApplied_ = -1.0f, depthDb_ = 0.0f, releaseStep_ = 1.0f;
+     float wetBlend_ = 0.0f, wetStep_ = 0.0f;
+     float lastActivity_ = 0.0f;
++    // 04-tc09-h2 experiment (off by default): level + rise trigger.
++    bool lvOn_ = false;
++    float lvG_ = 0.0f, lvCoef_ = 0.0f, lvThrDb_ = -60.0f, lvRangeDb_ = 5.0f, lvRiseLin_ = 2.5f;
++    int lvBucket_ = 48;
+ };
+ 
+ // 2. OD (Tight Overdrive)

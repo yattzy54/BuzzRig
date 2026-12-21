@@ -1,0 +1,85 @@
+di     w0_20     b100_200  N=1620 excl=  0 median  0.53 p95   3.67 FAIL
+di     w0_20     b120_250  N=1620 excl=  0 median  0.42 p95   2.63 PASS
+di     w0_20     b1k_5k    N=1620 excl=  0 median  0.02 p95   0.24 PASS
+di     w0_20     b20_120   N=1620 excl=  0 median  0.94 p95   6.54 FAIL
+di     w0_20     b20_60    N=1620 excl=  0 median  1.50 p95   8.56 FAIL
+di     w0_20     b250_500  N=1620 excl=  0 median  0.19 p95   1.25 PASS
+di     w0_20     b60_120   N=1620 excl=  0 median  0.82 p95   5.22 FAIL
+di     w100_300  b100_200  N=1580 excl=  0 median  0.24 p95   2.85 PASS
+di     w100_300  b120_250  N=1580 excl=  0 median  0.21 p95   2.47 PASS
+di     w100_300  b1k_5k    N=1480 excl=100 median  0.07 p95   1.80 PASS
+di     w100_300  b20_120   N=1580 excl=  0 median  0.33 p95   3.89 FAIL
+di     w100_300  b20_60    N=1580 excl=  0 median  0.43 p95   5.57 FAIL
+di     w100_300  b250_500  N=1580 excl=  0 median  0.16 p95   1.60 PASS
+di     w100_300  b60_120   N=1580 excl=  0 median  0.33 p95   3.66 FAIL
+di     w20_100   b100_200  N=1620 excl=  0 median  0.63 p95   3.43 FAIL
+di     w20_100   b120_250  N=1620 excl=  0 median  0.52 p95   2.81 PASS
+di     w20_100   b1k_5k    N=1620 excl=  0 median  0.02 p95   0.18 PASS
+di     w20_100   b20_120   N=1620 excl=  0 median  0.89 p95   5.66 FAIL
+di     w20_100   b20_60    N=1620 excl=  0 median  1.10 p95   8.74 FAIL
+di     w20_100   b250_500  N=1620 excl=  0 median  0.25 p95   1.32 PASS
+di     w20_100   b60_120   N=1620 excl=  0 median  0.84 p95   5.45 FAIL
+low    w0_20     b100_200  N= 600 excl=  0 median  0.61 p95   6.20 FAIL
+low    w0_20     b120_250  N= 600 excl=  0 median  0.53 p95   4.54 FAIL
+low    w0_20     b1k_5k    N= 580 excl= 20 median  0.28 p95   9.17 FAIL
+low    w0_20     b20_120   N= 600 excl=  0 median  1.34 p95   9.53 FAIL
+low    w0_20     b20_60    N= 600 excl=  0 median  1.81 p95  11.46 FAIL
+low    w0_20     b250_500  N= 600 excl=  0 median  0.21 p95   3.17 FAIL
+low    w0_20     b60_120   N= 600 excl=  0 median  1.12 p95   8.92 FAIL
+low    w100_300  b100_200  N= 600 excl=  0 median  0.58 p95   7.94 FAIL
+low    w100_300  b120_250  N= 600 excl=  0 median  0.49 p95   6.79 FAIL
+low    w100_300  b1k_5k    N= 500 excl=100 median  0.18 p95   5.49 FAIL
+low    w100_300  b20_120   N= 600 excl=  0 median  0.84 p95  13.65 FAIL
+low    w100_300  b20_60    N= 600 excl=  0 median  1.03 p95  15.62 FAIL
+low    w100_300  b250_500  N= 600 excl=  0 median  0.24 p95   3.45 FAIL
+low    w100_300  b60_120   N= 600 excl=  0 median  0.75 p95  11.85 FAIL
+low    w20_100   b100_200  N= 600 excl=  0 median  0.54 p95   3.90 FAIL
+low    w20_100   b120_250  N= 600 excl=  0 median  0.44 p95   3.19 FAIL
+low    w20_100   b1k_5k    N= 520 excl= 80 median  0.09 p95   5.85 FAIL
+low    w20_100   b20_120   N= 600 excl=  0 median  0.83 p95   7.55 FAIL
+low    w20_100   b20_60    N= 600 excl=  0 median  0.94 p95   8.04 FAIL
+low    w20_100   b250_500  N= 600 excl=  0 median  0.23 p95   1.42 PASS
+low    w20_100   b60_120   N= 600 excl=  0 median  0.75 p95   6.48 FAIL
+nat    w0_20     b100_200  N= 200 excl=  0 median  0.33 p95   6.20 FAIL
+nat    w0_20     b120_250  N= 200 excl=  0 median  0.41 p95   4.51 FAIL
+nat    w0_20     b1k_5k    N= 200 excl=  0 median  0.67 p95  11.30 FAIL
+nat    w0_20     b20_120   N= 200 excl=  0 median  1.85 p95   9.52 FAIL
+nat    w0_20     b20_60    N= 200 excl=  0 median  1.90 p95  10.94 FAIL
+nat    w0_20     b250_500  N= 200 excl=  0 median  0.23 p95   4.76 FAIL
+nat    w0_20     b60_120   N= 200 excl=  0 median  1.07 p95   8.98 FAIL
+nat    w100_300  b100_200  N= 200 excl=  0 median  2.50 p95   9.07 FAIL
+nat    w100_300  b120_250  N= 200 excl=  0 median  2.16 p95   7.62 FAIL
+nat    w100_300  b1k_5k    N= 140 excl= 60 median  0.62 p95   5.96 FAIL
+nat    w100_300  b20_120   N= 200 excl=  0 median  3.45 p95  16.91 FAIL
+nat    w100_300  b20_60    N= 200 excl=  0 median  3.65 p95  20.42 FAIL
+nat    w100_300  b250_500  N= 200 excl=  0 median  1.28 p95   3.93 FAIL
+nat    w100_300  b60_120   N= 200 excl=  0 median  3.33 p95  13.29 FAIL
+nat    w20_100   b100_200  N= 200 excl=  0 median  0.62 p95   3.94 FAIL
+nat    w20_100   b120_250  N= 200 excl=  0 median  0.51 p95   3.21 FAIL
+nat    w20_100   b1k_5k    N= 160 excl= 40 median  0.38 p95   6.82 FAIL
+nat    w20_100   b20_120   N= 200 excl=  0 median  1.19 p95   7.55 FAIL
+nat    w20_100   b20_60    N= 200 excl=  0 median  1.16 p95   8.01 FAIL
+nat    w20_100   b250_500  N= 200 excl=  0 median  0.22 p95   1.42 PASS
+nat    w20_100   b60_120   N= 200 excl=  0 median  1.05 p95   6.49 FAIL
+tempo  w0_20     b100_200  N= 960 excl=  0 median  0.80 p95   1.67 PASS
+tempo  w0_20     b120_250  N= 960 excl=  0 median  0.70 p95   1.47 PASS
+tempo  w0_20     b1k_5k    N= 960 excl=  0 median  0.05 p95   0.24 PASS
+tempo  w0_20     b20_120   N= 960 excl=  0 median  1.80 p95   3.72 FAIL
+tempo  w0_20     b20_60    N= 960 excl=  0 median  2.44 p95   5.29 FAIL
+tempo  w0_20     b250_500  N= 960 excl=  0 median  0.32 p95   0.80 PASS
+tempo  w0_20     b60_120   N= 960 excl=  0 median  1.21 p95   2.44 FAIL
+tempo  w100_300  b100_200  N= 400 excl=  0 median  1.37 p95   3.81 FAIL
+tempo  w100_300  b120_250  N= 400 excl=  0 median  1.15 p95   2.96 FAIL
+tempo  w100_300  b1k_5k    N= 280 excl=120 median  0.25 p95   0.54 PASS
+tempo  w100_300  b20_120   N= 400 excl=  0 median  1.02 p95   2.18 FAIL
+tempo  w100_300  b20_60    N= 400 excl=  0 median  1.71 p95   3.40 FAIL
+tempo  w100_300  b250_500  N= 400 excl=  0 median  0.48 p95   1.04 PASS
+tempo  w100_300  b60_120   N= 400 excl=  0 median  1.50 p95   3.70 FAIL
+tempo  w20_100   b100_200  N= 960 excl=  0 median  0.23 p95   1.91 PASS
+tempo  w20_100   b120_250  N= 960 excl=  0 median  0.19 p95   1.76 PASS
+tempo  w20_100   b1k_5k    N= 640 excl=320 median  0.04 p95   0.62 PASS
+tempo  w20_100   b20_120   N= 960 excl=  0 median  0.46 p95   2.88 PASS
+tempo  w20_100   b20_60    N= 960 excl=  0 median  0.67 p95   3.39 FAIL
+tempo  w20_100   b250_500  N= 960 excl=  0 median  0.13 p95   0.62 PASS
+tempo  w20_100   b60_120   N= 960 excl=  0 median  0.45 p95   2.49 PASS
+floor -90 dB; cells PASS 24 FAIL 60
