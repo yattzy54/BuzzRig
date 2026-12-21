@@ -268,15 +268,21 @@ public:
     static constexpr std::array<double, kToneBands> kToneBandHz = {150.0, 400.0, 1000.0, 2400.0, 5500.0};
     static constexpr double kToneBandQ = 1.0;
 
+    // Low-frequency law of the wet path (v3 07-od-drive-lf): empirical (fitted to Gojira X S4 captures): one more 1st-order high-pass in the wet path whose
+    // corner falls with Drive, f = kDriveLfHz * (1 - drive)^kDriveLfPow (27 Hz at Drive 0, < 1 Hz from Drive 50 %). Active only with the new law.
+    static constexpr double kDriveLfHz = 27.0, kDriveLfPow = 5.0, kDriveLfMinHz = 0.5;
+    static double driveLfCornerHz(double drive01) noexcept;
+
 private:
     void designTone(double tone01);   // fills toneBand_/toneLp_ of both channels and toneGain_
     static constexpr int kSubBlock = 32;
     double sampleRate_ = 48000.0;
-    std::array<SimpleBiquad, 2> preHpf_, midHump_, postLpf_;
+    std::array<SimpleBiquad, 2> preHpf_, midHump_, postLpf_, driveLf_;
     std::array<std::array<SimpleBiquad, kToneBands>, 2> toneBand_;
     std::array<SimpleBiquad, 2> toneLp_;
     float toneGain_ = 1.0f;
     double curTone_ = 0.5, lastToneDesigned_ = -1.0;
+    double curDrive01_ = 0.0, lastDriveLfHz_ = -1.0;   // knob smoothed per sub-block; corner last designed
     bool lastLegacy_ = false;
     std::array<SimpleBiquad, 2> wetDcBlock_;   // 1st-order HPF 7 Hz after the asymmetric clipper (DC was −24…−27 dBc)
     std::array<Oversampler4x, 2> os_;

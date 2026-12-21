@@ -1,0 +1,25 @@
+44100	block 512	d0t0	fr_rms 0.226	offset +0.08	PASS
+44100	block 512	d0t0.5	fr_rms 0.184	offset +0.06	PASS
+44100	block 512	d0t1	fr_rms 0.332	offset +0.05	PASS
+44100	block 512	d0.05t0.5	fr_rms 0.177	offset -0.04	PASS
+44100	block 512	d0.1t0.5	fr_rms 0.172	offset -0.06	PASS
+44100	block 512	d0.25t0.5	fr_rms 0.166	offset -0.08	PASS
+48000	block 64	d0t0	fr_rms 0.198	offset +0.09	PASS
+48000	block 64	d0t0.5	fr_rms 0.161	offset +0.09	PASS
+48000	block 64	d0t1	fr_rms 0.322	offset +0.10	PASS
+48000	block 64	d0.05t0.5	fr_rms 0.165	offset +0.02	PASS
+48000	block 64	d0.1t0.5	fr_rms 0.166	offset -0.02	PASS
+48000	block 64	d0.25t0.5	fr_rms 0.153	offset -0.03	PASS
+48000	block 1024	d0t0	fr_rms 0.198	offset +0.09	PASS
+48000	block 1024	d0t0.5	fr_rms 0.161	offset +0.09	PASS
+48000	block 1024	d0t1	fr_rms 0.322	offset +0.10	PASS
+48000	block 1024	d0.05t0.5	fr_rms 0.165	offset +0.02	PASS
+48000	block 1024	d0.1t0.5	fr_rms 0.166	offset -0.02	PASS
+48000	block 1024	d0.25t0.5	fr_rms 0.153	offset -0.03	PASS
+96000	block 512	d0t0	fr_rms 0.281	offset +0.24	PASS
+96000	block 512	d0t0.5	fr_rms 0.297	offset +0.24	PASS
+96000	block 512	d0t1	fr_rms 0.391	offset +0.21	PASS
+96000	block 512	d0.05t0.5	fr_rms 0.332	offset +0.13	PASS
+96000	block 512	d0.1t0.5	fr_rms 0.353	offset +0.04	PASS
+96000	block 512	d0.25t0.5	fr_rms 0.327	offset +0.08	PASS
+FAILS 0

@@ -1,0 +1,20 @@
+d0t0	cross	drive 0	off +0.09	rms 0.20	max 0.34	lf +0.04	lfmax 0.34	PASS
+d0t0.5	cross	drive 0	off +0.09	rms 0.16	max 0.41	lf +0.07	lfmax 0.41	PASS
+d0t1	cross	drive 0	off +0.10	rms 0.32	max 0.68	lf +0.14	lfmax 0.57	PASS
+d0.05t0.5	val	drive 0.5	off +0.02	rms 0.16	max 0.41	lf -0.01	lfmax 0.41	PASS
+d0.1t0.5	val	drive 1	off -0.02	rms 0.17	max 0.37	lf -0.11	lfmax 0.30	PASS
+d0.25t0.5	val	drive 2.5	off -0.03	rms 0.15	max 0.34	lf -0.02	lfmax 0.27	PASS
+d5t0.5	ctl	drive 5	off -0.05	rms 0.15	max 0.34	lf -0.08	lfmax 0.24	PASS
+d10t0.5	ctl	drive 10	off -0.06	rms 0.16	max 0.35	lf -0.14	lfmax 0.30	PASS
+d0lev-36	lev	drive 0	off +0.42	rms 1.13	max 1.90	lf +0.19	lfmax 0.54	FAIL
+d0lev-6	lev	drive 0	off -0.04	rms 0.23	max 0.73	lf +0.14	lfmax 0.73	PASS
+PASS 9/10
+h0.02	hold	drive 0.2	off +0.10	rms 0.17	max 0.55	lf +0.16	lfmax 0.55	PASS
+h0.075	hold	drive 0.75	off +0.00	rms 0.16	max 0.37	lf -0.05	lfmax 0.34	PASS
+h0.15	hold	drive 1.5	off -0.03	rms 0.16	max 0.36	lf -0.10	lfmax 0.28	PASS
+h0.35	hold	drive 3.5	off -0.03	rms 0.15	max 0.33	lf -0.03	lfmax 0.23	PASS
+h0.1t0	hold	drive 1	off -0.01	rms 0.21	max 0.38	lf -0.16	lfmax 0.35	PASS
+h0.1t1	hold	drive 1	off -0.05	rms 0.32	max 0.70	lf -0.01	lfmax 0.39	PASS
+h0.1-36	hold-lev	drive 1	off +1.53	rms 0.34	max 1.15	lf +0.59	lfmax 1.15	PASS
+h0.1-6	hold-lev	drive 1	off +0.01	rms 0.22	max 0.70	lf +0.20	lfmax 0.70	PASS
+PASS 8/8

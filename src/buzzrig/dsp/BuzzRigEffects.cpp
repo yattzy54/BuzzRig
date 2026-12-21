@@ -456,6 +456,11 @@ OverdrivePedal::ToneLaw OverdrivePedal::toneLaw(double tone01) noexcept {
     return out;
 }
 
+double OverdrivePedal::driveLfCornerHz(double drive01) noexcept {
+    const double d = std::clamp(drive01, 0.0, 1.0);
+    return std::max(kDriveLfMinHz, kDriveLfHz * std::pow(1.0 - d, kDriveLfPow));
+}
+
 void OverdrivePedal::designTone(double tone01) {
     const ToneLaw law = toneLaw(tone01);
     for (int c = 0; c < 2; ++c) {
@@ -480,6 +485,7 @@ void OverdrivePedal::prepare(double sampleRate) {
         midHump_[ci].setPeak(sampleRate_, 740.0, 0.9, kOdHumpDb);
         postLpf_[ci].setLPF(sampleRate_, 4200.0, 0.707);
         wetDcBlock_[ci].setHPF1(sampleRate_, 7.0);   // S4Drive dc_offset_dbc (fixes/pedal-rust-cab.md)
+        driveLf_[ci].setHPF1(sampleRate_, kDriveLfHz);
     }
     reset();
 }
@@ -490,6 +496,7 @@ void OverdrivePedal::reset() {
         preHpf_[ci].reset();
         midHump_[ci].reset();
         postLpf_[ci].reset();
+        driveLf_[ci].reset();
         for (auto& b : toneBand_[ci])
             b.reset();
         toneLp_[ci].reset();
@@ -499,6 +506,7 @@ void OverdrivePedal::reset() {
     }
     lastLpfHz_ = -1.0;
     lastToneDesigned_ = -1.0;
+    lastDriveLfHz_ = -1.0;
     snapSmooth_ = true;
 }
 
@@ -522,12 +530,14 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
         for (int c = 0; c < 2; ++c) {
             const auto ci = static_cast<size_t>(c);
             postLpf_[ci].reset();
+            driveLf_[ci].reset();
             for (auto& b : toneBand_[ci])
                 b.reset();
             toneLp_[ci].reset();
         }
         lastLpfHz_ = -1.0;
         lastToneDesigned_ = -1.0;
+        lastDriveLfHz_ = -1.0;
         snapSmooth_ = true;
     }
 
@@ -545,9 +555,11 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
         smoothOutLevel_ = targetOutLevel;
         curLpfHz_ = targetLpfHz;
         curTone_ = std::clamp(static_cast<double>(tone), 0.0, 1.0);
+        curDrive01_ = std::clamp(static_cast<double>(drive), 0.0, 1.0);
         snapSmooth_ = false;
     }
     const double targetTone = std::clamp(static_cast<double>(tone), 0.0, 1.0);
+    const double targetDrive01 = std::clamp(static_cast<double>(drive), 0.0, 1.0);
 
     // Asymmetric diode soft-clipper bias (reference H2 ≈ -32.4 dBc, H3 ≈ -38.6 dBc @ Dist 50%)
     constexpr float kOdBias = 0.08f;
@@ -568,6 +580,13 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
             curTone_ += subSmoothCoef_ * (targetTone - curTone_);
             if (lastToneDesigned_ < 0.0 || std::abs(curTone_ - lastToneDesigned_) > 2.0e-4)
                 designTone(curTone_);
+            curDrive01_ += subSmoothCoef_ * (targetDrive01 - curDrive01_);
+            const double lfHz = driveLfCornerHz(curDrive01_);
+            if (lastDriveLfHz_ < 0.0 || std::abs(lfHz - lastDriveLfHz_) > 0.02) {
+                for (auto& f : driveLf_)
+                    f.setHPF1(sampleRate_, lfHz);
+                lastDriveLfHz_ = lfHz;
+            }
         }
 
         const float startDrive = smoothDriveGain_;
@@ -575,6 +594,7 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
         for (int c = 0; c < numCh; ++c) {
             const auto ci = static_cast<size_t>(c);
             auto& hpf = preHpf_[ci];
+            auto& lfHp = driveLf_[ci];
             auto& mid = midHump_[ci];
             auto& lpf = postLpf_[ci];
             auto& bands = toneBand_[ci];
@@ -599,6 +619,8 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
                 dd[0] = dry;
 
                 float s = hpf.process(dry);
+                if (!legacyTone)
+                    s = lfHp.process(s);   // v3 07-od-drive-lf: Drive-dependent extra pole of the wet path (Drive 0: 27 Hz)
                 s = mid.process(s);
 
                 // 4x polyphase elliptic half-band oversampling around asymmetric diode clipper (zero allocations)
