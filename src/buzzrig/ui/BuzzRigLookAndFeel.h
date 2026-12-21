@@ -116,13 +116,14 @@ inline juce::Path makeHexagonPath(juce::Point<float> c, float r, float angleOffs
 }
 
 inline void drawNeonGlowRect(juce::Graphics& g, juce::Rectangle<float> bounds,
-                               float cornerR, float intensity = 1.0f) {
+                               float cornerR, float intensity = 1.0f,
+                               juce::Colour glowCol = tokens::accent::neonCyan) {
     if (intensity <= 0.01f)
         return;
     const float a = tokens::effects::neonGlowAlpha * intensity;
     for (int i = 3; i >= 1; --i) {
         const float t = static_cast<float>(i);
-        g.setColour(tokens::accent::neonCyan.withAlpha(a * (0.28f / t)));
+        g.setColour(glowCol.withAlpha(a * (0.28f / t)));
         g.drawRoundedRectangle(bounds.expanded(t * 2.2f), cornerR + t * 1.4f, t * 1.6f);
     }
 }
@@ -529,24 +530,28 @@ inline void drawChannelPlateBadge(juce::Graphics& g, juce::Rectangle<float> boun
                                   const juce::String& label, int channelIdx,
                                   bool isActive, bool isHovered = false) {
     const float cr = tokens::radii::md;
+    const juce::Colour chCol = (channelIdx == 0) ? tokens::accent::neonCyanBright
+                             : (channelIdx == 1) ? juce::Colour{0xff1b88ff}
+                             : (channelIdx == 2) ? tokens::accent::cyberPurple
+                                                 : tokens::accent::neonCyan;
     if (isActive)
-        drawNeonGlowRect(g, bounds, cr, channelIdx == 3 ? 1.15f : 0.78f);
+        drawNeonGlowRect(g, bounds, cr, channelIdx == 3 ? 1.15f : 0.85f, chCol);
 
     const auto& plateImg = getChannelPlate(channelIdx);
     if (plateImg.isValid()) {
         g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-        g.setOpacity(isActive ? 1.0f : (isHovered ? 0.85f : 0.62f));
+        g.setOpacity(isActive ? 1.0f : (isHovered ? 0.88f : 0.65f));
         g.drawImage(plateImg, bounds, juce::RectanglePlacement::stretchToFit);
         g.setOpacity(1.0f);
     } else {
-        drawHexMeshFill(g, bounds.reduced(1.5f), cr, 64.0f, 0.75f, isActive ? 0.5f : 0.1f, tokens::accent::neonCyan);
+        drawHexMeshFill(g, bounds.reduced(1.5f), cr, 64.0f, 0.75f, isActive ? 0.5f : 0.1f, chCol);
     }
 
     if (isActive) {
-        g.setColour(tokens::accent::neonCyan.withAlpha(0.9f));
+        g.setColour(chCol.withAlpha(0.92f));
         g.drawRoundedRectangle(bounds.reduced(0.6f), cr, 1.5f);
     } else if (isHovered) {
-        g.setColour(tokens::accent::neonCyanBright.withAlpha(0.45f));
+        g.setColour(chCol.withAlpha(0.50f));
         g.drawRoundedRectangle(bounds.reduced(0.6f), cr, 1.0f);
     }
 

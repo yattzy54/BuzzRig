@@ -643,10 +643,10 @@ public:
         const bool isBuzzAmp = (ampChannel_ == 3);
         const bool isBuzzCab = (presetA_ == 3 || presetB_ == 3 || customA_ || customB_);
 
-        const juce::Colour glowCol = (ampChannel_ == 0) ? palette::kCyan
-                                   : (ampChannel_ == 1) ? palette::kAmber
-                                   : (ampChannel_ == 2) ? palette::kChug
-                                                        : palette::kBuzzYellow;
+        const juce::Colour glowCol = (ampChannel_ == 0) ? tokens::accent::neonCyanBright
+                                   : (ampChannel_ == 1) ? juce::Colour{0xff1b88ff}
+                                   : (ampChannel_ == 2) ? tokens::accent::cyberPurple
+                                                        : tokens::accent::neonCyan;
         const auto grille = headRect.reduced(14.0f, 12.0f).withHeight(headRect.getHeight() * 0.50f);
         if (isBuzzAmp) {
             const auto& gImg = getAmpBuzzHead();
@@ -654,27 +654,27 @@ public:
                 g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
                 g.drawImage(gImg, grille, juce::RectanglePlacement::centred);
             }
-            g.setColour(tokens::accent::neonCyan.withAlpha(0.55f));
-            g.drawRoundedRectangle(headRect.reduced(1.0f), 6.0f, 1.2f);
         } else {
             const auto& gImg = getAmpGrille(ampChannel_);
             if (gImg.isValid()) {
                 g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
                 g.drawImage(gImg, grille, juce::RectanglePlacement::stretchToFit);
             } else {
-                drawHexMeshFill(g, grille, 3.0f, 78.0f, 0.85f, 0.16f, tokens::accent::neonCyan);
+                drawHexMeshFill(g, grille, 3.0f, 78.0f, 0.85f, 0.18f, glowCol);
             }
             static constexpr const char* kChNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
-            g.setColour(tokens::accent::neonCyanBright.withAlpha(0.92f));
+            g.setColour(glowCol.withAlpha(0.95f));
             g.setFont(tokens::typography::displayFont(14.0f, true, tokens::typography::labelTracking));
             g.drawText(kChNames[ampChannel_], grille, juce::Justification::centred);
         }
+        g.setColour(glowCol.withAlpha(isBuzzAmp ? 0.60f : 0.45f));
+        g.drawRoundedRectangle(headRect.reduced(1.0f), 6.0f, 1.1f);
 
         // Lower mini faceplate
         const auto plate = headRect.reduced(14.0f, 10.0f).withTrimmedTop(grille.getHeight() + 8.0f);
         if (isBuzzAmp)
             buzz::drawSpectrumHairline(g, juce::Rectangle<float>(plate.getX(), plate.getY() - 2.0f, plate.getWidth(), 2.0f));
-        finish::face(g, plate, 3.0f, juce::Colour{0xff14161b});
+        finish::face(g, plate, 3.0f, juce::Colour{0xff0c0f16});
 
         // 7 mini knobs
         const float kw = 11.0f;
@@ -684,19 +684,17 @@ public:
             const float kx = kStart + static_cast<float>(i) * kStep;
             const float ky = plate.getCentreY();
             finish::shadow(g,finish::disc({kx,ky},kw*0.5f),kw*0.5f);
-            finish::lens(g,{kx,ky},kw*0.5f,juce::Colour(0xff373f49));
-            if (isBuzzAmp) {
-                g.setColour(palette::kBuzzYellow.withAlpha(0.65f));
-                g.drawEllipse(kx - kw * 0.5f, ky - kw * 0.5f, kw, kw, 0.9f);
-            }
-            g.setColour(juce::Colours::white.withAlpha(0.5f));
+            finish::lens(g,{kx,ky},kw*0.5f,juce::Colour(0xff232a36));
+            g.setColour(glowCol.withAlpha(isBuzzAmp ? 0.72f : 0.45f));
+            g.drawEllipse(kx - kw * 0.5f, ky - kw * 0.5f, kw, kw, 0.9f);
+            g.setColour(juce::Colours::white.withAlpha(0.65f));
             g.drawLine(kx, ky, kx, ky - kw * 0.42f, 1.0f);
         }
 
         // Mini logo badge
         if (isBuzzAmp) {
             buzz::drawSign(g, juce::Rectangle<float>(plate.getRight() - 42.0f, plate.getCentreY() - 11.0f, 22.0f, 22.0f),
-                           palette::kBuzzYellow, true);
+                           glowCol, true);
         } else {
             g.setColour(palette::kTextPrimary.withAlpha(0.9f));
             g.setFont(juce::FontOptions(12.0f, juce::Font::bold));

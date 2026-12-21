@@ -1524,46 +1524,53 @@ void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
     const float sy = static_cast<float>(kStageY);
     const int ampCh = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
     const bool isBuzz = (ampCh == 3);
+    const juce::Colour chNeon = (ampCh == 0) ? tokens::accent::neonCyanBright
+                              : (ampCh == 1) ? juce::Colour{0xff1b88ff}
+                              : (ampCh == 2) ? tokens::accent::cyberPurple
+                                             : tokens::accent::neonCyan;
 
     // Top slim NAM / TONE3000 capture bar (all 4 channels)
     const auto bar = juce::Rectangle<float>(68.0f, sy + 10.0f, 1004.0f, 34.0f);
     drawInsetPanel(g, bar, 5.0f, tokens::surface::bgPanel,
-                   isBuzz ? tokens::accent::neonCyan.withAlpha(0.55f) : tokens::border::subtle, false);
+                   isBuzz ? chNeon.withAlpha(0.55f) : chNeon.withAlpha(0.32f), false);
 
     // Peeking cabinet top underneath amp head
     const auto cabPeek = juce::Rectangle<float>(58.0f, sy + 422.0f, 1024.0f, 92.0f);
     drawIndustrialChassis(g, cabPeek, tokens::surface::bgPanelElevated, tokens::surface::bgBase, 6.0f, 0.05f, false);
 
     const auto cloth = cabPeek.reduced(12.f, 9.f);
-    drawHexMeshFill(g, cloth, 3.f, 48.f, .72f, .05f, tokens::accent::neonCyan);
+    drawHexMeshFill(g, cloth, 3.f, 48.f, .72f, .07f, chNeon);
     const auto plaque = cloth.withSizeKeepingCentre(184.f, 36.f);
-    drawInsetPanel(g, plaque, 2.f, tokens::surface::bgBase, tokens::border::strong, false);
+    drawInsetPanel(g, plaque, 2.f, tokens::surface::bgBase, chNeon.withAlpha(0.45f), false);
     g.setColour(tokens::text::primary);
     g.setFont(tokens::typography::displayFont(19.f, true, .12f));
     g.drawText("BUZZOUTER", plaque, juce::Justification::centred);
     for (float x : {cloth.getX()+36.f, cloth.getRight()-364.f})
-        drawBreakPrint(g, {x, cloth.getCentreY()-20.f, 328.f, 40.f}, tokens::accent::neonCyan.withAlpha(.66f), ampCh);
+        drawBreakPrint(g, {x, cloth.getCentreY()-20.f, 328.f, 40.f}, chNeon.withAlpha(.72f), ampCh);
 
     if (isBuzz) {
-        // Real photorealistic BUZZOUTER CUSTOM // INDUSTRIAL HIVE hero amp head
+        // Neon Cyber Dark BUZZOUTER hero amp head
         const auto hero = juce::Rectangle<float>(58.0f, sy + 52.0f, 1024.0f, 360.0f);
         finish::shadow(g, hero, 8.f);
+        drawNeonGlowRect(g, hero, 8.0f, 0.60f, chNeon);
         const auto& buzzImg = getAmpBuzzHead();
         if (buzzImg.isValid()) {
             g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
             g.drawImage(buzzImg, hero, juce::RectanglePlacement::stretchToFit);
         }
+        g.setColour(chNeon.withAlpha(0.42f));
+        g.drawRoundedRectangle(hero.reduced(0.5f), 8.0f, 1.1f);
 
-        // Seamless recessed matte-black control faceplate covering the "> > >" chevrons
-        // Preserves 1/4" cable on left and amber pilot jewel + bee sign on right
+        // Seamless recessed obsidian-carbon control faceplate covering the "> > >" chevrons
+        // Preserves 1/4" cable on left and cyan pilot jewel + bee sign on right
         const auto strip = juce::Rectangle<float>(170.0f, sy + 288.0f, 678.0f, 94.0f);
-        finish::face(g, strip, 3.f, juce::Colour(0xff141518), true);
-        g.setColour(tokens::border::strong.withAlpha(0.65f));
+        finish::face(g, strip, 3.f, juce::Colour(0xff0b0e14), true);
+        g.setColour(chNeon.withAlpha(0.45f));
         g.drawRoundedRectangle(strip.reduced(0.5f), 3.0f, 1.0f);
-        g.setColour(tokens::accent::neonCyan.withAlpha(0.32f));
+        g.setColour(chNeon.withAlpha(0.75f));
         g.drawHorizontalLine(static_cast<int>(strip.getY() + 1.0f), strip.getX() + 12.0f, strip.getRight() - 12.0f);
         // Subtle engraved divider between TREBLE and MASTER
-        g.setColour(tokens::border::strong.withAlpha(0.55f));
+        g.setColour(chNeon.withAlpha(0.32f));
         g.drawVerticalLine(505, strip.getY() + 14.0f, strip.getBottom() - 14.0f);
         drawSocketScrew(g, {strip.getX() + 9.0f, strip.getY() + 9.0f}, 2.8f);
         drawSocketScrew(g, {strip.getRight() - 9.0f, strip.getY() + 9.0f}, 2.8f);
@@ -1572,16 +1579,17 @@ void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
         return;
     }
 
-    // CLEAN (0), RUST (1), HOT (2) — Authentic forged industrial amp heads
+    // CLEAN (0), RUST (1), HOT (2) — Sleek Neon Cyber Dark amp heads
     const auto head = juce::Rectangle<float>(68.0f, sy + 54.0f, 1004.0f, 362.0f);
     finish::shadow(g, head, 8.f);
+    drawNeonGlowRect(g, head, 8.0f, 0.48f, chNeon);
 
-    const juce::Colour bodyTop = (ampCh == 0) ? juce::Colour{0xff5e646e}
-                               : (ampCh == 1) ? juce::Colour{0xff3f2f25}
-                                              : juce::Colour{0xff211f22};
-    const juce::Colour bodyBot = (ampCh == 0) ? juce::Colour{0xff393d45}
-                               : (ampCh == 1) ? juce::Colour{0xff1f1713}
-                                              : juce::Colour{0xff0e0d10};
+    const juce::Colour bodyTop = (ampCh == 0) ? juce::Colour{0xff141923}
+                               : (ampCh == 1) ? juce::Colour{0xff101624}
+                                              : juce::Colour{0xff131020};
+    const juce::Colour bodyBot = (ampCh == 0) ? juce::Colour{0xff080a0f}
+                               : (ampCh == 1) ? juce::Colour{0xff070a12}
+                                              : juce::Colour{0xff08070f};
 
     {
         juce::Graphics::ScopedSaveState ss(g);
@@ -1590,55 +1598,53 @@ void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
         g.reduceClipRegion(clip);
         g.setGradientFill(finish::light(head, bodyTop, bodyBot));
         g.fillRect(head);
-        finish::tile(g, head, 8.f, finish::textures().brushedMetalTile);
+        finish::tile(g, head, 8.f, finish::textures().brushedMetalTile, 0.55f);
 
-        if (ampCh == 1)
-            drawRustPatina(g, head, 0x8A3410u);
+        // Subtle neon top ambient wash
+        juce::ColourGradient topWash(chNeon.withAlpha(0.11f), head.getCentreX(), head.getY(),
+                                     juce::Colours::transparentBlack, head.getCentreX(), head.getY() + 120.0f, false);
+        g.setGradientFill(topWash);
+        g.fillRect(head.withHeight(120.0f));
 
-        g.setColour(juce::Colours::white.withAlpha(ampCh == 0 ? 0.22f : 0.12f));
-        g.drawHorizontalLine(static_cast<int>(head.getY() + 1.0f), head.getX() + 10.0f, head.getRight() - 10.0f);
+        g.setColour(chNeon.withAlpha(0.45f));
+        g.drawHorizontalLine(static_cast<int>(head.getY() + 1.0f), head.getX() + 14.0f, head.getRight() - 14.0f);
     }
-    g.setColour(tokens::border::strong);
-    finish::bevel(g, head, 8.f);
+    finish::bevel(g, head, 8.f, 44);
+    g.setColour(chNeon.withAlpha(0.55f));
+    g.drawRoundedRectangle(head.reduced(0.5f), 8.0f, 1.1f);
 
-    // Forged corner armor bumpers with socket screws
-    const juce::Colour bumperCol = (ampCh == 0) ? juce::Colour{0xff858b96}
-                                 : (ampCh == 1) ? juce::Colour{0xff4f3a2c}
-                                                : juce::Colour{0xff2a2c32};
+    // Anodized dark cyber corner armor bumpers with socket screws
+    const juce::Colour bumperCol = (ampCh == 0) ? juce::Colour{0xff1c2430}
+                                 : (ampCh == 1) ? juce::Colour{0xff172136}
+                                                : juce::Colour{0xff211932};
     constexpr float cs = 24.0f;
     for (auto corner : {juce::Point<float>(head.getX(), head.getY()),
                         juce::Point<float>(head.getRight() - cs, head.getY()),
                         juce::Point<float>(head.getX(), head.getBottom() - cs),
                         juce::Point<float>(head.getRight() - cs, head.getBottom() - cs)}) {
         finish::face(g, {corner.x,corner.y,cs,cs}, 4.0f, bumperCol);
-        g.setColour(juce::Colours::black.withAlpha(0.45f));
+        g.setColour(chNeon.withAlpha(0.32f));
         g.drawRoundedRectangle(corner.x, corner.y, cs, cs, 4.0f, 1.0f);
         drawSocketScrew(g, {corner.x + cs * 0.5f, corner.y + cs * 0.5f}, 3.6f);
     }
 
-    // 3-Bay Upper Grille (centered natural-aspect tube grille flanked by symmetrical industrial vents)
+    // 3-Bay Upper Grille (centered natural-aspect tube grille flanked by symmetrical neon cyber vents)
     const float gTop = head.getY() + 20.0f;
     const float gH = 160.0f;
     const auto centerGrille = juce::Rectangle<float>(head.getCentreX() - 218.0f, gTop, 436.0f, gH);
     const auto leftBay      = juce::Rectangle<float>(head.getX() + 34.0f, gTop, centerGrille.getX() - head.getX() - 46.0f, gH);
     const auto rightBay     = juce::Rectangle<float>(centerGrille.getRight() + 12.0f, gTop, head.getRight() - 34.0f - centerGrille.getRight() - 12.0f, gH);
 
-    // Side bays
+    // Side bays with neon cyber backlit louver vents
     for (const auto& bay : {leftBay, rightBay}) {
-        drawHexMeshFill(g, bay, 4.0f, 68.0f, 0.85f, ampCh == 2 ? 0.34f : (ampCh == 1 ? 0.14f : 0.06f), tokens::accent::neonCyan);
-        if (ampCh == 0) {
-            drawLouverVents(g, bay.reduced(22.0f, 22.0f), 7, true, tokens::accent::neonCyanBright, 0.10f);
-        } else if (ampCh == 1) {
-            buzz::drawHazardTrim(g, bay.reduced(16.0f, 62.0f), tokens::accent::neonCyan, juce::Colour{0xff141110}, 0.65f);
-        } else {
-            drawLouverVents(g, bay.reduced(22.0f, 22.0f), 7, true, tokens::accent::neonCyan, 0.55f);
-        }
-        g.setColour(tokens::border::strong.withAlpha(0.75f));
-        g.drawRoundedRectangle(bay, 4.0f, 1.2f);
+        drawHexMeshFill(g, bay, 4.0f, 68.0f, 0.85f, ampCh == 2 ? 0.30f : (ampCh == 1 ? 0.24f : 0.18f), chNeon);
+        drawLouverVents(g, bay.reduced(22.0f, 22.0f), 7, true, chNeon, ampCh == 0 ? 0.42f : 0.58f);
+        g.setColour(chNeon.withAlpha(0.45f));
+        g.drawRoundedRectangle(bay, 4.0f, 1.1f);
     }
 
     // Center tube grille at natural aspect
-    drawHexMeshFill(g, centerGrille, 4.0f, 72.0f, 0.90f, ampCh == 2 ? 0.28f : 0.10f, tokens::accent::neonCyan);
+    drawHexMeshFill(g, centerGrille, 4.0f, 72.0f, 0.90f, ampCh == 2 ? 0.28f : 0.16f, chNeon);
     const auto& gImg = getAmpGrille(ampCh);
     if (gImg.isValid()) {
         g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
@@ -1646,13 +1652,13 @@ void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
         g.reduceClipRegion(centerGrille.toNearestInt());
         g.drawImage(gImg, centerGrille, juce::RectanglePlacement::centred | juce::RectanglePlacement::fillDestination);
     }
-    g.setColour(tokens::border::strong);
-    g.drawRoundedRectangle(centerGrille, 4.0f, 1.5f);
+    g.setColour(chNeon.withAlpha(0.65f));
+    g.drawRoundedRectangle(centerGrille, 4.0f, 1.4f);
 
-    // Mid rail with natural-aspect badge band (bottom 4px cropped to remove edge speck)
+    // Mid rail with natural-aspect neon badge band (bottom 4px cropped to remove edge speck)
     const auto midRail = juce::Rectangle<float>(head.getX() + 26.0f, gTop + gH + 10.0f, head.getWidth() - 52.0f, 52.0f);
-    finish::face(g, midRail, 3.0f, juce::Colours::black.withAlpha(0.28f), true);
-    g.setColour(tokens::border::strong.withAlpha(0.55f));
+    finish::face(g, midRail, 3.0f, juce::Colour(0xff0b0d13), true);
+    g.setColour(chNeon.withAlpha(0.38f));
     g.drawRoundedRectangle(midRail, 3.0f, 0.9f);
     const auto& bandImg = getAmpBadgeBand(ampCh);
     if (bandImg.isValid()) {
@@ -1664,26 +1670,29 @@ void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
                     0, 0, bandImg.getWidth(), std::max(1, bandImg.getHeight() - 4));
     }
 
-    // Lower recessed dark gunmetal control strip (crisp high contrast for all 7 knobs & labels)
+    // Lower recessed obsidian cyber control strip (crisp high contrast for all 7 knobs & labels)
     const auto ctrl = juce::Rectangle<float>(head.getX() + 26.0f, midRail.getBottom() + 10.0f, head.getWidth() - 52.0f, 94.0f);
-    const juce::Colour ctrlTop = (ampCh == 0) ? juce::Colour{0xff21252c}
-                               : (ampCh == 1) ? juce::Colour{0xff1e1814}
-                                              : juce::Colour{0xff141214};
-    const juce::Colour ctrlBot = (ampCh == 0) ? juce::Colour{0xff14171c}
-                               : (ampCh == 1) ? juce::Colour{0xff120e0c}
-                                              : juce::Colour{0xff0a090b};
+    const juce::Colour ctrlTop = (ampCh == 0) ? juce::Colour{0xff10141c}
+                               : (ampCh == 1) ? juce::Colour{0xff0e1320}
+                                              : juce::Colour{0xff110d1b};
+    const juce::Colour ctrlBot = (ampCh == 0) ? juce::Colour{0xff07090e}
+                               : (ampCh == 1) ? juce::Colour{0xff070a12}
+                                              : juce::Colour{0xff08060d};
     g.setGradientFill(finish::light(ctrl, ctrlTop, ctrlBot));
     g.fillRoundedRectangle(ctrl, 4.f);
-    finish::tile(g, ctrl, 4.f, finish::textures().brushedMetalTile);
+    finish::tile(g, ctrl, 4.f, finish::textures().brushedMetalTile, 0.45f);
     finish::inner(g, ctrl, 4.f);
-    g.setColour(ampCh == 2 ? tokens::accent::neonCyan.withAlpha(0.55f) : tokens::border::strong.withAlpha(0.75f));
+    g.setColour(chNeon.withAlpha(0.55f));
     g.drawRoundedRectangle(ctrl.reduced(0.5f), 4.0f, 1.0f);
+    // Crisp glowing cyber top hairline
+    g.setColour(chNeon.withAlpha(0.70f));
+    g.drawHorizontalLine(static_cast<int>(ctrl.getY() + 1.0f), ctrl.getX() + 14.0f, ctrl.getRight() - 14.0f);
     // Subtle engraved divider between TREBLE and MASTER
-    g.setColour(tokens::border::strong.withAlpha(0.50f));
+    g.setColour(chNeon.withAlpha(0.32f));
     g.drawVerticalLine(505, ctrl.getY() + 14.0f, ctrl.getBottom() - 14.0f);
 
     // 1/4" Input Jack + Pilot Jewel
-    drawQuarterInchJack(g, {head.getX() + 86.0f, ctrl.getCentreY() - 2.0f}, 11.5f, ampCh == 1);
+    drawQuarterInchJack(g, {head.getX() + 86.0f, ctrl.getCentreY() - 2.0f}, 11.5f, false);
     g.setColour(tokens::text::muted);
     g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
     g.drawText("INPUT", static_cast<int>(head.getX() + 56.0f), static_cast<int>(ctrl.getBottom() - 18.0f), 60, 12, juce::Justification::centred);
@@ -1691,7 +1700,7 @@ void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
     if (ampCh == 0)
         g.drawText("BRIGHT", 820, static_cast<int>(ctrl.getBottom() - 18.0f), 54, 12, juce::Justification::centred);
 
-    drawLedJewel(g, {head.getRight() - 88.0f, ctrl.getCentreY() - 2.0f}, 6.0f, true, tokens::status::ledOn);
+    drawLedJewel(g, {head.getRight() - 88.0f, ctrl.getCentreY() - 2.0f}, 6.0f, true, chNeon);
     g.setColour(tokens::text::muted);
     g.drawText("POWER", static_cast<int>(head.getRight() - 118.0f), static_cast<int>(ctrl.getBottom() - 18.0f), 60, 12, juce::Justification::centred);
 }
