@@ -84,8 +84,15 @@ def main():
             if 'sr_check: output OK' not in log:
                 raise AssertionError('Output format check failed')
             raw.append(dict(line.split('\t') for line in log.splitlines() if line.startswith('raw:')))
-        if len(raw[0]) != 130 or any(state != raw[0] for state in raw):
-            raise AssertionError(('Raw DSP parameters differ', name, {k: (raw[0][k], raw[1][k], raw[2][k]) for k in raw[0] if raw[0][k] != raw[1][k] or raw[1][k] != raw[2][k]}))
+        count = previous['REGISTRY']['counts'][str(candidate)]
+        if len(raw[1]) != count or len(raw[2]) != count:
+            raise AssertionError(('Raw DSP parameter count', name, len(raw[1]), len(raw[2]), count))
+        old_only = previous['old_only']
+        if any(old_only(state) != old_only(raw[0]) or len(old_only(raw[0])) != 130 for state in raw) or raw[1] != raw[2]:
+            raise AssertionError(('Raw DSP parameters differ', name, {k: (raw[0].get(k), raw[1].get(k), raw[2].get(k)) for k in raw[1] if raw[0].get(k) != raw[1][k] or raw[1][k] != raw[2][k]}))
+        # Session saved before 04-sub-c must come back as Legacy engine with Sub Mix 0 %.
+        if float(raw[1].get('raw:chugAdv_engine', 0)) != 0 or float(raw[1].get('raw:chugAdv_sub_mix', 0)) != 0:
+            raise AssertionError(('Old session did not restore as Legacy / Sub Mix 0', name))
         a, b, c = (audio(work, name, branch) for branch in ('direct', 'loaded', 'reopened'))
         ab, bc = difference(a, b), difference(b, c)
         peak = max(range(len(b)), key=lambda i: abs(b[i]))

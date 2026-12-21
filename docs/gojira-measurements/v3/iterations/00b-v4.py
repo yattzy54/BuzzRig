@@ -17,6 +17,7 @@ previous = runpy.run_path(str(FIXTURES / '00b-chug.py'))
 render, audio, difference, xml_state, db = (previous[k] for k in
     ('render', 'audio', 'difference', 'xml_state', 'db'))
 S1, S2, DI = (previous[k] for k in ('S1', 'S2', 'DI'))
+REGISTRY, old_only = previous['REGISTRY'], previous['old_only']
 PROJECT = Path('docs/archive/v2/ab-verification/BuzzRig-vs-Gojira-AB.RPP')
 
 
@@ -30,6 +31,7 @@ def make_fixture(work):
     end_tag = b'</BUZZRIG_STATE>'
     xml = blob[blob.index(b'<BUZZRIG_STATE'):blob.index(end_tag) + len(end_tag)]
     legacy = work / 'actual-v4.xml'
+    xml = previous['law_marked_bytes'](xml)   # archived v4 has no law markers; see 00b-od-drt.py
     legacy.write_bytes(xml)
     root = ET.fromstring(xml)
     if root.attrib['t3kStateVersion'] != '4':
@@ -124,7 +126,7 @@ def main():
             if branch != 'direct':
                 raw_states.append(dict(line.split('\t') for line in log.splitlines()
                                        if line.startswith('raw:')))
-        if len(raw_states[0]) != 130 or any(state != raw_states[0] for state in raw_states):
+        if len(raw_states[0]) != previous['REGISTRY']['counts'][str(candidate)] or any(state != raw_states[0] for state in raw_states):
             raise AssertionError('Raw DSP parameters differ: ' + name)
         a, control, b, c = (audio(work, name, branch) for branch in ('direct', 'independent', 'loaded', 'reopened'))
         ab, cb, bc = difference(a, b), difference(control, b), difference(b, c)

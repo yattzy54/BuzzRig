@@ -13,6 +13,8 @@ previous = runpy.run_path(str(FIXTURES / '00b-od-drt.py'))
 render, samples, difference, xml_state = (previous[k] for k in
                                           ('render', 'samples', 'difference', 'xml_state'))
 S1, S2, DI = (previous[k] for k in ('S1', 'S2', 'DI'))
+REGISTRY, old_only = previous['REGISTRY'], previous['old_only']
+law_marked_bytes = previous['law_marked_bytes']
 ISOLATE = {'preFxSecOn': 0, 'odOn': 0, 'drtOn': 0}
 
 

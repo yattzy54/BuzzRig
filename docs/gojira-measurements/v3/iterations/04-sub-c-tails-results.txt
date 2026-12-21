@@ -1,0 +1,746 @@
+# 04-sub-c-tails results. macOS arm64 (Apple Silicon), Release, JUCE offline processors (no host, no installed plugins). 
+# Candidate = HEAD 55e5e6b (contains a4867fe 04-sub-c), baseline for the 00b fixtures = 6e94dd0 (immediately before 04-sub-c). Both built clean in separate worktrees.
+# Sections were run as separate invocations of 04-sub-c-tails.py with the same binaries:
+#   python3 04-sub-c-tails.py BUILD BASE_RENDER RUN a        (CPU, ~8 min)
+#   python3 04-sub-c-tails.py BUILD BASE_RENDER RUN a2       (spike analysis)
+#   python3 04-sub-c-tails.py BUILD BASE_RENDER RUN b c d e  (mono, stereo, hot switch, registry + 00b)
+# Section a ran on a shared machine (load average printed per row); a2/b/c/d/e are deterministic offline renders.
+# Python: numpy 2.5.5 / scipy 1.18.1 in a venv; the 00b-*.py scripts need only the standard library.
+
+################################################################################
+## A. CPU (section a)
+################################################################################
+
+===== A. CPU of the full processor (chug_shell_test --bench; DI A01, all other sections off) =====
+input DI A01 (first channel), 47 s; 44.1/96 kHz made with polyphase resampling (scipy resample_poly); 3 bench runs x 2 reps per cell
+
+-- chain: all-off
+    SR block  block us  config                mean us     p50   p99 us  p99 %   max us  max %   load
+ 48000    64      1333  Legacy Chug 50 %          6.7     4.4     87.3    6.6      323   24.2   4.0
+  PASS  A1 all-off 48000 Hz block 64 Legacy Chug 50 %: median p99 < 70 % of block  [6.6 %]
+  PASS  A2 all-off 48000 Hz block 64 Legacy Chug 50 %: max < block duration  [24.2 %, load 4.0]
+ 48000    64      1333  Advanced Sub 0 %         77.3    53.2    298.6   22.4     1844  138.3   4.0
+  PASS  A1 all-off 48000 Hz block 64 Advanced Sub 0 %: median p99 < 70 % of block  [22.4 %]
+  FAIL  A2 all-off 48000 Hz block 64 Advanced Sub 0 %: max < block duration  [138.3 %, load 4.0]
+ 48000    64      1333  Advanced Sub 100 %       77.0    53.2    296.2   22.2     2442  183.2   4.0
+  PASS  A1 all-off 48000 Hz block 64 Advanced Sub 100 %: median p99 < 70 % of block  [22.2 %]
+  FAIL  A2 all-off 48000 Hz block 64 Advanced Sub 100 %: max < block duration  [183.2 %, load 4.0]
+       cost of Advanced over Legacy (median mean): +70.6 us per block = 52987.5 us per ms of audio
+ 44100   511     11587  Legacy Chug 50 %         42.5    23.3    261.5    2.3     4518   39.0   9.4
+  PASS  A1 all-off 44100 Hz block 511 Legacy Chug 50 %: median p99 < 70 % of block  [2.3 %]
+  PASS  A2 all-off 44100 Hz block 511 Legacy Chug 50 %: max < block duration  [39.0 %, load 9.4]
+ 44100   511     11587  Advanced Sub 0 %        553.4   404.9   1486.0   12.8     7163   61.8   9.4
+  PASS  A1 all-off 44100 Hz block 511 Advanced Sub 0 %: median p99 < 70 % of block  [12.8 %]
+  PASS  A2 all-off 44100 Hz block 511 Advanced Sub 0 %: max < block duration  [61.8 %, load 9.4]
+ 44100   511     11587  Advanced Sub 100 %      560.5   401.8   1638.3   14.1     8395   72.5   9.4
+  PASS  A1 all-off 44100 Hz block 511 Advanced Sub 100 %: median p99 < 70 % of block  [14.1 %]
+  PASS  A2 all-off 44100 Hz block 511 Advanced Sub 100 %: max < block duration  [72.5 %, load 9.4]
+       cost of Advanced over Legacy (median mean): +510.8 us per block = 44082.7 us per ms of audio
+ 44100  1024     23220  Legacy Chug 50 %         78.0    44.0    281.1    1.2     1246    5.4   12.1
+  PASS  A1 all-off 44100 Hz block 1024 Legacy Chug 50 %: median p99 < 70 % of block  [1.2 %]
+  PASS  A2 all-off 44100 Hz block 1024 Legacy Chug 50 %: max < block duration  [5.4 %, load 12.1]
+ 44100  1024     23220  Advanced Sub 0 %       1089.2   854.6   2696.7   11.6     6875   29.6   12.1
+  PASS  A1 all-off 44100 Hz block 1024 Advanced Sub 0 %: median p99 < 70 % of block  [11.6 %]
+  PASS  A2 all-off 44100 Hz block 1024 Advanced Sub 0 %: max < block duration  [29.6 %, load 12.1]
+ 44100  1024     23220  Advanced Sub 100 %     1089.7   854.6   2704.1   11.6     3021   13.0   12.1
+  PASS  A1 all-off 44100 Hz block 1024 Advanced Sub 100 %: median p99 < 70 % of block  [11.6 %]
+  PASS  A2 all-off 44100 Hz block 1024 Advanced Sub 100 %: max < block duration  [13.0 %, load 12.1]
+       cost of Advanced over Legacy (median mean): +1011.2 us per block = 43546.6 us per ms of audio
+ 96000   511      5323  Legacy Chug 50 %         44.5    22.6    266.8    5.0      331    6.2   8.0
+  PASS  A1 all-off 96000 Hz block 511 Legacy Chug 50 %: median p99 < 70 % of block  [5.0 %]
+  PASS  A2 all-off 96000 Hz block 511 Legacy Chug 50 %: max < block duration  [6.2 %, load 8.0]
+ 96000   511      5323  Advanced Sub 0 %        805.4   406.2   3579.1   67.2     7842  147.3   8.0
+  PASS  A1 all-off 96000 Hz block 511 Advanced Sub 0 %: median p99 < 70 % of block  [67.2 %]
+  FAIL  A2 all-off 96000 Hz block 511 Advanced Sub 0 %: max < block duration  [147.3 %, load 8.0]
+ 96000   511      5323  Advanced Sub 100 %      804.9   406.2   3581.9   67.3     7404  139.1   8.0
+  PASS  A1 all-off 96000 Hz block 511 Advanced Sub 100 %: median p99 < 70 % of block  [67.3 %]
+  FAIL  A2 all-off 96000 Hz block 511 Advanced Sub 100 %: max < block duration  [139.1 %, load 8.0]
+       cost of Advanced over Legacy (median mean): +760.9 us per block = 142938.6 us per ms of audio
+ 96000  1024     10667  Legacy Chug 50 %         86.2    43.3    290.5    2.7      381    3.6   4.8
+  PASS  A1 all-off 96000 Hz block 1024 Legacy Chug 50 %: median p99 < 70 % of block  [2.7 %]
+  PASS  A2 all-off 96000 Hz block 1024 Legacy Chug 50 %: max < block duration  [3.6 %, load 4.8]
+ 96000  1024     10667  Advanced Sub 0 %       1594.8   791.7   6617.4   62.0    13275  124.5   4.8
+  PASS  A1 all-off 96000 Hz block 1024 Advanced Sub 0 %: median p99 < 70 % of block  [62.0 %]
+  FAIL  A2 all-off 96000 Hz block 1024 Advanced Sub 0 %: max < block duration  [124.5 %, load 4.8]
+ 96000  1024     10667  Advanced Sub 100 %     1588.6   792.9   6648.6   62.3    13192  123.7   4.8
+  PASS  A1 all-off 96000 Hz block 1024 Advanced Sub 100 %: median p99 < 70 % of block  [62.3 %]
+  FAIL  A2 all-off 96000 Hz block 1024 Advanced Sub 100 %: max < block duration  [123.7 %, load 4.8]
+       cost of Advanced over Legacy (median mean): +1508.5 us per block = 141426.6 us per ms of audio
+
+-- chain: program 0 (no NAM)
+    SR block  block us  config                mean us     p50   p99 us  p99 %   max us  max %   load
+ 48000    64      1333  Legacy Chug 50 %         23.7    21.1    106.3    8.0      325   24.4   4.6
+  PASS  A1 program 0 (no NAM) 48000 Hz block 64 Legacy Chug 50 %: median p99 < 70 % of block  [8.0 %]
+  PASS  A2 program 0 (no NAM) 48000 Hz block 64 Legacy Chug 50 %: max < block duration  [24.4 %, load 4.6]
+ 48000    64      1333  Advanced Sub 0 %         99.1    83.8    304.2   22.8      526   39.4   4.6
+  PASS  A1 program 0 (no NAM) 48000 Hz block 64 Advanced Sub 0 %: median p99 < 70 % of block  [22.8 %]
+  PASS  A2 program 0 (no NAM) 48000 Hz block 64 Advanced Sub 0 %: max < block duration  [39.4 %, load 4.6]
+ 48000    64      1333  Advanced Sub 100 %       99.2    83.8    304.4   22.8     1883  141.2   4.6
+  PASS  A1 program 0 (no NAM) 48000 Hz block 64 Advanced Sub 100 %: median p99 < 70 % of block  [22.8 %]
+  FAIL  A2 program 0 (no NAM) 48000 Hz block 64 Advanced Sub 100 %: max < block duration  [141.2 %, load 4.6]
+       cost of Advanced over Legacy (median mean): +75.4 us per block = 56550.0 us per ms of audio
+ 44100   511     11587  Legacy Chug 50 %        140.2   121.0    364.1    3.1     1121    9.7   4.3
+  PASS  A1 program 0 (no NAM) 44100 Hz block 511 Legacy Chug 50 %: median p99 < 70 % of block  [3.1 %]
+  PASS  A2 program 0 (no NAM) 44100 Hz block 511 Legacy Chug 50 %: max < block duration  [9.7 %, load 4.3]
+ 44100   511     11587  Advanced Sub 0 %        675.4   546.3   1485.0   12.8     4453   38.4   4.3
+  PASS  A1 program 0 (no NAM) 44100 Hz block 511 Advanced Sub 0 %: median p99 < 70 % of block  [12.8 %]
+  PASS  A2 program 0 (no NAM) 44100 Hz block 511 Advanced Sub 0 %: max < block duration  [38.4 %, load 4.3]
+ 44100   511     11587  Advanced Sub 100 %      675.3   548.0   1479.8   12.8     9740   84.1   4.3
+  PASS  A1 program 0 (no NAM) 44100 Hz block 511 Advanced Sub 100 %: median p99 < 70 % of block  [12.8 %]
+  PASS  A2 program 0 (no NAM) 44100 Hz block 511 Advanced Sub 100 %: max < block duration  [84.1 %, load 4.3]
+       cost of Advanced over Legacy (median mean): +535.2 us per block = 46188.5 us per ms of audio
+ 44100  1024     23220  Legacy Chug 50 %        252.0   213.5    477.4    2.1     1453    6.3   14.3
+  PASS  A1 program 0 (no NAM) 44100 Hz block 1024 Legacy Chug 50 %: median p99 < 70 % of block  [2.1 %]
+  PASS  A2 program 0 (no NAM) 44100 Hz block 1024 Legacy Chug 50 %: max < block duration  [6.3 %, load 14.3]
+ 44100  1024     23220  Advanced Sub 0 %       1336.0  1135.1   2709.8   11.7     8611   37.1   14.3
+  PASS  A1 program 0 (no NAM) 44100 Hz block 1024 Advanced Sub 0 %: median p99 < 70 % of block  [11.7 %]
+  PASS  A2 program 0 (no NAM) 44100 Hz block 1024 Advanced Sub 0 %: max < block duration  [37.1 %, load 14.3]
+ 44100  1024     23220  Advanced Sub 100 %     1333.9  1132.7   2703.1   11.6     8790   37.9   14.3
+  PASS  A1 program 0 (no NAM) 44100 Hz block 1024 Advanced Sub 100 %: median p99 < 70 % of block  [11.6 %]
+  PASS  A2 program 0 (no NAM) 44100 Hz block 1024 Advanced Sub 100 %: max < block duration  [37.9 %, load 14.3]
+       cost of Advanced over Legacy (median mean): +1084.0 us per block = 46684.0 us per ms of audio
+ 96000   511      5323  Legacy Chug 50 %        149.4   124.4    387.0    7.3     2115   39.7   10.4
+  PASS  A1 program 0 (no NAM) 96000 Hz block 511 Legacy Chug 50 %: median p99 < 70 % of block  [7.3 %]
+  PASS  A2 program 0 (no NAM) 96000 Hz block 511 Legacy Chug 50 %: max < block duration  [39.7 %, load 10.4]
+ 96000   511      5323  Advanced Sub 0 %        874.8   584.4   2892.1   54.3     7465  140.2   10.4
+  PASS  A1 program 0 (no NAM) 96000 Hz block 511 Advanced Sub 0 %: median p99 < 70 % of block  [54.3 %]
+  FAIL  A2 program 0 (no NAM) 96000 Hz block 511 Advanced Sub 0 %: max < block duration  [140.2 %, load 10.4]
+ 96000   511      5323  Advanced Sub 100 %      873.2   581.4   2876.3   54.0     8149  153.1   10.4
+  PASS  A1 program 0 (no NAM) 96000 Hz block 511 Advanced Sub 100 %: median p99 < 70 % of block  [54.0 %]
+  FAIL  A2 program 0 (no NAM) 96000 Hz block 511 Advanced Sub 100 %: max < block duration  [153.1 %, load 10.4]
+       cost of Advanced over Legacy (median mean): +725.4 us per block = 136278.7 us per ms of audio
+ 96000  1024     10667  Legacy Chug 50 %        259.4   212.1    487.0    4.6     1747   16.4   6.7
+  PASS  A1 program 0 (no NAM) 96000 Hz block 1024 Legacy Chug 50 %: median p99 < 70 % of block  [4.6 %]
+  PASS  A2 program 0 (no NAM) 96000 Hz block 1024 Legacy Chug 50 %: max < block duration  [16.4 %, load 6.7]
+ 96000  1024     10667  Advanced Sub 0 %       1714.2  1150.8   5168.6   48.5    19211  180.1   6.7
+  PASS  A1 program 0 (no NAM) 96000 Hz block 1024 Advanced Sub 0 %: median p99 < 70 % of block  [48.5 %]
+  FAIL  A2 program 0 (no NAM) 96000 Hz block 1024 Advanced Sub 0 %: max < block duration  [180.1 %, load 6.7]
+ 96000  1024     10667  Advanced Sub 100 %     1700.0  1141.2   5155.2   48.3    11656  109.3   6.7
+  PASS  A1 program 0 (no NAM) 96000 Hz block 1024 Advanced Sub 100 %: median p99 < 70 % of block  [48.3 %]
+  FAIL  A2 program 0 (no NAM) 96000 Hz block 1024 Advanced Sub 100 %: max < block duration  [109.3 %, load 6.7]
+       cost of Advanced over Legacy (median mean): +1454.8 us per block = 136382.8 us per ms of audio
+
+Gate summary
+  PASS  A1 all-off 48000 Hz block 64 Legacy Chug 50 %: median p99 < 70 % of block
+  PASS  A2 all-off 48000 Hz block 64 Legacy Chug 50 %: max < block duration
+  PASS  A1 all-off 48000 Hz block 64 Advanced Sub 0 %: median p99 < 70 % of block
+  FAIL  A2 all-off 48000 Hz block 64 Advanced Sub 0 %: max < block duration
+  PASS  A1 all-off 48000 Hz block 64 Advanced Sub 100 %: median p99 < 70 % of block
+  FAIL  A2 all-off 48000 Hz block 64 Advanced Sub 100 %: max < block duration
+  PASS  A1 all-off 44100 Hz block 511 Legacy Chug 50 %: median p99 < 70 % of block
+  PASS  A2 all-off 44100 Hz block 511 Legacy Chug 50 %: max < block duration
+  PASS  A1 all-off 44100 Hz block 511 Advanced Sub 0 %: median p99 < 70 % of block
+  PASS  A2 all-off 44100 Hz block 511 Advanced Sub 0 %: max < block duration
+  PASS  A1 all-off 44100 Hz block 511 Advanced Sub 100 %: median p99 < 70 % of block
+  PASS  A2 all-off 44100 Hz block 511 Advanced Sub 100 %: max < block duration
+  PASS  A1 all-off 44100 Hz block 1024 Legacy Chug 50 %: median p99 < 70 % of block
+  PASS  A2 all-off 44100 Hz block 1024 Legacy Chug 50 %: max < block duration
+  PASS  A1 all-off 44100 Hz block 1024 Advanced Sub 0 %: median p99 < 70 % of block
+  PASS  A2 all-off 44100 Hz block 1024 Advanced Sub 0 %: max < block duration
+  PASS  A1 all-off 44100 Hz block 1024 Advanced Sub 100 %: median p99 < 70 % of block
+  PASS  A2 all-off 44100 Hz block 1024 Advanced Sub 100 %: max < block duration
+  PASS  A1 all-off 96000 Hz block 511 Legacy Chug 50 %: median p99 < 70 % of block
+  PASS  A2 all-off 96000 Hz block 511 Legacy Chug 50 %: max < block duration
+  PASS  A1 all-off 96000 Hz block 511 Advanced Sub 0 %: median p99 < 70 % of block
+  FAIL  A2 all-off 96000 Hz block 511 Advanced Sub 0 %: max < block duration
+  PASS  A1 all-off 96000 Hz block 511 Advanced Sub 100 %: median p99 < 70 % of block
+  FAIL  A2 all-off 96000 Hz block 511 Advanced Sub 100 %: max < block duration
+  PASS  A1 all-off 96000 Hz block 1024 Legacy Chug 50 %: median p99 < 70 % of block
+  PASS  A2 all-off 96000 Hz block 1024 Legacy Chug 50 %: max < block duration
+  PASS  A1 all-off 96000 Hz block 1024 Advanced Sub 0 %: median p99 < 70 % of block
+  FAIL  A2 all-off 96000 Hz block 1024 Advanced Sub 0 %: max < block duration
+  PASS  A1 all-off 96000 Hz block 1024 Advanced Sub 100 %: median p99 < 70 % of block
+  FAIL  A2 all-off 96000 Hz block 1024 Advanced Sub 100 %: max < block duration
+  PASS  A1 program 0 (no NAM) 48000 Hz block 64 Legacy Chug 50 %: median p99 < 70 % of block
+  PASS  A2 program 0 (no NAM) 48000 Hz block 64 Legacy Chug 50 %: max < block duration
+  PASS  A1 program 0 (no NAM) 48000 Hz block 64 Advanced Sub 0 %: median p99 < 70 % of block
+  PASS  A2 program 0 (no NAM) 48000 Hz block 64 Advanced Sub 0 %: max < block duration
+  PASS  A1 program 0 (no NAM) 48000 Hz block 64 Advanced Sub 100 %: median p99 < 70 % of block
+  FAIL  A2 program 0 (no NAM) 48000 Hz block 64 Advanced Sub 100 %: max < block duration
+  PASS  A1 program 0 (no NAM) 44100 Hz block 511 Legacy Chug 50 %: median p99 < 70 % of block
+  PASS  A2 program 0 (no NAM) 44100 Hz block 511 Legacy Chug 50 %: max < block duration
+  PASS  A1 program 0 (no NAM) 44100 Hz block 511 Advanced Sub 0 %: median p99 < 70 % of block
+  PASS  A2 program 0 (no NAM) 44100 Hz block 511 Advanced Sub 0 %: max < block duration
+  PASS  A1 program 0 (no NAM) 44100 Hz block 511 Advanced Sub 100 %: median p99 < 70 % of block
+  PASS  A2 program 0 (no NAM) 44100 Hz block 511 Advanced Sub 100 %: max < block duration
+  PASS  A1 program 0 (no NAM) 44100 Hz block 1024 Legacy Chug 50 %: median p99 < 70 % of block
+  PASS  A2 program 0 (no NAM) 44100 Hz block 1024 Legacy Chug 50 %: max < block duration
+  PASS  A1 program 0 (no NAM) 44100 Hz block 1024 Advanced Sub 0 %: median p99 < 70 % of block
+  PASS  A2 program 0 (no NAM) 44100 Hz block 1024 Advanced Sub 0 %: max < block duration
+  PASS  A1 program 0 (no NAM) 44100 Hz block 1024 Advanced Sub 100 %: median p99 < 70 % of block
+  PASS  A2 program 0 (no NAM) 44100 Hz block 1024 Advanced Sub 100 %: max < block duration
+  PASS  A1 program 0 (no NAM) 96000 Hz block 511 Legacy Chug 50 %: median p99 < 70 % of block
+  PASS  A2 program 0 (no NAM) 96000 Hz block 511 Legacy Chug 50 %: max < block duration
+  PASS  A1 program 0 (no NAM) 96000 Hz block 511 Advanced Sub 0 %: median p99 < 70 % of block
+  FAIL  A2 program 0 (no NAM) 96000 Hz block 511 Advanced Sub 0 %: max < block duration
+  PASS  A1 program 0 (no NAM) 96000 Hz block 511 Advanced Sub 100 %: median p99 < 70 % of block
+  FAIL  A2 program 0 (no NAM) 96000 Hz block 511 Advanced Sub 100 %: max < block duration
+  PASS  A1 program 0 (no NAM) 96000 Hz block 1024 Legacy Chug 50 %: median p99 < 70 % of block
+  PASS  A2 program 0 (no NAM) 96000 Hz block 1024 Legacy Chug 50 %: max < block duration
+  PASS  A1 program 0 (no NAM) 96000 Hz block 1024 Advanced Sub 0 %: median p99 < 70 % of block
+  FAIL  A2 program 0 (no NAM) 96000 Hz block 1024 Advanced Sub 0 %: max < block duration
+  PASS  A1 program 0 (no NAM) 96000 Hz block 1024 Advanced Sub 100 %: median p99 < 70 % of block
+  FAIL  A2 program 0 (no NAM) 96000 Hz block 1024 Advanced Sub 100 %: max < block duration
+49/60 PASS
+
+################################################################################
+## A3. Spike analysis (section a2)
+################################################################################
+
+===== A3. Spike analysis (probe --time): is the call-time tail deterministic (DSP) or random (scheduler)? =====
+Advanced engine, Chug 50 %, Sub 0 %, all other sections off, stereo DI A01 (47 s), 3 identical runs; the per-block MINIMUM over the runs is the
+deterministic cost of that block (a scheduler hit would not repeat in the same block).
+48000 Hz block 64 (block 1333 us, 35486 blocks, load 5.7): median 53 us, p99 301 us (22.6 %), max of runs 856 us (64 %), deterministic max (max of per-block minimum) 485 us (36 %); blocks over block duration per run [0, 0, 0], in all three runs 0; blocks > 5x median per run [920, 960, 923], repeating in all three 769
+  PASS  A3 48000 Hz block 64 Advanced: no block over the block duration in all three runs (deterministic)  [0 blocks, worst 36 % of the block]
+96000 Hz block 511 (block 5323 us, 8889 blocks, load 5.4): median 402 us, p99 3576 us (67.2 %), max of runs 7354 us (138 %), deterministic max (max of per-block minimum) 7122 us (134 %); blocks over block duration per run [7, 7, 6], in all three runs 6; blocks > 5x median per run [875, 908, 817], repeating in all three 779
+  FAIL  A3 96000 Hz block 511 Advanced: no block over the block duration in all three runs (deterministic)  [6 blocks, worst 134 % of the block]
+96000 Hz block 1024 (block 10667 us, 4436 blocks, load 5.8): median 799 us, p99 6626 us (62.1 %), max of runs 13097 us (123 %), deterministic max (max of per-block minimum) 12574 us (118 %); blocks over block duration per run [2, 1, 2], in all three runs 1; blocks > 5x median per run [378, 369, 369], repeating in all three 337
+  FAIL  A3 96000 Hz block 1024 Advanced: no block over the block duration in all three runs (deterministic)  [1 blocks, worst 118 % of the block]
+
+Gate summary
+  PASS  A3 48000 Hz block 64 Advanced: no block over the block duration in all three runs (deterministic)
+  FAIL  A3 96000 Hz block 511 Advanced: no block over the block duration in all three runs (deterministic)
+  FAIL  A3 96000 Hz block 1024 Advanced: no block over the block duration in all three runs (deterministic)
+1/3 PASS
+
+################################################################################
+## B, C, D, E (one run)
+################################################################################
+
+===== B. Mono (1 channel), 48 kHz, DI A01 first 20 s; latency test: 0.3 FS single-sample impulse =====
+
+-- block 64, 48 kHz; params: Chug 50 %, Low Cut 85, Focus 145, Trim 0, Tight; all other BuzzRig sections off
+BuzzRig Legacy Chug 50     ch 1/2  PDC mono 58/58 stereo 58/58  impulse delay (Chug 0 %) mono 58 stereo 58  mono-vs-L max diff 0.000e+00  peak 0.207553  non-finite 0/0
+  PASS  B1 BuzzRig block 64 Legacy Chug 50: finite
+  PASS  B2 BuzzRig block 64 Legacy Chug 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 58, measured 58/58]
+  PASS  B3 BuzzRig block 64 Legacy Chug 50: mono = left of stereo <= 1e-7  [0.00e+00]
+BuzzRig Advanced Sub 0     ch 1/2  PDC mono 116/116 stereo 116/116  impulse delay (Chug 0 %) mono 116 stereo 116  mono-vs-L max diff 0.000e+00  peak 0.262286  non-finite 0/0
+  PASS  B1 BuzzRig block 64 Advanced Sub 0: finite
+  PASS  B2 BuzzRig block 64 Advanced Sub 0: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 116, measured 116/116]
+  PASS  B3 BuzzRig block 64 Advanced Sub 0: mono = left of stereo <= 1e-7  [0.00e+00]
+Satellite Advanced Sub 0   ch 1/2  PDC mono 58/58 stereo 58/58  impulse delay (Chug 0 %) mono 58  mono-vs-L max diff 0.000e+00  BuzzRig front latency 58  BuzzRig mono vs satellite(delayed input) max diff 0.000e+00  non-finite 0/0/0
+  PASS  B1 satellite block 64 Advanced Sub 0: finite
+  PASS  B2 satellite block 64 Advanced Sub 0: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 58, measured 58]
+  PASS  B3 satellite block 64 Advanced Sub 0: mono = left of stereo <= 1e-7  [0.00e+00]
+  PASS  B4 block 64 Advanced Sub 0: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7  [0.00e+00]
+BuzzRig Advanced Sub 50    ch 1/2  PDC mono 116/116 stereo 116/116  impulse delay (Chug 0 %) mono 116 stereo 116  mono-vs-L max diff 0.000e+00  peak 0.259596  non-finite 0/0
+  PASS  B1 BuzzRig block 64 Advanced Sub 50: finite
+  PASS  B2 BuzzRig block 64 Advanced Sub 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 116, measured 116/116]
+  PASS  B3 BuzzRig block 64 Advanced Sub 50: mono = left of stereo <= 1e-7  [0.00e+00]
+Satellite Advanced Sub 50  ch 1/2  PDC mono 58/58 stereo 58/58  impulse delay (Chug 0 %) mono 58  mono-vs-L max diff 0.000e+00  BuzzRig front latency 58  BuzzRig mono vs satellite(delayed input) max diff 0.000e+00  non-finite 0/0/0
+  PASS  B1 satellite block 64 Advanced Sub 50: finite
+  PASS  B2 satellite block 64 Advanced Sub 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 58, measured 58]
+  PASS  B3 satellite block 64 Advanced Sub 50: mono = left of stereo <= 1e-7  [0.00e+00]
+  PASS  B4 block 64 Advanced Sub 50: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7  [0.00e+00]
+BuzzRig Advanced Sub 100   ch 1/2  PDC mono 116/116 stereo 116/116  impulse delay (Chug 0 %) mono 116 stereo 116  mono-vs-L max diff 0.000e+00  peak 0.263288  non-finite 0/0
+  PASS  B1 BuzzRig block 64 Advanced Sub 100: finite
+  PASS  B2 BuzzRig block 64 Advanced Sub 100: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 116, measured 116/116]
+  PASS  B3 BuzzRig block 64 Advanced Sub 100: mono = left of stereo <= 1e-7  [0.00e+00]
+Satellite Advanced Sub 100 ch 1/2  PDC mono 58/58 stereo 58/58  impulse delay (Chug 0 %) mono 58  mono-vs-L max diff 0.000e+00  BuzzRig front latency 58  BuzzRig mono vs satellite(delayed input) max diff 0.000e+00  non-finite 0/0/0
+  PASS  B1 satellite block 64 Advanced Sub 100: finite
+  PASS  B2 satellite block 64 Advanced Sub 100: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 58, measured 58]
+  PASS  B3 satellite block 64 Advanced Sub 100: mono = left of stereo <= 1e-7  [0.00e+00]
+  PASS  B4 block 64 Advanced Sub 100: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7  [0.00e+00]
+
+-- block 512, 48 kHz; params: Chug 50 %, Low Cut 85, Focus 145, Trim 0, Tight; all other BuzzRig sections off
+BuzzRig Legacy Chug 50     ch 1/2  PDC mono 58/58 stereo 58/58  impulse delay (Chug 0 %) mono 58 stereo 58  mono-vs-L max diff 0.000e+00  peak 0.207553  non-finite 0/0
+  PASS  B1 BuzzRig block 512 Legacy Chug 50: finite
+  PASS  B2 BuzzRig block 512 Legacy Chug 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 58, measured 58/58]
+  PASS  B3 BuzzRig block 512 Legacy Chug 50: mono = left of stereo <= 1e-7  [0.00e+00]
+BuzzRig Advanced Sub 0     ch 1/2  PDC mono 116/116 stereo 116/116  impulse delay (Chug 0 %) mono 116 stereo 116  mono-vs-L max diff 0.000e+00  peak 0.262286  non-finite 0/0
+  PASS  B1 BuzzRig block 512 Advanced Sub 0: finite
+  PASS  B2 BuzzRig block 512 Advanced Sub 0: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 116, measured 116/116]
+  PASS  B3 BuzzRig block 512 Advanced Sub 0: mono = left of stereo <= 1e-7  [0.00e+00]
+Satellite Advanced Sub 0   ch 1/2  PDC mono 58/58 stereo 58/58  impulse delay (Chug 0 %) mono 58  mono-vs-L max diff 0.000e+00  BuzzRig front latency 58  BuzzRig mono vs satellite(delayed input) max diff 0.000e+00  non-finite 0/0/0
+  PASS  B1 satellite block 512 Advanced Sub 0: finite
+  PASS  B2 satellite block 512 Advanced Sub 0: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 58, measured 58]
+  PASS  B3 satellite block 512 Advanced Sub 0: mono = left of stereo <= 1e-7  [0.00e+00]
+  PASS  B4 block 512 Advanced Sub 0: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7  [0.00e+00]
+BuzzRig Advanced Sub 50    ch 1/2  PDC mono 116/116 stereo 116/116  impulse delay (Chug 0 %) mono 116 stereo 116  mono-vs-L max diff 0.000e+00  peak 0.259596  non-finite 0/0
+  PASS  B1 BuzzRig block 512 Advanced Sub 50: finite
+  PASS  B2 BuzzRig block 512 Advanced Sub 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 116, measured 116/116]
+  PASS  B3 BuzzRig block 512 Advanced Sub 50: mono = left of stereo <= 1e-7  [0.00e+00]
+Satellite Advanced Sub 50  ch 1/2  PDC mono 58/58 stereo 58/58  impulse delay (Chug 0 %) mono 58  mono-vs-L max diff 0.000e+00  BuzzRig front latency 58  BuzzRig mono vs satellite(delayed input) max diff 0.000e+00  non-finite 0/0/0
+  PASS  B1 satellite block 512 Advanced Sub 50: finite
+  PASS  B2 satellite block 512 Advanced Sub 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 58, measured 58]
+  PASS  B3 satellite block 512 Advanced Sub 50: mono = left of stereo <= 1e-7  [0.00e+00]
+  PASS  B4 block 512 Advanced Sub 50: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7  [0.00e+00]
+BuzzRig Advanced Sub 100   ch 1/2  PDC mono 116/116 stereo 116/116  impulse delay (Chug 0 %) mono 116 stereo 116  mono-vs-L max diff 0.000e+00  peak 0.263288  non-finite 0/0
+  PASS  B1 BuzzRig block 512 Advanced Sub 100: finite
+  PASS  B2 BuzzRig block 512 Advanced Sub 100: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 116, measured 116/116]
+  PASS  B3 BuzzRig block 512 Advanced Sub 100: mono = left of stereo <= 1e-7  [0.00e+00]
+Satellite Advanced Sub 100 ch 1/2  PDC mono 58/58 stereo 58/58  impulse delay (Chug 0 %) mono 58  mono-vs-L max diff 0.000e+00  BuzzRig front latency 58  BuzzRig mono vs satellite(delayed input) max diff 0.000e+00  non-finite 0/0/0
+  PASS  B1 satellite block 512 Advanced Sub 100: finite
+  PASS  B2 satellite block 512 Advanced Sub 100: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1  [PDC 58, measured 58]
+  PASS  B3 satellite block 512 Advanced Sub 100: mono = left of stereo <= 1e-7  [0.00e+00]
+  PASS  B4 block 512 Advanced Sub 100: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7  [0.00e+00]
+
+===== C. Complex stereo through the BuzzRig shell, 48 kHz, block 512, first 24 s of DI A01 (L) / DI A04 -6 dB (R) =====
+metrics over samples 0.5 s..end of the output (PDC is not trimmed; both engines see the same input)
+signal        StIn engine               L dB    R dB    M dB    S dB  M-S dB   corr  L-R dB peak dBFS
+same L=R         0 Legacy             -36.72  -36.72  -36.72 -240.00   203.3  1.000    0.00    -13.66
+same L=R         0 Adv Sub 0          -36.59  -36.59  -36.59 -240.00   203.4  1.000    0.00    -11.62
+same L=R         0 Adv Sub 50         -36.31  -36.31  -36.31 -240.00   203.7  1.000    0.00    -11.71
+same L=R         0 Adv Sub 100        -35.60  -35.60  -35.60 -240.00   204.4  1.000    0.00    -11.59
+same L=R         0 Adv Sub 100 Wide   -35.63  -35.63  -35.63 -240.00   204.4  1.000    0.00    -11.91
+same L=R         1 Legacy             -36.72  -36.72  -36.72 -240.00   203.3  1.000    0.00    -13.66
+same L=R         1 Adv Sub 0          -36.59  -36.59  -36.59 -240.00   203.4  1.000    0.00    -11.62
+same L=R         1 Adv Sub 50         -36.31  -36.31  -36.31 -240.00   203.7  1.000    0.00    -11.71
+same L=R         1 Adv Sub 100        -35.60  -35.60  -35.60 -240.00   204.4  1.000    0.00    -11.59
+same L=R         1 Adv Sub 100 Wide   -35.63  -35.63  -35.63 -240.00   204.4  1.000    0.00    -11.91
+anti L=-R        0 Legacy            -240.00 -240.00 -240.00 -240.00     0.0    nan    0.00   -240.00
+anti L=-R        0 Adv Sub 0         -240.00 -240.00 -240.00 -240.00     0.0    nan    0.00   -240.00
+anti L=-R        0 Adv Sub 50        -240.00 -240.00 -240.00 -240.00     0.0    nan    0.00   -240.00
+anti L=-R        0 Adv Sub 100       -240.00 -240.00 -240.00 -240.00     0.0    nan    0.00   -240.00
+anti L=-R        0 Adv Sub 100 Wide  -240.00 -240.00 -240.00 -240.00     0.0    nan    0.00   -240.00
+anti L=-R        1 Legacy             -36.72  -36.72 -240.00  -36.72  -203.3 -1.000    0.00    -13.66
+anti L=-R        1 Adv Sub 0          -36.59  -36.59 -240.00  -36.59  -203.4 -1.000    0.00    -11.62
+anti L=-R        1 Adv Sub 50         -36.31  -36.31 -240.00  -36.31  -203.7 -1.000    0.00    -11.71
+anti L=-R        1 Adv Sub 100        -35.60  -35.60 -240.00  -35.60  -204.4 -1.000    0.00    -11.59
+anti L=-R        1 Adv Sub 100 Wide   -35.63  -35.63 -240.00  -35.63  -204.4 -1.000    0.00    -11.91
+diff A01/A04     0 Legacy             -42.11  -42.11  -42.11 -240.00   197.9  1.000    0.00    -19.49
+diff A01/A04     0 Adv Sub 0          -41.98  -41.98  -41.98 -240.00   198.0  1.000    0.00    -17.40
+diff A01/A04     0 Adv Sub 50         -41.71  -41.71  -41.71 -240.00   198.3  1.000    0.00    -17.53
+diff A01/A04     0 Adv Sub 100        -41.06  -41.06  -41.06 -240.00   198.9  1.000    0.00    -17.66
+diff A01/A04     0 Adv Sub 100 Wide   -41.10  -41.10  -41.10 -240.00   198.9  1.000    0.00    -17.84
+diff A01/A04     1 Legacy             -36.89  -44.59  -42.27  -42.18    -0.1 -0.014    7.70    -13.66
+diff A01/A04     1 Adv Sub 0          -36.62  -44.32  -42.02  -41.91    -0.1 -0.017    7.70    -11.62
+diff A01/A04     1 Adv Sub 50         -36.32  -44.22  -41.75  -41.63    -0.1 -0.019    7.91    -11.69
+diff A01/A04     1 Adv Sub 100        -35.60  -43.95  -41.09  -40.97    -0.1 -0.021    8.35    -11.70
+diff A01/A04     1 Adv Sub 100 Wide   -35.66  -44.02  -41.15  -41.03    -0.1 -0.020    8.36    -11.87
+L only           0 Legacy             -42.74  -42.74  -42.74 -240.00   197.3  1.000    0.00    -19.68
+L only           0 Adv Sub 0          -42.61  -42.61  -42.61 -240.00   197.4  1.000    0.00    -17.64
+L only           0 Adv Sub 50         -42.34  -42.34  -42.34 -240.00   197.7  1.000    0.00    -17.73
+L only           0 Adv Sub 100        -41.64  -41.64  -41.64 -240.00   198.4  1.000    0.00    -17.66
+L only           0 Adv Sub 100 Wide   -41.68  -41.68  -41.68 -240.00   198.3  1.000    0.00    -17.92
+L only           1 Legacy             -36.72 -240.00  -42.74  -42.74     0.0    nan  203.28    -13.66
+L only           1 Adv Sub 0          -36.59 -240.00  -42.61  -42.61     0.0    nan  203.41    -11.62
+L only           1 Adv Sub 50         -36.32 -240.00  -42.34  -42.34     0.0    nan  203.68    -11.71
+L only           1 Adv Sub 100        -35.62 -240.00  -41.64  -41.64     0.0    nan  204.38    -11.63
+L only           1 Adv Sub 100 Wide   -35.66 -240.00  -41.68  -41.68     0.0    nan  204.34    -11.91
+R only           0 Legacy             -42.74  -42.74  -42.74 -240.00   197.3  1.000    0.00    -19.68
+R only           0 Adv Sub 0          -42.61  -42.61  -42.61 -240.00   197.4  1.000    0.00    -17.64
+R only           0 Adv Sub 50         -42.34  -42.34  -42.34 -240.00   197.7  1.000    0.00    -17.73
+R only           0 Adv Sub 100        -41.64  -41.64  -41.64 -240.00   198.4  1.000    0.00    -17.66
+R only           0 Adv Sub 100 Wide   -41.68  -41.68  -41.68 -240.00   198.3  1.000    0.00    -17.92
+R only           1 Legacy            -240.00  -36.72  -42.74  -42.74     0.0    nan -203.28    -13.66
+R only           1 Adv Sub 0         -240.00  -36.59  -42.61  -42.61     0.0    nan -203.41    -11.62
+R only           1 Adv Sub 50        -240.00  -36.32  -42.34  -42.34     0.0    nan -203.68    -11.71
+R only           1 Adv Sub 100       -240.00  -35.62  -41.64  -41.64     0.0    nan -204.38    -11.63
+R only           1 Adv Sub 100 Wide  -240.00  -35.66  -41.68  -41.68     0.0    nan -204.34    -11.91
+input same L=R       L  -36.50 dB  R  -36.50 dB  M  -36.50 dB  S -240.00 dB
+input anti L=-R      L  -36.50 dB  R  -36.50 dB  M -240.00 dB  S  -36.50 dB
+input diff A01/A04   L  -36.50 dB  R  -44.37 dB  M  -41.92 dB  S  -41.81 dB
+input L only         L  -36.50 dB  R -240.00 dB  M  -42.52 dB  S  -42.52 dB
+input R only         L -240.00 dB  R  -36.50 dB  M  -42.52 dB  S  -42.52 dB
+
+  PASS  C1 no NaN/Inf in any case  [50 renders]
+  PASS  C2 same L=R, StIn 0, Legacy: L=R  [0.00e+00]
+  PASS  C2 same L=R, StIn 0, Adv Sub 0: L=R  [0.00e+00]
+  PASS  C2 same L=R, StIn 0, Adv Sub 50: L=R  [0.00e+00]
+  PASS  C2 same L=R, StIn 0, Adv Sub 100: L=R  [0.00e+00]
+  PASS  C2 same L=R, StIn 0, Adv Sub 100 Wide: L=R  [0.00e+00]
+  PASS  C2 same L=R, StIn 1, Legacy: L=R  [0.00e+00]
+  PASS  C2 same L=R, StIn 1, Adv Sub 0: L=R  [0.00e+00]
+  PASS  C2 same L=R, StIn 1, Adv Sub 50: L=R  [0.00e+00]
+  PASS  C2 same L=R, StIn 1, Adv Sub 100: L=R  [0.00e+00]
+  PASS  C2 same L=R, StIn 1, Adv Sub 100 Wide: L=R  [0.00e+00]
+  PASS  C3 anti, StIn 0, Legacy: silent  [-240.0 dBFS]
+  PASS  C4 anti, StIn 1, Legacy: mid >= 40 dB below side  [M-S -203.3 dB]
+  PASS  C3 anti, StIn 0, Adv Sub 0: silent  [-240.0 dBFS]
+  PASS  C4 anti, StIn 1, Adv Sub 0: mid >= 40 dB below side  [M-S -203.4 dB]
+  PASS  C3 anti, StIn 0, Adv Sub 50: silent  [-240.0 dBFS]
+  PASS  C4 anti, StIn 1, Adv Sub 50: mid >= 40 dB below side  [M-S -203.7 dB]
+  PASS  C3 anti, StIn 0, Adv Sub 100: silent  [-240.0 dBFS]
+  PASS  C4 anti, StIn 1, Adv Sub 100: mid >= 40 dB below side  [M-S -204.4 dB]
+  PASS  C3 anti, StIn 0, Adv Sub 100 Wide: silent  [-240.0 dBFS]
+  PASS  C4 anti, StIn 1, Adv Sub 100 Wide: mid >= 40 dB below side  [M-S -204.4 dB]
+  PASS  C5 L only, StIn 1, Legacy: silent channel stays silent  [-240.0 dBFS]
+  PASS  C5 L only, StIn 1, Adv Sub 0: silent channel stays silent  [-240.0 dBFS]
+  PASS  C5 L only, StIn 1, Adv Sub 50: silent channel stays silent  [-240.0 dBFS]
+  PASS  C5 L only, StIn 1, Adv Sub 100: silent channel stays silent  [-240.0 dBFS]
+  PASS  C5 L only, StIn 1, Adv Sub 100 Wide: silent channel stays silent  [-240.0 dBFS]
+  PASS  C5 R only, StIn 1, Legacy: silent channel stays silent  [-240.0 dBFS]
+  PASS  C5 R only, StIn 1, Adv Sub 0: silent channel stays silent  [-240.0 dBFS]
+  PASS  C5 R only, StIn 1, Adv Sub 50: silent channel stays silent  [-240.0 dBFS]
+  PASS  C5 R only, StIn 1, Adv Sub 100: silent channel stays silent  [-240.0 dBFS]
+  PASS  C5 R only, StIn 1, Adv Sub 100 Wide: silent channel stays silent  [-240.0 dBFS]
+  PASS  C6 diff, StIn 1, Adv Sub 0 vs Legacy: L-R level / mid-side / corr  [dLR -0.00 dB, dM/S -0.02 dB, dcorr -0.003]
+  PASS  C6 diff, StIn 1, Adv Sub 50 vs Legacy: L-R level / mid-side / corr  [dLR +0.20 dB, dM/S -0.03 dB, dcorr -0.005]
+  PASS  C6 diff, StIn 1, Adv Sub 100 vs Legacy: L-R level / mid-side / corr  [dLR +0.65 dB, dM/S -0.03 dB, dcorr -0.006]
+  PASS  C6 diff, StIn 1, Adv Sub 100 Wide vs Legacy: L-R level / mid-side / corr  [dLR +0.66 dB, dM/S -0.03 dB, dcorr -0.006]
+  PASS  C7 same L=R, StIn 0, Adv Sub 50: M not below Sub 0 by more than 0.5 dB  [+0.28 dB]
+  PASS  C7 same L=R, StIn 0, Adv Sub 100: M not below Sub 0 by more than 0.5 dB  [+0.99 dB]
+  PASS  C7 diff A01/A04, StIn 0, Adv Sub 50: M not below Sub 0 by more than 0.5 dB  [+0.27 dB]
+  PASS  C7 diff A01/A04, StIn 0, Adv Sub 100: M not below Sub 0 by more than 0.5 dB  [+0.92 dB]
+  PASS  C7 same L=R, StIn 1, Adv Sub 50: M not below Sub 0 by more than 0.5 dB  [+0.28 dB]
+  PASS  C7 same L=R, StIn 1, Adv Sub 100: M not below Sub 0 by more than 0.5 dB  [+0.99 dB]
+  PASS  C7 diff A01/A04, StIn 1, Adv Sub 50: M not below Sub 0 by more than 0.5 dB  [+0.27 dB]
+  PASS  C7 diff A01/A04, StIn 1, Adv Sub 100: M not below Sub 0 by more than 0.5 dB  [+0.93 dB]
+  PASS  C7 anti L=-R, StIn 1, Adv Sub 50: S not below Sub 0 by more than 0.5 dB  [+0.28 dB]
+  PASS  C7 anti L=-R, StIn 1, Adv Sub 100: S not below Sub 0 by more than 0.5 dB  [+0.99 dB]
+
+===== D. Hot engine switch (chugAdv_engine toggled between blocks), 48 kHz, DI A01 first 40 s =====
+onsets detected 16, used 8 (spacing >= 0.8 s): [256740, 302893, 352114, 830820, 892946, 943593, 1406302, 1519469]
+params: all other sections off, Legacy Chug 50 %, Advanced Chug 50 % / Low Cut 85 / Focus 145 / Trim 0 / Tight, Sub as listed; toggle sequence Legacy->Advanced->Legacy...
+
+-- block 64, Sub 0 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0132 max 0.0309 (FS)
+   loud (+40 ms)    sample   258816 L->A  step 0.01241 ( -38.1 dBFS)  natural 0.00911  ratio   1.36 ( +2.7 dB)  gap   92.0 ms  err10ms   +0.0 dB  dropout 58 smp
+   loud (+40 ms)    sample   304960 A->L  step 0.00780 ( -42.2 dBFS)  natural 0.01920  ratio   0.41 ( -7.8 dB)  gap  104.2 ms  err10ms  -19.0 dB  dropout 0 smp
+   loud (+40 ms)    sample   354176 L->A  step 0.10993 ( -19.2 dBFS)  natural 0.01915  ratio   5.74 (+15.2 dB)  gap   90.7 ms  err10ms   -5.3 dB  dropout 58 smp
+   loud (+40 ms)    sample   832896 A->L  step 0.03180 ( -30.0 dBFS)  natural 0.02056  ratio   1.55 ( +3.8 dB)  gap  111.6 ms  err10ms  -23.2 dB  dropout 0 smp
+   loud (+40 ms)    sample   895040 L->A  step 0.14372 ( -16.8 dBFS)  natural 0.01144  ratio  12.56 (+22.0 dB)  gap   90.5 ms  err10ms   -0.1 dB  dropout 58 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.00170 ( -55.4 dBFS)  natural 0.01410  ratio   0.12 (-18.4 dB)  gap  101.2 ms  err10ms  -11.3 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408384 L->A  step 0.02420 ( -32.3 dBFS)  natural 0.01671  ratio   1.45 ( +3.2 dB)  gap   89.4 ms  err10ms   +0.0 dB  dropout 16 smp
+   loud (+40 ms)    sample  1521536 A->L  step 0.06002 ( -24.4 dBFS)  natural 0.00844  ratio   7.11 (+17.0 dB)  gap  103.8 ms  err10ms  -10.4 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 3.59 max 12.56  gap median 90.6 max 92.0 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), L->A  [max 12.56]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), L->A  [max 92.0 ms]
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), L->A  [max 58]
+   => loud (+40 ms) A->L: n 4  ratio median 0.98 max 7.11  gap median 104.0 max 111.6 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), A->L  [max 7.11]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), A->L  [max 111.6 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 0, loud (+40 ms)
+   decay (+350 ms)  sample   273664 L->A  step 0.04302 ( -27.3 dBFS)  natural 0.00615  ratio   6.99 (+16.9 dB)  gap   96.6 ms  err10ms   -5.1 dB  dropout 58 smp
+   decay (+350 ms)  sample   319872 A->L  step 0.06790 ( -23.4 dBFS)  natural 0.01210  ratio   5.61 (+15.0 dB)  gap  108.7 ms  err10ms   -5.7 dB  dropout 0 smp
+   decay (+350 ms)  sample   369088 L->A  step 0.01298 ( -37.7 dBFS)  natural 0.02409  ratio   0.54 ( -5.4 dB)  gap   89.7 ms  err10ms   -2.2 dB  dropout 58 smp
+   decay (+350 ms)  sample   847744 A->L  step 0.02642 ( -31.6 dBFS)  natural 0.00873  ratio   3.03 ( +9.6 dB)  gap  106.8 ms  err10ms   -9.4 dB  dropout 0 smp
+   decay (+350 ms)  sample   909888 L->A  step 0.01587 ( -36.0 dBFS)  natural 0.00952  ratio   1.67 ( +4.4 dB)  gap   89.3 ms  err10ms  -10.6 dB  dropout 58 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00076 ( -62.4 dBFS)  natural 0.00008  ratio  10.04 (+20.0 dB)  gap  132.0 ms  err10ms   -4.7 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423232 L->A  step 0.00932 ( -40.6 dBFS)  natural 0.01181  ratio   0.79 ( -2.1 dB)  gap   85.8 ms  err10ms   -0.5 dB  dropout 58 smp
+   decay (+350 ms)  sample  1536448 A->L  step 0.01040 ( -39.7 dBFS)  natural 0.00542  ratio   1.92 ( +5.7 dB)  gap  123.1 ms  err10ms   -5.1 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 1.23 max 6.99  gap median 89.5 max 96.6 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), L->A  [max 6.99]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), L->A  [max 96.6 ms]
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), L->A  [max 58]
+   => decay (+350 ms) A->L: n 4  ratio median 4.32 max 10.04  gap median 115.9 max 132.0 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), A->L  [max 10.04]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), A->L  [max 132.0 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 0, decay (+350 ms)
+
+-- block 64, Sub 100 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0133 max 0.0308 (FS)
+   loud (+40 ms)    sample   258816 L->A  step 0.01241 ( -38.1 dBFS)  natural 0.00911  ratio   1.36 ( +2.7 dB)  gap  500.0 ms  err10ms   +0.0 dB  dropout 58 smp
+   loud (+40 ms)    sample   304960 A->L  step 0.01904 ( -34.4 dBFS)  natural 0.01905  ratio   1.00 ( -0.0 dB)  gap  104.2 ms  err10ms  -19.0 dB  dropout 0 smp
+   loud (+40 ms)    sample   354176 L->A  step 0.10993 ( -19.2 dBFS)  natural 0.01915  ratio   5.74 (+15.2 dB)  gap  500.0 ms  err10ms   -7.6 dB  dropout 58 smp
+   loud (+40 ms)    sample   832896 A->L  step 0.01793 ( -34.9 dBFS)  natural 0.02025  ratio   0.89 ( -1.1 dB)  gap  111.6 ms  err10ms  -23.2 dB  dropout 0 smp
+   loud (+40 ms)    sample   895040 L->A  step 0.14372 ( -16.8 dBFS)  natural 0.01144  ratio  12.56 (+22.0 dB)  gap  500.0 ms  err10ms   -4.9 dB  dropout 58 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.02161 ( -33.3 dBFS)  natural 0.01458  ratio   1.48 ( +3.4 dB)  gap  101.2 ms  err10ms  -11.3 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408384 L->A  step 0.02420 ( -32.3 dBFS)  natural 0.01671  ratio   1.45 ( +3.2 dB)  gap  500.0 ms  err10ms   +0.0 dB  dropout 58 smp
+   loud (+40 ms)    sample  1521536 A->L  step 0.06911 ( -23.2 dBFS)  natural 0.00887  ratio   7.79 (+17.8 dB)  gap  103.8 ms  err10ms  -10.4 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 3.59 max 12.56  gap median 500.0 max 500.0 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), L->A  [max 12.56]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), L->A  [max 500.0 ms]
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), L->A  [max 58]
+   => loud (+40 ms) A->L: n 4  ratio median 1.24 max 7.79  gap median 104.0 max 111.6 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), A->L  [max 7.79]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), A->L  [max 111.6 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 100, loud (+40 ms)
+   decay (+350 ms)  sample   273664 L->A  step 0.04302 ( -27.3 dBFS)  natural 0.00615  ratio   6.99 (+16.9 dB)  gap  449.5 ms  err10ms   -4.7 dB  dropout 58 smp
+   decay (+350 ms)  sample   319872 A->L  step 0.06882 ( -23.2 dBFS)  natural 0.01273  ratio   5.41 (+14.7 dB)  gap  108.7 ms  err10ms   -5.7 dB  dropout 0 smp
+   decay (+350 ms)  sample   369088 L->A  step 0.00709 ( -43.0 dBFS)  natural 0.02409  ratio   0.29 (-10.6 dB)  gap  376.7 ms  err10ms   -2.2 dB  dropout 3 smp
+   decay (+350 ms)  sample   847744 A->L  step 0.03189 ( -29.9 dBFS)  natural 0.00883  ratio   3.61 (+11.2 dB)  gap  106.8 ms  err10ms   -9.4 dB  dropout 0 smp
+   decay (+350 ms)  sample   909888 L->A  step 0.01587 ( -36.0 dBFS)  natural 0.00952  ratio   1.67 ( +4.4 dB)  gap  500.0 ms  err10ms   -5.7 dB  dropout 58 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00465 ( -46.7 dBFS)  natural 0.00007  ratio  62.87 (+36.0 dB)  gap  132.0 ms  err10ms   -4.7 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423232 L->A  step 0.00932 ( -40.6 dBFS)  natural 0.01181  ratio   0.79 ( -2.1 dB)  gap  497.0 ms  err10ms   +0.0 dB  dropout 58 smp
+   decay (+350 ms)  sample  1536448 A->L  step 0.00283 ( -51.0 dBFS)  natural 0.00535  ratio   0.53 ( -5.5 dB)  gap  123.1 ms  err10ms   -5.1 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 1.23 max 6.99  gap median 473.3 max 500.0 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), L->A  [max 6.99]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), L->A  [max 500.0 ms]
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), L->A  [max 58]
+   => decay (+350 ms) A->L: n 4  ratio median 4.51 max 62.87  gap median 115.9 max 132.0 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), A->L  [max 62.87]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), A->L  [max 132.0 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 100, decay (+350 ms)
+
+-- block 512, Sub 0 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0132 max 0.0309 (FS)
+   loud (+40 ms)    sample   259072 L->A  step 0.01696 ( -35.4 dBFS)  natural 0.00849  ratio   2.00 ( +6.0 dB)  gap   93.9 ms  err10ms   -0.9 dB  dropout 58 smp
+   loud (+40 ms)    sample   305152 A->L  step 0.00188 ( -54.5 dBFS)  natural 0.01920  ratio   0.10 (-20.2 dB)  gap  105.7 ms  err10ms  -19.2 dB  dropout 0 smp
+   loud (+40 ms)    sample   354304 L->A  step 0.03669 ( -28.7 dBFS)  natural 0.01972  ratio   1.86 ( +5.4 dB)  gap   88.2 ms  err10ms  -11.3 dB  dropout 58 smp
+   loud (+40 ms)    sample   833024 A->L  step 0.03455 ( -29.2 dBFS)  natural 0.02413  ratio   1.43 ( +3.1 dB)  gap  109.0 ms  err10ms  -23.1 dB  dropout 0 smp
+   loud (+40 ms)    sample   895488 L->A  step 0.02531 ( -31.9 dBFS)  natural 0.01110  ratio   2.28 ( +7.2 dB)  gap   85.8 ms  err10ms  -13.6 dB  dropout 58 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.00170 ( -55.4 dBFS)  natural 0.01410  ratio   0.12 (-18.4 dB)  gap  101.2 ms  err10ms  -11.3 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408512 L->A  step 0.04136 ( -27.7 dBFS)  natural 0.01552  ratio   2.67 ( +8.5 dB)  gap   93.8 ms  err10ms   -0.9 dB  dropout 58 smp
+   loud (+40 ms)    sample  1521664 A->L  step 0.00892 ( -41.0 dBFS)  natural 0.00873  ratio   1.02 ( +0.2 dB)  gap  103.1 ms  err10ms  -13.7 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 2.14 max 2.67  gap median 91.0 max 93.9 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), L->A  [max 2.67]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), L->A  [max 93.9 ms]
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), L->A  [max 58]
+   => loud (+40 ms) A->L: n 4  ratio median 0.57 max 1.43  gap median 104.4 max 109.0 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), A->L  [max 1.43]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), A->L  [max 109.0 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 0, loud (+40 ms)
+   decay (+350 ms)  sample   273920 L->A  step 0.02009 ( -33.9 dBFS)  natural 0.00642  ratio   3.13 ( +9.9 dB)  gap   91.7 ms  err10ms   -7.8 dB  dropout 24 smp
+   decay (+350 ms)  sample   320000 A->L  step 0.02801 ( -31.1 dBFS)  natural 0.01205  ratio   2.32 ( +7.3 dB)  gap  109.6 ms  err10ms  -13.9 dB  dropout 0 smp
+   decay (+350 ms)  sample   369152 L->A  step 0.03254 ( -29.8 dBFS)  natural 0.02234  ratio   1.46 ( +3.3 dB)  gap   88.4 ms  err10ms   -9.0 dB  dropout 58 smp
+   decay (+350 ms)  sample   847872 A->L  step 0.02711 ( -31.3 dBFS)  natural 0.00986  ratio   2.75 ( +8.8 dB)  gap  106.8 ms  err10ms  -10.2 dB  dropout 0 smp
+   decay (+350 ms)  sample   910336 L->A  step 0.05713 ( -24.9 dBFS)  natural 0.01058  ratio   5.40 (+14.6 dB)  gap   85.7 ms  err10ms   -7.0 dB  dropout 58 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00076 ( -62.4 dBFS)  natural 0.00008  ratio  10.04 (+20.0 dB)  gap  132.0 ms  err10ms   -4.7 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423360 L->A  step 0.07504 ( -22.5 dBFS)  natural 0.01181  ratio   6.35 (+16.1 dB)  gap   86.7 ms  err10ms   -3.4 dB  dropout 58 smp
+   decay (+350 ms)  sample  1536512 A->L  step 0.00553 ( -45.1 dBFS)  natural 0.00542  ratio   1.02 ( +0.2 dB)  gap  124.3 ms  err10ms   -4.1 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 4.26 max 6.35  gap median 87.6 max 91.7 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), L->A  [max 6.35]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), L->A  [max 91.7 ms]
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), L->A  [max 58]
+   => decay (+350 ms) A->L: n 4  ratio median 2.54 max 10.04  gap median 117.0 max 132.0 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), A->L  [max 10.04]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), A->L  [max 132.0 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 0, decay (+350 ms)
+
+-- block 512, Sub 100 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0133 max 0.0308 (FS)
+   loud (+40 ms)    sample   259072 L->A  step 0.01696 ( -35.4 dBFS)  natural 0.00849  ratio   2.00 ( +6.0 dB)  gap  500.0 ms  err10ms   -2.8 dB  dropout 58 smp
+   loud (+40 ms)    sample   305152 A->L  step 0.00237 ( -52.5 dBFS)  natural 0.01899  ratio   0.12 (-18.1 dB)  gap  105.7 ms  err10ms  -19.2 dB  dropout 0 smp
+   loud (+40 ms)    sample   354304 L->A  step 0.03669 ( -28.7 dBFS)  natural 0.01972  ratio   1.86 ( +5.4 dB)  gap  498.1 ms  err10ms  -10.3 dB  dropout 58 smp
+   loud (+40 ms)    sample   833024 A->L  step 0.02568 ( -31.8 dBFS)  natural 0.02398  ratio   1.07 ( +0.6 dB)  gap  109.0 ms  err10ms  -23.1 dB  dropout 0 smp
+   loud (+40 ms)    sample   895488 L->A  step 0.02531 ( -31.9 dBFS)  natural 0.01110  ratio   2.28 ( +7.2 dB)  gap  372.5 ms  err10ms   -9.8 dB  dropout 58 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.00146 ( -56.7 dBFS)  natural 0.01458  ratio   0.10 (-20.0 dB)  gap  101.2 ms  err10ms  -11.3 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408512 L->A  step 0.04136 ( -27.7 dBFS)  natural 0.01552  ratio   2.67 ( +8.5 dB)  gap  500.0 ms  err10ms   -0.9 dB  dropout 58 smp
+   loud (+40 ms)    sample  1521664 A->L  step 0.02234 ( -33.0 dBFS)  natural 0.00887  ratio   2.52 ( +8.0 dB)  gap  103.1 ms  err10ms  -13.7 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 2.14 max 2.67  gap median 499.1 max 500.0 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), L->A  [max 2.67]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), L->A  [max 500.0 ms]
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), L->A  [max 58]
+   => loud (+40 ms) A->L: n 4  ratio median 0.60 max 2.52  gap median 104.4 max 109.0 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), A->L  [max 2.52]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), A->L  [max 109.0 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 100, loud (+40 ms)
+   decay (+350 ms)  sample   273920 L->A  step 0.02184 ( -33.2 dBFS)  natural 0.00642  ratio   3.40 (+10.6 dB)  gap  444.3 ms  err10ms   -4.8 dB  dropout 58 smp
+   decay (+350 ms)  sample   320000 A->L  step 0.01071 ( -39.4 dBFS)  natural 0.01201  ratio   0.89 ( -1.0 dB)  gap  109.6 ms  err10ms  -13.9 dB  dropout 0 smp
+   decay (+350 ms)  sample   369152 L->A  step 0.03254 ( -29.8 dBFS)  natural 0.02234  ratio   1.46 ( +3.3 dB)  gap  381.4 ms  err10ms   -9.7 dB  dropout 58 smp
+   decay (+350 ms)  sample   847872 A->L  step 0.00477 ( -46.4 dBFS)  natural 0.01031  ratio   0.46 ( -6.7 dB)  gap  106.8 ms  err10ms  -10.2 dB  dropout 0 smp
+   decay (+350 ms)  sample   910336 L->A  step 0.05713 ( -24.9 dBFS)  natural 0.01058  ratio   5.40 (+14.6 dB)  gap  420.3 ms  err10ms   -7.5 dB  dropout 58 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00460 ( -46.8 dBFS)  natural 0.00007  ratio  62.20 (+35.9 dB)  gap  132.0 ms  err10ms   -4.7 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423360 L->A  step 0.05373 ( -25.4 dBFS)  natural 0.01181  ratio   4.55 (+13.2 dB)  gap  496.3 ms  err10ms   -4.0 dB  dropout 22 smp
+   decay (+350 ms)  sample  1536512 A->L  step 0.00375 ( -48.5 dBFS)  natural 0.00535  ratio   0.70 ( -3.1 dB)  gap  124.3 ms  err10ms   -4.1 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 3.97 max 5.40  gap median 432.3 max 496.3 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), L->A  [max 5.40]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), L->A  [max 496.3 ms]
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), L->A  [max 58]
+   => decay (+350 ms) A->L: n 4  ratio median 0.80 max 62.20  gap median 117.0 max 132.0 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), A->L  [max 62.20]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), A->L  [max 132.0 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 100, decay (+350 ms)
+
+===== E. Parameter registry and fixtures 00b =====
+/private/tmp/claude-501/s/848226852054/scratchpad/wt-base/build/buzzrig_render: sha256 7773fd008e344952  print-params 147 lines, 146 IDs; first 139 lines sha256[:16] c4b2e436923fe6a8
+  PASS  E2 wt-base: first 139 lines keep the 04-sub-c base hash c4b2e436923fe6a8
+/private/tmp/claude-501/s/848226852054/scratchpad/wt-meas/build/buzzrig_render: sha256 85259af5c1fb825f  print-params 155 lines, 154 IDs; first 139 lines sha256[:16] c4b2e436923fe6a8
+  PASS  E2 wt-meas: first 139 lines keep the 04-sub-c base hash c4b2e436923fe6a8
+registry buzzrig_render 146 IDs: 130 previous unchanged and in order; 8 neve* inserted mid-list; 8 appended at the end
+  PASS  E1 wt-base: 130 previous IDs unchanged and in order, new IDs known (146 total)
+registry buzzrig_render 154 IDs: 130 previous unchanged and in order; 8 neve* inserted mid-list; 16 appended at the end
+  PASS  E1 wt-meas: 130 previous IDs unchanged and in order, new IDs known (154 total)
+
+00b-od-drt.py base=wt-base candidate=wt-meas: exit 0
+    DI-64 direct/loaded [0.0, 0.0] loaded/reopened [0.0, 0.0]
+    S2-64 direct/loaded [0.0, 0.0] loaded/reopened [0.0, 0.0]
+    DI-auto direct/loaded [0.0, 0.0] loaded/reopened [0.0, 0.0]
+  PASS  E3 00b-od-drt.py exit 0
+
+00b-chug.py base=wt-base candidate=wt-meas: exit 0
+    DI-512 0 50 control delta [0.458844929933548, 0.458844929933548]
+    DI-512 0 100 control delta [0.45040857791900635, 0.45040857791900635]
+    DI-512 50 100 control delta [0.029926881194114685, 0.029926881194114685]
+  PASS  E3 00b-chug.py exit 0
+
+00b-v4.py base=wt-base candidate=wt-meas: exit 0
+    S2 frames 1296000 peak dBFS -0.026396125374843257 peak frame 600183 RMS dBFS -12.450578819054742 base/current direct [0.0, 0.0] direct/loaded [0.0, 0.0] independent/loaded [0.0, 0.0] loaded/reopened [0.0, 0.0]
+    DI frames 2271056 peak dBFS -3.356178985614013 peak frame 2071735 RMS dBFS -22.766424907119784 base/current direct [0.0, 0.0] direct/loaded [0.0, 0.0] independent/loaded [0.0, 0.0] loaded/reopened [0.0, 0.0]
+    DI-auto frames 2271056 peak dBFS -3.356353464630538 peak frame 2071735 RMS dBFS -22.76681515410505 base/current direct [0.0, 0.0] direct/loaded [0.0, 0.0] independent/loaded [0.0, 0.0] loaded/reopened [0.0, 0.0]
+  PASS  E3 00b-v4.py exit 0
+
+00b-nam-cab.py base=wt-base candidate=wt-meas: exit 0
+    DI closed cabSecOn 0 frames 2271056 peak dBFS -10.598077481650472 control/restored [0.0, 0.0] restored/again [0.0, 0.0]
+    DI open cabSecOn 0 frames 2271056 peak dBFS -10.598077481650472 control/restored [0.0, 0.0] restored/again [0.0, 0.0]
+    DI negative control cabSecOn=1 vs 0 [0.27772357128560543, 0.28141836915165186]
+  PASS  E3 00b-nam-cab.py exit 0
+
+00b-v4-nam-ir.py base=wt-base candidate=wt-meas: exit 0
+    DI frames 2271056 peak dBFS -18.855173521458795 peak frame 368602 RMS dBFS -37.16792362034863 base/loaded [0.0, 0.0] loaded/reopened [0.0, 0.0]
+    DI-auto restore wall sec 1.6496048329863697
+    DI-auto frames 2271056 peak dBFS -18.85533915568853 peak frame 368602 RMS dBFS -37.16813683752776 base/loaded [0.0, 0.0] loaded/reopened [0.0, 0.0]
+  PASS  E3 00b-v4-nam-ir.py exit 0
+
+Gate summary
+  PASS  B1 BuzzRig block 64 Legacy Chug 50: finite
+  PASS  B2 BuzzRig block 64 Legacy Chug 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 BuzzRig block 64 Legacy Chug 50: mono = left of stereo <= 1e-7
+  PASS  B1 BuzzRig block 64 Advanced Sub 0: finite
+  PASS  B2 BuzzRig block 64 Advanced Sub 0: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 BuzzRig block 64 Advanced Sub 0: mono = left of stereo <= 1e-7
+  PASS  B1 satellite block 64 Advanced Sub 0: finite
+  PASS  B2 satellite block 64 Advanced Sub 0: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 satellite block 64 Advanced Sub 0: mono = left of stereo <= 1e-7
+  PASS  B4 block 64 Advanced Sub 0: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7
+  PASS  B1 BuzzRig block 64 Advanced Sub 50: finite
+  PASS  B2 BuzzRig block 64 Advanced Sub 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 BuzzRig block 64 Advanced Sub 50: mono = left of stereo <= 1e-7
+  PASS  B1 satellite block 64 Advanced Sub 50: finite
+  PASS  B2 satellite block 64 Advanced Sub 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 satellite block 64 Advanced Sub 50: mono = left of stereo <= 1e-7
+  PASS  B4 block 64 Advanced Sub 50: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7
+  PASS  B1 BuzzRig block 64 Advanced Sub 100: finite
+  PASS  B2 BuzzRig block 64 Advanced Sub 100: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 BuzzRig block 64 Advanced Sub 100: mono = left of stereo <= 1e-7
+  PASS  B1 satellite block 64 Advanced Sub 100: finite
+  PASS  B2 satellite block 64 Advanced Sub 100: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 satellite block 64 Advanced Sub 100: mono = left of stereo <= 1e-7
+  PASS  B4 block 64 Advanced Sub 100: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7
+  PASS  B1 BuzzRig block 512 Legacy Chug 50: finite
+  PASS  B2 BuzzRig block 512 Legacy Chug 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 BuzzRig block 512 Legacy Chug 50: mono = left of stereo <= 1e-7
+  PASS  B1 BuzzRig block 512 Advanced Sub 0: finite
+  PASS  B2 BuzzRig block 512 Advanced Sub 0: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 BuzzRig block 512 Advanced Sub 0: mono = left of stereo <= 1e-7
+  PASS  B1 satellite block 512 Advanced Sub 0: finite
+  PASS  B2 satellite block 512 Advanced Sub 0: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 satellite block 512 Advanced Sub 0: mono = left of stereo <= 1e-7
+  PASS  B4 block 512 Advanced Sub 0: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7
+  PASS  B1 BuzzRig block 512 Advanced Sub 50: finite
+  PASS  B2 BuzzRig block 512 Advanced Sub 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 BuzzRig block 512 Advanced Sub 50: mono = left of stereo <= 1e-7
+  PASS  B1 satellite block 512 Advanced Sub 50: finite
+  PASS  B2 satellite block 512 Advanced Sub 50: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 satellite block 512 Advanced Sub 50: mono = left of stereo <= 1e-7
+  PASS  B4 block 512 Advanced Sub 50: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7
+  PASS  B1 BuzzRig block 512 Advanced Sub 100: finite
+  PASS  B2 BuzzRig block 512 Advanced Sub 100: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 BuzzRig block 512 Advanced Sub 100: mono = left of stereo <= 1e-7
+  PASS  B1 satellite block 512 Advanced Sub 100: finite
+  PASS  B2 satellite block 512 Advanced Sub 100: PDC equal mono/stereo and = impulse delay (Chug 0 %) +-1
+  PASS  B3 satellite block 512 Advanced Sub 100: mono = left of stereo <= 1e-7
+  PASS  B4 block 512 Advanced Sub 100: BuzzRig mono = satellite mono (input delayed by 58) <= 1e-7
+  PASS  C1 no NaN/Inf in any case
+  PASS  C2 same L=R, StIn 0, Legacy: L=R
+  PASS  C2 same L=R, StIn 0, Adv Sub 0: L=R
+  PASS  C2 same L=R, StIn 0, Adv Sub 50: L=R
+  PASS  C2 same L=R, StIn 0, Adv Sub 100: L=R
+  PASS  C2 same L=R, StIn 0, Adv Sub 100 Wide: L=R
+  PASS  C2 same L=R, StIn 1, Legacy: L=R
+  PASS  C2 same L=R, StIn 1, Adv Sub 0: L=R
+  PASS  C2 same L=R, StIn 1, Adv Sub 50: L=R
+  PASS  C2 same L=R, StIn 1, Adv Sub 100: L=R
+  PASS  C2 same L=R, StIn 1, Adv Sub 100 Wide: L=R
+  PASS  C3 anti, StIn 0, Legacy: silent
+  PASS  C4 anti, StIn 1, Legacy: mid >= 40 dB below side
+  PASS  C3 anti, StIn 0, Adv Sub 0: silent
+  PASS  C4 anti, StIn 1, Adv Sub 0: mid >= 40 dB below side
+  PASS  C3 anti, StIn 0, Adv Sub 50: silent
+  PASS  C4 anti, StIn 1, Adv Sub 50: mid >= 40 dB below side
+  PASS  C3 anti, StIn 0, Adv Sub 100: silent
+  PASS  C4 anti, StIn 1, Adv Sub 100: mid >= 40 dB below side
+  PASS  C3 anti, StIn 0, Adv Sub 100 Wide: silent
+  PASS  C4 anti, StIn 1, Adv Sub 100 Wide: mid >= 40 dB below side
+  PASS  C5 L only, StIn 1, Legacy: silent channel stays silent
+  PASS  C5 L only, StIn 1, Adv Sub 0: silent channel stays silent
+  PASS  C5 L only, StIn 1, Adv Sub 50: silent channel stays silent
+  PASS  C5 L only, StIn 1, Adv Sub 100: silent channel stays silent
+  PASS  C5 L only, StIn 1, Adv Sub 100 Wide: silent channel stays silent
+  PASS  C5 R only, StIn 1, Legacy: silent channel stays silent
+  PASS  C5 R only, StIn 1, Adv Sub 0: silent channel stays silent
+  PASS  C5 R only, StIn 1, Adv Sub 50: silent channel stays silent
+  PASS  C5 R only, StIn 1, Adv Sub 100: silent channel stays silent
+  PASS  C5 R only, StIn 1, Adv Sub 100 Wide: silent channel stays silent
+  PASS  C6 diff, StIn 1, Adv Sub 0 vs Legacy: L-R level / mid-side / corr
+  PASS  C6 diff, StIn 1, Adv Sub 50 vs Legacy: L-R level / mid-side / corr
+  PASS  C6 diff, StIn 1, Adv Sub 100 vs Legacy: L-R level / mid-side / corr
+  PASS  C6 diff, StIn 1, Adv Sub 100 Wide vs Legacy: L-R level / mid-side / corr
+  PASS  C7 same L=R, StIn 0, Adv Sub 50: M not below Sub 0 by more than 0.5 dB
+  PASS  C7 same L=R, StIn 0, Adv Sub 100: M not below Sub 0 by more than 0.5 dB
+  PASS  C7 diff A01/A04, StIn 0, Adv Sub 50: M not below Sub 0 by more than 0.5 dB
+  PASS  C7 diff A01/A04, StIn 0, Adv Sub 100: M not below Sub 0 by more than 0.5 dB
+  PASS  C7 same L=R, StIn 1, Adv Sub 50: M not below Sub 0 by more than 0.5 dB
+  PASS  C7 same L=R, StIn 1, Adv Sub 100: M not below Sub 0 by more than 0.5 dB
+  PASS  C7 diff A01/A04, StIn 1, Adv Sub 50: M not below Sub 0 by more than 0.5 dB
+  PASS  C7 diff A01/A04, StIn 1, Adv Sub 100: M not below Sub 0 by more than 0.5 dB
+  PASS  C7 anti L=-R, StIn 1, Adv Sub 50: S not below Sub 0 by more than 0.5 dB
+  PASS  C7 anti L=-R, StIn 1, Adv Sub 100: S not below Sub 0 by more than 0.5 dB
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), A->L
+  PASS  D0 finite: block 64, Sub 0, loud (+40 ms)
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), A->L
+  PASS  D0 finite: block 64, Sub 0, decay (+350 ms)
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), A->L
+  PASS  D0 finite: block 64, Sub 100, loud (+40 ms)
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), A->L
+  PASS  D0 finite: block 64, Sub 100, decay (+350 ms)
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), L->A
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), A->L
+  PASS  D0 finite: block 512, Sub 0, loud (+40 ms)
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), A->L
+  PASS  D0 finite: block 512, Sub 0, decay (+350 ms)
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), A->L
+  PASS  D0 finite: block 512, Sub 100, loud (+40 ms)
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), A->L
+  PASS  D0 finite: block 512, Sub 100, decay (+350 ms)
+  PASS  E2 wt-base: first 139 lines keep the 04-sub-c base hash c4b2e436923fe6a8
+  PASS  E2 wt-meas: first 139 lines keep the 04-sub-c base hash c4b2e436923fe6a8
+  PASS  E1 wt-base: 130 previous IDs unchanged and in order, new IDs known (146 total)
+  PASS  E1 wt-meas: 130 previous IDs unchanged and in order, new IDs known (154 total)
+  PASS  E3 00b-od-drt.py exit 0
+  PASS  E3 00b-chug.py exit 0
+  PASS  E3 00b-v4.py exit 0
+  PASS  E3 00b-nam-cab.py exit 0
+  PASS  E3 00b-v4-nam-ir.py exit 0
+119/158 PASS
+
+################################################################################
+## E. Supplementary evidence for the 00b fixtures (run by hand before the scripts were changed; commands from the repo root)
+################################################################################
+1. Original scripts at HEAD (unmodified 00b-chug.py / 00b-v4-nam-ir.py), base = candidate = HEAD binary:
+     AssertionError: ('S1-512-0-direct', 'state_check_params', '154', '130')   and   ('S1-direct', 'state_check_params', '154', '130')
+   i.e. they stop at the first render only because of the hard-coded 130 (it was already 138 after 9dfec69 and 146 after 08-key-host).
+2. After the registry/count fix, 00b-od-drt.py (and 00b-v4.py, 00b-v4-nam-ir.py case S1) still failed with base != direct audio
+   (S1-512 direct/loaded peak difference 0.0414 FS) even with base = candidate = the SAME binary (6e94dd0 vs itself, and HEAD vs itself).
+   Cause: the archived v4 fixtures carry no drtFilterLaw / odToneLaw markers, and BuzzRigProcessor::setStateInformation restores such
+   sessions with the pre-07 DRT filter and OD Tone laws (by design, "old sessions bit-identical"), while the "direct" side is a fresh
+   instance with the current laws. This predates 04-sub-c (introduced by 07-drt-filter 2c2a47a / 07-od-tone 2d09e97). Adding the
+   current markers to a COPY of the fixture (law_marked_bytes in 00b-od-drt.py) makes base 6e94dd0 vs candidate HEAD bit-identical
+   (all differences 0.0), including the automation cases.
+3. 00b-restore-override.py was not run for the verdict: with a baseline that already contains the fix it stops by design with
+   "Defect not reproduced on baseline: nothing to fix, test is not a regression test" (needs a pre-fix baseline binary).

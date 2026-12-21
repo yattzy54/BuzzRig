@@ -17,6 +17,82 @@ S1 = ARCHIVE / 'inputs/synthetic/S1.wav'
 S2 = ARCHIVE / 'inputs/synthetic/S2_-36.wav'
 
 
+# Parameter registry contract (04-sub-c-tails, replaces the old hard-coded "130").
+# The 130 IDs of 00a-params.tsv must stay, in the same relative order and with the same type/range/default
+# (eqMode may only extend its range: Neve 1073, commit 9dfec69). Everything else must be a known later addition:
+#   neve*      8 IDs, inserted in the middle of the list at 9dfec69 (before this contract; relative order of the old IDs
+#              is unchanged; hosts address parameters by hashed ID because versionHint >= 1);
+#   kg*        8 IDs (08-key-host) appended;
+#   chugAdv_*  8 IDs (04-sub-c) appended last (Sub Mix last of the card, engine selector very last).
+OLD_IDS = [line.split('\t')[0] for line in (FIXTURES / '00a-params.tsv').read_text().splitlines()[1:]]
+NEVE_IDS = ['neveHpf', 'neveLfFreq', 'neveLfGain', 'neveMidFreq', 'neveMidGain', 'neveHfGain', 'neveInput', 'neveOut']
+KG_IDS = ['kgOn', 'kgThresh', 'kgRelease', 'kgHold', 'kgRange', 'kgHpf', 'kgDetector', 'kgBypass']
+CHUGADV_IDS = ['chugAdv_chug', 'chugAdv_low_cut', 'chugAdv_focus_freq', 'chugAdv_out_trim', 'chugAdv_mode',
+               'chugAdv_bypass', 'chugAdv_sub_mix', 'chugAdv_engine']
+REGISTRY = {'counts': {}, 'count': None}
+
+
+def registry_check(exe):
+    """Verify the parameter registry of a renderer binary against the contract above; return the number of IDs."""
+    key = str(exe)
+    if key in REGISTRY['counts']:
+        return REGISTRY['counts'][key]
+    text = subprocess.run([key, '--print-params'], capture_output=True, text=True, check=True).stdout
+    rows = [line.split('\t') for line in text.splitlines()[1:] if line]
+    ids = [r[0] for r in rows]
+    cur = dict(zip(ids, rows))
+    old_rows = {line.split('\t')[0]: line.split('\t')
+                for line in (FIXTURES / '00a-params.tsv').read_text().splitlines()[1:]}
+    if len(set(ids)) != len(ids):
+        raise AssertionError('duplicate parameter IDs')
+    if [i for i in ids if i in set(OLD_IDS)] != OLD_IDS:
+        raise AssertionError('the 130 previous IDs are missing or reordered')
+    for i in OLD_IDS:
+        a, b = old_rows[i], cur[i]
+        if i == 'eqMode':
+            if a[:4] != b[:4] or float(b[4]) < float(a[4]) or a[5:9] != b[5:9] or not b[9].startswith(a[9]):
+                raise AssertionError('eqMode changed incompatibly')
+        elif a != b:
+            raise AssertionError(('previous parameter changed', a, b))
+    extra = [i for i in ids if i not in set(OLD_IDS)]
+    allowed = set(NEVE_IDS + KG_IDS + CHUGADV_IDS)
+    if set(extra) - allowed:
+        raise AssertionError(('unknown new parameters, extend the contract', sorted(set(extra) - allowed)))
+    appended = [i for i in extra if i not in NEVE_IDS]
+    if ids[len(ids) - len(appended):] != appended or any(i in appended for i in ids[:ids.index(OLD_IDS[-1]) + 1]):
+        raise AssertionError('kg*/chugAdv_* are not appended after the previous IDs')
+    if appended != [i for i in KG_IDS + CHUGADV_IDS if i in appended]:
+        raise AssertionError('appended IDs are out of order')
+    if 'chugAdv_engine' in ids and ids[-1] != 'chugAdv_engine':
+        raise AssertionError('chugAdv_engine is not the last ID')
+    REGISTRY['counts'][key] = len(ids)
+    REGISTRY['count'] = len(ids)
+    print('registry', Path(key).name, len(ids), 'IDs: 130 previous unchanged and in order;',
+          sum(i in NEVE_IDS for i in extra), 'neve* inserted mid-list;', len(appended), 'appended at the end', flush=True)
+    return len(ids)
+
+
+# Sessions saved before 07-drt-filter / 07-od-tone carry no law markers and restore with the pre-07 DRT filter and OD Tone
+# laws (by design, "old sessions bit-identical"). The "direct" side of these scenarios is a fresh instance with the current
+# laws, so the equivalence "restore == direct" only holds for a fixture that carries the current markers
+# (BuzzRigProcessor.cpp: drtFilterLaw="rc", odToneLaw="bank"). The archived fixtures stay untouched; markers are added to a copy.
+LAW_MARKERS = ' drtFilterLaw="rc" odToneLaw="bank"'
+
+
+def law_marked_bytes(xml):
+    """Add the current-law markers to the root element of a v4 state (bytes or str)."""
+    is_bytes = isinstance(xml, bytes)
+    text = xml.decode() if is_bytes else xml
+    if 'odToneLaw=' not in text:
+        text = text.replace('<BUZZRIG_STATE', '<BUZZRIG_STATE' + LAW_MARKERS, 1)
+    return text.encode() if is_bytes else text
+
+
+def old_only(state):
+    """Restrict a raw/effective state dict to the 130 previous IDs (for comparisons across binaries)."""
+    return {k: v for k, v in state.items() if k.removeprefix('raw:') in set(OLD_IDS)}
+
+
 def render(exe, work, name, source, block, options):
     cmd = [str(exe), '--in', str(source), '--out', str(work / (name + '.wav')),
            '--block', str(block), '--warmup-sec', '0', '--print-state',
@@ -27,7 +103,7 @@ def render(exe, work, name, source, block, options):
     if any('state_check: FAIL' in line for line in lines):
         raise AssertionError('state-check failed: ' + name)
     values = dict(line.split('\t', 1) for line in lines if line.count('\t') == 1)
-    for key, expected in {'latency_samples': '58', 'state_check_params': '130',
+    for key, expected in {'latency_samples': '58', 'state_check_params': str(registry_check(exe)),
                           'state_check_param_mismatch': '0', 'state_check_slot_mismatch': '0',
                           'state_check_latency_after_prepare': '58', 'alloc_check_probe_active': '1',
                           'alloc_check_new_calls': '0'}.items():
@@ -68,7 +144,8 @@ def xml_state(path):
     if root.attrib['t3kStateVersion'] != '7':
         raise AssertionError('wrong state version')
     params = {e.attrib['id']: e.get('value') for e in root.findall('PARAM')}
-    if len(params) != 130 or len(root.findall('PARAM')) != 130:
+    if len(params) != len(root.findall('PARAM')) or len(params) not in REGISTRY['counts'].values() \
+            or not set(OLD_IDS) <= set(params):
         raise AssertionError('wrong number of parameter IDs')
     return params, [
         ET.tostring(e) for e in root if e.tag != 'PARAM']
@@ -78,6 +155,8 @@ def main():
     baseline, candidate, work = map(Path, sys.argv[1:])
     baseline, candidate, work = baseline.resolve(), candidate.resolve(), work.resolve()
     work.mkdir(parents=True, exist_ok=False)
+    legacy_fixture = work / 'od-drt-v4-law-marked.xml'
+    legacy_fixture.write_text(law_marked_bytes(LEGACY.read_text()))
     for name, source, block, automation in [
         ('S1-512', S1, 512, []), ('S1-64', S1, 64, []),
         ('DI-512', DI, 512, []), ('DI-64', DI, 64, []), ('S2-64', S2, 64, []),
@@ -86,7 +165,7 @@ def main():
         saved = work / (name + '-v7.xml')
         resaved = work / (name + '-resaved.xml')
         direct = render(baseline, work, name + '-direct', source, block, ['--params', str(PARAMS), *automation])
-        loaded = render(candidate, work, name + '-loaded', source, block, ['--fixture-in', str(LEGACY), '--fixture-out', str(saved), *automation])
+        loaded = render(candidate, work, name + '-loaded', source, block, ['--fixture-in', str(legacy_fixture), '--fixture-out', str(saved), *automation])
         reopened = render(candidate, work, name + '-reopened', source, block, ['--fixture-in', str(saved), '--fixture-out', str(resaved), *automation])
         if direct != loaded or loaded != reopened:
             raise AssertionError((name, {k: (direct[k], loaded[k], reopened[k]) for k in direct if direct[k] != loaded[k] or loaded[k] != reopened[k]}))

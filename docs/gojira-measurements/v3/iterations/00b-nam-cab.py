@@ -81,9 +81,10 @@ def main():
                 if [s.attrib for s in root.find(tag)] != [s.attrib for s in ET.parse(saved).getroot().find(tag)]:
                     raise AssertionError('Slot metadata differs: ' + tag)
             states = [raw_state(work, name, b) for b in ('control', branch, branch + '-again')]
-            if len(states[0]) != 130 or any(s != states[0] for s in states):
-                raise AssertionError((name, branch, {k: [s[k] for s in states] for k in states[0]
-                                                    if len({s[k] for s in states}) > 1}))
+            if len(states[1]) != previous['REGISTRY']['counts'][str(candidate)] or states[1] != states[2] \
+                    or any(previous['old_only'](s) != previous['old_only'](states[0]) for s in states):
+                raise AssertionError((name, branch, {k: [s.get(k) for s in states] for k in states[1]
+                                                    if len({s.get(k) for s in states}) > 1}))
             a, b, c = (audio(work, name, x) for x in ('control', branch, branch + '-again'))
             ab, bc = difference(a, b), difference(b, c)
             peak = max(range(len(b)), key=lambda i: abs(b[i]))
