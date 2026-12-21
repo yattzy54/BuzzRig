@@ -5,6 +5,7 @@
 //
 //   buzzrig_nam_probe run  --model M.nam --in in.wav --out-prefix P [--block 512]
 //   buzzrig_nam_probe bad  --model GOOD.nam --bad BAD --in in.wav --out-prefix P [--block 512]
+//   buzzrig_nam_probe reset --model M.nam --in in.wav [--block 512]   (v3 card 05-nam-reset: reset() isolation, any host rate)
 //
 // Results are printed as "key<TAB>value" lines on stdout. Nothing here runs on an audio thread of a host.
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -168,6 +169,149 @@ int main(int argc, char** argv) {
         if (!writeWav(juce::File(P + name + ".wav"), sr, c)) { std::cerr << "cannot write " << name << "\n"; std::exit(2); }
     };
     const AmpChannelParams neutral; // Gain/Bass/Mid/Treble/Presence/Depth/Master 5, Output 0 dB, normalise + useNam on
+
+    if (mode == "reset") {
+        // reset() isolation (05-nam-reset). Reference for every case is a fresh engine (load + silent prime) rendering the
+        // same input; "after A" is an engine that rendered A (the whole input, loud) and then reset(). All comparisons are
+        // bit-exact (maxDiff == 0). Works at any host rate, so the stream-resampler path (host != model rate) is covered.
+        const auto& L = in.ch[0];
+        const std::vector<float> Y = shifted(L, static_cast<int>(0.37 * sr));
+        const std::vector<float> Z(L.size(), 0.0f);
+        auto maxDiff = [](const std::vector<std::vector<float>>& a, const std::vector<std::vector<float>>& b) {
+            double m = 0.0;
+            for (size_t c = 0; c < a.size(); ++c)
+                for (size_t i = 0; i < a[c].size(); ++i)
+                    m = std::max(m, static_cast<double>(std::abs(a[c][i] - b[c][i])));
+            return m;
+        };
+        auto freshRig = [&]() {
+            auto r = std::make_unique<Rig>(sr, block);
+            const auto err = r->load(model);
+            if (err.isNotEmpty()) { kv("load_error", err.toStdString()); std::exit(1); }
+            r->prime();
+            return r;
+        };
+        auto first = freshRig();
+        const auto info0 = first->eng.getSlotInfo(0);
+        kv("resampler_latency", info0.resamplerLatencySamples);
+        // R1 mono: A, reset, B  vs  fresh B
+        {
+            auto a = freshRig();
+            a->render(L, L, neutral, false);
+            a->eng.reset();
+            const auto after = a->render(Y, Y, neutral, false);
+            const auto fresh = freshRig()->render(Y, Y, neutral, false);
+            kv("R1_mono_maxdiff", maxDiff({after[0]}, {fresh[0]}));
+            W("r1_after", {after[0]});
+            W("r1_fresh", {fresh[0]});
+        }
+        // R2 stereo (both NAM instances): A, reset, B  vs  fresh B
+        {
+            auto a = freshRig();
+            a->render(L, Y, neutral, true);
+            a->eng.reset();
+            const auto after = a->render(Y, L, neutral, true);
+            const auto fresh = freshRig()->render(Y, L, neutral, true);
+            kv("R2_stereo_maxdiff", maxDiff(after, fresh));
+        }
+        // R3 silence after reset: no ringing of the previous phrase
+        {
+            auto a = freshRig();
+            a->render(L, L, neutral, false);
+            a->eng.reset();
+            const auto after = a->render(Z, Z, neutral, false);
+            const auto fresh = freshRig()->render(Z, Z, neutral, false);
+            kv("R3_silence_maxdiff", maxDiff({after[0]}, {fresh[0]}));
+            kv("R3_silence_peak_after", maxDiff({after[0]}, {std::vector<float>(after[0].size(), 0.0f)}));
+        }
+        // R4 reset twice and reset on a fresh engine change nothing
+        {
+            auto a = freshRig();
+            a->eng.reset();
+            a->eng.reset();
+            const auto x = a->render(L, L, neutral, false);
+            const auto fresh = freshRig()->render(L, L, neutral, false);
+            kv("R4_idempotent_maxdiff", maxDiff({x[0]}, {fresh[0]}));
+            W("neutral_fresh", {fresh[0]}); // base vs candidate: the fresh path must not change
+        }
+        // R5 reset keeps the loaded model (slot info, level) and the host-visible latency
+        {
+            auto a = freshRig();
+            const auto before = a->eng.getSlotInfo(0);
+            a->render(L, L, neutral, false);
+            a->eng.reset();
+            const auto after = a->eng.getSlotInfo(0);
+            kv("R5_model_kept", (after.hasModel && after.filePath == before.filePath &&
+                                 after.resamplerLatencySamples == before.resamplerLatencySamples) ? 1 : 0);
+        }
+        // R7 (diagnostic, added after the first X1 result): a reset engine equals an engine that was loaded and never
+        // processed anything, once the 15 ms load fade-in is over. Lead-in of 0.3 s silence, compared after 0.15 s.
+        {
+            std::vector<float> lead(static_cast<size_t>(0.3 * sr), 0.0f), x(lead);
+            x.insert(x.end(), Y.begin(), Y.end());
+            Rig u(sr, block);
+            if (u.load(model).isNotEmpty()) return 1;
+            const auto never = u.render(x, x, neutral, false);
+            const auto primed = freshRig()->render(x, x, neutral, false);
+            const size_t skip = static_cast<size_t>(0.15 * sr);
+            double m = 0.0;
+            for (size_t i = skip; i < x.size(); ++i)
+                m = std::max(m, static_cast<double>(std::abs(never[0][i] - primed[0][i])));
+            kv("R7_never_processed_maxdiff", m);
+            if (o.count("--dump-r7")) {
+                Rig e1(sr, block); e1.load(model); e1.eng.reset();            // reset before anything was processed
+                const auto r1 = e1.render(x, x, neutral, false);
+                Rig e3(sr, block); e3.load(model); e3.render(x, x, neutral, false); // same as never: determinism check
+                const auto r3 = e3.render(x, x, neutral, false);
+                double m1 = 0.0, m3 = 0.0;
+                for (size_t i = skip; i < x.size(); ++i) { m1 = std::max(m1, (double)std::abs(never[0][i] - r1[0][i])); }
+                kv("R7b_reset_without_prime_vs_never", m1);
+                (void)r3; (void)m3; W("r7_never", {never[0]}); W("r7_primed", {primed[0]}); }
+        }
+        // R8 (diagnostic) NAM Core alone, no engine: Reset(); process one silent block; Reset() again  vs  Reset() only.
+        // Same chunking as the engine at this host rate. A non-zero result is a property of NAM Core, not of this wrapper.
+        {
+            const double modelSr = info0.expectedSampleRate > 0 ? info0.expectedSampleRate : sr;
+            const bool rs = std::abs(sr - modelSr) > 1.0;
+            const int chunk = rs ? static_cast<int>(std::lround(block * modelSr / sr)) : block;
+            const int maxRun = rs ? static_cast<int>(std::ceil(block * (modelSr / sr))) + 64 : block + 64;
+            auto make = [&](bool again) {
+                auto d = nam::get_dsp(std::filesystem::path(model.getFullPathName().toStdString()));
+                d->Reset(rs ? modelSr : sr, maxRun);
+                std::vector<double> z(static_cast<size_t>(chunk), 0.0), o(static_cast<size_t>(chunk));
+                if (again) {
+                    double* ip = z.data(); double* op = o.data();
+                    d->process(&ip, &op, chunk);
+                    d->Reset(rs ? modelSr : sr, maxRun);
+                }
+                return d;
+            };
+            auto a = make(false), b = make(true);
+            std::vector<double> xi(static_cast<size_t>(chunk)), oa(static_cast<size_t>(chunk)), ob(static_cast<size_t>(chunk));
+            double m = 0.0;
+            for (size_t off = 0; off + static_cast<size_t>(chunk) <= L.size(); off += static_cast<size_t>(chunk)) {
+                for (int i = 0; i < chunk; ++i) xi[static_cast<size_t>(i)] = L[off + static_cast<size_t>(i)];
+                double* ip = xi.data(); double* pa = oa.data(); double* pb = ob.data();
+                a->process(&ip, &pa, chunk);
+                b->process(&ip, &pb, chunk);
+                for (int i = 0; i < chunk; ++i) m = std::max(m, std::abs(oa[static_cast<size_t>(i)] - ob[static_cast<size_t>(i)]));
+            }
+            kv("R8_core_reset_after_block_maxdiff", m);
+        }
+        // R6 cost of reset() on the control thread (informative; never called from process())
+        {
+            auto a = freshRig();
+            std::vector<double> ms;
+            for (int i = 0; i < 9; ++i) {
+                const auto t0 = std::chrono::steady_clock::now();
+                a->eng.reset();
+                ms.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+            }
+            kv("R6_reset_ms_p50", pct(ms, 0.5));
+            kv("R6_reset_ms_max", pct(ms, 1.0));
+        }
+        return 0;
+    }
 
     if (mode == "run") {
         // --- load: cold + warm, host-thread cost ------------------------------------------------------------------

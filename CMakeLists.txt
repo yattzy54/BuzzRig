@@ -248,6 +248,19 @@ target_link_libraries(buzzrig_nam_probe PRIVATE
     juce::juce_core
 )
 
+# NamAmpEngine::reset() regression test (v3 card 05-nam-reset): self-contained, writes tiny Linear .nam models.
+add_executable(buzzrig_nam_reset_test
+    tests/buzzrig_nam_reset_test.cpp
+    src/buzzrig/dsp/NamAmpEngine.cpp
+)
+target_include_directories(buzzrig_nam_reset_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_nam_reset_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_nam_reset_test PRIVATE
+    ${NAM_CORE_LINK_TARGET}
+    juce::juce_dsp
+    juce::juce_core
+)
+
 # Offline renderer: runs the full BuzzRigProcessor (no GUI/host) over a WAV file.
 # Links the plugin's shared-code static library (target BuzzRig, which already contains the
 # compiled JUCE modules, nam_core link deps and createPluginFilter). Include dirs and compile

@@ -71,6 +71,9 @@ public:
     ~NamAmpEngine();
 
     void prepare(double sampleRate, int maxBlockSize);
+    // Clears the tone stack, the built-in tube stages and the state of the loaded NAM cores and their resamplers, so the
+    // next block sounds like a fresh engine. Not real-time safe (NAM Core Reset allocates): call from prepare/release or
+    // another control path while process() is not running, never from process().
     void reset();
 
     // Thread-safe model loading (call from background or message thread, never audio thread)
@@ -183,6 +186,9 @@ private:
         StreamResampler upL, upR;
         StreamResampler downL, downR;
         int resamplerLatency = 0;
+        double runRate = 48000.0;  // rate the NAM cores run at (model rate when resampling, else host rate)
+        int maxRunBlock = 0;       // capacity passed to nam::DSP::Reset (reused by resetState)
+        int downPrime = 0;         // zeros priming the model -> host FIFO (see prepareForHost)
         std::vector<float> resampIn;
         std::vector<float> resampOut;
         std::vector<double> namIn;
@@ -190,6 +196,10 @@ private:
 
         static int measureResamplerLatency(double hostSr, double modelSr, int prime);
         void prepareForHost(double hostSr, int maxBlock);
+        // Returns the NAM cores and both stream converters to the state right after prepareForHost (05-nam-reset).
+        // Control thread only, while process() is not running: nam::DSP::Reset rebuilds and pre-warms the core and
+        // therefore allocates.
+        void resetState();
         void processMono(float* data, int numSamples, bool isRight, bool applyLoudnessNorm);
     };
 

@@ -340,6 +340,8 @@ void NamAmpEngine::LoadedNam::prepareForHost(double hostSr, int maxBlock) {
                                 ? static_cast<int>(std::ceil(static_cast<double>(maxBlock) * (modelSr / hostSr))) + 64
                                 : maxBlock + 64;
 
+    this->runRate = runRate;
+    this->maxRunBlock = maxRunBlock;
     if (dspL) dspL->Reset(runRate, maxRunBlock);
     if (dspR) dspR->Reset(runRate, maxRunBlock);
 
@@ -354,6 +356,7 @@ void NamAmpEngine::LoadedNam::prepareForHost(double hostSr, int maxBlock) {
         const double downRatio = modelSr / hostSr;
         const int prime = (downRatio < 1.0) ? 1 : 0;
         downL.prime(prime); downR.prime(prime);
+        downPrime = prime;
         resamplerLatency = measureResamplerLatency(hostSr, modelSr, prime);
     }
 
@@ -361,6 +364,19 @@ void NamAmpEngine::LoadedNam::prepareForHost(double hostSr, int maxBlock) {
     resampOut.assign(static_cast<size_t>(maxRunBlock), 0.0f);
     namIn.assign(static_cast<size_t>(maxRunBlock), 0.0);
     namOut.assign(static_cast<size_t>(maxRunBlock), 0.0);
+}
+
+void NamAmpEngine::LoadedNam::resetState() {
+    // Same state as prepareForHost() leaves behind, without reallocating the converter buffers: a core rebuilt and
+    // pre-warmed by Reset, empty converters, the model -> host FIFO primed with its zeros.
+    if (dspL) dspL->Reset(runRate, maxRunBlock);
+    if (dspR) dspR->Reset(runRate, maxRunBlock);
+    upL.reset(); upR.reset();
+    downL.reset(); downR.reset();
+    if (needsResample) {
+        downL.prime(downPrime);
+        downR.prime(downPrime);
+    }
 }
 
 void NamAmpEngine::LoadedNam::processMono(float* data, int numSamples, bool isRight, bool applyLoudnessNorm) {
@@ -475,6 +491,10 @@ void NamAmpEngine::prepare(double sampleRate, int maxBlockSize) {
 void NamAmpEngine::reset() {
     for (auto& ts : toneStack_) ts.reset();
     for (auto& tb : tubeState_) tb.reset();
+    // NAM cores keep a receptive field of history (~85 ms) that the tone-stack reset does not touch (05-nam-reset).
+    for (auto& slot : slots_)
+        if (auto* nam = slot.active.load(std::memory_order_acquire))
+            nam->resetState();
     crossfadeSamplesRemaining_ = 0;
     smoothInit_ = false;
 }
