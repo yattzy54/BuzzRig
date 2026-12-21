@@ -32,6 +32,7 @@
 - `07-studio-drive` — слух переключения OD/DRT/Grind/Fuzz на живой игре, AU/VST3 в REAPER (смена Legacy↔Studio, PDC +4), органы выбора и Fuzz в редакторе (их нет)
 - `05-routing-ux` — слух и живое окно диалога «Amp+Cab: отключить Cab?», загрузка TONE3000 по сети, AU/VST3 в REAPER
 - `05-pedal-nam` — слух, реальные модели M2 (Lite/Full), CPU M9, AU/VST3 в REAPER (смена PDC)
+- `05-amp-cab-choice` — живое окно REAPER (100/150/200 %), клик и меню `CAB:`, пометка проекта изменённым, AU/VST3, решение «в проекте или глобально»
 - `05-pedal-ui` — живое окно REAPER (100/150/200 %), нативный выбор файла и меню «LOAD FILE», загрузка pedal-тона из TONE3000 по сети, редактор в AU/VST3
 - `07-grind` — слух режимов Pre-EQ/Grind/Tight Mid против Fortin Grind, AU/VST3 в REAPER, UI (параметры `grind*` пока без органов в редакторе), независимая проверка формы Pre-EQ
 - `12-doubler` — слух Doubler в конце (ширина, ping-pong, хвосты), смена раскладки в REAPER AU/VST3, орган выбора в редакторе (его нет)
@@ -116,13 +117,14 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/5 готово, 3 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/6 готово, 4 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
 - 🟡 `05-pedal-nam` — отдельный слот Pedal NAM (`pedalNamOn/In/Out`, PEDAL_NAM в состоянии, PDC): тест 204/204, Legacy и старые сессии побитно 32/32, 0 аллокаций; PARTIAL: слуха, реальных моделей M2 и AU/VST3 ([отчёт](iterations/05-pedal-nam.md))
 - 🟡 `05-routing-ux` — типы `pedal`/`amp`/`amp+cab`/`IR`, предложение отключить Cab + запоминание, канал только после успешной загрузки, WAV в слоте NAM отклоняется: тест 104/104 (база 26/30), S1 32/32 побитно, 0 аллокаций; PARTIAL: слух, живое окно, REAPER AU/VST3, глобальное запоминание ([отчёт](iterations/05-routing-ux.md))
 - 🟡 `05-pedal-ui` — полоса Pedal NAM на странице Pre-FX (вкл., имя/ошибка, LOAD, BROWSE T3K, CLEAR, In/Out) и меню «LOAD FILE» с типом файла на странице Amp: тест редактора 34/34 (база 2/3), состояние при открытии редактора побитно, DSP не менялся; PARTIAL: слух, живое окно REAPER, AU/VST3, сеть TONE3000, диалог выбора файла ([отчёт](iterations/05-pedal-ui.md))
+- 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP` на странице Amp (запомненный выбор Amp+Cab виден и меняется без нового диалога; DSP и состояние не менялись): тест 22/22 (база 1/2), routing 104/104, pedal-ui 34/34; PARTIAL: живое окно REAPER, меню, слух, AU/VST3, глобальное хранение — решение пользователя ([отчёт](iterations/05-amp-cab-choice.md))
 </details>
 
 <details open>

@@ -266,6 +266,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     styleAmpAction(ampLoadBtn_,      palette::kCyan);
     ampLoadBtn_.setComponentID("ampLoadFile");
     ampLoadBtn_.onClick = [this] { showLocalLoadMenu(); };
+    styleAmpAction(ampCabChoiceBtn_, palette::kTeal);
+    ampCabChoiceBtn_.setComponentID("ampCabChoice");
+    ampCabChoiceBtn_.setTooltip("What to do with the Cab section when an Amp + Cab capture is loaded: ask, always switch it off, or always keep it");
+    ampCabChoiceBtn_.onClick = [this] { showAmpCabChoiceMenu(); };
+    refreshAmpCabChoiceUI();
 
     ampWebPickBtn_.onClick = [this] {
         const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
@@ -1096,6 +1101,38 @@ void BuzzRigEditor::showLocalLoadMenu() {
         });
 }
 
+void BuzzRigEditor::applyAmpCabChoice(AmpCabChoice choice) {
+    if (processor_.getAmpCabChoice() != choice) {
+        processor_.setAmpCabChoice(choice);
+        // The choice lives in the saved state (ROUTING), not in a parameter: tell the host the session changed.
+        processor_.updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+    }
+    refreshAmpCabChoiceUI();
+}
+
+void BuzzRigEditor::refreshAmpCabChoiceUI() {
+    const auto c = processor_.getAmpCabChoice();
+    ampCabChoiceBtn_.setButtonText(c == AmpCabChoice::DisableCab ? "CAB: OFF" : c == AmpCabChoice::KeepCab ? "CAB: KEEP" : "CAB: ASK");
+    lastShownAmpCabChoice_ = c;
+}
+
+void BuzzRigEditor::showAmpCabChoiceMenu() {
+    const auto cur = processor_.getAmpCabChoice();
+    juce::PopupMenu m;
+    m.addSectionHeader("Amp + Cab capture loaded");
+    m.addItem(1, "Ask every time",        true, cur == AmpCabChoice::Ask);
+    m.addItem(2, "Always switch Cab off", true, cur == AmpCabChoice::DisableCab);
+    m.addItem(3, "Always keep Cab on",    true, cur == AmpCabChoice::KeepCab);
+    juce::Component::SafePointer<BuzzRigEditor> self(this);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&ampCabChoiceBtn_),
+        [self](int r) {
+            if (self == nullptr || self->editorClosing_) return;
+            if (r == 1) self->applyAmpCabChoice(AmpCabChoice::Ask);
+            else if (r == 2) self->applyAmpCabChoice(AmpCabChoice::DisableCab);
+            else if (r == 3) self->applyAmpCabChoice(AmpCabChoice::KeepCab);
+        });
+}
+
 void BuzzRigEditor::showAmpCabOffer() {
     juce::Component::SafePointer<BuzzRigEditor> self(this);
     auto* w = new juce::AlertWindow("Amp + Cab capture",
@@ -1124,6 +1161,8 @@ void BuzzRigEditor::timerCallback() {
     if (processor_.isAmpCabOfferPending() && ampCabOfferDialog_ == nullptr)
         showAmpCabOffer();
     refreshPedalNamUI(); // pedalNamOn may be automated by the host
+    if (processor_.getAmpCabChoice() != lastShownAmpCabChoice_)
+        refreshAmpCabChoiceUI(); // "Always ..." in the offer dialog, or a restored state
 
     meterInDb_    = processor_.getInputLevelDb();
     meterOutDb_   = processor_.getOutputLevelDb();
@@ -2548,6 +2587,7 @@ void BuzzRigEditor::resized() {
         ampNormNamBtn_.setBounds(624, 14, 96, 26);
         ampLoadBtn_.setBounds(726, 14, 88, 26);
         ampWebPickBtn_.setBounds(820, 14, 82, 26);
+        ampCabChoiceBtn_.setBounds(906, 14, 84, 26);
         ampClearNamBtn_.setBounds(994, 14, 64, 26);
 
         // BuzzÖuter integrated grille OLED dock buttons

@@ -1,0 +1,28 @@
+PASS  editor has the signal chain bar
+== U. Control on the Amp page
+PASS  U1 Amp page has the Amp+Cab behaviour control
+PASS  U2 visible and inside the editor
+PASS  U3 control does not overlap any sibling on the Amp page
+PASS  U4 new instance shows the default (Ask)  [CAB: ASK]
+PASS  U5 control explains itself (tooltip)
+== C. Behaviour
+PASS  C1 'always off' stored, label follows  [CAB: OFF]
+PASS  C2 host told the (non-parameter) session state changed  [1]
+PASS  C3 re-selecting the same choice does not dirty the session
+PASS  C4 Amp+Cab load with 'always off': Cab off, no dialog
+PASS  C5 changing the policy does not touch the Cab section
+PASS  C6 Amp+Cab load with 'always keep': Cab stays on, no dialog
+PASS  C7 back to Ask
+PASS  C8 with Ask the offer dialog appears again
+PASS  C9 policy change does not answer or dismiss an open offer
+PASS  C10 'Always' in the dialog is reflected on the control  [CAB: OFF]
+PASS  C11 control follows a processor-side change  [CAB: KEEP]
+== E. State
+PASS  E1 choice is saved in ROUTING
+PASS  E2 reopened session shows the stored choice  [CAB: OFF]
+PASS  E3 re-save keeps ROUTING identical
+PASS  E4 Ask is written as default/absent
+PASS  S1 opening and closing the editor does not change the saved state
+snapshot /private/tmp/claude-501/s/617327852131/scratchpad/acc/amp.png
+
+22 PASS, 0 FAIL

@@ -30,6 +30,10 @@ public:
     // Called by the file chooser; a rejected file changes nothing and its reason is shown (Pedal: in the strip, others: status line).
     void loadLocalModelFile(ModelKind kind, int slot, const juce::File& file);
 
+    // 05-amp-cab-choice: set the remembered Amp+Cab behaviour (Ask / Switch Cab off / Keep Cab) from the Amp page.
+    // Changes only the policy for later Amp+Cab loads; the Cab section and an open offer dialog are not touched.
+    void applyAmpCabChoice(AmpCabChoice choice);
+
 private:
     enum class ActiveTab { Pitch = 0, PreFx, Amp, Cab, Eq, PostFx, Tone3000 };
 
@@ -170,6 +174,7 @@ private:
     juce::TextButton buzzT3kBtn_{"BROWSE T3K"};
     juce::TextButton buzzWebPickBtn_{"WEB PICK"};
     juce::TextButton ampBrightBtn_;
+    juce::TextButton ampCabChoiceBtn_{"CAB: ASK"}; // 05-amp-cab-choice: remembered Amp+Cab behaviour (menu)
     juce::TextButton ampLoadBtn_{"LOAD FILE"};   // 05-pedal-ui: menu of local file types (Amp / Amp+Cab / Pedal / IR A / IR B)
     KnobUnit *kAmpGain_ = nullptr, *kAmpBass_ = nullptr, *kAmpMid_ = nullptr, *kAmpTreble_ = nullptr;
     KnobUnit *kAmpMaster_ = nullptr, *kAmpPres_ = nullptr, *kAmpDepth_ = nullptr, *kAmpOutput_ = nullptr;
@@ -184,6 +189,9 @@ private:
     std::unique_ptr<juce::FileChooser> localChooser_;
     void refreshPedalNamUI();
     void showLocalLoadMenu();
+    void showAmpCabChoiceMenu();
+    void refreshAmpCabChoiceUI();
+    AmpCabChoice lastShownAmpCabChoice_ = AmpCabChoice::Ask;
     void launchLocalModelChooser(ModelKind kind, int slot);
 
     // Cab Page controls (DualSpeakerStack + Left/Right Side Columns)

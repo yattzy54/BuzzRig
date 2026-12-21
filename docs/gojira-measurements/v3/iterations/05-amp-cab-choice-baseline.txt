@@ -1,0 +1,5 @@
+PASS  editor has the signal chain bar
+== U. Control on the Amp page
+FAIL  U1 Amp page has the Amp+Cab behaviour control
+
+1 PASS, 1 FAIL
