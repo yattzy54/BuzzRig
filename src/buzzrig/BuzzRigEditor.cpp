@@ -722,6 +722,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
 BuzzRigEditor::~BuzzRigEditor() {
     stopTimer();
+    editorClosing_ = true; // a still-open offer dialog is dismissed without answering (the offer stays pending)
+    if (ampCabOfferDialog_ != nullptr)
+        ampCabOfferDialog_->exitModalState(0);
     processor_.removeChangeListener(this);
     processor_.getT3KClient().removeChangeListener(this);
     btnAttachments_.clear();
@@ -968,8 +971,33 @@ void BuzzRigEditor::syncChugAdvUI() {
         }
 }
 
+void BuzzRigEditor::showAmpCabOffer() {
+    juce::Component::SafePointer<BuzzRigEditor> self(this);
+    auto* w = new juce::AlertWindow("Amp + Cab capture",
+                                    "This capture already contains a cabinet. Switch the Cab section off to avoid a double cabinet?",
+                                    juce::MessageBoxIconType::QuestionIcon, this);
+    w->addButton("Switch Cab off", 1, juce::KeyPress(juce::KeyPress::returnKey));
+    w->addButton("Keep Cab", 2);
+    w->addButton("Always switch off", 3);
+    w->addButton("Always keep", 4);
+    ampCabOfferDialog_ = w;
+    w->enterModalState(true, juce::ModalCallbackFunction::create([self](int r) {
+        if (self == nullptr || self->editorClosing_)
+            return; // editor gone: the offer stays pending for the next editor
+        switch (r) {
+            case 1: self->processor_.resolveAmpCabOffer(true, false);  break;
+            case 3: self->processor_.resolveAmpCabOffer(true, true);   break;
+            case 4: self->processor_.resolveAmpCabOffer(false, true);  break;
+            default: self->processor_.resolveAmpCabOffer(false, false); break; // Keep, or Esc: nothing changes
+        }
+    }), true);
+}
+
 void BuzzRigEditor::timerCallback() {
     processor_.performHousekeeping();
+
+    if (processor_.isAmpCabOfferPending() && ampCabOfferDialog_ == nullptr)
+        showAmpCabOffer();
 
     meterInDb_    = processor_.getInputLevelDb();
     meterOutDb_   = processor_.getOutputLevelDb();

@@ -376,11 +376,13 @@ BuzzRigProcessor::BuzzRigProcessor()
     transposeHqEngine_.prepare(48000.0, 2, polypitch::QualityMode::Ultra);
     chugAdvanced_.prepare(48000.0, ChugShaper::Topology::Advanced);
     updateReportedLatency();
+    apvts_.addParameterListener(param::kCabSecOn, &cabSecListener_);
     if (juce::MessageManager::getInstanceWithoutCreating() != nullptr)
         startTimerHz(kHousekeepingHz);
 }
 
 BuzzRigProcessor::~BuzzRigProcessor() {
+    apvts_.removeParameterListener(param::kCabSecOn, &cabSecListener_);
     stopTimer();
     loaderPool_.removeAllJobs(true, 4000);
 }
@@ -1322,8 +1324,11 @@ void BuzzRigProcessor::applyLoaderOverridesToParams() {
         int v = ovr.load(std::memory_order_acquire);
         if (v < 0)
             return;
-        if (auto* p = apvts_.getParameter(id))
+        if (auto* p = apvts_.getParameter(id)) {
+            routingWrite_.store(true, std::memory_order_release); // a loader's own write is not a user change of cabSecOn
             p->setValueNotifyingHost(v != 0 ? 1.0f : 0.0f); // APVTS raw value is updated synchronously
+            routingWrite_.store(false, std::memory_order_release);
+        }
         ovr.compare_exchange_strong(v, -1, std::memory_order_acq_rel); // keep a newer load's value
     };
     apply(ampUseNamOverride_, param::kAmpUseNam);
@@ -1331,6 +1336,96 @@ void BuzzRigProcessor::applyLoaderOverridesToParams() {
     apply(cabSecOnOverride_, param::kCabSecOn);
     apply(cabAOnOverride_, param::kCabAOn);
     apply(cabBOnOverride_, param::kCabBOn);
+}
+
+ModelKind modelKindFromGear(const juce::String& gear) noexcept {
+    if (gear == t3k::gear::kPedal)  return ModelKind::Pedal;
+    if (gear == t3k::gear::kAmpCab) return ModelKind::AmpCab;
+    if (gear == t3k::gear::kCab)    return ModelKind::IR;
+    return ModelKind::Amp;
+}
+
+void BuzzRigProcessor::CabSecListener::parameterChanged(const juce::String&, float) {
+    // A change of cabSecOn that did not come from a loader or the offer is the user's (or the host's) decision:
+    // the Cab is no longer "off because of an Amp+Cab capture", so a later Amp load must not switch it back on.
+    if (! owner.routingWrite_.load(std::memory_order_acquire))
+        owner.cabAutoOff_.store(false, std::memory_order_relaxed);
+}
+
+// Loader worker thread. The only place that decides what an Amp / Amp+Cab load does to the Cab section.
+juce::String BuzzRigProcessor::applyCabRoutingForAmpLoad(ModelKind kind) {
+    const int ovr = cabSecOnOverride_.load(std::memory_order_acquire);
+    const bool cabOn = ovr >= 0 ? ovr != 0 : getRaw(param::kCabSecOn) >= 0.5f;
+    if (kind == ModelKind::AmpCab) {
+        if (! cabOn) {
+            ampCabOfferPending_.store(false, std::memory_order_release);
+            return "Amp+Cab capture, Cab section already off";
+        }
+        switch (getAmpCabChoice()) {
+            case AmpCabChoice::DisableCab:
+                cabAutoOff_.store(true, std::memory_order_relaxed);
+                cabSecOnOverride_.store(0, std::memory_order_release);
+                ampCabOfferPending_.store(false, std::memory_order_release);
+                return "Amp+Cab capture: Cab section switched off";
+            case AmpCabChoice::KeepCab:
+                ampCabOfferPending_.store(false, std::memory_order_release);
+                return "Amp+Cab capture: Cab section kept on";
+            case AmpCabChoice::Ask:
+            default:
+                ampCabOfferPending_.store(true, std::memory_order_release);
+                return "Amp+Cab capture: Cab section is still on, switch it off?";
+        }
+    }
+    // Amp: leave the Cab as the user set it, except to undo our own earlier "Cab off" for an Amp+Cab capture.
+    ampCabOfferPending_.store(false, std::memory_order_release);
+    if (cabAutoOff_.exchange(false, std::memory_order_relaxed) && ! cabOn) {
+        cabSecOnOverride_.store(1, std::memory_order_release);
+        return "Cab section switched back on";
+    }
+    return {};
+}
+
+void BuzzRigProcessor::resolveAmpCabOffer(bool disableCab, bool remember) {
+    if (remember)
+        setAmpCabChoice(disableCab ? AmpCabChoice::DisableCab : AmpCabChoice::KeepCab);
+    if (disableCab && getRaw(param::kCabSecOn) >= 0.5f) {
+        if (auto* p = apvts_.getParameter(param::kCabSecOn)) {
+            routingWrite_.store(true, std::memory_order_release);
+            p->setValueNotifyingHost(0.0f);
+            routingWrite_.store(false, std::memory_order_release);
+            cabAutoOff_.store(true, std::memory_order_relaxed);
+        }
+    }
+    ampCabOfferPending_.store(false, std::memory_order_release);
+    setStatusMessage(disableCab ? "Cab section switched off" : "Cab section kept on");
+}
+
+void BuzzRigProcessor::loadModelRoutedAsync(ModelKind kind, int slot, const juce::File& file, const juce::String& displayName,
+                                            int toneId, int modelId, const juce::String& gear, bool selectOnSuccess,
+                                            std::function<void(const juce::String&)> onDone) {
+    switch (kind) {
+        case ModelKind::Pedal:
+            loadPedalNamFileAsync(file, displayName, toneId, modelId, std::move(onDone));
+            break;
+        case ModelKind::IR:
+            loadCabIrFileAsync(std::clamp(slot, 0, 1), file, displayName, toneId, modelId, std::move(onDone));
+            break;
+        case ModelKind::Amp:
+        case ModelKind::AmpCab: {
+            const int ch = std::clamp(slot, 0, 3);
+            const juce::String g = kind == ModelKind::AmpCab ? juce::String(t3k::gear::kAmpCab)
+                                 : gear.isNotEmpty() ? gear : juce::String(t3k::gear::kAmp);
+            loadNamFileAsync(ch, file, displayName, toneId, modelId, g,
+                [this, ch, selectOnSuccess, onDone = std::move(onDone)](const juce::String& err) {
+                    // Switch to the slot only once its model is in: a rejected file must not move the player to another sound.
+                    if (err.isEmpty() && selectOnSuccess)
+                        if (auto* chP = apvts_.getParameter(param::kAmpChannel))
+                            chP->setValueNotifyingHost(chP->convertTo0to1(static_cast<float>(ch)));
+                    if (onDone) onDone(err);
+                });
+            break;
+        }
+    }
 }
 
 void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
@@ -1344,23 +1439,20 @@ void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
     setStatusMessage("Loading NAM: " + (displayName.isNotEmpty() ? displayName : namFile.getFileName()) + "...");
     loaderPool_.addJob([this, ampChannel, namFile, displayName, toneId, modelId, gear, onDone, applySideEffects] {
         auto err = ampEngine_.loadNamModel(ampChannel, namFile, displayName, toneId, modelId, gear);
+        juce::String cabNote;
         if (err.isEmpty() && applySideEffects) {
             // Apply side-effects atomically immediately so offline mode without MessageManager works.
+            // ampUseNam=1; the Cab section is only touched by an Amp+Cab capture, and then per the user's choice.
             ampUseNamOverride_.store(1, std::memory_order_release);
-            if (gear == t3k::gear::kAmpCab)
-                cabSecOnOverride_.store(0, std::memory_order_release);
-            else if (gear == t3k::gear::kAmp)
-                cabSecOnOverride_.store(1, std::memory_order_release);
+            cabNote = applyCabRoutingForAmpLoad(modelKindFromGear(gear) == ModelKind::AmpCab ? ModelKind::AmpCab : ModelKind::Amp);
         }
-        auto finish = [this, ampChannel, displayName, namFile, gear, err, onDone] {
+        auto finish = [this, ampChannel, displayName, namFile, err, onDone, cabNote] {
             if (err.isEmpty()) {
-                // Explicit load: ampUseNam=1; "amp-cab" capture bypasses the Cab section (no double cab),
-                // "amp" enables it. Values were set as atomic overrides by the worker; publish them here.
                 applyLoaderOverridesToParams();
                 const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
                 const auto name = displayName.isNotEmpty() ? displayName : namFile.getFileNameWithoutExtension();
                 setStatusMessage("Loaded NAM into " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + ": " + name
-                                 + (gear == t3k::gear::kAmpCab ? " (Amp+Cab: Cab IR auto-bypassed)" : ""));
+                                 + (cabNote.isNotEmpty() ? " (" + cabNote + ")" : juce::String()));
             } else {
                 setStatusMessage(err);
             }
@@ -1425,6 +1517,8 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
             // Apply side-effects atomically immediately so offline mode without MessageManager works.
             cabSecOnOverride_.store(1, std::memory_order_release);
             (cabIndex == 0 ? cabAOnOverride_ : cabBOnOverride_).store(1, std::memory_order_release);
+            cabAutoOff_.store(false, std::memory_order_relaxed);        // the user put a cabinet in: the Cab is wanted
+            ampCabOfferPending_.store(false, std::memory_order_release); // and an open "switch the Cab off" offer is void
         }
         auto finish = [this, cabIndex, displayName, irFile, err, onDone] {
             if (err.isEmpty()) {
@@ -1484,37 +1578,22 @@ void BuzzRigProcessor::downloadAndLoadT3KModel(const t3k::Tone& tone,
         }
 
         const auto file = *res;
-        if (isCabTarget || model.isIR() || tone.format == t3k::format::kIr) {
-            const int cabIdx = std::clamp(targetSlot, 0, 1);
-            loadCabIrFileAsync(cabIdx, file, label, tone.id, model.id, [label, cabIdx, onStatus](const juce::String& err) {
-                if (onStatus) {
-                    if (err.isEmpty())
-                        onStatus("Loaded IR into Cab " + juce::String(cabIdx == 0 ? "A" : "B") + ": " + label, false);
-                    else
-                        onStatus(err, true);
+        // The target the user picked (Cab slot / Amp slot) and the type of the capture decide together; a capture of
+        // the wrong kind for the picked target is refused by its loader, which leaves the previous sound untouched.
+        const bool toCab = isCabTarget || model.isIR() || tone.format == t3k::format::kIr;
+        const auto kind = toCab ? ModelKind::IR : modelKindFromGear(tone.gear);
+        loadModelRoutedAsync(kind, targetSlot, file, label, tone.id, model.id, tone.gear, /*selectOnSuccess*/ true,
+            [this, label, kind, targetSlot, onStatus](const juce::String& err) {
+                if (! onStatus) return;
+                if (err.isNotEmpty()) { onStatus(err, true); return; }
+                const char* amps[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+                switch (kind) {
+                    case ModelKind::IR:     onStatus("Loaded IR into Cab " + juce::String(std::clamp(targetSlot, 0, 1) == 0 ? "A" : "B") + ": " + label, false); break;
+                    case ModelKind::Pedal:  onStatus("Loaded Pedal NAM: " + label, false); break;
+                    default:                onStatus("Loaded NAM into " + juce::String(amps[std::clamp(targetSlot, 0, 3)]) + ": " + label
+                                                     + (isAmpCabOfferPending() ? " (Amp+Cab capture: switch the Cab off?)" : ""), false); break;
                 }
             });
-        } else if (tone.gear == t3k::gear::kPedal) {
-            loadPedalNamFileAsync(file, label, tone.id, model.id, [label, onStatus](const juce::String& err) {
-                if (onStatus)
-                    onStatus(err.isEmpty() ? "Loaded Pedal NAM: " + label : err, err.isNotEmpty());
-            });
-        } else {
-            const int ampCh = std::clamp(targetSlot, 0, 3);
-            // Switch active amp channel to the slot we just loaded so user hears it immediately!
-            if (auto* chP = apvts_.getParameter(param::kAmpChannel))
-                chP->setValueNotifyingHost(chP->convertTo0to1(static_cast<float>(ampCh)));
-
-            loadNamFileAsync(ampCh, file, label, tone.id, model.id, tone.gear, [label, ampCh, onStatus](const juce::String& err) {
-                if (onStatus) {
-                    const char* names[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
-                    if (err.isEmpty())
-                        onStatus("Loaded NAM into " + juce::String(names[ampCh]) + ": " + label, false);
-                    else
-                        onStatus(err, true);
-                }
-            });
-        }
     });
 }
 
@@ -1705,6 +1784,17 @@ void BuzzRigProcessor::getStateInformation(juce::MemoryBlock& destData) {
         }
     }
 
+    {   // 05-routing-ux: remembered Amp+Cab answer and "Cab was switched off by an Amp+Cab load". Written only when
+        // it differs from a new instance, so states of users who never met the offer stay byte-identical to before.
+        const auto choice = getAmpCabChoice();
+        const bool autoOff = cabAutoOff_.load(std::memory_order_relaxed);
+        if (choice != AmpCabChoice::Ask || autoOff) {
+            auto* re = xml->createNewChildElement("ROUTING");
+            re->setAttribute("ampCabChoice", choice == AmpCabChoice::DisableCab ? "disable" : choice == AmpCabChoice::KeepCab ? "keep" : "ask");
+            re->setAttribute("cabAutoOff", autoOff);
+        }
+    }
+
     // Persist Cab IR slot assignments
     auto* cabXml = xml->createNewChildElement("CAB_SLOTS");
     for (int i = 0; i < DualCabIR::kNumCabs; ++i) {
@@ -1764,6 +1854,15 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
         xmlState->removeChildElement(pe, true);
     } else {
         ampEngine_.clearPedalModel(); // a state without a pedal model must not keep the previous one
+    }
+
+    AmpCabChoice restoredChoice = AmpCabChoice::Ask; // a state without ROUTING: new-instance behaviour (offer)
+    bool restoredAutoOff = false;
+    if (auto* re = xmlState->getChildByName("ROUTING")) {
+        const auto c = re->getStringAttribute("ampCabChoice");
+        restoredChoice = c == "disable" ? AmpCabChoice::DisableCab : c == "keep" ? AmpCabChoice::KeepCab : AmpCabChoice::Ask;
+        restoredAutoOff = re->getBoolAttribute("cabAutoOff", false);
+        xmlState->removeChildElement(re, true);
     }
 
     std::array<bool, DualCabIR::kNumCabs> savedCabBuiltin{true, true}; // for the state < v5 cab level migration
@@ -1831,7 +1930,12 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     migCtx.cabBuiltinLevelTrimDb = DualCabIR::kBuiltinLevelTrimDb;
     buzzrig::state::migrateState(*xmlState, migCtx);
 
+    routingWrite_.store(true, std::memory_order_release); // restoring cabSecOn is not a user change either
     apvts_.replaceState(juce::ValueTree::fromXml(*xmlState));
+    routingWrite_.store(false, std::memory_order_release);
+    setAmpCabChoice(restoredChoice);
+    cabAutoOff_.store(restoredAutoOff && getRaw(param::kCabSecOn) < 0.5f, std::memory_order_relaxed);
+    ampCabOfferPending_.store(false, std::memory_order_release);
     // The restored ampUseNam / cabSecOn / cabA/BOn are authoritative: an explicit NAM/IR load that is still
     // waiting for housekeeping must not override them, neither in the audio path nor when it is published.
     ampUseNamOverride_.store(-1, std::memory_order_release);

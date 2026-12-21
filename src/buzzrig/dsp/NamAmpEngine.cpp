@@ -545,6 +545,21 @@ void NamAmpEngine::reset() {
     resetPedal();
 }
 
+bool NamAmpEngine::looksLikeNamJson(const juce::File& f) {
+    juce::FileInputStream in(f);
+    if (! in.openedOk())
+        return false;
+    char head[64] = {};
+    const int n = in.read(head, static_cast<int>(sizeof(head)));
+    int i = 0;
+    if (n >= 3 && static_cast<unsigned char>(head[0]) == 0xEF && static_cast<unsigned char>(head[1]) == 0xBB
+        && static_cast<unsigned char>(head[2]) == 0xBF)
+        i = 3; // UTF-8 BOM
+    while (i < n && (head[i] == ' ' || head[i] == '\t' || head[i] == '\r' || head[i] == '\n'))
+        ++i;
+    return i < n && head[i] == '{';
+}
+
 juce::String NamAmpEngine::loadNamModel(int ampChannel,
                                         const juce::File& namFile,
                                         const juce::String& displayName,
@@ -564,6 +579,10 @@ juce::String NamAmpEngine::loadIntoSlot(Slot& slot,
                                         const juce::String& gear) {
     if (!namFile.existsAsFile())
         return "NAM file does not exist: " + namFile.getFullPathName();
+    // The NAM core also opens WAV containers, so an impulse response handed to a NAM slot used to be accepted
+    // (05-routing-ux): a .nam capture is a JSON document, anything else is the wrong kind of file for this slot.
+    if (!looksLikeNamJson(namFile))
+        return "Not a NAM capture (a .nam file is JSON): " + namFile.getFileName();
 
     try {
         const auto fsPath = std::filesystem::path(namFile.getFullPathName().toStdString());

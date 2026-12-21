@@ -330,6 +330,18 @@ target_link_libraries(buzzrig_key_host_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Model routing by type + remembered Amp+Cab choice, full processor (v3 card 05-routing-ux).
+add_executable(buzzrig_routing_test tests/buzzrig_routing_test.cpp)
+target_include_directories(buzzrig_routing_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_routing_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_routing_test PRIVATE
+    BuzzRig
+    juce::juce_audio_formats
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Studio Gate strip of the editor, headless (v3 stage 08-gate-ui).
 add_executable(buzzrig_gate_ui_test tests/buzzrig_gate_ui_test.cpp)
 target_include_directories(buzzrig_gate_ui_test PRIVATE

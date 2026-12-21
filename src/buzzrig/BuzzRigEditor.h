@@ -231,6 +231,11 @@ private:
     bool eqCurveCacheValid_ = false;
     int lastEqModeUI_ = -1;
     bool lastSslIsGUI_ = false;
+
+    // 05-routing-ux: "Amp+Cab capture loaded, switch the Cab off?" offer (raised by the processor, answered here)
+    juce::Component::SafePointer<juce::AlertWindow> ampCabOfferDialog_;
+    bool editorClosing_ = false;
+    void showAmpCabOffer();
     juce::Rectangle<float> eqCurveRect_;
 
     // Post-FX Page controls (DLY + REV)

@@ -292,6 +292,7 @@ private:
         NamSlotInfo info;
     };
 
+    static bool looksLikeNamJson(const juce::File& f);
     juce::String loadIntoSlot(Slot& slot, const juce::File& namFile, const juce::String& displayName, int toneId,
                               int modelId, const juce::String& gear);
     void clearSlot(Slot& slot);

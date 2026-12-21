@@ -235,6 +235,20 @@ inline constexpr const char* kPedalNamIn   = "pedalNamIn";   // input calibratio
 inline constexpr const char* kPedalNamOut  = "pedalNamOut";  // output trim after the model, -24..+24 dB
 } // namespace param
 
+// 05-routing-ux: where a loaded capture goes. Derived from the TONE3000 gear type (or chosen by the user for a local file).
+//   Pedal  -> Pedal NAM slot (no tone stack, input calibration + output trim)
+//   Amp    -> Amp channel slot (NAM instead of the built-in tube amp); the Cab section is left as the user set it
+//   AmpCab -> Amp channel slot; the capture already contains a cabinet, so the user is offered to switch the Cab off
+//   IR     -> Cab A/B slot (turns the Cab section on)
+enum class ModelKind { Pedal, Amp, AmpCab, IR };
+
+// TONE3000 gear string -> kind. "pedal" -> Pedal, "amp-cab" -> AmpCab, "cab" -> IR, everything else (amp, outboard,
+// space, empty) -> Amp, which is where those captures were loaded before this card.
+ModelKind modelKindFromGear(const juce::String& gear) noexcept;
+
+// What to do with the Cab section after an Amp+Cab capture is loaded. Ask = offer (default for new instances).
+enum class AmpCabChoice { Ask = 0, DisableCab = 1, KeepCab = 2 };
+
 class BuzzRigProcessor : public juce::AudioProcessor,
                               public juce::ChangeBroadcaster,
                               private juce::Timer {
@@ -306,6 +320,28 @@ public:
                             int modelId = 0,
                             std::function<void(const juce::String& error)> onDone = {},
                             bool applySideEffects = true);
+    // Routed load (05-routing-ux): one entry for every captured-gear type. `slot` is the Amp channel 0..3 for Amp/AmpCab,
+    // the Cab 0..1 for IR and ignored for Pedal. A failed load changes nothing (no slot, parameter or channel switch).
+    // With `selectOnSuccess` a successful Amp/AmpCab load also makes its channel the active one (after the model is in).
+    void loadModelRoutedAsync(ModelKind kind,
+                              int slot,
+                              const juce::File& file,
+                              const juce::String& displayName,
+                              int toneId,
+                              int modelId,
+                              const juce::String& gear,
+                              bool selectOnSuccess,
+                              std::function<void(const juce::String& error)> onDone = {});
+
+    // Amp+Cab offer: pending after an Amp+Cab load while the choice is Ask and the Cab section is on.
+    // The editor shows it; resolve on the message thread. `remember` stores the answer for later Amp+Cab loads.
+    bool isAmpCabOfferPending() const noexcept { return ampCabOfferPending_.load(std::memory_order_acquire); }
+    void resolveAmpCabOffer(bool disableCab, bool remember);
+    AmpCabChoice getAmpCabChoice() const noexcept { return static_cast<AmpCabChoice>(ampCabChoice_.load(std::memory_order_relaxed)); }
+    void setAmpCabChoice(AmpCabChoice c) noexcept { ampCabChoice_.store(static_cast<int>(c), std::memory_order_relaxed); }
+    // True while the Cab section is off because an Amp+Cab load switched it off (a later Amp load switches it back on).
+    bool isCabAutoDisabled() const noexcept { return cabAutoOff_.load(std::memory_order_relaxed); }
+
     void loadBuiltinCab(int cabIndex, int builtinPresetIndex);
     void selectCabPreset(int cabIndex, int presetIndex);
     void clearCustomCabIr(int cabIndex);
@@ -458,6 +494,18 @@ private:
     std::atomic<int> cabSecOnOverride_{-1};
     std::atomic<int> cabAOnOverride_{-1};
     std::atomic<int> cabBOnOverride_{-1};
+    // 05-routing-ux
+    std::atomic<int>  ampCabChoice_{static_cast<int>(AmpCabChoice::Ask)};
+    std::atomic<bool> ampCabOfferPending_{false};
+    std::atomic<bool> cabAutoOff_{false};     // Cab section was switched off by an Amp+Cab load, not by the user
+    std::atomic<bool> routingWrite_{false};   // true while this class itself writes cabSecOn (not a user change)
+    struct CabSecListener : juce::AudioProcessorValueTreeState::Listener {
+        explicit CabSecListener(BuzzRigProcessor& o) : owner(o) {}
+        void parameterChanged(const juce::String&, float) override;
+        BuzzRigProcessor& owner;
+    } cabSecListener_{*this};
+    // Loader worker: decides the Cab side-effect of an Amp/AmpCab load; returns a short note for the status line.
+    juce::String applyCabRoutingForAmpLoad(ModelKind kind);
     // Stage 9: copies the overrides above into APVTS (message thread), then releases them (-1).
     void applyLoaderOverridesToParams();
 

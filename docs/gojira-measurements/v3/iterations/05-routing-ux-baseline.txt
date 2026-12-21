@@ -1,0 +1,35 @@
+== A. Cab section under user control (SR 48000)
+PASS  A1 amp load ok
+PASS  A1 ampUseNam=1 after load
+FAIL  A1 Cab section stays off after Amp load
+PASS  A2 amp-cab load ok
+FAIL  A2 Cab stays on until the user answers the offer
+== B. Failed replacement keeps the previous sound (live: a reference rig runs in lock-step)
+PASS  B0 no load (lock-step control): reference audible
+PASS  B0 no load (lock-step control): sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B1 NAM load of bad.nam rejected  [NAM load error: [json.exception.type_error.302] type must be]
+PASS  B1 after bad.nam: reference audible
+PASS  B1 after bad.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B1 NAM load of garbage.nam rejected  [NAM load error: Could not parse .nam file [/Users/mamontov/L]
+PASS  B1 after garbage.nam: reference audible
+PASS  B1 after garbage.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B1 NAM load of missing.nam rejected  [NAM file does not exist: /Users/mamontov/Library/Caches/buzz]
+PASS  B1 after missing.nam: reference audible
+PASS  B1 after missing.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+FAIL  B1 NAM load of irA.wav rejected  [accepted, file size 6248]
+DBG accepted: has 1 path /Users/mamontov/Library/Caches/buzzrig_routing_test/buzzrig-routing-test/irA.wav name X
+PASS  B1 after irA.wav: reference audible
+PASS  B1 after irA.wav: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B2 IR load of bad.wav rejected  [Unsupported or corrupt IR audio file.]
+PASS  B2 after bad.wav: reference audible
+PASS  B2 after bad.wav: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B2 IR load of missing.wav rejected  [IR file does not exist: /Users/mamontov/Library/Caches/buzzr]
+PASS  B2 after missing.wav: reference audible
+PASS  B2 after missing.wav: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B2 IR load of ampA.nam rejected  [Unsupported or corrupt IR audio file.]
+PASS  B2 after ampA.nam: reference audible
+PASS  B2 after ampA.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+FAIL  B3 NAM slot info still names the first model
+PASS  B3 Cab slot info still names the first IR
+
+26 PASS, 4 FAIL

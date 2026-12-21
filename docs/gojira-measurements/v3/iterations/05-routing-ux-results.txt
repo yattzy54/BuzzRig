@@ -1,0 +1,339 @@
+### buzzrig_routing_test 48000
+== A. Cab section under user control (SR 48000)
+PASS  A1 amp load ok
+PASS  A1 ampUseNam=1 after load
+PASS  A1 Cab section stays off after Amp load
+PASS  A2 amp-cab load ok
+PASS  A2 Cab stays on until the user answers the offer
+PASS  A2 offer is pending
+== B. Failed replacement keeps the previous sound (live: a reference rig runs in lock-step)
+PASS  B0 no load (lock-step control): reference audible
+PASS  B0 no load (lock-step control): sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B1 NAM load of bad.nam rejected  [NAM load error: [json.exception.type_error.302] type must be]
+PASS  B1 after bad.nam: reference audible
+PASS  B1 after bad.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B1 NAM load of garbage.nam rejected  [Not a NAM capture (a .nam file is JSON): garbage.nam]
+PASS  B1 after garbage.nam: reference audible
+PASS  B1 after garbage.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B1 NAM load of missing.nam rejected  [NAM file does not exist: /Users/mamontov/Library/Caches/buzz]
+PASS  B1 after missing.nam: reference audible
+PASS  B1 after missing.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B1 NAM load of irA.wav rejected  [Not a NAM capture (a .nam file is JSON): irA.wav]
+PASS  B1 after irA.wav: reference audible
+PASS  B1 after irA.wav: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B2 IR load of bad.wav rejected  [Unsupported or corrupt IR audio file.]
+PASS  B2 after bad.wav: reference audible
+PASS  B2 after bad.wav: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B2 IR load of missing.wav rejected  [IR file does not exist: /Users/mamontov/Library/Caches/buzzr]
+PASS  B2 after missing.wav: reference audible
+PASS  B2 after missing.wav: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B2 IR load of ampA.nam rejected  [Unsupported or corrupt IR audio file.]
+PASS  B2 after ampA.nam: reference audible
+PASS  B2 after ampA.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B3 NAM slot info still names the first model
+PASS  B3 Cab slot info still names the first IR
+== C. Routing by type
+PASS  C0 pedal -> Pedal
+PASS  C0 amp -> Amp
+PASS  C0 amp-cab -> AmpCab
+PASS  C0 cab -> IR
+PASS  C0 other/empty -> Amp (as before)
+PASS  C1 amp -> channel 2
+PASS  C1 only amp channel 2 holds a model
+PASS  C1 channel 2 selected after a successful load
+PASS  C1 pedal -> Pedal slot
+PASS  C1 pedal slot holds the pedal model
+PASS  C1 pedal load left the amp slot alone
+PASS  C1 pedalNamOn=1 after pedal load
+PASS  C1 pedal load does not move the amp channel
+PASS  C1 IR -> Cab B
+PASS  C1 only Cab B holds the custom IR
+PASS  C1 IR load switches the Cab section on
+PASS  C1 amp -> channel 1
+PASS  C1 second amp load left channel 2 and the pedal alone
+PASS  C1 processBlock allocates nothing with pedal + amp + IR loaded  [0]
+PASS  C2 rejected bad.nam
+PASS  C2 channel stays 0 after rejected bad.nam
+PASS  C2 target channel stays empty after rejected bad.nam
+PASS  C2 Cab untouched, no offer after rejected bad.nam
+PASS  C2 rejected bad.nam
+PASS  C2 channel stays 0 after rejected bad.nam
+PASS  C2 target channel stays empty after rejected bad.nam
+PASS  C2 Cab untouched, no offer after rejected bad.nam
+PASS  C2 rejected garbage.nam
+PASS  C2 channel stays 0 after rejected garbage.nam
+PASS  C2 target channel stays empty after rejected garbage.nam
+PASS  C2 Cab untouched, no offer after rejected garbage.nam
+PASS  C2 rejected garbage.nam
+PASS  C2 channel stays 0 after rejected garbage.nam
+PASS  C2 target channel stays empty after rejected garbage.nam
+PASS  C2 Cab untouched, no offer after rejected garbage.nam
+PASS  C2 rejected irA.wav
+PASS  C2 channel stays 0 after rejected irA.wav
+PASS  C2 target channel stays empty after rejected irA.wav
+PASS  C2 Cab untouched, no offer after rejected irA.wav
+PASS  C2 rejected irA.wav
+PASS  C2 channel stays 0 after rejected irA.wav
+PASS  C2 target channel stays empty after rejected irA.wav
+PASS  C2 Cab untouched, no offer after rejected irA.wav
+PASS  C2 IR file refused by the Pedal slot
+PASS  C2 NAM file refused by the IR slot
+== D. Amp+Cab offer and remembered choice
+PASS  D0 new instance asks
+PASS  D1 Amp+Cab: offer pending, Cab untouched
+PASS  D2 'keep' without remember: Cab on, still asks next time
+PASS  D2 next Amp+Cab asks again
+PASS  D3 'disable' without remember: Cab off (auto), still asks next time
+PASS  D3 a following Amp load puts our own Cab-off back
+PASS  D4 asks again
+PASS  D4 'disable + remember' stored
+PASS  D5 remembered 'disable': next Amp+Cab switches the Cab off, no offer
+PASS  D6 user toggle takes ownership of the Cab state
+PASS  D6 Amp load keeps the user's Cab-off
+PASS  D7 remembered 'keep': Cab stays on, no offer
+PASS  D8 Cab already off: nothing to offer
+PASS  D9 offer raised
+PASS  D9 explicit IR load voids an open offer
+== E. State
+PASS  E1 default instance writes no ROUTING element (old-session layout kept)
+PASS  E2 precondition: Cab auto-disabled
+PASS  E2 remembered choice restored
+PASS  E2 'Cab off by Amp+Cab' flag restored
+PASS  E2 Cab state restored
+PASS  E3 re-save keeps ROUTING identical
+PASS  E4 state without ROUTING restores 'ask'
+PASS  E5 after restore an Amp load still brings back the auto-disabled Cab
+== F. Editor offer dialog (headless)
+PASS  F0 offer pending before the editor reacts
+PASS  F1 editor raises exactly one offer dialog  [1]
+PASS  F2 no second dialog while the first is open  [1]
+PASS  F3 'Always switch off' answered: Cab off, choice remembered
+PASS  F4 closing the editor dismisses the dialog without answering
+
+104 PASS, 0 FAIL
+### buzzrig_routing_test 44100
+== A. Cab section under user control (SR 44100)
+PASS  A1 amp load ok
+PASS  A1 ampUseNam=1 after load
+PASS  A1 Cab section stays off after Amp load
+PASS  A2 amp-cab load ok
+PASS  A2 Cab stays on until the user answers the offer
+PASS  A2 offer is pending
+== B. Failed replacement keeps the previous sound (live: a reference rig runs in lock-step)
+PASS  B0 no load (lock-step control): reference audible
+PASS  B0 no load (lock-step control): sound unchanged (<= -100 dBFS)  [0.000001]
+PASS  B1 NAM load of bad.nam rejected  [NAM load error: [json.exception.type_error.302] type must be]
+PASS  B1 after bad.nam: reference audible
+PASS  B1 after bad.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B1 NAM load of garbage.nam rejected  [Not a NAM capture (a .nam file is JSON): garbage.nam]
+PASS  B1 after garbage.nam: reference audible
+PASS  B1 after garbage.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B1 NAM load of missing.nam rejected  [NAM file does not exist: /Users/mamontov/Library/Caches/buzz]
+PASS  B1 after missing.nam: reference audible
+PASS  B1 after missing.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B1 NAM load of irA.wav rejected  [Not a NAM capture (a .nam file is JSON): irA.wav]
+PASS  B1 after irA.wav: reference audible
+PASS  B1 after irA.wav: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B2 IR load of bad.wav rejected  [Unsupported or corrupt IR audio file.]
+PASS  B2 after bad.wav: reference audible
+PASS  B2 after bad.wav: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B2 IR load of missing.wav rejected  [IR file does not exist: /Users/mamontov/Library/Caches/buzzr]
+PASS  B2 after missing.wav: reference audible
+PASS  B2 after missing.wav: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B2 IR load of ampA.nam rejected  [Unsupported or corrupt IR audio file.]
+PASS  B2 after ampA.nam: reference audible
+PASS  B2 after ampA.nam: sound unchanged (<= -100 dBFS)  [0.000000]
+PASS  B3 NAM slot info still names the first model
+PASS  B3 Cab slot info still names the first IR
+== C. Routing by type
+PASS  C0 pedal -> Pedal
+PASS  C0 amp -> Amp
+PASS  C0 amp-cab -> AmpCab
+PASS  C0 cab -> IR
+PASS  C0 other/empty -> Amp (as before)
+PASS  C1 amp -> channel 2
+PASS  C1 only amp channel 2 holds a model
+PASS  C1 channel 2 selected after a successful load
+PASS  C1 pedal -> Pedal slot
+PASS  C1 pedal slot holds the pedal model
+PASS  C1 pedal load left the amp slot alone
+PASS  C1 pedalNamOn=1 after pedal load
+PASS  C1 pedal load does not move the amp channel
+PASS  C1 IR -> Cab B
+PASS  C1 only Cab B holds the custom IR
+PASS  C1 IR load switches the Cab section on
+PASS  C1 amp -> channel 1
+PASS  C1 second amp load left channel 2 and the pedal alone
+PASS  C1 processBlock allocates nothing with pedal + amp + IR loaded  [0]
+PASS  C2 rejected bad.nam
+PASS  C2 channel stays 0 after rejected bad.nam
+PASS  C2 target channel stays empty after rejected bad.nam
+PASS  C2 Cab untouched, no offer after rejected bad.nam
+PASS  C2 rejected bad.nam
+PASS  C2 channel stays 0 after rejected bad.nam
+PASS  C2 target channel stays empty after rejected bad.nam
+PASS  C2 Cab untouched, no offer after rejected bad.nam
+PASS  C2 rejected garbage.nam
+PASS  C2 channel stays 0 after rejected garbage.nam
+PASS  C2 target channel stays empty after rejected garbage.nam
+PASS  C2 Cab untouched, no offer after rejected garbage.nam
+PASS  C2 rejected garbage.nam
+PASS  C2 channel stays 0 after rejected garbage.nam
+PASS  C2 target channel stays empty after rejected garbage.nam
+PASS  C2 Cab untouched, no offer after rejected garbage.nam
+PASS  C2 rejected irA.wav
+PASS  C2 channel stays 0 after rejected irA.wav
+PASS  C2 target channel stays empty after rejected irA.wav
+PASS  C2 Cab untouched, no offer after rejected irA.wav
+PASS  C2 rejected irA.wav
+PASS  C2 channel stays 0 after rejected irA.wav
+PASS  C2 target channel stays empty after rejected irA.wav
+PASS  C2 Cab untouched, no offer after rejected irA.wav
+PASS  C2 IR file refused by the Pedal slot
+PASS  C2 NAM file refused by the IR slot
+== D. Amp+Cab offer and remembered choice
+PASS  D0 new instance asks
+PASS  D1 Amp+Cab: offer pending, Cab untouched
+PASS  D2 'keep' without remember: Cab on, still asks next time
+PASS  D2 next Amp+Cab asks again
+PASS  D3 'disable' without remember: Cab off (auto), still asks next time
+PASS  D3 a following Amp load puts our own Cab-off back
+PASS  D4 asks again
+PASS  D4 'disable + remember' stored
+PASS  D5 remembered 'disable': next Amp+Cab switches the Cab off, no offer
+PASS  D6 user toggle takes ownership of the Cab state
+PASS  D6 Amp load keeps the user's Cab-off
+PASS  D7 remembered 'keep': Cab stays on, no offer
+PASS  D8 Cab already off: nothing to offer
+PASS  D9 offer raised
+PASS  D9 explicit IR load voids an open offer
+== E. State
+PASS  E1 default instance writes no ROUTING element (old-session layout kept)
+PASS  E2 precondition: Cab auto-disabled
+PASS  E2 remembered choice restored
+PASS  E2 'Cab off by Amp+Cab' flag restored
+PASS  E2 Cab state restored
+PASS  E3 re-save keeps ROUTING identical
+PASS  E4 state without ROUTING restores 'ask'
+PASS  E5 after restore an Amp load still brings back the auto-disabled Cab
+== F. Editor offer dialog (headless)
+PASS  F0 offer pending before the editor reacts
+PASS  F1 editor raises exactly one offer dialog  [1]
+PASS  F2 no second dialog while the first is open  [1]
+PASS  F3 'Always switch off' answered: Cab off, choice remembered
+PASS  F4 closing the editor dismisses the dialog without answering
+
+104 PASS, 0 FAIL
+### buzzrig_routing_test 96000
+== A. Cab section under user control (SR 96000)
+PASS  A1 amp load ok
+PASS  A1 ampUseNam=1 after load
+PASS  A1 Cab section stays off after Amp load
+PASS  A2 amp-cab load ok
+PASS  A2 Cab stays on until the user answers the offer
+PASS  A2 offer is pending
+== B. Failed replacement keeps the previous sound (live: a reference rig runs in lock-step)
+PASS  B0 no load (lock-step control): reference audible
+PASS  B0 no load (lock-step control): sound unchanged (<= -100 dBFS)  [0.000006]
+PASS  B1 NAM load of bad.nam rejected  [NAM load error: [json.exception.type_error.302] type must be]
+PASS  B1 after bad.nam: reference audible
+PASS  B1 after bad.nam: sound unchanged (<= -100 dBFS)  [0.000005]
+PASS  B1 NAM load of garbage.nam rejected  [Not a NAM capture (a .nam file is JSON): garbage.nam]
+PASS  B1 after garbage.nam: reference audible
+PASS  B1 after garbage.nam: sound unchanged (<= -100 dBFS)  [0.000007]
+PASS  B1 NAM load of missing.nam rejected  [NAM file does not exist: /Users/mamontov/Library/Caches/buzz]
+PASS  B1 after missing.nam: reference audible
+PASS  B1 after missing.nam: sound unchanged (<= -100 dBFS)  [0.000006]
+PASS  B1 NAM load of irA.wav rejected  [Not a NAM capture (a .nam file is JSON): irA.wav]
+PASS  B1 after irA.wav: reference audible
+PASS  B1 after irA.wav: sound unchanged (<= -100 dBFS)  [0.000007]
+PASS  B2 IR load of bad.wav rejected  [Unsupported or corrupt IR audio file.]
+PASS  B2 after bad.wav: reference audible
+PASS  B2 after bad.wav: sound unchanged (<= -100 dBFS)  [0.000007]
+PASS  B2 IR load of missing.wav rejected  [IR file does not exist: /Users/mamontov/Library/Caches/buzzr]
+PASS  B2 after missing.wav: reference audible
+PASS  B2 after missing.wav: sound unchanged (<= -100 dBFS)  [0.000006]
+PASS  B2 IR load of ampA.nam rejected  [Unsupported or corrupt IR audio file.]
+PASS  B2 after ampA.nam: reference audible
+PASS  B2 after ampA.nam: sound unchanged (<= -100 dBFS)  [0.000006]
+PASS  B3 NAM slot info still names the first model
+PASS  B3 Cab slot info still names the first IR
+== C. Routing by type
+PASS  C0 pedal -> Pedal
+PASS  C0 amp -> Amp
+PASS  C0 amp-cab -> AmpCab
+PASS  C0 cab -> IR
+PASS  C0 other/empty -> Amp (as before)
+PASS  C1 amp -> channel 2
+PASS  C1 only amp channel 2 holds a model
+PASS  C1 channel 2 selected after a successful load
+PASS  C1 pedal -> Pedal slot
+PASS  C1 pedal slot holds the pedal model
+PASS  C1 pedal load left the amp slot alone
+PASS  C1 pedalNamOn=1 after pedal load
+PASS  C1 pedal load does not move the amp channel
+PASS  C1 IR -> Cab B
+PASS  C1 only Cab B holds the custom IR
+PASS  C1 IR load switches the Cab section on
+PASS  C1 amp -> channel 1
+PASS  C1 second amp load left channel 2 and the pedal alone
+PASS  C1 processBlock allocates nothing with pedal + amp + IR loaded  [0]
+PASS  C2 rejected bad.nam
+PASS  C2 channel stays 0 after rejected bad.nam
+PASS  C2 target channel stays empty after rejected bad.nam
+PASS  C2 Cab untouched, no offer after rejected bad.nam
+PASS  C2 rejected bad.nam
+PASS  C2 channel stays 0 after rejected bad.nam
+PASS  C2 target channel stays empty after rejected bad.nam
+PASS  C2 Cab untouched, no offer after rejected bad.nam
+PASS  C2 rejected garbage.nam
+PASS  C2 channel stays 0 after rejected garbage.nam
+PASS  C2 target channel stays empty after rejected garbage.nam
+PASS  C2 Cab untouched, no offer after rejected garbage.nam
+PASS  C2 rejected garbage.nam
+PASS  C2 channel stays 0 after rejected garbage.nam
+PASS  C2 target channel stays empty after rejected garbage.nam
+PASS  C2 Cab untouched, no offer after rejected garbage.nam
+PASS  C2 rejected irA.wav
+PASS  C2 channel stays 0 after rejected irA.wav
+PASS  C2 target channel stays empty after rejected irA.wav
+PASS  C2 Cab untouched, no offer after rejected irA.wav
+PASS  C2 rejected irA.wav
+PASS  C2 channel stays 0 after rejected irA.wav
+PASS  C2 target channel stays empty after rejected irA.wav
+PASS  C2 Cab untouched, no offer after rejected irA.wav
+PASS  C2 IR file refused by the Pedal slot
+PASS  C2 NAM file refused by the IR slot
+== D. Amp+Cab offer and remembered choice
+PASS  D0 new instance asks
+PASS  D1 Amp+Cab: offer pending, Cab untouched
+PASS  D2 'keep' without remember: Cab on, still asks next time
+PASS  D2 next Amp+Cab asks again
+PASS  D3 'disable' without remember: Cab off (auto), still asks next time
+PASS  D3 a following Amp load puts our own Cab-off back
+PASS  D4 asks again
+PASS  D4 'disable + remember' stored
+PASS  D5 remembered 'disable': next Amp+Cab switches the Cab off, no offer
+PASS  D6 user toggle takes ownership of the Cab state
+PASS  D6 Amp load keeps the user's Cab-off
+PASS  D7 remembered 'keep': Cab stays on, no offer
+PASS  D8 Cab already off: nothing to offer
+PASS  D9 offer raised
+PASS  D9 explicit IR load voids an open offer
+== E. State
+PASS  E1 default instance writes no ROUTING element (old-session layout kept)
+PASS  E2 precondition: Cab auto-disabled
+PASS  E2 remembered choice restored
+PASS  E2 'Cab off by Amp+Cab' flag restored
+PASS  E2 Cab state restored
+PASS  E3 re-save keeps ROUTING identical
+PASS  E4 state without ROUTING restores 'ask'
+PASS  E5 after restore an Amp load still brings back the auto-disabled Cab
+== F. Editor offer dialog (headless)
+PASS  F0 offer pending before the editor reacts
+PASS  F1 editor raises exactly one offer dialog  [1]
+PASS  F2 no second dialog while the first is open  [1]
+PASS  F3 'Always switch off' answered: Cab off, choice remembered
+PASS  F4 closing the editor dismisses the dialog without answering
+
+104 PASS, 0 FAIL
