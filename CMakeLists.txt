@@ -535,3 +535,6 @@ add_executable(buzzrig_note_tracker_eval tests/buzzrig_note_tracker_eval.cpp)
 target_include_directories(buzzrig_note_tracker_eval PRIVATE $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
 target_compile_definitions(buzzrig_note_tracker_eval PRIVATE $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
 target_link_libraries(buzzrig_note_tracker_eval PRIVATE BuzzRig buzzrig_card_params)
+
+# Guitar Synth satellite (v3 stage 19).
+include(cmake/BuzzRigSynth.cmake)
