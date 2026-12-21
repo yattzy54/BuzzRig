@@ -616,3 +616,5 @@ target_link_libraries(buzzrig_note_tracker_eval PRIVATE BuzzRig buzzrig_card_par
 
 # Guitar Synth satellite (v3 stage 19).
 include(cmake/BuzzRigSynth.cmake)
+# Multivoicer / Harmonizer satellite (v3 stage 20).
+include(cmake/BuzzRigMultivoicer.cmake)
