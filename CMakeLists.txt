@@ -459,6 +459,10 @@ target_include_directories(buzzrig_palm_eq_test PRIVATE src)
 add_executable(buzzrig_pre_eq_test tests/buzzrig_pre_eq_test.cpp)
 target_include_directories(buzzrig_pre_eq_test PRIVATE src)
 
+# Input Compressor DSP core (stage 10) has no host or JUCE dependencies.
+add_executable(buzzrig_input_comp_test tests/buzzrig_input_comp_test.cpp)
+target_include_directories(buzzrig_input_comp_test PRIVATE src)
+
 # Fuzz Vintage DSP core (stage 06) has no host or JUCE dependencies.
 add_executable(buzzrig_fuzz_vintage_test tests/buzzrig_fuzz_vintage_test.cpp)
 target_include_directories(buzzrig_fuzz_vintage_test PRIVATE src)
