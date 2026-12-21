@@ -477,14 +477,14 @@ private:
 };
 
 // ============================================================================
-// 4b. EqModeSelector — 3-Way Segmented Switch (CLASSIC / API / SSL)
+// 4b. EqModeSelector — 4-Way Segmented Switch (CLASSIC / API / SSL / NEVE)
 // ============================================================================
 class EqModeSelector : public juce::Component {
 public:
     EqModeSelector() { setMouseCursor(juce::MouseCursor::PointingHandCursor); }
 
     void setMode(int modeIdx) {
-        const int clamped = std::clamp(modeIdx, 0, 2);
+        const int clamped = std::clamp(modeIdx, 0, 3);
         if (mode_ != clamped) {
             mode_ = clamped;
             repaint();
@@ -496,20 +496,21 @@ public:
     std::function<void(int modeIdx)> onModeSelected;
 
     static juce::Colour accentForMode(int modeIdx) noexcept {
-        switch (std::clamp(modeIdx, 0, 2)) {
+        switch (std::clamp(modeIdx, 0, 3)) {
             case 0:  return juce::Colour{0xff54dfed}; // Classic: studio cyan
             case 2:  return juce::Colour{0xfff2c94c}; // SSL 4000: console gold
+            case 3:  return juce::Colour{0xffe8654f}; // Neve 1073: warm Neve red
             default: return juce::Colour{0xff5ba4f5}; // API 550B: cobalt-steel blue
         }
     }
 
     void paint(juce::Graphics& g) override {
-        static constexpr const char* kLabels[3] = {"CLASSIC", "API 550B", "SSL 4000"};
+        static constexpr const char* kLabels[4] = {"CLASSIC", "API 550B", "SSL 4000", "NEVE 1073"};
         const auto bounds = getLocalBounds().toFloat().reduced(0.5f);
         drawInsetPanel(g, bounds, tokens::radii::md, tokens::surface::bgBase, tokens::border::strong, false);
 
-        const float segW = bounds.getWidth() / 3.0f;
-        for (int i = 0; i < 3; ++i) {
+        const float segW = bounds.getWidth() / 4.0f;
+        for (int i = 0; i < 4; ++i) {
             const auto seg = juce::Rectangle<float>(bounds.getX() + segW * static_cast<float>(i),
                                                     bounds.getY(), segW, bounds.getHeight()).reduced(1.5f);
             const bool active = (i == mode_);
@@ -541,8 +542,8 @@ public:
     }
 
     void mouseDown(const juce::MouseEvent& e) override {
-        const float segW = std::max(1.0f, static_cast<float>(getWidth()) / 3.0f);
-        const int next = std::clamp(static_cast<int>(static_cast<float>(e.x) / segW), 0, 2);
+        const float segW = std::max(1.0f, static_cast<float>(getWidth()) / 4.0f);
+        const int next = std::clamp(static_cast<int>(static_cast<float>(e.x) / segW), 0, 3);
         if (next != mode_) {
             mode_ = next;
             repaint();
@@ -551,8 +552,8 @@ public:
     }
 
     void mouseMove(const juce::MouseEvent& e) override {
-        const float segW = std::max(1.0f, static_cast<float>(getWidth()) / 3.0f);
-        const int next = std::clamp(static_cast<int>(static_cast<float>(e.x) / segW), 0, 2);
+        const float segW = std::max(1.0f, static_cast<float>(getWidth()) / 4.0f);
+        const int next = std::clamp(static_cast<int>(static_cast<float>(e.x) / segW), 0, 3);
         if (next != hovered_) {
             hovered_ = next;
             repaint();

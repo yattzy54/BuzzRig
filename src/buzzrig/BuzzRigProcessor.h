@@ -93,7 +93,7 @@ inline constexpr const char* kEqBand[9] = {
 };
 inline constexpr const char* kEqHpf        = "eqHpf";
 inline constexpr const char* kEqLpf        = "eqLpf";
-inline constexpr const char* kEqMode       = "eqMode";   // 0=Classic, 1=API 550B, 2=SSL 4000
+inline constexpr const char* kEqMode       = "eqMode";   // 0=Classic, 1=API 550B, 2=SSL 4000, 3=Neve 1073
 
 // API 550B 4-Band Stepped Proportional-Q EQ
 inline constexpr const char* kApiLfFreq    = "apiLfFreq";
@@ -108,6 +108,16 @@ inline constexpr const char* kApiHfGain    = "apiHfGain";
 inline constexpr const char* kApiHfPeak    = "apiHfPeak";
 inline constexpr const char* kApiFilter    = "apiFilter";
 inline constexpr const char* kApiOut       = "apiOut";
+
+// Neve 1073 3-Band Console EQ (stepped)
+inline constexpr const char* kNeveHpf      = "neveHpf";      // 0=OUT, 1..4 = 50/80/160/300 Hz
+inline constexpr const char* kNeveLfFreq   = "neveLfFreq";   // 35/60/110/220 Hz
+inline constexpr const char* kNeveLfGain   = "neveLfGain";   // -16..+16 dB, 2 dB detents
+inline constexpr const char* kNeveMidFreq  = "neveMidFreq";  // 360/700/1.6k/3.2k/4.8k/7.2k Hz
+inline constexpr const char* kNeveMidGain  = "neveMidGain";  // -18..+18 dB, 3 dB detents
+inline constexpr const char* kNeveHfGain   = "neveHfGain";   // 12 kHz shelf, -16..+16 dB, 2 dB detents
+inline constexpr const char* kNeveInput    = "neveInput";    // drive into input transformer
+inline constexpr const char* kNeveOut      = "neveOut";
 
 // SSL 4000 E/G 4-Band Console EQ
 inline constexpr const char* kSslType      = "sslType";    // 0=E (242 Black), 1=G (292 Pink)
@@ -290,6 +300,7 @@ private:
     GraphicEQ9 eq9_;
     Api550bEQ eqApi_;
     Ssl4000EQ eqSsl_;
+    Neve1073EQ eqNeve_;
     DualCabIR cabEngine_;
     StereoDoubler doubler_;
     TapeDelayPedal delayPedal_;

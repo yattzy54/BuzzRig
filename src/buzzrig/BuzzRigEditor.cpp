@@ -377,13 +377,15 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kCabBHpf_  = &addKnob(cabPage_, param::kCabBHpf,     "HPF",       palette::kAmber,       false, " Hz", 0, false, false, "miniTrim");
     kCabBLpf_  = &addKnob(cabPage_, param::kCabBLpf,     "LPF",       palette::kAmber,       false, " Hz", 0, false, false, "miniTrim");
 
-    // 5. EQ PAGE (Classic 9-Band / API 550B / SSL 4000 E/G)
+    // 5. EQ PAGE (Classic 9-Band / API 550B / SSL 4000 E/G / Neve 1073)
     eqClassicPane_.setInterceptsMouseClicks(false, true);
     eqApiPane_.setInterceptsMouseClicks(false, true);
     eqSslPane_.setInterceptsMouseClicks(false, true);
+    eqNevePane_.setInterceptsMouseClicks(false, true);
     eqPage_.addAndMakeVisible(eqClassicPane_);
     eqPage_.addAndMakeVisible(eqApiPane_);
     eqPage_.addAndMakeVisible(eqSslPane_);
+    eqPage_.addAndMakeVisible(eqNevePane_);
 
     auto wireInstantEqKnob = [this](KnobUnit* k) {
         if (!k || !k->slider) return;
@@ -519,12 +521,41 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
     eqSslPane_.addAndMakeVisible(sslTypeBtn_);
 
+    // 5d. Neve 1073 3-Band Console EQ (stepped, detented)
+    {
+        static constexpr const char* kHpfL[5] = {"OUT", "50 Hz", "80 Hz", "160 Hz", "300 Hz"};
+        static constexpr const char* kLfL[4]  = {"35 Hz", "60 Hz", "110 Hz", "220 Hz"};
+        static constexpr const char* kMidL[6] = {"360 Hz", "700 Hz", "1.6 kHz", "3.2 kHz", "4.8 kHz", "7.2 kHz"};
+        const juce::Colour neveCream{0xffe9dfc9};
+        kNeveHpf_     = &addKnob(eqNevePane_, param::kNeveHpf,     "HPF",     neveCream, false, "",    0, false, false, "neveGrey");
+        kNeveLfFreq_  = &addKnob(eqNevePane_, param::kNeveLfFreq,  "LF FREQ", neveCream, false, "",    0, false, false, "neveGrey");
+        kNeveLfGain_  = &addKnob(eqNevePane_, param::kNeveLfGain,  "LF GAIN", neveCream, true,  " dB", 0, false, false, "neveBlue");
+        kNeveMidFreq_ = &addKnob(eqNevePane_, param::kNeveMidFreq, "MID FREQ", neveCream, false, "",   0, false, false, "neveGrey");
+        kNeveMidGain_ = &addKnob(eqNevePane_, param::kNeveMidGain, "MID GAIN", neveCream, true, " dB", 0, false, false, "neveBlue");
+        kNeveHfGain_  = &addKnob(eqNevePane_, param::kNeveHfGain,  "HF GAIN", neveCream, true,  " dB", 0, false, false, "neveBlue");
+        kNeveInput_   = &addKnob(eqNevePane_, param::kNeveInput,   "INPUT",   neveCream, true,  " dB", 1, false, false, "neveRed");
+        kNeveOut_     = &addKnob(eqNevePane_, param::kNeveOut,     "OUTPUT",  neveCream, true,  " dB", 1, false, false, "neveRed");
+        kNeveHpf_->customFormat     = [](float v) { return juce::String(kHpfL[std::clamp(static_cast<int>(std::lround(v)), 0, 4)]); };
+        kNeveLfFreq_->customFormat  = [](float v) { return juce::String(kLfL[std::clamp(static_cast<int>(std::lround(v)), 0, 3)]); };
+        kNeveMidFreq_->customFormat = [](float v) { return juce::String(kMidL[std::clamp(static_cast<int>(std::lround(v)), 0, 5)]); };
+        kNeveHpf_->slider->getProperties().set("steps", 5);
+        kNeveLfFreq_->slider->getProperties().set("steps", 4);
+        kNeveMidFreq_->slider->getProperties().set("steps", 6);
+        kNeveLfGain_->slider->getProperties().set("steps", 17);
+        kNeveMidGain_->slider->getProperties().set("steps", 13);
+        kNeveHfGain_->slider->getProperties().set("steps", 17);
+        for (auto* k : {kNeveHpf_, kNeveLfFreq_, kNeveLfGain_, kNeveMidFreq_, kNeveMidGain_, kNeveHfGain_, kNeveInput_, kNeveOut_})
+            wireInstantEqKnob(k);
+        setupToggle(eqNevePane_, neveInBtn_, param::kEqSecOn, juce::Colour{0xffe8654f}, "sslPush");
+        neveInBtn_.onClick = [this] { invalidateEqCurve(); };
+    }
+
     // Shared EQ header bar controls (always on top of the 3 panes)
     eqFlatBtn_.getProperties().set("btnStyle", "ghost");
     eqFlatBtn_.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
     eqFlatBtn_.onClick = [this] {
         auto& a = processor_.getAPVTS();
-        const int mode = std::clamp(static_cast<int>(std::lround(*a.getRawParameterValue(param::kEqMode))), 0, 2);
+        const int mode = std::clamp(static_cast<int>(std::lround(*a.getRawParameterValue(param::kEqMode))), 0, 3);
         auto zero = [&](const char* id) {
             if (auto* prm = a.getParameter(id))
                 prm->setValueNotifyingHost(prm->convertTo0to1(0.0f));
@@ -533,6 +564,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
             for (int i = 0; i < 9; ++i) zero(param::kEqBand[i]);
         } else if (mode == 1) {
             zero(param::kApiLfGain); zero(param::kApiLmfGain); zero(param::kApiHmfGain); zero(param::kApiHfGain); zero(param::kApiOut);
+        } else if (mode == 3) {
+            zero(param::kNeveLfGain); zero(param::kNeveMidGain); zero(param::kNeveHfGain);
+            zero(param::kNeveInput); zero(param::kNeveOut);
         } else {
             zero(param::kSslLfGain); zero(param::kSslLmfGain); zero(param::kSslHmfGain); zero(param::kSslHfGain);
         }
@@ -563,7 +597,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     eqFlatBtn_.toFront(false);
     eqModeSel_.toFront(false);
 
-    syncEqModeUI(std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kEqMode))), 0, 2),
+    syncEqModeUI(std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kEqMode))), 0, 3),
                  *apvts.getRawParameterValue(param::kSslType) >= 0.5f);
 
     // 6. POST-FX PAGE (DLY + REV)
@@ -931,7 +965,7 @@ void BuzzRigEditor::timerCallback() {
     // Sync EQ HPF / LPF readouts, mode selector & pane UI
     const float eqHpf = *apvts.getRawParameterValue(param::kEqHpf);
     const float eqLpf = *apvts.getRawParameterValue(param::kEqLpf);
-    const int eqMode = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kEqMode))), 0, 2);
+    const int eqMode = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kEqMode))), 0, 3);
     const bool sslIsG = *apvts.getRawParameterValue(param::kSslType) >= 0.5f;
     eqHpfLabel_.setText(eqHpf <= 22.0f ? "HPF : OFF" : ("HPF : " + juce::String(static_cast<int>(eqHpf)) + " Hz"),
                         juce::dontSendNotification);
@@ -1025,6 +1059,15 @@ void BuzzRigEditor::timerCallback() {
                 values[11] = read(param::kApiHfPeak);
                 values[12] = read(param::kApiFilter);
                 values[13] = read(param::kApiOut);
+            } else if (eqMode == 3) {
+                values[2]  = read(param::kNeveHpf);
+                values[3]  = read(param::kNeveLfFreq);
+                values[4]  = read(param::kNeveLfGain);
+                values[5]  = read(param::kNeveMidFreq);
+                values[6]  = read(param::kNeveMidGain);
+                values[7]  = read(param::kNeveHfGain);
+                values[8]  = read(param::kNeveInput);
+                values[9]  = read(param::kNeveOut);
             } else {
                 values[2]  = read(param::kSslType);
                 values[3]  = read(param::kSslHpf);
@@ -1112,6 +1155,7 @@ void BuzzRigEditor::syncEqModeUI(int eqMode, bool sslIsG) {
     eqClassicPane_.setVisible(eqMode == 0);
     eqApiPane_.setVisible(eqMode == 1);
     eqSslPane_.setVisible(eqMode == 2);
+    eqNevePane_.setVisible(eqMode == 3);
 
     const bool lfP = *processor_.getAPVTS().getRawParameterValue(param::kApiLfPeak) >= 0.5f;
     const bool hfP = *processor_.getAPVTS().getRawParameterValue(param::kApiHfPeak) >= 0.5f;
@@ -1169,7 +1213,7 @@ void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds
 
     const auto& apvts = processor_.getAPVTS();
     const bool eqOn = *apvts.getRawParameterValue(param::kEqSecOn) >= 0.5f;
-    const int eqModeIdx = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kEqMode))), 0, 2);
+    const int eqModeIdx = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kEqMode))), 0, 3);
     const bool sslIsG = *apvts.getRawParameterValue(param::kSslType) >= 0.5f;
     const auto modeAccent = (eqModeIdx == 2 && sslIsG) ? juce::Colour{0xffe85b9e}
                                                        : EqModeSelector::accentForMode(eqModeIdx);
@@ -1239,6 +1283,24 @@ void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds
             key[13] = ap.outputDb;
             if (!eqCurveCacheValid_ || key != eqCurveCacheKey_) {
                 Api550bEQ::evaluateResponseDb(sr, ap, eqCurveFreqs_.data(), eqCurveRespDb_.data(), kEqCurvePoints);
+                eqCurveCacheKey_ = key;
+                eqCurveCacheValid_ = true;
+            }
+        } else if (eqModeIdx == 3) {
+            Neve1073Params np;
+            np.hpfIdx    = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kNeveHpf))), 0, 4);
+            np.lfIdx     = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kNeveLfFreq))), 0, 3);
+            np.lfGainDb  = *apvts.getRawParameterValue(param::kNeveLfGain);
+            np.midIdx    = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kNeveMidFreq))), 0, 5);
+            np.midGainDb = *apvts.getRawParameterValue(param::kNeveMidGain);
+            np.hfGainDb  = *apvts.getRawParameterValue(param::kNeveHfGain);
+            np.inputDb   = *apvts.getRawParameterValue(param::kNeveInput);
+            np.outputDb  = *apvts.getRawParameterValue(param::kNeveOut);
+            key[2] = static_cast<float>(np.hpfIdx); key[3] = static_cast<float>(np.lfIdx); key[4] = np.lfGainDb;
+            key[5] = static_cast<float>(np.midIdx); key[6] = np.midGainDb; key[7] = np.hfGainDb;
+            key[8] = np.inputDb; key[9] = np.outputDb;
+            if (!eqCurveCacheValid_ || key != eqCurveCacheKey_) {
+                Neve1073EQ::evaluateResponseDb(sr, np, eqCurveFreqs_.data(), eqCurveRespDb_.data(), kEqCurvePoints);
                 eqCurveCacheKey_ = key;
                 eqCurveCacheValid_ = true;
             }
@@ -1330,6 +1392,14 @@ void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds
                 drawNode(Api550bEQ::kFilterHpfHz, juce::Colour{0xffff9b3d});
                 drawNode(Api550bEQ::kFilterLpfHz, juce::Colour{0xffff9b3d});
             }
+        } else if (eqModeIdx == 3) {
+            const int hi = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kNeveHpf))), 0, 4);
+            const int li = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kNeveLfFreq))), 0, 3);
+            const int mi = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kNeveMidFreq))), 0, 5);
+            if (hi > 0) drawNode(Neve1073EQ::kHpfHz[static_cast<size_t>(hi)], juce::Colour{0xff9aa3b0});
+            drawNode(Neve1073EQ::kLfHz[static_cast<size_t>(li)], juce::Colour{0xff5b8fc7});
+            drawNode(Neve1073EQ::kMidHz[static_cast<size_t>(mi)], juce::Colour{0xffe8654f});
+            drawNode(Neve1073EQ::kHfHz, juce::Colour{0xff5b8fc7});
         } else if (eqModeIdx == 2) {
             Ssl4000Params sp;
             sp.isGSeries = sslIsG;
@@ -1370,6 +1440,7 @@ void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds
     // Mode status badge in top-right of curve glass
     const juce::String status = (eqModeIdx == 0) ? "CLASSIC · CONST-Q"
                               : (eqModeIdx == 1) ? "API 550B · PROP-Q"
+                              : (eqModeIdx == 3) ? "NEVE 1073 · MARINAIR"
                               : (sslIsG ? "SSL 4000 · G-292 PINK" : "SSL 4000 · E-242 BLACK");
     g.setColour(eqOn ? modeAccent.withAlpha(0.95f) : tokens::text::muted);
     g.setFont(tokens::typography::monoFont(8.5f, true));
@@ -1835,6 +1906,91 @@ void BuzzRigEditor::paintEqSslFaceplate(juce::Graphics& g, juce::Rectangle<float
     g.drawText("12 dB/OCT", static_cast<int>(secs[0].x + 28.0f), static_cast<int>(eqBox.getY() + 278.0f), 120, 12, juce::Justification::centred);
 }
 
+void BuzzRigEditor::paintEqNeveFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox) {
+    // Neve 1073 style hammered blue-grey faceplate with white silkscreen
+    drawIndustrialChassis(g, eqBox, juce::Colour{0xff6f879d}, juce::Colour{0xff4d6277}, 8.0f);
+
+    const juce::Colour silk{0xfff2f4f1};
+    const juce::Colour neveRed{0xffe8654f};
+
+    // Header: model plate + transformer badge
+    g.setColour(silk);
+    g.setFont(tokens::typography::displayFont(17.0f, true, 0.18f));
+    g.drawText("NEVE 1073", static_cast<int>(eqBox.getX() + 30.0f), static_cast<int>(eqBox.getY() + 8.0f), 150, 24,
+               juce::Justification::centredLeft);
+    g.setColour(silk.withAlpha(0.78f));
+    g.setFont(tokens::typography::monoFont(9.0f, true));
+    g.drawText("MIC / LINE AMPLIFIER  ·  3-BAND EQUALISER  ·  MARINAIR TRANSFORMERS",
+               static_cast<int>(eqBox.getX() + 186.0f), static_cast<int>(eqBox.getY() + 14.0f), 400, 16,
+               juce::Justification::centredLeft);
+
+    struct Sec { float cx, w; const char* title; juce::Colour strip; };
+    const Sec secs[6] = {
+        {180.0f, 132.0f, "INPUT",  neveRed},
+        {325.0f, 132.0f, "HIGH PASS", silk},
+        {475.0f, 152.0f, "LOW",    silk},
+        {640.0f, 152.0f, "MID",    silk},
+        {800.0f, 132.0f, "HIGH",   silk},
+        {950.0f, 132.0f, "OUTPUT", neveRed}
+    };
+    for (const auto& s : secs) {
+        const auto fr = juce::Rectangle<float>(s.cx - s.w * 0.5f, eqBox.getY() + 48.0f, s.w, 312.0f);
+        g.setColour(juce::Colours::black.withAlpha(0.14f));
+        g.fillRoundedRectangle(fr, 4.0f);
+        g.setColour(silk.withAlpha(0.45f));
+        g.drawRoundedRectangle(fr, 4.0f, 1.0f);
+        g.setColour(s.strip.withAlpha(0.9f));
+        g.fillRect(fr.getX() + 12.0f, fr.getY() + 22.0f, fr.getWidth() - 24.0f, 2.0f);
+        g.setColour(silk);
+        g.setFont(tokens::typography::displayFont(11.0f, true, 0.16f));
+        g.drawText(s.title, static_cast<int>(fr.getX()), static_cast<int>(fr.getY() + 4.0f), static_cast<int>(fr.getWidth()), 16,
+                   juce::Justification::centred);
+    }
+
+    // Radial silkscreen labels around stepped frequency selectors
+    auto radial = [&](float cx, float cy, const char* const* labels, int n, float radius) {
+        const float startA = juce::MathConstants<float>::pi * 1.22f;
+        const float endA   = juce::MathConstants<float>::pi * 2.78f;
+        g.setFont(tokens::typography::monoFont(8.0f, true));
+        g.setColour(silk.withAlpha(0.88f));
+        for (int s = 0; s < n; ++s) {
+            const float a = startA + (static_cast<float>(s) / static_cast<float>(n - 1)) * (endA - startA);
+            g.drawText(labels[s], static_cast<int>(cx + std::sin(a) * radius - 20.0f), static_cast<int>(cy - std::cos(a) * radius - 6.0f),
+                       40, 12, juce::Justification::centred);
+        }
+    };
+    static constexpr const char* kHpfR[5] = {"OUT", "50", "80", "160", "300"};
+    static constexpr const char* kLfR[4]  = {"35", "60", "110", "220"};
+    static constexpr const char* kMidR[6] = {"360", "700", "1.6k", "3.2k", "4.8k", "7.2k"};
+    const float freqCy = eqBox.getY() + 148.0f;
+    radial(325.0f, freqCy, kHpfR, 5, 54.0f);
+    radial(475.0f, freqCy, kLfR, 4, 54.0f);
+    radial(640.0f, freqCy, kMidR, 6, 54.0f);
+
+    // Gain silkscreen (±16 / ±18 / ±16) and fixed 12 kHz marking
+    auto gainSilk = [&](float cx, float cy, const char* lo, const char* hi) {
+        g.setFont(tokens::typography::monoFont(8.0f, true));
+        g.setColour(silk.withAlpha(0.85f));
+        g.drawText(lo, static_cast<int>(cx - 58.0f), static_cast<int>(cy + 14.0f), 28, 12, juce::Justification::centredRight);
+        g.drawText(hi, static_cast<int>(cx + 30.0f), static_cast<int>(cy + 14.0f), 28, 12, juce::Justification::centredLeft);
+        g.drawText("0", static_cast<int>(cx - 10.0f), static_cast<int>(cy - 49.0f), 20, 11, juce::Justification::centred);
+    };
+    const float gainCy = eqBox.getY() + 266.0f;
+    gainSilk(475.0f, gainCy, "-16", "+16");
+    gainSilk(640.0f, gainCy, "-18", "+18");
+    gainSilk(800.0f, gainCy, "-16", "+16");
+
+    g.setFont(tokens::typography::monoFont(9.0f, true));
+    g.setColour(silk.withAlpha(0.9f));
+    g.drawText("12 kHz", static_cast<int>(800.0f - 40.0f), static_cast<int>(freqCy - 10.0f), 80, 14, juce::Justification::centred);
+    g.setFont(tokens::typography::monoFont(8.0f, true));
+    g.setColour(silk.withAlpha(0.7f));
+    g.drawText("SHELF", static_cast<int>(800.0f - 40.0f), static_cast<int>(freqCy + 4.0f), 80, 12, juce::Justification::centred);
+    g.drawText("18 dB/OCT", static_cast<int>(325.0f - 50.0f), static_cast<int>(eqBox.getY() + 346.0f), 100, 12, juce::Justification::centred);
+    g.drawText("dB  GAIN", static_cast<int>(180.0f - 50.0f), static_cast<int>(eqBox.getY() + 346.0f), 100, 12, juce::Justification::centred);
+    g.drawText("dB  TRIM", static_cast<int>(950.0f - 50.0f), static_cast<int>(eqBox.getY() + 346.0f), 100, 12, juce::Justification::centred);
+}
+
 void BuzzRigEditor::paintEqStage(juce::Graphics& g) {
     const float sy = static_cast<float>(kStageY);
     // Live response curve glass bar above rack EQ
@@ -1848,9 +2004,10 @@ void BuzzRigEditor::paintEqStage(juce::Graphics& g) {
         finish::face(g, foot, 3.0f, tokens::surface::bgBase);
     }
 
-    const int eqModeIdx = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kEqMode))), 0, 2);
+    const int eqModeIdx = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kEqMode))), 0, 3);
     if (eqModeIdx == 0)      paintEqClassicFaceplate(g, eqBox);
     else if (eqModeIdx == 1) paintEqApiFaceplate(g, eqBox);
+    else if (eqModeIdx == 3) paintEqNeveFaceplate(g, eqBox);
     else                     paintEqSslFaceplate(g, eqBox);
 
     // 19" rack ears
@@ -2188,9 +2345,10 @@ void BuzzRigEditor::resized() {
         eqClassicPane_.setBounds(eqLocal);
         eqApiPane_.setBounds(eqLocal);
         eqSslPane_.setBounds(eqLocal);
+        eqNevePane_.setBounds(eqLocal);
 
-        eqFlatBtn_.setBounds(708, 129, 60, 24);
-        eqModeSel_.setBounds(776, 129, 262, 24);
+        eqFlatBtn_.setBounds(640, 129, 60, 24);
+        eqModeSel_.setBounds(708, 129, 330, 24);
         eqFlatBtn_.toFront(false);
         eqModeSel_.toFront(false);
 
@@ -2262,6 +2420,17 @@ void BuzzRigEditor::resized() {
         placeKnob(*kSslHfFreq_, 925, 218, 60, 60, true, true);
         placeKnob(*kSslHfGain_, 925, 322, 60, 60, true, true);
         sslHfBellBtn_.setBounds(921, 424, 68, 26);
+
+        // 5d. Neve 1073 (columns: INPUT | HPF | LF | MID | HF | OUTPUT)
+        placeKnob(*kNeveInput_,   180 - 40, 258, 80, 80, true, false);
+        neveInBtn_.setBounds(     180 - 36, 420, 72, 34);
+        placeKnob(*kNeveHpf_,     325 - 32, 236, 64, 64, true, false);
+        placeKnob(*kNeveLfFreq_,  475 - 32, 236, 64, 64, true, false);
+        placeKnob(*kNeveLfGain_,  475 - 32, 354, 64, 64, true, false);
+        placeKnob(*kNeveMidFreq_, 640 - 32, 236, 64, 64, true, false);
+        placeKnob(*kNeveMidGain_, 640 - 32, 354, 64, 64, true, false);
+        placeKnob(*kNeveHfGain_,  800 - 32, 354, 64, 64, true, false);
+        placeKnob(*kNeveOut_,     950 - 40, 258, 80, 80, true, false);
     }
 
     // 6. Post-FX Page (DLY + REV)

@@ -72,6 +72,7 @@ private:
     void paintEqClassicFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
     void paintEqApiFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
     void paintEqSslFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
+    void paintEqNeveFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
     void syncEqModeUI(int eqMode, bool sslIsG);
     void invalidateEqCurve();
     void paintPostFxStage(juce::Graphics& g);
@@ -176,7 +177,7 @@ private:
     KnobUnit *kCabBDly_ = nullptr, *kCabBHpf_ = nullptr, *kCabBLpf_ = nullptr;
 
     // EQ Page controls (Classic 9-Band / API 550B / SSL 4000 E/G)
-    juce::Component eqClassicPane_, eqApiPane_, eqSslPane_;
+    juce::Component eqClassicPane_, eqApiPane_, eqSslPane_, eqNevePane_;
 
     // Classic 9-Band Graphic EQ
     std::array<KnobUnit*, 9> kEqBands_{};
@@ -193,6 +194,12 @@ private:
     KnobUnit *kApiHmfFreq_ = nullptr, *kApiHmfGain_ = nullptr;
     KnobUnit *kApiHfFreq_ = nullptr, *kApiHfGain_ = nullptr;
     KnobUnit *kApiOut_ = nullptr;
+
+    // Neve 1073 3-Band Console EQ
+    juce::TextButton neveInBtn_{"EQ IN"};
+    KnobUnit *kNeveHpf_ = nullptr, *kNeveLfFreq_ = nullptr, *kNeveLfGain_ = nullptr;
+    KnobUnit *kNeveMidFreq_ = nullptr, *kNeveMidGain_ = nullptr, *kNeveHfGain_ = nullptr;
+    KnobUnit *kNeveInput_ = nullptr, *kNeveOut_ = nullptr;
 
     // SSL 4000 E/G 4-Band Console EQ
     juce::TextButton sslInBtn_{"EQ IN"}, sslTypeBtn_{"E · 242"};

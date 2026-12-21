@@ -678,6 +678,70 @@ private:
     std::array<GraphicEQ9::TptOnePole, 2> dcBlock_;
 };
 
+// 6d. Neve 1073 — 3-band inductor-style console EQ (stepped, reciprocal) + 18 dB/oct HPF,
+//     Marinair input/output transformer colour.
+//     HPF 50/80/160/300 Hz | LF shelf 35/60/110/220 Hz ±16 dB | MID peak 360/700/1.6k/3.2k/4.8k/7.2k Hz ±18 dB
+//     | HF shelf 12 kHz ±16 dB.
+struct Neve1073Params {
+    int hpfIdx = 0;          // 0 = OUT, 1..4 = 50/80/160/300 Hz
+    int lfIdx = 1;           // 0..3 = 35/60/110/220 Hz
+    float lfGainDb = 0.0f;   // -16..+16 (2 dB detents)
+    int midIdx = 2;          // 0..5 = 360/700/1600/3200/4800/7200 Hz
+    float midGainDb = 0.0f;  // -18..+18 (3 dB detents)
+    float hfGainDb = 0.0f;   // -16..+16 (2 dB detents)
+    float inputDb = 0.0f;    // -12..+18 drive into the input transformer
+    float outputDb = 0.0f;   // -12..+12 output trim
+};
+
+class Neve1073EQ {
+public:
+    static constexpr int kNumHpf = 5;
+    static constexpr int kNumLf = 4;
+    static constexpr int kNumMid = 6;
+    static constexpr std::array<double, kNumHpf> kHpfHz = {0.0, 50.0, 80.0, 160.0, 300.0};
+    static constexpr std::array<double, kNumLf>  kLfHz  = {35.0, 60.0, 110.0, 220.0};
+    static constexpr std::array<double, kNumMid> kMidHz = {360.0, 700.0, 1600.0, 3200.0, 4800.0, 7200.0};
+    static constexpr double kHfHz = 12000.0;
+
+    static double getMidQ(double gainDb) noexcept;   // gently proportional (wider at low gain)
+    static double getLfShelfQ() noexcept;            // inductor LF shelf: slight overshoot at the corner
+    static double getHfShelfQ() noexcept;
+
+    static void designHpf(GraphicEQ9::TptSvf& hpf2, GraphicEQ9::TptOnePole& hpf1, double sr, double hz) noexcept;
+    static void designLf(GraphicEQ9::TptSvf& svf, double sr, double hz, double gainDb) noexcept;
+    static void designMid(GraphicEQ9::TptSvf& svf, double sr, double hz, double gainDb) noexcept;
+    static void designHf(GraphicEQ9::TptSvf& svf, double sr, double gainDb) noexcept;
+
+    static void evaluateResponseDb(double sampleRate, const Neve1073Params& p,
+                                   const float* freqsHz, float* outDb, int numPoints) noexcept;
+
+    void prepare(double sampleRate);
+    void reset();
+    void process(juce::AudioBuffer<float>& buffer, bool enabled, const Neve1073Params& p);
+
+private:
+    static constexpr int kSubBlock = 32;
+    double sampleRate_ = 48000.0;
+    std::array<GraphicEQ9::TptSvf, 2> lf_, mid_, hf_, hpf2_;
+    std::array<GraphicEQ9::TptOnePole, 2> hpf1_;
+
+    float curLfF_ = 60.0f, curMidF_ = 1600.0f, curHpf_ = 0.0f;
+    float curLfG_ = 0.0f, curMidG_ = 0.0f, curHfG_ = 0.0f;
+    float curIn_ = 1.0f, curOut_ = 1.0f;
+    float coefLfF_ = -1.0f, coefMidF_ = -1.0f, coefHpf_ = -1.0f;
+    float coefLfG_ = 0.0f, coefMidG_ = 0.0f, coefHfG_ = 0.0f;
+    bool lfActive_ = false, midActive_ = false, hfActive_ = false, hpfActive_ = false;
+    float hpfMix_ = 0.0f, mixStep_ = 0.0f;
+    float smoothCoef_ = 0.0f, gainSmooth_ = 0.0f;
+    int subPos_ = 0;
+    bool snap_ = true;
+
+    // Transformer colour (2x oversampled): input stage = LF-weighted core saturation, output = light class-A
+    std::array<Oversampler2x, 2> osIn_, osOut_;
+    std::array<GraphicEQ9::TptOnePole, 2> coreLp_;   // splits the LF band that saturates earlier (at 2x rate)
+    std::array<GraphicEQ9::TptOnePole, 2> dcBlock_;
+};
+
 // 7. Stereo Doubler
 // Reference-style doubler (measured 19.12.2026): L stays exactly dry,
 // R = mono sum (L+R)/2 through a CONSTANT delay = Spread (3..20 ms). No LFO, no EQ.

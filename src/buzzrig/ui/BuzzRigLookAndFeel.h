@@ -747,8 +747,11 @@ public:
         }
 
         // Authentic SSL 4000 E/G Color-Coded Console Knobs
-        if (style.startsWith("ssl")) {
+        if (style.startsWith("ssl") || style.startsWith("neve")) {
             juce::Colour capCol{0xff8a929e};
+            if      (style == "neveRed")  capCol = juce::Colour{0xffb8322b};
+            else if (style == "neveBlue") capCol = juce::Colour{0xff3b6a9c};
+            else if (style == "neveGrey") capCol = juce::Colour{0xff9aa2ab};
             if      (style == "sslBlack") capCol = juce::Colour{0xff22252b};
             else if (style == "sslPink")  capCol = juce::Colour{0xffd64b8a};
             else if (style == "sslBlue")  capCol = juce::Colour{0xff2d74c4};
@@ -760,7 +763,7 @@ public:
             if (isDisabled) g.beginTransparencyLayer(0.45f);
 
             // Technical thin tick ring
-            const int numTicks = isBipolar ? 11 : 9;
+            const int numTicks = std::max(2, static_cast<int>(slider.getProperties().getWithDefault("steps", isBipolar ? 11 : 9)));
             for (int i = 0; i < numTicks; ++i) {
                 const float t = static_cast<float>(i) / static_cast<float>(numTicks - 1);
                 const float a = rotaryStartAngle + t * (rotaryEndAngle - rotaryStartAngle);

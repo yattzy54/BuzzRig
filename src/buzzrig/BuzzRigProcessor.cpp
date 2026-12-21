@@ -146,7 +146,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     // Knob law as in the reference: f = min + (max − min)·x^(5/3) (skew 0.6); LPF from 1 kHz (was 2 kHz, skew 0.45).
     addFloat(param::kEqHpf, "EQ HPF", 20.0f, 500.0f, 1.0f, 65.0f, "Hz", 0.6f);
     addFloat(param::kEqLpf, "EQ LPF", 1000.0f, 20000.0f, 10.0f, 14500.0f, "Hz", 0.6f);
-    addChoice(param::kEqMode, "EQ Mode", {"Classic", "API 550B", "SSL 4000"}, 0);
+    addChoice(param::kEqMode, "EQ Mode", {"Classic", "API 550B", "SSL 4000", "Neve 1073"}, 0);
 
     // API 550B 4-Band Stepped Proportional-Q EQ
     addChoice(param::kApiLfFreq,  "API LF Freq",  {"30 Hz", "40 Hz", "50 Hz", "100 Hz", "200 Hz", "300 Hz", "400 Hz"}, 3);
@@ -161,6 +161,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     addBool  (param::kApiHfPeak,  "API HF Peak",  false);
     addBool  (param::kApiFilter,  "API Filter",   false);
     addFloat (param::kApiOut,     "API Output",   -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+
+    // Neve 1073 3-Band Console EQ
+    addChoice(param::kNeveHpf,     "Neve HPF",      {"OUT", "50 Hz", "80 Hz", "160 Hz", "300 Hz"}, 0);
+    addChoice(param::kNeveLfFreq,  "Neve LF Freq",  {"35 Hz", "60 Hz", "110 Hz", "220 Hz"}, 1);
+    addFloat (param::kNeveLfGain,  "Neve LF Gain",  -16.0f, 16.0f, 2.0f, 0.0f, "dB");
+    addChoice(param::kNeveMidFreq, "Neve Mid Freq", {"360 Hz", "700 Hz", "1.6 kHz", "3.2 kHz", "4.8 kHz", "7.2 kHz"}, 2);
+    addFloat (param::kNeveMidGain, "Neve Mid Gain", -18.0f, 18.0f, 3.0f, 0.0f, "dB");
+    addFloat (param::kNeveHfGain,  "Neve HF Gain",  -16.0f, 16.0f, 2.0f, 0.0f, "dB");
+    addFloat (param::kNeveInput,   "Neve Input",    -12.0f, 18.0f, 0.1f, 0.0f, "dB");
+    addFloat (param::kNeveOut,     "Neve Output",   -12.0f, 12.0f, 0.1f, 0.0f, "dB");
 
     // SSL 4000 E/G 4-Band Console EQ
     addChoice(param::kSslType,    "SSL Type",     {"E (242 Black)", "G (292 Pink)"}, 0);
@@ -350,6 +360,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     eq9_.prepare(sampleRate_);
     eqApi_.prepare(sampleRate_);
     eqSsl_.prepare(sampleRate_);
+    eqNeve_.prepare(sampleRate_);
     cabEngine_.prepare(sampleRate_, maxBlockSize_);
     doubler_.prepare(sampleRate_);
     delayPedal_.prepare(sampleRate_);
@@ -405,6 +416,7 @@ void BuzzRigProcessor::releaseResources() {
     eq9_.reset();
     eqApi_.reset();
     eqSsl_.reset();
+    eqNeve_.reset();
     cabEngine_.reset();
     doubler_.reset();
     delayPedal_.reset();
@@ -710,9 +722,9 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
         ampEngine_.process(buffer, ampCh, ap, stereoIn);
     }
 
-    // 8. EQ Section (Classic 9-Band / API 550B / SSL 4000 E/G)
+    // 8. EQ Section (Classic 9-Band / API 550B / SSL 4000 E/G / Neve 1073)
     if (getBool(param::kEqSecOn)) {
-        const int eqMode = std::clamp(static_cast<int>(std::lround(getRaw(param::kEqMode))), 0, 2);
+        const int eqMode = std::clamp(static_cast<int>(std::lround(getRaw(param::kEqMode))), 0, 3);
         if (eqMode == 0) {
             std::array<float, 9> eqGains{};
             for (int i = 0; i < 9; ++i)
@@ -720,6 +732,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
             eq9_.process(buffer, true, eqGains, getRaw(param::kEqHpf), getRaw(param::kEqLpf), EqMode::Classic, false);
             eqApi_.process(buffer, false, {});
             eqSsl_.process(buffer, false, {});
+            eqNeve_.process(buffer, false, {});
         } else if (eqMode == 1) {
             Api550bParams ap;
             ap.freqIdx[0] = std::clamp(static_cast<int>(std::lround(getRaw(param::kApiLfFreq))), 0, 6);
@@ -737,7 +750,8 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
             eq9_.process(buffer, false, {}, 0.0f, 0.0f);
             eqApi_.process(buffer, true, ap);
             eqSsl_.process(buffer, false, {});
-        } else {
+            eqNeve_.process(buffer, false, {});
+        } else if (eqMode == 2) {
             Ssl4000Params sp;
             sp.isGSeries = static_cast<int>(std::lround(getRaw(param::kSslType))) != 0;
             sp.hpfHz     = getRaw(param::kSslHpf);
@@ -759,11 +773,27 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
             eq9_.process(buffer, false, {}, 0.0f, 0.0f);
             eqApi_.process(buffer, false, {});
             eqSsl_.process(buffer, true, sp);
+            eqNeve_.process(buffer, false, {});
+        } else {
+            Neve1073Params np;
+            np.hpfIdx    = std::clamp(static_cast<int>(std::lround(getRaw(param::kNeveHpf))), 0, 4);
+            np.lfIdx     = std::clamp(static_cast<int>(std::lround(getRaw(param::kNeveLfFreq))), 0, 3);
+            np.lfGainDb  = getRaw(param::kNeveLfGain);
+            np.midIdx    = std::clamp(static_cast<int>(std::lround(getRaw(param::kNeveMidFreq))), 0, 5);
+            np.midGainDb = getRaw(param::kNeveMidGain);
+            np.hfGainDb  = getRaw(param::kNeveHfGain);
+            np.inputDb   = getRaw(param::kNeveInput);
+            np.outputDb  = getRaw(param::kNeveOut);
+            eq9_.process(buffer, false, {}, 0.0f, 0.0f);
+            eqApi_.process(buffer, false, {});
+            eqSsl_.process(buffer, false, {});
+            eqNeve_.process(buffer, true, np);
         }
     } else {
         eq9_.process(buffer, false, {}, 0.0f, 0.0f);
         eqApi_.process(buffer, false, {});
         eqSsl_.process(buffer, false, {});
+            eqNeve_.process(buffer, false, {});
     }
 
     // 9. Dual Cabinet / IR Loader Section
@@ -1087,6 +1117,9 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kApiLfPeak, 0.0f); set(param::kApiHfPeak, 0.0f); set(param::kApiFilter, 0.0f); set(param::kApiOut, 0.0f);
     set(param::kSslLfGain, 0.0f); set(param::kSslLmfGain, 0.0f); set(param::kSslHmfGain, 0.0f); set(param::kSslHfGain, 0.0f);
     set(param::kSslHpf, 16.0f); set(param::kSslLpf, 22000.0f);
+    set(param::kNeveHpf, 0.0f); set(param::kNeveLfFreq, 1.0f); set(param::kNeveMidFreq, 2.0f);
+    set(param::kNeveLfGain, 0.0f); set(param::kNeveMidGain, 0.0f); set(param::kNeveHfGain, 0.0f);
+    set(param::kNeveInput, 0.0f); set(param::kNeveOut, 0.0f);
     set(param::kSslLfBell, 0.0f); set(param::kSslHfBell, 0.0f); set(param::kSslLmfDiv3, 0.0f); set(param::kSslHmfMul3, 0.0f);
 
     switch (index) {

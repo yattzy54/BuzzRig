@@ -1995,6 +1995,270 @@ void Ssl4000EQ::process(juce::AudioBuffer<float>& buffer, bool enabled, const Ss
 }
 
 // ============================================================================
+// 6d. Neve1073EQ — Neve 1073 style console EQ with Marinair transformer colour
+// ============================================================================
+
+namespace {
+// Marinair input transformer: asymmetric (2nd + 3rd harmonic) soft saturation, unity small-signal slope.
+inline float neveCoreSaturate(float x, float k, float bias) noexcept {
+    const float tB = std::tanh(k * bias);
+    const float invSlope = 1.0f / (k * (1.0f - tB * tB));
+    return (std::tanh(k * (x + bias)) - tB) * invSlope;
+}
+} // namespace
+
+double Neve1073EQ::getMidQ(double gainDb) noexcept {
+    // 1073 mid band is broad at low gain and tightens slowly when pushed
+    return 0.55 + 0.030 * std::clamp(std::abs(gainDb), 0.0, 18.0);
+}
+double Neve1073EQ::getLfShelfQ() noexcept { return 0.80; }  // inductor shelf: ~1 dB bump at the corner
+double Neve1073EQ::getHfShelfQ() noexcept { return 0.62; }
+
+void Neve1073EQ::designHpf(GraphicEQ9::TptSvf& hpf2, GraphicEQ9::TptOnePole& hpf1, double sr, double hz) noexcept {
+    const double fc = std::clamp(hz, 20.0, 1000.0);
+    hpf2.setHPF(sr, fc, 1.0);   // 3rd-order Butterworth, 18 dB/oct
+    hpf1.setCutoff(sr, fc);
+}
+
+void Neve1073EQ::designLf(GraphicEQ9::TptSvf& svf, double sr, double hz, double gainDb) noexcept {
+    svf.setLowShelf(sr, std::clamp(hz, 15.0, sr * 0.45), getLfShelfQ(), gainDb);
+}
+
+void Neve1073EQ::designMid(GraphicEQ9::TptSvf& svf, double sr, double hz, double gainDb) noexcept {
+    svf.setBell(sr, std::clamp(hz, 15.0, sr * 0.45), getMidQ(gainDb), gainDb);
+}
+
+void Neve1073EQ::designHf(GraphicEQ9::TptSvf& svf, double sr, double gainDb) noexcept {
+    svf.setHighShelf(sr, std::min(kHfHz, sr * 0.45), getHfShelfQ(), gainDb);
+}
+
+void Neve1073EQ::evaluateResponseDb(double sampleRate, const Neve1073Params& p,
+                                    const float* freqsHz, float* outDb, int numPoints) noexcept {
+    if (freqsHz == nullptr || outDb == nullptr || numPoints <= 0)
+        return;
+    const double sr = std::max(8000.0, sampleRate);
+    const int hi = std::clamp(p.hpfIdx, 0, kNumHpf - 1);
+    const int li = std::clamp(p.lfIdx, 0, kNumLf - 1);
+    const int mi = std::clamp(p.midIdx, 0, kNumMid - 1);
+    const float lfG  = std::clamp(p.lfGainDb, -16.0f, 16.0f);
+    const float midG = std::clamp(p.midGainDb, -18.0f, 18.0f);
+    const float hfG  = std::clamp(p.hfGainDb, -16.0f, 16.0f);
+    const bool hpfOn = hi > 0, lfOn = std::abs(lfG) > 0.001f, midOn = std::abs(midG) > 0.001f, hfOn = std::abs(hfG) > 0.001f;
+
+    GraphicEQ9::TptSvf hpf2, lf, mid, hf;
+    GraphicEQ9::TptOnePole hpf1;
+    if (hpfOn) designHpf(hpf2, hpf1, sr, kHpfHz[static_cast<size_t>(hi)]);
+    if (lfOn)  designLf(lf, sr, kLfHz[static_cast<size_t>(li)], lfG);
+    if (midOn) designMid(mid, sr, kMidHz[static_cast<size_t>(mi)], midG);
+    if (hfOn)  designHf(hf, sr, hfG);
+
+    const double netDb = static_cast<double>(std::clamp(p.inputDb, -12.0f, 18.0f) + std::clamp(p.outputDb, -12.0f, 12.0f));
+    const double piOverSr = kPi / sr;
+    const double maxF = sr * 0.495;
+    for (int i = 0; i < numPoints; ++i) {
+        const double f = std::clamp(static_cast<double>(freqsHz[i]), 1.0, maxF);
+        const double t = std::tan(piOverSr * f);
+        double magSq = 1.0;
+        if (hpfOn) magSq *= hpf2.magnitudeSq(t) * hpf1.hpfMagnitudeSq(t);
+        if (lfOn)  magSq *= lf.magnitudeSq(t);
+        if (midOn) magSq *= mid.magnitudeSq(t);
+        if (hfOn)  magSq *= hf.magnitudeSq(t);
+        outDb[i] = static_cast<float>(10.0 * std::log10(std::max(1e-12, magSq)) + netDb);
+    }
+}
+
+void Neve1073EQ::prepare(double sampleRate) {
+    sampleRate_ = std::max(8000.0, sampleRate);
+    smoothCoef_ = 1.0f - std::exp(-static_cast<float>(kSubBlock) / static_cast<float>(sampleRate_ * 0.015));
+    gainSmooth_ = 1.0f - std::exp(-1.0f / static_cast<float>(sampleRate_ * 0.010));
+    mixStep_ = 1.0f / static_cast<float>(sampleRate_ * 0.005);
+    for (int c = 0; c < 2; ++c) {
+        coreLp_[static_cast<size_t>(c)].setCutoff(sampleRate_ * 2.0, 130.0);
+        dcBlock_[static_cast<size_t>(c)].setCutoff(sampleRate_, 7.0);
+    }
+    reset();
+}
+
+void Neve1073EQ::reset() {
+    for (int c = 0; c < 2; ++c) {
+        const auto ci = static_cast<size_t>(c);
+        lf_[ci].reset(); mid_[ci].reset(); hf_[ci].reset(); hpf2_[ci].reset(); hpf1_[ci].reset();
+        osIn_[ci].reset(); osOut_[ci].reset(); coreLp_[ci].reset(); dcBlock_[ci].reset();
+    }
+    lfActive_ = midActive_ = hfActive_ = hpfActive_ = false;
+    hpfMix_ = 0.0f;
+    coefLfF_ = coefMidF_ = coefHpf_ = -1.0f;
+    coefLfG_ = coefMidG_ = coefHfG_ = 0.0f;
+    subPos_ = 0;
+    snap_ = true;
+}
+
+void Neve1073EQ::process(juce::AudioBuffer<float>& buffer, bool enabled, const Neve1073Params& p) {
+    if (!enabled) {
+        if (!snap_) reset();
+        return;
+    }
+    const int numSamples = buffer.getNumSamples();
+    const int numCh = std::min(buffer.getNumChannels(), 2);
+    if (numSamples <= 0 || numCh <= 0)
+        return;
+
+    const int hi = std::clamp(p.hpfIdx, 0, kNumHpf - 1);
+    const float tgtHpf  = static_cast<float>(kHpfHz[static_cast<size_t>(hi)]);
+    const float tgtLfF  = static_cast<float>(kLfHz[static_cast<size_t>(std::clamp(p.lfIdx, 0, kNumLf - 1))]);
+    const float tgtMidF = static_cast<float>(kMidHz[static_cast<size_t>(std::clamp(p.midIdx, 0, kNumMid - 1))]);
+    const float tgtLfG  = std::clamp(p.lfGainDb, -16.0f, 16.0f);
+    const float tgtMidG = std::clamp(p.midGainDb, -18.0f, 18.0f);
+    const float tgtHfG  = std::clamp(p.hfGainDb, -16.0f, 16.0f);
+    const float tgtIn   = std::pow(10.0f, std::clamp(p.inputDb, -12.0f, 18.0f) / 20.0f);
+    const float tgtOut  = std::pow(10.0f, std::clamp(p.outputDb, -12.0f, 12.0f) / 20.0f);
+
+    if (snap_) {
+        curLfF_ = tgtLfF; curMidF_ = tgtMidF; curHpf_ = tgtHpf;
+        curLfG_ = tgtLfG; curMidG_ = tgtMidG; curHfG_ = tgtHfG;
+        curIn_ = tgtIn;   curOut_ = tgtOut;
+    }
+
+    auto glideLog = [](float& cur, float tgt, float a) {
+        cur *= std::pow(tgt / std::max(10.0f, cur), a);
+        if (std::abs(tgt / std::max(10.0f, cur) - 1.0f) < 1.0e-3f) cur = tgt;
+    };
+    auto glideLin = [](float& cur, float tgt, float a) {
+        cur += a * (tgt - cur);
+        if (std::abs(tgt - cur) < 0.004f) cur = tgt;
+    };
+
+    const float hpMixT = (hi > 0) ? 1.0f : 0.0f;
+    int start = 0;
+    while (start < numSamples) {
+        const int n = std::min(kSubBlock - subPos_, numSamples - start);
+
+        if (subPos_ == 0) {
+            const float a = snap_ ? 1.0f : smoothCoef_;
+            glideLog(curLfF_, tgtLfF, a);
+            glideLog(curMidF_, tgtMidF, a);
+            glideLin(curLfG_, tgtLfG, a);
+            glideLin(curMidG_, tgtMidG, a);
+            glideLin(curHfG_, tgtHfG, a);
+
+            // HPF: stepped switch; the cutoff jumps while the mix is faded (hardware-like click-free switch)
+            if (hi > 0) {
+                if (curHpf_ != tgtHpf) {
+                    curHpf_ = tgtHpf;
+                }
+            }
+            hpfActive_ = hi > 0;
+            if (hpfActive_ && (snap_ || coefHpf_ != curHpf_)) {
+                for (int c = 0; c < 2; ++c)
+                    designHpf(hpf2_[static_cast<size_t>(c)], hpf1_[static_cast<size_t>(c)], sampleRate_, static_cast<double>(curHpf_));
+                coefHpf_ = curHpf_;
+            }
+
+            {
+                const bool active = std::abs(curLfG_) > 0.001f;
+                if (active && !lfActive_) for (auto& f : lf_) f.reset();
+                lfActive_ = active;
+                if (active && (snap_ || curLfG_ != coefLfG_ || curLfF_ != coefLfF_)) {
+                    for (auto& f : lf_) designLf(f, sampleRate_, curLfF_, curLfG_);
+                    coefLfG_ = curLfG_; coefLfF_ = curLfF_;
+                }
+            }
+            {
+                const bool active = std::abs(curMidG_) > 0.001f;
+                if (active && !midActive_) for (auto& f : mid_) f.reset();
+                midActive_ = active;
+                if (active && (snap_ || curMidG_ != coefMidG_ || curMidF_ != coefMidF_)) {
+                    for (auto& f : mid_) designMid(f, sampleRate_, curMidF_, curMidG_);
+                    coefMidG_ = curMidG_; coefMidF_ = curMidF_;
+                }
+            }
+            {
+                const bool active = std::abs(curHfG_) > 0.001f;
+                if (active && !hfActive_) for (auto& f : hf_) f.reset();
+                hfActive_ = active;
+                if (active && (snap_ || curHfG_ != coefHfG_)) {
+                    for (auto& f : hf_) designHf(f, sampleRate_, curHfG_);
+                    coefHfG_ = curHfG_;
+                }
+            }
+            snap_ = false;
+        }
+
+        float hpMixEnd = hpfMix_;
+        const float inStart = curIn_, outStart = curOut_;
+        float inEnd = inStart, outEnd = outStart;
+        for (int c = 0; c < numCh; ++c) {
+            const auto ci = static_cast<size_t>(c);
+            float* ptr = buffer.getWritePointer(c, start);
+
+            // 1. Input stage: drive + Marinair core saturation (LF band saturates earlier)
+            {
+                auto& os = osIn_[ci];
+                auto& lp = coreLp_[ci];
+                float g = inStart;
+                for (int i = 0; i < n; ++i) {
+                    g += gainSmooth_ * (tgtIn - g);
+                    const float x = ptr[i] * g;
+                    float s0 = 0.0f, s1 = 0.0f;
+                    os.upsample(x, s0, s1);
+                    const float l0 = lp.processLPF(s0);
+                    const float y0 = neveCoreSaturate(s0 - l0, 0.30f, 0.05f) + neveCoreSaturate(l0, 0.55f, 0.10f);
+                    const float l1 = lp.processLPF(s1);
+                    const float y1 = neveCoreSaturate(s1 - l1, 0.30f, 0.05f) + neveCoreSaturate(l1, 0.55f, 0.10f);
+                    ptr[i] = os.downsample(y0, y1);
+                    inEnd = g;
+                }
+            }
+
+            // 2. 18 dB/oct HPF
+            {
+                auto& f2 = hpf2_[ci];
+                auto& f1 = hpf1_[ci];
+                float m = hpfMix_;
+                if (m == hpMixT) {
+                    if (hpfActive_) for (int i = 0; i < n; ++i) ptr[i] = f1.processHPF(f2.process(ptr[i]));
+                    else            for (int i = 0; i < n; ++i) (void) f1.processHPF(f2.process(ptr[i]));
+                } else {
+                    for (int i = 0; i < n; ++i) {
+                        m = (hpMixT > m) ? std::min(hpMixT, m + mixStep_) : std::max(hpMixT, m - mixStep_);
+                        const float y = f1.processHPF(f2.process(ptr[i]));
+                        ptr[i] += m * (y - ptr[i]);
+                    }
+                }
+                hpMixEnd = m;
+            }
+
+            // 3. LF shelf -> MID peak -> HF shelf
+            if (lfActive_)  { auto& f = lf_[ci];  for (int i = 0; i < n; ++i) ptr[i] = f.process(ptr[i]); }
+            if (midActive_) { auto& f = mid_[ci]; for (int i = 0; i < n; ++i) ptr[i] = f.process(ptr[i]); }
+            if (hfActive_)  { auto& f = hf_[ci];  for (int i = 0; i < n; ++i) ptr[i] = f.process(ptr[i]); }
+
+            // 4. Output amplifier: trim + light class-A (2nd harmonic) colour, DC-blocked
+            {
+                auto& os = osOut_[ci];
+                auto& dcb = dcBlock_[ci];
+                float g = outStart;
+                for (int i = 0; i < n; ++i) {
+                    g += gainSmooth_ * (tgtOut - g);
+                    const float x = ptr[i] * g;
+                    float s0 = 0.0f, s1 = 0.0f;
+                    os.upsample(x, s0, s1);
+                    const float y0 = softCeiling1p5(neveCoreSaturate(s0, 0.22f, 0.08f));
+                    const float y1 = softCeiling1p5(neveCoreSaturate(s1, 0.22f, 0.08f));
+                    ptr[i] = dcb.processHPF(os.downsample(y0, y1));
+                    outEnd = g;
+                }
+            }
+        }
+        curIn_ = inEnd;
+        curOut_ = outEnd;
+        hpfMix_ = hpMixEnd;
+        subPos_ = (subPos_ + n) % kSubBlock;
+        start += n;
+    }
+}
+
+// ============================================================================
 // 7. StereoDoubler (BuzzRig Global Doubler)
 // ============================================================================
 

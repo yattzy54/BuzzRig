@@ -867,6 +867,120 @@ int main() {
         std::cout << "[PASS] Ssl4000EQ E-242/G-292 (overshoot, Bell, /3, x3, 18dB/oct HPF & curve match)" << std::endl;
     }
 
+    // 9. Neve1073EQ — stepped bands, reciprocity, 18 dB/oct HPF, curve-to-DSP match, transformer colour
+    {
+        using buzzrig::Neve1073EQ;
+        using buzzrig::Neve1073Params;
+        const double nsr = 48000.0;
+
+        auto measureNeve = [&](const Neve1073Params& np, double freqHz, float amp, double* h2Db = nullptr, double* h3Db = nullptr) {
+            Neve1073EQ eq;
+            eq.prepare(nsr);
+            const int blk = 256, totalBlocks = (freqHz < 200.0) ? 160 : 60, measBlocks = (freqHz < 200.0) ? 80 : 30;
+            juce::AudioBuffer<float> b(2, blk);
+            const double dPh = 2.0 * 3.14159265358979323846 * freqHz / nsr;
+            double ph = 0.0, inSq = 0.0, outSq = 0.0, c1 = 0, s1 = 0, c2 = 0, s2 = 0, c3 = 0, s3 = 0;
+            long n = 0;
+            for (int bi = 0; bi < totalBlocks; ++bi) {
+                for (int i = 0; i < blk; ++i) {
+                    const float x = amp * static_cast<float>(std::sin(ph));
+                    b.setSample(0, i, x); b.setSample(1, i, x);
+                    if (bi >= totalBlocks - measBlocks) inSq += static_cast<double>(x) * x;
+                    ph += dPh;
+                }
+                eq.process(b, true, np);
+                if (bi >= totalBlocks - measBlocks) {
+                    const float* o = b.getReadPointer(0);
+                    for (int i = 0; i < blk; ++i, ++n) {
+                        const double y = o[i];
+                        outSq += y * y;
+                        const double t = 2.0 * 3.14159265358979323846 * freqHz / nsr * static_cast<double>(n + (long) (totalBlocks - measBlocks) * blk);
+                        c1 += y * std::cos(t);     s1 += y * std::sin(t);
+                        c2 += y * std::cos(2 * t); s2 += y * std::sin(2 * t);
+                        c3 += y * std::cos(3 * t); s3 += y * std::sin(3 * t);
+                    }
+                }
+            }
+            if (h2Db) *h2Db = 10.0 * std::log10(std::max(1e-30, (c2 * c2 + s2 * s2) / std::max(1e-30, c1 * c1 + s1 * s1)));
+            if (h3Db) *h3Db = 10.0 * std::log10(std::max(1e-30, (c3 * c3 + s3 * s3) / std::max(1e-30, c1 * c1 + s1 * s1)));
+            return static_cast<float>(10.0 * std::log10(std::max(1e-18, outSq) / std::max(1e-18, inSq)));
+        };
+
+        // 9a. Curve matches processed sine at low level; boost/cut reciprocity
+        Neve1073Params np;
+        np.hpfIdx = 2; np.lfIdx = 2; np.lfGainDb = 8.0f; np.midIdx = 3; np.midGainDb = -9.0f; np.hfGainDb = 12.0f;
+        for (float f : {40.0f, 110.0f, 600.0f, 3200.0f, 9000.0f, 14000.0f}) {
+            float pred = 0.0f;
+            Neve1073EQ::evaluateResponseDb(nsr, np, &f, &pred, 1);
+            const float meas = measureNeve(np, f, 0.0316f);
+            if (std::abs(meas - pred) > 0.35f) {
+                std::cerr << "[FAIL] Neve1073EQ @" << f << "Hz mismatch: pred=" << pred << " meas=" << meas << std::endl;
+                return 1;
+            }
+        }
+        {
+            Neve1073Params up, dn;
+            up.midGainDb = 12.0f; up.lfGainDb = 10.0f; up.hfGainDb = 8.0f;
+            dn.midGainDb = -12.0f; dn.lfGainDb = -10.0f; dn.hfGainDb = -8.0f;
+            for (float f : {50.0f, 300.0f, 1600.0f, 5000.0f, 12000.0f}) {
+                float a = 0.0f, b2 = 0.0f;
+                Neve1073EQ::evaluateResponseDb(nsr, up, &f, &a, 1);
+                Neve1073EQ::evaluateResponseDb(nsr, dn, &f, &b2, 1);
+                if (std::abs(a + b2) > 0.02f) {
+                    std::cerr << "[FAIL] Neve1073EQ boost/cut not reciprocal at " << f << " Hz: " << a << " / " << b2 << std::endl;
+                    return 1;
+                }
+            }
+        }
+        // 9b. HPF 80 Hz is 18 dB/oct (about -18 dB at 40 Hz) and -3 dB at the corner
+        {
+            Neve1073Params hp; hp.hpfIdx = 2;
+            float f40 = 40.0f, f80 = 80.0f, r40 = 0.0f, r80 = 0.0f;
+            Neve1073EQ::evaluateResponseDb(nsr, hp, &f40, &r40, 1);
+            Neve1073EQ::evaluateResponseDb(nsr, hp, &f80, &r80, 1);
+            if (!(r40 < -16.0f && r40 > -20.5f && r80 < -2.0f && r80 > -4.5f)) {
+                std::cerr << "[FAIL] Neve1073EQ HPF slope: 40Hz=" << r40 << " 80Hz=" << r80 << std::endl;
+                return 1;
+            }
+        }
+        // 9c. Flat settings are transparent at low level; transformer colour appears when driven
+        {
+            Neve1073Params flat;
+            const float flatDb = measureNeve(flat, 1000.0, 0.0316f);
+            double h2 = 0.0, h3 = 0.0, h2Lo = 0.0, h3Lo = 0.0;
+            measureNeve(flat, 1000.0, 0.0316f, &h2Lo, &h3Lo);
+            Neve1073Params hot; hot.inputDb = 12.0f; hot.outputDb = -12.0f;
+            const float hotDb = measureNeve(hot, 100.0, 0.25f, &h2, &h3);
+            if (std::abs(flatDb) > 0.1f || h2Lo > -70.0 || !(h2 > -50.0) || !std::isfinite(hotDb)) {
+                std::cerr << "[FAIL] Neve1073EQ colour: flat=" << flatDb << " dB, H2(lo)=" << h2Lo
+                          << " dB, H2(hot)=" << h2 << " dB, H3(hot)=" << h3 << " dB" << std::endl;
+                return 1;
+            }
+        }
+        // 9d. Bypass resets and passes the buffer untouched; stepping parameters stays finite
+        {
+            Neve1073EQ eq; eq.prepare(nsr);
+            juce::AudioBuffer<float> b(2, 480), ref(2, 480);
+            for (int i = 0; i < 480; ++i) { const float x = 0.3f * std::sin(0.05f * static_cast<float>(i)); b.setSample(0, i, x); b.setSample(1, i, x); ref.setSample(0, i, x); ref.setSample(1, i, x); }
+            eq.process(b, false, np);
+            if (b.getMagnitude(0, 480) != ref.getMagnitude(0, 480) || std::abs(b.getSample(0, 100) - ref.getSample(0, 100)) > 0.0f) {
+                std::cerr << "[FAIL] Neve1073EQ bypass altered audio" << std::endl; return 1;
+            }
+            for (int step = 0; step < 40; ++step) {
+                Neve1073Params q; q.hpfIdx = step % 5; q.lfIdx = step % 4; q.midIdx = step % 6;
+                q.lfGainDb = (step % 2 ? 16.0f : -16.0f); q.midGainDb = (step % 3 ? 18.0f : -18.0f); q.hfGainDb = (step % 5 ? -16.0f : 16.0f);
+                for (int i = 0; i < 480; ++i) { const float x = 0.6f * std::sin(0.07f * static_cast<float>(i + step * 480)); b.setSample(0, i, x); b.setSample(1, i, -x); }
+                eq.process(b, true, q);
+                for (int ch = 0; ch < 2; ++ch)
+                    for (int i = 0; i < 480; ++i)
+                        if (!std::isfinite(b.getSample(ch, i)) || std::abs(b.getSample(ch, i)) > 8.0f) {
+                            std::cerr << "[FAIL] Neve1073EQ unstable at step " << step << std::endl; return 1;
+                        }
+            }
+        }
+        std::cout << "[PASS] Neve1073EQ (curve match, reciprocity, 18dB/oct HPF, transformer colour, bypass & stability)" << std::endl;
+    }
+
     std::cout << "[SUCCESS] All BuzzRig DSP + NAM Core + Dual Cab IR + Tuner checks passed! Peak=" << maxPeak << std::endl;
     return 0;
 }
