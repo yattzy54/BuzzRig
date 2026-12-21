@@ -702,6 +702,56 @@ int main(int argc, char** argv) {
         std::cout << "[PASS] FdnShimmerReverb darkMode HF drop = " << dropDb << " dB" << std::endl;
     }
 
+    // Reverb geometry changes must preserve AUX dry isolation, clear old tails and reset deterministically.
+    {
+        using Mode = buzzrig::FdnShimmerReverb::Mode;
+        for (double rate : {44100.0, 48000.0, 96000.0}) {
+            buzzrig::FdnShimmerReverb reverb;
+            reverb.prepare(rate, 64);
+            juce::AudioBuffer<float> block(2, 64);
+            const auto process = [&](Mode mode, float mix, float duck) {
+                reverb.process(block, true, 1.0f, mix, 0.0f, false, 40.0f, 16000.0f, mode, duck);
+            };
+            for (auto mode : {Mode::Room, Mode::Hall, Mode::Plate, Mode::Legacy}) {
+                reverb.reset();
+                double energy = 0.0;
+                for (int n = 0; n < static_cast<int>(rate / 64); ++n) {
+                    block.clear();
+                    if (n == 0) {
+                        block.setSample(0, 0, 0.5f);
+                        block.setSample(1, 0, 0.5f);
+                    }
+                    process(mode, 1.0f, 0.0f);
+                    for (int ch = 0; ch < 2; ++ch)
+                        for (int i = 0; i < 64; ++i) {
+                            const float v = block.getSample(ch, i);
+                            if (!std::isfinite(v) || std::abs(v) > 1.0f) return 1;
+                            energy += v * v;
+                        }
+                }
+                if (energy <= 1e-8) return 1;
+                const auto next = mode == Mode::Hall ? Mode::Room : Mode::Hall;
+                // Continue with silence until old geometry has faded and been cleared.
+                for (int n = 0; n < static_cast<int>(rate * 0.05 / 64); ++n) {
+                    block.clear();
+                    process(next, 1.0f, 1.0f);
+                }
+                if (block.getMagnitude(0, 64) > 1e-7f) return 1;
+                reverb.reset();
+                block.clear();
+                process(next, 1.0f, 1.0f);
+                if (block.getMagnitude(0, 64) != 0.0f) return 1;
+                // A fresh AUX impulse must have no direct output before the earliest reflection.
+                block.clear();
+                block.setSample(0, 0, 0.5f);
+                block.setSample(1, 0, 0.5f);
+                process(next, 1.0f, 1.0f);
+                if (block.getMagnitude(0, 64) != 0.0f) return 1;
+            }
+        }
+        std::cout << "[PASS] Reverb mode switch, AUX, max decay and reset (44.1/48/96 kHz)" << std::endl;
+    }
+
     // 7. Targeted unit check: DistortionPedal RAT Filter direction (filter=1.0 darker than filter=0.0 at 4 kHz)
     {
         auto measureDrt4kRmsDb = [&](float filter) -> double {

@@ -218,6 +218,8 @@ inline constexpr const char* kDlyPingPong  = "dlyPingPong";
 inline constexpr const char* kDlySync      = "dlySync";  // choice: Free (dlyTime ms) / Host (dlyNote @ host tempo)
 inline constexpr const char* kDlyNote      = "dlyNote";  // choice: 1/2, 1/4D, 1/4, 1/4T, 1/8D, 1/8, 1/8T, 1/16
 
+inline constexpr const char* kRevMode      = "revMode";
+inline constexpr const char* kRevDuck      = "revDuck";
 inline constexpr const char* kRevOn        = "revOn";
 inline constexpr const char* kRevDecay     = "revDecay";
 inline constexpr const char* kRevMix       = "revMix";

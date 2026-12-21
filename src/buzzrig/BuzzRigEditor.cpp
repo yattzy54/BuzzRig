@@ -611,6 +611,13 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     dlyTapBtn_.onClick = [this] { handleTapTempo(); };
     postFxPage_.addAndMakeVisible(dlyTapBtn_);
 
+    if (auto* mode = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kRevMode)))
+        revModeBox_.addItemList(mode->choices, 1);
+    revModeBox_.setTooltip("REV algorithm: Legacy includes Shimmer; Room, Hall and Plate are base reverbs");
+    postFxPage_.addAndMakeVisible(revModeBox_);
+    comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+        processor_.getAPVTS(), param::kRevMode, revModeBox_));
+    kRevDuck_ = &addKnob(postFxPage_, param::kRevDuck, "DUCK", palette::kTextPrimary, false, "%", 0, false, false, "miniTrim");
     kRevMix_     = &addKnob(postFxPage_, param::kRevMix,     "MIX",     palette::kTextPrimary, false, "%",   0, false, false, "miniTrim");
     kRevDecay_   = &addKnob(postFxPage_, param::kRevDecay,   "DECAY",   palette::kTextPrimary, false, "",    1, false, false, "miniTrim");
     kRevLowCut_  = &addKnob(postFxPage_, param::kRevLowCut,  "LO CUT",  palette::kTextPrimary, false, " Hz", 0, false, false, "miniTrim");
@@ -1067,6 +1074,7 @@ void BuzzRigEditor::timerCallback() {
     // Sync live BPM in footer from DLY Time
     const bool dlyHost = apvts.getRawParameterValue(param::kDlySync)->load() >= 0.5f;
     dlyNoteBox_.setEnabled(dlyHost);
+    kRevShimmer_->slider->setEnabled(apvts.getRawParameterValue(param::kRevMode)->load() < 0.5f);
     const float dlyMs = std::max(60.0f, processor_.getDelayEffectiveMs());
     const float bpm = dlyHost ? processor_.getDelayHostBpm() : 60000.0f / dlyMs;
     footerBpmLabel_.setText(juce::String(bpm, 1) + " BPM", juce::dontSendNotification);
@@ -2534,6 +2542,8 @@ void BuzzRigEditor::resized() {
         dlyTapBtn_.setBounds(474, 347, 64, 64);
 
         // REV
+        revModeBox_.setBounds(786, 254, 108, 24);
+        placeKnob(*kRevDuck_, 900, 302, 56, 56);
         placeKnob(*kRevMix_,     746, 108, 60, 60);
         placeKnob(*kRevDecay_,   874, 108, 60, 60);
         placeKnob(*kRevLowCut_,  746, 198, 56, 56);

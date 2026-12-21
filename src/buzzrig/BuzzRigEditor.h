@@ -238,6 +238,8 @@ private:
     juce::TextButton dlySyncBtn_;   // DLY Sync: off = Free (ms/TAP), on = Host tempo
     juce::ComboBox dlyNoteBox_;     // DLY Note value for Host sync
     KnobUnit *kDlyTime_ = nullptr, *kDlyFb_ = nullptr, *kDlyTone_ = nullptr, *kDlyDrive_ = nullptr, *kDlyMix_ = nullptr, *kDlyDuck_ = nullptr;
+    juce::ComboBox revModeBox_;
+    KnobUnit* kRevDuck_ = nullptr;
     juce::TextButton revOnBtn_, revDarkBtn_;
     KnobUnit *kRevDecay_ = nullptr, *kRevShimmer_ = nullptr, *kRevMix_ = nullptr, *kRevLowCut_ = nullptr, *kRevHighCut_ = nullptr;
 

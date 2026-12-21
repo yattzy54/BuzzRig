@@ -2,6 +2,8 @@
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
+#include "WetDucker.h"
+
 #include <array>
 #include <cmath>
 #include <vector>
@@ -13,6 +15,7 @@ namespace buzzrig {
 class FdnShimmerReverb {
 public:
     static constexpr int kNumLines = 8;
+    enum class Mode { Legacy, Room, Hall, Plate };
 
     void prepare(double sampleRate, int maxBlockSize = 2048);
     void reset();
@@ -24,7 +27,9 @@ public:
                  float shimmerAmt,
                  bool darkMode,
                  float lowCutHz,
-                 float highCutHz);
+                 float highCutHz,
+                 Mode mode = Mode::Legacy,
+                 float duck = 0.0f);
 
 private:
     struct Biquad {
@@ -134,6 +139,7 @@ private:
     };
 
     void clearAudioState();
+    void configureMode(Mode mode) noexcept;
     void updateFilterParams(float lowCutHz, float highCutHz, bool darkMode) noexcept;
     void updateFeedbackParams(float decay, float shimmerAmt, bool darkMode) noexcept;
     static float solveOnePoleAlpha(float targetMag, float omega) noexcept;
@@ -145,6 +151,10 @@ private:
     std::vector<float> predelayBuf_;
     int predelayLen_ = 0;
     int predelayWrite_ = 0;
+    Mode mode_ = Mode::Legacy;
+    float modeGain_ = 1.0f;
+    WetDucker ducker_;
+    std::array<int, 4> earlySamples_{};
 
     // 8 FDN delay lines
     std::array<std::vector<float>, kNumLines> delayBufs_;

@@ -17,7 +17,7 @@
 
 Зависимости выполнены, можно брать после или параллельно с текущими задачами:
 
-- ➡️ **`13-fdn`** — Room / Hall / Plate с общим WetDucker
+- ➡️ **`13-glide`** — автоматизация времени Delay в REAPER
 - ➡️ **`06-modern-fit2`** — довести Modern: клиппер для Fuzz ≥ 75 %, зависимость глубины Bass/Treble от уровня, ВЧ > 8 кГц (см. `iterations/06-modern.md`)
 
 ## Ждёт ручной проверки, хоста или слуха
@@ -34,6 +34,7 @@
 - `05-pedal-nam` — органы Pedal NAM в редакторе, слух, реальные модели M2 (Lite/Full), CPU M9, AU/VST3 в REAPER (смена PDC)
 - `07-grind` — слух режимов Pre-EQ/Grind/Tight Mid против Fortin Grind, AU/VST3 в REAPER, UI (параметры `grind*` пока без органов в редакторе), независимая проверка формы Pre-EQ
 - `12-doubler` — слух Doubler в конце (ширина, ping-pong, хвосты), смена раскладки в REAPER AU/VST3, орган выбора в редакторе (его нет)
+- `13-fdn` — слух, коммерческие Room/Hall/Plate, UI и автоматизация в REAPER
 - `10-wow`, `13-glide`, `16-output` — автоматизация и UI в REAPER
 - `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
 
@@ -190,10 +191,10 @@
 </details>
 
 <details>
-<summary><b>13 · Пространство (Delay / Reverb / Duck)</b> — 0/3 готово, 1 частично</summary>
+<summary><b>13 · Пространство (Delay / Reverb / Duck)</b> — 0/3 готово, 2 частично</summary>
 
 - 🟡 `13-duck` — Delay wet-only 0…18 dB, 5/200 мс, Legacy побитно; открыты слух и хост ([отчёт](iterations/13-duck.md))
-- ⬜ `13-fdn` — режимы Room / Hall / Plate
+- 🟡 `13-fdn` — Room/Hall/Plate + WetDucker, M6 и Legacy PASS; слух, коммерческие режимы и хост открыты ([отчёт](iterations/13-fdn.md))
 - ⬜ `13-glide` — автоматизация `dlyTime` в REAPER
 </details>
 

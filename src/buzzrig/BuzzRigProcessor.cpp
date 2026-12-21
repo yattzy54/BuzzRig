@@ -331,6 +331,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     p.push_back(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{param::kDoublerLayout, 2}, "Doubler Layout", juce::StringArray{"Legacy", "Studio"}, 0));
 
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{param::kRevMode, 4}, "REV Mode", juce::StringArray{"Legacy", "Room", "Hall", "Plate"}, 0));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{param::kRevDuck, 4}, "REV Duck", juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+
     return {p.begin(), p.end()};
 }
 
@@ -1263,7 +1269,9 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                              getRaw(param::kRevShimmer) * 0.01f,
                              getBool(param::kRevDark),
                              getRaw(param::kRevLowCut),
-                             getRaw(param::kRevHighCut));
+                             getRaw(param::kRevHighCut),
+                             static_cast<FdnShimmerReverb::Mode>(static_cast<int>(getRaw(param::kRevMode))),
+                             getRaw(param::kRevDuck) * 0.01f);
     }
 
     // 11b. Studio layout: Doubler after the time effects, before the output trim (no latency, PDC unchanged).
@@ -1549,6 +1557,8 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kDlyOn, 0.0f);
     set(param::kDlyDuck, 0.0f);
     set(param::kDlySync, 0.0f); // presets set DLY time in ms (Free)
+    set(param::kRevMode, 0.0f);
+    set(param::kRevDuck, 0.0f);
     set(param::kRevOn, 0.0f);
     set(param::kAmpBright, 0.0f);
     set(param::kCabSecOn, 1.0f);
@@ -1800,7 +1810,7 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     // parameter at its current value, so add the defaults explicitly (Grind off) - an old session must not inherit a live Grind.
     for (const char* id : {param::kGrindOn, param::kGrindMode, param::kGrindBoost, param::kGrindSat, param::kGrindTrim,
                            param::kDriveLayout, param::kDriveSel, param::kFuzzOn, param::kFuzzMode, param::kFuzzAmount,
-                           param::kFuzzBass, param::kFuzzTreble, param::kFuzzLevel, param::kDlyDuck,
+                           param::kFuzzBass, param::kFuzzTreble, param::kFuzzLevel, param::kDlyDuck, param::kRevMode, param::kRevDuck,
                            param::kPedalNamOn, param::kPedalNamIn, param::kPedalNamOut, param::kDoublerLayout}) {
         bool found = false;
         for (auto* e : xmlState->getChildIterator())
