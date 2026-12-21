@@ -43,6 +43,7 @@ inline constexpr const char* kKgRange      = "kgRange";      // -90..-10 dB
 inline constexpr const char* kKgHpf        = "kgHpf";        // 20..400 Hz, detector only
 inline constexpr const char* kKgDetector   = "kgDetector";   // 0=Internal (DI tap, default), 1=Key-Input (DI if the Key bus is disabled)
 inline constexpr const char* kKgBypass     = "kgBypass";
+inline constexpr const char* kKgMode       = "kgMode";     // 0 Gate, 1 Expander (08-gate-expander)
 
 // Section bypasses
 inline constexpr const char* kPitchSecOn   = "pitchSecOn";

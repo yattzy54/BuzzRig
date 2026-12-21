@@ -178,11 +178,12 @@ int main(int argc, char** argv) {
         const auto& ps = bz.getParameters();
         const int n = ps.size();
         const char* tail[] = {"chugAdv_chug", "chugAdv_low_cut", "chugAdv_focus_freq", "chugAdv_out_trim", "chugAdv_mode",
-                              "chugAdv_bypass", "chugAdv_sub_mix", "chugAdv_engine"};
-        bool order = n >= 8;
-        for (int i = 0; i < 8 && order; ++i)
-            order = dynamic_cast<juce::AudioProcessorParameterWithID*>(ps[n - 8 + i])->getParameterID() == tail[i];
-        check(order, "BuzzRig: chugAdv_* + engine are the last 8 parameters in descriptor order, Sub Mix last of the module");
+                              "chugAdv_bypass", "chugAdv_sub_mix", "chugAdv_engine",
+                              "kgMode"};   // 08-gate-expander appended kgMode after the Chug Advanced block
+        bool order = n >= 9;
+        for (int i = 0; i < 9 && order; ++i)
+            order = dynamic_cast<juce::AudioProcessorParameterWithID*>(ps[n - 9 + i])->getParameterID() == tail[i];
+        check(order, "BuzzRig: chugAdv_* + engine, then kgMode, are the last 9 parameters in descriptor order, Sub Mix last of the module");
         auto* last = dynamic_cast<juce::AudioProcessorParameterWithID*>(ps[n - 1]);
         check(last && last->getVersionHint() == 2, "BuzzRig: new parameters carry version hint 2");
         check(getPlain(a, P::kChugAdvSubMix) == 0.0f, "BuzzRig: Sub Mix default 0 %");

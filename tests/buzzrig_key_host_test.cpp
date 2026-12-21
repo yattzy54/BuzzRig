@@ -188,6 +188,7 @@ buzzrig::KeyGate::Parameters gateParams(BuzzRigProcessor& p) {
     buzzrig::KeyGate::Parameters kp;
     kp.thresholdDb = raw(P::kKgThresh); kp.releaseMs = raw(P::kKgRelease); kp.holdMs = raw(P::kKgHold);
     kp.rangeDb = raw(P::kKgRange); kp.hpfHz = raw(P::kKgHpf); kp.bypass = raw(P::kKgBypass) > 0.5f;
+    kp.expander = raw(P::kKgMode) > 0.5f;
     return kp;
 }
 
@@ -259,7 +260,7 @@ void testLegacyUntouched() {
     }
 }
 
-void testAlignment(const char* name, const std::function<void(BuzzRigProcessor&)>& setup, bool keyDriven) {
+void testAlignment(const char* name, const std::function<void(BuzzRigProcessor&)>& setup, bool keyDriven, double maxMinGain = 0.01) {
     const auto sig = makeSignals(48000, keyDriven, !keyDriven);
     auto off = makeProc(); setup(*off);
     auto on = makeProc(); setup(*on);
@@ -272,7 +273,7 @@ void testAlignment(const char* name, const std::function<void(BuzzRigProcessor&)
     const auto gref = referenceGain(gateParams(*on), keyDriven ? sig.keyL : sig.mainL, keyDriven ? sig.keyR : sig.mainR);
     const auto good = fitGain(ron, roff, gref, lat);
     const auto bad = fitGain(ron, roff, gref, 0);
-    const bool swings = good.minGain < 0.01 && good.maxGain > 0.99;
+    const bool swings = good.minGain < maxMinGain && good.maxGain > 0.99;
     check(good.maxErr < 1e-6 && swings && ron.finite,
           std::string(name) + ": gain follows PDC (" + std::to_string(lat) + " smp)",
           "max abs err " + std::to_string(good.maxErr) + ", gain " + std::to_string(good.minGain) + ".." + std::to_string(good.maxGain));
@@ -380,6 +381,7 @@ void testAutomationAndToggle() {
             setParam(*p, P::kKgHpf, 20.0f + 380.0f * u(rng));
             setParam(*p, P::kKgBypass, u(rng) > 0.8f ? 1.0f : 0.0f);
             setParam(*p, P::kKgDetector, u(rng) > 0.5f ? 1.0f : 0.0f);
+            setParam(*p, P::kKgMode, u(rng) > 0.5f ? 1.0f : 0.0f);
         });
         float peak = 0; for (float v : r.l) peak = std::max(peak, std::abs(v));
         check(r.finite && peak < 1.0f, "random per-block automation of every gate parameter: finite and bounded", "peak " + std::to_string(peak));
@@ -461,13 +463,13 @@ void testState() {
     auto a = makeProc();
     setParam(*a, P::kKgOn, 1.0f); setParam(*a, P::kKgThresh, -50.0f); setParam(*a, P::kKgRelease, 80.0f);
     setParam(*a, P::kKgHold, 30.0f); setParam(*a, P::kKgRange, -40.0f); setParam(*a, P::kKgHpf, 200.0f);
-    setParam(*a, P::kKgDetector, 0.0f); setParam(*a, P::kKgBypass, 1.0f);
+    setParam(*a, P::kKgDetector, 0.0f); setParam(*a, P::kKgBypass, 1.0f); setParam(*a, P::kKgMode, 1.0f);
     juce::MemoryBlock mb; a->getStateInformation(mb);
     auto b = makeProc(); b->setStateInformation(mb.getData(), static_cast<int>(mb.getSize()));
     bool same = true;
-    for (const char* id : {P::kKgOn, P::kKgThresh, P::kKgRelease, P::kKgHold, P::kKgRange, P::kKgHpf, P::kKgDetector, P::kKgBypass})
+    for (const char* id : {P::kKgOn, P::kKgThresh, P::kKgRelease, P::kKgHold, P::kKgRange, P::kKgHpf, P::kKgDetector, P::kKgBypass, P::kKgMode})
         same &= std::abs(a->getAPVTS().getRawParameterValue(id)->load() - b->getAPVTS().getRawParameterValue(id)->load()) < 1e-4f;
-    check(same, "save -> restore keeps all 8 gate parameters");
+    check(same, "save -> restore keeps all 9 gate parameters (incl. kgMode)");
     juce::MemoryBlock mb2; b->getStateInformation(mb2);
     check(mb.getSize() == mb2.getSize() && std::memcmp(mb.getData(), mb2.getData(), mb.getSize()) == 0, "re-save is byte-identical");
 
@@ -493,11 +495,13 @@ void testState() {
         const bool fresh = d->getAPVTS().getRawParameterValue(P::kKgOn)->load() < 0.5f
                         && std::abs(d->getAPVTS().getRawParameterValue(P::kKgDetector)->load() - 0.0f) < 1e-4f;
         check(fresh, "old session without gate parameters loads on a fresh instance with Legacy defaults (kgOn=0)");
+        check(d->getAPVTS().getRawParameterValue(P::kKgMode)->load() < 0.5f, "old session loads in Gate mode (kgMode = 0)");
         (void)legacy;
     }
     check(stripped, "state XML parsed");
     auto fresh = std::make_unique<BuzzRigProcessor>();
     check(fresh->getAPVTS().getRawParameterValue(P::kKgOn)->load() < 0.5f, "new instance defaults to the Legacy gate");
+    check(fresh->getAPVTS().getRawParameterValue(P::kKgMode)->load() < 0.5f, "new instance defaults to Gate mode (kgMode = 0)");
 }
 
 void testLatencyUnchanged() {
@@ -523,6 +527,16 @@ int main(int argc, char** argv) {
         setParam(p, P::kOctOn, 1.0f); setParam(p, P::kOctDry, 100.0f); setParam(p, P::kOct1, 0.0f); setParam(p, P::kOct2, 0.0f);
     }, true);
     testAlignment("HQ Transpose", [](BuzzRigProcessor& p) { setParam(p, P::kPitchHq, 1.0f); }, true);
+    // 08-gate-expander: Expander mode through the same PDC alignment / mutation check.
+    testAlignment("Expander, Key-Input", [](BuzzRigProcessor& p) { setParam(p, P::kKgMode, 1.0f); }, true);
+    testAlignment("Expander, DI detector", [](BuzzRigProcessor& p) { setParam(p, P::kKgMode, 1.0f); }, false,
+                125.0 / 1000.0);   // the 2:1 law only reaches ~-30 dB on the DI test signal (pauses are not silent): swing precondition -18 dB
+    testAlignment("Expander + HQ Transpose", [](BuzzRigProcessor& p) { setParam(p, P::kKgMode, 1.0f); setParam(p, P::kPitchHq, 1.0f); }, true);
+    testAlignment("Expander + WOW+OCT", [](BuzzRigProcessor& p) {
+        setParam(p, P::kKgMode, 1.0f);
+        setParam(p, P::kPitchSecOn, 1.0f); setParam(p, P::kWowOn, 1.0f); setParam(p, P::kWowMix, 0.0f);
+        setParam(p, P::kOctOn, 1.0f); setParam(p, P::kOctDry, 100.0f); setParam(p, P::kOct1, 0.0f); setParam(p, P::kOct2, 0.0f);
+    }, true);
     testSilenceAndFallback();
     testKeyShapes();
     testMonoMainSharesChannel();

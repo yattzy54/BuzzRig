@@ -1,0 +1,21 @@
+E1 static (1 kHz): thr | cross-up | cross-down | hyst | gain@-10
+   -70 |   -70.0 |   -70.0 |  0.00 | +0.000
+   -60 |   -60.0 |   -60.0 |  0.00 | +0.000
+   -50 |   -50.0 |   -50.0 |  0.00 | +0.000
+   -40 |   -40.0 |   -40.0 |  0.00 | +0.000
+PASS  E1 static law  [hyst<=0.5, |g(-10)|<=0.05, |cross-T|<=0.5]
+E2 Zuul 35%: -10 dB: Zuul  -13.0 Exp  -13.0 | -20 dB: Zuul  -22.3 Exp  -23.0 | -30 dB: Zuul  -31.6 Exp  -33.0
+E2 Zuul 65%: -10 dB: Zuul  -13.0 Exp  -13.0 | -20 dB: Zuul  -22.6 Exp  -23.0 | -30 dB: Zuul  -32.0 Exp  -33.0
+PASS  E2 curve shape vs Zuul  [within +-3 dB at crossing-10/-20/-30]
+E3 open level vs freq (dBFS): 55Hz 120Hz 400Hz 1000Hz 4000Hz
+  thr -52.3:   -51.6   -52.2   -52.3   -52.3   -52.3
+  thr -41.4:   -40.8   -41.2   -41.3   -41.3   -41.3
+PASS  E3 frequency flatness  [spread <= 2 dB]
+Expander thr-52.3    burst    5 ms closed  -27.7 dB | att@0.2/0.5/1 ms   -5.3   -0.3    0.0 | hold(<-1dB)   68.5 ms | fall(10->90%)  16.8 ms
+Expander thr-52.3    burst   20 ms closed  -27.7 dB | att@0.2/0.5/1 ms   -5.3   -0.3    0.0 | hold(<-1dB)   53.5 ms | fall(10->90%)  16.8 ms
+Expander thr-52.3    burst  100 ms closed  -27.7 dB | att@0.2/0.5/1 ms   -5.3   -0.3    0.0 | hold(<-1dB)   44.5 ms | fall(10->90%)  16.8 ms
+Expander thr-41.4    burst    5 ms closed  -27.6 dB | att@0.2/0.5/1 ms   -5.3   -0.3    0.0 | hold(<-1dB)   68.5 ms | fall(10->90%)  16.8 ms
+Expander thr-41.4    burst   20 ms closed  -27.6 dB | att@0.2/0.5/1 ms   -5.3   -0.3    0.0 | hold(<-1dB)   53.5 ms | fall(10->90%)  16.8 ms
+Expander thr-41.4    burst  100 ms closed  -27.6 dB | att@0.2/0.5/1 ms   -5.3   -0.3    0.0 | hold(<-1dB)   44.5 ms | fall(10->90%)  16.8 ms
+PASS  E4 timing  [open<=1 ms, fall 10-40 ms, hold(5/20 ms bursts) 40-120 ms]
+4/4 PASS

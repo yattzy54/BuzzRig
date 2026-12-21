@@ -288,6 +288,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     p.push_back(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{param::kChugAdvEngine, 2}, "Chug Engine", juce::StringArray{"Legacy", "Advanced"}, 0));
 
+    // 08-gate-expander: Studio Gate mode, appended last. Gate (0) = old sessions and new instances.
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{param::kKgMode, 2}, "Gate Mode", juce::StringArray{"Gate", "Expander"}, 0));
+
     return {p.begin(), p.end()};
 }
 
@@ -555,6 +559,7 @@ void BuzzRigProcessor::runKeyGateDetector(const juce::AudioBuffer<float>& di, in
     kp.rangeDb     = getRaw(param::kKgRange);
     kp.hpfHz       = getRaw(param::kKgHpf);
     kp.bypass      = getBool(param::kKgBypass);
+    kp.expander    = std::lround(getRaw(param::kKgMode)) == 1;
     keyGate_.setParameters(kp);
 
     const bool useKey = keyConnected_ && std::lround(getRaw(param::kKgDetector)) == 1;

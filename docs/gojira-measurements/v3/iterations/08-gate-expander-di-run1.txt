@@ -1,0 +1,14 @@
+== noise -60 dBFS | ungated pause -28.2 dBFS
+   legacy -58               pause    -0.5 dB | 100ms min  -0.00 p5  -0.00 N72 | 5ms p1  -0.00 min  -0.29 N2200
+   studio gate DI           pause   -60.0 dB | 100ms min  -0.37 p5  -0.00 N72 | 5ms p1  -0.00 min -27.57 N2200
+   expander thr-42          pause   -10.1 dB | 100ms min  -0.28 p5  -0.01 N72 | 5ms p1  -0.64 min  -7.34 N2200
+   expander thr-42 hold70   pause    -9.1 dB | 100ms min  -0.25 p5  -0.00 N72 | 5ms p1  -0.28 min  -5.78 N2200
+PASS  E6 a: expander keeps notes  [min -0.28 p5 -0.01 / 5ms p1 -0.64]
+PASS  E6 pause suppression  [-10.1 dB vs legacy -0.5]
+== clean DI | ungated pause -42.2 dBFS
+   legacy -58               pause   -33.0 dB | 100ms min  -0.00 p5  -0.00 N72 | 5ms p1  -0.00 min  -3.66 N2200
+   studio gate DI           pause   -60.0 dB | 100ms min  -0.52 p5  -0.00 N72 | 5ms p1  -0.02 min -45.32 N2200
+   expander thr-42          pause   -38.2 dB | 100ms min  -0.46 p5  -0.01 N72 | 5ms p1  -1.23 min -11.59 N2200
+   expander thr-42 hold70   pause   -35.5 dB | 100ms min  -0.42 p5  -0.00 N72 | 5ms p1  -0.54 min  -8.36 N2200
+PASS  E6 clean: expander keeps notes  [min -0.46 p5 -0.01 / 5ms p1 -1.23]
+3/3 PASS
