@@ -16,6 +16,9 @@ namespace buzzrig {
 //     -> post: DC block, +1 dB low shelf, 1st-order low-pass 3.06 kHz, Bass shelf, Treble 4-section EQ -> Level.
 // Clipping happens before the tone controls, so Bass/Treble/Level shape a signal of nearly constant amplitude
 // (the reference limits to about -25 dBFS RMS for anything above -48 dBFS at the input).
+// Modern (06-modern-fit2) adds a static low-level path in parallel with the clipper: the reference Bass/Treble/Fuzz-tilt are shallow
+// below about -60 dBFS and reach full depth by about -45 dBFS; out = clip(u) - r(u) + CORR(r(u)), see Voicing::corrT. Vintage skips it
+// (corrT = 0) and is bitwise unchanged. Allocation-free: the coefficients are recomputed every kCtlStep samples only when a knob moves.
 //
 // Latency: the 4x half-band oversampler, 4.49 samples at any rate. Reported as latencySamples() = 4; the dry
 // path used by Bypass is delayed by the same amount so the crossfade is aligned.
@@ -125,6 +128,15 @@ private:
     // One Voicing per mode. Vintage: 06-vintage-fit.py; Modern: 06-vintage-fit.py --modern (iterations/06-modern.md).
     // The knee shape is shared (kKneeA/kKneeW); everything else is per voicing.
     static constexpr double kKneeA = 0.65032198, kKneeW = 0.34270960;  // see knee comment below
+    static constexpr std::array<double, 7> kFuzzFinePos = {0.0, 0.0625, 0.1875, 0.25, 0.5, 0.75, 1.0};
+    static constexpr std::size_t kCorrCentreSections = 3;
+    static constexpr std::array<char, kCorrCentreSections> kCorrCentreKind = {'p', 'h', 'p'};
+    static constexpr std::array<double, kCorrCentreSections> kCorrCentreHz = {10500.0, 8000.0, 8200.0}, kCorrCentreQ = {1.2, 0.7, 2.0};
+    static constexpr double kCorrHpHz = 6000.0;
+    static constexpr std::size_t kCorrSections = 9;
+    static constexpr std::array<char, kCorrSections> kCorrKind = {'l', 'p', 'p', 'p', 'p', 'p', 'p', 'h', 'p'};
+    static constexpr std::array<double, kCorrSections> kCorrHz = {60.0, 150.0, 450.0, 1400.0, 3000.0, 6000.0, 10500.0, 8000.0, 8200.0};
+    static constexpr std::array<double, kCorrSections> kCorrQ = {0.7, 0.8, 0.7, 0.7, 0.7, 1.0, 1.2, 0.7, 2.0};
     struct Voicing {
         std::array<Anchor, 5> fuzz;      // Fuzz anchors at 0/25/50/75/100 %: gain dB, pre-HP corner Hz, Q
         double inPos, inRatio;           // input stage: levels (FS) of the +/- clip
@@ -139,6 +151,20 @@ private:
         double bassCentreHz, bassZeroRatio, bassPoleRatio;  // Bass: zero = centre*zr^b, pole = centre*pr^-b, b = -1..1
         std::array<double, 4> trebleHz, trebleQ;
         std::array<std::array<double, 4>, 5> trebleDb;  // section gains at knob 0/0.25/0.5/0.75/1, piecewise linear
+        // Low-level parallel path (Modern, 06-modern-fit2): the reference tone controls are shallow below about -60 dBFS
+        // and reach full depth by about -45 dBFS (the same transition for Bass, Treble and Fuzz). Modelled as a static
+        // bell-shaped nonlinearity r(u) = u / (1 + (u/corrT)^2) that replaces its own linear part by a filtered copy:
+        // out = clip(u) - r + CORR(r). Above a few corrT r vanishes and only the limited-state tone network remains.
+        // CORR = nine sections whose dB gains are the sum of the centre, Fuzz, Bass and Treble tables (piecewise linear in the knob).
+        double corrT;                                       // 0 = path off (Vintage: bitwise unchanged)
+        std::array<double, 5> bassD, bassFc;                // Bass shelf as DC gain (dB) and centre (Hz) at knob 0/.25/.5/.75/1; used when bassFc[0] > 0
+        std::array<double, kCorrCentreSections> corrCentre;   // centre setting: its own sections on the part of r above kCorrHpHz
+        std::array<std::array<double, kCorrSections>, 7> corrFuzz;      // at the seven Fuzz anchors kFuzzFinePos
+        std::array<std::array<double, kCorrSections>, 5> corrBass, corrTreble;
+        double postLp3Hz;                                   // optional third post low-pass pole, 0 = off (Modern: the reference rolls off faster above 8 kHz)
+        std::array<double, 5> corrBassD, corrBassFc;        // one more shelf (DC gain dB, centre Hz) in the CORR path for Bass, interpolated like the post shelf
+        bool fuzzFine;                                      // Modern: seven Fuzz anchors, gain amplitude / ln(HP) / Q piecewise linear (the reference gain is linear in the knob, the LF roll-off appears below 25 %)
+        std::array<Anchor, 7> fuzzFineAnchors;
     };
     // Treble sections: LS (Q .7), bell, HS (Q .7), bell.
     static constexpr Voicing kVintage = {
@@ -159,7 +185,8 @@ private:
           {1.3807, -0.6910, 4.4799, -5.5739},
           {0.0, 0.0, 0.0, 0.0},
           {-0.2098, 1.8259, 0.3794, 2.4987},
-          {0.2809, 4.3369, 4.4904, 2.4314}}}};
+          {0.2809, 4.3369, 4.4904, 2.4314}}},
+        0.0, {}, {}, {}, {}, {}, {}, 0.0, {}, {}, false, {}};
     // Modern: fitted with 06-vintage-fit.py --modern on 06-modern-ref.csv and 00e-modern-*.csv (iterations/06-modern.md).
     // Fuzz >= 25 % shares one pre-HP (the reference LF roll-off does not move), Fuzz 0 is nearly linear and unfiltered.
     static constexpr Voicing kModern = {
@@ -180,7 +207,30 @@ private:
           {-0.0714, -3.8509, -4.5975, 3.0152},
           {0.0, 0.0, 0.0, 0.0},
           {0.0611, 3.5226, 3.9048, -2.0513},
-          {-0.1475, 6.4296, 12.4684, -3.1705}}}};
+          {-0.1475, 6.4296, 12.4684, -3.1705}}},
+        0.03,
+        {-21.1095, -1.49162, 0, 1.59822, 18.4701}, {141.594, 203.12, 250, 229.458, 128.524},
+        {9.81585, -7.3301, -3.2295},
+        {{{0.887357, -0.128504, 0.444061, -0.150121, 1.13597, -0.423649, -7.13807, 3.28641, 2.83293},
+          {2.0439, -1.46357, 0.209542, 0.397179, 1.62291, 0.283513, -11.3727, 5.13432, 3.39898},
+          {-0.862042, -0.790031, -0.377542, 0.116664, 1.06664, -0.380857, -4.00696, -0.881298, 2.78529},
+          {-0.547203, -0.636292, -0.447699, 0.0391585, 0.992534, -0.661885, -4.91165, 0.593822, 2.46291},
+          {0, 0, 0, 0, 0, 0, 0, 0, 0},
+          {-1.30045, -1.28904, -0.800125, 0.00949765, 0.889205, -0.285334, 3.89043, -3.38196, 0.422495},
+          {-1.69566, -2.04088, -0.957358, 0.33372, 1.2363, -0.00184516, 3.71337, -1.29021, -0.0598521}}},
+        {{{0.7595, -0.452902, 0.520229, -0.137451, 0.656937, -0.725889, 0.38888, -3.97416, 1.69794},
+          {-1.45185, 0.147232, -0.101796, -0.171016, 0.657971, -0.589767, 3.49565, -5.89027, 1.11388},
+          {0, 0, 0, 0, 0, 0, 0, 0, 0},
+          {0.460347, -0.302874, -0.0727491, -0.257746, 0.614564, -0.589991, 3.72899, -5.84608, 0.9964},
+          {-2.65447, 0.614152, -0.742853, -0.592684, 0.771228, -0.603173, 0.782619, -4.40285, 1.82216}}},
+        {{{-1.62001, -2.44226, 0.63699, 2.36539, 3.64193, -0.746495, -8.96545, 24, -5.11034},
+          {-1.35751, -1.35633, -0.246541, 0.350936, 1.43212, 1.20771, 4.47728, -5.70929, -1.30894},
+          {0, 0, 0, 0, 0, 0, 0, 0, 0},
+          {-0.246483, -0.553021, -1.24328, -0.84838, 0.00105974, -1.95701, 0.69459, -2.65089, 2.91115},
+          {-0.0877708, -0.919514, -1.63221, -1.6127, -2.15076, -3.45896, -1.2064, -0.499918, 4.1835}}},
+        16000,
+        {12.1513, 0.756323, 0, -2.04853, -6.83096}, {214.782, 123.112, 250, 470.238, 216.19}, true,
+        {{{0.4863, 7.5131, 0.2808}, {12.3069, 14.9898, 0.1}, {27.7701, 42.6001, 0.120646}, {30.7587, 60.8096, 0.17127}, {36.8416, 60.8096, 0.17127}, {40.0377, 60.8096, 0.17127}, {41.8532, 60.8096, 0.17127}}}};
 
     static constexpr std::array<double, 5> kFuzzPos = {0.0, 0.25, 0.5, 0.75, 1.0};
 
@@ -230,8 +280,11 @@ private:
         float env = 0.0f;
         Over4x os;
         float dc = 0.0f;
-        OnePoleState shelf, lp, lp2, bass;
+        OnePoleState shelf, lp, lp2, lp3, bass, corrShelf;
         std::array<BiquadState, 4> tre{};
+        std::array<BiquadState, kCorrSections> corr{};
+        std::array<BiquadState, kCorrCentreSections> corrC{};
+        BiquadState corrHp{};
     };
     struct Channel {
         std::array<VoiceState, 2> v{};
@@ -244,8 +297,11 @@ private:
         float outputGain = 1.0f;
         float gainTarget = 1.0f, gainCur = 1.0f, gainNext = 1.0f, gainStep = 0.0f;
         Biquad hp{};
-        OnePole shelf{}, lp{}, lp2{}, bass{};
+        OnePole shelf{}, lp{}, lp2{}, lp3{}, bass{}, corrShelf{};
         std::array<Biquad, 4> treble{};
+        std::array<Biquad, kCorrSections> corr{};
+        std::array<Biquad, kCorrCentreSections> corrC{};
+        Biquad corrHp{};
         std::array<std::array<double, 5>, 3> tang{};
     };
     static constexpr const Voicing& voicing(std::size_t v) noexcept { return v == 0 ? kVintage : kModern; }
@@ -337,6 +393,11 @@ private:
         const double kl = warp(d.postLpHz);
         c.lp = {kl / (1.0 + kl), kl / (1.0 + kl), (kl - 1.0) / (1.0 + kl)};
         if (d.postLp2Hz > 0.0) { const double k2 = warp(d.postLp2Hz); c.lp2 = {k2 / (1.0 + k2), k2 / (1.0 + k2), (k2 - 1.0) / (1.0 + k2)}; }
+        if (d.postLp3Hz > 0.0) { const double k3 = warp(d.postLp3Hz); c.lp3 = {k3 / (1.0 + k3), k3 / (1.0 + k3), (k3 - 1.0) / (1.0 + k3)}; }
+        if (d.corrT > 0.0) {   // centre correction: constant coefficients
+            c.corrHp = rbj('x', kCorrHpHz, 0.70710678, 0.0, designRate_);
+            for (std::size_t i = 0; i < kCorrCentreSections; ++i) c.corrC[i] = rbj(kCorrCentreKind[i], kCorrCentreHz[i], kCorrCentreQ[i], d.corrCentre[i], designRate_);
+        }
         c.outputGain = static_cast<float>(std::pow(10.0, d.outputDb / 20.0));
         c.clipRest = asymPhi(d.biasStatic, d.clipPos, d.clipPos * d.clipNegRatio);  // clipper output for silence: removed so silence in = exact silence out
     }
@@ -376,6 +437,78 @@ private:
              + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * h * m[static_cast<std::size_t>(i + 1)];
     }
 
+    // piecewise-linear interpolation of one column of a five-anchor table (anchors at 0, .25, .5, .75, 1)
+    static double knobTable(const std::array<std::array<double, kCorrSections>, 5>& t, std::size_t col, double x) noexcept {
+        x = std::clamp(x, 0.0, 1.0);
+        const int i = std::min(3, static_cast<int>(x * 4.0));
+        const double f = x * 4.0 - i;
+        return t[static_cast<std::size_t>(i)][col] * (1.0 - f) + t[static_cast<std::size_t>(i + 1)][col] * f;
+    }
+    static double lerp5(const std::array<double, 5>& t, double x) noexcept {
+        x = std::clamp(x, 0.0, 1.0);
+        const int i = std::min(3, static_cast<int>(x * 4.0));
+        const double f = x * 4.0 - i;
+        return t[static_cast<std::size_t>(i)] * (1.0 - f) + t[static_cast<std::size_t>(i + 1)] * f;
+    }
+    static double bassTableGain(const Voicing& d, double k) noexcept {   // dB, sign follows the knob side
+        constexpr double kFloor = 0.05;
+        if (std::abs(k - 0.5) < 1e-9) return 0.0;
+        std::array<double, 5> ln{};
+        for (std::size_t i = 0; i < 5; ++i) ln[i] = std::log(std::max(std::abs(d.bassD[i]), kFloor));
+        ln[2] = std::log(kFloor);
+        return std::copysign(std::exp(lerp5(ln, k)), k - 0.5);
+    }
+    static double bassTableCentre(const Voicing& d, double k) noexcept {
+        std::array<double, 5> ln{};
+        for (std::size_t i = 0; i < 5; ++i) ln[i] = std::log(d.bassFc[i]);
+        return std::exp(lerp5(ln, k));
+    }
+
+    // Modern Fuzz anchors (kFuzzFinePos): gain as amplitude, HP corner as ln(Hz) and Q, piecewise linear in the knob.
+    // Gain is linear in the knob (amplitude); the HP corner, Q and the CORR table follow ln(gain), where the LF roll-off appears (0 -> 25 %).
+    static void fineCell(const Voicing& d, double x, std::size_t& i, double& f, double& wLn, double& gDb) noexcept {
+        x = std::clamp(x, 0.0, 1.0);
+        i = 0;
+        while (i < 5 && x > kFuzzFinePos[i + 1]) ++i;
+        f = (x - kFuzzFinePos[i]) / (kFuzzFinePos[i + 1] - kFuzzFinePos[i]);
+        const double g0 = std::pow(10.0, d.fuzzFineAnchors[i].gainDb / 20.0), g1 = std::pow(10.0, d.fuzzFineAnchors[i + 1].gainDb / 20.0);
+        const double g = g0 + f * (g1 - g0);
+        wLn = g1 != g0 ? std::clamp((std::log(g) - std::log(g0)) / (std::log(g1) - std::log(g0)), 0.0, 1.0) : f;
+        gDb = 20.0 * std::log10(g);
+    }
+    static Anchor fineAnchor(const Voicing& d, double x) noexcept {
+        std::size_t i; double f, w, gDb;
+        fineCell(d, x, i, f, w, gDb);
+        const Anchor& a = d.fuzzFineAnchors[i];
+        const Anchor& b = d.fuzzFineAnchors[i + 1];
+        return {gDb, std::exp(std::log(a.hpHz) + w * (std::log(b.hpHz) - std::log(a.hpHz))), a.hpQ + w * (b.hpQ - a.hpQ)};
+    }
+    static double fuzzCorr(const Voicing& d, std::size_t col, double x) noexcept {
+        std::size_t i; double f, w, gDb;
+        fineCell(d, x, i, f, w, gDb);
+        return d.corrFuzz[i][col] * (1.0 - w) + d.corrFuzz[i + 1][col] * w;
+    }
+    // Interpolation between the five knob anchors of Bass/Treble: the reference depth grows exponentially with the knob (ln|depth| is linear
+    // between the anchors), so the weight of the stronger anchor follows the depth law and not the knob position (06-modern-fit2).
+    static void lawWeights(const std::array<double, 5>& depthAtAnchor, double k, std::size_t& lo, std::size_t& hi, double& w) noexcept {
+        constexpr double kFloor = 0.05;
+        std::array<double, 5> ln{};
+        for (std::size_t i = 0; i < 5; ++i) ln[i] = std::log(std::max(std::abs(depthAtAnchor[i]), kFloor));
+        ln[2] = std::log(kFloor);
+        k = std::clamp(k, 0.0, 1.0);
+        const std::size_t i = static_cast<std::size_t>(std::min(3, static_cast<int>(k * 4.0)));
+        const double a = std::exp(ln[i]), b = std::exp(ln[i + 1]), depth = std::exp(lerp5(ln, k));
+        lo = b >= a ? i : i + 1; hi = b >= a ? i + 1 : i;
+        const double lw = std::min(a, b), hw = std::max(a, b);
+        w = hw > lw ? (std::clamp(depth, lw, hw) - lw) / (hw - lw) : 0.0;
+    }
+    static void bassLaw(const Voicing& d, double k, std::size_t& lo, std::size_t& hi, double& w) noexcept { lawWeights(d.bassD, k, lo, hi, w); }
+    static void trebleLaw(const Voicing& d, double k, std::size_t& lo, std::size_t& hi, double& w) noexcept {
+        std::array<double, 5> depth{};
+        for (std::size_t i = 0; i < 5; ++i) depth[i] = d.trebleDb[i][2];   // the 1.4 kHz high shelf carries the knob travel
+        lawWeights(depth, k, lo, hi, w);
+    }
+
     void updateControl(bool jump) noexcept {
         const float c = jump ? 1.0f : smoothCoef_;
         fuzz_ += c * (fuzzTarget_ - fuzz_);
@@ -395,22 +528,50 @@ private:
             const Voicing& d = voicing(v);
             VoiceCoef& vc = vc_[v];
             if (fuzzChanged) {
-                const double gainDb = fuzzInterp(v, fuzz_, 0);
-                vc.hp = rbj('x', std::exp(fuzzInterp(v, fuzz_, 1)), std::max(0.1, fuzzInterp(v, fuzz_, 2)), 0.0, designRate_);
+                double gainDb = fuzzInterp(v, fuzz_, 0);
+                if (d.fuzzFine) gainDb = fineAnchor(d, static_cast<double>(fuzz_)).gainDb;
+                if (d.fuzzFine) { const Anchor an = fineAnchor(d, static_cast<double>(fuzz_)); vc.hp = rbj('x', an.hpHz, std::max(0.1, an.hpQ), 0.0, designRate_); }
+                else vc.hp = rbj('x', std::exp(fuzzInterp(v, fuzz_, 1)), std::max(0.1, fuzzInterp(v, fuzz_, 2)), 0.0, designRate_);
                 vc.gainTarget = static_cast<float>(std::pow(10.0, gainDb / 20.0));
             }
             if (bassChanged) {
-                const double z = d.bassCentreHz * std::pow(d.bassZeroRatio, static_cast<double>(bass_));    // knob down: zero low, pole high = cut
-                const double p = d.bassCentreHz * std::pow(d.bassPoleRatio, -static_cast<double>(bass_));
+                double z, p;
+                if (d.bassFc[0] > 0.0) {   // table law: DC gain and centre per anchor, ln|D| and ln fc linear in the knob
+                    const double D = bassTableGain(d, 0.5 * (static_cast<double>(bass_) + 1.0)), fc = bassTableCentre(d, 0.5 * (static_cast<double>(bass_) + 1.0));
+                    z = fc * std::pow(10.0, D / 40.0); p = fc * std::pow(10.0, -D / 40.0);
+                } else {
+                    z = d.bassCentreHz * std::pow(d.bassZeroRatio, static_cast<double>(bass_));    // knob down: zero low, pole high = cut
+                    p = d.bassCentreHz * std::pow(d.bassPoleRatio, -static_cast<double>(bass_));
+                }
                 vc.bass = shelfSection(warp(z), warp(p));
+            }
+            if (d.corrT > 0.0 && (fuzzChanged || bassChanged || trebleChanged)) {
+                std::size_t bLo = 2, bHi = 2; double bW = 0.0;
+                const double bk = 0.5 * (static_cast<double>(bass_) + 1.0);
+                bassLaw(d, bk, bLo, bHi, bW);
+                std::size_t tLo2 = 2, tHi2 = 2; double tW2 = 0.0;
+                trebleLaw(d, std::clamp(static_cast<double>(treble_), 0.0, 1.0), tLo2, tHi2, tW2);
+                {   // CORR shelf for Bass: DC gain and ln(centre) follow the same weights
+                    const double cd = d.corrBassD[bLo] + bW * (d.corrBassD[bHi] - d.corrBassD[bLo]);
+                    const double cf = std::exp(std::log(d.corrBassFc[bLo]) + bW * (std::log(d.corrBassFc[bHi]) - std::log(d.corrBassFc[bLo])));
+                    vc.corrShelf = shelfSection(warp(cf * std::pow(10.0, cd / 40.0)), warp(cf * std::pow(10.0, -cd / 40.0)));
+                }
+                for (std::size_t sct = 0; sct < kCorrSections; ++sct) {
+                    const double g = fuzzCorr(d, sct, static_cast<double>(fuzz_)) + (d.corrBass[bLo][sct] + bW * (d.corrBass[bHi][sct] - d.corrBass[bLo][sct]))
+                                   + (d.corrTreble[tLo2][sct] + tW2 * (d.corrTreble[tHi2][sct] - d.corrTreble[tLo2][sct]));
+                    vc.corr[sct] = rbj(kCorrKind[sct], kCorrHz[sct], kCorrQ[sct], g, designRate_);
+                }
             }
             if (trebleChanged) {
                 const double pos = std::clamp(static_cast<double>(treble_), 0.0, 1.0);
                 const int seg = std::min(3, static_cast<int>(pos * 4.0));
                 const double t = pos * 4.0 - seg;
                 const char kinds[4] = {'l', 'p', 'h', 'p'};
+                std::size_t tLo = 2, tHi = 2; double tW = 0.0;
+                if (d.corrT > 0.0) trebleLaw(d, pos, tLo, tHi, tW);
                 for (std::size_t sct = 0; sct < 4; ++sct) {
-                    const double g = d.trebleDb[static_cast<std::size_t>(seg)][sct] * (1.0 - t) + d.trebleDb[static_cast<std::size_t>(seg + 1)][sct] * t;
+                    const double g = d.corrT > 0.0 ? d.trebleDb[tLo][sct] + tW * (d.trebleDb[tHi][sct] - d.trebleDb[tLo][sct])
+                                                   : d.trebleDb[static_cast<std::size_t>(seg)][sct] * (1.0 - t) + d.trebleDb[static_cast<std::size_t>(seg + 1)][sct] * t;
                     vc.treble[sct] = rbj(kinds[sct], d.trebleHz[sct], d.trebleQ[sct], g, designRate_);
                 }
             }
@@ -465,10 +626,21 @@ private:
             const double ud = static_cast<double>(u), r = ud / d.quadS;
             const double arg = ud + d.biasStatic + d.biasEnv * static_cast<double>(st.env) + d.quadK * ud * ud / (1.0 + r * r);
             float y = static_cast<float>(adaa(st.ad, arg, d.clipPos, clipNeg) - k.clipRest);
+            if (d.corrT > 0.0) {   // low-level parallel path: replace the bell-shaped part r(u) by its CORR-filtered copy
+                const float r = static_cast<float>(ud / (1.0 + (ud / d.corrT) * (ud / d.corrT)));
+                float rf = r;
+                for (std::size_t i = 0; i < kCorrSections; ++i) rf = run2(k.corr[i], st.corr[i], rf);
+                rf = run1(k.corrShelf, st.corrShelf, rf);
+                const float rhf = run2(k.corrHp, st.corrHp, r);
+                float rc = rhf;
+                for (std::size_t i = 0; i < kCorrCentreSections; ++i) rc = run2(k.corrC[i], st.corrC[i], rc);
+                y += rf - r + (rc - rhf);
+            }
             // Tone network at the 4x rate: its warping then stays out of the audible band.
             y = run1(k.shelf, st.shelf, y);
             y = run1(k.lp, st.lp, y);
             if (d.postLp2Hz > 0.0) y = run1(k.lp2, st.lp2, y);
+            if (d.postLp3Hz > 0.0) y = run1(k.lp3, st.lp3, y);
             y = run1(k.bass, st.bass, y);
             for (std::size_t i = 0; i < 4; ++i) y = run2(k.treble[i], st.tre[i], y);
             v = y;
@@ -486,7 +658,7 @@ private:
         st.adIn = {};
     }
     static void resetVoice(VoiceState& st, std::size_t v) noexcept {
-        st.hp = {}; st.env = 0.0f; st.os = {}; st.dc = 0.0f; st.shelf = {}; st.lp = {}; st.lp2 = {}; st.bass = {}; st.tre = {};
+        st.hp = {}; st.env = 0.0f; st.os = {}; st.dc = 0.0f; st.shelf = {}; st.lp = {}; st.lp2 = {}; st.lp3 = {}; st.bass = {}; st.corrShelf = {}; st.tre = {}; st.corr = {}; st.corrC = {}; st.corrHp = {};
         primeClipper(st, v);
     }
 

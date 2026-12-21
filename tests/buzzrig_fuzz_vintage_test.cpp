@@ -18,6 +18,7 @@
 using buzzrig::FuzzVintage;
 
 static int failures = 0;
+static constexpr std::uint64_t kVintageGolden = 0x850234fe05ce22faull;   // output hash of the pre-06-modern-fit2 build (HEAD b965cf7 and earlier)
 static FuzzVintage::Mode gMode = FuzzVintage::Mode::Vintage;   // voicing under test
 static FuzzVintage::Parameters mk() { FuzzVintage::Parameters p; p.mode = gMode; return p; }
 static void check(bool ok, const char* msg, double a = 0, double b = 0) {
@@ -254,6 +255,80 @@ static void testModeSwitch() {
     check(md < 2e-3, "after the crossfade the output is the new voicing's steady state", md);
 }
 
+// ---- 06-modern-fit2: level-dependent tone depth of the Modern voicing (low-level parallel path) ----
+static double toneGainDb(FuzzVintage::Parameters p, double f, double dbfs) {
+    const auto in = sine(48000, f, dbfs, 0.6);
+    const Buf o = run(48000, p, in, 256);
+    return db(goertzel(o.l, 14400, 12000, f, 48000)) - dbfs;
+}
+static std::uint64_t fnv1a(const std::vector<float>& x) {
+    std::uint64_t h = 1469598103934665603ull;
+    for (float v : x) { std::uint32_t u; std::memcpy(&u, &v, 4); for (int k = 0; k < 4; ++k) { h ^= (u >> (8 * k)) & 0xffu; h *= 1099511628211ull; } }
+    return h;
+}
+static void testModernLowLevelTone() {
+    // The reference Bass/Treble are shallow below about -60 dBFS and reach full depth by about -45 dBFS (Rabea X Modern, 06-modern-fit2).
+    FuzzVintage::Parameters c = mk(), b0 = mk(), t1 = mk();
+    b0.bassDb = -12; t1.trebleDb = 12;
+    const double bs = toneGainDb(b0, 40, -84) - toneGainDb(c, 40, -84), bl = toneGainDb(b0, 40, -24) - toneGainDb(c, 40, -24);
+    const double ts = toneGainDb(t1, 1000, -84) - toneGainDb(c, 1000, -84), tl = toneGainDb(t1, 1000, -24) - toneGainDb(c, 1000, -24);
+    std::printf("  tone depth small/limited: Bass 0 at 40 Hz %.1f / %.1f dB (reference -5.6 / -16.1), Treble 100 at 1 kHz %.1f / %.1f dB (reference +6.7 / +9.0)\n", bs, bl, ts, tl);
+    check(bs > -8.0 && bs < -3.5, "Bass 0: small-signal depth at 40 Hz is shallow (reference -5.6 dB)", bs);
+    check(bl < -14.0 && bl > -19.5, "Bass 0: limited-state depth at 40 Hz is full (reference -16.1 dB)", bl);
+    check(ts > 5.0 && ts < 8.5, "Treble 100: small-signal depth at 1 kHz (reference +6.7 dB)", ts);
+    check(tl > 7.5 && tl < 11.0, "Treble 100: limited-state depth at 1 kHz (reference +9.0 dB)", tl);
+    // The centre setting must not gain third-order distortion from that path: 200 Hz at -60 dBFS (reference H3 -57.4 dBc, H2 -63.2 dBc).
+    const Buf o = run(48000, c, sine(48000, 200, -60, 0.6), 256);
+    const double f1 = goertzel(o.l, 14400, 12000, 200, 48000), h2 = db(goertzel(o.l, 14400, 12000, 400, 48000) / f1), h3 = db(goertzel(o.l, 14400, 12000, 600, 48000) / f1);
+    std::printf("  centre 200 Hz -60 dBFS: H2 %.1f dBc, H3 %.1f dBc (reference -63.2 / -57.4)\n", h2, h3);
+    check(h3 < -52.0, "centre setting: H3 at -60 dBFS stays at the reference level", h3);
+    check(h2 < -56.0, "centre setting: H2 at -60 dBFS stays at the reference level", h2);
+    // Knob automation in the transition region (-54 dBFS) is click-free: bass / treble / fuzz swept over 3 s.
+    for (int what = 0; what < 3; ++what) {
+        FuzzVintage g; g.prepare(48000); FuzzVintage::Parameters q = mk(); g.setParameters(q); g.reset();
+        const int total = 3 * 48000;
+        std::vector<float> a(static_cast<size_t>(total)), b;
+        for (int i = 0; i < total; ++i) a[static_cast<size_t>(i)] = static_cast<float>(0.002 * std::sin(2 * kPi * 220 * i / 48000.0));
+        b = a;
+        for (int i = 0; i < total; i += 64) {
+            const double t = static_cast<double>(i) / total;
+            if (what == 0) q.bassDb = static_cast<float>(-12 + 24 * t);
+            if (what == 1) q.trebleDb = static_cast<float>(-12 + 24 * t);
+            if (what == 2) q.fuzzPercent = static_cast<float>(100 * t);
+            g.setParameters(q);
+            g.process(a.data() + i, b.data() + i, std::min(64, total - i));
+        }
+        double step = 0, bound = 0;
+        for (int i = 4800; i < total; ++i) step = std::max<double>(step, std::abs(a[static_cast<size_t>(i)] - a[static_cast<size_t>(i - 1)]));
+        for (double t : {0.0, 0.25, 0.5, 0.75, 1.0}) {
+            FuzzVintage::Parameters s = mk();
+            if (what == 0) s.bassDb = static_cast<float>(-12 + 24 * t);
+            if (what == 1) s.trebleDb = static_cast<float>(-12 + 24 * t);
+            if (what == 2) s.fuzzPercent = static_cast<float>(100 * t);
+            std::vector<float> in2(48000);
+            for (size_t i = 0; i < in2.size(); ++i) in2[i] = static_cast<float>(0.002 * std::sin(2 * kPi * 220 * static_cast<double>(i) / 48000.0));
+            const Buf st = run(48000, s, in2, 64);
+            for (size_t i = 24000; i < st.l.size(); ++i) bound = std::max<double>(bound, std::abs(st.l[i] - st.l[i - 1]));
+        }
+        std::printf("  transition-level sweep %d: max step %.5f (parked bound %.5f)\n", what, step, bound);
+        check(step <= 1.25 * bound, "automation at -54 dBFS is click-free", step, bound);
+    }
+    // Block independence with the extreme tone settings at the transition level (bitwise).
+    FuzzVintage::Parameters e = mk(); e.fuzzPercent = 18; e.bassDb = -12; e.trebleDb = 12;
+    const auto in = sine(48000, 98, -54, 1.0);
+    const Buf r1 = run(48000, e, in, 1), r2 = run(48000, e, in, 64), r3 = run(48000, e, in, 513);
+    check(std::memcmp(r1.l.data(), r2.l.data(), r1.l.size() * 4) == 0 && std::memcmp(r1.l.data(), r3.l.data(), r1.l.size() * 4) == 0, "block independent at the transition level (bitwise)");
+}
+// The Vintage voicing must not change when the Modern voicing is touched: fixed input, fixed settings, hash of the output
+// (the constant was produced by the code of commit 739b549/b965cf7, i.e. before 06-modern-fit2).
+static void testVintageGolden() {
+    const auto in = pluckSignal(48000, 2.0);
+    FuzzVintage::Parameters p; p.mode = FuzzVintage::Mode::Vintage; p.fuzzPercent = 63; p.bassDb = 5; p.trebleDb = -4; p.levelDb = 2;
+    const std::uint64_t h = fnv1a(run(48000, p, in, 256).l);
+    std::printf("  Vintage golden hash %016llx\n", static_cast<unsigned long long>(h));
+    check(h == kVintageGolden, "Vintage output is bitwise unchanged (golden hash)");
+}
+
 static void testRates() {
     // Small-signal gain at 1 kHz (-80 dBFS) must be the same at every host rate (identified at 48 kHz).
     double g48 = 0;
@@ -344,6 +419,8 @@ int main(int argc, char** argv) {
         std::printf("[sanitise]\n"); testSanitise();
         std::printf("[bypass / level]\n"); testBypassAndLevel();
         std::printf("[automation]\n"); testAutomation();
+        if (mode == FuzzVintage::Mode::Modern) { std::printf("[low-level tone path]\n"); testModernLowLevelTone(); }
+        else { std::printf("[golden]\n"); testVintageGolden(); }
         std::printf("[sample rates]\n"); testRates();
         FuzzVintage::Parameters hot = mk(); hot.fuzzPercent = 100; hot.bassDb = 6; hot.trebleDb = 6;
         const double c48 = cpuLoad(48000, mk()), c48h = cpuLoad(48000, hot), c96 = cpuLoad(96000, mk());

@@ -1,0 +1,72 @@
+DI 69f067a646d9b41e61b1c80d7bdbcdb3dac4644fd83c44b46c428f957427b8df source window 6..8s
+case      |  DI rms new/old/ref   |  DI peak new/old/ref | crest err new/old
+center    |  -25.0  -24.9  -24.3 |  -20.1  -20.1  -22.0 |   2.6   2.6
+fuzz0     |  -38.7  -38.8  -38.6 |  -21.2  -21.2  -24.4 |   3.2   3.3
+fuzz25    |  -25.3  -25.3  -24.8 |  -20.0  -20.0  -22.1 |   2.6   2.6
+fuzz75    |  -24.9  -24.9  -24.2 |  -20.1  -20.1  -22.0 |   2.6   2.6
+fuzz100   |  -24.9  -24.8  -24.3 |  -20.1  -20.1  -22.1 |   2.6   2.6
+bass0     |  -27.4  -27.3  -26.8 |  -20.8  -20.7  -20.5 |   0.3   0.3
+bass25    |  -25.2  -26.0  -24.7 |  -20.4  -20.1  -22.0 |   2.1   3.2
+bass75    |  -24.6  -23.1  -23.9 |  -18.9  -12.6  -20.7 |   2.6   7.3
+bass100   |  -20.3  -18.7  -20.1 |   -7.7   -5.7   -9.9 |   2.5   2.9
+treble0   |  -30.7  -30.7  -29.2 |  -21.4  -21.4  -22.9 |   3.1   3.1
+treble25  |  -27.9  -27.9  -26.9 |  -20.6  -20.6  -22.5 |   2.9   2.9
+treble75  |  -21.8  -21.8  -21.5 |  -16.4  -16.3  -17.6 |   1.6   1.6
+treble100 |  -17.2  -17.1  -17.1 |   -9.9   -9.8  -10.4 |   0.6   0.6
+
+--- sample rates ---
+Traceback (most recent call last):
+  File "/Volumes/yattzy/ReaperProjects/Pitch/docs/gojira-measurements/v3/iterations/06-modern-fit2-sr.py", line 6, in <module>
+    spec=importlib.util.spec_from_file_location('e00','00e-vintage.py'); e00=importlib.util.module_from_spec(spec); spec.loader.exec_module(e00); base=e00.base
+                                                                                                                    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "<frozen importlib._bootstrap_external>", line 759, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 896, in get_code
+  File "<frozen importlib._bootstrap_external>", line 954, in get_data
+FileNotFoundError: [Errno 2] No such file or directory: '/Volumes/yattzy/ReaperProjects/Pitch/00e-vintage.py'
+
+--- stress ---
+renders 54 non-finite 0 worst peak 5.88 (15.4 dBFS)
+
+--- all archived DI ---
+DI_A01.wav sr 48000 in rms -34.4
+   center: pk -20.1 rms -29.7 (old rms -29.7)
+   fuzz100 bass-12: pk -20.8 rms -32.1 (old rms -31.9)
+   fuzz100 bass+12 tre+12: pk -5.8 rms -20.2 (old rms -19.3)
+   fuzz0 tre-12: pk -27.1 rms -49.1 (old rms -48.9)
+   fuzz25 bass-12 tre-12: pk -29.0 rms -40.3 (old rms -40.2)
+DI_A02.wav sr 48000 in rms -32.7
+   center: pk -20.9 rms -29.2 (old rms -29.2)
+   fuzz100 bass-12: pk -20.9 rms -32.6 (old rms -32.4)
+   fuzz100 bass+12 tre+12: pk -5.4 rms -20.1 (old rms -18.9)
+   fuzz0 tre-12: pk -27.9 rms -45.8 (old rms -45.5)
+   fuzz25 bass-12 tre-12: pk -29.4 rms -39.6 (old rms -39.5)
+DI_A03.wav sr 48000 in rms -31.3
+   center: pk -21.1 rms -26.3 (old rms -26.3)
+   fuzz100 bass-12: pk -21.0 rms -30.1 (old rms -29.9)
+   fuzz100 bass+12 tre+12: pk -7.3 rms -17.3 (old rms -16.1)
+   fuzz0 tre-12: pk -27.1 rms -43.9 (old rms -43.6)
+   fuzz25 bass-12 tre-12: pk -29.6 rms -36.8 (old rms -36.7)
+DI_A04.wav sr 48000 in rms -43.0
+   center: pk -21.3 rms -31.3 (old rms -31.2)
+   fuzz100 bass-12: pk -21.1 rms -32.9 (old rms -32.8)
+   fuzz100 bass+12 tre+12: pk -6.6 rms -21.3 (old rms -20.5)
+   fuzz0 tre-12: pk -38.9 rms -58.8 (old rms -59.0)
+   fuzz25 bass-12 tre-12: pk -30.2 rms -43.1 (old rms -43.0)
+DI_A06.wav sr 48000 in rms -30.3
+   center: pk -20.7 rms -27.0 (old rms -27.0)
+   fuzz100 bass-12: pk -20.9 rms -29.1 (old rms -29.0)
+   fuzz100 bass+12 tre+12: pk -7.5 rms -17.8 (old rms -17.0)
+   fuzz0 tre-12: pk -28.5 rms -45.5 (old rms -45.5)
+   fuzz25 bass-12 tre-12: pk -29.2 rms -37.5 (old rms -37.4)
+DI_B01.wav sr 48000 in rms -85.3
+   center: pk -45.0 rms -64.6 (old rms -64.6)
+   fuzz100 bass-12: pk -40.1 rms -61.4 (old rms -63.0)
+   fuzz100 bass+12 tre+12: pk -30.1 rms -56.5 (old rms -49.9)
+   fuzz0 tre-12: pk -80.9 rms -97.2 (old rms -96.5)
+   fuzz25 bass-12 tre-12: pk -59.5 rms -76.7 (old rms -80.1)
+DI_B02.wav sr 48000 in rms -42.4
+   center: pk -20.0 rms -30.2 (old rms -30.2)
+   fuzz100 bass-12: pk -20.8 rms -32.4 (old rms -32.3)
+   fuzz100 bass+12 tre+12: pk -7.5 rms -20.9 (old rms -20.1)
+   fuzz0 tre-12: pk -40.1 rms -56.6 (old rms -56.6)
+   fuzz25 bass-12 tre-12: pk -29.2 rms -41.1 (old rms -41.0)

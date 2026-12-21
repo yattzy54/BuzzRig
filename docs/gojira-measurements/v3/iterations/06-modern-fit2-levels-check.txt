@@ -1,0 +1,8 @@
+case        rms|err| all levels   max|err| all   rms|err| transition (-60..-42)   max (-60..-42)
+center       0.89   3.75    1.37   3.75
+bass0        1.13   4.12    1.68   4.12
+bass100      1.11   4.80    1.72   4.80
+treble0      0.77   2.37    1.12   2.37
+treble100    1.57   7.04    2.45   7.04
+fuzz75       0.95   3.66    1.56   3.66
+fuzz100      1.03   4.57    1.69   4.57
