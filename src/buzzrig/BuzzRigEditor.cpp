@@ -1460,7 +1460,7 @@ void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
 
         drawStompboxChassis(g, card, topCol, botCol, 10.0f, isRust, true);
 
-        const juce::Colour inks[] = {tokens::accent::acid, juce::Colour{0xffff7542},
+        const juce::Colour inks[] = {tokens::accent::neonCyan, juce::Colour{0xffff7542},
                                      juce::Colour{0xff54dfed}, juce::Colour{0xffbc9cff}};
         const auto ink = inks[i];
         g.setColour(ink);
@@ -1504,7 +1504,7 @@ void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
     g.setFont(tokens::typography::displayFont(19.f, true, .12f));
     g.drawText("BUZZOUTER", plaque, juce::Justification::centred);
     for (float x : {cloth.getX()+36.f, cloth.getRight()-364.f})
-        drawBreakPrint(g, {x, cloth.getCentreY()-20.f, 328.f, 40.f}, tokens::accent::acid.withAlpha(.66f), ampCh);
+        drawBreakPrint(g, {x, cloth.getCentreY()-20.f, 328.f, 40.f}, tokens::accent::neonCyan.withAlpha(.66f), ampCh);
 
     if (isBuzz) {
         // Real photorealistic BUZZOUTER CUSTOM // INDUSTRIAL HIVE hero amp head
@@ -1906,7 +1906,7 @@ void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
     const auto dlyBay = juce::Rectangle<float>(dlyBox.getCentreX() - 62.0f, dlyBox.getY() + 236.0f, 124.0f, 66.0f);
     drawInsetPanel(g, dlyBay, 5.0f, tokens::surface::bgBase, tokens::border::strong.withAlpha(0.55f), false);
     drawHexMeshFill(g, dlyBay.reduced(2.0f), 4.0f, 40.0f, 0.85f, dlyOn ? 0.28f : 0.03f, tokens::accent::neonCyan);
-    drawBreakPrint(g, dlyBay.reduced(8.f), dlyOn ? tokens::accent::acid : tokens::text::muted, 0);
+    drawBreakPrint(g, dlyBay.reduced(8.f), dlyOn ? tokens::accent::neonCyan : tokens::text::muted, 0);
 
     drawIndustrialNameplate(g, juce::Rectangle<float>(dlyBox.getX() + 34.0f, dlyBox.getBottom() - 28.0f, 100.0f, 18.0f), "ENGAGE", dlyOn);
     drawIndustrialNameplate(g, juce::Rectangle<float>(dlyBox.getRight() - 134.0f, dlyBox.getBottom() - 28.0f, 100.0f, 18.0f), "TAP TEMPO", true);

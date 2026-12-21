@@ -462,7 +462,7 @@ inline void drawRustPatina(juce::Graphics& g, juce::Rectangle<float> bounds, uin
         const float x = bounds.getX() + nextRand() * bounds.getWidth();
         const float y = bounds.getY() + nextRand() * bounds.getHeight();
         const float r = 10.0f + nextRand() * 36.0f;
-        const auto col = (i % 2 == 0) ? tokens::accent::rustOxide : tokens::accent::rustMuted;
+        const auto col = (i % 2 == 0) ? tokens::accent::neonPinkGlow : tokens::accent::cyberPurple;
         juce::ColourGradient rg(col.withAlpha(0.10f + nextRand() * 0.14f), x, y,
                                 juce::Colours::transparentBlack, x + r, y, true);
         g.setGradientFill(rg);
@@ -958,7 +958,7 @@ public:
             const float ph = std::min(r.getHeight(), 12.0f);
             const float pw = std::min(r.getWidth(), 24.0f);
             const auto pr = juce::Rectangle<float>(r.getCentreX() - pw * 0.5f, r.getCentreY() - ph * 0.5f, pw, ph);
-            drawInsetPanel(g,pr,3.f,toggled ? tokens::accent::acid : tokens::surface::bgBase,
+            drawInsetPanel(g,pr,3.f,toggled ? tokens::accent::neonCyan : tokens::surface::bgBase,
                            isHighlighted ? tokens::text::primary : tokens::border::strong);
             const auto thumb = pr.reduced(1.f).withWidth(10.f).translated(toggled ? pw-12.f : 0.f,0.f);
             finish::shadow(g,thumb,2.f);
@@ -1013,7 +1013,7 @@ public:
         }
 
         if (style == "hiveOutline") {
-            const auto ink = toggled ? tokens::accent::acid : tokens::accent::neonCyanBright;
+            const auto ink = toggled ? tokens::accent::neonCyan : tokens::accent::neonCyanBright;
             finish::face(g,r,2.f,isDown ? ink.darker(0.65f) : isHighlighted ? ink.darker(0.8f) : tokens::surface::bgPanelElevated,isDown);
             g.setColour(ink);
             g.drawRoundedRectangle(r, 2.f, 1.f);
@@ -1048,7 +1048,7 @@ public:
             g.fillEllipse(ring);
             finish::tile(g,ring,wellR,finish::textures().brushedMetalTile);
             finish::bevel(g,ring,wellR,80);
-            g.setColour(toggled ? tokens::accent::acid : isHighlighted ? tokens::text::primary : tokens::border::strong);
+            g.setColour(toggled ? tokens::accent::neonCyan : isHighlighted ? tokens::text::primary : tokens::border::strong);
             g.drawEllipse(ring.reduced(2.f),1.6f);
             const auto cup = ring.reduced(4.f);
             g.setGradientFill(finish::light(cup,juce::Colour(0xff050609),juce::Colour(0xff252932)));
@@ -1063,7 +1063,7 @@ public:
             const juce::Point<float> led = (ledPos == "top")
                                                ? juce::Point<float>(c.x, c.y - 25.5f)
                                                : juce::Point<float>(c.x + juce::jmin(29.f,r.getWidth()*0.5f-5.5f), c.y - 1.0f);
-            drawLedJewel(g, led, 3.8f, toggled, tokens::accent::acid);
+            drawLedJewel(g, led, 3.8f, toggled, tokens::accent::neonCyan);
             return;
         }
 
@@ -1117,7 +1117,7 @@ public:
         }
 
         // Default Industrial Hive button
-        juce::Colour fill = toggled ? tokens::accent::acid.withAlpha(0.20f) : tokens::surface::bgPanelElevated;
+        juce::Colour fill = toggled ? tokens::accent::neonCyan.withAlpha(0.20f) : tokens::surface::bgPanelElevated;
         if (isDown) fill = fill.brighter(0.14f);
         else if (isHighlighted) fill = fill.brighter(0.08f);
 

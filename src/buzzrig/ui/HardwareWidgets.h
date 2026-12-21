@@ -54,7 +54,7 @@ public:
         finish::face(g, getLocalBounds().toFloat(), 1.f, tokens::surface::bgBase);
 
         static constexpr const char* labels[] = {"PITCH", "PRE FX", "AMP", "CAB", "EQ", "POST FX", "TONE3000"};
-        g.setColour(tokens::accent::acid);
+        g.setColour(tokens::accent::neonCyan);
         for (int i = 0; i < 3; ++i)
             g.drawLine(23.f + static_cast<float>(i) * 8.f, 39.f, 33.f + static_cast<float>(i) * 8.f, 17.f, 5.f);
         g.setColour(tokens::text::primary);
@@ -77,7 +77,7 @@ public:
             }
 
             const auto key = slot.reduced(1.f, 4.f);
-            finish::face(g, key, 3.f, active ? tokens::accent::acid : hovered ? tokens::surface::metalBrushed : tokens::surface::bgPanel);
+            finish::face(g, key, 3.f, active ? tokens::accent::neonCyan : hovered ? tokens::surface::metalBrushed : tokens::surface::bgPanel);
             const auto col = active ? tokens::surface::bgBase : enabled ? tokens::text::primary : tokens::text::muted;
             g.setColour(col);
             g.setFont(tokens::typography::displayFont(11.5f, true, 0.07f));

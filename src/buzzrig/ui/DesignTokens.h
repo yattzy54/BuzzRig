@@ -11,21 +11,20 @@ namespace buzzrig::tokens {
 // ============================================================================
 
 namespace surface {
-inline const juce::Colour bgBase          {0xff0B0B0D}; // #0B0B0D
-inline const juce::Colour bgPanel         {0xff121316}; // #121316
-inline const juce::Colour bgPanelElevated {0xff1A1C20}; // #1A1C20
-inline const juce::Colour metalBrushed    {0xff2A2D32}; // #2A2D32
-inline const juce::Colour metalRust       {0xff3A2C24}; // #3A2C24
-inline const juce::Colour metalHot        {0xff1B1615}; // #1B1615
+inline const juce::Colour bgBase          {0xff08080B}; // #08080B
+inline const juce::Colour bgPanel         {0xff101115}; // #101115
+inline const juce::Colour bgPanelElevated {0xff181A20}; // #181A20
+inline const juce::Colour metalBrushed    {0xff262831}; // #262831
+inline const juce::Colour metalGunmetal   {0xff1C1E26}; // #1C1E26
+inline const juce::Colour metalDark       {0xff121318}; // #121318
 } // namespace surface
 
 namespace accent {
-inline const juce::Colour acid {0xffccfa42};
 inline const juce::Colour neonCyan       {0xff00F0FF}; // #00F0FF
 inline const juce::Colour neonCyanBright {0xff00FFFF}; // #00FFFF
 inline const juce::Colour neonPinkGlow   {0xffFF007F}; // #FF007F
-inline const juce::Colour rustMuted        {0xff9E3B08}; // #9E3B08
-inline const juce::Colour rustOxide        {0xff6E2E14}; // #6E2E14
+inline const juce::Colour cyberPurple    {0xffB026FF}; // #B026FF
+inline const juce::Colour electricBlue   {0xff0B52FF}; // #0B52FF
 } // namespace accent
 
 namespace text {
@@ -42,13 +41,13 @@ inline const juce::Colour active {0xff00F0FF}; // #00F0FF
 } // namespace border
 
 namespace status {
-inline const juce::Colour ledOff  {0xff2A1F1B}; // #2A1F1B
+inline const juce::Colour ledOff  {0xff16181F}; // #16181F
 inline const juce::Colour ledOn   {0xff00F0FF}; // #00F0FF
 inline const juce::Colour ledGlow {0x8c00f0ff}; // rgba(0, 240, 255, 0.55)
 
 // Functional signal indicators
-inline const juce::Colour inTune  {0xff34C76A};
-inline const juce::Colour clipRed {0xffE83A2E};
+inline const juce::Colour inTune  {0xff00FF66};
+inline const juce::Colour clipRed {0xffFF003C};
 } // namespace status
 
 namespace spacing {
