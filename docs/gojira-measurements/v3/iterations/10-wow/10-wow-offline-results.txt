@@ -1,0 +1,389 @@
+# render=<scratch>/buzzrig_pinned  SR=48000 f0=200.0 A=0.12589 dur=8.0s blocks=[64, 512, 1024, 4096, 8192]
+
+== static_p100_m100  kind=static
+   reported latency 116 samples
+PASS  static_p100_m100 A block-independence b64 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p100_m100 A block-independence b1024 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p100_m100 A block-independence b4096 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p100_m100 A block-independence b8192 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p100_m100 B1 steps |d1| b64: max|d1| 0.00659 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=0.402 с
+PASS  static_p100_m100 B2 kinks |d2| b64: max|d2| 0.00035 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p100_m100 B1 steps |d1| b512: max|d1| 0.00659 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=0.402 с
+PASS  static_p100_m100 B2 kinks |d2| b512: max|d2| 0.00035 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p100_m100 B1 steps |d1| b1024: max|d1| 0.00659 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=0.402 с
+PASS  static_p100_m100 B2 kinks |d2| b1024: max|d2| 0.00035 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p100_m100 B1 steps |d1| b4096: max|d1| 0.00659 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=0.402 с
+PASS  static_p100_m100 B2 kinks |d2| b4096: max|d2| 0.00035 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p100_m100 B1 steps |d1| b8192: max|d1| 0.00659 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=0.402 с
+PASS  static_p100_m100 B2 kinks |d2| b8192: max|d2| 0.00035 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p100_m100 C dropouts b64: RMS окон 5 мс: min 0.00 dB (t=0.400) max 0.00 dB re A/sqrt2, окон < -3 dB: 0
+PASS  static_p100_m100 C dropouts b512: RMS окон 5 мс: min 0.00 dB (t=0.400) max 0.00 dB re A/sqrt2, окон < -3 dB: 0
+PASS  static_p100_m100 C dropouts b1024: RMS окон 5 мс: min 0.00 dB (t=0.400) max 0.00 dB re A/sqrt2, окон < -3 dB: 0
+PASS  static_p100_m100 C dropouts b4096: RMS окон 5 мс: min 0.00 dB (t=0.400) max 0.00 dB re A/sqrt2, окон < -3 dB: 0
+PASS  static_p100_m100 C dropouts b8192: RMS окон 5 мс: min 0.00 dB (t=0.400) max 0.00 dB re A/sqrt2, окон < -3 dB: 0
+
+== static_p50_m50  kind=static
+   reported latency 116 samples
+PASS  static_p50_m50 A block-independence b64 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p50_m50 A block-independence b1024 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p50_m50 A block-independence b4096 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p50_m50 A block-independence b8192 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p50_m50 B1 steps |d1| b64: max|d1| 0.00398 (bound 0.00758, x0.60 от макс. наклона) нарушений 0, на краях блоков 0, худший t=0.502 с
+PASS  static_p50_m50 B2 kinks |d2| b64: max|d2| 0.00013 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p50_m50 B1 steps |d1| b512: max|d1| 0.00398 (bound 0.00758, x0.60 от макс. наклона) нарушений 0, на краях блоков 0, худший t=0.502 с
+PASS  static_p50_m50 B2 kinks |d2| b512: max|d2| 0.00013 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p50_m50 B1 steps |d1| b1024: max|d1| 0.00398 (bound 0.00758, x0.60 от макс. наклона) нарушений 0, на краях блоков 0, худший t=0.502 с
+PASS  static_p50_m50 B2 kinks |d2| b1024: max|d2| 0.00013 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p50_m50 B1 steps |d1| b4096: max|d1| 0.00398 (bound 0.00758, x0.60 от макс. наклона) нарушений 0, на краях блоков 0, худший t=0.502 с
+PASS  static_p50_m50 B2 kinks |d2| b4096: max|d2| 0.00013 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p50_m50 B1 steps |d1| b8192: max|d1| 0.00398 (bound 0.00758, x0.60 от макс. наклона) нарушений 0, на краях блоков 0, худший t=0.502 с
+PASS  static_p50_m50 B2 kinks |d2| b8192: max|d2| 0.00013 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+
+== static_p0_m100  kind=static
+   reported latency 116 samples
+PASS  static_p0_m100 A block-independence b64 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p0_m100 A block-independence b1024 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p0_m100 A block-independence b4096 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p0_m100 A block-independence b8192 vs 512: max|diff| 0.000e+00  rms -579.0 dB re signal
+PASS  static_p0_m100 B1 steps |d1| b64: max|d1| 0.00330 (bound 0.00379, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=7.545 с
+PASS  static_p0_m100 B2 kinks |d2| b64: max|d2| 0.00009 (bound 0.00013) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p0_m100 B1 steps |d1| b512: max|d1| 0.00330 (bound 0.00379, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=7.545 с
+PASS  static_p0_m100 B2 kinks |d2| b512: max|d2| 0.00009 (bound 0.00013) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p0_m100 B1 steps |d1| b1024: max|d1| 0.00330 (bound 0.00379, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=7.545 с
+PASS  static_p0_m100 B2 kinks |d2| b1024: max|d2| 0.00009 (bound 0.00013) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p0_m100 B1 steps |d1| b4096: max|d1| 0.00330 (bound 0.00379, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=7.545 с
+PASS  static_p0_m100 B2 kinks |d2| b4096: max|d2| 0.00009 (bound 0.00013) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p0_m100 B1 steps |d1| b8192: max|d1| 0.00330 (bound 0.00379, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=7.545 с
+PASS  static_p0_m100 B2 kinks |d2| b8192: max|d2| 0.00009 (bound 0.00013) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  static_p0_m100 C dropouts b64: RMS окон 5 мс: min -0.00 dB (t=0.400) max -0.00 dB re A/sqrt2, окон < -3 dB: 0
+PASS  static_p0_m100 C dropouts b512: RMS окон 5 мс: min -0.00 dB (t=0.400) max -0.00 dB re A/sqrt2, окон < -3 dB: 0
+PASS  static_p0_m100 C dropouts b1024: RMS окон 5 мс: min -0.00 dB (t=0.400) max -0.00 dB re A/sqrt2, окон < -3 dB: 0
+PASS  static_p0_m100 C dropouts b4096: RMS окон 5 мс: min -0.00 dB (t=0.400) max -0.00 dB re A/sqrt2, окон < -3 dB: 0
+PASS  static_p0_m100 C dropouts b8192: RMS окон 5 мс: min -0.00 dB (t=0.400) max -0.00 dB re A/sqrt2, окон < -3 dB: 0
+
+== pedal_step  kind=pedal
+   reported latency 116 samples
+INFO  pedal_step b64 vs 512: max|diff| 2.518e-01  rms diff 1.4 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_step b1024 vs 512: max|diff| 2.496e-01  rms diff -19.5 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_step b4096 vs 512: max|diff| 2.519e-01  rms diff -2.7 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_step b8192 vs 512: max|diff| 2.519e-01  rms diff -2.5 dB re signal (автоматизация квантуется блоком — ожидаемо)
+FAIL  pedal_step B1 steps |d1| b64: max|d1| 0.01008 (bound 0.00758, x1.53 от макс. наклона) нарушений 2, на краях блоков 0, худший t=6.005 с
+FAIL  pedal_step B2 kinks |d2| b64: max|d2| 0.01067 (bound 0.00052) нарушений 244, на краях блоков 5 (контроль: b64)
+FAIL  pedal_step B1 steps |d1| b512: max|d1| 0.00888 (bound 0.00758, x1.35 от макс. наклона) нарушений 1, на краях блоков 0, худший t=6.014 с
+FAIL  pedal_step B2 kinks |d2| b512: max|d2| 0.01125 (bound 0.00052) нарушений 276, на краях блоков 4 (контроль: b64)
+FAIL  pedal_step B1 steps |d1| b1024: max|d1| 0.01044 (bound 0.00758, x1.58 от макс. наклона) нарушений 3, на краях блоков 0, худший t=6.024 с
+FAIL  pedal_step B2 kinks |d2| b1024: max|d2| 0.01452 (bound 0.00052) нарушений 272, на краях блоков 1 (контроль: b64)
+PASS  pedal_step B1 steps |d1| b4096: max|d1| 0.00748 (bound 0.00758, x1.14 от макс. наклона) нарушений 0, на краях блоков 0, худший t=6.064 с
+FAIL  pedal_step B2 kinks |d2| b4096: max|d2| 0.01262 (bound 0.00052) нарушений 294, на краях блоков 0 (контроль: b64)
+FAIL  pedal_step B1 steps |d1| b8192: max|d1| 0.00947 (bound 0.00758, x1.44 от макс. наклона) нарушений 2, на краях блоков 0, худший t=6.148 с
+FAIL  pedal_step B2 kinks |d2| b8192: max|d2| 0.01464 (bound 0.00052) нарушений 279, на краях блоков 0 (контроль: b64)
+FAIL  pedal_step C dropouts b64: RMS окон 5 мс: min -3.69 dB (t=3.005) max 0.51 dB re A/sqrt2, окон < -3 dB: 60
+FAIL  pedal_step C dropouts b512: RMS окон 5 мс: min -3.96 dB (t=3.013) max 0.55 dB re A/sqrt2, окон < -3 dB: 42
+FAIL  pedal_step C dropouts b1024: RMS окон 5 мс: min -3.96 dB (t=3.013) max 0.55 dB re A/sqrt2, окон < -3 dB: 42
+FAIL  pedal_step C dropouts b4096: RMS окон 5 мс: min -3.81 dB (t=3.076) max 0.52 dB re A/sqrt2, окон < -3 dB: 66
+FAIL  pedal_step C dropouts b8192: RMS окон 5 мс: min -3.81 dB (t=3.076) max 0.52 dB re A/sqrt2, окон < -3 dB: 66
+PASS  pedal_step D pitch vs block-model b64: |ошибка| медиана 0.1 p95 1.0 max 703 цент
+INFO  pedal_step b64: против идеальной непрерывной огибающей: медиана 0.1 p95 1.1 max 1161 цент (квантование блоком 1.3 мс)
+PASS  pedal_step D pitch vs block-model b512: |ошибка| медиана 0.1 p95 1.0 max 781 цент
+INFO  pedal_step b512: против идеальной непрерывной огибающей: медиана 0.1 p95 1.1 max 1203 цент (квантование блоком 10.7 мс)
+PASS  pedal_step D pitch vs block-model b1024: |ошибка| медиана 0.1 p95 1.1 max 781 цент
+INFO  pedal_step b1024: против идеальной непрерывной огибающей: медиана 0.2 p95 1.1 max 1203 цент (квантование блоком 21.3 мс)
+PASS  pedal_step D pitch vs block-model b4096: |ошибка| медиана 0.1 p95 1.1 max 764 цент
+INFO  pedal_step b4096: против идеальной непрерывной огибающей: медиана 0.1 p95 1.4 max 1208 цент (квантование блоком 85.3 мс)
+PASS  pedal_step D pitch vs block-model b8192: |ошибка| медиана 0.1 p95 1.1 max 764 цент
+INFO  pedal_step b8192: против идеальной непрерывной огибающей: медиана 0.1 p95 1.9 max 1208 цент (квантование блоком 170.7 мс)
+
+== pedal_ramp2s  kind=pedal
+   reported latency 116 samples
+INFO  pedal_ramp2s b64 vs 512: max|diff| 2.519e-01  rms diff -2.1 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_ramp2s b1024 vs 512: max|diff| 2.518e-01  rms diff -2.3 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_ramp2s b4096 vs 512: max|diff| 2.518e-01  rms diff 4.6 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_ramp2s b8192 vs 512: max|diff| 2.518e-01  rms diff 1.3 dB re signal (автоматизация квантуется блоком — ожидаемо)
+PASS  pedal_ramp2s B1 steps |d1| b64: max|d1| 0.00659 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=3.066 с
+FAIL  pedal_ramp2s B2 kinks |d2| b64: max|d2| 0.00225 (bound 0.00052) нарушений 335, на краях блоков 15 (контроль: b64)
+PASS  pedal_ramp2s B1 steps |d1| b512: max|d1| 0.00659 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=3.061 с
+FAIL  pedal_ramp2s B2 kinks |d2| b512: max|d2| 0.00383 (bound 0.00052) нарушений 420, на краях блоков 0 (контроль: b64)
+PASS  pedal_ramp2s B1 steps |d1| b1024: max|d1| 0.00662 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=3.013 с
+FAIL  pedal_ramp2s B2 kinks |d2| b1024: max|d2| 0.00713 (bound 0.00052) нарушений 410, на краях блоков 0 (контроль: b64)
+FAIL  pedal_ramp2s B1 steps |d1| b4096: max|d1| 0.00790 (bound 0.00758, x1.20 от макс. наклона) нарушений 2, на краях блоков 0, худший t=1.115 с
+FAIL  pedal_ramp2s B2 kinks |d2| b4096: max|d2| 0.01450 (bound 0.00052) нарушений 227, на краях блоков 0 (контроль: b64)
+FAIL  pedal_ramp2s B1 steps |d1| b8192: max|d1| 0.01317 (bound 0.00758, x2.00 от макс. наклона) нарушений 10, на краях блоков 0, худший t=1.200 с
+FAIL  pedal_ramp2s B2 kinks |d2| b8192: max|d2| 0.02356 (bound 0.00052) нарушений 136, на краях блоков 0 (контроль: b64)
+PASS  pedal_ramp2s C dropouts b64: RMS окон 5 мс: min -0.60 dB (t=1.599) max 0.52 dB re A/sqrt2, окон < -3 dB: 0
+PASS  pedal_ramp2s C dropouts b512: RMS окон 5 мс: min -0.60 dB (t=1.604) max 0.52 dB re A/sqrt2, окон < -3 dB: 0
+PASS  pedal_ramp2s C dropouts b1024: RMS окон 5 мс: min -0.60 dB (t=1.601) max 0.52 dB re A/sqrt2, окон < -3 dB: 0
+PASS  pedal_ramp2s C dropouts b4096: RMS окон 5 мс: min -0.60 dB (t=1.625) max 0.52 dB re A/sqrt2, окон < -3 dB: 0
+PASS  pedal_ramp2s C dropouts b8192: RMS окон 5 мс: min -0.60 dB (t=1.707) max 0.52 dB re A/sqrt2, окон < -3 dB: 0
+PASS  pedal_ramp2s D pitch vs block-model b64: |ошибка| медиана 0.0 p95 0.4 max 3 цент
+INFO  pedal_ramp2s b64: против идеальной непрерывной огибающей: медиана 0.1 p95 3.5 max 7 цент (квантование блоком 1.3 мс)
+PASS  pedal_ramp2s D pitch vs block-model b512: |ошибка| медиана 0.0 p95 0.5 max 6 цент
+INFO  pedal_ramp2s b512: против идеальной непрерывной огибающей: медиана 0.1 p95 6.8 max 11 цент (квантование блоком 10.7 мс)
+PASS  pedal_ramp2s D pitch vs block-model b1024: |ошибка| медиана 0.0 p95 0.5 max 13 цент
+INFO  pedal_ramp2s b1024: против идеальной непрерывной огибающей: медиана 0.1 p95 11.3 max 20 цент (квантование блоком 21.3 мс)
+PASS  pedal_ramp2s D pitch vs block-model b4096: |ошибка| медиана 0.0 p95 0.2 max 28 цент
+INFO  pedal_ramp2s b4096: против идеальной непрерывной огибающей: медиана 0.0 p95 42.3 max 57 цент (квантование блоком 85.3 мс)
+PASS  pedal_ramp2s D pitch vs block-model b8192: |ошибка| медиана 0.0 p95 0.4 max 41 цент
+INFO  pedal_ramp2s b8192: против идеальной непрерывной огибающей: медиана 0.1 p95 83.2 max 103 цент (квантование блоком 170.7 мс)
+
+== pedal_tri150  kind=pedal
+   reported latency 116 samples
+INFO  pedal_tri150 b64 vs 512: max|diff| 2.522e-01  rms diff 1.8 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_tri150 b1024 vs 512: max|diff| 2.556e-01  rms diff 1.4 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_tri150 b4096 vs 512: max|diff| 2.546e-01  rms diff 1.8 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_tri150 b8192 vs 512: max|diff| 2.548e-01  rms diff 1.9 dB re signal (автоматизация квантуется блоком — ожидаемо)
+PASS  pedal_tri150 B1 steps |d1| b64: max|d1| 0.00655 (bound 0.00758, x0.99 от макс. наклона) нарушений 0, на краях блоков 0, худший t=5.654 с
+FAIL  pedal_tri150 B2 kinks |d2| b64: max|d2| 0.00633 (bound 0.00052) нарушений 14806, на краях блоков 447 (контроль: b64)
+FAIL  pedal_tri150 B1 steps |d1| b512: max|d1| 0.02103 (bound 0.00758, x3.19 от макс. наклона) нарушений 169, на краях блоков 0, худший t=2.831 с
+FAIL  pedal_tri150 B2 kinks |d2| b512: max|d2| 0.03497 (bound 0.00052) нарушений 10492, на краях блоков 21 (контроль: b64)
+FAIL  pedal_tri150 B1 steps |d1| b1024: max|d1| 0.03724 (bound 0.00758, x5.65 от макс. наклона) нарушений 235, на краях блоков 0, худший t=1.627 с
+FAIL  pedal_tri150 B2 kinks |d2| b1024: max|d2| 0.05907 (bound 0.00052) нарушений 9011, на краях блоков 1 (контроль: b64)
+FAIL  pedal_tri150 B1 steps |d1| b4096: max|d1| 0.05366 (bound 0.00758, x8.14 от макс. наклона) нарушений 117, на краях блоков 0, худший t=3.504 с
+FAIL  pedal_tri150 B2 kinks |d2| b4096: max|d2| 0.09654 (bound 0.00052) нарушений 4738, на краях блоков 0 (контроль: b64)
+FAIL  pedal_tri150 B1 steps |d1| b8192: max|d1| 0.05963 (bound 0.00758, x9.05 от макс. наклона) нарушений 75, на краях блоков 0, худший t=4.783 с
+FAIL  pedal_tri150 B2 kinks |d2| b8192: max|d2| 0.11777 (bound 0.00052) нарушений 2614, на краях блоков 0 (контроль: b64)
+PASS  pedal_tri150 C dropouts b64: RMS окон 5 мс: min -0.63 dB (t=7.056) max 0.56 dB re A/sqrt2, окон < -3 dB: 0
+PASS  pedal_tri150 C dropouts b512: RMS окон 5 мс: min -0.60 dB (t=2.251) max 0.77 dB re A/sqrt2, окон < -3 dB: 0
+FAIL  pedal_tri150 C dropouts b1024: RMS окон 5 мс: min -5.49 dB (t=7.070) max 0.53 dB re A/sqrt2, окон < -3 dB: 123
+FAIL  pedal_tri150 C dropouts b4096: RMS окон 5 мс: min -6.61 dB (t=6.469) max 0.54 dB re A/sqrt2, окон < -3 dB: 240
+FAIL  pedal_tri150 C dropouts b8192: RMS окон 5 мс: min -6.20 dB (t=7.219) max 0.53 dB re A/sqrt2, окон < -3 dB: 236
+PASS  pedal_tri150 D pitch vs block-model b64: |ошибка| медиана 0.6 p95 1.5 max 295 цент
+INFO  pedal_tri150 b64: против идеальной непрерывной огибающей: медиана 45.3 p95 46.5 max 295 цент (квантование блоком 1.3 мс)
+PASS  pedal_tri150 D pitch vs block-model b512: |ошибка| медиана 0.8 p95 2.5 max 349 цент
+INFO  pedal_tri150 b512: против идеальной непрерывной огибающей: медиана 78.3 p95 92.6 max 349 цент (квантование блоком 10.7 мс)
+PASS  pedal_tri150 D pitch vs block-model b1024: |ошибка| медиана 0.7 p95 3.3 max 1227 цент
+INFO  pedal_tri150 b1024: против идеальной непрерывной огибающей: медиана 108.3 p95 163.2 max 1227 цент (квантование блоком 21.3 мс)
+PASS  pedal_tri150 D pitch vs block-model b4096: |ошибка| медиана 0.3 p95 4.5 max 1309 цент
+INFO  pedal_tri150 b4096: против идеальной непрерывной огибающей: медиана 217.6 p95 605.9 max 736 цент (квантование блоком 85.3 мс)
+PASS  pedal_tri150 D pitch vs block-model b8192: |ошибка| медиана 0.2 p95 2.8 max 922 цент
+INFO  pedal_tri150 b8192: против идеальной непрерывной огибающей: медиана 290.2 p95 937.6 max 1184 цент (квантование блоком 170.7 мс)
+
+== pedal_saw50  kind=pedal
+   reported latency 116 samples
+INFO  pedal_saw50 b64 vs 512: max|diff| 2.552e-01  rms diff -4.0 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_saw50 b1024 vs 512: max|diff| 2.549e-01  rms diff -5.1 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_saw50 b4096 vs 512: max|diff| 2.564e-01  rms diff -2.9 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  pedal_saw50 b8192 vs 512: max|diff| 2.567e-01  rms diff -2.5 dB re signal (автоматизация квантуется блоком — ожидаемо)
+FAIL  pedal_saw50 B1 steps |d1| b64: max|d1| 0.01070 (bound 0.00758, x1.62 от макс. наклона) нарушений 67, на краях блоков 3, худший t=1.856 с
+FAIL  pedal_saw50 B2 kinks |d2| b64: max|d2| 0.01585 (bound 0.00052) нарушений 10480, на краях блоков 343 (контроль: b64)
+FAIL  pedal_saw50 B1 steps |d1| b512: max|d1| 0.05246 (bound 0.00758, x7.96 от макс. наклона) нарушений 276, на краях блоков 0, худший t=2.119 с
+FAIL  pedal_saw50 B2 kinks |d2| b512: max|d2| 0.09191 (bound 0.00052) нарушений 6124, на краях блоков 25 (контроль: b64)
+FAIL  pedal_saw50 B1 steps |d1| b1024: max|d1| 0.05970 (bound 0.00758, x9.06 от макс. наклона) нарушений 182, на краях блоков 0, худший t=1.435 с
+FAIL  pedal_saw50 B2 kinks |d2| b1024: max|d2| 0.10667 (bound 0.00052) нарушений 5119, на краях блоков 6 (контроль: b64)
+FAIL  pedal_saw50 B1 steps |d1| b4096: max|d1| 0.00815 (bound 0.00758, x1.24 от макс. наклона) нарушений 1, на краях блоков 0, худший t=2.908 с
+FAIL  pedal_saw50 B2 kinks |d2| b4096: max|d2| 0.01190 (bound 0.00052) нарушений 1261, на краях блоков 0 (контроль: b64)
+FAIL  pedal_saw50 B1 steps |d1| b8192: max|d1| 0.00910 (bound 0.00758, x1.38 от макс. наклона) нарушений 2, на краях блоков 0, худший t=1.714 с
+FAIL  pedal_saw50 B2 kinks |d2| b8192: max|d2| 0.01270 (bound 0.00052) нарушений 968, на краях блоков 0 (контроль: b64)
+PASS  pedal_saw50 C dropouts b64: RMS окон 5 мс: min -1.97 dB (t=3.023) max 0.53 dB re A/sqrt2, окон < -3 dB: 0
+FAIL  pedal_saw50 C dropouts b512: RMS окон 5 мс: min -3.33 dB (t=3.026) max 0.53 dB re A/sqrt2, окон < -3 dB: 28
+FAIL  pedal_saw50 C dropouts b1024: RMS окон 5 мс: min -4.64 dB (t=3.036) max 0.53 dB re A/sqrt2, окон < -3 dB: 156
+FAIL  pedal_saw50 C dropouts b4096: RMS окон 5 мс: min -6.79 dB (t=3.040) max 0.58 dB re A/sqrt2, окон < -3 dB: 453
+FAIL  pedal_saw50 C dropouts b8192: RMS окон 5 мс: min -6.90 dB (t=1.263) max 0.68 dB re A/sqrt2, окон < -3 dB: 511
+PASS  pedal_saw50 D pitch vs block-model b64: |ошибка| медиана 0.2 p95 3.8 max 419 цент
+INFO  pedal_saw50 b64: против идеальной непрерывной огибающей: медиана 0.2 p95 134.2 max 1068 цент (квантование блоком 1.3 мс)
+PASS  pedal_saw50 D pitch vs block-model b512: |ошибка| медиана 0.2 p95 5.3 max 527 цент
+INFO  pedal_saw50 b512: против идеальной непрерывной огибающей: медиана 0.2 p95 270.0 max 1147 цент (квантование блоком 10.7 мс)
+PASS  pedal_saw50 D pitch vs block-model b1024: |ошибка| медиана 0.2 p95 5.6 max 711 цент
+INFO  pedal_saw50 b1024: против идеальной непрерывной огибающей: медиана 0.3 p95 476.2 max 1179 цент (квантование блоком 21.3 мс)
+PASS  pedal_saw50 D pitch vs block-model b4096: |ошибка| медиана 0.2 p95 1.8 max 21132 цент
+INFO  pedal_saw50 b4096: против идеальной непрерывной огибающей: медиана 0.2 p95 804.1 max 21132 цент (квантование блоком 85.3 мс)
+PASS  pedal_saw50 D pitch vs block-model b8192: |ошибка| медиана 0.2 p95 1.7 max 3340 цент
+INFO  pedal_saw50 b8192: против идеальной непрерывной огибающей: медиана 0.2 p95 838.5 max 4322 цент (квантование блоком 170.7 мс)
+
+== mix_step  kind=mix_gate
+   reported latency 116 samples
+INFO  mix_step b64 vs 512: max|diff| 2.804e-01  rms diff 1.1 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_step b1024 vs 512: max|diff| 2.393e-01  rms diff -26.1 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_step b4096 vs 512: max|diff| 2.676e-01  rms diff -4.3 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_step b8192 vs 512: max|diff| 2.676e-01  rms diff -4.1 dB re signal (автоматизация квантуется блоком — ожидаемо)
+FAIL  mix_step B1 steps |d1| b64: max|d1| 0.00771 (bound 0.00758, x1.17 от макс. наклона) нарушений 7, на краях блоков 0, худший t=3.015 с
+FAIL  mix_step B2 kinks |d2| b64: max|d2| 0.00386 (bound 0.00052) нарушений 2, на краях блоков 0 (контроль: b64)
+FAIL  mix_step B1 steps |d1| b512: max|d1| 0.00783 (bound 0.00758, x1.19 от макс. наклона) нарушений 10, на краях блоков 0, худший t=3.022 с
+FAIL  mix_step B2 kinks |d2| b512: max|d2| 0.00066 (bound 0.00052) нарушений 2, на краях блоков 1 (контроль: b64)
+FAIL  mix_step B1 steps |d1| b1024: max|d1| 0.00783 (bound 0.00758, x1.19 от макс. наклона) нарушений 10, на краях блоков 0, худший t=3.022 с
+FAIL  mix_step B2 kinks |d2| b1024: max|d2| 0.00077 (bound 0.00052) нарушений 1, на краях блоков 1 (контроль: b64)
+PASS  mix_step B1 steps |d1| b4096: max|d1| 0.00754 (bound 0.00758, x1.14 от макс. наклона) нарушений 0, на краях блоков 0, худший t=3.087 с
+FAIL  mix_step B2 kinks |d2| b4096: max|d2| 0.00073 (bound 0.00052) нарушений 2, на краях блоков 1 (контроль: b64)
+PASS  mix_step B1 steps |d1| b8192: max|d1| 0.00754 (bound 0.00758, x1.14 от макс. наклона) нарушений 0, на краях блоков 0, худший t=3.087 с
+FAIL  mix_step B2 kinks |d2| b8192: max|d2| 0.00068 (bound 0.00052) нарушений 1, на краях блоков 1 (контроль: b64)
+INFO  mix_step b64: (ворота mix>0.01 → перезапуск движка) макс. |W/A - M| 0.584 (t=3.006), |D/A - (1-M)| 0.716; суммарная мощность D²+W² min 0.591 A² (ожид. >=0.5)
+INFO  mix_step b64: wet 0→90% через 22 мс после шага; wet 100→10% через 8 мс (окно 20 мс; блок 1.3 мс)
+PASS  mix_step E no dip after step b64: min wet 0.979 после 90% до 5.9 с
+INFO  mix_step b512: (ворота mix>0.01 → перезапуск движка) макс. |W/A - M| 0.357 (t=3.019), |D/A - (1-M)| 0.493; суммарная мощность D²+W² min 0.637 A² (ожид. >=0.5)
+INFO  mix_step b512: wet 0→90% через 30 мс после шага; wet 100→10% через 19 мс (окно 20 мс; блок 10.7 мс)
+PASS  mix_step E no dip after step b512: min wet 0.961 после 90% до 5.9 с
+INFO  mix_step b1024: (ворота mix>0.01 → перезапуск движка) макс. |W/A - M| 0.323 (t=6.026), |D/A - (1-M)| 0.445; суммарная мощность D²+W² min 0.647 A² (ожид. >=0.5)
+INFO  mix_step b1024: wet 0→90% через 30 мс после шага; wet 100→10% через 31 мс (окно 20 мс; блок 21.3 мс)
+PASS  mix_step E no dip after step b1024: min wet 0.961 после 90% до 5.9 с
+INFO  mix_step b4096: (ворота mix>0.01 → перезапуск движка) макс. |W/A - M| 0.775 (t=6.077), |D/A - (1-M)| 0.819; суммарная мощность D²+W² min 0.634 A² (ожид. >=0.5)
+INFO  mix_step b4096: wet 0→90% через 93 мс после шага; wet 100→10% через 74 мс (окно 20 мс; блок 85.3 мс)
+PASS  mix_step E no dip after step b4096: min wet 0.905 после 90% до 5.9 с
+INFO  mix_step b8192: (ворота mix>0.01 → перезапуск движка) макс. |W/A - M| 0.886 (t=6.163), |D/A - (1-M)| 0.919; суммарная мощность D²+W² min 0.642 A² (ожид. >=0.5)
+INFO  mix_step b8192: wet 0→90% через 93 мс после шага; wet 100→10% через 159 мс (окно 20 мс; блок 170.7 мс)
+PASS  mix_step E no dip after step b8192: min wet 0.905 после 90% до 5.9 с
+
+== mix_ramp2s  kind=mix
+   reported latency 116 samples
+INFO  mix_ramp2s b64 vs 512: max|diff| 2.516e-03  rms diff -44.8 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_ramp2s b1024 vs 512: max|diff| 2.499e-03  rms diff -45.0 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_ramp2s b4096 vs 512: max|diff| 1.006e-02  rms diff -29.5 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_ramp2s b8192 vs 512: max|diff| 2.011e-02  rms diff -23.0 dB re signal (автоматизация квантуется блоком — ожидаемо)
+PASS  mix_ramp2s B1 steps |d1| b64: max|d1| 0.00666 (bound 0.00758, x1.01 от макс. наклона) нарушений 0, на краях блоков 0, худший t=2.991 с
+PASS  mix_ramp2s B2 kinks |d2| b64: max|d2| 0.00035 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_ramp2s B1 steps |d1| b512: max|d1| 0.00659 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=3.012 с
+PASS  mix_ramp2s B2 kinks |d2| b512: max|d2| 0.00046 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_ramp2s B1 steps |d1| b1024: max|d1| 0.00659 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=3.032 с
+PASS  mix_ramp2s B2 kinks |d2| b1024: max|d2| 0.00036 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_ramp2s B1 steps |d1| b4096: max|d1| 0.00659 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=3.152 с
+PASS  mix_ramp2s B2 kinks |d2| b4096: max|d2| 0.00035 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_ramp2s B1 steps |d1| b8192: max|d1| 0.00659 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=3.242 с
+PASS  mix_ramp2s B2 kinks |d2| b8192: max|d2| 0.00035 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_ramp2s E mix tracking b64: макс. |W/A - M| 0.002 (t=2.998), |D/A - (1-M)| 0.002 (t=5.997)
+PASS  mix_ramp2s E mix tracking b512: макс. |W/A - M| 0.003 (t=1.333), |D/A - (1-M)| 0.003 (t=4.267)
+PASS  mix_ramp2s E mix tracking b1024: макс. |W/A - M| 0.005 (t=1.868), |D/A - (1-M)| 0.005 (t=5.067)
+PASS  mix_ramp2s E mix tracking b4096: макс. |W/A - M| 0.005 (t=2.468), |D/A - (1-M)| 0.005 (t=2.467)
+PASS  mix_ramp2s E mix tracking b8192: макс. |W/A - M| 0.005 (t=2.558), |D/A - (1-M)| 0.005 (t=2.557)
+
+== mix_tri100  kind=mix
+   reported latency 116 samples
+INFO  mix_tri100 b64 vs 512: max|diff| 2.276e-02  rms diff -20.1 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_tri100 b1024 vs 512: max|diff| 2.516e-02  rms diff -19.3 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_tri100 b4096 vs 512: max|diff| 1.709e-01  rms diff -6.7 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_tri100 b8192 vs 512: max|diff| 1.964e-01  rms diff -7.2 dB re signal (автоматизация квантуется блоком — ожидаемо)
+PASS  mix_tri100 B1 steps |d1| b64: max|d1| 0.00657 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=1.102 с
+FAIL  mix_tri100 B2 kinks |d2| b64: max|d2| 0.00062 (bound 0.00052) нарушений 30, на краях блоков 0 (контроль: b64)
+PASS  mix_tri100 B1 steps |d1| b512: max|d1| 0.00656 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=1.109 с
+PASS  mix_tri100 B2 kinks |d2| b512: max|d2| 0.00034 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_tri100 B1 steps |d1| b1024: max|d1| 0.00655 (bound 0.00758, x0.99 от макс. наклона) нарушений 0, на краях блоков 0, худший t=1.323 с
+PASS  mix_tri100 B2 kinks |d2| b1024: max|d2| 0.00038 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_tri100 B1 steps |d1| b4096: max|d1| 0.00652 (bound 0.00758, x0.99 от макс. наклона) нарушений 0, на краях блоков 0, худший t=3.584 с
+PASS  mix_tri100 B2 kinks |d2| b4096: max|d2| 0.00039 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_tri100 B1 steps |d1| b8192: max|d1| 0.00655 (bound 0.00758, x0.99 от макс. наклона) нарушений 0, на краях блоков 0, худший t=3.073 с
+PASS  mix_tri100 B2 kinks |d2| b8192: max|d2| 0.00034 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_tri100 E mix tracking b64: макс. |W/A - M| 0.007 (t=4.693), |D/A - (1-M)| 0.010 (t=3.312)
+PASS  mix_tri100 E mix tracking b512: макс. |W/A - M| 0.009 (t=4.498), |D/A - (1-M)| 0.012 (t=5.137)
+PASS  mix_tri100 E mix tracking b1024: макс. |W/A - M| 0.010 (t=3.078), |D/A - (1-M)| 0.013 (t=5.957)
+PASS  mix_tri100 E mix tracking b4096: макс. |W/A - M| 0.010 (t=7.073), |D/A - (1-M)| 0.014 (t=7.072)
+PASS  mix_tri100 E mix tracking b8192: макс. |W/A - M| 0.005 (t=1.708), |D/A - (1-M)| 0.006 (t=6.827)
+
+== mix_tri50_0  kind=mix_gate
+   reported latency 116 samples
+INFO  mix_tri50_0 b64 vs 512: max|diff| 1.844e-01  rms diff -3.0 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_tri50_0 b1024 vs 512: max|diff| 1.844e-01  rms diff -3.2 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_tri50_0 b4096 vs 512: max|diff| 2.637e-01  rms diff -2.4 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  mix_tri50_0 b8192 vs 512: max|diff| 2.339e-01  rms diff -2.5 dB re signal (автоматизация квантуется блоком — ожидаемо)
+PASS  mix_tri50_0 B1 steps |d1| b64: max|d1| 0.00655 (bound 0.00758, x0.99 от макс. наклона) нарушений 0, на краях блоков 0, худший t=1.052 с
+FAIL  mix_tri50_0 B2 kinks |d2| b64: max|d2| 0.00072 (bound 0.00052) нарушений 59, на краях блоков 59 (контроль: b64)
+PASS  mix_tri50_0 B1 steps |d1| b512: max|d1| 0.00656 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=2.261 с
+PASS  mix_tri50_0 B2 kinks |d2| b512: max|d2| 0.00039 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_tri50_0 B1 steps |d1| b1024: max|d1| 0.00658 (bound 0.00758, x1.00 от макс. наклона) нарушений 0, на краях блоков 0, худший t=1.771 с
+PASS  mix_tri50_0 B2 kinks |d2| b1024: max|d2| 0.00040 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_tri50_0 B1 steps |d1| b4096: max|d1| 0.00655 (bound 0.00758, x0.99 от макс. наклона) нарушений 0, на краях блоков 0, худший t=5.034 с
+PASS  mix_tri50_0 B2 kinks |d2| b4096: max|d2| 0.00035 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+PASS  mix_tri50_0 B1 steps |d1| b8192: max|d1| 0.00655 (bound 0.00758, x0.99 от макс. наклона) нарушений 0, на краях блоков 0, худший t=5.119 с
+PASS  mix_tri50_0 B2 kinks |d2| b8192: max|d2| 0.00036 (bound 0.00052) нарушений 0, на краях блоков 0 (контроль: b64)
+INFO  mix_tri50_0 b64: (ворота mix>0.01 → перезапуск движка) макс. |W/A - M| 0.074 (t=1.012), |D/A - (1-M)| 0.233; суммарная мощность D²+W² min 0.490 A² (ожид. >=0.5)
+INFO  mix_tri50_0 b512: (ворота mix>0.01 → перезапуск движка) макс. |W/A - M| 0.093 (t=1.616), |D/A - (1-M)| 0.256; суммарная мощность D²+W² min 0.490 A² (ожид. >=0.5)
+INFO  mix_tri50_0 b1024: (ворота mix>0.01 → перезапуск движка) макс. |W/A - M| 0.125 (t=1.611), |D/A - (1-M)| 0.265; суммарная мощность D²+W² min 0.489 A² (ожид. >=0.5)
+INFO  mix_tri50_0 b4096: (ворота mix>0.01 → перезапуск движка) макс. |W/A - M| 0.364 (t=1.048), |D/A - (1-M)| 0.324; суммарная мощность D²+W² min 0.498 A² (ожид. >=0.5)
+INFO  mix_tri50_0 b8192: (ворота mix>0.01 → перезапуск движка) макс. |W/A - M| 0.432 (t=1.048), |D/A - (1-M)| 0.401; суммарная мощность D²+W² min 0.498 A² (ожид. >=0.5)
+
+== chain_pedal_tri_od  kind=chain
+   reported latency 116 samples
+INFO  chain_pedal_tri_od b64 vs 512: max|diff| 1.212e-01  rms diff -3.6 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  chain_pedal_tri_od b1024 vs 512: max|diff| 1.237e-01  rms diff -4.1 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  chain_pedal_tri_od b4096 vs 512: max|diff| 1.287e-01  rms diff -3.8 dB re signal (автоматизация квантуется блоком — ожидаемо)
+INFO  chain_pedal_tri_od b8192 vs 512: max|diff| 1.282e-01  rms diff -3.6 dB re signal (автоматизация квантуется блоком — ожидаемо)
+PASS  chain_pedal_tri_od B1c max|d1| vs b64 control b64: max|d1| 0.00970 против b64 0.00970 (x1.00); после OD слопа-граница чистой синусоиды неприменима
+PASS  chain_pedal_tri_od B1c max|d1| vs b64 control b512: max|d1| 0.00974 против b64 0.00970 (x1.00); после OD слопа-граница чистой синусоиды неприменима
+PASS  chain_pedal_tri_od B1c max|d1| vs b64 control b1024: max|d1| 0.00975 против b64 0.00970 (x1.00); после OD слопа-граница чистой синусоиды неприменима
+PASS  chain_pedal_tri_od B1c max|d1| vs b64 control b4096: max|d1| 0.00973 против b64 0.00970 (x1.00); после OD слопа-граница чистой синусоиды неприменима
+PASS  chain_pedal_tri_od B1c max|d1| vs b64 control b8192: max|d1| 0.00972 против b64 0.00970 (x1.00); после OD слопа-граница чистой синусоиды неприменима
+
+== latency (импульс 0.5 FS в t=2.0 с, 4 с)
+PASS  F latency [pitchSec off, wow off] b64: сообщено 58, пик импульса через 58 отсчётов, амплитуда 0.500
+PASS  F latency [pitchSec off, wow off] b512: сообщено 58, пик импульса через 58 отсчётов, амплитуда 0.500
+PASS  F latency [pitchSec off, wow off] b4096: сообщено 58, пик импульса через 58 отсчётов, амплитуда 0.500
+PASS  F latency [pitchSec on, wow off] b64: сообщено 58, пик импульса через 58 отсчётов, амплитуда 0.500
+PASS  F latency [pitchSec on, wow off] b512: сообщено 58, пик импульса через 58 отсчётов, амплитуда 0.500
+PASS  F latency [pitchSec on, wow off] b4096: сообщено 58, пик импульса через 58 отсчётов, амплитуда 0.500
+PASS  F latency [wow on, mix 0] b64: сообщено 116, пик импульса через 116 отсчётов, амплитуда 0.500
+PASS  F latency [wow on, mix 0] b512: сообщено 116, пик импульса через 116 отсчётов, амплитуда 0.500
+PASS  F latency [wow on, mix 0] b4096: сообщено 116, пик импульса через 116 отсчётов, амплитуда 0.500
+PASS  F latency [wow on, mix 100, pedal 0 (пятка)] b64: сообщено 116, пик импульса через 116 отсчётов, амплитуда 0.500
+PASS  F latency [wow on, mix 100, pedal 0 (пятка)] b512: сообщено 116, пик импульса через 116 отсчётов, амплитуда 0.500
+PASS  F latency [wow on, mix 100, pedal 0 (пятка)] b4096: сообщено 116, пик импульса через 116 отсчётов, амплитуда 0.500
+PASS  F latency [wow on, mix 50, pedal 0] b64: сообщено 116, пик импульса через 116 отсчётов, амплитуда 0.500
+PASS  F latency [wow on, mix 50, pedal 0] b512: сообщено 116, пик импульса через 116 отсчётов, амплитуда 0.500
+PASS  F latency [wow on, mix 50, pedal 0] b4096: сообщено 116, пик импульса через 116 отсчётов, амплитуда 0.500
+PASS  F latency [wow on (pitchSec off)] b64: сообщено 58, пик импульса через 58 отсчётов, амплитуда 0.500
+PASS  F latency [wow on (pitchSec off)] b512: сообщено 58, пик импульса через 58 отсчётов, амплитуда 0.500
+PASS  F latency [wow on (pitchSec off)] b4096: сообщено 58, пик импульса через 58 отсчётов, амплитуда 0.500
+PASS  F null mix=0: y[n+L] == x[n]: L=116, max|diff| 0.00e+00
+
+== chain order (Fifth +7 st, Pedal 100, Mix 50, OD drive 8): комбинационная составляющая f_wet - f_dry
+   OD=0: f_diff 99.7 Гц -162.8 dB, f_wet 299.7 Гц -6.0 dB, f_dry 200 Гц -6.0 dB (re A)
+   OD=1: f_diff 99.7 Гц -31.9 dB, f_wet 299.7 Гц -9.2 dB, f_dry 200 Гц -13.0 dB (re A)
+PASS  G chain: OD after WOW (IMD at f_wet-f_dry appears only with OD): IMD -162.8 dB (OD off) → -31.9 dB (OD on), разница 130.9 dB (порог 20)
+
+== oversize: prepareToPlay(512), processBlock 4096/8192 (хост превышает заявленный максимум)
+PASS  oversize process 4096 / prepare 512 == prepare 4096: max|diff| 0.000e+00, finite=True
+PASS  oversize process 8192 / prepare 512 == prepare 8192: max|diff| 0.000e+00, finite=True
+
+ИТОГО: 157/214 PASS, 57 FAIL
+  FAIL pedal_step B1 steps |d1| b64
+  FAIL pedal_step B2 kinks |d2| b64
+  FAIL pedal_step B1 steps |d1| b512
+  FAIL pedal_step B2 kinks |d2| b512
+  FAIL pedal_step B1 steps |d1| b1024
+  FAIL pedal_step B2 kinks |d2| b1024
+  FAIL pedal_step B2 kinks |d2| b4096
+  FAIL pedal_step B1 steps |d1| b8192
+  FAIL pedal_step B2 kinks |d2| b8192
+  FAIL pedal_step C dropouts b64
+  FAIL pedal_step C dropouts b512
+  FAIL pedal_step C dropouts b1024
+  FAIL pedal_step C dropouts b4096
+  FAIL pedal_step C dropouts b8192
+  FAIL pedal_ramp2s B2 kinks |d2| b64
+  FAIL pedal_ramp2s B2 kinks |d2| b512
+  FAIL pedal_ramp2s B2 kinks |d2| b1024
+  FAIL pedal_ramp2s B1 steps |d1| b4096
+  FAIL pedal_ramp2s B2 kinks |d2| b4096
+  FAIL pedal_ramp2s B1 steps |d1| b8192
+  FAIL pedal_ramp2s B2 kinks |d2| b8192
+  FAIL pedal_tri150 B2 kinks |d2| b64
+  FAIL pedal_tri150 B1 steps |d1| b512
+  FAIL pedal_tri150 B2 kinks |d2| b512
+  FAIL pedal_tri150 B1 steps |d1| b1024
+  FAIL pedal_tri150 B2 kinks |d2| b1024
+  FAIL pedal_tri150 B1 steps |d1| b4096
+  FAIL pedal_tri150 B2 kinks |d2| b4096
+  FAIL pedal_tri150 B1 steps |d1| b8192
+  FAIL pedal_tri150 B2 kinks |d2| b8192
+  FAIL pedal_tri150 C dropouts b1024
+  FAIL pedal_tri150 C dropouts b4096
+  FAIL pedal_tri150 C dropouts b8192
+  FAIL pedal_saw50 B1 steps |d1| b64
+  FAIL pedal_saw50 B2 kinks |d2| b64
+  FAIL pedal_saw50 B1 steps |d1| b512
+  FAIL pedal_saw50 B2 kinks |d2| b512
+  FAIL pedal_saw50 B1 steps |d1| b1024
+  FAIL pedal_saw50 B2 kinks |d2| b1024
+  FAIL pedal_saw50 B1 steps |d1| b4096
+  FAIL pedal_saw50 B2 kinks |d2| b4096
+  FAIL pedal_saw50 B1 steps |d1| b8192
+  FAIL pedal_saw50 B2 kinks |d2| b8192
+  FAIL pedal_saw50 C dropouts b512
+  FAIL pedal_saw50 C dropouts b1024
+  FAIL pedal_saw50 C dropouts b4096
+  FAIL pedal_saw50 C dropouts b8192
+  FAIL mix_step B1 steps |d1| b64
+  FAIL mix_step B2 kinks |d2| b64
+  FAIL mix_step B1 steps |d1| b512
+  FAIL mix_step B2 kinks |d2| b512
+  FAIL mix_step B1 steps |d1| b1024
+  FAIL mix_step B2 kinks |d2| b1024
+  FAIL mix_step B2 kinks |d2| b4096
+  FAIL mix_step B2 kinks |d2| b8192
+  FAIL mix_tri100 B2 kinks |d2| b64
+  FAIL mix_tri50_0 B2 kinks |d2| b64
