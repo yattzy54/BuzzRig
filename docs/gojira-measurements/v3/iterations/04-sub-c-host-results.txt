@@ -1,0 +1,115 @@
+DI clip 5.0..13.0 s of DI_A01, peak 0.282
+template log: ['LIVE_RENDER_DONE AU_h1', 'LIVE_RENDER_DONE AU_sh1', 'LIVE_RENDER_DONE VST3_h1', 'LIVE_RENDER_DONE VST3_sh1', 'LIVE_RENDER_DONE AU_h1', 'LIVE_RENDER_DONE AU_sh1', 'LIVE_RENDER_DONE VST3_h1', 'LIVE_RENDER_DONE VST3_sh1']
+
+== H1 save / restore ==
+  re-saved project render settings: ['RENDER_FILE "WORK/h1_AU_h1_R1.wav"', 'RENDER_RANGE 1 0 8 18 0']
+PASS  AU BuzzRig H1a values restored (158 params compared)  [mismatches []]
+PASS  AU BuzzRig H1b audio R1 (saved project) == R2 (reopened and re-saved)  [max|R1-R2| 0.00e+00, peak 0.326, len 384000/384000]
+FAIL  AU BuzzRig H1b audio R0 (live instance before save) == R1  [max|R0-R1| 5.00e-05, len 384000/384000]
+  info AU BuzzRig: R0 deviates from R1 in 6164 samples, last at 8.000 s; second in-instance render of the same track vs R1: max 5.00e-05
+  info AU BuzzRig: max|R1 - offline buzzrig_render| 0.00e+00
+PASS  AU BuzzRig H1c scan + reported PDC after reopen (expected 116)  [PDC 116]
+  values after reopen: {'Chug#0': '0', 'Input Gain#122': '6.0', 'Focus Freq#146': '200', 'Chug#147': '63', 'Mode#148': 'Wide', 'Out Trim#149': '-3.5', 'Sub Mix#151': '70', 'Low Cut#153': '120', 'Chug Engine#154': 'Advanced'}
+  re-saved project render settings: ['RENDER_FILE "WORK/h1_AU_sh1_R1.wav"', 'RENDER_RANGE 1 0 8 18 0']
+PASS  AU satellite H1a values restored (10 params compared)  [mismatches []]
+PASS  AU satellite H1b audio R1 (saved project) == R2 (reopened and re-saved)  [max|R1-R2| 0.00e+00, peak 0.152, len 384000/384000]
+FAIL  AU satellite H1b audio R0 (live instance before save) == R1  [max|R0-R1| 4.67e-04, len 384000/384000]
+  info AU satellite: R0 deviates from R1 in 16401 samples, last at 8.000 s; second in-instance render of the same track vs R1: max 4.67e-04
+FAIL  AU satellite H1c scan + reported PDC after reopen (expected 58)  [PDC 0]
+  values after reopen: {'Chug#0': '63', 'Mode#1': 'Wide', 'Out Trim#2': '-3.5', 'Sub Mix#3': '70', 'Low Cut#4': '120', 'Focus Freq#6': '200'}
+  re-saved project render settings: ['RENDER_FILE "WORK/h1_VST3_h1_R1.wav"', 'RENDER_RANGE 1 0 8 18 0']
+PASS  VST3 BuzzRig H1a values restored (160 params compared)  [mismatches []]
+PASS  VST3 BuzzRig H1b audio R1 (saved project) == R2 (reopened and re-saved)  [max|R1-R2| 0.00e+00, peak 0.326, len 384000/384000]
+FAIL  VST3 BuzzRig H1b audio R0 (live instance before save) == R1  [max|R0-R1| 5.00e-05, len 384000/384000]
+  info VST3 BuzzRig: R0 deviates from R1 in 6164 samples, last at 8.000 s; second in-instance render of the same track vs R1: max 5.00e-05
+  info VST3 BuzzRig: max|R1 - offline buzzrig_render| 0.00e+00
+PASS  VST3 BuzzRig H1c scan + reported PDC after reopen (expected 116)  [PDC 116]
+  values after reopen: {'Input Gain#0': '6.0', 'Chug#5': '0', 'Chug#146': '63', 'Low Cut#147': '120', 'Focus Freq#148': '200', 'Out Trim#149': '-3.5', 'Mode#150': 'Wide', 'Sub Mix#152': '70', 'Chug Engine#153': 'Advanced'}
+  re-saved project render settings: ['RENDER_FILE "WORK/h1_VST3_sh1_R1.wav"', 'RENDER_RANGE 1 0 8 18 0']
+PASS  VST3 satellite H1a values restored (11 params compared)  [mismatches []]
+PASS  VST3 satellite H1b audio R1 (saved project) == R2 (reopened and re-saved)  [max|R1-R2| 0.00e+00, peak 0.152, len 384000/384000]
+FAIL  VST3 satellite H1b audio R0 (live instance before save) == R1  [max|R0-R1| 4.67e-04, len 384000/384000]
+  info VST3 satellite: R0 deviates from R1 in 16401 samples, last at 8.000 s; second in-instance render of the same track vs R1: max 4.67e-04
+PASS  VST3 satellite H1c scan + reported PDC after reopen (expected 58)  [PDC 58]
+  values after reopen: {'Chug#0': '63', 'Low Cut#1': '120', 'Focus Freq#2': '200', 'Out Trim#3': '-3.5', 'Mode#4': 'Wide', 'Sub Mix#6': '70'}
+
+== H2 PDC in the host graph ==
+PASS  AU BuzzRig leg @48k H2 reported PDC == 58  [PDC 58]
+PASS  AU BuzzRig byp @48k H2 reported PDC == 116  [PDC 116]
+PASS  AU BuzzRig adv @48k H2 reported PDC == 116  [PDC 116]
+PASS  AU satellite sbyp @48k H2 reported PDC == 58  [PDC 58]
+PASS  AU satellite sat @48k H2 reported PDC == 58  [PDC 58]
+PASS  AU BuzzRig byp @48k H2a bypass: master == 2*input  [max|diff| 0.00e+00]
+PASS  AU satellite sbyp @48k H2a bypass: master == 2*input  [max|diff| 0.00e+00]
+PASS  AU BuzzRig leg @48k H2b impulse peaks (offset, value) within +-1 sample, >= 0.9  [[(0, 1.0), (0, 1.0), (0, 1.0), (0, 1.0)]]
+PASS  AU BuzzRig Advanced Chug 50% @48k H2c master == dry + offline ref  [best lag +0, residual by lag {-3: 0.077, -2: 0.052, -1: 0.026, 0: 3e-08, 1: 0.026, 2: 0.052, 3: 0.077}]
+PASS  AU satellite Chug 50% @48k H2c master == dry + offline ref  [best lag +0, residual by lag {-3: 0.077, -2: 0.052, -1: 0.026, 0: 3e-08, 1: 0.026, 2: 0.052, 3: 0.077}]
+PASS  VST3 BuzzRig leg @48k H2 reported PDC == 58  [PDC 58]
+PASS  VST3 BuzzRig byp @48k H2 reported PDC == 116  [PDC 116]
+PASS  VST3 BuzzRig adv @48k H2 reported PDC == 116  [PDC 116]
+PASS  VST3 satellite sbyp @48k H2 reported PDC == 58  [PDC 58]
+PASS  VST3 satellite sat @48k H2 reported PDC == 58  [PDC 58]
+PASS  VST3 BuzzRig byp @48k H2a bypass: master == 2*input  [max|diff| 0.00e+00]
+PASS  VST3 satellite sbyp @48k H2a bypass: master == 2*input  [max|diff| 0.00e+00]
+PASS  VST3 BuzzRig leg @48k H2b impulse peaks (offset, value) within +-1 sample, >= 0.9  [[(0, 1.0), (0, 1.0), (0, 1.0), (0, 1.0)]]
+PASS  VST3 BuzzRig Advanced Chug 50% @48k H2c master == dry + offline ref  [best lag +0, residual by lag {-3: 0.077, -2: 0.052, -1: 0.026, 0: 3e-08, 1: 0.026, 2: 0.052, 3: 0.077}]
+PASS  VST3 satellite Chug 50% @48k H2c master == dry + offline ref  [best lag +0, residual by lag {-3: 0.077, -2: 0.052, -1: 0.026, 0: 3e-08, 1: 0.026, 2: 0.052, 3: 0.077}]
+PASS  AU BuzzRig leg @96k H2 reported PDC == 115  [PDC 115]
+PASS  AU BuzzRig byp @96k H2 reported PDC == 230  [PDC 230]
+PASS  AU BuzzRig adv @96k H2 reported PDC == 230  [PDC 230]
+PASS  AU satellite sbyp @96k H2 reported PDC == 115  [PDC 115]
+PASS  AU satellite sat @96k H2 reported PDC == 115  [PDC 115]
+PASS  AU BuzzRig byp @96k H2a bypass: master == 2*input  [max|diff| 0.00e+00]
+PASS  AU satellite sbyp @96k H2a bypass: master == 2*input  [max|diff| 0.00e+00]
+PASS  AU BuzzRig leg @96k H2b impulse peaks (offset, value) within +-1 sample, >= 0.9  [[(0, 1.0), (0, 1.0), (0, 1.0), (0, 1.0)]]
+PASS  AU BuzzRig Advanced Chug 50% @96k H2c master == dry + offline ref  [best lag +0, residual by lag {-3: 0.29, -2: 0.29, -1: 0.29, 0: 3e-08, 1: 0.29, 2: 0.29, 3: 0.29}]
+PASS  AU satellite Chug 50% @96k H2c master == dry + offline ref  [best lag +0, residual by lag {-3: 0.29, -2: 0.29, -1: 0.29, 0: 3e-08, 1: 0.29, 2: 0.29, 3: 0.29}]
+PASS  VST3 BuzzRig leg @96k H2 reported PDC == 115  [PDC 115]
+PASS  VST3 BuzzRig byp @96k H2 reported PDC == 230  [PDC 230]
+PASS  VST3 BuzzRig adv @96k H2 reported PDC == 230  [PDC 230]
+PASS  VST3 satellite sbyp @96k H2 reported PDC == 115  [PDC 115]
+PASS  VST3 satellite sat @96k H2 reported PDC == 115  [PDC 115]
+PASS  VST3 BuzzRig byp @96k H2a bypass: master == 2*input  [max|diff| 0.00e+00]
+PASS  VST3 satellite sbyp @96k H2a bypass: master == 2*input  [max|diff| 0.00e+00]
+PASS  VST3 BuzzRig leg @96k H2b impulse peaks (offset, value) within +-1 sample, >= 0.9  [[(0, 1.0), (0, 1.0), (0, 1.0), (0, 1.0)]]
+PASS  VST3 BuzzRig Advanced Chug 50% @96k H2c master == dry + offline ref  [best lag +0, residual by lag {-3: 0.29, -2: 0.29, -1: 0.29, 0: 3e-08, 1: 0.29, 2: 0.29, 3: 0.29}]
+PASS  VST3 satellite Chug 50% @96k H2c master == dry + offline ref  [best lag +0, residual by lag {-3: 0.29, -2: 0.29, -1: 0.29, 0: 3e-08, 1: 0.29, 2: 0.29, 3: 0.29}]
+
+== H3 automation of Sub Mix ==
+  offline ref: D(sub0) 0.02624  D(auto) 0.02644  D(sub100) 0.02663  peak(auto) 0.259
+PASS  AU BuzzRig H3a automation without steps/clicks  [D_host_auto 0.02644, D_ref_auto 0.02644, D_host_static0 0.02624, D_host_static100 0.02663]
+PASS  AU BuzzRig H3b envelope acts and matches offline automation  [max|host-ref| 3.83e-04 (limit 5.18e-03), max|auto-static0| 5.64e-02]
+PASS  AU satellite H3a automation without steps/clicks  [D_host_auto 0.02644, D_ref_auto 0.02644, D_host_static0 0.02624, D_host_static100 0.02663]
+INFO  AU H3 satellite automation fed with input delayed by 58 samples vs BuzzRig automation: best lag +58, max|diff| 3.83e-04
+FAIL  AU satellite H3b envelope acts and matches offline automation  [max|host-ref| 5.20e-02 (limit 5.18e-03), max|auto-static0| 5.68e-02]
+PASS  VST3 BuzzRig H3a automation without steps/clicks  [D_host_auto 0.02644, D_ref_auto 0.02644, D_host_static0 0.02624, D_host_static100 0.02663]
+PASS  VST3 BuzzRig H3b envelope acts and matches offline automation  [max|host-ref| 6.33e-04 (limit 5.18e-03), max|auto-static0| 5.70e-02]
+PASS  VST3 satellite H3a automation without steps/clicks  [D_host_auto 0.02644, D_ref_auto 0.02644, D_host_static0 0.02624, D_host_static100 0.02663]
+INFO  VST3 H3 satellite automation fed with input delayed by 58 samples vs BuzzRig automation: best lag +58, max|diff| 0.00e+00
+FAIL  VST3 satellite H3b envelope acts and matches offline automation  [max|host-ref| 5.23e-02 (limit 5.18e-03), max|auto-static0| 5.73e-02]
+
+== H4 BuzzRig and satellite, two live instances ==
+PASS  AU H4 BuzzRig Advanced == satellite, Sub 0 %  [max|master (BR - SAT)| 0.00e+00; single-track renders max|BR-SAT| 0.00e+00; BuzzRig peak 0.262]
+FAIL  AU H4 BuzzRig Advanced == satellite, Sub 50 %  [max|master (BR - SAT)| 4.48e-02; single-track renders max|BR-SAT| 4.48e-02; BuzzRig peak 0.260]
+INFO  AU H4 Sub 50 %: satellite fed with input delayed by 58 samples vs BuzzRig: best lag +58, max|diff| 0.00e+00 (undelayed satellite vs BuzzRig: 4.48e-02)
+FAIL  AU H4 BuzzRig Advanced == satellite, Sub 100 %  [max|master (BR - SAT)| 8.97e-02; single-track renders max|BR-SAT| 8.97e-02; BuzzRig peak 0.257]
+INFO  AU H4 Sub 100 %: satellite fed with input delayed by 58 samples vs BuzzRig: best lag +58, max|diff| 0.00e+00 (undelayed satellite vs BuzzRig: 8.97e-02)
+PASS  VST3 H4 BuzzRig Advanced == satellite, Sub 0 %  [max|master (BR - SAT)| 0.00e+00; single-track renders max|BR-SAT| 0.00e+00; BuzzRig peak 0.262]
+FAIL  VST3 H4 BuzzRig Advanced == satellite, Sub 50 %  [max|master (BR - SAT)| 4.48e-02; single-track renders max|BR-SAT| 4.48e-02; BuzzRig peak 0.260]
+INFO  VST3 H4 Sub 50 %: satellite fed with input delayed by 58 samples vs BuzzRig: best lag +58, max|diff| 0.00e+00 (undelayed satellite vs BuzzRig: 4.48e-02)
+FAIL  VST3 H4 BuzzRig Advanced == satellite, Sub 100 %  [max|master (BR - SAT)| 8.97e-02; single-track renders max|BR-SAT| 8.97e-02; BuzzRig peak 0.257]
+INFO  VST3 H4 Sub 100 %: satellite fed with input delayed by 58 samples vs BuzzRig: best lag +58, max|diff| 0.00e+00 (undelayed satellite vs BuzzRig: 8.97e-02)
+
+== H6 bypass ==
+PASS  AU BuzzRig H6 bypass 0->1 at 4 s via envelope  [t<3.9 s vs static Advanced 0.00e+00, t>4.5 s vs input 0.00e+00]
+PASS  AU satellite H6 bypass 0->1 at 4 s via envelope  [t<3.9 s vs static Advanced 0.00e+00, t>4.5 s vs input 0.00e+00]
+PASS  VST3 BuzzRig H6 bypass 0->1 at 4 s via envelope  [t<3.9 s vs static Advanced 0.00e+00, t>4.5 s vs input 0.00e+00]
+PASS  VST3 satellite H6 bypass 0->1 at 4 s via envelope  [t<3.9 s vs static Advanced 0.00e+00, t>4.5 s vs input 0.00e+00]
+
+== H5 10-minute offline render, Advanced Sub 100 %, 48 kHz ==
+PASS  AU BuzzRig H5 10 min render  [rc 0, frames 28800000 (want 28800000), NaN/Inf 0, peak 0.263, wall 36 s (16.6x realtime), RSS samples 18: first 5 MB, base(20-30%) 255, end(last 10%) 263, max 263, growth +8.5 MB]
+PASS  AU satellite H5 10 min render  [rc 0, frames 28800000 (want 28800000), NaN/Inf 0, peak 0.269, wall 34 s (17.6x realtime), RSS samples 17: first 4 MB, base(20-30%) 241, end(last 10%) 250, max 250, growth +8.5 MB]
+PASS  VST3 BuzzRig H5 10 min render  [rc 0, frames 28800000 (want 28800000), NaN/Inf 0, peak 0.263, wall 36 s (16.6x realtime), RSS samples 18: first 3 MB, base(20-30%) 250, end(last 10%) 259, max 259, growth +9.1 MB]
+PASS  VST3 satellite H5 10 min render  [rc 0, frames 28800000 (want 28800000), NaN/Inf 0, peak 0.269, wall 34 s (17.6x realtime), RSS samples 17: first 1 MB, base(20-30%) 239, end(last 10%) 247, max 247, growth +8.1 MB]
+
+11 FAIL / 0 INCONCLUSIVE  (78 checks, 286 s)
