@@ -440,7 +440,8 @@ static void testEditor(const char* snapshotPath) {
     ed->modeButton(0).setToggleState(true, juce::sendNotificationSync);
     ed->noiseButton(2).setToggleState(true, juce::sendNotificationSync);
     check(getPlain(p, "mode") == 0 && getPlain(p, "noise") == 2, "selector clicks write parameters", snapshot(p));
-    if (snapshotPath != nullptr) {
+    // Only a *.png path is accepted: the snapshot replaces the file, so a WAV passed by mistake must survive.
+    if (snapshotPath != nullptr && juce::String::fromUTF8(snapshotPath).endsWithIgnoreCase(".png")) {
         juce::File f(snapshotPath);
         f.deleteFile();
         juce::FileOutputStream os(f);

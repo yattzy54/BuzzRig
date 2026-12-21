@@ -263,7 +263,8 @@ int main(int argc, char** argv) {
     }
 
     // Optional: write an editor snapshot for visual inspection.
-    if (argc > 1) {
+    // Only a *.png path is accepted: the snapshot replaces the file, so a WAV passed by mistake must survive.
+    if (argc > 1 && juce::String::fromUTF8(argv[1]).endsWithIgnoreCase(".png")) {
         GrindSatelliteProcessor p;
         std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditor());
         juce::File file(juce::String::fromUTF8(argv[1]));
