@@ -138,10 +138,11 @@
 ### P1 · гитарный тракт
 
 <details>
-<summary><b>08 · Gate / Key-Input</b> — 2/2 готово</summary>
+<summary><b>08 · Gate / Key-Input</b> — 3/3 готово</summary>
 
 - ✅ `08-core` — независимый детектор и gain, синтетическая M3 ([отчёт](iterations/08-core.md))
-- ✅ `08-key-host` — Studio Gate + External Key в процессоре, AU/VST3 в REAPER 10/10, PDC до отсчёта; Standalone-приложение, слух и Zuul не проверены ([отчёт](iterations/08-key-host.md))
+- ✅ `08-key-host` — Studio Gate + External Key в процессоре, AU/VST3 в REAPER 10/10, PDC до отсчёта; Standalone-приложение и слух не проверены ([отчёт](iterations/08-key-host.md))
+- ✅ `08-zuul-ref` — эталон Zuul снят: мягкий экспандер ≈2:1 без гистерезиса и ФВЧ, близок к Legacy; код не менялся, реальные DI и слух не проверены ([отчёт](iterations/08-zuul-ref.md))
 </details>
 
 <details open>

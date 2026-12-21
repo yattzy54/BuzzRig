@@ -1,0 +1,18 @@
+Zuul 35%             burst    5 ms closed  -26.6 dB | att@0.2/0.5/1 ms   -2.6    0.0    0.0 | hold(<-1dB)   81.4 ms | fall(10->90%)  15.6 ms
+Zuul 35%             burst   20 ms closed  -26.6 dB | att@0.2/0.5/1 ms   -2.6    0.0    0.0 | hold(<-1dB)   84.9 ms | fall(10->90%)  17.5 ms
+Zuul 35%             burst  100 ms closed  -26.6 dB | att@0.2/0.5/1 ms   -2.6    0.0    0.0 | hold(<-1dB)   28.5 ms | fall(10->90%)  28.1 ms
+Zuul 65%             burst    5 ms closed  -26.9 dB | att@0.2/0.5/1 ms   -7.5   -0.7    0.0 | hold(<-1dB)   75.5 ms | fall(10->90%)  17.5 ms
+Zuul 65%             burst   20 ms closed  -26.9 dB | att@0.2/0.5/1 ms   -7.5   -0.7    0.0 | hold(<-1dB)   76.4 ms | fall(10->90%)  19.5 ms
+Zuul 65%             burst  100 ms closed  -26.9 dB | att@0.2/0.5/1 ms   -7.5   -0.7    0.0 | hold(<-1dB)   23.5 ms | fall(10->90%)  25.9 ms
+legacy thr-59.5 (~Z35%) burst    5 ms closed  -35.7 dB | att@0.2/0.5/1 ms  -35.7   -5.4   -0.0 | hold(<-1dB)   71.6 ms | fall(10->90%)  75.7 ms
+legacy thr-59.5 (~Z35%) burst   20 ms closed  -35.7 dB | att@0.2/0.5/1 ms  -35.7   -5.4   -0.0 | hold(<-1dB)   82.7 ms | fall(10->90%)  75.7 ms
+legacy thr-59.5 (~Z35%) burst  100 ms closed  -35.7 dB | att@0.2/0.5/1 ms  -35.7   -5.4   -0.0 | hold(<-1dB)   85.5 ms | fall(10->90%)  75.8 ms
+studio thr-52.4 (~Z35%) burst    5 ms closed  -60.0 dB | att@0.2/0.5/1 ms   -6.0   -0.5    0.0 | hold(<-1dB)   17.4 ms | fall(10->90%)  12.5 ms
+studio thr-52.4 (~Z35%) burst   20 ms closed  -60.0 dB | att@0.2/0.5/1 ms   -6.0   -0.5    0.0 | hold(<-1dB)   17.4 ms | fall(10->90%)  12.5 ms
+studio thr-52.4 (~Z35%) burst  100 ms closed  -60.0 dB | att@0.2/0.5/1 ms   -6.0   -0.5    0.0 | hold(<-1dB)   17.4 ms | fall(10->90%)  12.5 ms
+legacy thr-42.6 (~Z65%) burst    5 ms closed  -36.8 dB | att@0.2/0.5/1 ms  -36.8   -5.4    0.0 | hold(<-1dB)   42.2 ms | fall(10->90%)  74.1 ms
+legacy thr-42.6 (~Z65%) burst   20 ms closed  -36.8 dB | att@0.2/0.5/1 ms  -36.8   -5.4    0.0 | hold(<-1dB)   53.2 ms | fall(10->90%)  74.1 ms
+legacy thr-42.6 (~Z65%) burst  100 ms closed  -36.8 dB | att@0.2/0.5/1 ms  -36.8   -5.4    0.0 | hold(<-1dB)   56.1 ms | fall(10->90%)  74.1 ms
+studio thr-41.5 (~Z65%) burst    5 ms closed  -60.0 dB | att@0.2/0.5/1 ms   -6.0   -0.5    0.0 | hold(<-1dB)   16.0 ms | fall(10->90%)  12.5 ms
+studio thr-41.5 (~Z65%) burst   20 ms closed  -60.0 dB | att@0.2/0.5/1 ms   -6.0   -0.5    0.0 | hold(<-1dB)   16.0 ms | fall(10->90%)  12.5 ms
+studio thr-41.5 (~Z65%) burst  100 ms closed  -60.0 dB | att@0.2/0.5/1 ms   -6.0   -0.5    0.0 | hold(<-1dB)   16.0 ms | fall(10->90%)  12.5 ms
