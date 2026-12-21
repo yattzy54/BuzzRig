@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M2 Vintage capture. Run from repository root with numpy; output directory must be new."""
+"""M2 Vintage/Modern capture. Run from repository root with numpy; output directory must be new."""
 import csv
 import importlib.util
 import math
@@ -147,6 +147,7 @@ def main():
         return 0
     work.mkdir(parents=True,exist_ok=False)
     linear = "--linear" in sys.argv[2:]
+    mode = 1 if "--modern" in sys.argv[2:] else 0
     rows = []
     fail = False
     for sr in ((48000,) if linear else (48000,44100,96000)):
@@ -162,7 +163,7 @@ def main():
         for name, changes in cases:
             path = work/f'{sr}_{name}.wav'
             rpp = path.with_suffix('.rpp')
-            rpp.write_text(base.make_rpp(source,path,False,{55:1,70:0,**changes}))
+            rpp.write_text(base.make_rpp(source,path,False,{55:1,70:mode,**changes}))
             start = time.monotonic()
             run = subprocess.run([base.REAPER_BIN,'-newinst','-nosplash','-renderproject',str(rpp)],capture_output=True,timeout=90)
             if run.returncode or not path.exists():
