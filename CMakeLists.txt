@@ -269,3 +269,18 @@ target_link_libraries(buzzrig_card_test PRIVATE
     buzzrig_card
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
+
+# ModuleDesc -> host parameter registration (v3 stage 03b).
+add_library(buzzrig_card_params STATIC src/card/ModuleParams.cpp)
+target_include_directories(buzzrig_card_params PUBLIC src)
+target_link_libraries(buzzrig_card_params PUBLIC
+    buzzrig_card
+    juce::juce_audio_processors
+    PRIVATE juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+add_executable(buzzrig_params_test tests/buzzrig_params_test.cpp)
+target_compile_definitions(buzzrig_params_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_params_test PRIVATE
+    buzzrig_card_params
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
