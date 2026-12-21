@@ -48,6 +48,12 @@ void ChugShaper::prepare(double sampleRate, Topology topology) {
 
     for (auto* smoother : {&lowCutG_, &focusG_, &focusK_, &trimGain_, &advancedWet_})
         smoother->reset(sampleRate_, 0.020);
+    subMix_.reset(sampleRate_, 0.015);
+    if (topology_ == Topology::Advanced) {
+        subVoice_.prepare(sampleRate_, 2);
+        mainDelay_.prepare(latencySamples(), kChunk);
+        dryDelay_.prepare(latencySamples(), kChunk);
+    }
     reset();
 }
 
@@ -62,6 +68,11 @@ void ChugShaper::reset() {
     updateDucker(0.0f);
     wetBlend_ = 0.0f;
     snapMix_ = true;
+    if (topology_ == Topology::Advanced) {
+        subVoice_.reset();
+        mainDelay_.reset();
+        dryDelay_.reset();
+    }
 }
 
 void ChugShaper::updateTightHpf(float mix) noexcept {
@@ -105,9 +116,43 @@ void ChugShaper::updateAdvancedTargets(bool snap) noexcept {
     set(focusK_, 1.0f / (advanced_.wide ? 0.7f : 1.4f));
     set(trimGain_, std::pow(10.0f, std::clamp(advanced_.trimDb, -12.0f, 12.0f) / 20.0f));
     set(advancedWet_, advanced_.bypass ? 0.0f : 1.0f);
+    set(subMix_, std::clamp(advanced_.subMix01, 0.0f, 1.0f));
 }
 
 void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool stereoLink) {
+    if (topology_ == Topology::Legacy) {
+        processMain(buffer, amount01, stereoLink);
+        return;
+    }
+    const int channels = std::min(buffer.getNumChannels(), 2);
+    if (channels == 0 || buffer.getNumSamples() == 0)
+        return;
+    updateAdvancedTargets(snapMix_);
+    float* sub[] = {subBuffer_[0].data(), subBuffer_[1].data()};
+    float* dry[] = {dryBuffer_[0].data(), dryBuffer_[1].data()};
+    // Feed both branches continuously, including at zero mix and during bypass.
+    // A held note can therefore be faded in immediately without replaying old state.
+    for (int pos = 0; pos < buffer.getNumSamples(); pos += kChunk) {
+        const int n = std::min(kChunk, buffer.getNumSamples() - pos);
+        juce::AudioBuffer<float> chunk(buffer.getArrayOfWritePointers(), channels, pos, n);
+        auto io = chunk.getArrayOfWritePointers();
+        subVoice_.process(io, sub, channels, n);
+        dryDelay_.process(io, dry, channels, n);
+        processMain(chunk, amount01, stereoLink);
+        mainDelay_.process(io, io, channels, n);
+        for (int i = 0; i < n; ++i) {
+            const float mix = subMix_.getNextValue();
+            const float trim = trimGain_.getNextValue();
+            const float wet = advancedWet_.getNextValue();
+            for (int c = 0; c < channels; ++c) {
+                const float sum = trim * (io[c][i] + mix * sub[c][i]);
+                io[c][i] = wet == 0.0f ? dry[c][i] : dry[c][i] + wet * (sum - dry[c][i]);
+            }
+        }
+    }
+}
+
+void ChugShaper::processMain(juce::AudioBuffer<float>& buffer, float amount01, bool stereoLink) {
     const int numSamples = buffer.getNumSamples();
     const int numCh = std::min(buffer.getNumChannels(), 2);
     if (numSamples <= 0 || numCh <= 0)
@@ -117,8 +162,6 @@ void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool 
     // After prepare/reset there is no previous knob value to glide from: without this
     // the first attack after transport start was cut up to 1 dB less for ~20 ms (TC-07).
     const bool advanced = topology_ == Topology::Advanced;
-    if (advanced)
-        updateAdvancedTargets(snapMix_);
     if (snapMix_) {
         snapMix_ = false;
         smoothedMix_ = targetMix;
@@ -145,13 +188,10 @@ void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool 
         const bool passThrough = !wantWet && wetBlend_ <= 0.0f && smoothedMix_ < 1e-4f;
         if (passThrough)
             smoothedMix_ = 0.0f;
-        float trim = 1.0f, advancedWet = 1.0f;
         if (advanced) {
             const float hpfG = lowCutG_.getNextValue();
             const float bandG = focusG_.getNextValue();
             const float bandK = focusK_.getNextValue();
-            trim = trimGain_.getNextValue();
-            advancedWet = advancedWet_.getNextValue();
             for (auto& st : state_) {
                 st.advancedHpf.k = 1.41421356237f;
                 st.advancedHpf.setGFast(hpfG);
@@ -196,9 +236,7 @@ void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool 
                 const float band = st.focus.processNormalizedBand(filtered);
                 // Subtract a normalized band-pass once: at Focus the static
                 // gain is lowGain, and outside the band it approaches unity.
-                const float wet = trim * (filtered - (1.0f - lowGain) * band);
-                if (advancedWet > 0.0f)
-                    chPtrs[ch][i] = dry + advancedWet * (wet - dry);
+                chPtrs[ch][i] = filtered - (1.0f - lowGain) * band;
             } else {
                 const float hp = st.tightHpf.processHPF(dry);
                 const float u = dry + hpfBlend_ * (hp - dry);
@@ -211,7 +249,7 @@ void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool 
                     chPtrs[ch][i] = dry + wetBlend_ * (wet - dry);
             }
 
-            const float activity = advanced ? advancedWet * std::min(1.0f, st.cutDb / kAdvancedMaxCutDb)
+            const float activity = advanced ? advancedWet_.getCurrentValue() * std::min(1.0f, st.cutDb / kAdvancedMaxCutDb)
                                             : std::min(1.0f, st.cutDb / 24.0f);
             blockActivity = std::max(blockActivity, activity);
         }

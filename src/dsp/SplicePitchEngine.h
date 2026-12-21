@@ -56,6 +56,7 @@ public:
         double decayJumpFrac = 0.7; // down-shift during a note end: splice at least this fraction of the lag
         double upEnvRatio = 2.0;    // up-shift during a note end: never jump back into material > upEnvRatio * input level
         double upEnvGate = 0.6;     // ... the guard is active while the input is below upEnvGate * recent peak
+        bool stereoSideFallback = false; // use side analysis when stereo mid nearly cancels
     };
 
     void prepare(double sampleRate, int numChannels, const Config& cfg);
@@ -186,6 +187,7 @@ private:
     int64_t riseCandPos_ = -1;
     bool riseAbove_ = false;
     int novWin_ = 576, novBack_ = 720;
+    float midPower_ = 0, sidePower_ = 0;
     float envFastA_ = 0, envFastR_ = 0, envSlowA_ = 0, envSlowR_ = 0;
     int onsetBackoff_ = 72;
     int silentSamples_ = 0;

@@ -76,6 +76,7 @@ void SplicePitchEngine::reset() {
     std::fill(decRing_.begin(), decRing_.end(), 0.0f);
     std::fill(envRing_.begin(), envRing_.end(), 0.0f);
     decAcc_ = 0.0f;
+    midPower_ = sidePower_ = 0.0f;
     period_ = 0;
     periodConf_ = 0.0f;
     trackCountdown_ = 0;
@@ -409,6 +410,18 @@ void SplicePitchEngine::process(const float* const* inputs, float* const* output
         if (!wantAA && aaActive_ && aaBlend_ <= 0.0f)
             aaActive_ = false;
         midRing_[w] = mid / static_cast<float>(nc);
+        float monoIn = rawMono / static_cast<float>(nc);
+        if (cfg_.stereoSideFallback && nc == 2) {
+            // Preserve linked read heads, and use the left-polarity side only
+            // when the mid is substantially weaker. The power averages avoid
+            // switching analysis signals at individual waveform zero crossings.
+            const float side = 0.5f * (inputs[0][i] - inputs[1][i]);
+            midPower_ += envFastR_ * (monoIn * monoIn - midPower_);
+            sidePower_ += envFastR_ * (side * side - sidePower_);
+            const float weight = std::clamp(1.0f - 4.0f * midPower_ / std::max(sidePower_, 1e-20f), 0.0f, 1.0f);
+            monoIn += weight * side;
+            midRing_[w] += weight * 0.5f * (ring_[0][w] - ring_[1][w]);
+        }
         decAcc_ += midRing_[w];
         if ((n_ % decim_) == 0) {
             decRing_[static_cast<size_t>((n_ / decim_) & decMask_)] = decAcc_ * (1.0f / static_cast<float>(decim_));
@@ -434,7 +447,6 @@ void SplicePitchEngine::process(const float* const* inputs, float* const* output
                 pcHist_[0] = pcNow;
             }
         }
-        const float monoIn = rawMono / static_cast<float>(nc);
         if (cfg_.onsetTracking)
             detectOnset(monoIn);
         // Track input level for abrupt note-end detection

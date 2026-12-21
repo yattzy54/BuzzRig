@@ -17,7 +17,9 @@ public:
     void prepare(double sampleRate, int channels, double cutoffHz = 125.0) {
         sampleRate = std::max(8000.0, sampleRate);
         channels_ = std::clamp(channels, 1, 2);
-        engine_.prepare(sampleRate, channels_);
+        polypitch::SplicePitchEngine::Config config;
+        config.stereoSideFallback = true;
+        engine_.prepare(sampleRate, channels_, config);
         engine_.setSemitones(-12.0f);
         engine_.setMix(1.0f);
 

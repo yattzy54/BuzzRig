@@ -15,7 +15,7 @@
 
 // Render the exact shared Advanced core for offline measurements on archived DI.
 static int renderAdvancedChug(int argc, char** argv) {
-    if (argc != 10)
+    if (argc != 10 && argc != 11)
         return 2;
     juce::WavAudioFormat wav;
     const auto input = juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]);
@@ -31,18 +31,26 @@ static int renderAdvancedChug(int argc, char** argv) {
         return 2;
     buzzrig::ChugShaper chug;
     chug.prepare(reader->sampleRate, buzzrig::ChugShaper::Topology::Advanced);
-    chug.setAdvancedParameters({std::stof(argv[5]), std::stof(argv[6]), std::stof(argv[8]), std::stoi(argv[7]) != 0, false});
+    chug.setAdvancedParameters({std::stof(argv[5]), std::stof(argv[6]), std::stof(argv[8]), std::stoi(argv[7]) != 0, false, argc == 11 ? std::stof(argv[10]) : 0.0f});
     juce::AudioBuffer<float> audio(static_cast<int>(reader->numChannels), static_cast<int>(reader->lengthInSamples));
     if (!reader->read(&audio, 0, audio.getNumSamples(), 0, true, true))
         return 2;
     const float amount = std::stof(argv[4]);
+    std::vector<double> callbackUs;
+    callbackUs.reserve(audio.getNumSamples() / block + 1);
     const auto start = std::chrono::steady_clock::now();
     for (int pos = 0; pos < audio.getNumSamples(); pos += block) {
         juce::AudioBuffer<float> view(audio.getArrayOfWritePointers(), audio.getNumChannels(), pos,
                                      std::min(block, audio.getNumSamples() - pos));
+        const auto callbackStart = std::chrono::steady_clock::now();
         chug.process(view, amount);
+        callbackUs.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - callbackStart).count());
     }
     std::cout << "Advanced DSP wall seconds=" << std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() << '\n';
+    std::sort(callbackUs.begin(), callbackUs.end());
+    if (!callbackUs.empty())
+        std::cout << "PDC=" << chug.latencySamples() << " callback p99 us=" << callbackUs[static_cast<size_t>(0.99 * (callbackUs.size() - 1))]
+                  << " max us=" << callbackUs.back() << '\n';
     auto stream = output.createOutputStream();
     if (!stream)
         return 2;
@@ -124,7 +132,7 @@ static bool checkAdvancedChug() {
             const bool high = b % 2 == 0;
             const bool bypass = b >= 120;
             shaper.setAdvancedParameters({high ? 40.0f : 250.0f, high ? 80.0f : 300.0f,
-                                          high ? -12.0f : 12.0f, high, bypass});
+                                          high ? -12.0f : 12.0f, high, bypass, 0.5f});
             for (int i = 0; i < n; ++i, ++sample) {
                 const float x = 0.1f * static_cast<float>(std::sin(2.0 * pi * 55.0 * sample / rate));
                 view.setSample(0, i, x);
@@ -137,7 +145,7 @@ static bool checkAdvancedChug() {
                 maxStep = std::max(maxStep, std::abs(x - previous));
                 previous = x;
                 if (b >= 140) {
-                    const float dry = 0.1f * static_cast<float>(std::sin(2.0 * pi * 55.0 * (sample - n + i) / rate));
+                    const float dry = 0.1f * static_cast<float>(std::sin(2.0 * pi * 55.0 * (sample - n + i - shaper.latencySamples()) / rate));
                     if (x != dry) return false;
                 }
             }
@@ -150,10 +158,95 @@ static bool checkAdvancedChug() {
         shaper.process(buffer, 1.0f);
         if (buffer.getMagnitude(0, buffer.getNumSamples()) != 0.0f) return false;
     }
-    return Chug::latencySamples() == 0;
+    Chug legacy;
+    legacy.prepare(48000.0);
+    return legacy.latencySamples() == 0;
+}
+
+// Verify actual parallel sum, sample alignment, constant PDC and ramp on held notes.
+static bool checkChugSub() {
+    using Chug = buzzrig::ChugShaper;
+    for (double rate : {44100.0, 48000.0, 96000.0}) {
+        const int length = static_cast<int>(rate * 2);
+        const int latency = static_cast<int>(std::lround(rate * 0.0012));
+        juce::AudioBuffer<float> input(2, length);
+        for (int i = 0; i < length; ++i) {
+            const float x = 0.12f * std::sin(2.0 * juce::MathConstants<double>::pi * 200.0 * i / rate);
+            input.setSample(0, i, x);
+            input.setSample(1, i, -x);
+        }
+        auto render = [&](float mix, bool bypass, int block, bool automate) {
+            Chug shaper;
+            shaper.prepare(rate, Chug::Topology::Advanced);
+            const bool correctLatency = shaper.latencySamples() == latency;
+            juce::AudioBuffer<float> output;
+            output.makeCopyOf(input);
+            for (int pos = 0; pos < length; pos += block) {
+                auto value = automate ? (pos >= length / 4 && pos < length / 2 ? 1.0f : 0.0f) : mix;
+                shaper.setAdvancedParameters({85.0f, 145.0f, 0.0f, false, bypass, value});
+                juce::AudioBuffer<float> view(output.getArrayOfWritePointers(), 2, pos, std::min(block, length - pos));
+                shaper.process(view, 0.0f);
+            }
+            shaper.reset();
+            juce::AudioBuffer<float> zero(2, 1024);
+            zero.clear();
+            shaper.process(zero, 0.0f);
+            if (!correctLatency || zero.getMagnitude(0, 1024) != 0.0f)
+                output.setSample(0, 0, std::numeric_limits<float>::quiet_NaN());
+            return output;
+        };
+        Chug pulse;
+        pulse.prepare(rate, Chug::Topology::Advanced);
+        pulse.setAdvancedParameters({85.0f, 145.0f, 6.0f, false, true, 1.0f});
+        juce::AudioBuffer<float> impulse(1, length);
+        impulse.clear();
+        impulse.setSample(0, 0, 0.5f);
+        pulse.process(impulse, 1.0f);
+        if (impulse.getSample(0, latency) != 0.5f || impulse.getMagnitude(0, latency) != 0.0f ||
+            impulse.getMagnitude(latency + 1, length - latency - 1) != 0.0f) return false;
+        pulse.setAdvancedParameters({85.0f, 145.0f, 6.0f, false, false, 1.0f});
+        impulse.clear();
+        pulse.process(impulse, 1.0f);
+        if (impulse.getMagnitude(0, length) > 1e-5f) return false;
+        const auto dry = render(0, true, 511, false);
+        const auto zero = render(0, false, 511, false);
+        const auto half = render(0.5f, false, 64, false);
+        const auto full = render(1, false, 1024, false);
+        const auto fullOther = render(1, false, 511, false);
+        const auto automatic = render(0, false, 64, true);
+        double powerHalf = 0, powerFull = 0, line100Re = 0, line100Im = 0;
+        float maxStep = 0, zeroDiff = 0, blockDiff = 0;
+        for (int i = 0; i < length; ++i) {
+            const float expected = i >= latency ? input.getSample(0, i - latency) : 0.0f;
+            if (dry.getSample(0, i) != expected || !std::isfinite(full.getSample(0, i)) ||
+                full.getSample(0, i) != -full.getSample(1, i)) return false;
+            blockDiff = std::max(blockDiff, std::abs(full.getSample(0, i) - fullOther.getSample(0, i)));
+            const double a = half.getSample(0, i) - zero.getSample(0, i);
+            const double b = full.getSample(0, i) - zero.getSample(0, i);
+            if (i >= length / 2) {
+                powerHalf += a * a;
+                powerFull += b * b;
+                const double phase = 2.0 * juce::MathConstants<double>::pi * 100.0 * i / rate;
+                line100Re += b * std::cos(phase);
+                line100Im += b * std::sin(phase);
+            }
+            if (i > 0) maxStep = std::max(maxStep, std::abs(automatic.getSample(0, i) - automatic.getSample(0, i-1)));
+            if (i >= length * 3 / 4) zeroDiff = std::max(zeroDiff, std::abs(automatic.getSample(0, i) - zero.getSample(0, i)));
+        }
+        const double ratio = 10.0 * std::log10(powerHalf / powerFull);
+        const double line = 2.0 * std::hypot(line100Re, line100Im) / (length / 2);
+        std::cout << "Sub sr=" << rate << " PDC=" << latency << " half/full dB=" << ratio
+                  << " antiphase 100Hz amplitude=" << line << " max step=" << maxStep
+                  << " settled zero diff=" << zeroDiff << " block diff=" << blockDiff << '\n';
+        if (std::abs(ratio + 6.0206) > 0.01 || line < 0.07 || maxStep > 0.03f ||
+            zeroDiff > 1e-5f || blockDiff > 1e-5f) return false;
+    }
+    return true;
 }
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "--chug-check")
+        return checkAdvancedChug() && checkChugSub() ? 0 : 1;
     if (argc > 1 && std::string(argv[1]) == "--chug-render")
         return renderAdvancedChug(argc, argv);
     // A separate directory per run also allows sandboxed CI to use its writable temp root.
@@ -425,7 +518,7 @@ int main(int argc, char** argv) {
         std::cout << "[PASS] ChugShaper bypass + dynamic 185 Hz boom activity=" << chugCheck.getActivity() << std::endl;
     }
 
-    if (!checkAdvancedChug()) {
+    if (!checkAdvancedChug() || !checkChugSub()) {
         std::cerr << "[FAIL] Advanced Chug response / automation / reset\n";
         return 1;
     }

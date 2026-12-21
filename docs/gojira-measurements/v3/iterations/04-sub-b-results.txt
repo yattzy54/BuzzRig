@@ -1,0 +1,77 @@
+low input_sha 866d71639509251217e89b460ca6a934a3d5d032eaedd065f8adc3ed5ff9276f
+  SR=48000 PDC=58 zero-null=-240.000 dBFS half/full=-6.02060 dB half residual=-154.597 dBFS
+  base: RMS=-36.200 peak=-15.306 dBFS
+  0: RMS=-36.200 peak=-15.306 dBFS
+  50: RMS=-34.495 peak=-13.356 dBFS
+  100: RMS=-31.108 peak=-11.763 dBFS
+di input_sha 69f067a646d9b41e61b1c80d7bdbcdb3dac4644fd83c44b46c428f957427b8df
+  SR=48000 PDC=58 zero-null=-240.000 dBFS half/full=-6.02060 dB half residual=-159.034 dBFS
+  base: RMS=-36.903 peak=-11.625 dBFS
+  0: RMS=-36.903 peak=-11.625 dBFS
+  50: RMS=-36.619 peak=-11.921 dBFS
+  100: RMS=-35.906 peak=-11.591 dBFS
+s2 input_sha 77a0a2e6fb5d8538848716160c10e61d089d005f35ae8ab84aeafa1d30a8e19e
+/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v3/iterations/04-sub-b.py:25: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  sr, x = wavfile.read(path)
+  SR=48000 PDC=58 zero-null=-240.000 dBFS half/full=-6.02060 dB half residual=-153.014 dBFS
+  base: RMS=-24.645 peak=-18.000 dBFS
+  0: RMS=-24.645 peak=-18.000 dBFS
+  50: RMS=-23.705 peak=-15.220 dBFS
+  100: RMS=-21.707 peak=-12.825 dBFS
+  Gojira OCT -1 SHA cebe8abead27100b0794e9cdf51495be742e066a11aa552e4942779808d506a8
+  41.2Hz voice/ref peak=21.0/21.0Hz RMS=-21.01/-20.97dBFS
+  55Hz voice/ref peak=28.0/27.0Hz RMS=-21.02/-21.00dBFS
+  61.74Hz voice/ref peak=31.0/31.0Hz RMS=-21.01/-21.03dBFS
+  73.42Hz voice/ref peak=37.0/37.0Hz RMS=-21.04/-21.04dBFS
+  82.41Hz voice/ref peak=41.0/41.0Hz RMS=-21.07/-21.06dBFS
+  110Hz voice/ref peak=55.0/55.0Hz RMS=-21.17/-21.15dBFS
+  147Hz voice/ref peak=73.0/73.0Hz RMS=-21.50/-21.48dBFS
+  220Hz voice/ref peak=110.0/110.0Hz RMS=-23.05/-23.03dBFS
+  440Hz voice/ref peak=220.0/220.0Hz RMS=-31.26/-31.25dBFS
+  880Hz voice/ref peak=440.0/440.0Hz RMS=-42.90/-42.91dBFS
+  1760Hz voice/ref peak=880.0/880.0Hz RMS=-54.93/-54.97dBFS
+  3520Hz voice/ref peak=1760.0/1760.0Hz RMS=-67.02/-67.22dBFS
+Advanced HPF+Trim sr=44100 cutoff=40 dB=2.9896
+Advanced HPF+Trim sr=44100 cutoff=85 dB=2.98972
+Advanced HPF+Trim sr=44100 cutoff=250 dB=2.98967
+Advanced Focus sr=44100 Hz=80 center=-9.80666 upper=-0.0130746
+Advanced Focus sr=44100 Hz=145 center=-10.5972 upper=-0.0439913
+Advanced Focus sr=44100 Hz=300 center=-10.6503 upper=-0.213176
+Advanced Q sr=44100 tight=-1.08471 wide=-3.0912
+Advanced automation sr=44100 max sample step=0.000964999
+Advanced HPF+Trim sr=48000 cutoff=40 dB=2.98958
+Advanced HPF+Trim sr=48000 cutoff=85 dB=2.98968
+Advanced HPF+Trim sr=48000 cutoff=250 dB=2.98971
+Advanced Focus sr=48000 Hz=80 center=-9.78236 upper=-0.0132164
+Advanced Focus sr=48000 Hz=145 center=-10.5889 upper=-0.0437235
+Advanced Focus sr=48000 Hz=300 center=-10.6565 upper=-0.213191
+Advanced Q sr=48000 tight=-1.09088 wide=-3.09895
+Advanced automation sr=48000 max sample step=0.00107154
+Advanced HPF+Trim sr=96000 cutoff=40 dB=2.98978
+Advanced HPF+Trim sr=96000 cutoff=85 dB=2.98978
+Advanced HPF+Trim sr=96000 cutoff=250 dB=2.9897
+Advanced Focus sr=96000 Hz=80 center=-9.79444 upper=-0.0133646
+Advanced Focus sr=96000 Hz=145 center=-10.5932 upper=-0.0438789
+Advanced Focus sr=96000 Hz=300 center=-10.6548 upper=-0.213667
+Advanced Q sr=96000 tight=-1.08895 wide=-3.09674
+Advanced automation sr=96000 max sample step=0.000443116
+Sub sr=44100 PDC=53 half/full dB=-6.0206 antiphase 100Hz amplitude=0.101074 max step=0.00450368 settled zero diff=0 block diff=0
+Sub sr=48000 PDC=58 half/full dB=-6.0206 antiphase 100Hz amplitude=0.101073 max step=0.00414448 settled zero diff=0 block diff=0
+Sub sr=96000 PDC=115 half/full dB=-6.0206 antiphase 100Hz amplitude=0.101073 max step=0.00207342 settled zero diff=0 block diff=0
+
+=== Finished with 0 failure(s) ===
+latency_samples	58
+state_check_params	138
+state_check_param_mismatch	0
+state_check_slot_mismatch	0
+alloc_check_new_calls	0
+latency_samples	58
+state_check_params	138
+state_check_param_mismatch	0
+state_check_slot_mismatch	0
+alloc_check_new_calls	0
+latency_samples	58
+state_check_params	138
+state_check_param_mismatch	0
+state_check_slot_mismatch	0
+alloc_check_new_calls	0

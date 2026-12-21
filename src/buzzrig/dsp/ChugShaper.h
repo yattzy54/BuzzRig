@@ -4,6 +4,9 @@
 
 #include <array>
 
+#include "ChugSubVoice.h"
+#include "PitchStage.h"
+
 namespace buzzrig {
 
 // 1b. Zero-Latency Continuous CHUG Tightener (TC-09: crossover low-band ducker)
@@ -24,13 +27,14 @@ public:
         float trimDb = 0.0f;
         bool wide = false;
         bool bypass = false;
+        float subMix01 = 0.0f;
     };
 
     // Select topology when preparing the graph, with transport stopped.
     void prepare(double sampleRate, Topology topology = Topology::Legacy);
     // Audio-thread parameter snapshot; continuously smoothed in Advanced.
     void setAdvancedParameters(AdvancedParameters parameters) noexcept { advanced_ = parameters; }
-    static constexpr int latencySamples() noexcept { return 0; }
+    int latencySamples() const noexcept { return topology_ == Topology::Advanced ? subVoice_.getLatencySamples() : 0; }
     void reset();
     void process(juce::AudioBuffer<float>& buffer, float amount01, bool stereoLink = true);
     float getActivity() const noexcept { return lastActivity_; }
@@ -100,7 +104,12 @@ private:
 
     Topology topology_ = Topology::Legacy;
     AdvancedParameters advanced_;
-    juce::SmoothedValue<float> lowCutG_, focusG_, focusK_, trimGain_, advancedWet_;
+    juce::SmoothedValue<float> lowCutG_, focusG_, focusK_, trimGain_, advancedWet_, subMix_;
+    ChugSubVoice subVoice_;
+    FixedDelay mainDelay_, dryDelay_;
+    static constexpr int kChunk = 256;
+    std::array<std::array<float, kChunk>, 2> subBuffer_{}, dryBuffer_{};
+    void processMain(juce::AudioBuffer<float>& buffer, float amount01, bool stereoLink);
     void updateAdvancedTargets(bool snap) noexcept;
     // Starting musical range for the localized dynamic band in Advanced.
     static constexpr float kAdvancedMaxCutDb = 12.0f;
