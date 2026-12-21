@@ -1365,7 +1365,13 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     pendingPostFxReset_.store(true, std::memory_order_release);
     // Stage 9 / AU: report the PDC of the restored pitchHq at once, also before prepareToPlay
     // (engines carry a provisional 48 kHz latency from the constructor); not only from the timer.
+    // 01-host: AU hosts register kAudioUnitProperty_Latency listeners after construction; if the
+    // restored state matches the constructor's provisional latency (e.g. Live 58 smp),
+    // setLatencySamples() is a no-op and REAPER would keep showing PDC=0 until prepareToPlay.
+    const int prevLatency = lastReportedLatency_.load(std::memory_order_relaxed);
     updateReportedLatency();
+    if (lastReportedLatency_.load(std::memory_order_relaxed) == prevLatency)
+        updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withLatencyChanged(true));
 }
 
 juce::AudioProcessorEditor* BuzzRigProcessor::createEditor() {
