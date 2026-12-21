@@ -1,0 +1,22 @@
+d0_-48	train	drive 0	off +0.45	rms 1.38	max 2.35	lf +0.17	lfmax 0.54	harm(ours-ref dB) LF:h+13.7/i-1.1 MID:h+11.5/i+1.0 HF:h+7.9/i+3.2	FAIL
+d0_-36	train	drive 0	off +0.42	rms 1.13	max 1.90	lf +0.19	lfmax 0.54	harm(ours-ref dB) LF:h+17.2/i-1.1 MID:h-5.2/i+0.9 HF:h-10.8/i+1.0	FAIL
+d0_-27	train	drive 0	off +0.36	rms 0.34	max 0.56	lf +0.16	lfmax 0.41	harm(ours-ref dB) LF:h+10.0/i-0.8 MID:h-4.7/i+0.8 HF:h-6.8/i-20.7	PASS
+d0_-18	train	drive 0	off +0.09	rms 0.16	max 0.41	lf +0.07	lfmax 0.41	harm(ours-ref dB) LF:h+2.1/i-0.3 MID:h+0.4/i-1.2 HF:h-0.8/i-37.1	PASS
+d0_-6	train	drive 0	off -0.04	rms 0.23	max 0.73	lf +0.14	lfmax 0.73	harm(ours-ref dB) LF:h+1.7/i+0.0 MID:h-0.0/i-8.6 HF:h-0.7/i-24.6	PASS
+d0.05_-36	train	drive 0.5	off +1.35	rms 0.53	max 1.01	lf +0.79	lfmax 1.01	harm(ours-ref dB) LF:h+5.3/i-2.1 MID:h-5.0/i+0.5 HF:h-6.9/i-18.4	FAIL
+d0.1_-36	train	drive 1	off +1.53	rms 0.34	max 1.15	lf +0.59	lfmax 1.15	harm(ours-ref dB) LF:h-1.1/i-1.9 MID:h-2.4/i+0.7 HF:h-3.7/i-32.2	FAIL
+d0.25_-36	train	drive 2.5	off +1.73	rms 0.24	max 0.78	lf +0.20	lfmax 0.78	harm(ours-ref dB) LF:h-1.9/i-1.9 MID:h+0.9/i-1.3 HF:h-0.4/i-44.3	FAIL
+d0.5_-36	train	drive 5	off +1.78	rms 0.26	max 0.53	lf +0.24	lfmax 0.53	harm(ours-ref dB) LF:h+0.1/i-2.2 MID:h+1.8/i-3.1 HF:h+0.8/i-53.5	FAIL
+d1_-36	train	drive 10	off +1.77	rms 0.32	max 0.76	lf +0.50	lfmax 0.76	harm(ours-ref dB) LF:h+2.2/i-2.3 MID:h+2.2/i-12.6 HF:h+1.2/i-35.0	FAIL
+d0t0_-36	train	drive 0	off +0.36	rms 1.11	max 2.00	lf +0.22	lfmax 0.61	harm(ours-ref dB) LF:h+17.2/i-1.1 MID:h-4.7/i+2.2 HF:h-11.3/i+5.1	FAIL
+d0t1_-36	train	drive 0	off +0.42	rms 1.16	max 2.18	lf +0.27	lfmax 0.50	harm(ours-ref dB) LF:h+17.3/i-1.0 MID:h-5.2/i+0.5 HF:h-10.4/i-0.9	FAIL
+d0.1_-27	grid	drive 1	off +0.78	rms 0.33	max 1.19	lf +0.62	lfmax 1.19	harm(ours-ref dB) LF:h+1.5/i-1.3 MID:h+1.5/i-2.1 HF:h+0.5/i-49.5	FAIL
+d0.5_-48	grid	drive 5	off +2.23	rms 0.57	max 1.17	lf -0.86	lfmax 1.17	harm(ours-ref dB) LF:h-8.4/i-1.3 MID:h-4.9/i+0.3 HF:h-5.5/i-31.7	FAIL
+d0.5_-27	grid	drive 5	off +0.69	rms 0.22	max 0.65	lf +0.28	lfmax 0.65	harm(ours-ref dB) LF:h+2.9/i-1.0 MID:h+1.9/i-19.8 HF:h+1.0/i-19.2	FAIL
+d0.5_-18	grid	drive 5	off -0.05	rms 0.15	max 0.34	lf -0.08	lfmax 0.24	harm(ours-ref dB) LF:h+2.8/i-0.1 MID:h+1.2/i-29.5 HF:h+0.6/i-6.6	PASS
+d0.5_-6	grid	drive 5	off +0.06	rms 0.28	max 1.04	lf +0.44	lfmax 1.04	harm(ours-ref dB) LF:h+0.9/i-0.3 MID:h-0.2/i-5.8 HF:h-0.8/i-4.6	PASS
+d1_-48	grid	drive 10	off +3.00	rms 0.59	max 1.52	lf -1.25	lfmax 1.52	harm(ours-ref dB) LF:h-6.5/i-2.3 MID:h-0.3/i-1.6 HF:h-1.5/i-41.2	FAIL
+d1_-27	grid	drive 10	off +0.64	rms 0.19	max 0.48	lf +0.17	lfmax 0.48	harm(ours-ref dB) LF:h+3.0/i-0.9 MID:h+1.9/i-28.7 HF:h+1.1/i-9.0	FAIL
+d1_-18	grid	drive 10	off -0.06	rms 0.16	max 0.35	lf -0.14	lfmax 0.30	harm(ours-ref dB) LF:h+2.8/i-0.0 MID:h+1.2/i-13.8 HF:h+0.6/i-4.6	PASS
+d1_-6	grid	drive 10	off +0.06	rms 0.28	max 1.03	lf +0.43	lfmax 1.03	harm(ours-ref dB) LF:h+0.8/i-0.3 MID:h-0.2/i-3.5 HF:h-0.8/i-4.4	PASS
+PASS 7/21

@@ -1,0 +1,299 @@
+diff --git a/src/buzzrig/dsp/BuzzRigEffects.cpp b/src/buzzrig/dsp/BuzzRigEffects.cpp
+index ae69bb4..7b0d912 100644
+--- a/src/buzzrig/dsp/BuzzRigEffects.cpp
++++ b/src/buzzrig/dsp/BuzzRigEffects.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <cstdlib>
+ #include <complex>
+ 
+ namespace buzzrig {
+@@ -49,6 +50,9 @@ constexpr float  kOdCeil    = 0.032f;
+ constexpr float  kOdInvCeil = 1.0f / kOdCeil;
+ constexpr float  kOdDry     = 0.22f;
+ 
++OverdrivePedal::SoftLaw gSoft = OverdrivePedal::kSoft;   // TEMP-TUNE (runtime copy, env ODSS)
++double gPoleHz = OverdrivePedal::kDriveLfHz;   // TEMP-TUNE
++
+ // DRT (V2 pedal_21 calibration, fixes/amp-level.md): pre-clip drive in dB at Dist 0/25/50/75/100 %
+ constexpr std::array<float, 5> kDrtDriveDb = {13.95f, 31.25f, 48.45f, 61.0f, 67.5f};
+ inline float drtDriveGain(float dist01) noexcept {
+@@ -458,7 +462,7 @@ OverdrivePedal::ToneLaw OverdrivePedal::toneLaw(double tone01) noexcept {
+ 
+ double OverdrivePedal::driveLfCornerHz(double drive01) noexcept {
+     const double d = std::clamp(drive01, 0.0, 1.0);
+-    return std::max(kDriveLfMinHz, kDriveLfHz * std::pow(1.0 - d, kDriveLfPow));
++    return std::max(kDriveLfMinHz, gPoleHz * std::pow(1.0 - d, kDriveLfPow));   // TEMP-TUNE gPoleHz
+ }
+ 
+ void OverdrivePedal::designTone(double tone01) {
+@@ -473,7 +477,45 @@ void OverdrivePedal::designTone(double tone01) {
+     lastToneDesigned_ = tone01;
+ }
+ 
++double OverdrivePedal::diodeFb(double u, double k) noexcept {
++    const double au = std::fabs(u);
++    if (!(au > 0.0))
++        return 0.0;   // also NaN
++    const double kk = std::max(0.0, k);
++    // f(v) = k*v + sinh(v) is convex and increasing for v >= 0, and min(u/(k+1), asinh(u)) lies at or right of the root: Newton converges monotonically.
++    double v = std::min(au / (kk + 1.0), std::asinh(std::min(au, 1.0e12)));
++    for (int it = 0; it < 16; ++it) {
++        const double e = std::exp(v), ie = 1.0 / e;
++        const double dv = (kk * v + 0.5 * (e - ie) - au) / (kk + 0.5 * (e + ie));
++        v -= dv;
++        if (dv < 1.0e-11 * (1.0 + v))
++            break;
++    }
++    return u < 0.0 ? -v : v;
++}
++
++void OverdrivePedal::designPre(bool legacy) {
++    for (int c = 0; c < 2; ++c) {
++        const auto ci = static_cast<size_t>(c);
++        if (legacy) {
++            preHpf_[ci].setHPF1(sampleRate_, kOdHpfHz);
++            midHump_[ci].setPeak(sampleRate_, 740.0, 0.9, kOdHumpDb);
++        } else {
++            preHpf_[ci].setHPF1(sampleRate_, gSoft.hpfHz);
++            midHump_[ci].setPeak(sampleRate_, gSoft.humpHz, gSoft.humpQ, gSoft.humpDb);
++            preShelf_[ci].setHighShelf(sampleRate_, gSoft.shelfHz, gSoft.shelfQ, gSoft.shelfDb);
++        }
++    }
++}
++
+ void OverdrivePedal::prepare(double sampleRate) {
++    if (const char* e = std::getenv("ODSS")) {   // TEMP-TUNE
++        double v[17]; int n = 0; const char* q = e;
++        while (n < 17 && *q) { char* end = nullptr; v[n] = std::strtod(q, &end); if (end == q) break; ++n; q = end; while (*q == ',') ++q; }
++        if (n >= 16) { gSoft.a = v[0]; gSoft.c = v[1]; gSoft.k0 = v[2]; gSoft.driveK = v[3]; gSoft.driveP = v[4]; gSoft.bias = v[5]; gSoft.limit = v[6]; gSoft.relBias = v[7]; gSoft.gain = v[8];
++                       gSoft.hpfHz = v[9]; gSoft.humpHz = v[10]; gSoft.humpQ = v[11]; gSoft.humpDb = v[12]; gSoft.shelfHz = v[13]; gSoft.shelfQ = v[14]; gSoft.shelfDb = v[15]; }
++        if (n == 17) gPoleHz = v[16];
++    }
+     sampleRate_ = std::max(8000.0, sampleRate);
+     smoothCoef_ = 1.0f - std::exp(-1.0f / static_cast<float>(sampleRate_ * 0.015));
+     subSmoothCoef_ = 1.0 - std::exp(-static_cast<double>(kSubBlock) / (sampleRate_ * 0.015));
+@@ -481,12 +523,11 @@ void OverdrivePedal::prepare(double sampleRate) {
+         const auto ci = static_cast<size_t>(c);
+         // 1st-order HPF (V2 small-signal: 110/220 Hz are −11.8/−6.2 dB below 1 kHz ≈ 6 dB/oct, fc ≈ 380–420 Hz).
+         // Was 2nd-order 520 Hz: its ~130° phase at 200 Hz cancelled the 0.22 dry blend (notch −17…−32 dB at 110–220 Hz).
+-        preHpf_[ci].setHPF1(sampleRate_, kOdHpfHz);
+-        midHump_[ci].setPeak(sampleRate_, 740.0, 0.9, kOdHumpDb);
+         postLpf_[ci].setLPF(sampleRate_, 4200.0, 0.707);
+         wetDcBlock_[ci].setHPF1(sampleRate_, 7.0);   // S4Drive dc_offset_dbc (fixes/pedal-rust-cab.md)
+-        driveLf_[ci].setHPF1(sampleRate_, kDriveLfHz);
++        driveLf_[ci].setHPF1(sampleRate_, gPoleHz);   // TEMP-TUNE
+     }
++    designPre(lastLegacy_);
+     reset();
+ }
+ 
+@@ -495,6 +536,7 @@ void OverdrivePedal::reset() {
+         const auto ci = static_cast<size_t>(c);
+         preHpf_[ci].reset();
+         midHump_[ci].reset();
++        preShelf_[ci].reset();
+         postLpf_[ci].reset();
+         driveLf_[ci].reset();
+         for (auto& b : toneBand_[ci])
+@@ -527,8 +569,12 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
+ 
+     if (legacyTone != lastLegacy_) {   // law switched by a state load: restart the tone stage (filters, smoothing) cleanly
+         lastLegacy_ = legacyTone;
++        designPre(legacyTone);
+         for (int c = 0; c < 2; ++c) {
+             const auto ci = static_cast<size_t>(c);
++            preHpf_[ci].reset();
++            midHump_[ci].reset();
++            preShelf_[ci].reset();
+             postLpf_[ci].reset();
+             driveLf_[ci].reset();
+             for (auto& b : toneBand_[ci])
+@@ -544,7 +590,8 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
+     // Small-signal wet gain (V2 pedal_17 @ 1 kHz, −60 dBFS, Level 50 %: Dist 0/25/50/100 % ≈ 0/+17/+21/+23 dB):
+     // g = 1 + kOdDriveK·dist^kOdDriveP. The clipper ceiling is kOdCeil (saturated wet ≈ −30 dBFS RMS at Level 50 %),
+     // the dry blend (≈ −13 dB) passes on top of it, as in the reference (output keeps rising ~0.7 dB/dB above the knee).
+-    const float targetDriveGain = 1.0f + kOdDriveK * std::pow(std::clamp(drive, 0.0f, 1.0f), kOdDriveP);
++    const float targetDriveGain = legacyTone ? 1.0f + kOdDriveK * std::pow(std::clamp(drive, 0.0f, 1.0f), kOdDriveP)
++                                             : 1.0f + static_cast<float>(gSoft.driveK * std::pow(static_cast<double>(std::clamp(drive, 0.0f, 1.0f)), gSoft.driveP));
+     const double targetLpfHz = 1600.0 + std::clamp(static_cast<double>(tone), 0.0, 1.0) * 6200.0;
+     // Reference Level law: linear in amplitude (25/50/75/100% -> 0 / +6.0 / +9.5 / +12.0 dB)
+     constexpr float kOdMaxGain = 2.0f;
+@@ -596,6 +643,7 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
+             auto& hpf = preHpf_[ci];
+             auto& lfHp = driveLf_[ci];
+             auto& mid = midHump_[ci];
++            auto& shelf = preShelf_[ci];
+             auto& lpf = postLpf_[ci];
+             auto& bands = toneBand_[ci];
+             auto& tlp = toneLp_[ci];
+@@ -611,7 +659,9 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
+ 
+                 const float dry = ptr[i];
+                 // 4.5-sample dry delay to match Oversampler4x DC group delay (~4.488 samples @ 1x)
+-                const float delayedDry = 0.5f * (dd[3] + dd[4]);
++                // legacy: 2-tap average (delay 4.5, -1.25 dB at 8 kHz); new law (v3 07-od-small-signal): 4-point half-sample interpolator, flat to -0.23 dB at 8 kHz
++                const float delayedDry = legacyTone ? 0.5f * (dd[3] + dd[4]) : (9.0f * (dd[3] + dd[4]) - (dd[2] + dd[5])) * (1.0f / 16.0f);
++                dd[5] = dd[4];
+                 dd[4] = dd[3];
+                 dd[3] = dd[2];
+                 dd[2] = dd[1];
+@@ -622,16 +672,31 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
+                 if (!legacyTone)
+                     s = lfHp.process(s);   // v3 07-od-drive-lf: Drive-dependent extra pole of the wet path (Drive 0: 27 Hz)
+                 s = mid.process(s);
++                if (!legacyTone)
++                    s = shelf.process(s) * static_cast<float>(gSoft.gain);
+ 
+                 // 4x polyphase elliptic half-band oversampling around asymmetric diode clipper (zero allocations)
+                 float u0, u1, u2, u3;
+                 os.upsample(s, u0, u1, u2, u3);
+-                const float g = drv * kOdInvCeil;
+-                const float c0 = std::tanh(u0 * g + kOdBias) - biasOffset;
+-                const float c1 = std::tanh(u1 * g + kOdBias) - biasOffset;
+-                const float c2 = std::tanh(u2 * g + kOdBias) - biasOffset;
+-                const float c3 = std::tanh(u3 * g + kOdBias) - biasOffset;
+-                const float y0 = wetDcBlock_[ci].process(os.downsample(c0, c1, c2, c3) * kOdCeil);
++                float y0;
++                if (legacyTone) {
++                    const float g = drv * kOdInvCeil;
++                    const float c0 = std::tanh(u0 * g + kOdBias) - biasOffset;
++                    const float c1 = std::tanh(u1 * g + kOdBias) - biasOffset;
++                    const float c2 = std::tanh(u2 * g + kOdBias) - biasOffset;
++                    const float c3 = std::tanh(u3 * g + kOdBias) - biasOffset;
++                    y0 = wetDcBlock_[ci].process(os.downsample(c0, c1, c2, c3) * kOdCeil);
++                } else {
++                    // v3 07-od-small-signal: soft input limiter (c1 * tanh) with a DC bias, then the feedback-diode stage k*v + sinh(v) = u
++                    // (k from the smoothed small-signal gain); the quiescent output is removed per sample.
++                    const double k = std::max(0.0, (gSoft.k0 + 1.0) / static_cast<double>(drv) - 1.0);
++                    const double ac = gSoft.a * gSoft.limit;
++                    const double v0 = diodeFb(ac * (std::tanh(gSoft.bias / gSoft.limit) + gSoft.relBias), k);
++                    const auto w = [&](float x) {
++                        return static_cast<float>(gSoft.c * (diodeFb(ac * (std::tanh((static_cast<double>(x) + gSoft.bias) / gSoft.limit) + gSoft.relBias), k) - v0));
++                    };
++                    y0 = wetDcBlock_[ci].process(os.downsample(w(u0), w(u1), w(u2), w(u3)));
++                }
+ 
+                 float out = y0 + delayedDry * kOdDry;
+                 if (legacyTone) {
+diff --git a/src/buzzrig/dsp/BuzzRigEffects.h b/src/buzzrig/dsp/BuzzRigEffects.h
+index a5d75f0..2b1e941 100644
+--- a/src/buzzrig/dsp/BuzzRigEffects.h
++++ b/src/buzzrig/dsp/BuzzRigEffects.h
+@@ -273,11 +273,27 @@ public:
+     static constexpr double kDriveLfHz = 27.0, kDriveLfPow = 5.0, kDriveLfMinHz = 0.5;
+     static double driveLfCornerHz(double drive01) noexcept;
+ 
++    // Level-dependent clipper of the wet path and the pre-clip filters of the new law (v3 07-od-small-signal). The reference saturates softly: the wet
++    // fundamental keeps rising with the input level (Drive 10, 1 kHz: -48...-6 dBFS = +28.5...+44.9 against a flat ~44 of the old tanh clipper) and is nearly
++    // independent of Drive once saturated. That is the behaviour of a gain stage whose feedback diodes carry the input current: v solves
++    // k*v + sinh(v) = u, u = a*L(x) with a soft input limiter L(x) = limit*(tanh((x + bias)/limit) + relBias); wet = c*(v(u) - v(u at x = 0));
++    // k = (k0 + 1)/g - 1 sets the small-signal gain g = 1 + driveK*Drive^driveP (Drive 0: k = k0, nearly linear until the knee; high Drive: k -> small,
++    // v -> asinh(u), log-like growth). Pre-clip linear chain: high-pass hpfHz, the Drive pole (driveLf), a bell (hump*) and a high shelf (shelf*), then
++    // `gain`. All constants are an empirical fit to Gojira X S4 / S3 captures (07-od-small-signal.md has the fit and its residuals).
++    struct SoftLaw {
++        double a, c, k0, driveK, driveP, bias, limit, relBias, gain;
++        double hpfHz, humpHz, humpQ, humpDb, shelfHz, shelfQ, shelfDb;
++    };
++    static constexpr SoftLaw kSoft = {0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0};   // FILLED BY THE FIT
++    // Solver of k*v + sinh(v) = u (monotone, odd; Newton from the right of the root). noexcept, no allocation.
++    static double diodeFb(double u, double k) noexcept;
++
+ private:
+     void designTone(double tone01);   // fills toneBand_/toneLp_ of both channels and toneGain_
+     static constexpr int kSubBlock = 32;
+     double sampleRate_ = 48000.0;
+-    std::array<SimpleBiquad, 2> preHpf_, midHump_, postLpf_, driveLf_;
++    void designPre(bool legacy);   // pre-clip linear filters of the selected law (input high-pass, mid hump, new law: wide upper peak)
++    std::array<SimpleBiquad, 2> preHpf_, midHump_, postLpf_, driveLf_, preShelf_;
+     std::array<std::array<SimpleBiquad, kToneBands>, 2> toneBand_;
+     std::array<SimpleBiquad, 2> toneLp_;
+     float toneGain_ = 1.0f;
+@@ -286,7 +302,7 @@ private:
+     bool lastLegacy_ = false;
+     std::array<SimpleBiquad, 2> wetDcBlock_;   // 1st-order HPF 7 Hz after the asymmetric clipper (DC was −24…−27 dBc)
+     std::array<Oversampler4x, 2> os_;
+-    std::array<std::array<float, 5>, 2> dryDelay_{};
++    std::array<std::array<float, 6>, 2> dryDelay_{};
+     float smoothCoef_ = 0.0014f;
+     double subSmoothCoef_ = 0.043;
+     float smoothDriveGain_ = 1.6f;
+diff --git a/tests/buzzrig_od_tone_test.cpp b/tests/buzzrig_od_tone_test.cpp
+index 5e67366..200f6f2 100644
+--- a/tests/buzzrig_od_tone_test.cpp
++++ b/tests/buzzrig_od_tone_test.cpp
+@@ -8,7 +8,10 @@
+ //  3. legacy (sessions without odToneLaw="bank") keeps the Butterworth 1.6..7.8 kHz low-pass and differs from the new law;
+ //  4. block-size invariance, reset on disable, finite and click-free knob sweeps (also at 96 kHz), law switch mid-stream;
+ //  5. (card 07-od-drive-lf) Drive-dependent low-frequency pole of the wet path: corner law, small-signal response at Drive 0 equals the
+-//     analytic chain with the 27 Hz pole (new law) and without it (legacy), pole fades out with Drive, reset/automation behaviour.
++//     analytic chain with the Drive pole (new law) and without it (legacy), pole fades out with Drive, reset/automation behaviour;
++//  6. (card 07-od-small-signal) level-dependent feedback-diode clipper of the new law: solver accuracy, small-signal wiring against the analytic
++//     chain, single-tone levels against Gojira X anchors (Drive 0 / 0.1 / 5 / 10 at -48...-6 dBFS), level dependence of the saturated output
++//     (fails on the old tanh clipper), silence/extreme input/DC/block invariance, legacy untouched.
+ #include <juce_audio_basics/juce_audio_basics.h>
+ 
+ #include "buzzrig/dsp/BuzzRigEffects.h"
+@@ -80,11 +83,30 @@ static cplx peakResp(double sr, double f0, double q, double gDb, double hz) {
+     const cplx z = std::polar(1.0, -2.0 * M_PI * hz / sr);
+     return ((1.0 + al * A) - 2.0 * c * z + (1.0 - al * A) * z * z) / ((1.0 + al / A) - 2.0 * c * z + (1.0 - al / A) * z * z);
+ }
++// RBJ high shelf, double precision (the implementation stores float coefficients; the difference is far below the test tolerances)
++static cplx highShelfResp(double sr, double f0, double q, double gDb, double hz) {
++    const double A = std::pow(10.0, gDb / 40.0), w0 = 2.0 * M_PI * f0 / sr, cw = std::cos(w0), al = std::sin(w0) / (2.0 * std::max(0.2, q)), sA = 2.0 * std::sqrt(A) * al;
++    const cplx z = std::polar(1.0, -2.0 * M_PI * hz / sr);
++    const double b0 = A * ((A + 1.0) + (A - 1.0) * cw + sA), b1 = -2.0 * A * ((A - 1.0) + (A + 1.0) * cw), b2 = A * ((A + 1.0) + (A - 1.0) * cw - sA);
++    const double a0 = (A + 1.0) - (A - 1.0) * cw + sA, a1 = 2.0 * ((A - 1.0) - (A + 1.0) * cw), a2 = (A + 1.0) - (A - 1.0) * cw - sA;
++    return (b0 + b1 * z + b2 * z * z) / (a0 + a1 * z + a2 * z * z);
++}
++// legacy: analytic small-signal response of the wet + dry sum before the tone stage at Drive 0 (clipper linear): 1st-order high-pass 380 Hz and the
++// 740 Hz bump on the wet path plus the 0.22 dry blend (both paths carry the same delay)
+ static double preToneDb(double sr, double hz, double poleHz) {
+     cplx wet = hp1(sr, 380.0, hz) * peakResp(sr, 740.0, 0.9, 2.0, hz) * hp1(sr, 7.0, hz);   // 7 Hz = the DC block after the clipper
+     if (poleHz > 0.0) wet *= hp1(sr, poleHz, hz);
+     return db(std::abs(wet + 0.22));
+ }
++// new law at Drive 0: pre-clip chain x small-signal gain of the clipper at its quiescent point (c * a * sech^2(bias/limit) / (k0 + cosh v0)) x DC block + dry
++static double softPreToneDb(double sr, double hz) {
++    const auto& L = OverdrivePedal::kSoft;
++    const double k = L.k0, u0 = L.a * L.limit * (std::tanh(L.bias / L.limit) + L.relBias), v0 = OverdrivePedal::diodeFb(u0, k);
++    const double sech = 1.0 / std::cosh(L.bias / L.limit), g = L.c * L.a * sech * sech / (k + std::cosh(v0));
++    const cplx pre = hp1(sr, L.hpfHz, hz) * hp1(sr, OverdrivePedal::driveLfCornerHz(0.0), hz) * peakResp(sr, L.humpHz, L.humpQ, L.humpDb, hz) *
++                     highShelfResp(sr, L.shelfHz, L.shelfQ, L.shelfDb, hz) * L.gain;
++    return db(std::abs(g * pre * hp1(sr, 7.0, hz) + 0.22));
++}
+ 
+ int main() {
+     // 1. wiring: gain ratio between Tone 0.2 and 0.8 equals the analytic cascade
+@@ -179,24 +201,24 @@ int main() {
+     }
+     // 5. Drive-dependent low-frequency pole (07-od-drive-lf)
+     {
+-        check(OverdrivePedal::driveLfCornerHz(0.0) == 27.0, "pole corner is 27 Hz at Drive 0");
++        check(OverdrivePedal::driveLfCornerHz(0.0) == OverdrivePedal::kDriveLfHz, "pole corner is kDriveLfHz at Drive 0");
+         bool mono = true; double prev = 1e9;
+         for (int k = 0; k <= 100; ++k) { const double v = OverdrivePedal::driveLfCornerHz(k / 100.0); mono = mono && v <= prev; prev = v; }
+         check(mono, "pole corner falls monotonically with Drive");
+         check(OverdrivePedal::driveLfCornerHz(0.5) < 1.0 && OverdrivePedal::driveLfCornerHz(1.0) == OverdrivePedal::kDriveLfMinHz, "pole is below 1 Hz from Drive 50 %");
+-        check(OverdrivePedal::driveLfCornerHz(-2.0) == 27.0 && OverdrivePedal::driveLfCornerHz(9.0) == OverdrivePedal::kDriveLfMinHz, "pole law clamps outside 0..1");
++        check(OverdrivePedal::driveLfCornerHz(-2.0) == OverdrivePedal::kDriveLfHz && OverdrivePedal::driveLfCornerHz(9.0) == OverdrivePedal::kDriveLfMinHz, "pole law clamps outside 0..1");
+         // small-signal wiring at Drive 0, Tone 0.5, Level 5: measured gain = analytic wet+dry sum (with/without pole) + tone stage + level (x2)
+         for (double sr : {44100.0, 48000.0, 96000.0})
+             for (double hz : {65.0, 82.0, 130.0, 260.0}) {
+                 const double tone = toneStageDb(sr, hz, 0.5);
+-                const double gotNew = db(gainAt(sr, hz, 0.5f, false)) - 6.0206, wantNew = preToneDb(sr, hz, 27.0) + tone;
+-                check(std::abs(gotNew - wantNew) < 0.15, "Drive 0 small signal = chain with the 27 Hz pole", std::to_string(sr) + " Hz sr, " + std::to_string(hz) + " Hz: " + std::to_string(gotNew) + " vs " + std::to_string(wantNew));
++                const double gotNew = db(gainAt(sr, hz, 0.5f, false)) - 6.0206, wantNew = softPreToneDb(sr, hz) + tone;
++                check(std::abs(gotNew - wantNew) < 0.15, "Drive 0 small signal = analytic chain of the new law (pre-clip filters, clipper slope, dry)", std::to_string(sr) + " Hz sr, " + std::to_string(hz) + " Hz: " + std::to_string(gotNew) + " vs " + std::to_string(wantNew));
+                 const double gotOld = db(gainAt(sr, hz, 0.5f, true)) - 6.0206, wantOld = preToneDb(sr, hz, 0.0) + legacyDb(sr, hz, 0.5);
+                 check(std::abs(gotOld - wantOld) < 0.15, "legacy Drive 0 small signal has no pole", std::to_string(sr) + " Hz sr, " + std::to_string(hz) + " Hz: " + std::to_string(gotOld) + " vs " + std::to_string(wantOld));
+             }
+         // the pole must change the Drive 0 low end audibly (65 Hz is lower by about 1 dB relative to 130 Hz) and vanish at Drive 100 %
+         {
+-            const double sl0 = preToneDb(48000.0, 65.0, 27.0) - preToneDb(48000.0, 130.0, 27.0), sl1 = preToneDb(48000.0, 65.0, 0.0) - preToneDb(48000.0, 130.0, 0.0);
++            const double sl0 = preToneDb(48000.0, 65.0, OverdrivePedal::kDriveLfHz) - preToneDb(48000.0, 130.0, OverdrivePedal::kDriveLfHz), sl1 = preToneDb(48000.0, 65.0, 0.0) - preToneDb(48000.0, 130.0, 0.0);
+             check(sl1 - sl0 > 0.6, "pole lowers 65 Hz against 130 Hz at Drive 0 (analytic)", std::to_string(sl1 - sl0));
+         }
+         auto gainDrive = [](float drive, double hz, bool legacy, int block) {
