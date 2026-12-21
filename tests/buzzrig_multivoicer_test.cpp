@@ -698,7 +698,7 @@ static void testProcessor(const char* snapshot) {
             proc.processBlock(buf, empty);
         }
         ed->refresh();
-        if (snapshot != nullptr) {
+        if (snapshot != nullptr && juce::String::fromUTF8(snapshot).endsWithIgnoreCase(".png")) {
             const auto image = ed->createComponentSnapshot(ed->getLocalBounds(), true, 2.0f);
             juce::File file(juce::String::fromUTF8(snapshot));
             file.deleteFile();

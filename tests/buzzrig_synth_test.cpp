@@ -681,7 +681,7 @@ static void testProcessor(const char* snapshot) {
     proc->importPresetJson(buzzrig::satellite::synthFactoryPresets()[0].json, err);
     std::unique_ptr<juce::AudioProcessorEditor> editor(proc->createEditor());
     check(editor != nullptr && editor->getWidth() == 760, "editor is created");
-    if (snapshot != nullptr) {
+    if (snapshot != nullptr && juce::String::fromUTF8(snapshot).endsWithIgnoreCase(".png")) {
         const auto image = editor->createComponentSnapshot(editor->getLocalBounds(), true, 2.0f);
         juce::File file(juce::File::getCurrentWorkingDirectory().getChildFile(snapshot));
         file.deleteFile();

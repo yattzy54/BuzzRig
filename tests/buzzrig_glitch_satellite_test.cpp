@@ -578,7 +578,7 @@ int main(int argc, char** argv) {
             check(ed->knobText(0).startsWith("1/16"), "Rate shows the division");
             ed->selectPreset(2);
             check(ed->modeOn(2), "preset 3: Laser selected");
-            if (argc > 1) {
+            if (argc > 1 && juce::String::fromUTF8(argv[1]).endsWithIgnoreCase(".png")) {
                 juce::File out(juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]));
                 out.deleteFile();
                 juce::FileOutputStream stream(out);
