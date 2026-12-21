@@ -660,6 +660,110 @@ int main() {
         }
     }
 
+    // -------------------------------------------------------------------------
+    // Test 11: HQ stop tail against the real input (09-hq-stop-di). On real DI the note is still in the long
+    // analysis window after a stop, the instantaneous support gate of Test 10 sees ratio ~0 dB and does nothing, and
+    // the shifted wet path stays 2-10 dB above the delay-aligned input for 15-60 ms. Synthetic: 3-note chord
+    // (55/82.5/110 Hz, 11 harmonics, -38 dBFS), 3 ms stop, -66 dBFS noise residual, -12 st. The output power 30-60 ms
+    // after the stop must stay within +3 dB of the aligned input (tail limiter in PolyPitchEngine).
+    // Before the limiter: +6.1 dB (this build), after: about -0.5 dB. Control: held note and slow natural decay keep
+    // their out/in power spread (50 ms windows, 0.5-2.5 s) within 1.5 dB; baseline without the limiter 1.09 / 1.11 dB.
+    // -------------------------------------------------------------------------
+    {
+        bool allOk = true;
+        {
+            const double notes[3] = {55.0, 82.5, 110.0};
+            const int noteN = static_cast<int>(sr * 1.0), stopN = static_cast<int>(sr * 0.003);
+            const size_t total = static_cast<size_t>(sr * 2.0);
+            std::vector<float> in(total, 0.0f);
+            uint32_t rng = 5u;
+            double ph[3][12];
+            for (auto& row : ph)
+                for (double& v : row) { rng = rng * 1664525u + 1013904223u; v = 6.2831853 * (rng >> 8) / 16777216.0; }
+            const double noiseRms = 5.0e-4;  // -66 dBFS residual, as on the real DI
+            for (size_t i = 0; i < total; ++i) {
+                double t = i / sr, v = 0.0;
+                for (int j = 0; j < 3; ++j)
+                    for (int k = 1; k < 12; ++k)
+                        v += (1.0 / k) * std::sin(6.2831853 * notes[j] * k * t + ph[j][k]);
+                double g = 0.0;
+                if (static_cast<int>(i) < noteN) g = 1.0;
+                else if (static_cast<int>(i) < noteN + stopN) g = 1.0 - double(static_cast<int>(i) - noteN) / stopN;
+                rng = rng * 1664525u + 1013904223u;
+                const double nz = ((rng >> 8) / 16777216.0 - 0.5) * 3.4641016 * noiseRms;
+                in[i] = static_cast<float>(0.02 * v * g / 3.0 + nz);
+            }
+            PolyPitchEngine eng;
+            eng.prepare(sr, 1, QualityMode::Balanced);
+            EngineParams p;
+            p.semitones = -12.0f;
+            p.formantPreserve = 0.65f;
+            p.mix = 1.0f;
+            eng.setParams(p);
+            const int lat = eng.getLatencySamples();
+            std::vector<float> in2(in);
+            in2.resize(total + static_cast<size_t>(lat), 0.0f);
+            std::vector<float> out(in2.size(), 0.0f);
+            for (size_t pos = 0; pos < in2.size(); pos += 256) {
+                int n = static_cast<int>(std::min<size_t>(256, in2.size() - pos));
+                const float* inP[1] = {in2.data() + pos};
+                float* outP[1] = {out.data() + pos};
+                eng.process(inP, outP, 1, n);
+            }
+            auto powDb = [&](const std::vector<float>& x, double a, double b, size_t shift) {
+                size_t i0 = static_cast<size_t>(a * sr) + shift, i1 = static_cast<size_t>(b * sr) + shift;
+                double e = 0.0;
+                for (size_t i = i0; i < i1; ++i) e += double(x[i]) * x[i];
+                return 10.0 * std::log10(e / double(i1 - i0) + 1e-20);
+            };
+            const double tail = powDb(out, 1.030, 1.060, static_cast<size_t>(lat)) - powDb(in, 1.030, 1.060, 0);
+            std::printf("[Test 11] HQ stop tail vs aligned input 30-60 ms (chord, -12 st): %+.1f dB (limit +3.0)\n", tail);
+            if (tail > 3.0) allOk = false;
+        }
+        if (!allOk) {
+            std::printf("  FAIL: HQ stop tail exceeds the aligned input!\n");
+            ++failures;
+        }
+
+        // Control: held note (no decay) and slow natural decay; 50 ms out/in power spread over 0.5-2.5 s must stay within 1.5 dB
+        // (the limiter must not touch sustained material; engine baseline without it is 1.09 / 1.11 dB).
+        bool ctlOk = true;
+        for (int mode = 0; mode < 2; ++mode) {
+            const size_t total = static_cast<size_t>(sr * 3.0);
+            std::vector<float> in(total, 0.0f);
+            for (size_t i = 0; i < total; ++i) {
+                double t = i / sr, v = 0.0;
+                for (int k = 1; k < 12; ++k)
+                    v += (1.0 / k) * std::sin(6.2831853 * 82.4 * k * t + 0.3 * k);
+                in[i] = static_cast<float>(0.03 * v * (mode == 0 ? 1.0 : std::exp(-t / 1.5)) / 2.0);
+            }
+            PolyPitchEngine eng;
+            eng.prepare(sr, 1, QualityMode::Balanced);
+            EngineParams p;
+            p.semitones = -12.0f;
+            p.formantPreserve = 0.65f;
+            p.mix = 1.0f;
+            eng.setParams(p);
+            std::vector<float> out;
+            processMono(eng, in, out, 256);
+            const size_t W = static_cast<size_t>(sr * 0.05);
+            double lo = 1e9, hi = -1e9;
+            for (size_t a = static_cast<size_t>(sr * 0.5); a + W < static_cast<size_t>(sr * 2.5); a += W) {
+                double e = 0.0, ei = 0.0;
+                for (size_t i = a; i < a + W; ++i) { e += double(out[i]) * out[i]; ei += double(in[i]) * in[i]; }
+                const double d = 10.0 * std::log10(e / (ei + 1e-20) + 1e-20);
+                lo = std::min(lo, d);
+                hi = std::max(hi, d);
+            }
+            std::printf("[Test 11] control %s: out/in 50 ms power spread %.2f dB (limit 1.5)\n", mode == 0 ? "held note" : "natural decay", hi - lo);
+            if (hi - lo > 1.5) ctlOk = false;
+        }
+        if (!ctlOk) {
+            std::printf("  FAIL: HQ tail limiter modulates sustained material!\n");
+            ++failures;
+        }
+    }
+
     std::printf("\n=== Finished with %d failure(s) ===\n", failures);
     return failures;
 }

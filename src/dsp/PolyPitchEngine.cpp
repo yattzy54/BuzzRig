@@ -180,6 +180,16 @@ void PolyPitchEngine::configureGeometry(double sampleRate, QualityMode mode) {
         wetHpf_[static_cast<size_t>(ch)].configure(sampleRate_, 10.0);
     }
     configureChugFilters(sampleRate_);
+
+    {   // 09-hq-stop-di tail limiter coefficients
+        const float sr = static_cast<float>(sampleRate_);
+        tailAlphaEnv_ = 1.0f - std::exp(-1.0f / (0.005f * sr));
+        tailAlphaFast_ = 1.0f - std::exp(-1.0f / (0.003f * sr));
+        tailAtk_ = 1.0f - std::exp(-1.0f / (0.001f * sr));
+        tailRel_ = 1.0f - std::exp(-1.0f / (0.020f * sr));
+        tailPeakDecay_ = std::exp(-1.0f / (0.100f * sr));
+        tailHoldSamples_ = static_cast<int>(0.012f * sr);
+    }
 }
 
 void PolyPitchEngine::buildFormantBands() {
@@ -213,6 +223,7 @@ void PolyPitchEngine::reset() {
         std::fill(prevPhase_[static_cast<size_t>(ch)].begin(), prevPhase_[static_cast<size_t>(ch)].end(), 0.0f);
         std::fill(prevMag_[static_cast<size_t>(ch)].begin(), prevMag_[static_cast<size_t>(ch)].end(), 0.0f);
         wetHpf_[static_cast<size_t>(ch)].reset();
+        tailLim_[static_cast<size_t>(ch)].reset();
         chugState_[static_cast<size_t>(ch)].reset();
     }
 
@@ -340,11 +351,13 @@ void PolyPitchEngine::process(const float* const* inputs, float* const* outputs,
         }
 
         float drySamples[kMaxChannels];
+        float inNow[kMaxChannels];
 
         // 1. Push incoming samples into analysis ring buffer & exact-latency dry delay
         for (int ch = 0; ch < activeChannels; ++ch) {
             const float inVal = inputs[ch][i] * smoothedInGain_;
             peakIn = std::max(peakIn, std::abs(inVal));
+            inNow[ch] = inVal;
 
             inRing_[static_cast<size_t>(ch)][static_cast<size_t>(inWritePos_)] = inVal;
 
@@ -364,17 +377,54 @@ void PolyPitchEngine::process(const float* const* inputs, float* const* outputs,
             processHop(activeChannels);
         }
 
-        // 3. Pop finished OLA wet sample & mix with exact-aligned dry
-        float mixedSamples[kMaxChannels];
+        // 3. Pop finished OLA wet sample, limit its stop tail, mix with exact-aligned dry
+        float wetSamples[kMaxChannels];
         for (int ch = 0; ch < activeChannels; ++ch) {
             float wetVal = outRing_[static_cast<size_t>(ch)][static_cast<size_t>(outReadPos_)];
             outRing_[static_cast<size_t>(ch)][static_cast<size_t>(outReadPos_)] = 0.0f;
 
             if (applyHpf)
                 wetVal = wetHpf_[static_cast<size_t>(ch)].process(wetVal);
-
-            mixedSamples[ch] = (1.0f - smoothedMix_) * drySamples[ch] + smoothedMix_ * wetVal;
+            wetSamples[ch] = wetVal;
         }
+
+        if (applyHpf) {
+            // Floor 1e-9 (-90 dBFS power) keeps digital silence and the noise floor out of the ratio.
+            constexpr float kFloor = 1e-9f;
+            constexpr float kMargin = 1.9952623f;      // +3 dB power over the aligned dry envelope
+            constexpr float kAttackRatio = 4.0f;       // look-ahead attack: undelayed 3 ms power > 4x aligned dry
+            constexpr float kDecayRatio = 0.031622777f; // decay state: dry envelope <= peak - 15 dB
+            float linkedGain = 1.0f;
+            for (int ch = 0; ch < activeChannels; ++ch) {
+                auto& tl = tailLim_[static_cast<size_t>(ch)];
+                const float dry = drySamples[ch];
+                const float wet = wetSamples[ch];
+                tl.eFast += tailAlphaFast_ * (inNow[ch] * inNow[ch] - tl.eFast);
+                tl.eDry += tailAlphaEnv_ * (dry * dry - tl.eDry);
+                tl.eWet += tailAlphaEnv_ * (wet * wet - tl.eWet);
+                tl.peak = std::max(tl.eDry, tl.peak * tailPeakDecay_);
+                if (tl.eFast > kAttackRatio * tl.eDry + kFloor)
+                    tl.hold = tailHoldSamples_;
+                const bool attackNear = tl.hold > 0;
+                if (tl.hold > 0)
+                    --tl.hold;
+                const float allowed = kMargin * tl.eDry + kFloor;
+                float target = 1.0f;
+                if (!attackNear && tl.eDry < kDecayRatio * tl.peak && tl.eWet > allowed)
+                    target = std::sqrt(allowed / tl.eWet);
+                tl.gain += ((target < tl.gain || attackNear) ? tailAtk_ : tailRel_) * (target - tl.gain);
+                linkedGain = std::min(linkedGain, tl.gain);
+            }
+            for (int ch = 0; ch < activeChannels; ++ch)
+                wetSamples[ch] *= linkedGain;
+        } else {
+            for (int ch = 0; ch < kMaxChannels; ++ch)
+                tailLim_[static_cast<size_t>(ch)].reset();
+        }
+
+        float mixedSamples[kMaxChannels];
+        for (int ch = 0; ch < activeChannels; ++ch)
+            mixedSamples[ch] = (1.0f - smoothedMix_) * drySamples[ch] + smoothedMix_ * wetSamples[ch];
 
         // 4. Optional CHUG stage: tight 68 Hz HPF + ratio-based dynamic 185 Hz palm-mute tamer
         //    + anti-boxiness & 1.75 kHz pick focus + phase-coherent 2.4 kHz transient bite

@@ -1,0 +1,77 @@
+events {'all': 31, 'A': 8, 'B': 23}
+
+ref tail dBFS median/p90/max, per st, tier all
+ st -12 15-60:  -58.4  -40.9  -33.2 | 60-100:  -62.9  -50.6  -48.3 | 100-200:  -65.0  -39.4  -26.2
+ st -5 15-60:  -59.7  -45.9  -37.3 | 60-100:  -64.0  -52.4  -49.1 | 100-200:  -65.9  -39.0  -26.2
+ st +7 15-60:  -55.4  -41.6  -34.9 | 60-100:  -62.9  -52.7  -49.2 | 100-200:  -65.4  -39.1  -26.6
+
+d = engine - ref (dB): median / p90 / max / share>6dB, N
+hqhead   all st -12 |   -1.6   +4.2  +13.6   3.2% N31 |   -1.0   +2.8  +14.9   3.2% N31 |   -1.5   +0.7   +5.9   0.0% N31 PASS
+hqhead   all st  -5 |   +0.5   +7.7   +9.4  19.4% N31 |   -0.4   +3.5  +13.9   3.2% N31 |   -0.6   +0.6   +1.7   0.0% N31 FAIL
+hqhead   all st   7 |   -1.0   +6.3  +11.7  12.9% N31 |   -0.7   +2.1  +16.5   3.2% N31 |   -1.2   +0.5   +1.3   0.0% N31 FAIL
+hqhead   all st all |   -0.6   +6.9  +13.6  11.8% N93 |   -0.9   +2.9  +16.5   3.2% N93 |   -1.1   +0.6   +5.9   0.0% N93 FAIL
+hqhead   A   st -12 |   +3.7  +13.6  +13.6  12.5% N8 |   -3.1   -0.5   -0.5   0.0% N8 |   -4.2   -1.3   -1.3   0.0% N8
+hqhead   A   st  -5 |   +7.7   +9.4   +9.4  62.5% N8 |   -1.2   +5.0   +5.0   0.0% N8 |   -1.3   -0.4   -0.4   0.0% N8
+hqhead   A   st   7 |   +4.2  +11.7  +11.7  37.5% N8 |   -1.4   +3.6   +3.6   0.0% N8 |   -4.5   -1.2   -1.2   0.0% N8
+hqhead   A   st all |   +4.2   +9.5  +13.6  37.5% N24 |   -1.7   +1.3   +5.0   0.0% N24 |   -4.2   -1.1   -0.4   0.0% N24
+hqhead   B   st -12 |   -1.9   +1.1   +5.7   0.0% N23 |   -0.6   +2.9  +14.9   4.3% N23 |   -0.7   +0.9   +5.9   0.0% N23
+hqhead   B   st  -5 |   -0.6   +3.5   +6.9   4.3% N23 |   -0.4   +3.5  +13.9   4.3% N23 |   -0.4   +0.6   +1.7   0.0% N23
+hqhead   B   st   7 |   -1.1   +4.4   +8.5   4.3% N23 |   -0.7   +2.1  +16.5   4.3% N23 |   -0.6   +1.1   +1.3   0.0% N23
+hqhead   B   st all |   -1.3   +3.9   +8.5   2.9% N69 |   -0.6   +3.5  +16.5   4.3% N69 |   -0.5   +0.9   +5.9   0.0% N69
+cand     all st -12 |   -1.7   +0.9  +10.9   3.2% N31 |   -1.9   +2.7  +13.0   3.2% N31 |   -1.6   +0.7   +5.8   0.0% N31 PASS
+cand     all st  -5 |   -0.4   +3.3   +8.4   6.5% N31 |   -1.6   +2.3  +12.3   3.2% N31 |   -0.6   +0.6   +1.7   0.0% N31 PASS
+cand     all st   7 |   -1.6   +1.9   +3.8   0.0% N31 |   -1.4   +1.1  +10.3   3.2% N31 |   -1.2   +0.5   +1.3   0.0% N31 PASS
+cand     all st all |   -1.3   +2.0  +10.9   3.2% N93 |   -1.5   +2.3  +13.0   3.2% N93 |   -1.3   +0.6   +5.8   0.0% N93 PASS
+cand     A   st -12 |   -0.5  +10.9  +10.9  12.5% N8 |   -3.6   -1.2   -1.2   0.0% N8 |   -4.4   -1.3   -1.3   0.0% N8
+cand     A   st  -5 |   +3.3   +8.4   +8.4  25.0% N8 |   -1.8   +0.2   +0.2   0.0% N8 |   -1.5   -0.4   -0.4   0.0% N8
+cand     A   st   7 |   -0.5   +3.8   +3.8   0.0% N8 |   -1.7   +2.3   +2.3   0.0% N8 |   -4.5   -1.2   -1.2   0.0% N8
+cand     A   st all |   -0.4   +6.0  +10.9  12.5% N24 |   -2.0   +0.1   +2.3   0.0% N24 |   -4.4   -1.3   -0.4   0.0% N24
+cand     B   st -12 |   -2.5   +0.3   +2.0   0.0% N23 |   -1.3   +2.8  +13.0   4.3% N23 |   -0.7   +0.9   +5.8   0.0% N23
+cand     B   st  -5 |   -0.6   +1.8   +3.0   0.0% N23 |   -0.9   +2.6  +12.3   4.3% N23 |   -0.4   +0.6   +1.7   0.0% N23
+cand     B   st   7 |   -1.6   +1.8   +2.7   0.0% N23 |   -1.0   +1.1  +10.3   4.3% N23 |   -0.6   +1.1   +1.3   0.0% N23
+cand     B   st all |   -1.6   +1.8   +3.0   0.0% N69 |   -1.0   +2.8  +13.0   4.3% N69 |   -0.5   +0.9   +5.8   0.0% N69
+live     all st -12 |   -0.1   +1.5   +9.4   3.2% N31 |   -0.0   +1.7   +9.1   3.2% N31 |   +0.0   +1.3   +5.9   0.0% N31 PASS
+live     all st  -5 |   -0.3   +1.8   +5.1   0.0% N31 |   -0.1   +2.1   +5.5   0.0% N31 |   -0.0   +0.7   +2.2   0.0% N31 PASS
+live     all st   7 |   -1.2   +0.9   +2.3   0.0% N31 |   +0.1   +2.1   +4.4   0.0% N31 |   -0.1   +1.1   +1.9   0.0% N31 PASS
+live     all st all |   -0.4   +1.0   +9.4   1.1% N93 |   -0.0   +2.1   +9.1   1.1% N93 |   -0.0   +1.1   +5.9   0.0% N93 PASS
+live     A   st -12 |   +0.3   +9.4   +9.4  12.5% N8 |   +0.1   +1.4   +1.4   0.0% N8 |   +0.0   +1.5   +1.5   0.0% N8
+live     A   st  -5 |   +0.4   +2.3   +2.3   0.0% N8 |   -0.3   +2.3   +2.3   0.0% N8 |   -0.5   +0.7   +0.7   0.0% N8
+live     A   st   7 |   -0.3   +2.3   +2.3   0.0% N8 |   -0.2   +2.1   +2.1   0.0% N8 |   +0.0   +0.7   +0.7   0.0% N8
+live     A   st all |   +0.1   +2.3   +9.4   4.2% N24 |   -0.2   +2.1   +2.3   0.0% N24 |   -0.2   +0.7   +1.5   0.0% N24
+live     B   st -12 |   -0.2   +0.5   +3.0   0.0% N23 |   -0.0   +2.3   +9.1   4.3% N23 |   +0.2   +1.3   +5.9   0.0% N23
+live     B   st  -5 |   -0.4   +0.8   +5.1   0.0% N23 |   -0.0   +1.6   +5.5   0.0% N23 |   +0.0   +1.0   +2.2   0.0% N23
+live     B   st   7 |   -1.4   +0.2   +1.0   0.0% N23 |   +0.1   +2.4   +4.4   0.0% N23 |   -0.1   +1.5   +1.9   0.0% N23
+live     B   st all |   -0.7   +0.5   +5.1   0.0% N69 |   -0.0   +2.4   +9.1   1.4% N69 |   -0.0   +1.3   +5.9   0.0% N69
+
+per-event 15-60 ms (tier, di, t_src, pre dBFS | ref | engines...) st=-12/-5/+7 -> d per engine
+A A01    8.08 pre -43.2 | ref -64.9 hqhead  +2.7 cand  +0.9 live  +0.3 | ref -66.5 hqhead  +7.0 cand  +4.7 live  +1.9 | ref -65.0 hqhead  +9.5 cand  +3.5 live  +0.9 |
+B A01   20.04 pre -42.0 | ref -58.6 hqhead  +1.0 cand  +0.3 live  -2.1 | ref -60.1 hqhead  +1.5 cand  +0.4 live  -1.7 | ref -57.8 hqhead  +5.2 cand  +1.3 live  -4.5 |
+B A01   32.01 pre -32.4 | ref -46.7 hqhead  -5.8 cand  -5.8 live  -0.0 | ref -47.3 hqhead  -3.9 cand  -4.3 live  +1.0 | ref -46.6 hqhead  -0.5 cand  -0.8 live  -0.9 |
+A A01   32.06 pre -45.5 | ref -75.4 hqhead +13.6 cand +10.9 live  +9.4 | ref -68.2 hqhead  +9.4 cand  +8.4 live  +2.3 | ref -67.8 hqhead +11.7 cand  +3.8 live  +2.3 |
+B A01   44.03 pre -43.3 | ref -63.5 hqhead  +0.7 cand  -0.0 live  +0.5 | ref -64.6 hqhead  +4.8 cand  +3.0 live  -0.3 | ref -63.9 hqhead  +8.5 cand  +2.7 live  +0.1 |
+A A01   44.04 pre -44.9 | ref -63.3 hqhead  +1.9 cand  +1.4 live  +0.1 | ref -63.2 hqhead  -1.9 cand  -1.9 live  -0.2 | ref -63.3 hqhead  -1.5 cand  -4.7 live  +0.9 |
+B A02    7.19 pre -31.3 | ref -49.4 hqhead  -2.5 cand  -2.5 live  -4.6 | ref -49.9 hqhead  -1.9 cand  -1.9 live  +0.3 | ref -49.9 hqhead  -0.4 cand  -0.5 live  -0.0 |
+B A02   12.39 pre -26.8 | ref -40.9 hqhead  -4.1 cand  -4.2 live  +1.5 | ref -45.9 hqhead  +1.9 cand  +1.8 live  +5.1 | ref -41.6 hqhead  -1.6 cand  -1.7 live  -1.7 |
+B A02   12.73 pre -27.0 | ref -40.9 hqhead  -8.5 cand  -8.7 live  -7.9 | ref -37.3 hqhead -12.0 cand -12.1 live -12.5 | ref -34.9 hqhead -14.2 cand -14.3 live -15.6 |
+B A04    8.01 pre -38.1 | ref -49.3 hqhead  -0.5 cand  -0.5 live  +0.2 | ref -49.3 hqhead  +0.5 cand  +0.5 live  -0.3 | ref -42.9 hqhead  -5.4 cand  -5.4 live  -6.3 |
+B A04   14.24 pre -38.6 | ref -50.5 hqhead  -1.7 cand  -1.7 live  -0.1 | ref -50.4 hqhead  -1.3 cand  -1.3 live  -0.3 | ref -50.6 hqhead  -1.0 cand  -1.0 live  +0.0 |
+B A04   24.79 pre -41.2 | ref -50.9 hqhead  -0.9 cand  -0.9 live  -1.1 | ref -51.8 hqhead  -0.6 cand  -0.6 live  -0.0 | ref -48.0 hqhead  -3.4 cand  -3.4 live  -3.9 |
+B A04   26.13 pre -41.6 | ref -58.4 hqhead  -1.8 cand  -1.8 live  +0.4 | ref -58.7 hqhead  +1.0 cand  +0.5 live  +0.2 | ref -47.5 hqhead -10.6 cand -11.3 live -11.6 |
+B A04   30.33 pre -41.5 | ref -51.8 hqhead  -2.6 cand  -2.6 live  -2.7 | ref -48.3 hqhead  -6.3 cand  -6.3 live  -5.6 | ref -54.4 hqhead  +1.0 cand  +1.0 live  +0.2 |
+B A04   36.14 pre -48.7 | ref -60.5 hqhead  -1.3 cand  -1.3 live  +0.5 | ref -59.7 hqhead  -2.0 cand  -2.0 live  -0.7 | ref -57.7 hqhead  -2.3 cand  -2.3 live  -2.8 |
+B A04   39.04 pre -49.6 | ref -73.3 hqhead  -3.0 cand  -3.0 live  -0.2 | ref -73.9 hqhead  -2.7 cand  -2.7 live  -0.9 | ref -74.4 hqhead  -1.1 cand  -1.1 live  -0.1 |
+A A04   39.05 pre -50.9 | ref -81.2 hqhead  -1.6 cand  -1.6 live  +1.0 | ref -81.4 hqhead  -0.4 cand  -0.4 live  +0.1 | ref -81.0 hqhead  -0.5 cand  -0.5 live  -0.3 |
+B A05   27.58 pre -55.8 | ref -68.3 hqhead  -5.2 cand  -5.2 live  -1.5 | ref -70.3 hqhead  -5.8 cand  -5.8 live  +0.2 | ref -61.9 hqhead  -9.9 cand -10.1 live  -8.2 |
+B A06   15.41 pre -28.8 | ref -39.8 hqhead  -5.1 cand  -5.1 live  -3.5 | ref -43.5 hqhead  -0.6 cand  -0.6 live  +0.8 | ref -39.8 hqhead  -4.6 cand  -4.6 live  -3.7 |
+B A06   36.32 pre -54.8 | ref -71.6 hqhead  -1.9 cand  -4.3 live  -0.1 | ref -71.4 hqhead  +3.5 cand  +0.3 live  -0.4 | ref -71.6 hqhead  +3.9 cand  -1.0 live  +1.0 |
+B B01    9.68 pre -30.2 | ref -50.4 hqhead  +1.1 cand  +0.9 live  +0.3 | ref -50.6 hqhead  +2.2 cand  +1.8 live  -0.3 | ref -50.5 hqhead  +3.9 cand  +1.9 live  -0.4 |
+B B01   12.42 pre -32.7 | ref -48.0 hqhead  +0.0 cand  +0.0 live  +0.2 | ref -47.4 hqhead  -0.4 cand  -0.4 live  -0.7 | ref -47.3 hqhead  -1.5 cand  -1.5 live  -0.4 |
+B B01   20.69 pre -32.3 | ref -33.2 hqhead -15.1 cand -19.9 live -19.3 | ref -38.4 hqhead  -9.8 cand -14.0 live -13.9 | ref -38.8 hqhead -11.4 cand -13.0 live -14.6 |
+B B01   23.44 pre -31.3 | ref -45.9 hqhead  -3.2 cand  -7.4 live  -7.6 | ref -53.2 hqhead  +2.4 cand  -0.7 live  -2.5 | ref -54.8 hqhead  +0.9 cand  -1.6 live  -0.4 |
+B B01   35.98 pre -50.7 | ref -69.9 hqhead  +1.1 cand  +0.1 live  +3.0 | ref -66.5 hqhead  +3.0 cand  +0.8 live  -0.9 | ref -66.4 hqhead  +4.4 cand  +1.8 live  -1.4 |
+B B02   16.02 pre -47.6 | ref -58.2 hqhead  -3.5 cand  -3.7 live  -2.6 | ref -59.3 hqhead  -6.4 cand  -7.1 live  -1.2 | ref -58.9 hqhead  -2.7 cand  -2.7 live  +0.2 |
+A B02   36.77 pre -46.3 | ref -69.4 hqhead  +5.1 cand  -0.6 live  +0.1 | ref -64.9 hqhead  +2.2 cand  -3.1 live  -4.5 | ref -55.4 hqhead  -3.7 cand -10.5 live -13.4 |
+A B02   58.00 pre -41.0 | ref -48.6 hqhead  -9.9 cand -12.9 live -15.8 | ref -65.8 hqhead  +9.2 cand  +6.0 live  +1.8 | ref -48.9 hqhead  -9.5 cand -13.6 live -15.2 |
+B B02   79.40 pre -42.2 | ref -61.6 hqhead  +5.7 cand  +2.0 live  -0.7 | ref -61.9 hqhead  +6.9 cand  +0.1 live  -0.9 | ref -61.1 hqhead  +2.2 cand  -1.6 live  -1.6 |
+A B02   79.41 pre -43.4 | ref -63.3 hqhead  +4.2 cand  -3.3 live  -2.3 | ref -64.5 hqhead  +8.7 cand  +2.0 live  -0.8 | ref -64.2 hqhead  +6.3 cand  -2.3 live  -1.2 |
+A B02  100.70 pre -39.2 | ref -63.1 hqhead  +3.7 cand  -0.5 live  +2.3 | ref -63.7 hqhead  +7.7 cand  +3.3 live  +0.4 | ref -61.0 hqhead  +4.2 cand  +0.0 live  -1.7 |

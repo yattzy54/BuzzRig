@@ -291,6 +291,19 @@ private:
     // Post-processing DC / sub-rumble filter on wet path
     std::array<BiquadHPF, kMaxChannels> wetHpf_;
 
+    // 09-hq-stop-di: decay-only output envelope limiter. The long analysis window keeps smearing a note
+    // after a hard stop, so the wet path stays above the (delay-aligned) dry input for tens of ms. While the
+    // dry envelope is >=15 dB below its own 100 ms peak (decay state) and no attack is coming, the wet
+    // short-term power is held to dry + 3 dB. Attacks are detected on the undelayed input (look-ahead = latency).
+    struct TailLimiter {
+        float eDry = 0.0f, eWet = 0.0f, eFast = 0.0f, peak = 0.0f, gain = 1.0f;
+        int hold = 0;
+        void reset() noexcept { eDry = eWet = eFast = peak = 0.0f; gain = 1.0f; hold = 0; }
+    };
+    std::array<TailLimiter, kMaxChannels> tailLim_;
+    float tailAlphaEnv_ = 0.0f, tailAlphaFast_ = 0.0f, tailAtk_ = 0.0f, tailRel_ = 0.0f, tailPeakDecay_ = 0.0f;
+    int tailHoldSamples_ = 0;
+
     // CHUG tightener & dynamic palm-mute shaper state
     std::array<ChugChannelState, kMaxChannels> chugState_;
     float smoothedChugMix_ = 0.0f;
