@@ -1,0 +1,317 @@
+// 06-vintage: Fuzz Vintage DSP core acceptance test.
+//   buzzrig_fuzz_vintage_test                      run all structural checks
+//   buzzrig_fuzz_vintage_test --render in out [k=v ...]   process a float32 stereo WAV
+//   keys: fuzz bass treble level bypass (physical units: %, dB, dB, dB, 0/1), block (default 512)
+// The comparison against Rabea X lives in iterations/06-vintage-eval.py and uses --render.
+#include "buzzrig/dsp/FuzzVintage.h"
+
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <random>
+#include <string>
+#include <vector>
+
+using buzzrig::FuzzVintage;
+
+static int failures = 0;
+static void check(bool ok, const char* msg, double a = 0, double b = 0) {
+    if (!ok) { std::printf("FAIL: %s (%.6g, %.6g)\n", msg, a, b); ++failures; }
+}
+static constexpr double kPi = 3.14159265358979323846;
+static double db(double x) { return 20.0 * std::log10(std::max(std::abs(x), 1e-12)); }
+
+struct Buf { std::vector<float> l, r; };
+
+static Buf run(double sr, FuzzVintage::Parameters p, const std::vector<float>& in, int block, bool stereo = true) {
+    FuzzVintage fx; fx.prepare(sr); fx.setParameters(p); fx.reset();
+    Buf b{in, in};
+    for (size_t i = 0; i < in.size(); i += static_cast<size_t>(block)) {
+        const int n = static_cast<int>(std::min<size_t>(static_cast<size_t>(block), in.size() - i));
+        fx.process(b.l.data() + i, stereo ? b.r.data() + i : nullptr, n);
+    }
+    return b;
+}
+
+static std::vector<float> sine(double sr, double f, double dbfs, double sec) {
+    std::vector<float> x(static_cast<size_t>(sec * sr));
+    const double a = std::pow(10.0, dbfs / 20.0);
+    for (size_t i = 0; i < x.size(); ++i) x[i] = static_cast<float>(a * std::sin(2 * kPi * f * static_cast<double>(i) / sr));
+    return x;
+}
+
+// DI-like test material: decaying plucks of a few harmonics + a noise floor, deterministic.
+static std::vector<float> pluckSignal(double sr, double sec) {
+    std::vector<float> x(static_cast<size_t>(sec * sr), 0.0f);
+    std::mt19937 rng(7); std::uniform_real_distribution<double> u(-1.0, 1.0);
+    const double notes[] = {55.0, 61.7, 82.4, 110.0};
+    for (size_t i = 0; i < x.size(); ++i) {
+        const double t = static_cast<double>(i) / sr, ph = std::fmod(t, 0.5);
+        const double f = notes[static_cast<int>(t / 0.5) % 4];
+        double v = 0;
+        for (int k = 1; k <= 6; ++k) v += std::sin(2 * kPi * f * k * t) / k;
+        x[i] = static_cast<float>(0.12 * v * std::exp(-ph / 0.18) * std::min(1.0, ph / 0.003) + 0.0005 * u(rng));
+    }
+    return x;
+}
+
+static double rmsOf(const std::vector<float>& x, size_t a, size_t b) {
+    double s = 0; for (size_t i = a; i < b; ++i) s += static_cast<double>(x[i]) * x[i];
+    return std::sqrt(s / static_cast<double>(b - a));
+}
+static double goertzel(const std::vector<float>& x, size_t from, size_t n, double f, double sr) {
+    const double w = 2 * kPi * f / sr, c = 2 * std::cos(w);
+    double s1 = 0, s2 = 0;
+    for (size_t i = 0; i < n; ++i) { const double s0 = x[from + i] + c * s1 - s2; s2 = s1; s1 = s0; }
+    return 2 * std::hypot(s1 - s2 * std::cos(w), s2 * std::sin(w)) / static_cast<double>(n);
+}
+
+static void testBlockIndependenceAndReset() {
+    FuzzVintage::Parameters p; p.fuzzPercent = 63; p.bassDb = 5; p.trebleDb = -4; p.levelDb = 2;
+    const auto in = pluckSignal(48000, 2.0);
+    std::vector<float> ref;
+    for (int block : {1, 7, 64, 513, 4096}) {
+        const Buf b = run(48000, p, in, block);
+        if (ref.empty()) ref = b.l;
+        else check(std::memcmp(ref.data(), b.l.data(), ref.size() * 4) == 0, "block-size independent (bitwise)", block);
+    }
+    // The two channels are independent and identical for identical input.
+    const Buf b = run(48000, p, in, 256);
+    check(std::memcmp(b.l.data(), b.r.data(), b.l.size() * 4) == 0, "L == R for identical input");
+    // Mono call (right == nullptr) equals the left channel of a stereo call.
+    const Buf m = run(48000, p, in, 256, false);
+    check(std::memcmp(m.l.data(), b.l.data(), b.l.size() * 4) == 0, "mono call equals stereo left");
+    // reset() reproduces the render exactly.
+    FuzzVintage fx; fx.prepare(48000); fx.setParameters(p); fx.reset();
+    std::vector<float> a1 = in, a2 = in, d = in;
+    fx.process(a1.data(), d.data(), static_cast<int>(in.size()));
+    fx.reset(); d = in;
+    fx.process(a2.data(), d.data(), static_cast<int>(in.size()));
+    check(std::memcmp(a1.data(), a2.data(), a1.size() * 4) == 0, "reset reproduces the render bitwise");
+    // Silence in -> silence out after reset.
+    fx.reset(); std::vector<float> z(4800, 0.f), z2(4800, 0.f);
+    fx.process(z.data(), z2.data(), 4800);
+    bool zero = true; for (float v : z) zero = zero && v == 0.f;
+    check(zero, "silence in -> exact silence out");
+}
+
+static void testTail() {
+    // After a loud burst the output must settle to silence (below -140 dBFS) within 3 s, at maximum Fuzz and Bass.
+    FuzzVintage::Parameters p; p.fuzzPercent = 100; p.bassDb = 12;
+    FuzzVintage fx; fx.prepare(48000); fx.setParameters(p); fx.reset();
+    std::vector<float> l = sine(48000, 110, -6, 0.5), r = l;
+    l.resize(48000 * 4, 0.0f); r.resize(48000 * 4, 0.0f);
+    fx.process(l.data(), r.data(), static_cast<int>(l.size()));
+    double tail = 0;
+    for (size_t i = 48000 * 3; i < l.size(); ++i) tail = std::max<double>(tail, std::abs(l[i]));
+    std::printf("  tail level after 3 s of silence %.1f dBFS\n", db(tail));
+    check(db(tail) < -140.0, "burst tail decays to silence", db(tail));
+}
+
+static void testSanitise() {
+    FuzzVintage::Parameters p; p.fuzzPercent = 100; p.bassDb = 12; p.trebleDb = 12; p.levelDb = 18;
+    FuzzVintage fx; fx.prepare(48000); fx.setParameters(p); fx.reset();
+    std::vector<float> bad(4000, 0.1f); bad[100] = NAN; bad[200] = INFINITY; bad[300] = -INFINITY; bad[400] = 1e30f; bad[500] = -1e30f;
+    std::vector<float> bad2 = bad;
+    fx.process(bad.data(), bad2.data(), 4000);
+    bool fin = true; double pk = 0;
+    for (float v : bad) { fin = fin && std::isfinite(v); pk = std::max<double>(pk, std::abs(v)); }
+    check(fin, "non-finite and huge input stays finite");
+    check(pk < 8.0, "output bounded (+18 dBFS) even at maximum Bass/Treble/Level with hostile input", pk);
+    // After the bad block the state recovers: a clean tone matches a fresh instance after the settle time.
+    const auto tone = sine(48000, 200, -20, 1.0);
+    std::vector<float> a = tone, ar = tone;
+    fx.process(a.data(), ar.data(), static_cast<int>(a.size()));
+    const Buf fresh = run(48000, p, tone, 512);
+    double md = 0; for (size_t i = 30000; i < a.size(); ++i) md = std::max<double>(md, std::abs(a[i] - fresh.l[i]));
+    check(md < 1e-3, "state recovers after non-finite input", md);
+}
+
+static void testBypassAndLevel() {
+    const auto in = pluckSignal(48000, 1.5);
+    FuzzVintage::Parameters p; p.bypass = true;
+    const Buf b = run(48000, p, in, 256);
+    bool exact = true;
+    for (size_t i = FuzzVintage::kLatencySamples; i < in.size(); ++i) exact = exact && b.l[i] == in[i - FuzzVintage::kLatencySamples];
+    check(exact, "bypass is the input delayed by latencySamples() exactly");
+    // Toggle bypass on loud material: the wet/dry crossfade is smooth (no step beyond the program's own slope).
+    FuzzVintage fx; fx.prepare(48000);
+    FuzzVintage::Parameters q; q.fuzzPercent = 50; fx.setParameters(q); fx.reset();
+    const auto tone = sine(48000, 220, -12, 2.0);
+    std::vector<float> l = tone, r = tone;
+    double maxStep = 0, prev = 0;
+    for (size_t i = 0; i < l.size(); i += 64) {
+        q.bypass = ((i / 24000) % 2) == 1; fx.setParameters(q);
+        fx.process(l.data() + i, r.data() + i, 64);
+        for (size_t k = 0; k < 64; ++k) { if (i + k > 2000) maxStep = std::max(maxStep, std::abs(static_cast<double>(l[i + k]) - prev)); prev = l[i + k]; }
+    }
+    check(maxStep < 0.08, "bypass toggling is click-free", maxStep);
+    // Level: +6 dB doubles the output, -6 dB halves it (Level is the last linear gain).
+    p = {}; p.fuzzPercent = 30;
+    const auto t200 = sine(48000, 300, -60, 0.6);
+    const double r0 = rmsOf(run(48000, p, t200, 512).l, 20000, 28000);
+    p.levelDb = 6;  const double r6 = rmsOf(run(48000, p, t200, 512).l, 20000, 28000);
+    p.levelDb = -6; const double rm6 = rmsOf(run(48000, p, t200, 512).l, 20000, 28000);
+    check(std::abs(db(r6 / r0) - 6.0) < 0.02, "Level +6 dB", db(r6 / r0));
+    check(std::abs(db(rm6 / r0) + 6.0) < 0.02, "Level -6 dB", db(rm6 / r0));
+}
+
+static void testAutomation() {
+    // Random knob jumps every 64 samples for 10 s on a loud, busy signal: finite, bounded, no steps beyond the signal.
+    FuzzVintage fx; fx.prepare(48000);
+    FuzzVintage::Parameters p; fx.setParameters(p); fx.reset();
+    const auto in = pluckSignal(48000, 10.0);
+    std::vector<float> l = in, r = in;
+    std::mt19937 rng(3); std::uniform_real_distribution<float> u(0.0f, 1.0f);
+    for (size_t i = 0; i < l.size(); i += 64) {
+        p.fuzzPercent = 100 * u(rng); p.bassDb = -12 + 24 * u(rng); p.trebleDb = -12 + 24 * u(rng); p.levelDb = -18 + 36 * u(rng);
+        fx.setParameters(p);
+        fx.process(l.data() + i, r.data() + i, static_cast<int>(std::min<size_t>(64, l.size() - i)));
+    }
+    bool fin = true; double pk = 0;
+    for (float v : l) { fin = fin && std::isfinite(v); pk = std::max<double>(pk, std::abs(v)); }
+    check(fin, "random automation stays finite");
+    check(pk < 8.0, "random automation stays bounded", pk);
+    // At unity Level and neutral tone the clipper ceiling keeps even a full-scale square wave far below full scale.
+    {
+        FuzzVintage::Parameters q; q.fuzzPercent = 100;
+        std::vector<float> sq(48000); for (size_t i = 0; i < sq.size(); ++i) sq[i] = (i / 100) % 2 ? 1.0f : -1.0f;
+        const Buf o = run(48000, q, sq, 512);
+        double m = 0; for (float v : o.l) m = std::max<double>(m, std::abs(v));
+        check(m < 0.2, "neutral settings: full-scale square stays below -14 dBFS", m);
+    }
+    // Smooth sweep of each knob over 3 s on a 220 Hz tone: no discontinuity larger than the output's own slope.
+    for (int what = 0; what < 4; ++what) {
+        FuzzVintage g; g.prepare(48000); FuzzVintage::Parameters q; g.setParameters(q); g.reset();
+        const int total = 3 * 48000;
+        std::vector<float> a(static_cast<size_t>(total)), b;
+        for (int i = 0; i < total; ++i) a[static_cast<size_t>(i)] = static_cast<float>(0.1 * std::sin(2 * kPi * 220 * i / 48000.0));
+        b = a;
+        for (int i = 0; i < total; i += 64) {
+            const double t = static_cast<double>(i) / total;
+            if (what == 0) q.fuzzPercent = static_cast<float>(100 * t);
+            if (what == 1) q.bassDb = static_cast<float>(-12 + 24 * t);
+            if (what == 2) q.trebleDb = static_cast<float>(-12 + 24 * t);
+            if (what == 3) q.levelDb = static_cast<float>(-18 + 36 * t);
+            g.setParameters(q);
+            g.process(a.data() + i, b.data() + i, std::min(64, total - i));
+        }
+        double step = 0;
+        for (int i = 4800; i < total; ++i) step = std::max<double>(step, std::abs(a[static_cast<size_t>(i)] - a[static_cast<size_t>(i - 1)]));
+        // Bound: the steepest edge the same tone produces with the knob parked at either end or the middle.
+        double bound = 0;
+        for (double t : {0.0, 0.5, 1.0}) {
+            FuzzVintage::Parameters s;
+            if (what == 0) s.fuzzPercent = static_cast<float>(100 * t);
+            if (what == 1) s.bassDb = static_cast<float>(-12 + 24 * t);
+            if (what == 2) s.trebleDb = static_cast<float>(-12 + 24 * t);
+            if (what == 3) s.levelDb = static_cast<float>(-18 + 36 * t);
+            std::vector<float> in2(48000);
+            for (size_t i = 0; i < in2.size(); ++i) in2[i] = static_cast<float>(0.1 * std::sin(2 * kPi * 220 * static_cast<double>(i) / 48000.0));
+            const Buf st = run(48000, s, in2, 64);
+            for (size_t i = 24000; i < st.l.size(); ++i) bound = std::max<double>(bound, std::abs(st.l[i] - st.l[i - 1]));
+        }
+        std::printf("  sweep %d max sample step %.4f (parked-knob bound %.4f)\n", what, step, bound);
+        check(step <= 1.25 * bound, "knob sweep is click-free", step, bound);
+    }
+}
+
+static void testRates() {
+    // Small-signal gain at 1 kHz (-80 dBFS) must be the same at every host rate (identified at 48 kHz).
+    double g48 = 0;
+    for (double sr : {44100.0, 48000.0, 96000.0, 192000.0}) {
+        FuzzVintage::Parameters p;
+        const auto x = sine(sr, 1000, -80, 0.5);
+        const Buf b = run(sr, p, x, 512);
+        const size_t from = static_cast<size_t>(0.25 * sr), n = static_cast<size_t>(0.2 * sr);
+        const double g = db(goertzel(b.l, from, n, 1000, sr) / std::pow(10.0, -80.0 / 20.0));
+        if (sr == 48000.0) g48 = g;
+        std::printf("  %.0f Hz: gain at 1 kHz %.3f dB\n", sr, g);
+        if (sr != 48000.0) check(std::abs(g - g48) < 0.3 || g48 == 0.0, "sample-rate independent response", g, g48);
+        bool fin = true; for (float v : b.l) fin = fin && std::isfinite(v);
+        check(fin, "finite at this rate", sr);
+    }
+}
+
+static double cpuLoad(double sr, FuzzVintage::Parameters p) {
+    FuzzVintage fx; fx.prepare(sr); fx.setParameters(p); fx.reset();
+    const int blocks = 3000, bs = 512;
+    std::vector<float> src = pluckSignal(sr, static_cast<double>(bs) / sr * 64), l(bs), r(bs);
+    const auto t0 = std::chrono::steady_clock::now();
+    double sink = 0;
+    for (int b = 0; b < blocks; ++b) {
+        const size_t off = static_cast<size_t>(b % 64) * bs;
+        for (int i = 0; i < bs; ++i) l[static_cast<size_t>(i)] = r[static_cast<size_t>(i)] = src[off + static_cast<size_t>(i)];
+        fx.setParameters(p); fx.process(l.data(), r.data(), bs); sink += l[0];
+    }
+    const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    if (sink == 12345.678) std::printf("?");
+    return 100.0 * sec / (static_cast<double>(blocks) * bs / sr);
+}
+
+static bool readWav(const char* path, std::vector<float>& l, std::vector<float>& r, std::uint32_t& sr) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) return false;
+    std::vector<char> raw((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    size_t pos = 12; std::uint16_t ch = 2;
+    while (pos + 8 <= raw.size()) {
+        std::uint32_t sz; std::memcpy(&sz, &raw[pos + 4], 4);
+        if (!std::memcmp(&raw[pos], "fmt ", 4)) { std::memcpy(&ch, &raw[pos + 10], 2); std::memcpy(&sr, &raw[pos + 12], 4); }
+        if (!std::memcmp(&raw[pos], "data", 4)) {
+            const size_t n = sz / (4 * ch);
+            l.resize(n); r.resize(n);
+            for (size_t i = 0; i < n; ++i) { std::memcpy(&l[i], &raw[pos + 8 + i * 4 * ch], 4); std::memcpy(&r[i], &raw[pos + 8 + i * 4 * ch + (ch > 1 ? 4 : 0)], 4); }
+            return true;
+        }
+        pos += 8 + sz + (sz & 1);
+    }
+    return false;
+}
+
+static int renderMode(int argc, char** argv) {
+    if (argc < 4) return 2;
+    std::vector<float> l, r; std::uint32_t sr = 48000;
+    if (!readWav(argv[2], l, r, sr)) { std::fprintf(stderr, "cannot read %s\n", argv[2]); return 2; }
+    FuzzVintage::Parameters p; int block = 512;
+    for (int i = 4; i < argc; ++i) {
+        const std::string a = argv[i]; const auto eq = a.find('=');
+        const std::string k = a.substr(0, eq); const float v = std::strtof(a.c_str() + eq + 1, nullptr);
+        if (k == "fuzz") p.fuzzPercent = v; else if (k == "bass") p.bassDb = v; else if (k == "treble") p.trebleDb = v;
+        else if (k == "level") p.levelDb = v; else if (k == "bypass") p.bypass = v != 0; else if (k == "block") block = static_cast<int>(v);
+    }
+    FuzzVintage fx; fx.prepare(sr); fx.setParameters(p); fx.reset();
+    for (size_t i = 0; i < l.size(); i += static_cast<size_t>(block)) {
+        const int m = static_cast<int>(std::min<size_t>(static_cast<size_t>(block), l.size() - i));
+        fx.process(l.data() + i, r.data() + i, m);
+    }
+    std::ofstream o(argv[3], std::ios::binary);
+    const std::uint32_t dataBytes = static_cast<std::uint32_t>(l.size() * 8), riff = 36 + dataBytes, fmtSize = 16, rate = sr, byteRate = sr * 8;
+    const std::uint16_t tag = 3, ch = 2, align = 8, bits = 32;
+    o.write("RIFF", 4); o.write(reinterpret_cast<const char*>(&riff), 4); o.write("WAVEfmt ", 8);
+    o.write(reinterpret_cast<const char*>(&fmtSize), 4); o.write(reinterpret_cast<const char*>(&tag), 2); o.write(reinterpret_cast<const char*>(&ch), 2);
+    o.write(reinterpret_cast<const char*>(&rate), 4); o.write(reinterpret_cast<const char*>(&byteRate), 4);
+    o.write(reinterpret_cast<const char*>(&align), 2); o.write(reinterpret_cast<const char*>(&bits), 2);
+    o.write("data", 4); o.write(reinterpret_cast<const char*>(&dataBytes), 4);
+    for (size_t i = 0; i < l.size(); ++i) { o.write(reinterpret_cast<const char*>(&l[i]), 4); o.write(reinterpret_cast<const char*>(&r[i]), 4); }
+    return 0;
+}
+
+int main(int argc, char** argv) {
+    if (argc > 1 && !std::strcmp(argv[1], "--render")) return renderMode(argc, argv);
+    std::printf("[block size / reset / channels]\n"); testBlockIndependenceAndReset();
+    std::printf("[tail]\n"); testTail();
+    std::printf("[sanitise]\n"); testSanitise();
+    std::printf("[bypass / level]\n"); testBypassAndLevel();
+    std::printf("[automation]\n"); testAutomation();
+    std::printf("[sample rates]\n"); testRates();
+    FuzzVintage::Parameters hot; hot.fuzzPercent = 100; hot.bassDb = 6; hot.trebleDb = 6;
+    const double c48 = cpuLoad(48000, FuzzVintage::Parameters{}), c48h = cpuLoad(48000, hot), c96 = cpuLoad(96000, FuzzVintage::Parameters{});
+    std::printf("[cpu] stereo, one core: 48 kHz default %.3f %%, 48 kHz fuzz 100 %.3f %%, 96 kHz %.3f %%\n", c48, c48h, c96);
+    check(c48 < 2.0 && c48h < 2.0 && c96 < 4.0, "CPU within budget", c48, c96);
+    if (failures) { std::printf("%d check(s) FAILED\n", failures); return 1; }
+    std::printf("ALL CHECKS PASSED\n");
+    return 0;
+}

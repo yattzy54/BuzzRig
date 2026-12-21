@@ -393,3 +393,7 @@ target_include_directories(buzzrig_radio_test PRIVATE src)
 # Palm EQ DSP core (stage 12) has no host or JUCE dependencies.
 add_executable(buzzrig_palm_eq_test tests/buzzrig_palm_eq_test.cpp)
 target_include_directories(buzzrig_palm_eq_test PRIVATE src)
+
+# Fuzz Vintage DSP core (stage 06) has no host or JUCE dependencies.
+add_executable(buzzrig_fuzz_vintage_test tests/buzzrig_fuzz_vintage_test.cpp)
+target_include_directories(buzzrig_fuzz_vintage_test PRIVATE src)
