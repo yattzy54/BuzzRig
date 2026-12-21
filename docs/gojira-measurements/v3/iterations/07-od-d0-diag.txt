@@ -1,0 +1,14 @@
+Drive 0 vs Drive 5 residual (ours-ref, offset removed): the low-frequency part does not depend on Tone
+case      LF(<=130Hz) rms | >=200Hz rms | res@65Hz
+base d0t0       0.91 |   3.98 | +1.03
+base d0t0.5     1.01 |   3.57 | +1.84
+base d0t1       3.64 |   2.59 | +5.09
+base tone0      0.98 |   4.18 | -0.13
+base tone0.5    0.58 |   4.00 | +0.62
+base tone1      2.32 |   2.62 | +3.21
+cand d0t0       1.28 |   0.25 | +2.05
+cand d0t0.5     1.41 |   0.17 | +2.21
+cand d0t1       1.41 |   0.39 | +2.27
+cand tone0      0.15 |   0.20 | +0.29
+cand tone0.5    0.19 |   0.15 | +0.40
+cand tone1      0.24 |   0.35 | +0.53

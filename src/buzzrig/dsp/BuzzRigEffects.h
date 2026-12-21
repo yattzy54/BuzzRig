@@ -17,6 +17,7 @@ struct SimpleBiquad {
     void setHPF(double sr, double freq, double q = 0.707);
     void setHPF1(double sr, double freq); // 1st-order (6 dB/oct) high-pass, bilinear
     void setLPF(double sr, double freq, double q = 0.707);
+    void setLPF1(double sr, double freq); // 1st-order (6 dB/oct) low-pass, bilinear (TPT)
     void setPeak(double sr, double freq, double q, double gainDb);
     void setLowShelf(double sr, double freq, double q, double gainDb);
     void setHighShelf(double sr, double freq, double q, double gainDb);
@@ -254,12 +255,29 @@ class OverdrivePedal {
 public:
     void prepare(double sampleRate);
     void reset();
-    void process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level);
+    // legacyTone = false: Tone is the reference law (v3 07-od-tone): 1st-order low-pass + five fixed peaking bands whose gains
+    // follow the knob (table fitted to Gojira X OD S4 curves); true: the pre-v9 Butterworth low-pass 1.6..7.8 kHz that
+    // sessions saved before the "odToneLaw" marker keep (bit-identical to the old build).
+    void process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level, bool legacyTone = false);
+
+    // Tone law: eleven knots (0, 1/16, 1/8 .. 7/8, 15/16, 1), gains of the five bands (dB), low-pass corner (Hz) and overall gain (dB); linear in the
+    // knob (log in the corner) between knots.
+    static constexpr int kToneBands = 5;
+    struct ToneLaw { double gainDb[kToneBands]; double lpHz; double offDb; };
+    static ToneLaw toneLaw(double tone01) noexcept;
+    static constexpr std::array<double, kToneBands> kToneBandHz = {150.0, 400.0, 1000.0, 2400.0, 5500.0};
+    static constexpr double kToneBandQ = 1.0;
 
 private:
+    void designTone(double tone01);   // fills toneBand_/toneLp_ of both channels and toneGain_
     static constexpr int kSubBlock = 32;
     double sampleRate_ = 48000.0;
     std::array<SimpleBiquad, 2> preHpf_, midHump_, postLpf_;
+    std::array<std::array<SimpleBiquad, kToneBands>, 2> toneBand_;
+    std::array<SimpleBiquad, 2> toneLp_;
+    float toneGain_ = 1.0f;
+    double curTone_ = 0.5, lastToneDesigned_ = -1.0;
+    bool lastLegacy_ = false;
     std::array<SimpleBiquad, 2> wetDcBlock_;   // 1st-order HPF 7 Hz after the asymmetric clipper (DC was −24…−27 dBc)
     std::array<Oversampler4x, 2> os_;
     std::array<std::array<float, 5>, 2> dryDelay_{};

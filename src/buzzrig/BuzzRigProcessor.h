@@ -348,6 +348,9 @@ private:
     // true = pre-07 2nd-order filter. Not a host parameter: root attribute "drtFilterLaw"="rc" in the saved state marks
     // the new law, every older state lacks it and so keeps its sound (also across re-saves). Written on the message thread.
     std::atomic<bool> drtLegacyFilter_{false};
+    // OD Tone law (07-od-tone): false = reference tone bank (new instances and states saved by this build), true = pre-v9
+    // Butterworth low-pass. Same scheme as drtLegacyFilter_: root attribute "odToneLaw"="bank" marks the new law, absent = old.
+    std::atomic<bool> odLegacyTone_{false};
     std::atomic<int> ampUseNamOverride_{-1};
     std::atomic<int> cabSecOnOverride_{-1};
     std::atomic<int> cabAOnOverride_{-1};

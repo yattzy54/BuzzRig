@@ -85,6 +85,16 @@ void SimpleBiquad::setHPF1(double sr, double freq) {
     a2 = 0.0f;
 }
 
+void SimpleBiquad::setLPF1(double sr, double freq) {
+    const double g = std::tan(kPi * std::clamp(freq, 20.0, sr * 0.45) / sr);
+    const double k = g / (1.0 + g);
+    b0 = static_cast<float>(k);
+    b1 = static_cast<float>(k);
+    b2 = 0.0f;
+    a1 = static_cast<float>((g - 1.0) / (1.0 + g));
+    a2 = 0.0f;
+}
+
 void SimpleBiquad::setLPF(double sr, double freq, double q) {
     const double w0 = 2.0 * kPi * std::clamp(freq, 40.0, sr * 0.48) / sr;
     const double cw = std::cos(w0), sw = std::sin(w0);
@@ -411,6 +421,53 @@ void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool 
 // 2. OverdrivePedal (OD - Overdrive Tightener)
 // ============================================================================
 
+// Tone law of the pedal (v3 07-od-tone). The reference Tone is not a single filter: S4 curves (Drive 5/10, saturated) move smoothly
+// from a 1st-order roll-off with a 150 Hz lift (0 %) to a +6 dB hump at 1 kHz (100 %). Fitted as N(f, t) = reference - pre-tone response
+// of this pedal (dB): five fixed RBJ peaks (150/400/1000/2400/5500 Hz, Q 1) + a bilinear 1st-order low-pass + overall gain, per knot.
+// The corner is nearly constant for 1/8..7/8 and moves fast at the pot end stops, hence knots every 1/16 at both ends.
+struct OdToneKnot { double t; double g[5]; double lpHz; double offDb; };
+constexpr std::array<OdToneKnot, 11> kOdToneKnots = {{
+    {0.0000, {1.772, 0.758, -1.924, -2.578, -1.584}, 826.4, -0.108},
+    {0.0625, {1.816, 0.612, -3.081, -4.376, -2.133}, 1458.6, -0.156},
+    {0.1250, {1.821, 0.677, -2.600, -3.383, -1.493}, 1653.9, -0.158},
+    {0.2500, {1.793, 1.003, -1.120, -1.581, -0.950}, 1732.0, -0.114},
+    {0.3750, {1.773, 1.515, 0.252, -0.516, -0.797}, 1749.9, -0.058},
+    {0.5000, {1.767, 2.100, 1.468, 0.289, -0.690}, 1759.3, -0.001},
+    {0.6250, {1.761, 2.683, 2.640, 1.131, -0.514}, 1772.9, 0.056},
+    {0.7500, {1.736, 3.198, 3.858, 2.260, -0.127}, 1811.4, 0.115},
+    {0.8750, {1.680, 3.542, 5.048, 3.859, 0.830}, 1996.4, 0.178},
+    {0.9375, {1.633, 3.609, 5.448, 4.477, 1.561}, 2431.8, 0.218},
+    {1.0000, {1.587, 3.596, 5.702, 4.181, 1.163}, 4845.0, 0.256},
+}};
+
+OverdrivePedal::ToneLaw OverdrivePedal::toneLaw(double tone01) noexcept {
+    const double t = std::clamp(tone01, 0.0, 1.0);
+    size_t k = 0;
+    while (k + 2 < kOdToneKnots.size() && t > kOdToneKnots[k + 1].t)
+        ++k;
+    const auto& a = kOdToneKnots[k];
+    const auto& b = kOdToneKnots[k + 1];
+    const double u = (t - a.t) / (b.t - a.t);
+    ToneLaw out{};
+    for (int i = 0; i < kToneBands; ++i)
+        out.gainDb[i] = a.g[i] + u * (b.g[i] - a.g[i]);
+    out.lpHz = std::exp(std::log(a.lpHz) + u * (std::log(b.lpHz) - std::log(a.lpHz)));
+    out.offDb = a.offDb + u * (b.offDb - a.offDb);
+    return out;
+}
+
+void OverdrivePedal::designTone(double tone01) {
+    const ToneLaw law = toneLaw(tone01);
+    for (int c = 0; c < 2; ++c) {
+        const auto ci = static_cast<size_t>(c);
+        for (int i = 0; i < kToneBands; ++i)
+            toneBand_[ci][static_cast<size_t>(i)].setPeak(sampleRate_, kToneBandHz[static_cast<size_t>(i)], kToneBandQ, law.gainDb[i]);
+        toneLp_[ci].setLPF1(sampleRate_, law.lpHz);
+    }
+    toneGain_ = static_cast<float>(std::pow(10.0, law.offDb / 20.0));
+    lastToneDesigned_ = tone01;
+}
+
 void OverdrivePedal::prepare(double sampleRate) {
     sampleRate_ = std::max(8000.0, sampleRate);
     smoothCoef_ = 1.0f - std::exp(-1.0f / static_cast<float>(sampleRate_ * 0.015));
@@ -433,15 +490,19 @@ void OverdrivePedal::reset() {
         preHpf_[ci].reset();
         midHump_[ci].reset();
         postLpf_[ci].reset();
+        for (auto& b : toneBand_[ci])
+            b.reset();
+        toneLp_[ci].reset();
         wetDcBlock_[ci].reset();
         os_[ci].reset();
         dryDelay_[ci].fill(0.0f);
     }
     lastLpfHz_ = -1.0;
+    lastToneDesigned_ = -1.0;
     snapSmooth_ = true;
 }
 
-void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level) {
+void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level, bool legacyTone) {
     if (!enabled) {
         if (wasEnabled_) {
             reset();
@@ -456,6 +517,20 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
     if (numSamples <= 0 || numCh <= 0)
         return;
 
+    if (legacyTone != lastLegacy_) {   // law switched by a state load: restart the tone stage (filters, smoothing) cleanly
+        lastLegacy_ = legacyTone;
+        for (int c = 0; c < 2; ++c) {
+            const auto ci = static_cast<size_t>(c);
+            postLpf_[ci].reset();
+            for (auto& b : toneBand_[ci])
+                b.reset();
+            toneLp_[ci].reset();
+        }
+        lastLpfHz_ = -1.0;
+        lastToneDesigned_ = -1.0;
+        snapSmooth_ = true;
+    }
+
     // Small-signal wet gain (V2 pedal_17 @ 1 kHz, −60 dBFS, Level 50 %: Dist 0/25/50/100 % ≈ 0/+17/+21/+23 dB):
     // g = 1 + kOdDriveK·dist^kOdDriveP. The clipper ceiling is kOdCeil (saturated wet ≈ −30 dBFS RMS at Level 50 %),
     // the dry blend (≈ −13 dB) passes on top of it, as in the reference (output keeps rising ~0.7 dB/dB above the knee).
@@ -469,8 +544,10 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
         smoothDriveGain_ = targetDriveGain;
         smoothOutLevel_ = targetOutLevel;
         curLpfHz_ = targetLpfHz;
+        curTone_ = std::clamp(static_cast<double>(tone), 0.0, 1.0);
         snapSmooth_ = false;
     }
+    const double targetTone = std::clamp(static_cast<double>(tone), 0.0, 1.0);
 
     // Asymmetric diode soft-clipper bias (reference H2 ≈ -32.4 dBc, H3 ≈ -38.6 dBc @ Dist 50%)
     constexpr float kOdBias = 0.08f;
@@ -480,11 +557,17 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
     for (int pos = 0; pos < numSamples; pos += kSubBlock) {
         const int blockEnd = std::min(pos + kSubBlock, numSamples);
         const double curLogHz = std::log(curLpfHz_);
-        curLpfHz_ = std::exp(curLogHz + subSmoothCoef_ * (targetLogHz - curLogHz));
-        if (lastLpfHz_ < 0.0 || std::abs(curLpfHz_ - lastLpfHz_) > 0.5) {
-            for (int c = 0; c < 2; ++c)
-                postLpf_[static_cast<size_t>(c)].setLPF(sampleRate_, curLpfHz_, 0.707);
-            lastLpfHz_ = curLpfHz_;
+        if (legacyTone) {
+            curLpfHz_ = std::exp(curLogHz + subSmoothCoef_ * (targetLogHz - curLogHz));
+            if (lastLpfHz_ < 0.0 || std::abs(curLpfHz_ - lastLpfHz_) > 0.5) {
+                for (int c = 0; c < 2; ++c)
+                    postLpf_[static_cast<size_t>(c)].setLPF(sampleRate_, curLpfHz_, 0.707);
+                lastLpfHz_ = curLpfHz_;
+            }
+        } else {
+            curTone_ += subSmoothCoef_ * (targetTone - curTone_);
+            if (lastToneDesigned_ < 0.0 || std::abs(curTone_ - lastToneDesigned_) > 2.0e-4)
+                designTone(curTone_);
         }
 
         const float startDrive = smoothDriveGain_;
@@ -494,6 +577,8 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
             auto& hpf = preHpf_[ci];
             auto& mid = midHump_[ci];
             auto& lpf = postLpf_[ci];
+            auto& bands = toneBand_[ci];
+            auto& tlp = toneLp_[ci];
             auto& os = os_[ci];
             auto& dd = dryDelay_[ci];
 
@@ -527,7 +612,13 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
                 const float y0 = wetDcBlock_[ci].process(os.downsample(c0, c1, c2, c3) * kOdCeil);
 
                 float out = y0 + delayedDry * kOdDry;
-                out = lpf.process(out) * lvl;
+                if (legacyTone) {
+                    out = lpf.process(out) * lvl;
+                } else {
+                    for (auto& b : bands)
+                        out = b.process(out);
+                    out = tlp.process(out) * (toneGain_ * lvl);
+                }
                 ptr[i] = out;
             }
             if (c == numCh - 1) {

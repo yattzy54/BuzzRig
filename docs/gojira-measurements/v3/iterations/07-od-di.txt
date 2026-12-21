@@ -1,0 +1,81 @@
+DI_A01   OD off candidate == base (sha256): PASS
+DI_A01   Drive  2 Tone  0  base peak  -20.4 rms  -37.2 | cand peak  -21.2 rms  -39.2 | d_rms -2.03 dB  finite True  PASS
+DI_A01   Drive  2 Tone  5  base peak  -20.2 rms  -36.4 | cand peak  -18.4 rms  -35.5 | d_rms +0.93 dB  finite True  PASS
+DI_A01   Drive  2 Tone 10  base peak  -20.2 rms  -36.3 | cand peak  -15.8 rms  -30.8 | d_rms +5.53 dB  finite True  PASS
+DI_A01   Drive  5 Tone  0  base peak  -20.4 rms  -36.9 | cand peak  -21.2 rms  -38.9 | d_rms -2.02 dB  finite True  PASS
+DI_A01   Drive  5 Tone  5  base peak  -20.2 rms  -36.0 | cand peak  -18.4 rms  -35.2 | d_rms +0.86 dB  finite True  PASS
+DI_A01   Drive  5 Tone 10  base peak  -20.2 rms  -35.9 | cand peak  -15.8 rms  -30.5 | d_rms +5.48 dB  finite True  PASS
+DI_A01   Drive 10 Tone  0  base peak  -20.4 rms  -36.8 | cand peak  -21.2 rms  -38.8 | d_rms -2.02 dB  finite True  PASS
+DI_A01   Drive 10 Tone  5  base peak  -20.2 rms  -35.9 | cand peak  -18.4 rms  -35.1 | d_rms +0.83 dB  finite True  PASS
+DI_A01   Drive 10 Tone 10  base peak  -20.2 rms  -35.8 | cand peak  -15.8 rms  -30.3 | d_rms +5.45 dB  finite True  PASS
+DI_A02   OD off candidate == base (sha256): PASS
+DI_A02   Drive  2 Tone  0  base peak  -18.8 rms  -32.7 | cand peak  -19.2 rms  -33.2 | d_rms -0.52 dB  finite True  PASS
+DI_A02   Drive  2 Tone  5  base peak  -18.7 rms  -32.4 | cand peak  -16.6 rms  -30.8 | d_rms +1.63 dB  finite True  PASS
+DI_A02   Drive  2 Tone 10  base peak  -18.7 rms  -32.4 | cand peak  -12.5 rms  -27.6 | d_rms +4.81 dB  finite True  PASS
+DI_A02   Drive  5 Tone  0  base peak  -18.7 rms  -31.9 | cand peak  -19.2 rms  -32.3 | d_rms -0.40 dB  finite True  PASS
+DI_A02   Drive  5 Tone  5  base peak  -18.6 rms  -31.6 | cand peak  -16.6 rms  -30.0 | d_rms +1.60 dB  finite True  PASS
+DI_A02   Drive  5 Tone 10  base peak  -18.7 rms  -31.5 | cand peak  -12.5 rms  -26.9 | d_rms +4.70 dB  finite True  PASS
+DI_A02   Drive 10 Tone  0  base peak  -18.7 rms  -31.4 | cand peak  -19.2 rms  -31.8 | d_rms -0.35 dB  finite True  PASS
+DI_A02   Drive 10 Tone  5  base peak  -18.6 rms  -31.1 | cand peak  -16.5 rms  -29.6 | d_rms +1.58 dB  finite True  PASS
+DI_A02   Drive 10 Tone 10  base peak  -18.6 rms  -31.1 | cand peak  -12.5 rms  -26.5 | d_rms +4.64 dB  finite True  PASS
+DI_A03   OD off candidate == base (sha256): PASS
+DI_A03   Drive  2 Tone  0  base peak  -20.0 rms  -30.8 | cand peak  -20.1 rms  -31.3 | d_rms -0.43 dB  finite True  PASS
+DI_A03   Drive  2 Tone  5  base peak  -20.0 rms  -30.6 | cand peak  -17.9 rms  -28.9 | d_rms +1.74 dB  finite True  PASS
+DI_A03   Drive  2 Tone 10  base peak  -20.0 rms  -30.6 | cand peak  -15.4 rms  -25.8 | d_rms +4.76 dB  finite True  PASS
+DI_A03   Drive  5 Tone  0  base peak  -20.0 rms  -30.3 | cand peak  -20.0 rms  -30.8 | d_rms -0.45 dB  finite True  PASS
+DI_A03   Drive  5 Tone  5  base peak  -19.9 rms  -30.1 | cand peak  -17.8 rms  -28.4 | d_rms +1.67 dB  finite True  PASS
+DI_A03   Drive  5 Tone 10  base peak  -19.9 rms  -30.0 | cand peak  -15.3 rms  -25.3 | d_rms +4.76 dB  finite True  PASS
+DI_A03   Drive 10 Tone  0  base peak  -19.9 rms  -30.1 | cand peak  -19.9 rms  -30.6 | d_rms -0.47 dB  finite True  PASS
+DI_A03   Drive 10 Tone  5  base peak  -19.9 rms  -29.8 | cand peak  -17.7 rms  -28.2 | d_rms +1.63 dB  finite True  PASS
+DI_A03   Drive 10 Tone 10  base peak  -19.9 rms  -29.8 | cand peak  -15.3 rms  -25.0 | d_rms +4.76 dB  finite True  PASS
+DI_A04   OD off candidate == base (sha256): PASS
+DI_A04   Drive  2 Tone  0  base peak  -24.3 rms  -34.3 | cand peak  -26.5 rms  -36.3 | d_rms -2.01 dB  finite True  PASS
+DI_A04   Drive  2 Tone  5  base peak  -23.5 rms  -33.5 | cand peak  -22.6 rms  -32.5 | d_rms +1.04 dB  finite True  PASS
+DI_A04   Drive  2 Tone 10  base peak  -23.6 rms  -33.4 | cand peak  -16.6 rms  -27.9 | d_rms +5.54 dB  finite True  PASS
+DI_A04   Drive  5 Tone  0  base peak  -24.0 rms  -33.1 | cand peak  -25.9 rms  -35.0 | d_rms -1.81 dB  finite True  PASS
+DI_A04   Drive  5 Tone  5  base peak  -23.5 rms  -32.3 | cand peak  -22.3 rms  -31.3 | d_rms +1.06 dB  finite True  PASS
+DI_A04   Drive  5 Tone 10  base peak  -23.5 rms  -32.2 | cand peak  -16.3 rms  -26.8 | d_rms +5.44 dB  finite True  PASS
+DI_A04   Drive 10 Tone  0  base peak  -23.9 rms  -32.6 | cand peak  -25.4 rms  -34.3 | d_rms -1.71 dB  finite True  PASS
+DI_A04   Drive 10 Tone  5  base peak  -23.4 rms  -31.7 | cand peak  -22.2 rms  -30.7 | d_rms +1.06 dB  finite True  PASS
+DI_A04   Drive 10 Tone 10  base peak  -23.4 rms  -31.6 | cand peak  -16.2 rms  -26.2 | d_rms +5.38 dB  finite True  PASS
+DI_A06   OD off candidate == base (sha256): PASS
+DI_A06   Drive  2 Tone  0  base peak  -18.6 rms  -30.9 | cand peak  -18.6 rms  -32.4 | d_rms -1.45 dB  finite True  PASS
+DI_A06   Drive  2 Tone  5  base peak  -18.6 rms  -30.5 | cand peak  -16.6 rms  -29.1 | d_rms +1.44 dB  finite True  PASS
+DI_A06   Drive  2 Tone 10  base peak  -18.6 rms  -30.5 | cand peak  -13.0 rms  -25.1 | d_rms +5.38 dB  finite True  PASS
+DI_A06   Drive  5 Tone  0  base peak  -18.6 rms  -30.6 | cand peak  -18.6 rms  -32.1 | d_rms -1.46 dB  finite True  PASS
+DI_A06   Drive  5 Tone  5  base peak  -18.6 rms  -30.2 | cand peak  -16.6 rms  -28.8 | d_rms +1.38 dB  finite True  PASS
+DI_A06   Drive  5 Tone 10  base peak  -18.6 rms  -30.1 | cand peak  -13.0 rms  -24.7 | d_rms +5.35 dB  finite True  PASS
+DI_A06   Drive 10 Tone  0  base peak  -18.6 rms  -30.5 | cand peak  -18.6 rms  -32.0 | d_rms -1.47 dB  finite True  PASS
+DI_A06   Drive 10 Tone  5  base peak  -18.6 rms  -30.0 | cand peak  -16.5 rms  -28.6 | d_rms +1.36 dB  finite True  PASS
+DI_A06   Drive 10 Tone 10  base peak  -18.6 rms  -29.9 | cand peak  -13.0 rms  -24.6 | d_rms +5.33 dB  finite True  PASS
+DI_B01   OD off candidate == base (sha256): PASS
+DI_B01   Drive  2 Tone  0  base peak  -17.8 rms  -30.9 | cand peak  -18.6 rms  -32.0 | d_rms -1.07 dB  finite True  PASS
+DI_B01   Drive  2 Tone  5  base peak  -17.8 rms  -30.6 | cand peak  -16.0 rms  -29.0 | d_rms +1.55 dB  finite True  PASS
+DI_B01   Drive  2 Tone 10  base peak  -17.8 rms  -30.5 | cand peak  -12.3 rms  -25.3 | d_rms +5.20 dB  finite True  PASS
+DI_B01   Drive  5 Tone  0  base peak  -17.8 rms  -30.7 | cand peak  -18.6 rms  -31.8 | d_rms -1.10 dB  finite True  PASS
+DI_B01   Drive  5 Tone  5  base peak  -17.8 rms  -30.3 | cand peak  -16.0 rms  -28.8 | d_rms +1.50 dB  finite True  PASS
+DI_B01   Drive  5 Tone 10  base peak  -17.8 rms  -30.2 | cand peak  -12.3 rms  -25.1 | d_rms +5.18 dB  finite True  PASS
+DI_B01   Drive 10 Tone  0  base peak  -17.8 rms  -30.6 | cand peak  -18.6 rms  -31.8 | d_rms -1.10 dB  finite True  PASS
+DI_B01   Drive 10 Tone  5  base peak  -17.8 rms  -30.2 | cand peak  -16.1 rms  -28.7 | d_rms +1.47 dB  finite True  PASS
+DI_B01   Drive 10 Tone 10  base peak  -17.8 rms  -30.1 | cand peak  -12.3 rms  -25.0 | d_rms +5.17 dB  finite True  PASS
+DI_B02   OD off candidate == base (sha256): PASS
+DI_B02   Drive  2 Tone  0  base peak  -24.8 rms  -35.5 | cand peak  -25.3 rms  -37.2 | d_rms -1.67 dB  finite True  PASS
+DI_B02   Drive  2 Tone  5  base peak  -24.8 rms  -34.8 | cand peak  -23.0 rms  -33.6 | d_rms +1.22 dB  finite True  PASS
+DI_B02   Drive  2 Tone 10  base peak  -24.8 rms  -34.8 | cand peak  -17.9 rms  -29.3 | d_rms +5.48 dB  finite True  PASS
+DI_B02   Drive  5 Tone  0  base peak  -24.6 rms  -34.6 | cand peak  -25.1 rms  -36.2 | d_rms -1.63 dB  finite True  PASS
+DI_B02   Drive  5 Tone  5  base peak  -24.7 rms  -33.8 | cand peak  -22.8 rms  -32.7 | d_rms +1.16 dB  finite True  PASS
+DI_B02   Drive  5 Tone 10  base peak  -24.7 rms  -33.8 | cand peak  -17.8 rms  -28.4 | d_rms +5.42 dB  finite True  PASS
+DI_B02   Drive 10 Tone  0  base peak  -24.6 rms  -34.2 | cand peak  -25.1 rms  -35.8 | d_rms -1.63 dB  finite True  PASS
+DI_B02   Drive 10 Tone  5  base peak  -24.6 rms  -33.4 | cand peak  -22.8 rms  -32.3 | d_rms +1.11 dB  finite True  PASS
+DI_B02   Drive 10 Tone 10  base peak  -24.6 rms  -33.3 | cand peak  -17.7 rms  -27.9 | d_rms +5.38 dB  finite True  PASS
+S2_-6    OD off candidate == base (sha256): PASS
+S2_-6    Drive  2 Tone  0  base peak  -16.8 rms  -23.3 | cand peak  -15.5 rms  -23.4 | d_rms -0.11 dB  finite True  PASS
+S2_-6    Drive  2 Tone  5  base peak  -16.8 rms  -22.5 | cand peak  -14.5 rms  -21.9 | d_rms +0.67 dB  finite True  PASS
+S2_-6    Drive  2 Tone 10  base peak  -16.8 rms  -22.4 | cand peak   -9.9 rms  -18.9 | d_rms +3.57 dB  finite True  PASS
+S2_-6    Drive  5 Tone  0  base peak  -16.8 rms  -23.3 | cand peak  -15.5 rms  -23.4 | d_rms -0.11 dB  finite True  PASS
+S2_-6    Drive  5 Tone  5  base peak  -16.8 rms  -22.5 | cand peak  -14.5 rms  -21.9 | d_rms +0.67 dB  finite True  PASS
+S2_-6    Drive  5 Tone 10  base peak  -16.8 rms  -22.4 | cand peak   -9.9 rms  -18.9 | d_rms +3.57 dB  finite True  PASS
+S2_-6    Drive 10 Tone  0  base peak  -16.8 rms  -23.3 | cand peak  -15.5 rms  -23.4 | d_rms -0.11 dB  finite True  PASS
+S2_-6    Drive 10 Tone  5  base peak  -16.8 rms  -22.5 | cand peak  -14.5 rms  -21.9 | d_rms +0.67 dB  finite True  PASS
+S2_-6    Drive 10 Tone 10  base peak  -16.8 rms  -22.4 | cand peak   -9.9 rms  -18.9 | d_rms +3.57 dB  finite True  PASS
+FAILS 0

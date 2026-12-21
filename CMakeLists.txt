@@ -275,6 +275,20 @@ target_link_libraries(buzzrig_drt_filter_test PRIVATE
     juce::juce_core
 )
 
+# OD Tone law regression test (v3 card 07-od-tone): DSP only.
+add_executable(buzzrig_od_tone_test
+    tests/buzzrig_od_tone_test.cpp
+    src/buzzrig/dsp/BuzzRigEffects.cpp
+)
+target_include_directories(buzzrig_od_tone_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_od_tone_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_od_tone_test PRIVATE
+    polypitch_dsp
+    juce::juce_audio_basics
+    juce::juce_dsp
+    juce::juce_core
+)
+
 # Offline renderer: runs the full BuzzRigProcessor (no GUI/host) over a WAV file.
 # Links the plugin's shared-code static library (target BuzzRig, which already contains the
 # compiled JUCE modules, nam_core link deps and createPluginFilter). Include dirs and compile

@@ -27,6 +27,18 @@ if len(sys.argv) > 3 and sys.argv[3] == 'tone':  # knob law probe: Dist/Drive 0.
 if len(sys.argv) > 3 and sys.argv[3] == 'hold':  # 07-drt-filter hold-out: DRT Filter at positions not used for the fit
     CASES = {f'tone_21_{t:g}_S4_-18': {16: 1, 21: 1, 22: 0.5, 23: 0.5, 24: t} for t in (0.125, 0.375, 0.625, 0.875)}
 
+if len(sys.argv) > 3 and sys.argv[3] == 'holdod':  # 07-od-tone: OD Tone hold-out at Drive 5 + Tone x Drive cross-check (Drive 0/10)
+    CASES = {f'tone_17_{t:g}_S4_-18': {16: 1, 17: 1, 18: 0.5, 19: 0.5, 20: t} for t in (0.125, 0.375, 0.625, 0.875)}
+    for dv in (0, 1):
+        for t in (0, 0.5, 1):
+            CASES[f'td_17_d{dv:g}_t{t:g}_S4_-18'] = {16: 1, 17: 1, 18: dv, 19: 0.5, 20: t}
+
+if len(sys.argv) > 3 and sys.argv[3] == 'valod':  # 07-od-tone: independent validation positions (not used in any fit)
+    CASES = {f'tone_17_{t:g}_S4_-18': {16: 1, 17: 1, 18: 0.5, 19: 0.5, 20: t} for t in (0.0625, 0.1875, 0.3125, 0.6875, 0.8125, 0.9375)}
+
+if len(sys.argv) > 3 and sys.argv[3] == 'val2':  # 07-od-tone: second independent set, taken after the 1/16 end knots were added to the fit
+    CASES = {f'tone_17_{t:g}_S4_-18': {16: 1, 17: 1, 18: 0.5, 19: 0.5, 20: t} for t in (0.03125, 0.09375, 0.90625, 0.96875)}
+
 
 def params():
     rows = {}
