@@ -1,5 +1,6 @@
 #include "BuzzRigProcessor.h"
 #include "BuzzRigEditor.h"
+#include "card/ModuleParams.h"
 #include "card/StateMigration.h"
 
 #include <algorithm>
@@ -276,6 +277,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     addChoice(param::kKgDetector, "Gate Detector",  {"Internal (DI)", "Key-Input"}, 0);
     addBool  (param::kKgBypass,   "Gate Bypass",    false);
 
+    // 04-sub-c: Chug Advanced module card (incl. Sub Mix last), appended after all pre-existing IDs. Version hint 2
+    // keeps AU/Logic parameter order stable. Engine selector last: Legacy (0) = old sessions and new instances.
+    {
+        std::string error;
+        const bool ok = card::appendModuleParams(p, card::chugModuleDesc(), card::chugRegisterOptions(param::kChugAdvPrefix, 2), error);
+        jassert(ok && error.empty());
+        juce::ignoreUnused(ok);
+    }
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{param::kChugAdvEngine, 2}, "Chug Engine", juce::StringArray{"Legacy", "Advanced"}, 0));
+
     return {p.begin(), p.end()};
 }
 
@@ -313,6 +325,7 @@ BuzzRigProcessor::BuzzRigProcessor()
     // prepareToPlay re-prepares them at the real rate and reports the exact value.
     transposeEngine_.prepare(48000.0, 2);
     transposeHqEngine_.prepare(48000.0, 2, polypitch::QualityMode::Ultra);
+    chugAdvanced_.prepare(48000.0, ChugShaper::Topology::Advanced);
     updateReportedLatency();
     if (juce::MessageManager::getInstanceWithoutCreating() != nullptr)
         startTimerHz(kHousekeepingHz);
@@ -355,6 +368,10 @@ void BuzzRigProcessor::updateReportedLatency() {
     // (octDryDelay_ == oct1Engine_ latency), so it adds that delay once, and only while it is in the path.
     if (getBool(param::kPitchSecOn) && getBool(param::kOctOn))
         want += oct1Engine_.getLatencySamples();
+    // 04-sub-c: Chug Advanced sits in series after Transpose; its main path and bypass dry are delayed by the sub
+    // voice latency also at Sub Mix 0 % and bypass, so the PDC is constant while the engine is selected.
+    if (getBool(param::kChugAdvEngine))
+        want += chugAdvanced_.latencySamples();
     // 01c-nam: a NAM model trained at another rate than the host runs behind a host->model->host converter that
     // delays the signal in series; counted while the amp section runs that model (same condition as the engine).
     if (getBool(param::kAmpSecOn)) {
@@ -392,6 +409,8 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     transposeEngine_.prepare(sampleRate_, 2);
     transposeHqEngine_.prepare(sampleRate_, 2, polypitch::QualityMode::Ultra);
     chugShaper_.prepare(sampleRate_);
+    chugAdvanced_.prepare(sampleRate_, ChugShaper::Topology::Advanced);
+    chugAdvancedActive_ = getBool(param::kChugAdvEngine);
     wowEngine_.prepare(sampleRate_, 2);
     oct1Engine_.prepare(sampleRate_, 2);
     oct2Engine_.prepare(sampleRate_, 2);
@@ -453,6 +472,7 @@ void BuzzRigProcessor::releaseResources() {
     transposeEngine_.reset();
     transposeHqEngine_.reset();
     chugShaper_.reset();
+    chugAdvanced_.reset();
     wowEngine_.reset();
     oct1Engine_.reset();
     oct2Engine_.reset();
@@ -720,8 +740,30 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     }
 
     // 4b. Global CHUG Tightener & Dynamic Palm-Mute Shaper (zero-latency, works at any transpose incl. 0 st)
-    chugShaper_.process(buffer, getRaw(param::kChug) * 0.01f, true);
-    uiChugActivity_.store(chugShaper_.getActivity(), std::memory_order_relaxed);
+    // 04-sub-c: Legacy law (default) or the shared Advanced module. The engine entered is reset so it never plays
+    // stale tails; its latency is part of the PDC published from the message thread (updateReportedLatency).
+    {
+        const bool advanced = getBool(param::kChugAdvEngine);
+        if (advanced != chugAdvancedActive_) {
+            chugAdvancedActive_ = advanced;
+            (advanced ? chugAdvanced_ : chugShaper_).reset();
+        }
+        if (advanced) {
+            ChugShaper::ModuleValues v;
+            v.chugPct = getRaw(param::kChugAdvChug);
+            v.lowCutHz = getRaw(param::kChugAdvLowCut);
+            v.focusHz = getRaw(param::kChugAdvFocus);
+            v.trimDb = getRaw(param::kChugAdvTrim);
+            v.mode = getRaw(param::kChugAdvMode) >= 0.5f ? 1 : 0;
+            v.bypass = getBool(param::kChugAdvBypass);
+            v.subMixPct = getRaw(param::kChugAdvSubMix);
+            chugAdvanced_.processModule(buffer, v, true);
+            uiChugActivity_.store(chugAdvanced_.getActivity(), std::memory_order_relaxed);
+        } else {
+            chugShaper_.process(buffer, getRaw(param::kChug) * 0.01f, true);
+            uiChugActivity_.store(chugShaper_.getActivity(), std::memory_order_relaxed);
+        }
+    }
 
     // 5. Pitch FX Pedals (WOW Pitch Pedal + OCT Polyphonic Sub-Octaver)
     //    WOW: while switched on the engine keeps running (also at heel / 0 st), so pedal sweeps never
@@ -1233,6 +1275,8 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     // Reset common toggles first
     set(param::kTranspose, 0.0f);
     set(param::kChug, 0.0f);
+    set(param::kChugAdvEngine, 0.0f);   // factory presets are voiced with the Legacy Chug law
+    set(param::kChugAdvSubMix, 0.0f);
     set(param::kDoublerOn, 0.0f);
     set(param::kWowOn, 0.0f);
     set(param::kOctOn, 0.0f);

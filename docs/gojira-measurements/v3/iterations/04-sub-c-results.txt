@@ -1,0 +1,187 @@
+# 04-sub-c results. macOS arm64, Release, 48 kHz unless stated. Base = working tree before 04-sub-c edits (b072ad8 + foreign OD/Radio WIP, OD off in all runs).
+
+## Parameter list (buzzrig_render --print-params)
+base lines:      139  sha256[:16] c4b2e436923fe6a8
+cand lines:      147  first 139 lines identical to base: yes
+chugAdv_chug	Chug	float	0	100	1	1	50	%
+chugAdv_low_cut	Low Cut	float	40	250	1	1	85	Hz
+chugAdv_focus_freq	Focus Freq	float	80	300	1	1	145	Hz
+chugAdv_out_trim	Out Trim	float	-12	12	0.1	1	0	dB
+chugAdv_mode	Mode	choice	0	1	1	1	0	
+chugAdv_bypass	Bypass	bool	0	1	1	1	0	
+chugAdv_sub_mix	Sub Mix	float	0	100	1	1	0	%
+chugAdv_engine	Chug Engine	choice	0	1	1	1	0	
+
+## Legacy bit-exactness (base binary vs candidate, cmp of 32-bit float WAV)
+DI_A01 --all-off chug=0 block=64 IDENTICAL
+DI_A01 --all-off chug=0 block=512 IDENTICAL
+DI_A01 --all-off chug=50 block=64 IDENTICAL
+DI_A01 --all-off chug=50 block=512 IDENTICAL
+DI_A01 --all-off chug=100 block=64 IDENTICAL
+DI_A01 --all-off chug=100 block=512 IDENTICAL
+DI_A01 factory program 0, tail 1 s: IDENTICAL
+DI_A01 factory program 4, tail 1 s: IDENTICAL
+DI_A01 factory program 5, tail 1 s: IDENTICAL
+DI_A01 00b-od-drt-v4.xml fixture: IDENTICAL
+
+## buzzrig_params_test
+31 PASS, 0 FAIL
+
+## buzzrig_chug_shell_test (DI_A01 for equivalence)
+PASS  BuzzRig: chugAdv_* + engine are the last 8 parameters in descriptor order, Sub Mix last of the module
+PASS  BuzzRig: new parameters carry version hint 2
+PASS  BuzzRig: Sub Mix default 0 %
+PASS  BuzzRig: engine default Legacy
+PASS  BuzzRig: Advanced defaults 50 % / 85 Hz / 145 Hz / 0 dB  [50.000000/85.000000/145.000000/0.000000]
+PASS  BuzzRig: Sub Mix 0..100 %, step 1 %
+PASS  satellite: card ids without prefix, Chug 50 %, Sub Mix 0 %
+PASS  state: default save contains the 8 new parameters  [8]
+PASS  state: pre-04-sub-c session restores Sub Mix 0 %, Legacy engine, default Advanced card
+PASS  state: PDC returns to the Legacy value after restoring an old session  [116 -> 58]
+PASS  state: Advanced card + Sub Mix 63 % + engine survive save/restore  [63.000000 1.000000 120.000000 200.000000 -3.000000 1.000000 37.000000 1.000000]
+PASS  state: restored PDC equals saved PDC without prepareToPlay  [116]
+PASS  state: re-save after restore is byte-identical
+PASS  PDC 44100 Hz: Advanced adds 53 once, same at Sub 0/100 % and bypass  [legacy=53 adv=106]
+PASS  PDC 44100 Hz: back to Legacy value
+PASS  PDC 48000 Hz: Advanced adds 58 once, same at Sub 0/100 % and bypass  [legacy=58 adv=116]
+PASS  PDC 48000 Hz: back to Legacy value
+PASS  PDC 96000 Hz: Advanced adds 115 once, same at Sub 0/100 % and bypass  [legacy=115 adv=230]
+PASS  PDC 96000 Hz: back to Legacy value
+(equivalence input: docs/archive/v2/ab-verification/work/in/DI_A01.wav, 960000 samples)
+PASS  shells match on identical module input, block 64, Sub 0 %  [null -240.000000 dBFS, peak -11.624506 dBFS, shift 58]
+PASS  shells match in level without alignment, block 64, Sub 0 %  [RMS 0.000000 dB]
+PASS  shells match on identical module input, block 64, Sub 50 %  [null -240.000000 dBFS, peak -11.714025 dBFS, shift 58]
+PASS  shells match in level without alignment, block 64, Sub 50 %  [RMS -0.010723 dB]
+PASS  shells match on identical module input, block 64, Sub 100 %, Wide, Chug 100  [null -240.000000 dBFS, peak -8.689114 dBFS, shift 58]
+PASS  shells match in level without alignment, block 64, Sub 100 %, Wide, Chug 100  [RMS -0.015244 dB]
+PASS  shells match on identical module input, block 64, bypass, Sub 100 %, Trim +6  [null -240.000000 dBFS, peak -10.994109 dBFS, shift 58]
+PASS  shells match in level without alignment, block 64, bypass, Sub 100 %, Trim +6  [RMS 0.000000 dB]
+PASS  shells match on identical module input, block 512, Sub 0 %  [null -240.000000 dBFS, peak -11.624506 dBFS, shift 58]
+PASS  shells match in level without alignment, block 512, Sub 0 %  [RMS 0.000000 dB]
+PASS  shells match on identical module input, block 512, Sub 50 %  [null -240.000000 dBFS, peak -11.714025 dBFS, shift 58]
+PASS  shells match in level without alignment, block 512, Sub 50 %  [RMS -0.010723 dB]
+PASS  shells match on identical module input, block 512, Sub 100 %, Wide, Chug 100  [null -240.000000 dBFS, peak -8.689114 dBFS, shift 58]
+PASS  shells match in level without alignment, block 512, Sub 100 %, Wide, Chug 100  [RMS -0.015244 dB]
+PASS  shells match on identical module input, block 512, bypass, Sub 100 %, Trim +6  [null -240.000000 dBFS, peak -10.994109 dBFS, shift 58]
+PASS  shells match in level without alignment, block 512, bypass, Sub 100 %, Trim +6  [RMS 0.000000 dB]
+PASS  engine re-enable: silence in -> exactly silence out (no old audio)  [-240.000000 dBFS]
+PASS  engine toggled every 40 blocks: finite and bounded  [peak -5.722038 dBFS]
+PASS  Sub Mix automation 0->100->0, block 64: no steps  [max step 0.004206 FS, peak 0.218028 FS]
+PASS  Sub Mix automation 0->100->0, block 511: no steps  [max step 0.004206 FS, peak 0.218028 FS]
+39 passed, 0 failed
+
+## CPU: buzzrig_chug_shell_test --bench DI_A01 64 (full BuzzRig processor)
+bench docs/archive/v2/ab-verification/work/in/DI_A01.wav sr=48000 block=64 chain=all-off
+rep1 Legacy Chug 50 %     mean 6.9 us  p50 4.4  p99 89.0  max 304.2 us  | block 1333.3 us  p99 6.7 %  mean 0.5 %
+rep1 Advanced Sub 0 %     mean 80.8 us  p50 55.5  p99 312.1  max 1587.7 us  | block 1333.3 us  p99 23.4 %  mean 6.1 %
+rep1 Advanced Sub 100 %   mean 80.6 us  p50 55.2  p99 312.2  max 594.7 us  | block 1333.3 us  p99 23.4 %  mean 6.0 %
+rep2 Legacy Chug 50 %     mean 6.9 us  p50 4.4  p99 88.9  max 336.0 us  | block 1333.3 us  p99 6.7 %  mean 0.5 %
+rep2 Advanced Sub 0 %     mean 80.9 us  p50 55.5  p99 313.1  max 527.4 us  | block 1333.3 us  p99 23.5 %  mean 6.1 %
+rep2 Advanced Sub 100 %   mean 80.8 us  p50 55.5  p99 313.5  max 831.9 us  | block 1333.3 us  p99 23.5 %  mean 6.1 %
+bench docs/archive/v2/ab-verification/work/in/DI_A01.wav sr=48000 block=64 chain=default presets (program 0)
+rep1 Legacy Chug 50 %     mean 25.0 us  p50 21.8  p99 108.1  max 516.6 us  | block 1333.3 us  p99 8.1 %  mean 1.9 %
+rep1 Advanced Sub 0 %     mean 102.2 us  p50 86.5  p99 315.1  max 1123.7 us  | block 1333.3 us  p99 23.6 %  mean 7.7 %
+rep1 Advanced Sub 100 %   mean 102.5 us  p50 86.8  p99 316.5  max 736.7 us  | block 1333.3 us  p99 23.7 %  mean 7.7 %
+rep2 Legacy Chug 50 %     mean 24.8 us  p50 21.7  p99 107.4  max 366.6 us  | block 1333.3 us  p99 8.1 %  mean 1.9 %
+rep2 Advanced Sub 0 %     mean 102.9 us  p50 86.8  p99 316.2  max 2953.1 us  | block 1333.3 us  p99 23.7 %  mean 7.7 %
+rep2 Advanced Sub 100 %   mean 102.7 us  p50 86.9  p99 315.7  max 1491.4 us  | block 1333.3 us  p99 23.7 %  mean 7.7 %
+
+## alloc-check (buzzrig_render, Advanced, Sub automation 0->100 / engine automation 0->1)
+alloc_check_new_calls	0 alloc_check_blocks_total	35486  block=64
+alloc_check_new_calls	0 alloc_check_blocks_total	4445  block=511
+alloc_check_new_calls	0 alloc_check_blocks_total	35486  engine automation block=64
+
+## chug-check (shared core, unchanged by this task)
+Sub sr=44100 PDC=53 half/full dB=-6.0206 antiphase 100Hz amplitude=0.101074 max step=0.00450368 settled zero diff=0 block diff=0
+Sub sr=48000 PDC=58 half/full dB=-6.0206 antiphase 100Hz amplitude=0.101073 max step=0.00414448 settled zero diff=0 block diff=0
+Sub sr=96000 PDC=115 half/full dB=-6.0206 antiphase 100Hz amplitude=0.101073 max step=0.00207342 settled zero diff=0 block diff=0
+
+## Other regression binaries
+buzzrig_card_test: 64 PASS, 0 FAIL
+buzzrig_migration_test: 26 passed, 0 failed
+dsp_benchmark: === Finished with 0 failure(s) ===
+
+## Musical measurements (04-sub-c.py)
+04-sub-c musical measurements; render /private/tmp/claude-501/s/319513942220/scratchpad/b/buzzrig_render  SR 48000 block 512
+
+== tc05_low: 90.0 s, onsets 244, offsets 30
+  Sub   0%: peak  -15.31 dBFS  RMS  -36.20 dBFS  full-scale samples 0
+  Sub  50%: peak  -13.36 dBFS  RMS  -34.49 dBFS  full-scale samples 0
+  Sub 100%: peak  -11.76 dBFS  RMS  -31.10 dBFS  full-scale samples 0
+  G1 attack/sustain change, Sub 50%: median -0.63 dB  p10 -4.98  worst -7.15  (gate -1.5)
+  G1 attack/sustain change, Sub 100%: median -3.37 dB  p10 -5.25  worst -9.19  (gate -3.0)
+  G3 sub-minus-main level 100..300 ms after note end: median +0.00 dB  p90 +9.40  max +19.95  (30 notes; gate median <= +6)
+  30..130 Hz RMS: Sub 0 -38.27 dBFS -> Sub 100 -33.41 dBFS (+4.86 dB)
+  OCT on, Sub   0%: peak  -13.64 dBFS  20..70 Hz RMS  -37.47 dBFS
+  OCT on, Sub 100%: peak  -10.17 dBFS  20..70 Hz RMS  -30.97 dBFS
+  G4 OCT stack: 20..70 Hz growth from Sub 100 % +6.50 dB
+
+== DI_A01: 47.3 s, onsets 22, offsets 4
+  Sub   0%: peak  -11.62 dBFS  RMS  -36.90 dBFS  full-scale samples 0
+  Sub  50%: peak  -11.71 dBFS  RMS  -36.64 dBFS  full-scale samples 0
+  Sub 100%: peak  -11.59 dBFS  RMS  -35.94 dBFS  full-scale samples 0
+  G1 attack/sustain change, Sub 50%: median -0.22 dB  p10 -0.72  worst -0.88  (gate -1.5)
+  G1 attack/sustain change, Sub 100%: median -0.45 dB  p10 -1.93  worst -2.22  (gate -3.0)
+  G3 sub-minus-main level 100..300 ms after note end: median +20.09 dB  p90 +24.65  max +25.76  (4 notes; gate median <= +6)
+  30..130 Hz RMS: Sub 0 -50.87 dBFS -> Sub 100 -44.16 dBFS (+6.71 dB)
+  OCT on, Sub   0%: peak   -8.45 dBFS  20..70 Hz RMS  -49.90 dBFS
+  OCT on, Sub 100%: peak  -10.09 dBFS  20..70 Hz RMS  -43.57 dBFS
+  G4 OCT stack: 20..70 Hz growth from Sub 100 % +6.33 dB
+
+== DI_B01: 37.3 s, onsets 98, offsets 1
+  Sub   0%: peak   -7.51 dBFS  RMS  -27.12 dBFS  full-scale samples 0
+  Sub  50%: peak   -6.55 dBFS  RMS  -26.85 dBFS  full-scale samples 0
+  Sub 100%: peak   -5.68 dBFS  RMS  -25.90 dBFS  full-scale samples 0
+  G1 attack/sustain change, Sub 50%: median -0.28 dB  p10 -1.01  worst -3.02  (gate -1.5)
+  G1 attack/sustain change, Sub 100%: median -0.78 dB  p10 -2.26  worst -4.57  (gate -3.0)
+  G3 sub-minus-main level 100..300 ms after note end: median +18.44 dB  p90 +18.44  max +18.44  (1 notes; gate median <= +6)
+  30..130 Hz RMS: Sub 0 -38.89 dBFS -> Sub 100 -32.53 dBFS (+6.35 dB)
+  OCT on, Sub   0%: peak   -4.58 dBFS  20..70 Hz RMS  -38.07 dBFS
+  OCT on, Sub 100%: peak   -3.24 dBFS  20..70 Hz RMS  -32.11 dBFS
+  G4 OCT stack: 20..70 Hz growth from Sub 100 % +5.96 dB
+
+== DI_A04: 40.5 s, onsets 62, offsets 8
+  Sub   0%: peak  -15.56 dBFS  RMS  -38.03 dBFS  full-scale samples 0
+  Sub  50%: peak  -15.53 dBFS  RMS  -37.91 dBFS  full-scale samples 0
+  Sub 100%: peak  -15.50 dBFS  RMS  -37.63 dBFS  full-scale samples 0
+  G1 attack/sustain change, Sub 50%: median +0.07 dB  p10 -0.16  worst -0.46  (gate -1.5)
+  G1 attack/sustain change, Sub 100%: median +0.23 dB  p10 -0.32  worst -1.30  (gate -3.0)
+  G3 sub-minus-main level 100..300 ms after note end: median -12.61 dB  p90 -6.15  max -1.31  (8 notes; gate median <= +6)
+  30..130 Hz RMS: Sub 0 -72.10 dBFS -> Sub 100 -55.35 dBFS (+16.74 dB)
+  OCT on, Sub   0%: peak  -13.81 dBFS  20..70 Hz RMS  -67.85 dBFS
+  OCT on, Sub 100%: peak  -11.38 dBFS  20..70 Hz RMS  -53.40 dBFS
+  G4 OCT stack: 20..70 Hz growth from Sub 100 % +14.46 dB
+
+Gate summary
+  PASS  G1 tc05_low Sub50
+  FAIL  G1 tc05_low Sub100
+  PASS  G3 tc05_low
+  PASS  G2 tc05_low
+  PASS  G4 tc05_low
+  PASS  G1 DI_A01 Sub50
+  PASS  G1 DI_A01 Sub100
+  FAIL  G3 DI_A01
+  PASS  G2 DI_A01
+  PASS  G4 DI_A01
+  PASS  G1 DI_B01 Sub50
+  PASS  G1 DI_B01 Sub100
+  FAIL  G3 DI_B01
+  PASS  G2 DI_B01
+  PASS  G4 DI_B01
+  PASS  G1 DI_A04 Sub50
+  PASS  G1 DI_A04 Sub100
+  PASS  G3 DI_A04
+  PASS  G2 DI_A04
+  PASS  G4 DI_A04
+17/20 PASS
+
+## Experiment: cutoff vs G1 on tc05_low, Sub 100 % (temporary edit of ChugSubVoice default, reverted)
+cutoff 125 Hz: onsets 244 G1 Sub100 median -3.37 dB p10 -5.25 worst -9.19 | RMS growth +5.10 dB
+cutoff 100 Hz: onsets 244 G1 Sub100 median -3.36 dB p10 -5.18 worst -9.38 | RMS growth +5.14 dB
+cutoff 150 Hz: onsets 244 G1 Sub100 median -3.40 dB p10 -5.14 worst -8.82 | RMS growth +5.05 dB
+--- mix sweep, 125 Hz, tc05_low
+Sub  25%: G1 median +0.29 dB p10 -2.51
+Sub  50%: G1 median -0.63 dB p10 -4.98
+Sub  70%: G1 median -1.72 dB p10 -5.32
+Sub  85%: G1 median -2.60 dB p10 -5.35
+Sub 100%: G1 median -3.37 dB p10 -5.25

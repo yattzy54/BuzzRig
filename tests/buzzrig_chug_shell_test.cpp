@@ -1,0 +1,434 @@
+// buzzrig_chug_shell_test — 04-sub-c: Chug Advanced + Sub Mix in both shells (BuzzRig chugAdv_*, satellite header).
+// Offline processor tests, no host. Exit 0 = all PASS. Optional argv[1] = DI WAV for the equivalence run.
+#include "buzzrig/BuzzRigProcessor.h"
+#include "satellite/ChugSatelliteProcessor.h"
+
+#include <juce_audio_formats/juce_audio_formats.h>
+#include <juce_events/juce_events.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <iomanip>
+#include <iostream>
+#include <string>
+#include <vector>
+
+using buzzrig::BuzzRigProcessor;
+using buzzrig::satellite::ChugSatelliteProcessor;
+namespace P = buzzrig::param;
+
+static int g_pass = 0, g_fail = 0;
+static void check(bool ok, const std::string& name, const std::string& detail = {}) {
+    (ok ? g_pass : g_fail)++;
+    std::cout << (ok ? "PASS  " : "FAIL  ") << name << (detail.empty() ? "" : "  [" + detail + "]") << "\n";
+}
+
+static void setPlain(juce::AudioProcessorValueTreeState& a, const char* id, double v) {
+    auto* p = a.getParameter(id);
+    if (p == nullptr) { std::cout << "missing parameter " << id << "\n"; ++g_fail; return; }
+    p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(v)));
+}
+static float getPlain(juce::AudioProcessorValueTreeState& a, const char* id) {
+    return a.getRawParameterValue(id)->load();
+}
+static bool is(juce::AudioProcessorValueTreeState& a, const char* id, double want) {
+    return std::abs(static_cast<double>(getPlain(a, id)) - want) < 1e-3;   // host float32 grid (skew/step round trip)
+}
+
+// Same set as buzzrig_render --all-off: every section and pedal off, unity trims, gate off.
+static void allOff(juce::AudioProcessorValueTreeState& a) {
+    const std::pair<const char*, double> offs[] = {
+        {P::kPitchSecOn, 0}, {P::kPreFxSecOn, 0}, {P::kAmpSecOn, 0}, {P::kEqSecOn, 0}, {P::kCabSecOn, 0}, {P::kPostFxSecOn, 0},
+        {P::kWowOn, 0}, {P::kOctOn, 0}, {P::kOdOn, 0}, {P::kDrtOn, 0}, {P::kPhsrOn, 0}, {P::kChrOn, 0},
+        {P::kDlyOn, 0}, {P::kRevOn, 0}, {P::kGateThresh, -96.0}, {P::kTranspose, 0}, {P::kChug, 0},
+        {P::kDoublerOn, 0}, {P::kTunerMute, 0}, {P::kInputGain, 0}, {P::kOutputGain, 0},
+    };
+    for (const auto& [id, v] : offs) setPlain(a, id, v);
+}
+
+struct Card {
+    float chug = 50, lowCut = 85, focus = 145, trim = 0, mode = 0, bypass = 0, sub = 0;
+};
+static void applyCardBuzz(juce::AudioProcessorValueTreeState& a, const Card& c) {
+    setPlain(a, P::kChugAdvEngine, 1);
+    setPlain(a, P::kChugAdvChug, c.chug);
+    setPlain(a, P::kChugAdvLowCut, c.lowCut);
+    setPlain(a, P::kChugAdvFocus, c.focus);
+    setPlain(a, P::kChugAdvTrim, c.trim);
+    setPlain(a, P::kChugAdvMode, c.mode);
+    setPlain(a, P::kChugAdvBypass, c.bypass);
+    setPlain(a, P::kChugAdvSubMix, c.sub);
+}
+static void applyCardSat(juce::AudioProcessorValueTreeState& a, const Card& c) {
+    setPlain(a, "chug", c.chug);
+    setPlain(a, "low_cut", c.lowCut);
+    setPlain(a, "focus_freq", c.focus);
+    setPlain(a, "out_trim", c.trim);
+    setPlain(a, "mode", c.mode);
+    setPlain(a, "bypass", c.bypass);
+    setPlain(a, "sub_mix", c.sub);
+}
+
+static void prepare(juce::AudioProcessor& p, double sr, int block) {
+    p.setPlayConfigDetails(2, 2, sr, block);
+    p.setNonRealtime(true);
+    p.prepareToPlay(sr, block);
+}
+
+static juce::AudioBuffer<float> run(juce::AudioProcessor& p, const juce::AudioBuffer<float>& in, int block) {
+    juce::AudioBuffer<float> out(2, in.getNumSamples());
+    juce::MidiBuffer midi;
+    for (int pos = 0; pos < in.getNumSamples(); pos += block) {
+        const int n = std::min(block, in.getNumSamples() - pos);
+        juce::AudioBuffer<float> work(2, n);
+        for (int c = 0; c < 2; ++c) work.copyFrom(c, 0, in, c, pos, n);
+        p.processBlock(work, midi);
+        for (int c = 0; c < 2; ++c) out.copyFrom(c, pos, work, c, 0, n);
+    }
+    return out;
+}
+
+// Plucked low notes (B1 61.7 Hz, A1 55 Hz, G#1 51.9 Hz) with harmonics + a chord burst, stereo identical.
+static juce::AudioBuffer<float> makeInput(double sr, double seconds) {
+    const int n = static_cast<int>(sr * seconds);
+    juce::AudioBuffer<float> b(2, n);
+    b.clear();
+    const double notes[] = {61.74, 55.0, 51.91, 82.41, 110.0};
+    for (int k = 0; k < 5; ++k) {
+        const int start = static_cast<int>(sr * (0.1 + 0.55 * k));
+        const int len = static_cast<int>(sr * 0.5);
+        for (int i = 0; i < len && start + i < n; ++i) {
+            const double t = i / sr;
+            const double env = std::exp(-t * 7.0) * std::min(1.0, i / (0.002 * sr));
+            double v = 0;
+            for (int h = 1; h <= 6; ++h) v += std::sin(2.0 * juce::MathConstants<double>::pi * notes[k] * h * t) / h;
+            for (int c = 0; c < 2; ++c) b.setSample(c, start + i, static_cast<float>(0.25 * env * v));
+        }
+    }
+    return b;
+}
+
+static double maxAbsDiff(const juce::AudioBuffer<float>& a, int offA, const juce::AudioBuffer<float>& b, int offB, int count) {
+    double m = 0;
+    for (int c = 0; c < 2; ++c)
+        for (int i = 0; i < count; ++i)
+            m = std::max(m, std::abs(static_cast<double>(a.getSample(c, offA + i)) - b.getSample(c, offB + i)));
+    return m;
+}
+static double toDb(double x) { return 20.0 * std::log10(std::max(x, 1e-12)); }
+
+
+// --bench in.wav [block] : per-callback wall time of the full BuzzRig processor, Legacy vs Advanced engine (04-sub-c CPU).
+static int bench(const std::string& path, int block, bool fullChain) {
+    juce::AudioFormatManager fm;
+    fm.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> r(fm.createReaderFor(juce::File(path)));
+    if (!r) { std::cout << "cannot read " << path << "\n"; return 2; }
+    const int n = static_cast<int>(r->lengthInSamples);
+    juce::AudioBuffer<float> raw(static_cast<int>(r->numChannels), n), in(2, n);
+    r->read(&raw, 0, n, 0, true, true);
+    in.copyFrom(0, 0, raw, 0, 0, n);
+    in.copyFrom(1, 0, raw, raw.getNumChannels() > 1 ? 1 : 0, 0, n);
+    const double sr = r->sampleRate;
+    struct Cfg { const char* name; int engine; float sub; };
+    const Cfg cfgs[] = {{"Legacy Chug 50 %", 0, 0}, {"Advanced Sub 0 %", 1, 0}, {"Advanced Sub 100 %", 1, 100}};
+    std::cout << "bench " << path << " sr=" << sr << " block=" << block << " chain=" << (fullChain ? "default presets (program 0)" : "all-off") << "\n";
+    for (int rep = 0; rep < 2; ++rep)
+    for (const auto& cfg : cfgs) {
+        BuzzRigProcessor bz;
+        prepare(bz, sr, block);
+        if (fullChain) bz.setCurrentProgram(0); else allOff(bz.getAPVTS());
+        setPlain(bz.getAPVTS(), P::kChug, 50);
+        Card c; c.sub = cfg.sub; applyCardBuzz(bz.getAPVTS(), c);
+        setPlain(bz.getAPVTS(), P::kChugAdvEngine, cfg.engine);
+        bz.performHousekeeping();
+        std::vector<double> us;
+        us.reserve(static_cast<size_t>(n / block + 1));
+        juce::MidiBuffer midi;
+        for (int pos = 0; pos < n; pos += block) {
+            const int len = std::min(block, n - pos);
+            juce::AudioBuffer<float> w(2, len);
+            for (int ch = 0; ch < 2; ++ch) w.copyFrom(ch, 0, in, ch, pos, len);
+            const auto t0 = std::chrono::steady_clock::now();
+            bz.processBlock(w, midi);
+            us.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
+        }
+        double total = 0; for (double v : us) total += v;
+        std::sort(us.begin(), us.end());
+        const double blockUs = 1e6 * block / sr;
+        std::cout << std::fixed << std::setprecision(1) << (rep ? "rep2 " : "rep1 ") << std::left << std::setw(20) << cfg.name << std::right
+                  << " mean " << total / us.size() << " us  p50 " << us[us.size() / 2] << "  p99 " << us[static_cast<size_t>(0.99 * (us.size() - 1))]
+                  << "  max " << us.back() << " us  | block " << blockUs << " us  p99 " << 100.0 * us[static_cast<size_t>(0.99 * (us.size() - 1))] / blockUs
+                  << " %  mean " << 100.0 * total / us.size() / blockUs << " %\n";
+    }
+    return 0;
+}
+
+int main(int argc, char** argv) {
+    juce::ScopedJuceInitialiser_GUI juceInit;
+    if (argc > 2 && std::string(argv[1]) == "--bench")
+        return bench(argv[2], argc > 3 ? std::atoi(argv[3]) : 64, argc > 4);
+    const std::string diPath = argc > 1 ? argv[1] : "";
+
+    // ---- 1. Parameter layout ------------------------------------------------------------------------------------
+    {
+        BuzzRigProcessor bz;
+        auto& a = bz.getAPVTS();
+        const auto& ps = bz.getParameters();
+        const int n = ps.size();
+        const char* tail[] = {"chugAdv_chug", "chugAdv_low_cut", "chugAdv_focus_freq", "chugAdv_out_trim", "chugAdv_mode",
+                              "chugAdv_bypass", "chugAdv_sub_mix", "chugAdv_engine"};
+        bool order = n >= 8;
+        for (int i = 0; i < 8 && order; ++i)
+            order = dynamic_cast<juce::AudioProcessorParameterWithID*>(ps[n - 8 + i])->getParameterID() == tail[i];
+        check(order, "BuzzRig: chugAdv_* + engine are the last 8 parameters in descriptor order, Sub Mix last of the module");
+        auto* last = dynamic_cast<juce::AudioProcessorParameterWithID*>(ps[n - 1]);
+        check(last && last->getVersionHint() == 2, "BuzzRig: new parameters carry version hint 2");
+        check(getPlain(a, P::kChugAdvSubMix) == 0.0f, "BuzzRig: Sub Mix default 0 %");
+        check(getPlain(a, P::kChugAdvEngine) == 0.0f, "BuzzRig: engine default Legacy");
+        check(is(a, P::kChugAdvChug, 50) && is(a, P::kChugAdvLowCut, 85) && is(a, P::kChugAdvFocus, 145) && is(a, P::kChugAdvTrim, 0),
+              "BuzzRig: Advanced defaults 50 % / 85 Hz / 145 Hz / 0 dB",
+              std::to_string(getPlain(a, P::kChugAdvChug)) + "/" + std::to_string(getPlain(a, P::kChugAdvLowCut)) + "/"
+                  + std::to_string(getPlain(a, P::kChugAdvFocus)) + "/" + std::to_string(getPlain(a, P::kChugAdvTrim)));
+        auto* sub = dynamic_cast<juce::AudioParameterFloat*>(a.getParameter(P::kChugAdvSubMix));
+        check(sub && sub->range.start == 0.0f && sub->range.end == 100.0f && sub->range.interval == 1.0f && sub->getLabel() == "%",
+              "BuzzRig: Sub Mix 0..100 %, step 1 %");
+        ChugSatelliteProcessor sat;
+        auto& sa = sat.getValueTreeState();
+        check(sa.getParameter("sub_mix") != nullptr && getPlain(sa, "sub_mix") == 0.0f && getPlain(sa, "chug") == 50.0f,
+              "satellite: card ids without prefix, Chug 50 %, Sub Mix 0 %");
+    }
+
+    // ---- 2. State: old sessions, round trip, re-save -----------------------------------------------------------------
+    {
+        // A session written before 04-sub-c has no chugAdv_* nodes. Restore it into an instance that has values set.
+        BuzzRigProcessor fresh;
+        juce::MemoryBlock freshBlob;
+        fresh.getStateInformation(freshBlob);
+        auto xml = BuzzRigProcessor::getXmlFromBinary(freshBlob.getData(), static_cast<int>(freshBlob.getSize()));
+        bool xmlOk = xml != nullptr;
+        int removed = 0;
+        if (xmlOk) {
+            for (int i = xml->getNumChildElements() - 1; i >= 0; --i) {
+                auto* c = xml->getChildElement(i);
+                if (c->getStringAttribute("id").startsWith("chugAdv_")) { xml->removeChildElement(c, true); ++removed; }
+            }
+        }
+        check(xmlOk && removed == 8, "state: default save contains the 8 new parameters", std::to_string(removed));
+        juce::MemoryBlock oldBlob;
+        if (xmlOk) juce::AudioProcessor::copyXmlToBinary(*xml, oldBlob);
+
+        BuzzRigProcessor used;
+        Card c; c.sub = 77; c.mode = 1; c.lowCut = 140; c.focus = 220; c.trim = -4; c.bypass = 1; c.chug = 90;
+        applyCardBuzz(used.getAPVTS(), c);
+        used.performHousekeeping();
+        const int advLatency = used.getLatencySamples();
+        used.setStateInformation(oldBlob.getData(), static_cast<int>(oldBlob.getSize()));
+        auto& ua = used.getAPVTS();
+        check(getPlain(ua, P::kChugAdvSubMix) == 0.0f && getPlain(ua, P::kChugAdvEngine) == 0.0f
+                  && getPlain(ua, P::kChugAdvChug) == 50.0f && getPlain(ua, P::kChugAdvBypass) == 0.0f
+                  && getPlain(ua, P::kChugAdvMode) == 0.0f,
+              "state: pre-04-sub-c session restores Sub Mix 0 %, Legacy engine, default Advanced card");
+        check(used.getLatencySamples() < advLatency, "state: PDC returns to the Legacy value after restoring an old session",
+              std::to_string(advLatency) + " -> " + std::to_string(used.getLatencySamples()));
+
+        BuzzRigProcessor src;
+        Card s; s.sub = 63; s.mode = 1; s.lowCut = 120; s.focus = 200; s.trim = -3; s.bypass = 1; s.chug = 37;
+        applyCardBuzz(src.getAPVTS(), s);
+        src.performHousekeeping();
+        juce::MemoryBlock b1;
+        src.getStateInformation(b1);
+        BuzzRigProcessor dst;
+        dst.setStateInformation(b1.getData(), static_cast<int>(b1.getSize()));
+        auto& da = dst.getAPVTS();
+        const bool same = is(da, P::kChugAdvSubMix, 63) && is(da, P::kChugAdvMode, 1) && is(da, P::kChugAdvLowCut, 120)
+            && is(da, P::kChugAdvFocus, 200) && is(da, P::kChugAdvTrim, -3) && is(da, P::kChugAdvBypass, 1)
+            && is(da, P::kChugAdvChug, 37) && is(da, P::kChugAdvEngine, 1);
+        check(same, "state: Advanced card + Sub Mix 63 % + engine survive save/restore",
+              std::to_string(getPlain(da, P::kChugAdvSubMix)) + " " + std::to_string(getPlain(da, P::kChugAdvMode)) + " "
+                  + std::to_string(getPlain(da, P::kChugAdvLowCut)) + " " + std::to_string(getPlain(da, P::kChugAdvFocus)) + " "
+                  + std::to_string(getPlain(da, P::kChugAdvTrim)) + " " + std::to_string(getPlain(da, P::kChugAdvBypass)) + " "
+                  + std::to_string(getPlain(da, P::kChugAdvChug)) + " " + std::to_string(getPlain(da, P::kChugAdvEngine)));
+        check(dst.getLatencySamples() == src.getLatencySamples(), "state: restored PDC equals saved PDC without prepareToPlay",
+              std::to_string(dst.getLatencySamples()));
+        juce::MemoryBlock b2;
+        dst.getStateInformation(b2);
+        check(b1.getSize() == b2.getSize() && std::memcmp(b1.getData(), b2.getData(), b1.getSize()) == 0,
+              "state: re-save after restore is byte-identical");
+    }
+
+    // ---- 3. PDC per sample rate, reported once, constant under automation -----------------------------------------
+    for (const double sr : {44100.0, 48000.0, 96000.0}) {
+        BuzzRigProcessor bz;
+        prepare(bz, sr, 512);
+        allOff(bz.getAPVTS());
+        bz.performHousekeeping();
+        const int legacy = bz.getLatencySamples();
+        Card c; c.sub = 0;
+        applyCardBuzz(bz.getAPVTS(), c);
+        bz.performHousekeeping();
+        const int adv0 = bz.getLatencySamples();
+        c.sub = 100; applyCardBuzz(bz.getAPVTS(), c);
+        bz.performHousekeeping();
+        const int adv100 = bz.getLatencySamples();
+        setPlain(bz.getAPVTS(), P::kChugAdvBypass, 1);
+        bz.performHousekeeping();
+        const int advBypass = bz.getLatencySamples();
+        // Reference: the shared DSP's own latency at this rate.
+        buzzrig::ChugShaper ref;
+        ref.prepare(sr, buzzrig::ChugShaper::Topology::Advanced);
+        const int chugL = ref.latencySamples();
+        check(adv0 - legacy == chugL && adv100 == adv0 && advBypass == adv0,
+              "PDC " + std::to_string(static_cast<int>(sr)) + " Hz: Advanced adds " + std::to_string(chugL)
+                  + " once, same at Sub 0/100 % and bypass",
+              "legacy=" + std::to_string(legacy) + " adv=" + std::to_string(adv0));
+        setPlain(bz.getAPVTS(), P::kChugAdvEngine, 0);
+        bz.performHousekeeping();
+        check(bz.getLatencySamples() == legacy, "PDC " + std::to_string(static_cast<int>(sr)) + " Hz: back to Legacy value");
+    }
+
+    // ---- 4. Both shells give the same output (BuzzRig all-off vs satellite) ----------------------------------------------
+    {
+        const double sr = 48000.0;
+        juce::AudioBuffer<float> in = makeInput(sr, 3.4);
+        if (!diPath.empty()) {
+            juce::AudioFormatManager fm;
+            fm.registerBasicFormats();
+            if (auto r = std::unique_ptr<juce::AudioFormatReader>(fm.createReaderFor(juce::File(diPath)))) {
+                if (std::abs(r->sampleRate - sr) < 1.0) {
+                    const int n = static_cast<int>(std::min<juce::int64>(r->lengthInSamples, static_cast<juce::int64>(sr * 20)));
+                    juce::AudioBuffer<float> raw(static_cast<int>(r->numChannels), n);
+                    r->read(&raw, 0, n, 0, true, true);
+                    in.setSize(2, n);
+                    in.copyFrom(0, 0, raw, 0, 0, n);
+                    in.copyFrom(1, 0, raw, raw.getNumChannels() > 1 ? 1 : 0, 0, n);
+                    std::cout << "(equivalence input: " << diPath << ", " << n << " samples)\n";
+                }
+            }
+        }
+        struct Case { const char* name; Card card; };
+        std::vector<Case> cases;
+        { Card c; c.sub = 0; cases.push_back({"Sub 0 %", c}); }
+        { Card c; c.sub = 50; cases.push_back({"Sub 50 %", c}); }
+        { Card c; c.sub = 100; c.chug = 100; c.mode = 1; c.trim = 3; c.lowCut = 60; c.focus = 110; cases.push_back({"Sub 100 %, Wide, Chug 100", c}); }
+        { Card c; c.sub = 100; c.bypass = 1; c.trim = 6; cases.push_back({"bypass, Sub 100 %, Trim +6", c}); }
+        for (const int block : {64, 512}) {
+            for (const auto& cs : cases) {
+                BuzzRigProcessor bz;
+                prepare(bz, sr, block);
+                allOff(bz.getAPVTS());
+                applyCardBuzz(bz.getAPVTS(), cs.card);
+                bz.performHousekeeping();
+                ChugSatelliteProcessor sat;
+                prepare(sat, sr, block);
+                applyCardSat(sat.getValueTreeState(), cs.card);
+                const auto outB = run(bz, in, block);
+                const int delta = bz.getLatencySamples() - sat.getLatencySamples();   // upstream Transpose dry delay
+                // (a) Same module input: the satellite gets the signal BuzzRig's Chug receives (delayed by `delta`).
+                juce::AudioBuffer<float> shifted(2, in.getNumSamples());
+                shifted.clear();
+                for (int ch = 0; ch < 2; ++ch) shifted.copyFrom(ch, delta, in, ch, 0, in.getNumSamples() - delta);
+                const auto outA = run(sat, shifted, block);
+                const double diff = maxAbsDiff(outB, 0, outA, 0, in.getNumSamples());
+                // (b) Unaligned input: the splice voice is not shift invariant (read heads land on other waveform
+                // phases), so only the level of the two shells is compared.
+                ChugSatelliteProcessor sat2;
+                prepare(sat2, sr, block);
+                applyCardSat(sat2.getValueTreeState(), cs.card);
+                const auto outS = run(sat2, in, block);
+                auto rmsOf = [&](const juce::AudioBuffer<float>& b, int off) {
+                    double e = 0; const int n2 = in.getNumSamples() - delta;
+                    for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < n2; ++i) { const double v = b.getSample(ch, off + i); e += v * v; }
+                    return std::sqrt(e / (2.0 * n2));
+                };
+                const double dRms = toDb(rmsOf(outB, delta)) - toDb(rmsOf(outS, 0));
+                double peak = 0;
+                for (int c = 0; c < 2; ++c) peak = std::max<double>(peak, outA.getMagnitude(c, 0, outA.getNumSamples()));
+                check(diff <= 1e-7 && peak > 0.01 && delta == bz.getLatencySamples() - 58,
+                      "shells match on identical module input, block " + std::to_string(block) + ", " + cs.name,
+                      "null " + std::to_string(toDb(diff)) + " dBFS, peak " + std::to_string(toDb(peak)) + " dBFS, shift " + std::to_string(delta));
+                check(std::abs(dRms) < 0.3,
+                      "shells match in level without alignment, block " + std::to_string(block) + ", " + cs.name,
+                      "RMS " + std::to_string(dRms) + " dB");
+            }
+        }
+    }
+
+    // ---- 5. Engine switch: entered engine starts clean (no stale tail), no NaN, stays bounded ------------------------
+    {
+        const double sr = 48000.0;
+        const int block = 128;
+        BuzzRigProcessor bz;
+        prepare(bz, sr, block);
+        allOff(bz.getAPVTS());
+        Card c; c.sub = 100; c.chug = 100; applyCardBuzz(bz.getAPVTS(), c);
+        bz.performHousekeeping();
+        auto loud = makeInput(sr, 1.0);
+        loud.applyGain(2.0f);
+        run(bz, loud, block);                                   // load Advanced state, sub voice warm
+        setPlain(bz.getAPVTS(), P::kChugAdvEngine, 0);          // leave Advanced; its delay lines still hold audio
+        juce::AudioBuffer<float> silence(2, static_cast<int>(sr * 0.3));
+        silence.clear();
+        run(bz, silence, block);
+        setPlain(bz.getAPVTS(), P::kChugAdvEngine, 1);          // re-enter: engine must be reset, not replay old audio
+        const auto out = run(bz, silence, block);
+        double peak = 0;
+        for (int ch = 0; ch < 2; ++ch) peak = std::max<double>(peak, out.getMagnitude(ch, 0, out.getNumSamples()));
+        check(peak == 0.0, "engine re-enable: silence in -> exactly silence out (no old audio)", std::to_string(toDb(peak)) + " dBFS");
+        BuzzRigProcessor sw;
+        prepare(sw, sr, block);
+        allOff(sw.getAPVTS());
+        Card sc; sc.sub = 100; applyCardBuzz(sw.getAPVTS(), sc);
+        bool finite = true; double mx = 0;
+        const auto sig = makeInput(sr, 3.0);
+        for (int pos = 0; pos < sig.getNumSamples(); pos += block) {
+            setPlain(sw.getAPVTS(), P::kChugAdvEngine, ((pos / block) / 40) % 2);
+            const int n = std::min(block, sig.getNumSamples() - pos);
+            juce::AudioBuffer<float> w(2, n); juce::MidiBuffer m;
+            for (int ch = 0; ch < 2; ++ch) w.copyFrom(ch, 0, sig, ch, pos, n);
+            sw.processBlock(w, m);
+            for (int ch = 0; ch < 2; ++ch)
+                for (int i = 0; i < n; ++i) { const float v = w.getSample(ch, i); finite = finite && std::isfinite(v); mx = std::max<double>(mx, std::abs(v)); }
+        }
+        check(finite && mx < 1.0, "engine toggled every 40 blocks: finite and bounded", "peak " + std::to_string(toDb(mx)) + " dBFS");
+    }
+
+    // ---- 6. Sub Mix automation 0->100->0 through the host parameter, block 64/511 ----------------------------------------
+    for (const int block : {64, 511}) {
+        const double sr = 48000.0;
+        BuzzRigProcessor bz;
+        prepare(bz, sr, block);
+        allOff(bz.getAPVTS());
+        Card c; c.sub = 0; c.chug = 0; applyCardBuzz(bz.getAPVTS(), c);
+        const int n = static_cast<int>(sr * 4);
+        juce::AudioBuffer<float> in(2, n);
+        for (int i = 0; i < n; ++i)
+            for (int ch = 0; ch < 2; ++ch) in.setSample(ch, i, 0.12f * std::sin(2.0f * juce::MathConstants<float>::pi * 200.0f * static_cast<float>(i) / static_cast<float>(sr)));
+        juce::AudioBuffer<float> out(2, n);
+        juce::MidiBuffer midi;
+        for (int pos = 0; pos < n; pos += block) {
+            const float t = static_cast<float>(pos) / static_cast<float>(n);
+            setPlain(bz.getAPVTS(), P::kChugAdvSubMix, std::round(100.0f * (t < 0.5f ? t * 2.0f : 2.0f - t * 2.0f)));
+            const int len = std::min(block, n - pos);
+            juce::AudioBuffer<float> w(2, len);
+            for (int ch = 0; ch < 2; ++ch) w.copyFrom(ch, 0, in, ch, pos, len);
+            bz.processBlock(w, midi);
+            for (int ch = 0; ch < 2; ++ch) out.copyFrom(ch, pos, w, ch, 0, len);
+        }
+        double maxStep = 0, mx = 0; bool finite = true;
+        const int skip = static_cast<int>(sr * 0.2);
+        for (int i = skip + 1; i < n; ++i) {
+            const double d = std::abs(static_cast<double>(out.getSample(0, i)) - out.getSample(0, i - 1));
+            maxStep = std::max(maxStep, d);
+            mx = std::max<double>(mx, std::abs(out.getSample(0, i)));
+            finite = finite && std::isfinite(out.getSample(0, i));
+        }
+        // 200 Hz sine 0.12 FS has a natural step <= 2*pi*200/48000*0.12 = 0.0031; sub adds 100 Hz at <= ~0.1 FS.
+        check(finite && maxStep < 0.03, "Sub Mix automation 0->100->0, block " + std::to_string(block) + ": no steps",
+              "max step " + std::to_string(maxStep) + " FS, peak " + std::to_string(mx) + " FS");
+    }
+
+    std::cout << g_pass << " passed, " << g_fail << " failed\n";
+    return g_fail == 0 ? 0 : 1;
+}

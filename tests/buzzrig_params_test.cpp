@@ -64,10 +64,10 @@ int main() {
 
     // --- 1. §4 descriptor verbatim -------------------------------------------------------------
     {
-        bool ok = desc.module == "chug" && desc.params.size() == 6;
-        const char* want[] = {"chug", "low_cut", "focus_freq", "out_trim", "mode", "bypass"};
-        const double mn[] = {0, 40, 80, -12, 0, 0}, mx[] = {100, 250, 300, 12, 1, 1}, df[] = {50, 85, 145, 0, 0, 0};
-        for (size_t i = 0; i < 6 && ok; ++i)
+        bool ok = desc.module == "chug" && desc.params.size() == 7;
+        const char* want[] = {"chug", "low_cut", "focus_freq", "out_trim", "mode", "bypass", "sub_mix"};   // sub_mix appended last (04-sub)
+        const double mn[] = {0, 40, 80, -12, 0, 0, 0}, mx[] = {100, 250, 300, 12, 1, 1, 100}, df[] = {50, 85, 145, 0, 0, 0, 0};
+        for (size_t i = 0; i < 7 && ok; ++i)
             ok = desc.params[i].id == want[i] && desc.params[i].min == mn[i] && desc.params[i].max == mx[i] && desc.params[i].def == df[i];
         check(ok, "chug descriptor = §4 (ids, order, ranges, defaults)");
     }
@@ -76,7 +76,7 @@ int main() {
     {
         ParamList l;
         const bool ok = appendModuleParams(l, desc, chugRegisterOptions("", 1), err);
-        check(ok && l.size() == 6, "satellite: 6 params registered", err);
+        check(ok && l.size() == 7, "satellite: 7 params registered", err);
         bool same = ok;
         for (size_t i = 0; i < l.size() && same; ++i) same = l[i]->getParameterID().toStdString() == desc.params[i].id;
         check(same, "satellite: host ids == descriptor ids in order");
@@ -99,10 +99,10 @@ int main() {
         ParamList l = legacyList();
         const auto before = ids(l);
         const bool ok = appendModuleParams(l, desc, chugRegisterOptions("chugAdv_", 3), err);
-        check(ok && l.size() == before.size() + 6, "embedded: appended 6 after 3 existing", err);
+        check(ok && l.size() == before.size() + 7, "embedded: appended 7 after 3 existing", err);
         bool prefixOk = true, verOk = true, headOk = true;
         for (size_t i = 0; i < before.size(); ++i) headOk = headOk && ids(l)[i] == before[i] && l[i]->getParameterID() == juce::String(before[i]);
-        for (size_t i = 0; i < 6; ++i) {
+        for (size_t i = 0; i < 7; ++i) {
             auto& p = *l[before.size() + i];
             prefixOk = prefixOk && p.getParameterID().toStdString() == "chugAdv_" + desc.params[i].id;
             verOk = verOk && dynamic_cast<juce::AudioProcessorParameterWithID&>(p).getVersionHint() == 3;
@@ -159,7 +159,7 @@ int main() {
         appendModuleParams(l, desc, chugRegisterOptions("", 1), err);
         const auto opts = chugRegisterOptions("", 1);
         Dummy d(toLayout(std::move(l)));
-        const char* json = R"({"schemaVersion":1,"module":"chug","params":{"chug":37,"low_cut":120,"focus_freq":200,"out_trim":-3.5,"mode":"Wide","bypass":true}})";
+        const char* json = R"({"schemaVersion":1,"module":"chug","params":{"chug":37,"low_cut":120,"focus_freq":200,"out_trim":-3.5,"mode":"Wide","bypass":true,"sub_mix":63}})";
         auto r = parseCard(json, desc);
         check(r.ok, "card parses against shared descriptor", r.error);
         for (size_t i = 0; i < desc.params.size(); ++i) {
@@ -234,9 +234,9 @@ int main() {
         bool b = appendModuleParams(l, desc, chugRegisterOptions("chugSat_", 2), err);
         auto v = ids(l);
         std::set<std::string> u(v.begin(), v.end());
-        check(a && b && u.size() == v.size() && v.size() == 15, "two namespaces side by side, 15 unique ids", err);
+        check(a && b && u.size() == v.size() && v.size() == 17, "two namespaces side by side, 17 unique ids", err);
         bool again = appendModuleParams(l, desc, chugRegisterOptions("chugAdv_", 2), err);
-        check(!again && l.size() == 15, "same namespace twice: rejected, nothing added");
+        check(!again && l.size() == 17, "same namespace twice: rejected, nothing added");
     }
 
     // --- 7. AudioParameterInt coverage (Transpose-style) ---------------------------------------

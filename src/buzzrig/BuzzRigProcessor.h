@@ -133,6 +133,19 @@ inline constexpr const char* kNeveHfGain   = "neveHfGain";   // 12 kHz shelf, -1
 inline constexpr const char* kNeveInput    = "neveInput";    // drive into input transformer
 inline constexpr const char* kNeveOut      = "neveOut";
 
+// Chug Advanced (04-sub-c): the shared Chug module card (src/card/ModuleParams.cpp, chugModuleDesc) registered
+// with the "chugAdv_" prefix, appended after every pre-existing parameter, plus the engine selector.
+// Legacy "chug" stays the Legacy law; Advanced is used only while kChugAdvEngine = 1.
+inline constexpr const char* kChugAdvPrefix   = "chugAdv_";
+inline constexpr const char* kChugAdvChug     = "chugAdv_chug";
+inline constexpr const char* kChugAdvLowCut   = "chugAdv_low_cut";
+inline constexpr const char* kChugAdvFocus    = "chugAdv_focus_freq";
+inline constexpr const char* kChugAdvTrim     = "chugAdv_out_trim";
+inline constexpr const char* kChugAdvMode     = "chugAdv_mode";
+inline constexpr const char* kChugAdvBypass   = "chugAdv_bypass";
+inline constexpr const char* kChugAdvSubMix   = "chugAdv_sub_mix";
+inline constexpr const char* kChugAdvEngine   = "chugAdv_engine";   // 0 = Legacy (default), 1 = Advanced
+
 // SSL 4000 E/G 4-Band Console EQ
 inline constexpr const char* kSslType      = "sslType";    // 0=E (242 Black), 1=G (292 Pink)
 inline constexpr const char* kSslHpf       = "sslHpf";
@@ -319,6 +332,8 @@ private:
     polypitch::SplicePitchEngine transposeEngine_;
     polypitch::PolyPitchEngine transposeHqEngine_;
     ChugShaper chugShaper_;
+    ChugShaper chugAdvanced_;            // Advanced topology (+58 smp @48k), processed only while chugAdv_engine = 1
+    bool chugAdvancedActive_ = false;    // audio thread only: engine last processed, to reset the one being entered
     polypitch::SplicePitchEngine wowEngine_;
     polypitch::SplicePitchEngine oct1Engine_;
     polypitch::SplicePitchEngine oct2Engine_;

@@ -204,6 +204,7 @@ set(NAM_CORE_LINK_TARGET "$<LINK_LIBRARY:WHOLE_ARCHIVE,nam_core>")
 
 target_link_libraries(BuzzRig PRIVATE
     polypitch_dsp
+    buzzrig_card_params
     BuzzRigAssets
     ${NAM_CORE_LINK_TARGET}
     juce::juce_audio_utils
@@ -365,6 +366,18 @@ target_link_libraries(buzzrig_card_params PUBLIC
 add_executable(buzzrig_params_test tests/buzzrig_params_test.cpp)
 target_compile_definitions(buzzrig_params_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
 target_link_libraries(buzzrig_params_test PRIVATE
+    buzzrig_card_params
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+# Chug shells (04-sub-c): BuzzRig chugAdv_* + the satellite header share ChugShaper::processModule().
+add_executable(buzzrig_chug_shell_test tests/buzzrig_chug_shell_test.cpp)
+target_include_directories(buzzrig_chug_shell_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_chug_shell_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_chug_shell_test PRIVATE
+    BuzzRig
     buzzrig_card_params
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)

@@ -30,6 +30,27 @@ public:
         float subMix01 = 0.0f;
     };
 
+    // Host-facing values of the Chug module card (ids chug, low_cut, focus_freq, out_trim, mode, bypass, sub_mix),
+    // in the card's physical units. BuzzRig (chugAdv_*) and the satellite both call processModule() with them,
+    // so the Advanced path exists once.
+    struct ModuleValues {
+        float chugPct = 50.0f;
+        float lowCutHz = 85.0f;
+        float focusHz = 145.0f;
+        float trimDb = 0.0f;
+        int mode = 0;               // 0 = Tight (Q 1.4), 1 = Wide (Q 0.7)
+        bool bypass = false;
+        float subMixPct = 0.0f;
+    };
+    static AdvancedParameters toAdvanced(const ModuleValues& v) noexcept {
+        return {v.lowCutHz, v.focusHz, v.trimDb, v.mode != 0, v.bypass, v.subMixPct * 0.01f};
+    }
+    // Advanced topology only: applies the card values and processes the block in place.
+    void processModule(juce::AudioBuffer<float>& buffer, const ModuleValues& values, bool stereoLink = true) {
+        advanced_ = toAdvanced(values);
+        process(buffer, values.chugPct * 0.01f, stereoLink);
+    }
+
     // Select topology when preparing the graph, with transport stopped.
     void prepare(double sampleRate, Topology topology = Topology::Legacy);
     // Audio-thread parameter snapshot; continuously smoothed in Advanced.
