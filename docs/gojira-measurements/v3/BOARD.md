@@ -1,0 +1,256 @@
+# BuzzRig v3 · Доска задач
+
+Единый обзор всех этапов `00–22`, подзадач и статусов. Подробные цифры, команды, допуски и выводы живут в `iterations/<ID>.md`, ТЗ и приёмка — в [IMPLEMENTATION.md](IMPLEMENTATION.md), открытые проверки прошлых версий — в [BACKLOG.md](BACKLOG.md).
+
+**Статусы:** `✅ DONE` · `🟡 PARTIAL` · `🔄 IN_PROGRESS` · `➡️ NEXT` · `⬜ TODO` · `⛔ BLOCKED`
+
+**Правило для агентов:** одна подзадача — одна короткая строка. При старте задачи ставь `🔄 IN_PROGRESS` и добавляй её в блок «Сейчас в работе». После проверки и коммита обновляй статус, счётчик этапа в `<summary>`, ссылку на отчёт и блок «Следующие готовые к старту». Подробные метрики и историю пиши в `iterations/<ID>.md`, а не в ячейку доски.
+
+---
+
+## Сейчас в работе (2)
+
+| ID | Этап | Задача | Статус | Что сейчас происходит |
+|---|---|---|---|---|
+| `07-od-small-signal` | 07 | OD Drive 0 на −36 dBFS (ошибка ВЧ −1,8…−2,0 dB >1,3 кГц) | 🔄 `IN_PROGRESS` | Локальные правки в `BuzzRigEffects.{cpp,h}` и черновики `iterations/07-odss-*.py` (не закоммичены) |
+| `09-hq-stop-ultra` | 09 | Ложная защита атаки после стопа в Ultra +7 st (p90 +7,4 dB) | 🔄 `IN_PROGRESS` | Оформлена карточка [09-hq-stop-ultra](iterations/09-hq-stop-ultra.md), работа изолирована от `07-od-small-signal` |
+
+## Следующие готовые к старту
+
+Зависимости выполнены, можно брать после или параллельно с текущими задачами:
+
+- ➡️ **`04-core`** — вынести `ChugShaper` (Legacy прозрачный + Advanced: low_cut, Focus, Tight/Wide, Trim) · после `03` ✅
+- ➡️ **`06-vintage` / `06-modern`** — реализовать Fuzz по готовым замерам `00e-vintage` / `00e-modern` · после `03` ✅ (`05` в части Pedal NAM не блокирует прототип)
+- ➡️ **`08-core`** — Gate / Key-Input (разделить детектор и усиление, External Key) · после `03` ✅
+- ➡️ **`15-core`** — Radio / Lo-Fi (HPF → сатурация → LPF → Mono → шум → Mix) · после `03` ✅
+
+## Ждёт ручной проверки, хоста или слуха
+
+- `00b-v4` — реальный проект v4 с внешними NAM/IR и историческим звуком (открытие в REAPER)
+- `00d-tc09` — затухание F0, восстановление до −1 dB, слух и REAPER
+- `09-hq-attack`, `09-live` — разметка DI и слепое прослушивание
+- `10-wow`, `13-glide`, `16-output` — автоматизация и UI в REAPER
+- `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
+
+---
+
+## Дерево этапов и подзадач (00–22)
+
+### P0 · сохранность сессий и первый комплект
+
+<details open>
+<summary><b>00 · База, фикстуры и замеры M0–M2</b> — 15/17 готово</summary>
+
+- ✅ `00a` — исходная сборка, 130 параметров, S1 побайтно ([отчёт](iterations/00a.md))
+- `00b` · фикстуры Legacy
+  - ✅ `00b-od-drt` — v4 → v7 → reload ([отчёт](iterations/00b-od-drt.md))
+  - ✅ `00b-chug` — Legacy Chug 0/50/100%, 13 сценариев ([отчёт](iterations/00b-chug.md))
+  - 🟡 `00b-v4` — встроенные Amp/Cab ✅; осталось: реальный проект v4 с внешними ресурсами и хост ([отчёт](iterations/00b-v4.md))
+  - ✅ `00b-v4-nam-ir` — производная v4 с NAM + custom Cab A ([отчёт](iterations/00b-v4-nam-ir.md))
+  - ✅ `00b-nam-cab` — NAM + `cabSecOn=0` при закрытом/открытом окне ([отчёт](iterations/00b-nam-cab.md))
+  - ✅ `00b-restore-override` — гонка override при restore исправлена ([отчёт](iterations/00b-restore-override.md))
+- `00c` · базовые дефекты M0
+  - ✅ `00c-pdc` — база воспроизведена (исправлено в `01a`/`01b`) ([отчёт](iterations/00c-pdc.md))
+  - ✅ `00c-delay` — база воспроизведена (исправлено в `02a`) ([отчёт](iterations/00c-delay.md))
+- 🟡 `00d` · Chug TC-09 / M1
+  - ✅ `00d-tc09-a` — база на `6e2f246` ([отчёт](iterations/00d-tc09-a.md))
+  - ✅ `00d-tc09-b` — повторяемость эталона Thall ([отчёт](iterations/00d-tc09-b.md))
+  - 🟡 `00d-tc09-full` — 24/84 M1 PASS; осталось: затухание F0, восстановление −1 dB, слух ([отчёт](iterations/00d-tc09-full.md))
+- `00e` · инвентаризация M2
+  - ✅ `00e` — Rabea X / Colossus Fuzz ([отчёт](iterations/00e.md))
+  - ✅ `00e-vintage` — 5 точек, 28 рендеров ([отчёт](iterations/00e-vintage.md))
+  - ✅ `00e-modern` — 5 точек, 28 рендеров ([отчёт](iterations/00e-modern.md))
+  - ✅ `00e-boost` — Fortin Grind, линейный фильтр ([отчёт](iterations/00e-boost.md))
+  - ✅ `00e-nam` — инвентаризация `NamAmpEngine` ([отчёт](iterations/00e-nam.md))
+</details>
+
+<details>
+<summary><b>01 · PDC и ресемплер NAM</b> — ✅ 6/6 готово</summary>
+
+- ✅ `01a` — сухой WOW в PDC ([отчёт](iterations/01a.md))
+- ✅ `01b` — OCT в PDC ([отчёт](iterations/01b.md))
+- ✅ `01c` — голоса OCT −12/−24 ([отчёт](iterations/01c.md))
+- ✅ `01c-ref` — сравнение лага OCT с Gojira X ([отчёт](iterations/01c-ref.md))
+- ✅ `01c-nam` — задержка и непрерывность ресемплера NAM ([отчёт](iterations/01c-nam.md))
+- ✅ `01-host` — AU/VST3 без UI в REAPER, 28/28 ([отчёт](iterations/01-host.md))
+</details>
+
+<details>
+<summary><b>02 · Сброс и обход Post-FX</b> — ✅ 2/2 готово</summary>
+
+- ✅ `02a` — возврат старого Delay/Reverb при жёстком обходе ([отчёт](iterations/02a.md))
+- ✅ `02b` — сброс при restore/SR, рампа обхода Delay ([отчёт](iterations/02b.md))
+</details>
+
+<details>
+<summary><b>03 · Каркас модулей, миграции и restore</b> — ✅ 5/5 готово</summary>
+
+- ✅ `03a` — JSON-адаптер карточки модуля ([отчёт](iterations/03a.md))
+- ✅ `03b` — регистрация параметров из `ModuleDesc` ([отчёт](iterations/03b.md))
+- ✅ `03b-build` — восстановлена сборка `BuzzRig` ([отчёт](iterations/03b-build.md))
+- ✅ `03c` — реестр миграций v1→v7 ([отчёт](iterations/03c.md))
+- ✅ `03-restore` — TC-08 через сохранение/открытие в REAPER ([отчёт](iterations/03-restore.md))
+</details>
+
+<details open>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — исследования 5/5, реализация 0/4</summary>
+
+- `04-tc09` · диагностика детектора Thall (без правок DSP)
+  - ✅ `04-tc09-c` — ошибка +6…+12 dB только на нотах −30 dBFS ([отчёт](iterations/04-tc09-c.md))
+  - ✅ `04-tc09-d` — сравнение признака HP 226/840 ([отчёт](iterations/04-tc09-d.md))
+  - ✅ `04-tc09-e` — уровень + нарастание над минимумом ([отчёт](iterations/04-tc09-e.md))
+  - ✅ `04-tc09-f` — проверка фиксированной задержки Thall ≈11 мс ([отчёт](iterations/04-tc09-f.md))
+  - ✅ `04-tc09-g` — изолированные синтетические щипки ([отчёт](iterations/04-tc09-g.md))
+- ➡️ `04-core` — вынести `ChugShaper` (Legacy прозрачный + Advanced: low_cut, Focus, Tight/Wide, Trim)
+- ⬜ `04-sub-a` — голос −12 st + ФНЧ 125 Гц
+- ⬜ `04-sub-b` — сумма, PDC, bypass, автоматизация 0→100→0
+- ⬜ `04-sub-c` — обе оболочки, CPU и слух
+</details>
+
+<details open>
+<summary><b>05 · Pedal NAM</b> — 2/4 готово</summary>
+
+- ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
+- ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
+- ⬜ `05-pedal-nam` — отдельный Pedal NAM без темброблока + калибровка входа/выхода
+- ⬜ `05-routing-ux` — типы `pedal`/`amp`/`amp+cab`/`IR`, безопасная замена без потери звука
+</details>
+
+<details open>
+<summary><b>06 · Fuzz (Vintage / Modern)</b> — замеры 00e готовы, реализация 0/2</summary>
+
+- ➡️ `06-vintage` — реализация и сверка с `00e-vintage`
+- ➡️ `06-modern` — реализация и сверка с `00e-modern`
+</details>
+
+<details open>
+<summary><b>07 · Boost / Grind / OD / DRT</b> — 5/8 готово, 1 в работе</summary>
+
+- ✅ `07-s4` — сверка АЧХ S4 OD/DRT с Gojira X ([отчёт](iterations/07-s4.md))
+- ✅ `07-drt-filter` — закон ручки Filter DRT ([отчёт](iterations/07-drt-filter.md))
+- ✅ `07-drt-lf` — НЧ-закон DRT ([отчёт](iterations/07-drt-lf.md))
+- ✅ `07-od-tone` — закон ручки Tone OD ([отчёт](iterations/07-od-tone.md))
+- ✅ `07-od-drive-lf` — НЧ-закон OD при малом Drive ([отчёт](iterations/07-od-drive-lf.md))
+- 🔄 `07-od-small-signal` — OD Drive 0 на −36 dBFS (локальные правки `BuzzRigEffects.{cpp,h}`, `07-odss-*.py`)
+- ⬜ `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
+- ⬜ `07-studio-drive` — общий выбор OD/DRT/Grind/Fuzz с кроссфейдом 15 мс
+</details>
+
+### P1 · гитарный тракт
+
+<details>
+<summary><b>08 · Gate / Key-Input</b> — 0/2 готово</summary>
+
+- ➡️ `08-core` — разделить детектор и усиление, HPF в детекторе, гистерезис 4,5 dB, Hold/Range
+- ⬜ `08-key-host` — External Key в AU/VST3, тишина на подключённом ключе, отсутствие Key в Standalone
+</details>
+
+<details open>
+<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/6 готово, 1 в работе</summary>
+
+- 🟡 `09-hq-stop` · хвост после жёсткого стопа
+  - ✅ `09-hq-stop` — покадровый гейт опоры в `PolyPitchEngine` ([отчёт](iterations/09-hq-stop.md))
+  - ✅ `09-hq-stop-ref` — сравнение с Gojira X ([отчёт](iterations/09-hq-stop-ref.md))
+  - 🟡 `09-hq-stop-di` — ограничитель хвоста, Ultra +7 FAIL ([отчёт](iterations/09-hq-stop-di.md))
+  - 🔄 `09-hq-stop-ultra` — отсечка ложной защиты атаки в Ultra +7 st ([отчёт](iterations/09-hq-stop-ultra.md))
+- ⬜ `09-hq-attack` — тихие атаки легато `tr_m12_A01`
+- ⬜ `09-live` — двойные атаки `v1_dyn_+12`, `tr_p07_A06` и синтетика −12 st
+</details>
+
+<details>
+<summary><b>10 · Pre-FX</b> — 0/3 готово</summary>
+
+- ⬜ `10-eq` — 3 bell 40–16000 Гц (±12 dB, Q 0,3–8)
+- ⬜ `10-comp` — компрессор VCA / Opt
+- ⬜ `10-wow` — проверка быстрых движений WOW и автоматизации Mix в REAPER
+</details>
+
+<details>
+<summary><b>11 · Amp / Cab</b> — 0/4 готово</summary>
+
+- ⬜ `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
+- ⬜ `11-rust` — проверить середину и верх Rust на A04 и новом DI
+- ⬜ `11-piezo` — Piezo отдельным путём и карта регуляторов Thall
+- ⬜ `11-cab-align` — A/B слоты по 6 микрофонов, кросс-корреляция и сдвиг IR (тест 37 отсч.)
+</details>
+
+<details>
+<summary><b>12 · EQ и Palm EQ</b> — 0/2 готово</summary>
+
+- ⬜ `12-palm-eq` — посткорректор 80–250 Гц (старт 145 Гц, Q 1, max GR 3 dB)
+- ⬜ `12-doubler` — проверить перенос Doubler в конец Studio, регрессия Classic/API/SSL/NEVE
+</details>
+
+<details>
+<summary><b>13 · Пространство (Delay / Reverb / Duck)</b> — 0/3 готово</summary>
+
+- ⬜ `13-duck` — общий wet duck по огибающей (0…18 dB GR)
+- ⬜ `13-fdn` — режимы Room / Hall / Plate
+- ⬜ `13-glide` — автоматизация `dlyTime` в REAPER
+</details>
+
+<details>
+<summary><b>14 · Shimmer & Freeze</b> — 0/2 готово</summary>
+
+- ⬜ `14-shimmer` — отдельный FDN и два канала pitch в обратной связи
+- ⬜ `14-freeze` — захват/отпускание Freeze, проверка AUX Mix 100% и tail
+</details>
+
+<details>
+<summary><b>15 · Radio / Lo-Fi</b> — 0/1 готово</summary>
+
+- ➡️ `15-core` — HPF → сатурация → LPF → Mono → шум → Mix (ограничение пересечения срезов)
+</details>
+
+<details>
+<summary><b>16 · Интеграция и UI</b> — 0/2 готово</summary>
+
+- ⬜ `16-tabs` — 8 вкладок, CPU/PDC/OS, пресеты, MIDI Learn (защита CC1/11)
+- ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
+</details>
+
+### P2 · творческие функции, расширения и поставка
+
+<details>
+<summary><b>17 · Glitch / Stutter</b> — 0/2 готово</summary>
+
+- ⬜ `17-stutter` — кольцевой буфер, PPQ, Stutter/Texture, seek и seed
+- ⬜ `17-laser` — Laser по огибающей
+</details>
+
+<details>
+<summary><b>18 · Анализ нот</b> — 0/1 готово</summary>
+
+- ⬜ `18-tracker` — время атаки, уверенность, подавление октавных ошибок (B1/A1/G♯1)
+</details>
+
+<details>
+<summary><b>19 · Guitar Synth / Overlord</b> — 0/3 готово</summary>
+
+- ⬜ `19-mono` — Mono осцилляторы, ADSR, фильтр 12/24 dB/oct
+- ⬜ `19-arp` — Arp по 1/8 от удержанных MIDI-нот
+- ⬜ `19-poly` — аудио Poly (отдельно от MIDI Poly)
+</details>
+
+<details>
+<summary><b>20 · Multivoicer / Harmonizer</b> — 0/2 готово</summary>
+
+- ⬜ `20-voices` — PRE/POST, 4 голоса, Diatonic/Chordal/MIDI, Humanize и detune
+- ⬜ `20-release` — проверка note-off, sustain, all-notes-off и остановки транспорта
+</details>
+
+<details>
+<summary><b>21 · Расширения</b> — 0/3 готово</summary>
+
+- ⬜ `21-sub-oct` — совместная работа `Sub Mix` с OCT, Sag и NFB
+- ⬜ `21-dual-chain` — две независимые ветви Amp/Cab с выравниванием, панорамой, mute/solo
+- ⬜ `21-hm2` — дополнительный профиль Drive HM-2
+</details>
+
+<details>
+<summary><b>22 · Поставка и M9</b> — 0/3 готово</summary>
+
+- ⬜ `22-loopback` — физический loopback интерфейса (Live / HQ / bypass)
+- ⬜ `22-ab` — слепое сравнение Gojira/BuzzRig в REAPER на DI A01–B02 и новых DI
+- ⬜ `22-release` — тест 9 пакетов, форматов, миграций, лицензий и CPU
+</details>
