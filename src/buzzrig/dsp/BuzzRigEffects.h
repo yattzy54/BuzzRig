@@ -752,8 +752,10 @@ private:
     int writePos_ = 0;
     int mask_ = 131071;
     float wowPhase_ = 0.0f;
-    float smoothedTimeSamples_ = 18000.0f;
-    float timeCoef_ = 0.0004f;     // one-pole glide of the delay time (tau 50 ms, tape-style, no clicks)
+    // Double precision prevents the one-pole update from rounding to zero
+    // several samples away from the target at long delay times.
+    double smoothedTimeSamples_ = 18000.0;
+    double timeCoef_ = 0.0004;     // one-pole glide of the delay time (tau 50 ms, tape-style, no clicks)
     bool timeInitialised_ = false; // first block after reset snaps to the target time
     bool wasEnabled_ = false;      // lines are cleared on re-enable (no stale repeats)
     float enableGain_ = 0.0f;

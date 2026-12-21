@@ -2498,7 +2498,7 @@ void TapeDelayPedal::prepare(double sampleRate) {
     while (sz < needed) sz <<= 1;
     mask_ = sz - 1;
     for (auto& dl : delayLine_) dl.assign(static_cast<size_t>(sz), 0.0f);
-    timeCoef_ = static_cast<float>(1.0 - std::exp(-1.0 / (0.050 * sampleRate_)));
+    timeCoef_ = 1.0 - std::exp(-1.0 / (0.050 * sampleRate_));
     enableStep_ = 1.0f / static_cast<float>(std::max(1.0, sampleRate_ * 0.010));
     ducker_.prepare(sampleRate_);
     reset();
@@ -2636,8 +2636,9 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
         wowPhase_ += wowInc;
         if (wowPhase_ >= kTwoPi) wowPhase_ -= kTwoPi;
 
-        const float dA = std::max(2.0f, smoothedTimeSamples_ + wow);
-        const float dB = std::max(2.0f, smoothedTimeSamples_ - wow);
+        const float delaySamples = static_cast<float>(smoothedTimeSamples_);
+        const float dA = std::max(2.0f, delaySamples + wow);
+        const float dB = std::max(2.0f, delaySamples - wow);
         const float tapA = lerpDelay(lineA, writePos_, mask_, dA);
         const float tapB = lerpDelay(lineB, writePos_, mask_, dB);
 
