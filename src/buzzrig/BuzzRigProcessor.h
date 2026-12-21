@@ -4,6 +4,7 @@
 
 #include "dsp/DualCabIR.h"
 #include "dsp/BuzzRigEffects.h"
+#include "dsp/ChugShaper.h"
 #include "dsp/ReverbEngine.h"
 #include "dsp/NamAmpEngine.h"
 #include "dsp/PitchStage.h"

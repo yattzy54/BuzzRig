@@ -2,15 +2,160 @@
 
 #include "buzzrig/dsp/DualCabIR.h"
 #include "buzzrig/dsp/BuzzRigEffects.h"
+#include "buzzrig/dsp/ChugShaper.h"
 #include "buzzrig/dsp/ReverbEngine.h"
 #include "buzzrig/dsp/NamAmpEngine.h"
 #include "dsp/SplicePitchEngine.h"
 
+#include <chrono>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <vector>
 
-int main() {
+// Render the exact shared Advanced core for offline measurements on archived DI.
+static int renderAdvancedChug(int argc, char** argv) {
+    if (argc != 10)
+        return 2;
+    juce::WavAudioFormat wav;
+    const auto input = juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]);
+    const auto output = juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]);
+    auto inputStream = input.createInputStream();
+    if (!inputStream)
+        return 2;
+    std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(inputStream.release(), true));
+    if (!reader || output.exists() || reader->numChannels > 2 || reader->lengthInSamples > std::numeric_limits<int>::max())
+        return 2;
+    const int block = std::stoi(argv[9]);
+    if (block <= 0)
+        return 2;
+    buzzrig::ChugShaper chug;
+    chug.prepare(reader->sampleRate, buzzrig::ChugShaper::Topology::Advanced);
+    chug.setAdvancedParameters({std::stof(argv[5]), std::stof(argv[6]), std::stof(argv[8]), std::stoi(argv[7]) != 0, false});
+    juce::AudioBuffer<float> audio(static_cast<int>(reader->numChannels), static_cast<int>(reader->lengthInSamples));
+    if (!reader->read(&audio, 0, audio.getNumSamples(), 0, true, true))
+        return 2;
+    const float amount = std::stof(argv[4]);
+    const auto start = std::chrono::steady_clock::now();
+    for (int pos = 0; pos < audio.getNumSamples(); pos += block) {
+        juce::AudioBuffer<float> view(audio.getArrayOfWritePointers(), audio.getNumChannels(), pos,
+                                     std::min(block, audio.getNumSamples() - pos));
+        chug.process(view, amount);
+    }
+    std::cout << "Advanced DSP wall seconds=" << std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() << '\n';
+    auto stream = output.createOutputStream();
+    if (!stream)
+        return 2;
+    std::unique_ptr<juce::AudioFormatWriter> writer(wav.createWriterFor(stream.get(), reader->sampleRate, reader->numChannels, 32, {}, 0));
+    if (!writer)
+        return 2;
+    stream.release();
+    return writer->writeFromAudioSampleBuffer(audio, 0, audio.getNumSamples()) ? 0 : 2;
+}
+
+static bool checkAdvancedChug() {
+    using Chug = buzzrig::ChugShaper;
+    constexpr double pi = 3.14159265358979323846;
+    for (double rate : {44100.0, 48000.0, 96000.0}) {
+        for (float cutoff : {40.0f, 85.0f, 250.0f}) {
+            Chug shaper;
+            shaper.prepare(rate, Chug::Topology::Advanced);
+            shaper.setAdvancedParameters({cutoff, 145.0f, 6.0f, false, false});
+            juce::AudioBuffer<float> tone(2, static_cast<int>(rate));
+            double inputPower = 0.0, outputPower = 0.0;
+            for (int i = 0; i < tone.getNumSamples(); ++i) {
+                const float x = 0.1f * static_cast<float>(std::sin(2.0 * pi * cutoff * i / rate));
+                tone.setSample(0, i, x);
+                tone.setSample(1, i, -x);
+                if (i >= tone.getNumSamples() / 2) inputPower += x * x;
+            }
+            shaper.process(tone, 0.0f);
+            for (int i = tone.getNumSamples() / 2; i < tone.getNumSamples(); ++i) {
+                const float x = tone.getSample(0, i);
+                outputPower += x * x;
+                if (!std::isfinite(x) || x != -tone.getSample(1, i)) return false;
+            }
+            const double db = 10.0 * std::log10(outputPower / inputPower);
+            std::cout << "Advanced HPF+Trim sr=" << rate << " cutoff=" << cutoff << " dB=" << db << '\n';
+            if (std::abs(db - (6.0 - 3.0103)) > 0.1) return false;
+        }
+        // A short broadband attack triggers gain reduction. At the selected center
+        // the normalized band response has unity amplitude; Wide must attenuate
+        // more of the adjacent spectrum while Tight preserves the upper mids.
+        const auto reduction = [rate, pi](float toneHz, float focusHz, bool wide) {
+            double power[2] = {};
+            for (int amount = 0; amount <= 1; ++amount) {
+                Chug shaper;
+                shaper.prepare(rate, Chug::Topology::Advanced);
+                shaper.setAdvancedParameters({40.0f, focusHz, 0.0f, wide, false});
+                juce::AudioBuffer<float> signal(1, static_cast<int>(rate * 0.060));
+                for (int i = 0; i < signal.getNumSamples(); ++i) {
+                    const double time = i / rate;
+                    const double burst = time < 0.0025 ? 0.3 * std::sin(2.0 * pi * 2500.0 * time) : 0.0;
+                    signal.setSample(0, i, static_cast<float>(burst + 0.04 * std::sin(2.0 * pi * toneHz * time)));
+                }
+                shaper.process(signal, static_cast<float>(amount));
+                for (int i = static_cast<int>(rate * 0.010); i < signal.getNumSamples(); ++i) {
+                    const float x = signal.getSample(0, i);
+                    power[amount] += x * x;
+                }
+            }
+            return 10.0 * std::log10(power[1] / power[0]);
+        };
+        for (float focus : {80.0f, 145.0f, 300.0f}) {
+            const double center = reduction(focus, focus, false);
+            const double upper = reduction(1000.0f, focus, false);
+            std::cout << "Advanced Focus sr=" << rate << " Hz=" << focus << " center=" << center << " upper=" << upper << '\n';
+            if (!(center < -6.0 && center > -13.0 && std::abs(upper) < 1.0)) return false;
+        }
+        const double tight = reduction(80.0f, 145.0f, false);
+        const double wide = reduction(80.0f, 145.0f, true);
+        std::cout << "Advanced Q sr=" << rate << " tight=" << tight << " wide=" << wide << '\n';
+        if (!(wide < tight - 0.5 && tight > -3.0)) return false;
+        // Variable blocks, all controls changed on a held low tone, then exact bypass.
+        Chug shaper;
+        shaper.prepare(rate, Chug::Topology::Advanced);
+        juce::AudioBuffer<float> buffer(2, 1024);
+        int sample = 0;
+        float previous = 0.0f, maxStep = 0.0f;
+        for (int b = 0; b < 240; ++b) {
+            const int n = b % 3 == 0 ? 64 : b % 3 == 1 ? 511 : 1024;
+            juce::AudioBuffer<float> view(buffer.getArrayOfWritePointers(), 2, n);
+            const bool high = b % 2 == 0;
+            const bool bypass = b >= 120;
+            shaper.setAdvancedParameters({high ? 40.0f : 250.0f, high ? 80.0f : 300.0f,
+                                          high ? -12.0f : 12.0f, high, bypass});
+            for (int i = 0; i < n; ++i, ++sample) {
+                const float x = 0.1f * static_cast<float>(std::sin(2.0 * pi * 55.0 * sample / rate));
+                view.setSample(0, i, x);
+                view.setSample(1, i, x);
+            }
+            shaper.process(view, high ? 0.0f : 1.0f);
+            for (int i = 0; i < n; ++i) {
+                const float x = view.getSample(0, i);
+                if (!std::isfinite(x) || std::abs(x) > 1.0f || x != view.getSample(1, i)) return false;
+                maxStep = std::max(maxStep, std::abs(x - previous));
+                previous = x;
+                if (b >= 140) {
+                    const float dry = 0.1f * static_cast<float>(std::sin(2.0 * pi * 55.0 * (sample - n + i) / rate));
+                    if (x != dry) return false;
+                }
+            }
+        }
+        std::cout << "Advanced automation sr=" << rate << " max sample step=" << maxStep << '\n';
+        if (maxStep > 0.02f) return false;
+        shaper.reset();
+        buffer.clear();
+        shaper.setAdvancedParameters({});
+        shaper.process(buffer, 1.0f);
+        if (buffer.getMagnitude(0, buffer.getNumSamples()) != 0.0f) return false;
+    }
+    return Chug::latencySamples() == 0;
+}
+
+int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "--chug-render")
+        return renderAdvancedChug(argc, argv);
     // A separate directory per run also allows sandboxed CI to use its writable temp root.
     const auto tempRoot = juce::SystemStats::getEnvironmentVariable("TMPDIR", {});
     const auto scratch = (tempRoot.isEmpty() ? juce::File::getSpecialLocation(juce::File::tempDirectory)
@@ -279,6 +424,12 @@ int main() {
         }
         std::cout << "[PASS] ChugShaper bypass + dynamic 185 Hz boom activity=" << chugCheck.getActivity() << std::endl;
     }
+
+    if (!checkAdvancedChug()) {
+        std::cerr << "[FAIL] Advanced Chug response / automation / reset\n";
+        return 1;
+    }
+    std::cout << "[PASS] Advanced Chug response / automation / reset\n";
 
     // 5. DualCabIR 4th BuzzOuter preset + custom .wav IR load/clear check
     {

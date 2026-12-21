@@ -168,6 +168,7 @@ target_sources(BuzzRig PRIVATE
     src/buzzrig/dsp/DualCabIR.cpp
     src/buzzrig/dsp/BuzzRigEffects.h
     src/buzzrig/dsp/BuzzRigEffects.cpp
+    src/buzzrig/dsp/ChugShaper.cpp
     src/buzzrig/dsp/ReverbEngine.h
     src/buzzrig/dsp/ReverbEngine.cpp
     src/buzzrig/ui/DesignTokens.h
@@ -222,6 +223,7 @@ add_executable(buzzrig_smoke_test
     src/buzzrig/dsp/NamAmpEngine.cpp
     src/buzzrig/dsp/DualCabIR.cpp
     src/buzzrig/dsp/BuzzRigEffects.cpp
+    src/buzzrig/dsp/ChugShaper.cpp
     src/buzzrig/dsp/ReverbEngine.cpp
 )
 target_include_directories(buzzrig_smoke_test PRIVATE src src/buzzrig)

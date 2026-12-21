@@ -18,7 +18,7 @@
 
 Зависимости выполнены, можно брать после или параллельно с текущими задачами:
 
-- ➡️ **`04-core`** — вынести `ChugShaper` (Legacy прозрачный + Advanced: low_cut, Focus, Tight/Wide, Trim) · после `03` ✅
+- ➡️ **`04-sub-a`** — голос −12 st + ФНЧ 125 Гц · после `04-core` ✅
 - ➡️ **`06-vintage` / `06-modern`** — реализовать Fuzz по готовым замерам `00e-vintage` / `00e-modern` · после `03` ✅ (`05` в части Pedal NAM не блокирует прототип)
 - ➡️ **`08-key-host`** — подключить Studio Gate, External Key и проверить хост · после `08-core` ✅
 - ➡️ **`15-core`** — Radio / Lo-Fi (HPF → сатурация → LPF → Mono → шум → Mix) · после `03` ✅
@@ -93,7 +93,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — исследования 5/5, реализация 0/4</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — исследования 5/5, реализация 1/4</summary>
 
 - `04-tc09` · диагностика детектора Thall (без правок DSP)
   - ✅ `04-tc09-c` — ошибка +6…+12 dB только на нотах −30 dBFS ([отчёт](iterations/04-tc09-c.md))
@@ -101,8 +101,8 @@
   - ✅ `04-tc09-e` — уровень + нарастание над минимумом ([отчёт](iterations/04-tc09-e.md))
   - ✅ `04-tc09-f` — проверка фиксированной задержки Thall ≈11 мс ([отчёт](iterations/04-tc09-f.md))
   - ✅ `04-tc09-g` — изолированные синтетические щипки ([отчёт](iterations/04-tc09-g.md))
-- ➡️ `04-core` — вынести `ChugShaper` (Legacy прозрачный + Advanced: low_cut, Focus, Tight/Wide, Trim)
-- ⬜ `04-sub-a` — голос −12 st + ФНЧ 125 Гц
+- ✅ `04-core` — общее ядро Legacy/Advanced, 31/31 Legacy побитно; M1 и слух открыты ([отчёт](iterations/04-core.md))
+- ➡️ `04-sub-a` — голос −12 st + ФНЧ 125 Гц
 - ⬜ `04-sub-b` — сумма, PDC, bypass, автоматизация 0→100→0
 - ⬜ `04-sub-c` — обе оболочки, CPU и слух
 </details>
