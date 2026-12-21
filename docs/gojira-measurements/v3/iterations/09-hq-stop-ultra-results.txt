@@ -1,0 +1,205 @@
+
+Full DI / Ultra / final 15 ms prototype, 24 runs
+A01 -12 total -0.00000 p1 -0.173 min -0.186
+A01 -5 total -0.00001 p1 -0.154 min -0.395
+A01 7 total -0.00004 p1 -0.452 min -0.545
+A02 -12 total -0.00001 p1 -0.001 min -0.029
+A02 -5 total -0.00000 p1 -0.000 min -0.008
+A02 7 total -0.00001 p1 -0.000 min -0.007
+A03 -12 total -0.00000 p1 +0.000 min -0.001
+A03 -5 total +0.00000 p1 +0.000 min -0.000
+A03 7 total +0.00000 p1 +0.000 min -0.000
+A04 -12 total -0.00000 p1 +0.000 min -0.000
+A04 -5 total -0.00001 p1 -0.000 min -0.005
+A04 7 total -0.00001 p1 -0.000 min -0.007
+A05 -12 total -0.00001 p1 -0.000 min -0.000
+A05 -5 total -0.00001 p1 -0.000 min -0.000
+A05 7 total -0.00000 p1 -0.000 min -0.051
+A06 -12 total +0.00000 p1 -0.015 min -0.147
+A06 -5 total -0.00000 p1 -0.016 min -0.058
+A06 7 total -0.00000 p1 -0.058 min -0.224
+B01 -12 total -0.00000 p1 -0.030 min -0.200
+B01 -5 total -0.00000 p1 -0.039 min -1.011
+B01 7 total +0.00000 p1 -0.010 min -0.117
+B02 -12 total -0.00001 p1 -0.066 min -2.449
+B02 -5 total -0.00000 p1 -0.078 min -0.658
+B02 7 total -0.00000 p1 -0.289 min -1.043
+
+Quiet re-attack and held controls
+held 41.2 True 0.0
+held 55 True 0.0
+held 82.4 True 0.0
+held 110 True 0.0
+held 196 True 0.0
+quiet 0.02 -12 41.2 attack 0-20ms 0.48 20-60ms 0.52 total 0.0019
+quiet 0.02 -12 82.4 attack 0-20ms -0.01 20-60ms -0.0 total -0.0
+quiet 0.02 -24 41.2 attack 0-20ms 0.0 20-60ms 0.68 total 0.0008
+quiet 0.02 -24 82.4 attack 0-20ms 0.0 20-60ms 0.0 total 0.0
+quiet 0.02 -36 41.2 attack 0-20ms 0.0 20-60ms 0.0 total 0.0001
+quiet 0.02 -36 82.4 attack 0-20ms 0.0 20-60ms 0.0 total 0.0
+quiet 0.04 -12 41.2 attack 0-20ms 0.0 20-60ms 0.29 total 0.0008
+quiet 0.04 -12 82.4 attack 0-20ms 0.0 20-60ms 0.0 total 0.0
+quiet 0.04 -24 41.2 attack 0-20ms -0.5 20-60ms 0.93 total 0.0017
+quiet 0.04 -24 82.4 attack 0-20ms 0.0 20-60ms 0.0 total 0.0
+quiet 0.04 -36 41.2 attack 0-20ms 0.79 20-60ms 1.71 total 0.0001
+quiet 0.04 -36 82.4 attack 0-20ms 0.0 20-60ms 0.0 total 0.0
+quiet 0.08 -12 41.2 attack 0-20ms 0.0 20-60ms 0.0 total -0.0
+quiet 0.08 -12 82.4 attack 0-20ms 0.0 20-60ms 0.0 total -0.0
+quiet 0.08 -24 41.2 attack 0-20ms 0.0 20-60ms 0.92 total 0.0006
+quiet 0.08 -24 82.4 attack 0-20ms 0.0 20-60ms 0.11 total 0.0
+quiet 0.08 -36 41.2 attack 0-20ms 0.0 20-60ms 3.04 total 0.0001
+quiet 0.08 -36 82.4 attack 0-20ms 0.07 20-60ms 0.46 total 0.0
+
+Independent noise stop / matched input to dry comparison
+-72 0.035 vs dry 1.25 1.23 delta -0.02 after 15-60 -0.0
+-72 0.05 vs dry 2.34 2.31 delta -0.04 after 15-60 -0.01
+-72 0.065 vs dry 4.36 3.83 delta -0.53 after 15-60 -0.53
+-66 0.035 vs dry 8.82 8.58 delta -0.23 after 15-60 -0.06
+-66 0.05 vs dry 7.63 5.82 delta -1.8 after 15-60 -1.22
+-66 0.065 vs dry 4.76 4.47 delta -0.29 after 15-60 -0.29
+-60 0.035 vs dry 4.39 4.06 delta -0.33 after 15-60 -0.05
+-60 0.05 vs dry 3.85 3.16 delta -0.69 after 15-60 -0.36
+-60 0.065 vs dry 2.23 2.04 delta -0.19 after 15-60 -0.19
+
+Fresh commercial reference / independent noise and DI
+independent stop_-60_0.035 ref/base/candidate -49.94 -50.69 -50.73 delta -0.75 -0.79
+independent stop_-60_0.05 ref/base/candidate -52.97 -54.42 -54.78 delta -1.45 -1.81
+independent stop_-60_0.065 ref/base/candidate -48.82 -58.07 -58.23 delta -9.25 -9.40
+independent stop_-66_0.035 ref/base/candidate -48.93 -54.84 -54.86 delta -5.91 -5.93
+independent stop_-66_0.05 ref/base/candidate -49.09 -57.42 -58.49 delta -8.34 -9.40
+independent stop_-66_0.065 ref/base/candidate -49.09 -61.29 -61.58 delta -12.20 -12.49
+independent stop_-72_0.035 ref/base/candidate -49.10 -59.94 -59.94 delta -10.84 -10.84
+independent stop_-72_0.05 ref/base/candidate -55.87 -64.89 -64.90 delta -9.02 -9.04
+independent stop_-72_0.065 ref/base/candidate -52.82 -67.01 -67.20 delta -14.19 -14.38
+independent base p90 -0.7495849478272021 share 0.0
+independent candidate p90 -0.792626582718782 share 0.0
+heldout H3 5.35 B ref/base/candidate -43.76 -47.24 -47.24 delta -3.47 -3.47
+heldout H3 13.39 B ref/base/candidate -63.06 -60.48 -60.83 delta +2.58 +2.24
+heldout H3 21.34 B ref/base/candidate -46.82 -47.04 -47.04 delta -0.22 -0.22
+heldout H3 29.37 B ref/base/candidate -39.22 -50.72 -50.72 delta -11.50 -11.50
+heldout H3 37.33 B ref/base/candidate -38.21 -52.41 -52.41 delta -14.20 -14.20
+heldout H3 45.36 B ref/base/candidate -46.96 -49.38 -49.38 delta -2.43 -2.43
+heldout base p90 2.5801566330082153 share 0.0
+heldout candidate p90 2.236162928545582 share 0.0
+
+BuzzRigProcessor baseline/candidate, PDC and allocation matrix
+44100 0 64 PDC/alloc [['53', '0'], ['53', '0']] finite True exact True total 0.0
+44100 0 512 PDC/alloc [['53', '0'], ['53', '0']] finite True exact True total 0.0
+44100 0 1024 PDC/alloc [['53', '0'], ['53', '0']] finite True exact True total 0.0
+44100 1 64 PDC/alloc [['1023', '0'], ['1023', '0']] finite True exact False total -0.00017
+44100 1 512 PDC/alloc [['1023', '0'], ['1023', '0']] finite True exact False total -0.00017
+44100 1 1024 PDC/alloc [['1023', '0'], ['1023', '0']] finite True exact False total -0.00017
+48000 0 64 PDC/alloc [['58', '0'], ['58', '0']] finite True exact True total 0.0
+48000 0 512 PDC/alloc [['58', '0'], ['58', '0']] finite True exact True total 0.0
+48000 0 1024 PDC/alloc [['58', '0'], ['58', '0']] finite True exact True total 0.0
+48000 1 64 PDC/alloc [['1023', '0'], ['1023', '0']] finite True exact False total -0.00022
+48000 1 512 PDC/alloc [['1023', '0'], ['1023', '0']] finite True exact False total -0.00022
+48000 1 1024 PDC/alloc [['1023', '0'], ['1023', '0']] finite True exact False total -0.00022
+96000 0 64 PDC/alloc [['115', '0'], ['115', '0']] finite True exact True total 0.0
+96000 0 512 PDC/alloc [['115', '0'], ['115', '0']] finite True exact True total 0.0
+96000 0 1024 PDC/alloc [['115', '0'], ['115', '0']] finite True exact True total 0.0
+96000 1 64 PDC/alloc [['2047', '0'], ['2047', '0']] finite True exact False total -0.00023
+96000 1 512 PDC/alloc [['2047', '0'], ['2047', '0']] finite True exact False total -0.00023
+96000 1 1024 PDC/alloc [['2047', '0'], ['2047', '0']] finite True exact False total -0.00023
+auto base max 0.030895795673131943 finite True alloc ['0']
+auto candidate max 0.030895795673131943 finite True alloc ['0']
+
+PolyShift processor baseline
+44100 block 64 mode 0 pdc 511 finite 1 excess +3.7654
+44100 block 512 mode 0 pdc 511 finite 1 excess +3.7654
+44100 block 1024 mode 0 pdc 511 finite 1 excess +3.7654
+44100 block 64 mode 1 pdc 767 finite 1 excess +3.3211
+44100 block 512 mode 1 pdc 767 finite 1 excess +3.3211
+44100 block 1024 mode 1 pdc 767 finite 1 excess +3.3211
+44100 block 64 mode 2 pdc 1023 finite 1 excess +6.8480
+44100 block 512 mode 2 pdc 1023 finite 1 excess +6.8480
+44100 block 1024 mode 2 pdc 1023 finite 1 excess +6.8480
+48000 block 64 mode 0 pdc 511 finite 1 excess +5.9514
+48000 block 512 mode 0 pdc 511 finite 1 excess +5.9514
+48000 block 1024 mode 0 pdc 511 finite 1 excess +5.9514
+48000 block 64 mode 1 pdc 767 finite 1 excess +5.2069
+48000 block 512 mode 1 pdc 767 finite 1 excess +5.2069
+48000 block 1024 mode 1 pdc 767 finite 1 excess +5.2069
+48000 block 64 mode 2 pdc 1023 finite 1 excess +7.7972
+48000 block 512 mode 2 pdc 1023 finite 1 excess +7.7972
+48000 block 1024 mode 2 pdc 1023 finite 1 excess +7.7972
+96000 block 64 mode 0 pdc 1023 finite 1 excess +5.3929
+96000 block 512 mode 0 pdc 1023 finite 1 excess +5.3929
+96000 block 1024 mode 0 pdc 1023 finite 1 excess +5.3929
+96000 block 64 mode 1 pdc 1535 finite 1 excess +4.6490
+96000 block 512 mode 1 pdc 1535 finite 1 excess +4.6490
+96000 block 1024 mode 1 pdc 1535 finite 1 excess +4.6490
+96000 block 64 mode 2 pdc 2047 finite 1 excess +7.1653
+96000 block 512 mode 2 pdc 2047 finite 1 excess +7.1653
+96000 block 1024 mode 2 pdc 2047 finite 1 excess +7.1653
+
+PolyShift processor candidate
+44100 block 64 mode 0 pdc 511 finite 1 excess +3.7654
+44100 block 512 mode 0 pdc 511 finite 1 excess +3.7654
+44100 block 1024 mode 0 pdc 511 finite 1 excess +3.7654
+44100 block 64 mode 1 pdc 767 finite 1 excess +3.3211
+44100 block 512 mode 1 pdc 767 finite 1 excess +3.3211
+44100 block 1024 mode 1 pdc 767 finite 1 excess +3.3211
+44100 block 64 mode 2 pdc 1023 finite 1 excess +6.0289
+44100 block 512 mode 2 pdc 1023 finite 1 excess +6.0289
+44100 block 1024 mode 2 pdc 1023 finite 1 excess +6.0289
+48000 block 64 mode 0 pdc 511 finite 1 excess +5.9514
+48000 block 512 mode 0 pdc 511 finite 1 excess +5.9514
+48000 block 1024 mode 0 pdc 511 finite 1 excess +5.9514
+48000 block 64 mode 1 pdc 767 finite 1 excess +5.2069
+48000 block 512 mode 1 pdc 767 finite 1 excess +5.2069
+48000 block 1024 mode 1 pdc 767 finite 1 excess +5.2069
+48000 block 64 mode 2 pdc 1023 finite 1 excess +5.7375
+48000 block 512 mode 2 pdc 1023 finite 1 excess +5.7375
+48000 block 1024 mode 2 pdc 1023 finite 1 excess +5.7375
+96000 block 64 mode 0 pdc 1023 finite 1 excess +5.3929
+96000 block 512 mode 0 pdc 1023 finite 1 excess +5.3929
+96000 block 1024 mode 0 pdc 1023 finite 1 excess +5.3929
+96000 block 64 mode 1 pdc 1535 finite 1 excess +4.6490
+96000 block 512 mode 1 pdc 1535 finite 1 excess +4.6490
+96000 block 1024 mode 1 pdc 1535 finite 1 excess +4.6490
+96000 block 64 mode 2 pdc 2047 finite 1 excess +5.3857
+96000 block 512 mode 2 pdc 2047 finite 1 excess +5.3857
+96000 block 1024 mode 2 pdc 2047 finite 1 excess +5.3857
+
+PDC regression
+block hq wow oct reported measuredL measuredR errorL errorR peakL peakR verdict
+64 0 0 0 58 58 58 0 0 0.12589 0.12589 PASS
+64 0 0 1 116 116 116 0 0 0.12589 0.12589 PASS
+64 0 1 0 116 116 116 0 0 0.12589 0.12589 PASS
+64 0 1 1 174 174 174 0 0 0.12589 0.12589 PASS
+64 1 0 0 1023 1023 1023 0 0 0.12589 0.12589 PASS
+64 1 0 1 1081 1081 1081 0 0 0.12589 0.12589 PASS
+64 1 1 0 1081 1081 1081 0 0 0.12589 0.12589 PASS
+64 1 1 1 1139 1139 1139 0 0 0.12589 0.12589 PASS
+512 0 0 0 58 58 58 0 0 0.12589 0.12589 PASS
+512 0 0 1 116 116 116 0 0 0.12589 0.12589 PASS
+512 0 1 0 116 116 116 0 0 0.12589 0.12589 PASS
+512 0 1 1 174 174 174 0 0 0.12589 0.12589 PASS
+512 1 0 0 1023 1023 1023 0 0 0.12589 0.12589 PASS
+512 1 0 1 1081 1081 1081 0 0 0.12589 0.12589 PASS
+512 1 1 0 1081 1081 1081 0 0 0.12589 0.12589 PASS
+512 1 1 1 1139 1139 1139 0 0 0.12589 0.12589 PASS
+1024 0 0 0 58 58 58 0 0 0.12589 0.12589 PASS
+1024 0 0 1 116 116 116 0 0 0.12589 0.12589 PASS
+1024 0 1 0 116 116 116 0 0 0.12589 0.12589 PASS
+1024 0 1 1 174 174 174 0 0 0.12589 0.12589 PASS
+1024 1 0 0 1023 1023 1023 0 0 0.12589 0.12589 PASS
+1024 1 0 1 1081 1081 1081 0 0 0.12589 0.12589 PASS
+1024 1 1 0 1081 1081 1081 0 0 0.12589 0.12589 PASS
+1024 1 1 1 1139 1139 1139 0 0 0.12589 0.12589 PASS
+rows failed: 0
+
+Benchmark base
+[Test 7] Stereo CPU Benchmark (Tight    @ 48 kHz): 87.27 ms for 2.0s audio (4.36% real-time CPU)
+[Test 7] Stereo CPU Benchmark (Balanced @ 48 kHz): 61.71 ms for 2.0s audio (3.09% real-time CPU)
+[Test 7] Stereo CPU Benchmark (Ultra    @ 48 kHz): 87.43 ms for 2.0s audio (4.37% real-time CPU)
+[Test 12] Ultra stop before residual noise rise: +7.80 dB (limit +6.0)
+=== Finished with 1 failure(s) ===
+
+Benchmark final
+[Test 7] Stereo CPU Benchmark (Tight    @ 48 kHz): 85.73 ms for 2.0s audio (4.29% real-time CPU)
+[Test 7] Stereo CPU Benchmark (Balanced @ 48 kHz): 61.55 ms for 2.0s audio (3.08% real-time CPU)
+[Test 7] Stereo CPU Benchmark (Ultra    @ 48 kHz): 87.50 ms for 2.0s audio (4.37% real-time CPU)
+[Test 12] Ultra stop before residual noise rise: +5.74 dB (limit +6.0)
+=== Finished with 0 failure(s) ===

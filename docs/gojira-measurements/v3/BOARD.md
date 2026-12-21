@@ -8,12 +8,11 @@
 
 ---
 
-## Сейчас в работе (2)
+## Сейчас в работе (1)
 
 | ID | Этап | Задача | Статус | Что сейчас происходит |
 |---|---|---|---|---|
 | `07-od-small-signal` | 07 | OD Drive 0 на −36 dBFS (ошибка ВЧ −1,8…−2,0 dB >1,3 кГц) | 🔄 `IN_PROGRESS` | Локальные правки в `BuzzRigEffects.{cpp,h}` и черновики `iterations/07-odss-*.py` (не закоммичены) |
-| `09-hq-stop-ultra` | 09 | Ложная защита атаки после стопа в Ultra +7 st (p90 +7,4 dB) | 🔄 `IN_PROGRESS` | Оформлена карточка [09-hq-stop-ultra](iterations/09-hq-stop-ultra.md), работа изолирована от `07-od-small-signal` |
 
 ## Следующие готовые к старту
 
@@ -28,6 +27,7 @@
 
 - `00b-v4` — реальный проект v4 с внешними NAM/IR и историческим звуком (открытие в REAPER)
 - `00d-tc09` — затухание F0, восстановление до −1 dB, слух и REAPER
+- `09-hq-stop-ultra` — строгие tier A, 44,1 кГц, слепое A/B и AU/VST3 в хосте
 - `09-hq-attack`, `09-live` — разметка DI и слепое прослушивание
 - `10-wow`, `13-glide`, `16-output` — автоматизация и UI в REAPER
 - `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
@@ -146,13 +146,13 @@
 </details>
 
 <details open>
-<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/6 готово, 1 в работе</summary>
+<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/6 готово, 2 частично</summary>
 
 - 🟡 `09-hq-stop` · хвост после жёсткого стопа
   - ✅ `09-hq-stop` — покадровый гейт опоры в `PolyPitchEngine` ([отчёт](iterations/09-hq-stop.md))
   - ✅ `09-hq-stop-ref` — сравнение с Gojira X ([отчёт](iterations/09-hq-stop-ref.md))
   - 🟡 `09-hq-stop-di` — ограничитель хвоста, Ultra +7 FAIL ([отчёт](iterations/09-hq-stop-di.md))
-  - 🔄 `09-hq-stop-ultra` — отсечка ложной защиты атаки в Ultra +7 st ([отчёт](iterations/09-hq-stop-ultra.md))
+  - 🟡 `09-hq-stop-ultra` — опережение защиты атаки 15 мс, +7 st PASS при 48 кГц; остаются tier A и 44,1 кГц ([отчёт](iterations/09-hq-stop-ultra.md))
 - ⬜ `09-hq-attack` — тихие атаки легато `tr_m12_A01`
 - ⬜ `09-live` — двойные атаки `v1_dyn_+12`, `tr_p07_A06` и синтетика −12 st
 </details>

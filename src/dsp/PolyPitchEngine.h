@@ -294,7 +294,8 @@ private:
     // 09-hq-stop-di: decay-only output envelope limiter. The long analysis window keeps smearing a note
     // after a hard stop, so the wet path stays above the (delay-aligned) dry input for tens of ms. While the
     // dry envelope is >=15 dB below its own 100 ms peak (decay state) and no attack is coming, the wet
-    // short-term power is held to dry + 3 dB. Attacks are detected on the undelayed input (look-ahead = latency).
+    // short-term power is held to dry + 3 dB. Attack detection looks ahead by the engine latency,
+    // capped at 15 ms in Ultra mode.
     struct TailLimiter {
         float eDry = 0.0f, eWet = 0.0f, eFast = 0.0f, peak = 0.0f, gain = 1.0f;
         int hold = 0;

@@ -764,6 +764,51 @@ int main() {
         }
     }
 
+    // Test 12: Ultra attack lookahead. A stop followed by a rise in pickup noise
+    // must not reopen the wet envelope limiter too early. The tail window ends
+    // at the beginning of the noise rise, so it contains no new attack.
+    {
+        constexpr double noiseRms = 0.0005011872336; // -66 dBFS
+        std::vector<float> in(static_cast<size_t>(2 * sr));
+        uint32_t rng = 137u;
+        for (size_t i = 0; i < in.size(); ++i) {
+            const double t = i / sr;
+            double chord = 0.0;
+            for (double f : {41.2, 61.8, 82.4})
+                for (int k = 1; k < 12; ++k)
+                    chord += std::sin(kTwoPi * f * k * t + 0.3 * k) / k;
+            const double gain = std::clamp((1.003 - t) / 0.003, 0.0, 1.0);
+            rng = rng * 1664525u + 1013904223u;
+            const double noise = ((rng >> 8) / 16777216.0 - 0.5) * std::sqrt(12.0) * noiseRms;
+            const double noiseRise = 1.0 + 3.0 * std::clamp((t - 1.050) / 0.005, 0.0, 1.0);
+            in[i] = static_cast<float>(0.04 * chord / 9.0 * gain + noise * noiseRise);
+        }
+        PolyPitchEngine eng;
+        eng.prepare(sr, 1, QualityMode::Ultra);
+        EngineParams p;
+        p.mode = QualityMode::Ultra;
+        p.semitones = 7.0f;
+        p.formantPreserve = 0.65f;
+        p.mix = 1.0f;
+        eng.setParams(p);
+        std::vector<float> out;
+        processMono(eng, in, out, 256);
+        const size_t a = static_cast<size_t>(1.015 * sr), b = static_cast<size_t>(1.050 * sr);
+        const size_t latency = static_cast<size_t>(eng.getLatencySamples());
+        double dryEnergy = 0.0, wetEnergy = 0.0;
+        for (size_t i = a; i < b; ++i) {
+            dryEnergy += double(in[i]) * in[i];
+            const size_t j = i + latency;
+            wetEnergy += double(out[j]) * out[j];
+        }
+        const double excess = 10.0 * std::log10(wetEnergy / dryEnergy);
+        std::printf("[Test 12] Ultra stop before residual noise rise: %+.2f dB (limit +6.0)\n", excess);
+        if (excess > 6.0) {
+            std::printf("  FAIL: Ultra attack hold reopens before the noise rise!\n");
+            ++failures;
+        }
+    }
+
     std::printf("\n=== Finished with %d failure(s) ===\n", failures);
     return failures;
 }

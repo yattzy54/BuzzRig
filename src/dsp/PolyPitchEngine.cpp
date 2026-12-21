@@ -329,6 +329,11 @@ void PolyPitchEngine::process(const float* const* inputs, float* const* outputs,
     const float chugSmoothCoeff = 1.0f - std::exp(-1.0f / static_cast<float>(std::max(1.0, 0.010 * sampleRate_)));
     const float targetChugMix = params_.chugMode ? 1.0f : 0.0f;
     const int dryLen = std::max(1, latencySamples_);
+    // Ultra's longer latency can open the tail limiter too early before a
+    // quiet input rise. Use up to 15 ms of the existing dry delay for its
+    // attack detector, without changing the dry/wet alignment or latency.
+    const int attackAhead = currentMode_ == QualityMode::Ultra
+        ? std::min(dryLen, static_cast<int>(0.015 * sampleRate_)) : dryLen;
 
     float peakIn = 0.0f;
     float peakOut = 0.0f;
@@ -351,13 +356,20 @@ void PolyPitchEngine::process(const float* const* inputs, float* const* outputs,
         }
 
         float drySamples[kMaxChannels];
-        float inNow[kMaxChannels];
+        float attackSamples[kMaxChannels];
 
         // 1. Push incoming samples into analysis ring buffer & exact-latency dry delay
         for (int ch = 0; ch < activeChannels; ++ch) {
             const float inVal = inputs[ch][i] * smoothedInGain_;
             peakIn = std::max(peakIn, std::abs(inVal));
-            inNow[ch] = inVal;
+            if (attackAhead < dryLen) {
+                int attackPos = dryPos_ + attackAhead;
+                if (attackPos >= dryLen)
+                    attackPos -= dryLen;
+                attackSamples[ch] = dryDelay_[static_cast<size_t>(ch)][static_cast<size_t>(attackPos)];
+            } else {
+                attackSamples[ch] = inVal;
+            }
 
             inRing_[static_cast<size_t>(ch)][static_cast<size_t>(inWritePos_)] = inVal;
 
@@ -392,14 +404,14 @@ void PolyPitchEngine::process(const float* const* inputs, float* const* outputs,
             // Floor 1e-9 (-90 dBFS power) keeps digital silence and the noise floor out of the ratio.
             constexpr float kFloor = 1e-9f;
             constexpr float kMargin = 1.9952623f;      // +3 dB power over the aligned dry envelope
-            constexpr float kAttackRatio = 4.0f;       // look-ahead attack: undelayed 3 ms power > 4x aligned dry
+            constexpr float kAttackRatio = 4.0f;       // look-ahead attack: 3 ms power > 4x aligned dry
             constexpr float kDecayRatio = 0.031622777f; // decay state: dry envelope <= peak - 15 dB
             float linkedGain = 1.0f;
             for (int ch = 0; ch < activeChannels; ++ch) {
                 auto& tl = tailLim_[static_cast<size_t>(ch)];
                 const float dry = drySamples[ch];
                 const float wet = wetSamples[ch];
-                tl.eFast += tailAlphaFast_ * (inNow[ch] * inNow[ch] - tl.eFast);
+                tl.eFast += tailAlphaFast_ * (attackSamples[ch] * attackSamples[ch] - tl.eFast);
                 tl.eDry += tailAlphaEnv_ * (dry * dry - tl.eDry);
                 tl.eWet += tailAlphaEnv_ * (wet * wet - tl.eWet);
                 tl.peak = std::max(tl.eDry, tl.peak * tailPeakDecay_);
