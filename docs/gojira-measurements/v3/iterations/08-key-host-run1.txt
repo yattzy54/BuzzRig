@@ -1,0 +1,24 @@
+== S1  reamp noise: Main = A02 + hiss/hum (-60 dBFS each), Key = clean A02, HOT amp + cab
+   ungated pause -28.2 dBFS, play -26.3 dBFS
+   case                                pause dB  100ms min      p5  median    N  5ms p1  5ms min     N
+   legacy -58 (default)                    -0.5      -0.65   -0.57   -0.00  199   -1.03    -1.68  3999
+   legacy -50                              -1.7      -1.89   -1.79   -0.00  199   -2.58    -3.55  3999
+   legacy -45                              -3.0      -3.23   -3.10   -0.00  199   -4.13    -5.30  3999
+   studio DI detector (noisy Main)        -60.0     -60.00  -60.00   -0.00  199  -60.00   -60.60  3999
+   studio Key = clean DI                  -60.0     -60.00  -60.00   -0.00  199  -60.00   -60.36  3999
+PASS  C1 studio+Key pause suppression  [-60.0 dB vs limit -50.0]
+FAIL  C2 studio+Key keeps notes (100 ms)  [min -60.00 / p5 -60.00 dB]
+FAIL  C3 studio+Key onsets (5 ms)  [p1 -60.00 dB]
+   (info) Legacy best pause suppression -3.0 dB; Legacy worst 100 ms note loss -3.23 dB
+== S2  clean DI, no Key bus (Standalone / DI fallback), HOT amp + cab
+   legacy -58     pause   -33.0 dB | 100 ms min -60.98 p5 -57.31 | 5 ms p1 -55.70 min -68.04
+   studio DI      pause   -60.0 dB | 100 ms min -60.00 p5 -60.00 | 5 ms p1 -60.00 min -63.43
+FAIL  C2 studio DI fallback keeps notes (100 ms)  [min -60.00 / p5 -60.00 dB]
+FAIL  C3 studio DI fallback onsets (5 ms)  [p1 -60.00 dB]
+== S3  Delay after the gate: B02 + Delay 400 ms, fb 40 %, mix 40 %, HOT amp + cab, tail 2 s
+   window 12.2-13.7 s: ungated -37.2 dBFS | studio -16.19 dB | legacy -50 -15.92 dB
+   window 13.7-15.2 s: ungated -42.4 dBFS | studio -26.80 dB | legacy -50 -26.64 dB
+FAIL  C4 Delay repeats survive Studio Gate  [-16.19 dB in 12.2-13.7 s (ungated -37.2 dBFS)]
+== CPU (render wall time, 20 s stereo, A02, HOT amp + cab, --warmup-sec 0, best of 3)
+   legacy gate 0.372 s | studio DI 0.391 s (+5.1 %) | studio Key 0.384 s (+3.1 %)
+== 1/6 PASS, wall 14 s

@@ -1,0 +1,12 @@
+# Run 1 of 08-key-host-host.py, default Gate Detector = Key-Input (before the fix). Only AU H3 failed.
+PASS  AU H1 studio_key follows the Key (gain vs reference KeyGate)  [max |gain err| 0.00000, gain 0.0010..1.0000]
+PASS  AU H2 connected silent Key keeps Main closed  [-60.0 dB re input]
+FAIL  AU H3 no Key send (2-channel track): DI detector  [max |err| 0.099900, peak 0.000]
+PASS  AU H4 detector=Internal ignores a silent Key  [max |err| 0.000000]
+PASS  AU H5 kgOn=0: loud Key send changes nothing  [max |diff| 0.00e+00]
+PASS  VST3 H1 studio_key follows the Key (gain vs reference KeyGate)  [max |gain err| 0.00000, gain 0.0010..1.0000]
+PASS  VST3 H2 connected silent Key keeps Main closed  [-60.0 dB re input]
+PASS  VST3 H3 no Key send (2-channel track): DI detector  [max |err| 0.000000, peak 0.100]
+PASS  VST3 H4 detector=Internal ignores a silent Key  [max |err| 0.000000]
+PASS  VST3 H5 kgOn=0: loud Key send changes nothing  [max |diff| 0.00e+00]
+1 FAIL  (14 s)

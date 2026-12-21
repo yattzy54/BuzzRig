@@ -305,6 +305,17 @@ target_link_libraries(buzzrig_render PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Studio Gate / External Key integration in the full processor (v3 stage 08-key-host).
+add_executable(buzzrig_key_host_test tests/buzzrig_key_host_test.cpp)
+target_include_directories(buzzrig_key_host_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_key_host_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_key_host_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 add_executable(buzzrig_postfx_test tests/buzzrig_postfx_test.cpp)
 target_include_directories(buzzrig_postfx_test PRIVATE
     $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)

@@ -79,6 +79,7 @@ struct Options {
     double warmupSec = 1.0;
     int program = -1;
     bool allOff = false;
+    juce::File keyFile;                        // --key: enable the optional Key bus and feed this WAV into it
     bool srCheck = false;
     bool printParams = false;
     bool printLatency = false;
@@ -113,6 +114,7 @@ void printUsage() {
         "Options:\n"
         "  --params FILE.json      {\"id\": value, ...} in plain units (or {\"params\": {...}})\n"
         "  --set id=value          set one parameter in plain units (repeatable; applied last)\n"
+        "  --key FILE.wav          enable the External Key bus (mono or stereo WAV, same rate/length handling as --in)\n"
         "  --all-off               disable every section/pedal (OD, gate, transpose, chug, doubler too)\n"
         "  --program N             apply factory preset N before --all-off/--params/--set\n"
         "  --block N               processing block size (default 512)\n"
@@ -193,6 +195,7 @@ bool parseArgs(int argc, char** argv, Options& o) {
         else if (a == "--warmup-sec") o.warmupSec = need(i).getDoubleValue();
         else if (a == "--program") o.program = need(i).getIntValue();
         else if (a == "--all-off") o.allOff = true;
+        else if (a == "--key") o.keyFile = juce::File::getCurrentWorkingDirectory().getChildFile(need(i));
         else if (a == "--sr-check") o.srCheck = true;
         else if (a == "--print-params") o.printParams = true;
         else if (a == "--print-latency") o.printLatency = true;
@@ -507,6 +510,26 @@ int main(int argc, char** argv) {
             std::cerr << "NOTE: input has " << inCh << " channels; only the first 2 are used\n";
     }
 
+    // Optional External Key (08-key-host): same sample rate, mono or stereo, zero-padded / truncated to the input.
+    int keyCh = 0;
+    juce::AudioBuffer<float> keyIn;
+    if (opt.keyFile != juce::File{}) {
+        std::unique_ptr<juce::AudioFormatReader> kr(fm.createReaderFor(opt.keyFile));
+        if (!kr || std::abs(kr->sampleRate - sr) > 0.5) {
+            std::cerr << "ERROR: cannot read key (or its sample rate differs): " << opt.keyFile.getFullPathName() << "\n";
+            return 1;
+        }
+        keyCh = kr->numChannels >= 2 ? 2 : 1;
+        const int kLen = static_cast<int>(std::min<juce::int64>(kr->lengthInSamples, inLen));
+        keyIn.setSize(keyCh, inLen);
+        keyIn.clear();
+        juce::AudioBuffer<float> raw(static_cast<int>(kr->numChannels), kLen);
+        kr->read(&raw, 0, kLen, 0, true, kr->numChannels > 1);
+        for (int c = 0; c < keyCh; ++c)
+            keyIn.copyFrom(c, 0, raw, c, 0, kLen);
+    }
+    const int hostCh = 2 + keyCh;
+
     // ---- Parameters -------------------------------------------------------------------------
     bool ok = true;
     // Restores --fixture-in (host-state XML) into the processor and waits for its saved NAM/IR assets.
@@ -578,7 +601,18 @@ int main(int argc, char** argv) {
         playHead.sampleRate = sr;
         proc->setPlayHead(&playHead);
     }
-    proc->setPlayConfigDetails(2, 2, sr, prepareBlock);
+    if (keyCh > 0) {
+        auto layout = proc->getBusesLayout();
+        layout.inputBuses.getReference(1) = keyCh == 1 ? juce::AudioChannelSet::mono() : juce::AudioChannelSet::stereo();
+        if (!proc->setBusesLayout(layout)) {
+            std::cerr << "ERROR: processor rejected the Key bus layout\n";
+            return 1;
+        }
+    }
+    if (keyCh > 0)
+        proc->setRateAndBufferSizeDetails(sr, prepareBlock);   // setPlayConfigDetails would rebuild the bus layout
+    else
+        proc->setPlayConfigDetails(2, 2, sr, prepareBlock);
     proc->setNonRealtime(true);
     proc->prepareToPlay(sr, prepareBlock);
 
@@ -625,7 +659,7 @@ int main(int argc, char** argv) {
         for (const auto& kv : opt.sets) applySetString(apvts, kv, true);
     }
 
-    juce::AudioBuffer<float> work(2, block);
+    juce::AudioBuffer<float> work(hostCh, block);
     juce::MidiBuffer midi;
 
     // ---- Warm-up ----------------------------------------------------------------------------
@@ -749,7 +783,10 @@ int main(int argc, char** argv) {
         for (int c = 0; c < 2; ++c)
             if (avail > 0) work.copyFrom(c, 0, input, c, pos, avail);
 
-        juce::AudioBuffer<float> view(work.getArrayOfWritePointers(), 2, n); // no allocation
+        for (int c = 0; c < keyCh; ++c)
+            if (avail > 0) work.copyFrom(2 + c, 0, keyIn, c, pos, avail);
+
+        juce::AudioBuffer<float> view(work.getArrayOfWritePointers(), hostCh, n); // no allocation
         for (const auto& au : opt.automations) {
             if (auto* p = apvts.getParameter(au.id)) {
                 const double frac = totalLen > 1 ? static_cast<double>(pos) / static_cast<double>(totalLen - 1) : 0.0;

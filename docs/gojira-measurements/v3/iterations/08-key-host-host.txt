@@ -1,0 +1,19 @@
+   PINS AU_studio in=4 out=2
+   PINS AU_studio_key in=4 out=2
+   PINS AU_legacy in=4 out=2
+   PINS VST3_studio in=4 out=2
+   PINS VST3_studio_key in=4 out=2
+   PINS VST3_legacy in=4 out=2
+PASS  AU H1 studio_key follows the Key (gain vs reference KeyGate)  [max |gain err| 0.00000, gain 0.0010..1.0000]
+PASS  AU H2 connected silent Key keeps Main closed  [-60.0 dB re input]
+PASS  AU H3 no Key send (2-channel track): DI detector  [max |err| 0.000000, peak 0.100]
+PASS  AU H4 default detector ignores a connected silent Key  [max |err| 0.000000]
+INFO  AU Key-Input selected, nothing routed (2-channel track): output peak 0.0001 (Main muted: Key bus enabled with silence)
+PASS  AU H5 kgOn=0: loud Key send changes nothing  [max |diff| 0.00e+00]
+PASS  VST3 H1 studio_key follows the Key (gain vs reference KeyGate)  [max |gain err| 0.00000, gain 0.0010..1.0000]
+PASS  VST3 H2 connected silent Key keeps Main closed  [-60.0 dB re input]
+PASS  VST3 H3 no Key send (2-channel track): DI detector  [max |err| 0.000000, peak 0.100]
+PASS  VST3 H4 default detector ignores a connected silent Key  [max |err| 0.000000]
+INFO  VST3 Key-Input selected, nothing routed (2-channel track): output peak 0.1000 (DI fallback active)
+PASS  VST3 H5 kgOn=0: loud Key send changes nothing  [max |diff| 0.00e+00]
+ALL PASS  (16 s)

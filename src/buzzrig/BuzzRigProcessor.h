@@ -5,6 +5,7 @@
 #include "dsp/DualCabIR.h"
 #include "dsp/BuzzRigEffects.h"
 #include "dsp/ChugShaper.h"
+#include "dsp/KeyGate.h"
 #include "dsp/ReverbEngine.h"
 #include "dsp/NamAmpEngine.h"
 #include "dsp/PitchStage.h"
@@ -15,6 +16,7 @@
 #include <array>
 #include <atomic>
 #include <functional>
+#include <vector>
 
 namespace buzzrig {
 
@@ -30,6 +32,17 @@ inline constexpr const char* kStereoIn     = "stereoIn";
 inline constexpr const char* kDoublerOn    = "doublerOn";
 inline constexpr const char* kDoublerSprd  = "doublerSpread";
 inline constexpr const char* kTunerMute    = "tunerMute";
+
+// Studio Gate (08-key-host): independent detector (DI tap or External Key bus), gain applied after the Amp.
+// kgOn=false (default, also for every older session) keeps the Legacy NoiseGate path untouched.
+inline constexpr const char* kKgOn         = "kgOn";
+inline constexpr const char* kKgThresh     = "kgThresh";     // -80..0 dB (peak after HPF)
+inline constexpr const char* kKgRelease    = "kgRelease";    // 5..500 ms
+inline constexpr const char* kKgHold       = "kgHold";       // 0..100 ms
+inline constexpr const char* kKgRange      = "kgRange";      // -90..-10 dB
+inline constexpr const char* kKgHpf        = "kgHpf";        // 20..400 Hz, detector only
+inline constexpr const char* kKgDetector   = "kgDetector";   // 0=Internal (DI tap, default), 1=Key-Input (DI if the Key bus is disabled)
+inline constexpr const char* kKgBypass     = "kgBypass";
 
 // Section bypasses
 inline constexpr const char* kPitchSecOn   = "pitchSecOn";
@@ -265,6 +278,8 @@ public:
     float getInputLevelDb() const noexcept  { return uiInDb_.load(std::memory_order_relaxed); }
     float getOutputLevelDb() const noexcept { return uiOutDb_.load(std::memory_order_relaxed); }
     float getGateOpen() const noexcept      { return uiGateOpen_.load(std::memory_order_relaxed); }
+    // Studio Gate telemetry: true while the detector really listens to the External Key bus (false = DI / Internal).
+    bool isKeyDetectorExternal() const noexcept { return uiKeyExternal_.load(std::memory_order_relaxed); }
     float getChugActivity() const noexcept  { return uiChugActivity_.load(std::memory_order_relaxed); }
     ChromaticTuner::Reading getTunerReading() const noexcept { return tuner_.getReading(); }
     float getDelayEffectiveMs() const noexcept { return uiDlyTimeMs_.load(std::memory_order_relaxed); }
@@ -286,6 +301,21 @@ private:
 
     // DSP Chain
     NoiseGate gate_;
+    // Studio Gate (08-key-host). The detector runs on the DI tap (or the Key bus) at the block start; its per-sample
+    // gain goes into a history ring and is read back `latency` samples later, at the post-Amp application point.
+    KeyGate keyGate_;
+    juce::AudioBuffer<float> keyScratch_;      // copy of the Key bus (taken before the Main view is touched)
+    std::vector<float> keyGainHist_;           // power-of-two ring of detector gains
+    std::size_t keyHistMask_ = 0;
+    std::size_t keyHistWrite_ = 0;             // write position (running, masked on access)
+    std::size_t keyBlockStart_ = 0;            // keyHistWrite_ at the start of the current block
+    bool keyGateActive_ = false;               // Studio Gate applied in the current block
+    bool keyGateWasOn_ = false;
+    bool keyConnected_ = false;                // Key bus enabled and copied into keyScratch_ for this block
+    std::atomic<bool> uiKeyExternal_{false};
+    void captureKeyBus(juce::AudioBuffer<float>& host, int numSamples);
+    void runKeyGateDetector(const juce::AudioBuffer<float>& di, int numSamples);
+    void applyKeyGateGain(juce::AudioBuffer<float>& main, int channels, int numSamples);
     polypitch::SplicePitchEngine transposeEngine_;
     polypitch::PolyPitchEngine transposeHqEngine_;
     ChugShaper chugShaper_;

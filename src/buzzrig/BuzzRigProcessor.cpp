@@ -263,6 +263,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     }
     addFloat(param::kRevHighCut,  "REV High Cut",   1500.0f, 16000.0f, 25.0f, 5200.0f, "Hz");
 
+    // Studio Gate / Key-Input (08-key-host). Appended last; absent in older sessions = defaults = Legacy gate.
+    addBool  (param::kKgOn,       "Studio Gate",    false);
+    addFloat (param::kKgThresh,   "Gate Threshold", -80.0f, 0.0f, 0.1f, -42.0f, "dB");
+    addFloat (param::kKgRelease,  "Gate Release",   5.0f, 500.0f, 1.0f, 25.0f, "ms", 0.45f);
+    addFloat (param::kKgHold,     "Gate Hold",      0.0f, 100.0f, 1.0f, 12.0f, "ms");
+    addFloat (param::kKgRange,    "Gate Range",     -90.0f, -10.0f, 1.0f, -60.0f, "dB");
+    addFloat (param::kKgHpf,      "Gate HPF",       20.0f, 400.0f, 1.0f, 120.0f, "Hz", 0.5f);
+    // Default Internal (DI): AU hosts (REAPER) enable the Key bus on every track and feed it silence when nothing is
+    // routed, which is indistinguishable from a connected silent Key (that must keep the gate closed), so a default of
+    // Key-Input would mute Main on any plain AU track. Key-Input is an explicit choice (08-key-host H3).
+    addChoice(param::kKgDetector, "Gate Detector",  {"Internal (DI)", "Key-Input"}, 0);
+    addBool  (param::kKgBypass,   "Gate Bypass",    false);
+
     return {p.begin(), p.end()};
 }
 
@@ -287,6 +300,8 @@ juce::StringArray BuzzRigProcessor::getFactoryPresetNames() {
 BuzzRigProcessor::BuzzRigProcessor()
     : AudioProcessor(BusesProperties()
                          .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                         // Optional External Key for the Studio Gate (08-key-host): disabled until the host connects it.
+                         .withInput("Key", juce::AudioChannelSet::stereo(), false)
                          .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       apvts_(*this, nullptr, "BUZZRIG_STATE", createParameterLayout()) {
     // D1 (19.12.2026): housekeeping used to run only from the editor's timer, so with the window closed the
@@ -361,6 +376,19 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     maxBlockSize_ = std::max(64, samplesPerBlock);
 
     gate_.prepare(sampleRate_);
+    keyGate_.prepare(sampleRate_);
+    keyScratch_.setSize(2, maxBlockSize_, false, true, true);
+    {
+        // Detector-gain history, read back at the PDC delay: >= 0.5 s and >= 4 blocks, power of two.
+        std::size_t n = 1;
+        const auto want = std::max<std::size_t>(static_cast<std::size_t>(sampleRate_ * 0.5), 4u * static_cast<std::size_t>(maxBlockSize_));
+        while (n < want) n <<= 1;
+        keyGainHist_.assign(n, 1.0f);
+        keyHistMask_ = n - 1;
+        keyHistWrite_ = keyBlockStart_ = 0;
+        keyGateWasOn_ = false;
+        keyConnected_ = false;
+    }
     transposeEngine_.prepare(sampleRate_, 2);
     transposeHqEngine_.prepare(sampleRate_, 2, polypitch::QualityMode::Ultra);
     chugShaper_.prepare(sampleRate_);
@@ -418,6 +446,10 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
 
 void BuzzRigProcessor::releaseResources() {
     gate_.reset();
+    keyGate_.reset();
+    std::fill(keyGainHist_.begin(), keyGainHist_.end(), 1.0f);
+    keyHistWrite_ = keyBlockStart_ = 0;
+    keyGateWasOn_ = false;
     transposeEngine_.reset();
     transposeHqEngine_.reset();
     chugShaper_.reset();
@@ -463,6 +495,12 @@ bool BuzzRigProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const 
         return false;
     if (inSet == juce::AudioChannelSet::stereo() && outSet == juce::AudioChannelSet::mono())
         return false;
+    // Optional Key bus: disabled, mono or stereo (Main and Key are independent).
+    if (layouts.inputBuses.size() > 1) {
+        const auto& keySet = layouts.getChannelSet(true, 1);
+        if (!keySet.isDisabled() && keySet != juce::AudioChannelSet::mono() && keySet != juce::AudioChannelSet::stereo())
+            return false;
+    }
     return true;
 }
 
@@ -470,12 +508,73 @@ bool BuzzRigProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const 
 // Real-Time Audio Processing Chain (BuzzRig Signal Path)
 // ============================================================================
 
-void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
+// Copies the Key bus out of the host buffer before anything else touches it: with an enabled Key bus the host
+// buffer carries its channels after the Main inputs, and with a mono Main they share index 1 with the Main output.
+void BuzzRigProcessor::captureKeyBus(juce::AudioBuffer<float>& host, int numSamples) {
+    keyConnected_ = false;
+    auto* keyBus = getBus(true, 1);
+    if (keyBus == nullptr || !keyBus->isEnabled() || numSamples > keyScratch_.getNumSamples())
+        return;
+    const int keyCh = keyBus->getNumberOfChannels();
+    if (keyCh <= 0)
+        return;
+    const auto keyView = getBusBuffer(host, true, 1);
+    if (keyView.getNumChannels() < keyCh || keyView.getNumSamples() < numSamples)
+        return;
+    for (int c = 0; c < 2; ++c)
+        keyScratch_.copyFrom(c, 0, keyView, std::min(c, keyCh - 1), 0, numSamples); // mono Key -> both
+    keyConnected_ = true;
+}
+
+// Detector stage of the Studio Gate: DI tap or Key bus -> per-sample gain history (applied after the Amp).
+void BuzzRigProcessor::runKeyGateDetector(const juce::AudioBuffer<float>& di, int numSamples) {
+    KeyGate::Parameters kp;
+    kp.thresholdDb = getRaw(param::kKgThresh);
+    kp.releaseMs   = getRaw(param::kKgRelease);
+    kp.holdMs      = getRaw(param::kKgHold);
+    kp.rangeDb     = getRaw(param::kKgRange);
+    kp.hpfHz       = getRaw(param::kKgHpf);
+    kp.bypass      = getBool(param::kKgBypass);
+    keyGate_.setParameters(kp);
+
+    const bool useKey = keyConnected_ && std::lround(getRaw(param::kKgDetector)) == 1;
+    uiKeyExternal_.store(useKey, std::memory_order_relaxed);
+    const float* l = useKey ? keyScratch_.getReadPointer(0) : di.getReadPointer(0);
+    const float* r = useKey ? keyScratch_.getReadPointer(1) : (di.getNumChannels() > 1 ? di.getReadPointer(1) : l);
+
+    keyBlockStart_ = keyHistWrite_;
+    float g = 1.0f;
+    for (int i = 0; i < numSamples; ++i) {
+        g = keyGate_.detect(l[i], r[i]);
+        keyGainHist_[(keyHistWrite_ + static_cast<std::size_t>(i)) & keyHistMask_] = g;
+    }
+    keyHistWrite_ += static_cast<std::size_t>(numSamples);
+    uiGateOpen_.store(g, std::memory_order_relaxed);
+}
+
+// Applies the detector gain at the post-Amp point. The signal there is the DI delayed by the reported PDC
+// (Transpose/WOW/OCT/NAM resampler; Chug is zero-latency), and so is the gain read from the history.
+void BuzzRigProcessor::applyKeyGateGain(juce::AudioBuffer<float>& main, int channels, int numSamples) {
+    const std::size_t size = keyHistMask_ + 1;
+    const int maxLat = static_cast<int>(size) - numSamples - 1;
+    const auto lat = static_cast<std::size_t>(std::clamp(lastReportedLatency_.load(std::memory_order_relaxed), 0, std::max(0, maxLat)));
+    for (int c = 0; c < channels; ++c) {
+        float* ptr = main.getWritePointer(c);
+        for (int i = 0; i < numSamples; ++i)
+            ptr[i] *= keyGainHist_[(keyBlockStart_ + static_cast<std::size_t>(i) + size - lat) & keyHistMask_];
+    }
+}
+
+void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::MidiBuffer& midiMessages) {
     juce::ScopedNoDenormals noDenormals;
 
-    const int totalIn = getTotalNumInputChannels();
-    const int totalOut = getTotalNumOutputChannels();
-    const int numSamples = buffer.getNumSamples();
+    // Main bus only (08-key-host): channels of an enabled Key bus are neither processed nor counted as Main.
+    const int totalIn = getMainBusNumInputChannels();
+    const int totalOut = getMainBusNumOutputChannels();
+    const int numSamples = hostBuffer.getNumSamples();
+    captureKeyBus(hostBuffer, numSamples);
+    juce::AudioBuffer<float> buffer(hostBuffer.getArrayOfWritePointers(),
+                                    std::min(hostBuffer.getNumChannels(), std::max(totalIn, totalOut)), numSamples);
 
     for (int ch = totalIn; ch < totalOut; ++ch)
         buffer.clear(ch, 0, numSamples);
@@ -528,9 +627,24 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
         return;
     }
 
-    // 3. Adaptive Noise Gate
-    gate_.process(buffer, getRaw(param::kGateThresh));
-    uiGateOpen_.store(gate_.getGateOpenAmount(), std::memory_order_relaxed);
+    // 3. Noise gate. Studio Gate (kgOn) replaces the Legacy gate: its detector listens to this DI tap or to the
+    //    External Key, and its gain is applied after the Amp (step 7) so that it follows the PDC delay.
+    keyGateActive_ = getBool(param::kKgOn) && keyGainHist_.size() >= 2u * static_cast<std::size_t>(numSamples);
+    if (keyGateActive_) {
+        if (!keyGateWasOn_) {
+            keyGate_.reset();
+            std::fill(keyGainHist_.begin(), keyGainHist_.end(), 1.0f);
+        }
+        runKeyGateDetector(buffer, numSamples);
+    } else {
+        if (keyGateWasOn_) {
+            gate_.reset();
+            uiKeyExternal_.store(false, std::memory_order_relaxed);
+        }
+        gate_.process(buffer, getRaw(param::kGateThresh));
+        uiGateOpen_.store(gate_.getGateOpenAmount(), std::memory_order_relaxed);
+    }
+    keyGateWasOn_ = keyGateActive_;
 
     // 4. Global Transpose: live mode uses low-latency SplicePitchEngine (0 st = latency-matched dry).
     //    When pitchHq is true, routes through PolyPitchEngine (Ultra) with mild formant preservation (0.35).
@@ -739,6 +853,8 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
 
         ampEngine_.process(buffer, ampCh, ap, stereoIn);
     }
+    if (keyGateActive_)
+        applyKeyGateGain(buffer, procCh, numSamples);
 
     // 8. EQ Section (Classic 9-Band / API 550B / SSL 4000 E/G / Neve 1073)
     if (getBool(param::kEqSecOn)) {

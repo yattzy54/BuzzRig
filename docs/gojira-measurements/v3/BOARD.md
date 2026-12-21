@@ -20,7 +20,6 @@
 
 - ➡️ **`04-sub-c`** — обе оболочки, APVTS, PDC хоста, CPU и слух · после `04-sub-b` ✅
 - ➡️ **`06-vintage` / `06-modern`** — реализовать Fuzz по готовым замерам `00e-vintage` / `00e-modern` · после `03` ✅ (`05` в части Pedal NAM не блокирует прототип)
-- ➡️ **`08-key-host`** — подключить Studio Gate, External Key и проверить хост · после `08-core` ✅
 
 ## Ждёт ручной проверки, хоста или слуха
 
@@ -139,10 +138,10 @@
 ### P1 · гитарный тракт
 
 <details>
-<summary><b>08 · Gate / Key-Input</b> — 1/2 готово</summary>
+<summary><b>08 · Gate / Key-Input</b> — 2/2 готово</summary>
 
 - ✅ `08-core` — независимый детектор и gain, синтетическая M3 ([отчёт](iterations/08-core.md))
-- ➡️ `08-key-host` — External Key в AU/VST3, тишина на подключённом ключе, отсутствие Key в Standalone
+- ✅ `08-key-host` — Studio Gate + External Key в процессоре, AU/VST3 в REAPER 10/10, PDC до отсчёта; Standalone-приложение, слух и Zuul не проверены ([отчёт](iterations/08-key-host.md))
 </details>
 
 <details open>
