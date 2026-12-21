@@ -19,8 +19,6 @@
 
 - ➡️ **`06-modern-fit4`** — динамика Modern: плуки и спад многогармонического сигнала у эталона (V8), форма колена/смещение клиппера и начало ограничения (V5.a), чётный состав низкоуровневого тракта; ВЧ Treble 0/100 в зоне −60…−42 dBFS (см. `iterations/06-modern-fit3.md`)
 
-- ➡️ **`17-stutter`** — кольцевой буфер, PPQ, деления, seek и seed
-
 ## Ждёт ручной проверки, хоста или слуха
 
 - `16-tabs` — AU/VST3 в REAPER, живое окно при 150/200%, диалоги пресетов, реальный MIDI-контроллер
@@ -47,6 +45,8 @@
 - `10-wow`, `16-output` — автоматизация и UI в REAPER
 - `13-glide` — слух обычных и быстрых Time-переходов, живой UI, Gojira X, M9 ([отчёт](iterations/13-glide.md))
 - `04-sat-fix`, `07-sat`, `08-sat`, `09-sat`, `14-sat`, `15-sat` — установка и AU/VST3 в REAPER, `auval`, Standalone, слух, живое окно редактора
+- `17-sat`, `19-sat`, `20-sat` — установка и AU/VST3 в REAPER, `auval`, Standalone, слух, реальный DI, живое окно; подтвердить решения вне ТЗ из отчётов
+- `18-tracker` — ручная разметка и отложенный DI: p95 начала 228 мс при цели 60 мс
 - `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
 
 ---
@@ -242,31 +242,31 @@
 ### P2 · творческие функции, расширения и поставка
 
 <details>
-<summary><b>17 · Glitch / Stutter</b> — 0/2 готово</summary>
+<summary><b>17 · Glitch / Stutter</b> — 0/2 готово, 2 частично</summary>
 
-- ⬜ `17-stutter` — кольцевой буфер, PPQ, Stutter/Texture, seek и seed
-- ⬜ `17-laser` — Laser по огибающей
+- 🟡 `17-stutter` — Stutter/Texture: сателлит `BuzzRig Glitch`, 79/79; в BuzzRig не подключён, хост и слух открыты ([отчёт](iterations/17-sat.md))
+- 🟡 `17-laser` — Laser по временной огибающей шага, pitch(t) ≤13 центов; слух открыт ([отчёт](iterations/17-sat.md))
 </details>
 
 <details>
-<summary><b>18 · Анализ нот</b> — 0/1 готово</summary>
+<summary><b>18 · Анализ нот</b> — 0/1 готово, 1 частично</summary>
 
-- ⬜ `18-tracker` — время атаки, уверенность, подавление октавных ошибок (B1/A1/G♯1)
+- 🟡 `18-tracker` — `NoteTracker`: синтетика M8 PASS; на DI p95 начала 228 мс, нет ручной разметки ([отчёт](iterations/18-tracker.md))
 </details>
 
 <details>
-<summary><b>19 · Guitar Synth / Overlord</b> — 0/3 готово</summary>
+<summary><b>19 · Guitar Synth / Overlord</b> — 0/3 готово, 3 частично</summary>
 
-- ⬜ `19-mono` — Mono осцилляторы, ADSR, фильтр 12/24 dB/oct
-- ⬜ `19-arp` — Arp по 1/8 от удержанных MIDI-нот
-- ⬜ `19-poly` — аудио Poly (отдельно от MIDI Poly)
+- 🟡 `19-mono` — Mono в сателлите `BuzzRig Synth`, 920/920; реальный DI и хост открыты ([отчёт](iterations/19-sat.md))
+- 🟡 `19-arp` — Arp по 1/8 от MIDI-нот; хост открыт ([отчёт](iterations/19-sat.md))
+- 🟡 `19-poly` — аудио Poly ≥99,4 % на синтетике, октавные двузвучия не распознаются; реальный DI открыт ([отчёт](iterations/19-sat.md))
 </details>
 
 <details>
-<summary><b>20 · Multivoicer / Harmonizer</b> — 0/2 готово</summary>
+<summary><b>20 · Multivoicer / Harmonizer</b> — 0/2 готово, 2 частично</summary>
 
-- ⬜ `20-voices` — PRE/POST, 4 голоса, Diatonic/Chordal/MIDI, Humanize и detune
-- ⬜ `20-release` — проверка note-off, sustain, all-notes-off и остановки транспорта
+- 🟡 `20-voices` — сателлит `BuzzRig Multivoicer`, M8 ≤0,066 цента, 84/84; слух, DI и хост открыты ([отчёт](iterations/20-sat.md))
+- 🟡 `20-release` — освобождение голосов проверено офлайн; хост открыт ([отчёт](iterations/20-sat.md))
 </details>
 
 <details>
