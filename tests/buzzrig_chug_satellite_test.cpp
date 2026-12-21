@@ -1,0 +1,172 @@
+// buzzrig_chug_satellite_test — satellite as a plugin (04-sub-c): preset JSON round trip, atomic rejection,
+// state save -> open -> save, PDC after construction/restore, editor construction. BuzzRig<->satellite output
+// equality is covered by buzzrig_chug_shell_test (not duplicated here). Exit 0 = all PASS.
+#include "satellite/ChugSatelliteProcessor.h"
+
+#include <juce_events/juce_events.h>
+
+#include <cmath>
+#include <iostream>
+#include <string>
+
+using buzzrig::satellite::ChugSatelliteProcessor;
+
+static int g_pass = 0, g_fail = 0;
+static void check(bool ok, const std::string& name, const std::string& detail = {}) {
+    (ok ? g_pass : g_fail)++;
+    std::cout << (ok ? "PASS  " : "FAIL  ") << name << (detail.empty() ? "" : "  [" + detail + "]") << "\n";
+}
+
+static void setPlain(juce::AudioProcessorValueTreeState& a, const char* id, double v) {
+    auto* p = a.getParameter(id);
+    p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(v)));
+}
+static float getPlain(juce::AudioProcessorValueTreeState& a, const char* id) { return a.getRawParameterValue(id)->load(); }
+
+static const char* kIds[] = {"chug", "low_cut", "focus_freq", "out_trim", "mode", "bypass", "sub_mix"};
+static std::string snapshot(juce::AudioProcessorValueTreeState& a) {
+    std::string s;
+    for (auto* id : kIds) s += std::string(id) + "=" + std::to_string(getPlain(a, id)) + ";";
+    return s;
+}
+static void setCustom(juce::AudioProcessorValueTreeState& a) {
+    setPlain(a, "chug", 73);
+    setPlain(a, "low_cut", 120);
+    setPlain(a, "focus_freq", 200);
+    setPlain(a, "out_trim", -3.5);
+    setPlain(a, "mode", 1);
+    setPlain(a, "bypass", 1);
+    setPlain(a, "sub_mix", 64);
+}
+
+int main() {
+    juce::ScopedJuceInitialiser_GUI init;
+
+    // ---- 1. Plugin shape -----------------------------------------------------------------------------------------
+    {
+        ChugSatelliteProcessor p;
+        check(p.getLatencySamples() > 0, "PDC after constructor (before prepareToPlay)", std::to_string(p.getLatencySamples()));
+        const int pdc48 = p.getLatencySamples();
+        p.setPlayConfigDetails(2, 2, 96000.0, 512);
+        p.prepareToPlay(96000.0, 512);
+        check(p.getLatencySamples() > pdc48, "PDC follows sample rate (96 kHz > 48 kHz)",
+              std::to_string(p.getLatencySamples()) + " vs " + std::to_string(pdc48));
+        check(p.hasEditor(), "hasEditor");
+        std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditor());
+        check(ed != nullptr && ed->getWidth() > 0 && ed->getHeight() > 0, "editor constructs with non-empty size");
+        ed.reset();
+        check(p.getTotalNumInputChannels() == 2, "default stereo bus");
+    }
+
+    // ---- 2. Preset export -> import ------------------------------------------------------------------------------
+    {
+        ChugSatelliteProcessor src;
+        setCustom(src.getValueTreeState());
+        const auto json = src.exportPresetJson();
+        check(json.contains("\"module\"") && json.contains("chug") && json.contains("\"schemaVersion\""),
+              "export carries schemaVersion + module");
+        const auto parsed = buzzrig::card::parseCard(json, buzzrig::card::chugModuleDesc());
+        check(parsed.ok && parsed.card.assets.empty(), "export parses with the shared card adapter, assets empty", parsed.error);
+
+        ChugSatelliteProcessor dst;
+        std::string err;
+        check(dst.importPresetJson(json, err) && err.empty(), "import of own export accepted", err);
+        check(snapshot(dst.getValueTreeState()) == snapshot(src.getValueTreeState()), "import reproduces all 7 parameters",
+              snapshot(dst.getValueTreeState()));
+        check(dst.exportPresetJson() == json, "export -> import -> export is idempotent (byte-identical JSON)");
+        check(std::abs(getPlain(dst.getValueTreeState(), "out_trim") + 3.5f) < 1e-4f, "Out Trim -3.5 survives without float noise");
+
+        // Documented example from IMPLEMENTATION: missing params take defaults.
+        ChugSatelliteProcessor d2;
+        setCustom(d2.getValueTreeState());
+        check(d2.importPresetJson(R"({"schemaVersion":1,"module":"chug","params":{"chug":50,"bypass":false},"assets":[]})", err),
+              "contract example accepted", err);
+        auto& a2 = d2.getValueTreeState();
+        check(getPlain(a2, "chug") == 50 && getPlain(a2, "bypass") == 0 && getPlain(a2, "low_cut") == 85
+                  && getPlain(a2, "sub_mix") == 0 && getPlain(a2, "mode") == 0,
+              "missing params fall back to factory defaults", snapshot(a2));
+    }
+
+    // ---- 3. Atomic rejection -------------------------------------------------------------------------------------
+    {
+        ChugSatelliteProcessor p;
+        setCustom(p.getValueTreeState());
+        const auto before = snapshot(p.getValueTreeState());
+        const auto beforeJson = p.exportPresetJson();
+        const char* bad[][2] = {
+            {"foreign module", R"({"schemaVersion":1,"module":"grind","params":{"chug":10},"assets":[]})"},
+            {"wrong type (string for float)", R"({"schemaVersion":1,"module":"chug","params":{"chug":"10"},"assets":[]})"},
+            {"wrong type (number for bool)", R"({"schemaVersion":1,"module":"chug","params":{"bypass":1},"assets":[]})"},
+            {"valid chug then bad later field (no partial apply)",
+             R"({"schemaVersion":1,"module":"chug","params":{"chug":10,"sub_mix":500},"assets":[]})"},
+            {"out of range", R"({"schemaVersion":1,"module":"chug","params":{"chug":101},"assets":[]})"},
+            {"unknown enum key", R"({"schemaVersion":1,"module":"chug","params":{"chug":10,"mode":"Narrow"},"assets":[]})"},
+            {"newer schemaVersion", R"({"schemaVersion":2,"module":"chug","params":{"chug":10},"assets":[]})"},
+            {"NaN literal", R"({"schemaVersion":1,"module":"chug","params":{"chug":NaN},"assets":[]})"},
+            {"Infinity literal", R"({"schemaVersion":1,"module":"chug","params":{"chug":Infinity},"assets":[]})"},
+            {"1e999 overflow", R"({"schemaVersion":1,"module":"chug","params":{"chug":1e999},"assets":[]})"},
+            {"not JSON", "chug=10"},
+            {"empty", ""},
+            {"array root", "[]"},
+            {"bad asset path", R"({"schemaVersion":1,"module":"chug","params":{"chug":10},"assets":[{"id":"x","path":"../x","sha256":"00"}]})"},
+        };
+        for (const auto& b : bad) {
+            std::string err;
+            const bool ok = p.importPresetJson(b[1], err);
+            check(! ok && ! err.empty() && snapshot(p.getValueTreeState()) == before && p.exportPresetJson() == beforeJson,
+                  std::string("rejected, nothing applied: ") + b[0], err);
+        }
+    }
+
+    // ---- 4. State: save -> open -> save; PDC after restore -------------------------------------------------------
+    {
+        ChugSatelliteProcessor a;
+        setCustom(a.getValueTreeState());
+        juce::MemoryBlock blob1;
+        a.getStateInformation(blob1);
+        ChugSatelliteProcessor b;
+        b.setStateInformation(blob1.getData(), static_cast<int>(blob1.getSize()));
+        check(snapshot(b.getValueTreeState()) == snapshot(a.getValueTreeState()), "state restore reproduces parameters",
+              snapshot(b.getValueTreeState()));
+        juce::MemoryBlock blob2;
+        b.getStateInformation(blob2);
+        check(blob1 == blob2, "save -> open -> save is byte-identical", std::to_string(blob1.getSize()) + "/" + std::to_string(blob2.getSize()));
+        check(b.getLatencySamples() == a.getLatencySamples() && b.getLatencySamples() > 0, "PDC after restore (no prepareToPlay)",
+              std::to_string(b.getLatencySamples()));
+
+        // Garbage state must not change anything.
+        const auto before = snapshot(b.getValueTreeState());
+        const char junk[] = "not a state blob";
+        b.setStateInformation(junk, static_cast<int>(sizeof(junk)));
+        check(snapshot(b.getValueTreeState()) == before, "garbage state ignored");
+
+        // A preset exported from a state-restored instance equals that of the original.
+        check(a.exportPresetJson() == b.exportPresetJson(), "preset JSON equal after state round trip");
+    }
+
+    // ---- 5. Audio smoke: finite output, bypass keeps PDC ---------------------------------------------------------
+    {
+        ChugSatelliteProcessor p;
+        p.setPlayConfigDetails(2, 2, 48000.0, 64);
+        p.prepareToPlay(48000.0, 64);
+        const int pdc = p.getLatencySamples();
+        setPlain(p.getValueTreeState(), "sub_mix", 100);
+        juce::AudioBuffer<float> buf(2, 64);
+        juce::MidiBuffer midi;
+        bool finite = true;
+        for (int blk = 0; blk < 200; ++blk) {
+            for (int i = 0; i < 64; ++i)
+                for (int ch = 0; ch < 2; ++ch)
+                    buf.setSample(ch, i, 0.3f * std::sin(0.05f * static_cast<float>(blk * 64 + i)));
+            p.processBlock(buf, midi);
+            for (int ch = 0; ch < 2; ++ch)
+                for (int i = 0; i < 64; ++i) finite = finite && std::isfinite(buf.getSample(ch, i));
+        }
+        check(finite, "output finite with Sub Mix 100 %");
+        setPlain(p.getValueTreeState(), "bypass", 1);
+        check(p.getLatencySamples() == pdc, "PDC unchanged by Bypass");
+    }
+
+    std::cout << "\n" << g_pass << " passed, " << g_fail << " failed\n";
+    return g_fail == 0 ? 0 : 1;
+}

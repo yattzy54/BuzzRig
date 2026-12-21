@@ -2,8 +2,10 @@
 //
 // Same DSP entry point as BuzzRig's Advanced engine: ChugShaper::processModule() with the card values of
 // chugModuleDesc(). Parameter IDs are the card IDs without a prefix (chug, low_cut, focus_freq, out_trim, mode,
-// bypass, sub_mix). New instances use the Advanced topology with Chug 50 %, Sub Mix 0 %. No editor beyond the
-// generic host one: product packaging (plugin codes, formats, UI) belongs to the satellite delivery stage.
+// bypass, sub_mix). New instances use the Advanced topology with Chug 50 %, Sub Mix 0 %.
+// Packaged as the BuzzRigChug plugin (CMakeLists.txt, src/satellite/ChugSatellitePlugin.cpp) with the compact editor
+// from ChugSatelliteEditor.h. Preset exchange goes through the shared card JSON adapter (exportPresetJson /
+// importPresetJson), state through the APVTS XML.
 // Header-only; the target that includes it must also compile buzzrig/dsp/ChugShaper.cpp and link buzzrig_card_params.
 #pragma once
 
@@ -67,8 +69,38 @@ public:
     double getTailLengthSeconds() const override { return 0.0; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
-    juce::AudioProcessorEditor* createEditor() override { return new juce::GenericAudioProcessorEditor(*this); }
+    juce::AudioProcessorEditor* createEditor() override; // defined in ChugSatelliteEditor.h
     bool hasEditor() const override { return true; }
+
+    // Preset exchange: {"schemaVersion":1,"module":"chug","params":{...},"assets":[]}. Message thread only.
+    juce::String exportPresetJson() const {
+        const auto desc = card::chugModuleDesc();
+        const auto opt = card::chugRegisterOptions("", 1);
+        card::Card c = card::defaultCard(desc);
+        for (size_t i = 0; i < desc.params.size(); ++i)
+            c.values[i] = card::hostRawToCardValue(desc.params[i], opt.info[i],
+                                                   raw(desc.params[i].id.c_str()));
+        return card::serializeCard(c, desc);
+    }
+    // Validates the whole card first; on any error nothing is applied and `error` is filled.
+    bool importPresetJson(const juce::String& json, std::string& error) {
+        const auto desc = card::chugModuleDesc();
+        const auto r = card::parseCard(json, desc);
+        if (! r.ok) { error = r.error; return false; }
+        std::vector<juce::RangedAudioParameter*> hosts;
+        for (const auto& pd : desc.params) {
+            auto* hp = apvts_.getParameter(pd.id);
+            if (hp == nullptr) { error = "missing host parameter '" + pd.id + "'"; return false; }
+            hosts.push_back(hp);
+        }
+        for (size_t i = 0; i < hosts.size(); ++i) {
+            hosts[i]->beginChangeGesture();
+            hosts[i]->setValueNotifyingHost(card::cardValueToNormalised(*hosts[i], r.card.values[i]));
+            hosts[i]->endChangeGesture();
+        }
+        error.clear();
+        return true;
+    }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram(int) override {}
@@ -95,3 +127,6 @@ private:
 };
 
 } // namespace buzzrig::satellite
+
+// Editor definition (provides ChugSatelliteProcessor::createEditor); must follow the class above.
+#include "satellite/ChugSatelliteEditor.h"

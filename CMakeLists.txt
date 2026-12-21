@@ -352,6 +352,56 @@ target_link_libraries(buzzrig_card_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# ============================================================================
+# BuzzRigChug — Chug satellite plugin (v3 stage 04-sub-c). One DSP entry with BuzzRig's Advanced engine
+# (ChugShaper::processModule), parameters from the module card (IDs without prefix), compact editor, preset JSON
+# export/import. Codes: manufacturer BzOt (shared), plugin BzCh (BuzzRig = BzRg, PolyShift = PShf).
+# COPY_PLUGIN_AFTER_BUILD is FALSE until the satellite is verified in a host.
+# CLAP: not wired yet. Later add the clap-juce-extensions subdirectory and
+#   clap_juce_extensions_plugin(TARGET BuzzRigChug CLAP_ID "com.BuzzOuter.BuzzRigChug" CLAP_FEATURES audio-effect)
+# on this same target; no source changes are expected.
+# ============================================================================
+juce_add_plugin(BuzzRigChug
+    COMPANY_NAME "BuzzOuter"
+    PLUGIN_MANUFACTURER_CODE BzOt
+    PLUGIN_CODE BzCh
+    BUNDLE_ID "com.BuzzOuter.BuzzRigChug"
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    FORMATS VST3 AU Standalone
+    PRODUCT_NAME "BuzzRig Chug"
+    AU_MAIN_TYPE kAudioUnitType_Effect
+)
+
+target_sources(BuzzRigChug PRIVATE
+    src/satellite/ChugSatelliteProcessor.h
+    src/satellite/ChugSatelliteEditor.h
+    src/satellite/ChugSatellitePlugin.cpp
+    src/buzzrig/dsp/ChugShaper.cpp
+)
+
+target_include_directories(BuzzRigChug PRIVATE src src/buzzrig)
+
+target_compile_definitions(BuzzRigChug PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0
+)
+
+target_link_libraries(BuzzRigChug PRIVATE
+    polypitch_dsp
+    buzzrig_card_params
+    juce::juce_audio_utils
+    juce::juce_audio_processors
+    juce::juce_gui_extra
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Saved-state migration registry (v3 stage 03c): pure juce_core, tested without a processor.
 add_library(buzzrig_state_migration STATIC src/card/StateMigration.cpp)
 target_include_directories(buzzrig_state_migration PUBLIC src)
@@ -408,3 +458,15 @@ target_include_directories(buzzrig_palm_eq_test PRIVATE src)
 # Fuzz Vintage DSP core (stage 06) has no host or JUCE dependencies.
 add_executable(buzzrig_fuzz_vintage_test tests/buzzrig_fuzz_vintage_test.cpp)
 target_include_directories(buzzrig_fuzz_vintage_test PRIVATE src)
+
+# Satellite plugin: preset export/import, state round trip, PDC, editor (no BuzzRig dependency).
+add_executable(buzzrig_chug_satellite_test tests/buzzrig_chug_satellite_test.cpp src/buzzrig/dsp/ChugShaper.cpp)
+target_include_directories(buzzrig_chug_satellite_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_chug_satellite_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_chug_satellite_test PRIVATE
+    polypitch_dsp
+    buzzrig_card_params
+    juce::juce_audio_utils
+    juce::juce_gui_extra
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
