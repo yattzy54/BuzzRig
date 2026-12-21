@@ -127,6 +127,23 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
     addAndMakeVisible(presetBox_);
 
+    // Studio Gate strip (08-gate-ui). Parameters are bound through APVTS, so host automation and editor stay in sync.
+    setupToggle(*this, kgOnBtn_, param::kKgOn, palette::kCyan);
+    kgOnBtn_.setTooltip("STUDIO GATE: independent-detector gate after the Amp (replaces the GATE knob gate)");
+    if (auto* modeP = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kKgMode)))
+        kgModeBox_.addItemList(modeP->choices, 1);
+    kgModeBox_.setTooltip("GATE MODE: Gate = hysteresis gate with Range; Expander = soft 2:1 expander, no hysteresis");
+    addAndMakeVisible(kgModeBox_);
+    comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+        processor_.getAPVTS(), param::kKgMode, kgModeBox_));
+    keyStatus_.setTooltip("Detector source. Click: Internal (DI) <-> Key-Input. KEY SILENT = Key bus connected but silent "
+                          "(the gate stays closed); NO KEY - DI = no Key bus routed, the DI drives the detector");
+    keyStatus_.onClick = [this] {
+        if (auto* prm = processor_.getAPVTS().getParameter(param::kKgDetector))
+            prm->setValueNotifyingHost(prm->getValue() >= 0.5f ? 0.0f : 1.0f);
+    };
+    addAndMakeVisible(keyStatus_);
+
     presetPrevBtn_.onClick = [this] {
         const int count = presetBox_.getNumItems();
         if (count <= 0) return;
@@ -898,6 +915,17 @@ void BuzzRigEditor::timerCallback() {
     };
     for (int i = 0; i < 6; ++i)
         navBar_.setSectionEnabled(i, *apvts.getRawParameterValue(kSecParams[i]) >= 0.5f);
+
+    // Studio Gate strip: Key telemetry is polled here (atomics written by processBlock)
+    {
+        const bool studioOn = *apvts.getRawParameterValue(param::kKgOn) >= 0.5f;
+        const bool keyDetector = *apvts.getRawParameterValue(param::kKgDetector) >= 0.5f;
+        const float peak = processor_.takeKeyPeak();
+        if (peak >= kKeySilencePeak) { keyPeakHold_ = peak; keyQuietTicks_ = 0; }
+        else if (++keyQuietTicks_ > 9) keyPeakHold_ = 0.0f;   // ~300 ms of quiet before "silent" (no flicker on pauses)
+        keyStatus_.setStatus(classifyKeyStatus(studioOn, keyDetector, processor_.isKeyBusConnected(), keyPeakHold_));
+        kgModeBox_.setAlpha(studioOn ? 1.0f : 0.45f);
+    }
 
     // Sync Gate & Doubler dimming
     const float gateDb = *apvts.getRawParameterValue(param::kGateThresh);
@@ -2178,6 +2206,11 @@ void BuzzRigEditor::resized() {
     presetPrevBtn_.setBounds(504, 62, 26, 22);
     presetNextBtn_.setBounds(534, 62, 26, 22);
     presetBox_.setBounds(504, 88, 352, 38);
+
+    // Studio Gate strip to the right of the preset arrows (x = 570..856, y = 62..84)
+    kgOnBtn_.setBounds(570, 62, 86, 22);
+    kgModeBox_.setBounds(662, 62, 96, 22);
+    keyStatus_.setBounds(764, 62, 92, 22);
 
     // Doubler + Output
     placeKnob(*kDoublerSpread_, 908, 76, 54, 54);

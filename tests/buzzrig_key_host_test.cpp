@@ -12,6 +12,7 @@
 
 #include "buzzrig/BuzzRigProcessor.h"
 #include "buzzrig/dsp/KeyGate.h"
+#include "buzzrig/KeyStatus.h"
 
 #include <algorithm>
 #include <atomic>
@@ -458,6 +459,51 @@ void testAlloc() {
     check(blocks == 0, "processBlock with Studio Gate + Key bus: 0 blocks with operator new", std::to_string(blocks));
 }
 
+// 08-gate-ui: editor telemetry (connected flag + accumulated Key peak) and the status classifier.
+void testKeyTelemetry() {
+    std::cout << "-- Key telemetry for the editor (08-gate-ui)\n";
+    using buzzrig::KeyStatus;
+    using buzzrig::classifyKeyStatus;
+    const int n = 48000;
+    const auto silent = makeSignals(n, false, false);
+    const auto loud = makeSignals(n, true, false);   // Key bursts of 0.1 peak
+    for (int keyCh : {1, 2}) {
+        for (bool studio : {false, true}) {
+            auto p = makeProc();
+            setParam(*p, P::kKgOn, studio ? 1.0f : 0.0f);
+            setParam(*p, P::kKgDetector, 1.0f);
+            configure(*p, 2, 2, keyCh);
+            const std::string tag = std::string(" (Key ") + (keyCh == 1 ? "mono" : "stereo") + ", kgOn=" + (studio ? "1" : "0") + ")";
+            render(*p, silent, 2, keyCh);
+            check(p->isKeyBusConnected() && p->takeKeyPeak() == 0.0f, "silent Key: connected, peak 0" + tag);
+            render(*p, loud, 2, keyCh);
+            const float peak = p->takeKeyPeak();
+            check(peak > 0.09f && peak < 0.11f, "Key bursts: peak accumulated across the whole render (a 5 ms burst is not lost)" + tag,
+                  "peak " + std::to_string(peak));
+            check(p->takeKeyPeak() == 0.0f, "peak is consumed by the reader" + tag);
+        }
+    }
+    {
+        auto p = makeKeyProc(); configure(*p, 2, 2, 0);
+        render(*p, loud, 2, 0);
+        check(!p->isKeyBusConnected() && p->takeKeyPeak() == 0.0f, "no Key bus: not connected, no peak");
+        configure(*p, 2, 2, 2); render(*p, loud, 2, 2);
+        check(p->isKeyBusConnected(), "bus re-attached: connected again");
+        configure(*p, 2, 2, 0); render(*p, loud, 2, 0);
+        check(!p->isKeyBusConnected(), "bus dropped again: not connected");
+    }
+    // Classifier: every combination of (studio, detector, bus, signal).
+    for (int m = 0; m < 16; ++m) {
+        const bool studio = m & 1, det = m & 2, bus = m & 4, sig = m & 8;
+        const auto got = classifyKeyStatus(studio, det, bus, sig ? 0.05f : 0.0f);
+        const auto want = !studio ? KeyStatus::StudioOff : !det ? KeyStatus::DetectorInternal
+                        : !bus ? KeyStatus::NoKeyBus : sig ? KeyStatus::KeyActive : KeyStatus::KeySilent;
+        check(got == want, "classifyKeyStatus mask " + std::to_string(m));
+    }
+    check(classifyKeyStatus(true, true, true, 0.9e-4f) == KeyStatus::KeySilent
+       && classifyKeyStatus(true, true, true, 1.1e-4f) == KeyStatus::KeyActive, "silence threshold -80 dBFS");
+}
+
 void testState() {
     std::cout << "-- state\n";
     auto a = makeProc();
@@ -542,6 +588,7 @@ int main(int argc, char** argv) {
     testMonoMainSharesChannel();
     testAutomationAndToggle();
     testBypassAndReset();
+    testKeyTelemetry();
     testAlloc();
     testState();
     testLatencyUnchanged();

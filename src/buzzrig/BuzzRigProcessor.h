@@ -294,6 +294,10 @@ public:
     float getGateOpen() const noexcept      { return uiGateOpen_.load(std::memory_order_relaxed); }
     // Studio Gate telemetry: true while the detector really listens to the External Key bus (false = DI / Internal).
     bool isKeyDetectorExternal() const noexcept { return uiKeyExternal_.load(std::memory_order_relaxed); }
+    // 08-gate-ui: Key bus enabled by the host (independent of kgOn / kgDetector) and its peak since the previous call
+    // (linear, 0 when nothing arrived). Both atomics are written by processBlock and polled by the editor timer.
+    bool isKeyBusConnected() const noexcept { return uiKeyBusConnected_.load(std::memory_order_relaxed); }
+    float takeKeyPeak() noexcept { return uiKeyPeak_.exchange(0.0f, std::memory_order_relaxed); }
     float getChugActivity() const noexcept  { return uiChugActivity_.load(std::memory_order_relaxed); }
     ChromaticTuner::Reading getTunerReading() const noexcept { return tuner_.getReading(); }
     float getDelayEffectiveMs() const noexcept { return uiDlyTimeMs_.load(std::memory_order_relaxed); }
@@ -327,6 +331,8 @@ private:
     bool keyGateWasOn_ = false;
     bool keyConnected_ = false;                // Key bus enabled and copied into keyScratch_ for this block
     std::atomic<bool> uiKeyExternal_{false};
+    std::atomic<bool> uiKeyBusConnected_{false};
+    std::atomic<float> uiKeyPeak_{0.0f};       // max |Key| since the editor last took it
     void captureKeyBus(juce::AudioBuffer<float>& host, int numSamples);
     void runKeyGateDetector(const juce::AudioBuffer<float>& di, int numSamples);
     void applyKeyGateGain(juce::AudioBuffer<float>& main, int channels, int numSamples);

@@ -1,0 +1,15 @@
+08-gate-ui U8 · uv run --with numpy python3 08-gate-expander-host.py WORKDIR RENDER_BIN (кандидат 08-gate-ui установлен на время проверки, затем восстановлены прежние AU/VST3)
+levels dBFS            -70     -60     -50     -45     -40     -30     -20
+offline exp        -31.06  -21.06  -11.06   -6.06   -1.38    0.00    0.00
+offline gate       -60.00  -60.00  -60.00  -60.00    0.00    0.00    0.00
+AU    exp           -31.06  -21.06  -11.06   -6.06   -1.38    0.00    0.00
+AU    gate          -60.00  -60.00  -60.00  -60.00    0.00    0.00    0.00
+PASS  AU exp: host vs offline max |dB diff| 0.000 (limit 0.5)
+PASS  AU gate: host vs offline max |dB diff| 0.000 (limit 0.5)
+PASS  AU: kgMode changes the curve in the host (max |exp-gate| 53.9 dB > 3)
+VST3  exp           -31.06  -21.06  -11.06   -6.06   -1.38    0.00    0.00
+VST3  gate          -60.00  -60.00  -60.00  -60.00    0.00    0.00    0.00
+PASS  VST3 exp: host vs offline max |dB diff| 0.000 (limit 0.5)
+PASS  VST3 gate: host vs offline max |dB diff| 0.000 (limit 0.5)
+PASS  VST3: kgMode changes the curve in the host (max |exp-gate| 53.9 dB > 3)
+ALL PASS

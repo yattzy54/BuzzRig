@@ -537,17 +537,31 @@ bool BuzzRigProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const 
 void BuzzRigProcessor::captureKeyBus(juce::AudioBuffer<float>& host, int numSamples) {
     keyConnected_ = false;
     auto* keyBus = getBus(true, 1);
-    if (keyBus == nullptr || !keyBus->isEnabled() || numSamples > keyScratch_.getNumSamples())
+    if (keyBus == nullptr || !keyBus->isEnabled() || numSamples > keyScratch_.getNumSamples()) {
+        uiKeyBusConnected_.store(false, std::memory_order_relaxed);
         return;
+    }
     const int keyCh = keyBus->getNumberOfChannels();
-    if (keyCh <= 0)
+    if (keyCh <= 0) {
+        uiKeyBusConnected_.store(false, std::memory_order_relaxed);
         return;
+    }
     const auto keyView = getBusBuffer(host, true, 1);
-    if (keyView.getNumChannels() < keyCh || keyView.getNumSamples() < numSamples)
+    if (keyView.getNumChannels() < keyCh || keyView.getNumSamples() < numSamples) {
+        uiKeyBusConnected_.store(false, std::memory_order_relaxed);
         return;
+    }
     for (int c = 0; c < 2; ++c)
         keyScratch_.copyFrom(c, 0, keyView, std::min(c, keyCh - 1), 0, numSamples); // mono Key -> both
     keyConnected_ = true;
+
+    // UI telemetry (08-gate-ui): connected flag and peak accumulated until the editor takes it.
+    float peak = 0.0f;
+    for (int c = 0; c < 2; ++c)
+        peak = std::max(peak, keyScratch_.getMagnitude(c, 0, numSamples));
+    uiKeyBusConnected_.store(true, std::memory_order_relaxed);
+    if (peak > uiKeyPeak_.load(std::memory_order_relaxed))
+        uiKeyPeak_.store(peak, std::memory_order_relaxed);
 }
 
 // Detector stage of the Studio Gate: DI tap or Key bus -> per-sample gain history (applied after the Amp).

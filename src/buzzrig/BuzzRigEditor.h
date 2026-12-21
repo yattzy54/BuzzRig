@@ -104,6 +104,13 @@ private:
     juce::TextButton presetNextBtn_{">"};
     juce::ComboBox presetBox_;
 
+    // Studio Gate strip (08-gate-ui): kgOn pill, kgMode selector, Key / detector status (click toggles kgDetector)
+    juce::TextButton kgOnBtn_{"STUDIO GATE"};
+    juce::ComboBox kgModeBox_;
+    KeyStatusIndicator keyStatus_;
+    float keyPeakHold_ = 0.0f;
+    int keyQuietTicks_ = 0;
+
     juce::TextButton doublerBtn_;
     KnobUnit* kDoublerSpread_ = nullptr;
     KnobUnit* kOutput_ = nullptr;

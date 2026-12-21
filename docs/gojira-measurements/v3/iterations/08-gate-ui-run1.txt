@@ -1,0 +1,14 @@
+PASS  editor has the mode selector and the Key indicator
+PASS  default: selector shows Gate (kgMode = 0)
+PASS  default: Studio Gate off
+PASS  automation kgMode=Expander moves the selector
+PASS  selector edit sets kgMode back to Gate
+PASS  selector edit sets kgMode = Expander
+PASS  Studio on, Internal detector: DETECTOR DI
+PASS  indicator click selects Key-Input
+PASS  Key bus connected, silent: KEY SILENT
+PASS  Key signal: KEY IN
+PASS  short pause keeps KEY IN (debounce)
+PASS  long silence returns to KEY SILENT
+
+12 PASS, 0 FAIL

@@ -29,6 +29,7 @@
 - `00d-tc09` — затухание F0, восстановление до −1 dB, слух и REAPER
 - `09-hq-stop-ultra` — строгие tier A, 44,1 кГц, слепое A/B и AU/VST3 в хосте
 - `09-hq-attack`, `09-live` — разметка DI и слепое прослушивание
+- `08-gate-ui` — редактор BuzzRig с полосой Studio Gate в живом окне REAPER (100/150/200 %), Standalone без Key-шины
 - `10-wow`, `13-glide`, `16-output` — автоматизация и UI в REAPER
 - `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
 
@@ -139,12 +140,13 @@
 ### P1 · гитарный тракт
 
 <details>
-<summary><b>08 · Gate / Key-Input</b> — 4/4 готово</summary>
+<summary><b>08 · Gate / Key-Input</b> — 5/5 готово</summary>
 
 - ✅ `08-core` — независимый детектор и gain, синтетическая M3 ([отчёт](iterations/08-core.md))
 - ✅ `08-key-host` — Studio Gate + External Key в процессоре, AU/VST3 в REAPER 10/10, PDC до отсчёта; Standalone-приложение и слух не проверены ([отчёт](iterations/08-key-host.md))
 - ✅ `08-zuul-ref` — эталон Zuul снят: мягкий экспандер ≈2:1 без гистерезиса и ФВЧ, близок к Legacy; код не менялся, реальные DI и слух не проверены ([отчёт](iterations/08-zuul-ref.md))
 - ✅ `08-gate-expander` — режим Expander у Studio Gate (`kgMode`, 2:1, мягкое колено, без гистерезиса): E0–E8 PASS, AU/VST3 в REAPER совпадают с рендерером; UI-селектор и слух не проверены ([отчёт](iterations/08-gate-expander.md))
+- ✅ `08-gate-ui` — селектор Gate/Expander (`kgMode`), кнопка Studio Gate и индикатор Key (подключён / тишина / нет шины) в редакторе BuzzRig; звук побитно прежний, key_host 93/93, AU/VST3 в REAPER совпадают с рендерером; сателлита Gate нет, живое окно и слух не проверены ([отчёт](iterations/08-gate-ui.md))
 </details>
 
 <details open>

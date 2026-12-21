@@ -5,6 +5,7 @@
 #include "BuzzRigLookAndFeel.h"
 #include "BuzzOuterBranding.h"
 #include "../dsp/BuzzRigEffects.h"
+#include "../KeyStatus.h"
 
 #include <algorithm>
 #include <array>
@@ -291,6 +292,56 @@ public:
 
 private:
     bool stereo_ = false;
+};
+
+// ============================================================================
+// 2b. KeyStatusIndicator — Studio Gate detector source (08-gate-ui)
+//     LED + short label; a click asks the owner to switch Internal <-> Key-Input.
+// ============================================================================
+class KeyStatusIndicator : public juce::Component, public juce::SettableTooltipClient {
+public:
+    void setStatus(KeyStatus s) {
+        if (status_ != s) {
+            status_ = s;
+            repaint();
+        }
+    }
+    KeyStatus getStatus() const noexcept { return status_; }
+
+    static juce::String labelFor(KeyStatus s) {
+        switch (s) {
+            case KeyStatus::StudioOff:        return "STUDIO OFF";
+            case KeyStatus::DetectorInternal: return "DETECTOR DI";
+            case KeyStatus::NoKeyBus:         return "NO KEY - DI";
+            case KeyStatus::KeySilent:        return "KEY SILENT";
+            case KeyStatus::KeyActive:        return "KEY IN";
+        }
+        return {};
+    }
+
+    std::function<void()> onClick;
+
+    void paint(juce::Graphics& g) override {
+        const bool dim = status_ == KeyStatus::StudioOff;
+        juce::Colour led = tokens::status::ledOn;           // detector on DI
+        bool lit = !dim;
+        if (status_ == KeyStatus::KeyActive)      led = tokens::status::inTune;
+        else if (status_ == KeyStatus::KeySilent) led = juce::Colour(0xffffb000);
+        else if (status_ == KeyStatus::NoKeyBus)  led = juce::Colour(0xffffb000);
+
+        drawLedJewel(g, {9.0f, getHeight() * 0.5f}, 3.2f, lit, led);
+        g.setFont(tokens::typography::displayFont(10.0f, lit, 0.05f));
+        g.setColour(lit ? tokens::text::primary : tokens::text::muted);
+        g.drawText(labelFor(status_), 20, 0, getWidth() - 20, getHeight(), juce::Justification::centredLeft);
+    }
+
+    void mouseDown(const juce::MouseEvent&) override {
+        if (onClick)
+            onClick();
+    }
+
+private:
+    KeyStatus status_ = KeyStatus::StudioOff;
 };
 
 // ============================================================================
