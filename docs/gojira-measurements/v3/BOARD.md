@@ -45,6 +45,7 @@
 - `14-freeze` — AU/VST3 и offline bounce в REAPER (бесконечный tail), слух захвата и отпускания; кнопки в редакторе нет ([отчёт](iterations/14-freeze.md))
 - `10-wow`, `16-output` — автоматизация и UI в REAPER
 - `13-glide` — слух обычных и быстрых Time-переходов, живой UI, Gojira X, M9 ([отчёт](iterations/13-glide.md))
+- `04-sat-fix`, `07-sat`, `08-sat`, `09-sat`, `14-sat`, `15-sat` — установка и AU/VST3 в REAPER, `auval`, Standalone, слух, живое окно редактора
 - `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
 
 ---
@@ -108,7 +109,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — исследования 5/5, реализация 2/4, 2 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — исследования 5/5, реализация 2/5, 3 частично</summary>
 
 - `04-tc09` · диагностика детектора Thall (без правок DSP)
   - ✅ `04-tc09-c` — ошибка +6…+12 dB только на нотах −30 dBFS ([отчёт](iterations/04-tc09-c.md))
@@ -120,6 +121,7 @@
 - 🟡 `04-sub-a` — голос −12 st + ФНЧ 125 Гц реализован; противофаза Sub исправлена в 04-sub-b, слепое сравнение открыто ([отчёт](iterations/04-sub-a.md))
 - ✅ `04-sub-b` — сумма, 53/58/115 отсчётов, bypass, автоматизация 0→100→0 ([отчёт](iterations/04-sub-b.md))
 - 🟡 `04-sub-c` — BuzzRig `chugAdv_*` + сателлит на одном DSP: 39/39 офлайн, Legacy побитно, PDC 53/58/115, CPU p99 23 %. Добавлены оверлей Chug Advanced в UI ([отчёт](iterations/04-sub-c-ui.md)), плагин `BuzzRig Chug` (VST3/AU/Standalone, 34/34, [отчёт](iterations/04-sub-c-satellite.md)), хвосты измерений ([моно/стерео/фикстуры PASS; щелчок при переключении движка и CPU на 96 кГц FAIL](iterations/04-sub-c-tails.md)), G3 v2 ([3 PASS, 3 FAIL](iterations/04-sub-c-g3.md)). Хост REAPER AU/VST3 (офлайн, `-newinst`): 67/78 PASS, `auval` сателлита PASS, 3 дефекта ([отчёт](iterations/04-sub-c-host.md)). Открыты: слух, воспроизведение в реальном времени, G1, вердикт G3, дефекты хоста (Sub>0 BuzzRig≠сателлит, PDC 0 в AU-сателлите, первая секунда), DSP-итерации по переключению движка и 96 кГц ([отчёт](iterations/04-sub-c.md), [ручные проверки](iterations/04-sub-c-manual.md))
+- 🟡 `04-sat-fix` — три дефекта сателлита Chug из хоста разобраны и исправлены офлайн (chug satellite 42/42; shell 37/2 — устаревшие проверки порядка параметров); саб-голос Advanced при Sub > 0 изменил фазу; REAPER не проверен ([отчёт](iterations/04-sub-c-satellite-fix.md))
 </details>
 
 <details open>
@@ -143,7 +145,7 @@
 </details>
 
 <details open>
-<summary><b>07 · Boost / Grind / OD / DRT</b> — 5/8 готово, 3 частично</summary>
+<summary><b>07 · Boost / Grind / OD / DRT</b> — 5/9 готово, 4 частично</summary>
 
 - ✅ `07-s4` — сверка АЧХ S4 OD/DRT с Gojira X ([отчёт](iterations/07-s4.md))
 - ✅ `07-drt-filter` — закон ручки Filter DRT ([отчёт](iterations/07-drt-filter.md))
@@ -153,22 +155,24 @@
 - 🟡 `07-od-small-signal` — мягкое насыщение OD (диодная обратная связь, `odClipLaw`): цели 21/21 и hold-out 13/13; осталось: H2 на 1 кГц Drive 0, 2/32 на 44,1/96 кГц, слух, REAPER ([отчёт](iterations/07-od-small-signal.md))
 - 🟡 `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
 - 🟡 `07-studio-drive` — общий выбор OD/DRT/Grind/Fuzz с кроссфейдом 15 мс: S1–S12 PASS офлайн; нет органов в редакторе, слуха, AU/VST3 ([отчёт](iterations/07-studio-drive.md))
+- 🟡 `07-sat` — плагин `BuzzRig Grind`: 57/57; хост и слух не проверены ([отчёт](iterations/07-grind-satellite.md))
 </details>
 
 ### P1 · гитарный тракт
 
 <details>
-<summary><b>08 · Gate / Key-Input</b> — 5/5 готово</summary>
+<summary><b>08 · Gate / Key-Input</b> — 5/6 готово, 1 частично</summary>
 
 - ✅ `08-core` — независимый детектор и gain, синтетическая M3 ([отчёт](iterations/08-core.md))
 - ✅ `08-key-host` — Studio Gate + External Key в процессоре, AU/VST3 в REAPER 10/10, PDC до отсчёта; Standalone-приложение и слух не проверены ([отчёт](iterations/08-key-host.md))
 - ✅ `08-zuul-ref` — эталон Zuul снят: мягкий экспандер ≈2:1 без гистерезиса и ФВЧ, близок к Legacy; код не менялся, реальные DI и слух не проверены ([отчёт](iterations/08-zuul-ref.md))
 - ✅ `08-gate-expander` — режим Expander у Studio Gate (`kgMode`, 2:1, мягкое колено, без гистерезиса): E0–E8 PASS, AU/VST3 в REAPER совпадают с рендерером; UI-селектор и слух не проверены ([отчёт](iterations/08-gate-expander.md))
 - ✅ `08-gate-ui` — селектор Gate/Expander (`kgMode`), кнопка Studio Gate и индикатор Key (подключён / тишина / нет шины) в редакторе BuzzRig; звук побитно прежний, key_host 93/93, AU/VST3 в REAPER совпадают с рендерером; сателлита Gate нет, живое окно и слух не проверены ([отчёт](iterations/08-gate-ui.md))
+- 🟡 `08-sat` — плагин `BuzzRig Gate` с шиной Key: 167/167; хост и слух не проверены ([отчёт](iterations/08-gate-satellite.md))
 </details>
 
 <details open>
-<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/6 готово, 2 частично</summary>
+<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/7 готово, 3 частично</summary>
 
 - 🟡 `09-hq-stop` · хвост после жёсткого стопа
   - ✅ `09-hq-stop` — покадровый гейт опоры в `PolyPitchEngine` ([отчёт](iterations/09-hq-stop.md))
@@ -177,6 +181,7 @@
   - 🟡 `09-hq-stop-ultra` — опережение защиты атаки 15 мс, +7 st PASS при 48 кГц; остаются tier A и 44,1 кГц ([отчёт](iterations/09-hq-stop-ultra.md))
 - ⬜ `09-hq-attack` — тихие атаки легато `tr_m12_A01`
 - ⬜ `09-live` — двойные атаки `v1_dyn_+12`, `tr_p07_A06` и синтетика −12 st
+- 🟡 `09-sat` — плагин `BuzzRig Transpose`: 76/76, паритет с BuzzRig 200/200; без `tonality`, хост и слух не проверены ([отчёт](iterations/09-transpose-satellite.md))
 </details>
 
 <details>
@@ -212,16 +217,18 @@
 </details>
 
 <details>
-<summary><b>14 · Shimmer & Freeze</b> — 1/2 готово, 1 частично</summary>
+<summary><b>14 · Shimmer & Freeze</b> — 1/3 готово, 2 частично</summary>
 
 - ✅ `14-shimmer` — отдельный FDN, 12/12 pitch, RT60 при Decay 15 с 4,67 → 12,74 с, 25/25 postfx, Legacy побитно; слух, хост и UI открыты ([отчёт](iterations/14-shimmer.md))
 - 🟡 `14-freeze` — 60 с: дрейф ≤0,63 dB (24 отложенных ≤0,54), AUX 100 % изолирован, 28/28 postfx; открыты хост, слух, кнопка в редакторе ([отчёт](iterations/14-freeze.md))
+- 🟡 `14-sat` — плагин `BuzzRig Shimmer` с кнопкой Freeze: 75/75; хост и слух не проверены ([отчёт](iterations/14-shimmer-satellite.md))
 </details>
 
 <details>
-<summary><b>15 · Radio / Lo-Fi</b> — 1/1 готово</summary>
+<summary><b>15 · Radio / Lo-Fi</b> — 1/2 готово, 1 частично</summary>
 
 - ✅ `15-core` — ядро HPF → сатурация (ADAA 2×) → LPF → Mono → шум → Mix, A1–A9 PASS; Thall Lo-Fi — только фильтр, Δ 1,48 dB; слух, барабаны/вокал и хост открыты ([отчёт](iterations/15-core.md))
+- 🟡 `15-sat` — плагин `BuzzRig Radio`: 64/64; хост и слух не проверены ([отчёт](iterations/15-radio-satellite.md))
 </details>
 
 <details>
