@@ -1,0 +1,24 @@
+nat usable 5 of 10
+low usable 11 of 30
+di usable 18 of 81
+top fits (nat + odd di):
+  tf 2.0 M 8 R 8 dB T -60 loss 3.58
+  tf 2.0 M 4 R 8 dB T -60 loss 3.83
+  tf 2.0 M 4 R 8 dB T -64 loss 4.10
+  tf 2.0 M 4 R 8 dB T -68 loss 4.20
+  tf 2.0 M 4 R 8 dB T -72 loss 4.26
+cand tf 2.0 M 8 R 8 T -60
+   nat(fit)       N= 5 median|err| 0.35 p90|err| 0.75 bias 0.06 missed 0
+   di odd(fit)    N= 9 median|err| 6.42 p90|err| 8.46 bias -6.42 missed 0
+   di even(HELD)  N= 9 median|err| 4.77 p90|err| 9.23 bias -4.77 missed 0
+   low(HELD)      N=11 median|err| 0.35 p90|err| 3.29 bias 0.12 missed 0
+cand tf 2.0 M 4 R 8 T -60
+   nat(fit)       N= 5 median|err| 0.73 p90|err| 7.45 bias 0.06 missed 0
+   di odd(fit)    N= 9 median|err| 4.35 p90|err| 6.70 bias -3.46 missed 0
+   di even(HELD)  N= 9 median|err| 5.50 p90|err| 9.23 bias -2.44 missed 0
+   low(HELD)      N=11 median|err| 0.73 p90|err| 11.90 bias 0.35 missed 0
+cand tf 2.0 M 4 R 8 T -64
+   nat(fit)       N= 5 median|err| 3.65 p90|err| 4.18 bias -3.65 missed 0
+   di odd(fit)    N= 9 median|err| 4.35 p90|err| 6.70 bias -3.46 missed 0
+   di even(HELD)  N= 9 median|err| 5.50 p90|err| 9.23 bias -2.44 missed 0
+   low(HELD)      N=11 median|err| 2.29 p90|err| 4.19 bias -2.29 missed 0

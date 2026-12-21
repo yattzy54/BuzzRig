@@ -1,0 +1,22 @@
+nat usable 5 of 10
+low usable 11 of 30
+di usable 18 of 81
+top on nat:
+  tf 2.00 ts 8 R 0 dB T -61  loss 1.52
+  tf 2.00 ts 8 R 3 dB T -61  loss 1.52
+  tf 2.00 ts 8 R 6 dB T -61  loss 1.52
+  tf 2.00 ts 16 R 0 dB T -61  loss 1.52
+  tf 2.00 ts 16 R 3 dB T -61  loss 1.52
+  tf 2.00 ts 16 R 6 dB T -61  loss 1.52
+cand tf 2.00 ts 8 R 0 T -61
+   nat  N= 5 median|err| 1.27 p90|err| 2.78 bias -1.27 missed 0
+   low  N=11 median|err| 1.27 p90|err| 3.73 bias 0.00 missed 0
+   di   N=18 median|err| 8.85 p90|err| 11.80 bias -8.85 missed 0
+cand tf 2.00 ts 8 R 3 T -61
+   nat  N= 5 median|err| 1.27 p90|err| 2.78 bias -1.27 missed 0
+   low  N=11 median|err| 1.27 p90|err| 3.73 bias 0.00 missed 0
+   di   N=18 median|err| 3.84 p90|err| 7.31 bias -3.84 missed 0
+cand tf 2.00 ts 8 R 6 T -61
+   nat  N= 5 median|err| 1.27 p90|err| 2.78 bias -1.27 missed 0
+   low  N=11 median|err| 1.27 p90|err| 3.73 bias 0.00 missed 0
+   di   N=18 median|err| 47.88 p90|err| 49.75 bias 47.88 missed 12

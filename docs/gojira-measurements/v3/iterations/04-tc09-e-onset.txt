@@ -1,0 +1,41 @@
+nat usable 5 of 10
+low usable 11 of 30
+di usable 18 of 81
+ser note td | t_on (max 1ms rise of HP226 env tau0.25, within 0..30ms) rise dB | td - t_on
+nat  nat_E2_30  td  3.25 | t_on  0.50 rise 184.7 |   2.75
+nat  nat_C2_30  td  4.25 | t_on  0.50 rise 185.4 |   3.75
+nat  nat_A1_30  td  4.50 | t_on  0.50 rise 185.9 |   4.00
+nat  nat_F#1_30 td  5.00 | t_on  0.50 rise 186.4 |   4.50
+nat  nat_E1_30  td  5.00 | t_on  0.50 rise 186.7 |   4.50
+   nat td-t_on median 4.00 p90|.| 4.50
+low  nat_E2_30  td  3.25 | t_on  0.50 rise 184.7 |   2.75
+low  nat_C2_30  td  4.25 | t_on  0.50 rise 185.4 |   3.75
+low  nat_A1_30  td  4.50 | t_on  0.50 rise 185.9 |   4.00
+low  nat_F#1_30 td  5.00 | t_on  0.50 rise 186.4 |   4.50
+low  nat_E1_30  td  5.00 | t_on  0.50 rise 186.7 |   4.50
+low  trs_live_+ td  3.25 | t_on  0.50 rise 184.7 |   2.75
+low  trs_live_- td 10.50 | t_on  7.77 rise 157.0 |   2.73
+low  trs_hq_+0_ td  3.25 | t_on  0.50 rise 184.7 |   2.75
+low  trs_hq_-4_ td  1.75 | t_on 11.50 rise  39.7 |  -9.75
+low  trs_hq_-7_ td  2.25 | t_on 11.94 rise  24.8 |  -9.69
+low  trs_hq_-10 td 49.50 | t_on 20.40 rise  22.4 |  29.10
+   low td-t_on median 2.75 p90|.| 9.75
+di   open_notes td 11.50 | t_on  1.44 rise  25.9 |  10.06
+di   open_notes td 11.50 | t_on  7.92 rise  21.5 |   3.58
+di   open_notes td  7.75 | t_on  4.81 rise  15.8 |   2.94
+di   palm_mute  td 13.50 | t_on 22.33 rise  19.5 |  -8.83
+di   palm_mute  td  6.50 | t_on 10.58 rise  26.2 |  -4.08
+di   palm_mute  td 15.50 | t_on 14.81 rise  21.5 |   0.69
+di   alt_pm_ope td  6.25 | t_on 21.81 rise  34.5 | -15.56
+di   fast_16ths td 10.25 | t_on  1.40 rise  21.2 |   8.85
+di   fast_16ths td 11.50 | t_on  0.92 rise  16.3 |  10.58
+di   fast_16ths td 11.50 | t_on 21.58 rise  18.4 | -10.08
+di   fast_16ths td 10.25 | t_on 27.83 rise  22.1 | -17.58
+di   fast_16ths td 11.75 | t_on  7.94 rise  23.5 |   3.81
+di   fast_16ths td 12.50 | t_on 27.42 rise  15.5 | -14.92
+di   fast_16ths td 11.75 | t_on  6.25 rise  17.6 |   5.50
+di   pauses     td  6.25 | t_on  1.27 rise  40.7 |   4.98
+di   pauses     td  9.75 | t_on 11.94 rise  17.0 |  -2.19
+di   pauses     td  9.50 | t_on 19.42 rise  25.6 |  -9.92
+di   pauses     td 10.50 | t_on  5.33 rise  19.8 |   5.17
+   di td-t_on median 1.81 p90|.| 15.11
