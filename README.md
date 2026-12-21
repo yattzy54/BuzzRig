@@ -25,6 +25,34 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
+## Running BuzzRig and PolyShift
+
+Both plugins build to VST3 and AU; BuzzRig also builds a Standalone app. Codes: BuzzRig `BzOt`/`BzRg`, PolyShift `BzOt`/`PShf`.
+
+**Warning:** `COPY_PLUGIN_AFTER_BUILD` is on for both targets, so building a format target **replaces the installed plugin** in `~/Library/Audio/Plug-Ins/`. Back up the installed bundles first if you need them. To check that the code compiles without touching installed plugins, build the shared-code targets `BuzzRig` and `PolyShift`.
+
+```bash
+# JUCE and NeuralAmpModelerCore must exist in third_party/
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release   # skip if build/ is already configured
+cmake --build build --target BuzzRig_Standalone            # BuzzRig app
+open "build/BuzzRig_artefacts/Release/Standalone/BuzzRig.app"
+```
+Allow audio input access if macOS asks. The Standalone app has no sidechain, so External Key is unavailable there.
+
+In a DAW (REAPER, Logic): `cmake --build build --target BuzzRig_VST3 BuzzRig_AU` (or `PolyShift_VST3 PolyShift_AU`). The build copies the bundles to `~/Library/Audio/Plug-Ins/VST3/` and `~/Library/Audio/Plug-Ins/Components/`; rescan plugins in the host. Check AU with `auval -v aufx BzRg BzOt` (PolyShift: `auval -v aufx PShf BzOt`).
+
+Without a host (offline):
+```bash
+cmake --build build --target buzzrig_smoke_test buzzrig_render
+./build/buzzrig_smoke_test
+./build/buzzrig_render --print-params
+./build/buzzrig_render --in input.wav --out output.wav --block 512 --sr-check   # full processor chain; --set id=value, --tail-sec N
+cmake --build build --target dsp_benchmark pitch_cli splice_cli                  # PolyShift tools
+```
+
+### Studio Gate (BuzzRig)
+Studio Gate has an independent detector (internal DI or External Key) and applies gain after the amp, aligned to PDC. Parameters: `kgOn`, `kgMode` (Gate / Expander 2:1 soft knee), `kgDetector` (Internal by default; an unconnected AU Key bus feeds silence). In the editor, the strip right of the preset arrows has the Studio Gate button, the Gate/Expander selector and a Key indicator (DETECTOR DI, NO KEY - DI, KEY SILENT, KEY IN, STUDIO OFF); clicking the indicator switches the detector. Tests: `cmake --build build --target buzzrig_key_host_test buzzrig_gate_ui_test`, then run `./build/buzzrig_key_host_test [44100|48000|96000]` and `./build/buzzrig_gate_ui_test`. Reports: `docs/gojira-measurements/v3/iterations/08-*.md`.
+
 ## Chug Satellite (BuzzRig Chug)
 Standalone plugin with the same Chug Advanced DSP as BuzzRig (`chugAdv_engine = 1`): Chug, Low Cut, Focus Freq, Out Trim, Sub Mix, Tight/Wide, Bypass, PDC readout, preset JSON export/import. Plugin name `BuzzRig Chug`, codes `BzOt` / `BzCh`, formats VST3, AU, Standalone (CLAP is not wired yet; see the comment in `CMakeLists.txt`).
 
