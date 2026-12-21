@@ -175,9 +175,9 @@
 </details>
 
 <details>
-<summary><b>12 · EQ и Palm EQ</b> — 0/2 готово</summary>
+<summary><b>12 · EQ и Palm EQ</b> — 0/2 готово, 1 частично</summary>
 
-- ⬜ `12-palm-eq` — посткорректор 80–250 Гц (старт 145 Гц, Q 1, max GR 3 dB)
+- 🟡 `12-palm-eq` — ядро и тест 44/44 готовы, критерий palm −2…−4 dB / аккорд <1 dB не выполнен устойчиво (отношение полоса/ВЧ не отделяет аккорд при −12 st); следующая `12-palm-eq-detect` ([отчёт](iterations/12-palm-eq.md))
 - ⬜ `12-doubler` — проверить перенос Doubler в конец Studio, регрессия Classic/API/SSL/NEVE
 </details>
 

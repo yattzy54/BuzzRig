@@ -365,3 +365,7 @@ target_include_directories(buzzrig_key_gate_test PRIVATE src)
 # Radio / Lo-Fi DSP core (stage 15) has no host or JUCE dependencies.
 add_executable(buzzrig_radio_test tests/buzzrig_radio_test.cpp)
 target_include_directories(buzzrig_radio_test PRIVATE src)
+
+# Palm EQ DSP core (stage 12) has no host or JUCE dependencies.
+add_executable(buzzrig_palm_eq_test tests/buzzrig_palm_eq_test.cpp)
+target_include_directories(buzzrig_palm_eq_test PRIVATE src)
