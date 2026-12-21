@@ -277,6 +277,17 @@ static void testModernLowLevelTone() {
     check(bl < -14.0 && bl > -19.5, "Bass 0: limited-state depth at 40 Hz is full (reference -16.1 dB)", bl);
     check(ts > 5.0 && ts < 8.5, "Treble 100: small-signal depth at 1 kHz (reference +6.7 dB)", ts);
     check(tl > 7.5 && tl < 11.0, "Treble 100: limited-state depth at 1 kHz (reference +9.0 dB)", tl);
+    // 06-modern-fit3: mid-level gain expansion. The reference gain at 100/200 Hz rises by about +1.8 dB at -54...-48 dBFS before the clipper
+    // compresses (centre, Fuzz 50 %: 200 Hz 22.35 / 22.03 dB at -54 / -48, 100 Hz 17.8 / 18.0 dB, small signal 20.6 / 16.6 dB); it is absent at Fuzz 0 (flat to -0.1 dB up to -30 dBFS).
+    // The absolute gain is checked (the small-signal gain of the core is 0.9 dB above the reference at 200 Hz, see iterations/06-modern-fit3.md).
+    FuzzVintage::Parameters z0 = mk();
+    z0.fuzzPercent = 0;
+    const double g200a = toneGainDb(c, 200, -54), g200b = toneGainDb(c, 200, -48), g100a = toneGainDb(c, 100, -54), g100b = toneGainDb(c, 100, -48);
+    const double z0d = toneGainDb(z0, 200, -30) - toneGainDb(z0, 200, -84);
+    std::printf("  mid-level gain: 200 Hz %.2f / %.2f dB at -54 / -48 (reference 22.35 / 22.03; fit2 build 21.2 / 20.6), 100 Hz %.2f / %.2f dB (reference 17.8 / 18.0; fit2 build 16.7 / 16.5), Fuzz 0 at -30 %+.2f dB (reference -0.1)\n", g200a, g200b, g100a, g100b, z0d);
+    check(std::abs(g200a - 22.35) < 0.7 && std::abs(g200b - 22.03) < 0.7, "centre: 200 Hz gain at -54 / -48 dBFS follows the reference expansion", g200a, g200b);
+    check(std::abs(g100a - 17.8) < 0.9 && std::abs(g100b - 18.0) < 0.9, "centre: 100 Hz gain at -54 / -48 dBFS follows the reference expansion", g100a, g100b);
+    check(std::abs(z0d) < 0.4, "Fuzz 0: no mid-level expansion (reference flat)", z0d);
     // The centre setting must not gain third-order distortion from that path: 200 Hz at -60 dBFS (reference H3 -57.4 dBc, H2 -63.2 dBc).
     const Buf o = run(48000, c, sine(48000, 200, -60, 0.6), 256);
     const double f1 = goertzel(o.l, 14400, 12000, 200, 48000), h2 = db(goertzel(o.l, 14400, 12000, 400, 48000) / f1), h3 = db(goertzel(o.l, 14400, 12000, 600, 48000) / f1);

@@ -165,6 +165,14 @@ private:
         std::array<double, 5> corrBassD, corrBassFc;        // one more shelf (DC gain dB, centre Hz) in the CORR path for Bass, interpolated like the post shelf
         bool fuzzFine;                                      // Modern: seven Fuzz anchors, gain amplitude / ln(HP) / Q piecewise linear (the reference gain is linear in the knob, the LF roll-off appears below 25 %)
         std::array<Anchor, 7> fuzzFineAnchors;
+        // Mid-level gain expansion (Modern, 06-modern-fit3): the reference gain rises by 1-4 dB (more towards high frequencies and
+        // with Treble) while the drive passes -60...-36 dBFS, before the clipper compresses, and the rise carries no extra
+        // harmonics. Modelled as a slow gain term driven by the drive envelope, added ahead of the low-level path:
+        // y += fa(Fuzz) * g(env) * (c0 * y + c1(treble) * highpass(y)), g(e) = q^M exp(M (1 - q^2)), q = e / expandTe (peak 1 at q = 1).
+        // The reference shows no expansion at Fuzz 0-6 % and a growing one from 12.5 %: fa = clamp((Fuzz - fz0) / (fz1 - fz0), 0, 1)^pow.
+        double expandTe;                                    // envelope at the peak of the expansion (0 = off, Vintage bitwise unchanged)
+        double expandC0, expandC1, expandHpHz, expandTrebleK;   // broadband gain, extra gain above expandHpHz, c1 *= exp(K (treble - 0.5))
+        double expandM, expandFz0, expandFz1, expandFzPow;
     };
     // Treble sections: LS (Q .7), bell, HS (Q .7), bell.
     static constexpr Voicing kVintage = {
@@ -186,7 +194,7 @@ private:
           {0.0, 0.0, 0.0, 0.0},
           {-0.2098, 1.8259, 0.3794, 2.4987},
           {0.2809, 4.3369, 4.4904, 2.4314}}},
-        0.0, {}, {}, {}, {}, {}, {}, 0.0, {}, {}, false, {}};
+        0.0, {}, {}, {}, {}, {}, {}, 0.0, {}, {}, false, {}, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     // Modern: fitted with 06-vintage-fit.py --modern on 06-modern-ref.csv and 00e-modern-*.csv (iterations/06-modern.md).
     // Fuzz >= 25 % shares one pre-HP (the reference LF roll-off does not move), Fuzz 0 is nearly linear and unfiltered.
     static constexpr Voicing kModern = {
@@ -230,7 +238,8 @@ private:
           {-0.0877708, -0.919514, -1.63221, -1.6127, -2.15076, -3.45896, -1.2064, -0.499918, 4.1835}}},
         16000,
         {12.1513, 0.756323, 0, -2.04853, -6.83096}, {214.782, 123.112, 250, 470.238, 216.19}, true,
-        {{{0.4863, 7.5131, 0.2808}, {12.3069, 14.9898, 0.1}, {27.7701, 42.6001, 0.120646}, {30.7587, 60.8096, 0.17127}, {36.8416, 60.8096, 0.17127}, {40.0377, 60.8096, 0.17127}, {41.8532, 60.8096, 0.17127}}}};
+        {{{0.4863, 7.5131, 0.2808}, {12.3069, 14.9898, 0.1}, {27.7701, 42.6001, 0.120646}, {30.7587, 60.8096, 0.17127}, {36.8416, 60.8096, 0.17127}, {40.0377, 60.8096, 0.17127}, {41.8532, 60.8096, 0.17127}}},
+        0.1029, 0.2136, 0.5236, 7058, 2.14, 1, 0.03292, 0.3492, 0.683};
 
     static constexpr std::array<double, 5> kFuzzPos = {0.0, 0.25, 0.5, 0.75, 1.0};
 
@@ -277,7 +286,7 @@ private:
     struct VoiceState {
         Adaa ad, adIn;
         BiquadState hp;
-        float env = 0.0f;
+        float env = 0.0f, expandLp = 0.0f;
         Over4x os;
         float dc = 0.0f;
         OnePoleState shelf, lp, lp2, lp3, bass, corrShelf;
@@ -296,6 +305,7 @@ private:
         double clipRest = 0.0;
         float outputGain = 1.0f;
         float gainTarget = 1.0f, gainCur = 1.0f, gainNext = 1.0f, gainStep = 0.0f;
+        float expandHp = 0.0f, expandC0 = 0.0f, expandC1 = 0.0f, expandFa = 0.0f;   // mid-level expansion: high-pass coefficient (4x rate), gains
         Biquad hp{};
         OnePole shelf{}, lp{}, lp2{}, lp3{}, bass{}, corrShelf{};
         std::array<Biquad, 4> treble{};
@@ -398,6 +408,7 @@ private:
             c.corrHp = rbj('x', kCorrHpHz, 0.70710678, 0.0, designRate_);
             for (std::size_t i = 0; i < kCorrCentreSections; ++i) c.corrC[i] = rbj(kCorrCentreKind[i], kCorrCentreHz[i], kCorrCentreQ[i], d.corrCentre[i], designRate_);
         }
+        if (d.expandTe > 0.0) { c.expandHp = static_cast<float>(oneMinusExp(1.0 / (2.0 * std::numbers::pi * d.expandHpHz), 1.0 / designRate_)); c.expandC0 = static_cast<float>(d.expandC0); }
         c.outputGain = static_cast<float>(std::pow(10.0, d.outputDb / 20.0));
         c.clipRest = asymPhi(d.biasStatic, d.clipPos, d.clipPos * d.clipNegRatio);  // clipper output for silence: removed so silence in = exact silence out
     }
@@ -562,6 +573,10 @@ private:
                     vc.corr[sct] = rbj(kCorrKind[sct], kCorrHz[sct], kCorrQ[sct], g, designRate_);
                 }
             }
+            if (fuzzChanged && d.expandTe > 0.0)
+                vc.expandFa = static_cast<float>(std::pow(std::clamp((static_cast<double>(fuzz_) - d.expandFz0) / (d.expandFz1 - d.expandFz0), 0.0, 1.0), d.expandFzPow));
+            if (trebleChanged && d.expandTe > 0.0)
+                vc.expandC1 = static_cast<float>(d.expandC1 * std::exp(d.expandTrebleK * (static_cast<double>(treble_) - 0.5)));
             if (trebleChanged) {
                 const double pos = std::clamp(static_cast<double>(treble_), 0.0, 1.0);
                 const int seg = std::min(3, static_cast<int>(pos * 4.0));
@@ -617,6 +632,11 @@ private:
         VoiceState& st = c.v[vi];
         const double clipNeg = d.clipPos * d.clipNegRatio;
         float s[4];
+        float gx = 0.0f;   // expansion gain from the (slow) drive envelope, once per host sample
+        if (d.expandTe > 0.0 && k.expandFa > 0.0f) {
+            const double q = static_cast<double>(st.env) / d.expandTe;
+            gx = k.expandFa * static_cast<float>(std::pow(q * q, d.expandM) * std::exp(d.expandM * (1.0 - q * q)));
+        }
         st.os.up(x, s[0], s[1], s[2], s[3]);
         for (float& v : s) {
             // input stage (asymmetric, antialiased), pre high-pass and Fuzz gain, all at the 4x rate
@@ -626,6 +646,10 @@ private:
             const double ud = static_cast<double>(u), r = ud / d.quadS;
             const double arg = ud + d.biasStatic + d.biasEnv * static_cast<double>(st.env) + d.quadK * ud * ud / (1.0 + r * r);
             float y = static_cast<float>(adaa(st.ad, arg, d.clipPos, clipNeg) - k.clipRest);
+            if (gx > 0.0f) {   // mid-level gain expansion (see Voicing::expandTe)
+                st.expandLp += k.expandHp * (y - st.expandLp);
+                y += gx * (k.expandC0 * y + k.expandC1 * (y - st.expandLp));
+            }
             if (d.corrT > 0.0) {   // low-level parallel path: replace the bell-shaped part r(u) by its CORR-filtered copy
                 const float r = static_cast<float>(ud / (1.0 + (ud / d.corrT) * (ud / d.corrT)));
                 float rf = r;
@@ -658,7 +682,7 @@ private:
         st.adIn = {};
     }
     static void resetVoice(VoiceState& st, std::size_t v) noexcept {
-        st.hp = {}; st.env = 0.0f; st.os = {}; st.dc = 0.0f; st.shelf = {}; st.lp = {}; st.lp2 = {}; st.lp3 = {}; st.bass = {}; st.corrShelf = {}; st.tre = {}; st.corr = {}; st.corrC = {}; st.corrHp = {};
+        st.hp = {}; st.env = 0.0f; st.os = {}; st.dc = 0.0f; st.shelf = {}; st.lp = {}; st.lp2 = {}; st.lp3 = {}; st.bass = {}; st.corrShelf = {}; st.tre = {}; st.corr = {}; st.corrC = {}; st.corrHp = {}; st.expandLp = 0.0f;
         primeClipper(st, v);
     }
 

@@ -1,0 +1,2 @@
+base (fit2 core) 1.053 {'center': 1.1, 'bass0': 1.35, 'bass100': 1.39, 'treble0': 0.94, 'treble100': 1.96, 'fuzz75': 1.21, 'fuzz100': 1.31, 'fuzz0': 0.36, 'fuzz6.25': 0.62, 'fuzz12.5': 0.88, 'fuzz18.75': 0.78, 'fuzz25': 0.82}
+new (fit3 core) 0.688 {'center': 0.54, 'bass0': 0.76, 'bass100': 1.0, 'treble0': 0.91, 'treble100': 1.09, 'fuzz75': 0.5, 'fuzz100': 0.54, 'fuzz0': 0.36, 'fuzz6.25': 0.59, 'fuzz12.5': 0.9, 'fuzz18.75': 0.48, 'fuzz25': 0.45}
