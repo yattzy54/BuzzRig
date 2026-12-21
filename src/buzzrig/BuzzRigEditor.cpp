@@ -141,9 +141,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         processor_.setCurrentProgram(next);
         presetBox_.setSelectedId(next + 1, juce::dontSendNotification);
     };
-        const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
-        t3kPage_.openLocalFileForSlot(ch, false);
-    };
 
     setupToggle(*this, doublerBtn_, param::kDoublerOn, palette::kTextPrimary, "pill");
 
@@ -218,15 +215,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     styleAmpAction(ampWebPickBtn_,   palette::kTextPrimary);
     styleAmpAction(ampClearNamBtn_,  palette::kTextMuted);
 
-        t3kPage_.focusFilter(t3k::gear::kAmp);
-        switchTab(ActiveTab::Tone3000);
-    };
     ampWebPickBtn_.onClick = [this] {
         const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
         t3kPage_.openWebPickerForSlot(ch, false);
-    };
-        const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
-        t3kPage_.openLocalFileForSlot(ch, false);
     };
     ampClearNamBtn_.onClick = [this] {
         const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
@@ -274,7 +265,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     auto setupCabSide = [&](int idx,
                             juce::TextButton& prevB, juce::TextButton& nextB,
                             juce::ComboBox& builtinBox, juce::TextButton& onB, const char* onParam,
-                            juce::TextButton& t3kB, juce::TextButton& locB,
+                            juce::TextButton& t3kB,
                             juce::Label& statusLbl, juce::TextButton& clearIrB,
                             juce::TextButton& phB, const char* phParam) {
         prevB.getProperties().set("btnStyle", "ghost");
@@ -321,12 +312,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
             switchTab(ActiveTab::Tone3000);
         };
         cabPage_.addAndMakeVisible(t3kB);
-
-        locB.setColour(juce::TextButton::textColourOffId, palette::kBuzzYellow);
-        locB.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
-        locB.getProperties().set("accent", palette::kBuzzYellow.toString());
-        locB.onClick = [this, idx] { t3kPage_.openLocalFileForSlot(idx, true); };
-        cabPage_.addAndMakeVisible(locB);
 
         statusLbl.setFont(juce::FontOptions(9.5f, juce::Font::bold));
         statusLbl.setColour(juce::Label::textColourId, palette::kTextMuted);
@@ -2280,7 +2265,7 @@ void BuzzRigEditor::resized() {
         auto layoutSide = [&](int x,
                               juce::TextButton& prevB, juce::TextButton& nextB,
                               juce::ComboBox& box, juce::TextButton& onB,
-                              juce::TextButton& t3kB, juce::TextButton& locB,
+                              juce::TextButton& t3kB,
                               juce::Label& statusLbl, juce::TextButton& clearIrB,
                               KnobUnit* pos, KnobUnit* dist, KnobUnit* lvl, KnobUnit* pan,
                               KnobUnit* dly, KnobUnit* hpf, KnobUnit* lpf,
@@ -2288,7 +2273,6 @@ void BuzzRigEditor::resized() {
             prevB.setBounds(x, 22, 26, 22);
             nextB.setBounds(x + 30, 22, 26, 22);
             t3kB.setBounds(x + 76, 22, 92, 22);
-            locB.setBounds(x + 172, 22, 80, 22);
 
             box.setBounds(x, 52, 214, 34);
             onB.setBounds(x + 218, 52, 34, 34);
@@ -2308,10 +2292,10 @@ void BuzzRigEditor::resized() {
             phB.setBounds(x + 56, 452, 140, 30);
         };
 
-        layoutSide(22, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_, cabAT3KBtn_, cabALocalBtn_,
+        layoutSide(22, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_, cabAT3KBtn_,
                    cabAIrStatusLabel_, cabAClearIrBtn_,
                    kCabAPos_, kCabADist_, kCabALvl_, kCabAPan_, kCabADly_, kCabAHpf_, kCabALpf_, cabAPhaseBtn_);
-        layoutSide(866, cabBPrevBtn_, cabBNextBtn_, cabBBuiltinBox_, cabBOnBtn_, cabBT3KBtn_, cabBLocalBtn_,
+        layoutSide(866, cabBPrevBtn_, cabBNextBtn_, cabBBuiltinBox_, cabBOnBtn_, cabBT3KBtn_,
                    cabBIrStatusLabel_, cabBClearIrBtn_,
                    kCabBPos_, kCabBDist_, kCabBLvl_, kCabBPan_, kCabBDly_, kCabBHpf_, kCabBLpf_, cabBPhaseBtn_);
     }
