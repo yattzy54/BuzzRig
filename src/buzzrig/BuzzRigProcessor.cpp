@@ -703,7 +703,8 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
         drtPedal_.process(buffer, getBool(param::kDrtOn),
                           getRaw(param::kDrtDist) * 0.1f,
                           getRaw(param::kDrtFilter) * 0.1f,
-                          getRaw(param::kDrtLevel) * 0.1f);
+                          getRaw(param::kDrtLevel) * 0.1f,
+                          drtLegacyFilter_.load(std::memory_order_relaxed));
 
         phsrPedal_.process(buffer, getBool(param::kPhsrOn),
                            getRaw(param::kPhsrRate),
@@ -1237,6 +1238,8 @@ void BuzzRigProcessor::getStateInformation(juce::MemoryBlock& destData) {
     auto state = apvts_.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("t3kStateVersion", kStateVersion);
+    if (!drtLegacyFilter_.load(std::memory_order_relaxed))
+        xml->setAttribute("drtFilterLaw", "rc");   // absent = pre-07 DRT filter (see drtLegacyFilter_)
 
     // Persist NAM slot assignments
     auto* namXml = xml->createNewChildElement("NAM_SLOTS");
@@ -1329,6 +1332,10 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
         }
         xmlState->removeChildElement(cabXml, true);
     }
+
+    // DRT Filter law (07-drt-filter): only states written by this law carry the marker; all older ones keep the old filter.
+    drtLegacyFilter_.store(xmlState->getStringAttribute("drtFilterLaw") != "rc", std::memory_order_relaxed);
+    xmlState->removeAttribute("drtFilterLaw");
 
     // Saved-state format migration (v1..v7): ordered step registry in card/StateMigration (stage 03c).
     buzzrig::state::MigrationContext migCtx;

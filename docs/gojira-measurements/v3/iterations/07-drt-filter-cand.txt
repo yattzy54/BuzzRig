@@ -1,0 +1,10 @@
+0	train	off +0.04	rms 0.04	max 0.13	PASS
+0.125	hold	off +0.03	rms 0.04	max 0.14	PASS
+0.25	train	off +0.04	rms 0.03	max 0.14	PASS
+0.375	hold	off +0.02	rms 0.05	max 0.16	PASS
+0.5	train	off +0.05	rms 0.04	max 0.12	PASS
+0.625	hold	off -0.01	rms 0.06	max 0.18	PASS
+0.75	train	off +0.05	rms 0.04	max 0.13	PASS
+0.875	hold	off -0.05	rms 0.08	max 0.22	PASS
+1	train	off +0.02	rms 0.05	max 0.15	PASS
+PASS 9/9

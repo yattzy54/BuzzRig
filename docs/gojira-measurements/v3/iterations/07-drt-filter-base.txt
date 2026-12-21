@@ -1,0 +1,10 @@
+0	train	off +0.05	rms 0.15	max 0.45	PASS
+0.125	hold	off +0.06	rms 0.60	max 2.98	FAIL
+0.25	train	off +0.07	rms 1.19	max 5.39	FAIL
+0.375	hold	off +0.10	rms 1.56	max 6.45	FAIL
+0.5	train	off +0.16	rms 1.77	max 6.29	FAIL
+0.625	hold	off +0.31	rms 2.27	max 6.82	FAIL
+0.75	train	off +0.54	rms 2.83	max 7.57	FAIL
+0.875	hold	off +0.81	rms 3.45	max 9.18	FAIL
+1	train	off +1.03	rms 4.09	max 10.74	FAIL
+PASS 1/9

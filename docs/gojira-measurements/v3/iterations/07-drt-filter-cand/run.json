@@ -1,0 +1,31 @@
+{
+ "block": "S4Drive",
+ "label": "07drt-cand",
+ "timestamp": "20261221-111828",
+ "backend": "plugin",
+ "binary": "build/buzzrig_render",
+ "binary_sha256": "02ae6a23a85e34180564a45ab3092c84de45e2c57ce09941671f503dbb7fb648",
+ "n_cases": 6,
+ "cases_regex": ".*",
+ "variants": [
+  "plugin/f/chug0"
+ ],
+ "scratch_audio": "/private/tmp/claude-501/s/219120054841/scratchpad/s4/20261221-111828-07drt-cand",
+ "argv": [
+  "--block",
+  "S4Drive",
+  "--backend",
+  "plugin",
+  "--no-build",
+  "--scratch",
+  "/private/tmp/claude-501/s/219120054841/scratchpad/s4",
+  "--label",
+  "07drt-cand",
+  "--keep-audio"
+ ],
+ "commands_sample": [
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /private/tmp/claude-501/s/219120054841/scratchpad/s4/in-ad742fcd4cbb5a83-u.wav --out /private/tmp/claude-501/s/219120054841/scratchpad/s4/20261221-111828-07drt-cand/pedal_17_0_S4_-18_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=0 --set odLevel=5 --set odTone=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /private/tmp/claude-501/s/219120054841/scratchpad/s4/in-ad742fcd4cbb5a83-u.wav --out /private/tmp/claude-501/s/219120054841/scratchpad/s4/20261221-111828-07drt-cand/pedal_17_0.5_S4_-18_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=5 --set odLevel=5 --set odTone=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1",
+  "/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/build/buzzrig_render --in /private/tmp/claude-501/s/219120054841/scratchpad/s4/in-ad742fcd4cbb5a83-u.wav --out /private/tmp/claude-501/s/219120054841/scratchpad/s4/20261221-111828-07drt-cand/pedal_17_1_S4_-18_plugin_f_c0.wav --all-off --block 512 --tail-sec 0 --compensate-latency --quiet --set preFxSecOn=1 --set odOn=1 --set odDrive=10 --set odLevel=5 --set odTone=5 --set chug=0 --set stereoIn=0 --set tunerMute=0 --set revDark=0 --set ampUseNam=1 --set ampNormNam=1"
+ ]
+}

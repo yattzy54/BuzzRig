@@ -563,6 +563,7 @@ void DistortionPedal::reset() {
         preHpf_[ci].reset();
         postFilter_[ci].reset();
         os_[ci].reset();
+        lpState_[ci] = 0.0;
         ratHp1X_[ci] = ratHp1Y_[ci] = ratHp2X_[ci] = ratHp2Y_[ci] = 0.0f;
         adaaPrev_[ci] = 0.0;
     }
@@ -570,7 +571,12 @@ void DistortionPedal::reset() {
     snapSmooth_ = true;
 }
 
-void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, float dist, float filter, float level) {
+double DistortionPedal::filterCutoffHz(double filter01) noexcept {
+    const double x = std::clamp(filter01, 0.0, 1.0);
+    return 1.0 / (2.0 * 3.14159265358979323846 * (kFilterTau0 + kFilterTauPot * std::pow(x, kFilterTaper)));
+}
+
+void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, float dist, float filter, float level, bool legacyFilter) {
     if (!enabled) {
         if (wasEnabled_) {
             reset();
@@ -601,7 +607,14 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
     const float targetDrive = drtDriveGain(dist) * ratNorm;
     // RAT-style inverted Filter control: 0% -> 9000 Hz (bright), 50% -> ~3286 Hz, 100% -> 1200 Hz (dark)
     const double f = 1.0 - std::clamp(static_cast<double>(filter), 0.0, 1.0);
-    const double targetCutHz = 1200.0 * std::pow(7.5, f);
+    const double targetCutHz = legacyFilter ? 1200.0 * std::pow(7.5, f) : filterCutoffHz(static_cast<double>(filter));
+    if (legacyFilter != lastLegacy_) {   // law changed (state load): restart the filter from its target, no sweep
+        lastLegacy_ = legacyFilter;
+        lastLpfHz_ = -1.0;
+        lpState_ = {};
+        curLpfHz_ = targetCutHz;
+        for (int c = 0; c < 2; ++c) postFilter_[static_cast<size_t>(c)].reset();
+    }
     // Reference Level law: power x^2.54 (25/50/75/100% -> 0 / +15.3 / +24.4 / +30.7 dB)
     constexpr float kDrtMaxGain = 0.1418f; // was 1.6 (+21 dB vs reference at saturation)
     const float targetOutLevel = std::pow(std::clamp(level, 0.0f, 1.0f), 2.54f) * kDrtMaxGain;
@@ -622,8 +635,13 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
         const double curLogHz = std::log(curLpfHz_);
         curLpfHz_ = std::exp(curLogHz + subSmoothCoef_ * (targetLogHz - curLogHz));
         if (lastLpfHz_ < 0.0 || std::abs(curLpfHz_ - lastLpfHz_) > 0.5) {
-            for (int c = 0; c < 2; ++c)
-                postFilter_[static_cast<size_t>(c)].setLPF(sampleRate_, curLpfHz_, 0.8);
+            if (legacyFilter) {
+                for (int c = 0; c < 2; ++c)
+                    postFilter_[static_cast<size_t>(c)].setLPF(sampleRate_, curLpfHz_, 0.8);
+            } else {   // TPT 1-pole at 4x: G = g / (1 + g), g = tan(pi fc / fs4); fc <= ~25 kHz stays far below fs4/2
+                const double g = std::tan(3.14159265358979323846 * std::min(curLpfHz_, 0.45 * 4.0 * sampleRate_) / (4.0 * sampleRate_));
+                rcG_ = g / (1.0 + g);
+            }
             lastLpfHz_ = curLpfHz_;
         }
 
@@ -635,6 +653,7 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
             auto& hpf = preHpf_[ci];
             auto& flt = postFilter_[ci];
             auto& os = os_[ci];
+            double lpS = lpState_[ci];
 
             float drv = startDrive;
             float lvl = startLevel;
@@ -676,10 +695,21 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
                 const float c1 = adaa(u1);
                 const float c2 = adaa(u2);
                 const float c3 = adaa(u3);
-                const float y0 = os.downsample(c0, c1, c2, c3);
-
-                ptr[i] = flt.process(y0) * lvl;
+                if (legacyFilter) {
+                    ptr[i] = flt.process(os.downsample(c0, c1, c2, c3)) * lvl;
+                } else {
+                    // RAT RC low-pass (1st order) at the 4x rate, before the half-band decimation
+                    auto rc = [&](float x) noexcept {
+                        const double v = (static_cast<double>(x) - lpS) * rcG_;
+                        const double y = v + lpS;
+                        lpS = y + v;
+                        return static_cast<float>(y);
+                    };
+                    const float d0 = rc(c0), d1 = rc(c1), d2 = rc(c2), d3 = rc(c3);
+                    ptr[i] = os.downsample(d0, d1, d2, d3) * lvl;
+                }
             }
+            lpState_[ci] = lpS;
             ratHp1X_[ci] = h1x; ratHp1Y_[ci] = h1y; ratHp2X_[ci] = h2x; ratHp2Y_[ci] = h2y;
             if (c == numCh - 1) {
                 smoothDrive_ = drv;

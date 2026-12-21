@@ -24,6 +24,9 @@ if len(sys.argv) > 3 and sys.argv[3] == 'tone':  # knob law probe: Dist/Drive 0.
         for t in (0, 0.25, 0.5, 0.75, 1):
             CASES[f'tone_{name}_{t:g}_S4_-18'] = {16: 1, act: 1, dist: 0.5, lvl: 0.5, tone: t}
 
+if len(sys.argv) > 3 and sys.argv[3] == 'hold':  # 07-drt-filter hold-out: DRT Filter at positions not used for the fit
+    CASES = {f'tone_21_{t:g}_S4_-18': {16: 1, 21: 1, 22: 0.5, 23: 0.5, 24: t} for t in (0.125, 0.375, 0.625, 0.875)}
+
 
 def params():
     rows = {}

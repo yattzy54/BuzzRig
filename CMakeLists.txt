@@ -261,6 +261,20 @@ target_link_libraries(buzzrig_nam_reset_test PRIVATE
     juce::juce_core
 )
 
+# DRT Filter law regression test (v3 card 07-drt-filter): DSP only.
+add_executable(buzzrig_drt_filter_test
+    tests/buzzrig_drt_filter_test.cpp
+    src/buzzrig/dsp/BuzzRigEffects.cpp
+)
+target_include_directories(buzzrig_drt_filter_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_drt_filter_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_drt_filter_test PRIVATE
+    polypitch_dsp
+    juce::juce_audio_basics
+    juce::juce_dsp
+    juce::juce_core
+)
+
 # Offline renderer: runs the full BuzzRigProcessor (no GUI/host) over a WAV file.
 # Links the plugin's shared-code static library (target BuzzRig, which already contains the
 # compiled JUCE modules, nam_core link deps and createPluginFilter). Include dirs and compile

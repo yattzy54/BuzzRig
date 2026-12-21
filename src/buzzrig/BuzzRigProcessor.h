@@ -344,6 +344,10 @@ private:
     std::atomic<bool>  midiWowDirty_{false};
 
     // Offline-safe atomic overrides for NAM/IR loader side-effects (-1 = use APVTS)
+    // DRT Filter law: false = RAT RC low-pass (07-drt-filter, new instances and states saved by this build),
+    // true = pre-07 2nd-order filter. Not a host parameter: root attribute "drtFilterLaw"="rc" in the saved state marks
+    // the new law, every older state lacks it and so keeps its sound (also across re-saves). Written on the message thread.
+    std::atomic<bool> drtLegacyFilter_{false};
     std::atomic<int> ampUseNamOverride_{-1};
     std::atomic<int> cabSecOnOverride_{-1};
     std::atomic<int> cabAOnOverride_{-1};

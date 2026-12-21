@@ -278,11 +278,21 @@ class DistortionPedal {
 public:
     void prepare(double sampleRate);
     void reset();
-    void process(juce::AudioBuffer<float>& buffer, bool enabled, float dist, float filter, float level);
+    // legacyFilter = false: RAT RC low-pass, 1st order at the 4x rate (v3 07-drt-filter); true: the pre-v8 2nd-order
+    // 9000..1200 Hz filter that sessions saved before state v8 keep (bit-identical to the old build).
+    void process(juce::AudioBuffer<float>& buffer, bool enabled, float dist, float filter, float level, bool legacyFilter = false);
+
+    // Filter law fitted to Gojira X DRT S4 curves (v3/iterations/07-drt-filter.md): the reference is a pure 1st-order RC
+    // low-pass, 1/(2*pi*fc) = tau0 + tauPot * x^p (RAT: 3.3 nF, 1.94 k series, 100 k pot, audio taper x^2.59).
+    static constexpr double kFilterTau0 = 6.4e-6, kFilterTauPot = 3.32e-4, kFilterTaper = 2.59;
+    static double filterCutoffHz(double filter01) noexcept;
 
 private:
     static constexpr int kSubBlock = 32;
     double sampleRate_ = 48000.0;
+    std::array<double, 2> lpState_{};    // 1-pole TPT state of the RC filter (4x rate)
+    double rcG_ = 0.0;                   // TPT coefficient g/(1+g) of the RC filter
+    bool lastLegacy_ = false;
     std::array<SimpleBiquad, 2> preHpf_, postFilter_;
     std::array<Oversampler4x, 2> os_;
     // RAT-style gain network before the clipper (fixes/pedal-rust-cab.md): 1 + R(dist)*(Y1 + Y2),
