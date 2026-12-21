@@ -1103,6 +1103,9 @@ void PolyPitchEngine::processHop(int activeChannels) {
     const int halfM = M / 2;
     const bool identity = std::abs(smoothedPitchRatio_ - 1.0f) < 1e-4f;
     double eSpecIn = 0.0, eSpecOut = 0.0, eSupIn = 0.0, eSupOut = 0.0;
+    double eSupInTarget = 0.0;
+    constexpr double kSupportGateRatio = 0.1;   // -10 dB
+    constexpr float kSupportGateFloor = 0.01f;  // -40 dB
     for (int ch = 0; ch < activeChannels; ++ch) {
         float* tb = synthTimeBuf_[static_cast<size_t>(ch)].data();
         if (!identity) {
@@ -1179,6 +1182,7 @@ void PolyPitchEngine::processHop(int activeChannels) {
             specRatio = eSpecKept / eSpecIn;
         }
         const double target = eSupIn * specRatio;
+        eSupInTarget = target;
         const double hopSecD = static_cast<double>(hopSize_) / sampleRate_;
         const double alpha = (supportActualEma_ > 0.0) ? (1.0 - std::exp(-hopSecD / kSupportTauSec)) : 1.0;
         supportTargetEma_ += alpha * (target - supportTargetEma_);
@@ -1186,7 +1190,16 @@ void PolyPitchEngine::processHop(int activeChannels) {
         if (supportActualEma_ > 1e-14)
             supportGain_ = std::clamp(static_cast<float>(std::sqrt(supportTargetEma_ / supportActualEma_)), 0.70710678f, 2.0f);
     }
-    const float supportGain = supportGain_;
+    float supportGain = supportGain_;
+    // 09-hq-stop: after a hard stop the long analysis window still holds the note, so the shifted frame
+    // smears it into a support that is already silent at the input (target/actual far below the -3 dB clamp
+    // of the slow gain above). Instant per-frame gate: when the support energy is >10 dB above what the input
+    // support justifies, scale this frame by the exact ratio (floor -40 dB) instead of waiting for the EMA.
+    if (!identity && eSpecIn > 1e-12 && eSupOut > 1e-14) {
+        const double instRatio = eSupInTarget / eSupOut;
+        if (instRatio < kSupportGateRatio)
+            supportGain = std::min(supportGain, std::max(static_cast<float>(std::sqrt(instRatio)), kSupportGateFloor));
+    }
 
     for (int ch = 0; ch < activeChannels; ++ch) {
         const float* tb = synthTimeBuf_[static_cast<size_t>(ch)].data();

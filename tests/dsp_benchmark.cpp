@@ -597,6 +597,69 @@ int main() {
         }
     }
 
+    // -------------------------------------------------------------------------
+    // Test 10: HQ hard-stop tail (09-hq-stop). After a 3 ms hard stop the shifted frames must not keep ringing:
+    // the support gate in PolyPitchEngine has to cut the smeared note. Level 30-60 ms after the stop relative
+    // to the last 0.3 s of the (decaying) note. Pre-gate engine: -26.6 / -38.2 / -45.0 dB; with gate -33.4 / -45.0 / -61.0 dB.
+    // -------------------------------------------------------------------------
+    {
+        struct StopCase { double f0; float st; double limitDb; };
+        const StopCase cases[] = {{82.4, -12.0f, -31.0}, {110.0, -5.0f, -42.0}, {196.0, 7.0f, -52.0}};
+        bool allOk = true;
+        double worst = -200.0;
+        for (const auto& c : cases) {
+            const int noteN = static_cast<int>(sr * 1.0), stopN = static_cast<int>(sr * 0.003);
+            const size_t total = static_cast<size_t>(sr * 2.0);
+            std::vector<float> in(total, 0.0f);
+            uint32_t rng = 12345u;
+            double ph[12];
+            for (double& v : ph) { rng = rng * 1664525u + 1013904223u; v = 6.2831853 * (rng >> 8) / 16777216.0; }
+            double pk = 1e-9;
+            for (int i = 0; i < noteN; ++i) {
+                double t = i / sr, v = 0.0;
+                for (int k = 1; k < 12; ++k)
+                    v += (1.0 / k) * std::sin(6.2831853 * c.f0 * k * t + ph[k]) * std::exp(-t * (1.0 + 0.5 * k) / 0.6);
+                in[static_cast<size_t>(i)] = static_cast<float>(v);
+                pk = std::max(pk, std::fabs(v));
+            }
+            for (int i = 0; i < noteN + stopN; ++i) {
+                double g = i < noteN ? 1.0 : 1.0 - double(i - noteN) / stopN;
+                in[static_cast<size_t>(i)] = static_cast<float>(in[static_cast<size_t>(i)] * 0.3 / pk * g);
+            }
+            PolyPitchEngine eng;
+            eng.prepare(sr, 1, QualityMode::Balanced);
+            EngineParams p;
+            p.semitones = c.st;
+            p.formantPreserve = 0.65f;
+            p.mix = 1.0f;
+            eng.setParams(p);
+            const int lat = eng.getLatencySamples();
+            std::vector<float> in2(in);
+            in2.resize(total + static_cast<size_t>(lat), 0.0f);
+            std::vector<float> out(in2.size(), 0.0f);
+            for (size_t pos = 0; pos < in2.size(); pos += 256) {
+                int n = static_cast<int>(std::min<size_t>(256, in2.size() - pos));
+                const float* inP[1] = {in2.data() + pos};
+                float* outP[1] = {out.data() + pos};
+                eng.process(inP, outP, 1, n);
+            }
+            auto meanPow = [&](double a, double b) {
+                size_t i0 = static_cast<size_t>(a * sr) + static_cast<size_t>(lat), i1 = static_cast<size_t>(b * sr) + static_cast<size_t>(lat);
+                double e = 0.0;
+                for (size_t i = i0; i < i1; ++i) e += double(out[i]) * out[i];
+                return 10.0 * std::log10(e / double(i1 - i0) + 1e-20);
+            };
+            const double tail = meanPow(1.030, 1.060) - meanPow(0.7, 0.99);
+            worst = std::max(worst, tail - c.limitDb);
+            std::printf("[Test 10] HQ hard-stop tail 30-60 ms (%.1f Hz, %+.0f st): %.1f dB (limit %.1f)\n", c.f0, c.st, tail, c.limitDb);
+            if (tail > c.limitDb) allOk = false;
+        }
+        if (!allOk) {
+            std::printf("  FAIL: HQ rings after hard stop!\n");
+            ++failures;
+        }
+    }
+
     std::printf("\n=== Finished with %d failure(s) ===\n", failures);
     return failures;
 }
