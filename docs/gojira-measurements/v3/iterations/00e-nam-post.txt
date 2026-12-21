@@ -1,0 +1,54 @@
+cascade response: 20Hz -3.13dB +144.2deg 31Hz -0.65dB +89.8deg 41Hz -0.22dB +66.2deg 55Hz -0.07dB +48.4deg 62Hz -0.04dB +42.7deg 100Hz -0.01dB +26.0deg 200Hz -0.00dB +12.7deg 1000Hz -0.00dB +1.0deg 10000Hz -0.01dB -19.0deg
+model    in   B1 raw-ref   B1 filtered-ref   D3 raw-ref   D3 filtered-ref   (dB rel. rms)
+0f23201b A01     -15.6     -17.9      -15.6     -17.9
+0f23201b B02     -16.3     -17.1      -16.3     -17.1
+0f46701b A01     -15.7     -43.8      -15.7     -43.8
+0f46701b B02     -22.8     -59.0      -22.8     -59.1
+25dc98b0 A01     -10.7     -58.3      -10.7     -58.6
+25dc98b0 B02     -14.1     -66.3      -14.1     -66.5
+2d0abbeb A01     -17.3     -22.7      -17.3     -22.7
+2d0abbeb B02     -21.0     -28.3      -21.0     -28.3
+3e73398d A01     -13.7     -18.2      -13.7     -18.2
+3e73398d B02     -15.0     -16.8      -15.0     -16.8
+54c990fe A01     -15.7     -25.1      -15.7     -25.1
+54c990fe B02     -18.4     -25.2      -18.4     -25.2
+5b067b6d A01     -15.4     -23.8      -15.4     -23.8
+5b067b6d B02     -18.3     -25.5      -18.3     -25.5
+687b9b24 A01     -19.4     -24.4      -19.4     -24.4
+687b9b24 B02     -20.8     -28.0      -20.8     -28.0
+7dc2f69a A01     -18.1     -28.6      -18.1     -28.6
+7dc2f69a B02     -20.1     -30.3      -20.1     -30.3
+ac67366d A01     -17.5     -19.4      -17.5     -19.4
+ac67366d B02     -17.9     -19.2      -17.9     -19.2
+d996454c A01     -23.6     -34.1      -23.6     -34.1
+d996454c B02     -25.2     -42.1      -25.2     -42.1
+f7a96d04 A01     -16.4     -17.8      -16.4     -17.8
+f7a96d04 B02     -17.2     -17.7      -17.2     -17.7
+worst filtered B1 -16.77834665209876 worst filtered D3 -16.778351610820213
+
+full chain model: HPF14 -> NAM -> scale -> HPF18 -> LPF19.5k
+0f23201b A01  B1-chain   -68.4  D3-chain   -67.6
+0f23201b B02  B1-chain   -68.7  D3-chain   -69.1
+0f46701b A01  B1-chain   -69.1  D3-chain   -69.9
+0f46701b B02  B1-chain   -69.2  D3-chain   -69.4
+25dc98b0 A01  B1-chain   -68.1  D3-chain   -68.6
+25dc98b0 B02  B1-chain   -67.9  D3-chain   -67.8
+2d0abbeb A01  B1-chain   -69.5  D3-chain   -67.8
+2d0abbeb B02  B1-chain   -68.5  D3-chain   -68.9
+3e73398d A01  B1-chain   -69.2  D3-chain   -69.1
+3e73398d B02  B1-chain   -68.5  D3-chain   -68.5
+54c990fe A01  B1-chain   -67.1  D3-chain   -67.8
+54c990fe B02  B1-chain   -68.6  D3-chain   -68.3
+5b067b6d A01  B1-chain   -67.0  D3-chain   -66.9
+5b067b6d B02  B1-chain   -69.0  D3-chain   -68.3
+687b9b24 A01  B1-chain   -69.4  D3-chain   -68.6
+687b9b24 B02  B1-chain   -68.9  D3-chain   -69.1
+7dc2f69a A01  B1-chain   -68.8  D3-chain   -70.4
+7dc2f69a B02  B1-chain   -69.2  D3-chain   -69.5
+ac67366d A01  B1-chain   -69.2  D3-chain   -69.2
+ac67366d B02  B1-chain   -69.4  D3-chain   -69.4
+d996454c A01  B1-chain   -69.7  D3-chain   -69.7
+d996454c B02  B1-chain   -70.2  D3-chain   -70.2
+f7a96d04 A01  B1-chain   -69.2  D3-chain   -69.4
+f7a96d04 B02  B1-chain   -68.9  D3-chain   -68.6
+worst chain B1 -66.98971951378874 worst chain D3 -66.8761169492856

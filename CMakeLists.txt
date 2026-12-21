@@ -234,6 +234,20 @@ target_link_libraries(buzzrig_smoke_test PRIVATE
     juce::juce_core
 )
 
+# NAM path measurement probe (v3 card 00e-nam): NamAmpEngine vs NAM Core on the same model. Not shipped.
+add_executable(buzzrig_nam_probe
+    tests/buzzrig_nam_probe.cpp
+    src/buzzrig/dsp/NamAmpEngine.cpp
+)
+target_include_directories(buzzrig_nam_probe PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_nam_probe PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_nam_probe PRIVATE
+    ${NAM_CORE_LINK_TARGET}
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_core
+)
+
 # Offline renderer: runs the full BuzzRigProcessor (no GUI/host) over a WAV file.
 # Links the plugin's shared-code static library (target BuzzRig, which already contains the
 # compiled JUCE modules, nam_core link deps and createPluginFilter). Include dirs and compile

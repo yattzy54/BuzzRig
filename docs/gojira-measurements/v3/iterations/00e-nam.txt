@@ -1,0 +1,152 @@
+models: 12 unique of 13
+
+== per-criterion summary (PASS/total over model x input) ==
+A1: 24/24
+B1: 0/24
+B2: 24/24
+C1: 24/24
+D1: 0/24
+D2: 24/24
+D3: 0/24
+E1: 24/24
+F1: 0/24
+G1: 48/48
+J1: 12/12
+
+== FAIL details ==
+0f23201b B1/A01: resid=-15.6 dB
+0f23201b B1/B02: resid=-16.3 dB
+0f23201b D1/A01: g0=-16.5 g25=-16.2 g75=-15.0 g10=-14.7
+0f23201b D1/B02: g0=-17.0 g25=-16.6 g75=-16.0 g10=-15.3
+0f23201b D3/A01: resid=-15.6 dB
+0f23201b D3/B02: resid=-16.3 dB
+0f23201b F1/A01: maxDiff=0.00369 (-48.7 dBFS) first-diff-samples differing=383980 last@383999 (8000 ms)
+0f23201b F1/B02: maxDiff=0.00809 (-41.8 dBFS) first-diff-samples differing=383975 last@383999 (8000 ms)
+0f46701b B1/A01: resid=-15.7 dB
+0f46701b B1/B02: resid=-22.8 dB
+0f46701b D1/A01: g0=-15.8 g25=-15.8 g75=-15.3 g10=-14.7
+0f46701b D1/B02: g0=-22.8 g25=-22.9 g75=-22.7 g10=-21.9
+0f46701b D3/A01: resid=-15.7 dB
+0f46701b D3/B02: resid=-22.8 dB
+0f46701b F1/A01: maxDiff=4.99e-05 (-86.0 dBFS) first-diff-samples differing=383986 last@383999 (8000 ms)
+0f46701b F1/B02: maxDiff=3.56e-05 (-89.0 dBFS) first-diff-samples differing=383972 last@383999 (8000 ms)
+25dc98b0 B1/A01: resid=-10.7 dB
+25dc98b0 B1/B02: resid=-14.1 dB
+25dc98b0 D1/A01: g0=-10.5 g25=-10.7 g75=-10.7 g10=-10.7
+25dc98b0 D1/B02: g0=-12.7 g25=-13.8 g75=-14.2 g10=-14.2
+25dc98b0 D3/A01: resid=-10.7 dB
+25dc98b0 D3/B02: resid=-14.1 dB
+25dc98b0 F1/A01: maxDiff=1.04e-05 (-99.7 dBFS) first-diff-samples differing=383989 last@383999 (8000 ms)
+25dc98b0 F1/B02: maxDiff=1.7e-05 (-95.4 dBFS) first-diff-samples differing=383978 last@383999 (8000 ms)
+2d0abbeb B1/A01: resid=-17.3 dB
+2d0abbeb B1/B02: resid=-21.0 dB
+2d0abbeb D1/A01: g0=-18.7 g25=-18.0 g75=-16.0 g10=-14.2
+2d0abbeb D1/B02: g0=-23.5 g25=-22.6 g75=-19.5 g10=-18.3
+2d0abbeb D3/A01: resid=-17.3 dB
+2d0abbeb D3/B02: resid=-21.0 dB
+2d0abbeb F1/A01: maxDiff=0.000141 (-77.0 dBFS) first-diff-samples differing=383979 last@383999 (8000 ms)
+2d0abbeb F1/B02: maxDiff=0.000176 (-75.1 dBFS) first-diff-samples differing=383965 last@383999 (8000 ms)
+3e73398d B1/A01: resid=-13.7 dB
+3e73398d B1/B02: resid=-15.0 dB
+3e73398d D1/A01: g0=-14.9 g25=-14.4 g75=-12.9 g10=-12.0
+3e73398d D1/B02: g0=-15.6 g25=-15.3 g75=-14.7 g10=-14.3
+3e73398d D3/A01: resid=-13.7 dB
+3e73398d D3/B02: resid=-15.0 dB
+3e73398d F1/A01: maxDiff=0.000316 (-70.0 dBFS) first-diff-samples differing=383993 last@383999 (8000 ms)
+3e73398d F1/B02: maxDiff=0.000894 (-61.0 dBFS) first-diff-samples differing=383978 last@383999 (8000 ms)
+54c990fe B1/A01: resid=-15.7 dB
+54c990fe B1/B02: resid=-18.4 dB
+54c990fe D1/A01: g0=-16.1 g25=-15.9 g75=-15.5 g10=-15.2
+54c990fe D1/B02: g0=-18.9 g25=-18.6 g75=-18.3 g10=-18.3
+54c990fe D3/A01: resid=-15.7 dB
+54c990fe D3/B02: resid=-18.4 dB
+54c990fe F1/A01: maxDiff=0.00023 (-72.8 dBFS) first-diff-samples differing=109750 last@109821 (2288 ms)
+54c990fe F1/B02: maxDiff=0.000147 (-76.7 dBFS) first-diff-samples differing=383980 last@383999 (8000 ms)
+5b067b6d B1/A01: resid=-15.4 dB
+5b067b6d B1/B02: resid=-18.3 dB
+5b067b6d D1/A01: g0=-14.2 g25=-14.6 g75=-15.5 g10=-14.5
+5b067b6d D1/B02: g0=-18.8 g25=-18.4 g75=-18.3 g10=-18.2
+5b067b6d D3/A01: resid=-15.4 dB
+5b067b6d D3/B02: resid=-18.3 dB
+5b067b6d F1/A01: maxDiff=9.84e-05 (-80.1 dBFS) first-diff-samples differing=383980 last@383999 (8000 ms)
+5b067b6d F1/B02: maxDiff=0.000136 (-77.3 dBFS) first-diff-samples differing=383976 last@383999 (8000 ms)
+687b9b24 B1/A01: resid=-19.4 dB
+687b9b24 B1/B02: resid=-20.8 dB
+687b9b24 D1/A01: g0=-20.8 g25=-20.2 g75=-18.5 g10=-17.3
+687b9b24 D1/B02: g0=-22.2 g25=-21.4 g75=-20.2 g10=-19.4
+687b9b24 D3/A01: resid=-19.4 dB
+687b9b24 D3/B02: resid=-20.8 dB
+687b9b24 F1/A01: maxDiff=0.000407 (-67.8 dBFS) first-diff-samples differing=383977 last@383999 (8000 ms)
+687b9b24 F1/B02: maxDiff=0.000403 (-67.9 dBFS) first-diff-samples differing=383973 last@383999 (8000 ms)
+7dc2f69a B1/A01: resid=-18.1 dB
+7dc2f69a B1/B02: resid=-20.1 dB
+7dc2f69a D1/A01: g0=-19.4 g25=-18.7 g75=-17.6 g10=-17.1
+7dc2f69a D1/B02: g0=-21.1 g25=-20.5 g75=-19.8 g10=-19.6
+7dc2f69a D3/A01: resid=-18.1 dB
+7dc2f69a D3/B02: resid=-20.1 dB
+7dc2f69a F1/A01: maxDiff=9.12e-05 (-80.8 dBFS) first-diff-samples differing=383971 last@383999 (8000 ms)
+7dc2f69a F1/B02: maxDiff=7.46e-05 (-82.5 dBFS) first-diff-samples differing=383979 last@383999 (8000 ms)
+ac67366d B1/A01: resid=-17.5 dB
+ac67366d B1/B02: resid=-17.9 dB
+ac67366d D1/A01: g0=-18.9 g25=-18.2 g75=-16.9 g10=-16.6
+ac67366d D1/B02: g0=-19.6 g25=-18.8 g75=-17.3 g10=-16.8
+ac67366d D3/A01: resid=-17.5 dB
+ac67366d D3/B02: resid=-17.9 dB
+ac67366d F1/A01: maxDiff=0.0035 (-49.1 dBFS) first-diff-samples differing=383979 last@383999 (8000 ms)
+ac67366d F1/B02: maxDiff=0.00379 (-48.4 dBFS) first-diff-samples differing=383973 last@383999 (8000 ms)
+d996454c B1/A01: resid=-23.6 dB
+d996454c B1/B02: resid=-25.2 dB
+d996454c D1/A01: g0=-25.0 g25=-24.5 g75=-22.0 g10=-19.8
+d996454c D1/B02: g0=-26.0 g25=-25.8 g75=-23.6 g10=-21.5
+d996454c D3/A01: resid=-23.6 dB
+d996454c D3/B02: resid=-25.2 dB
+d996454c F1/A01: maxDiff=0.000251 (-72.0 dBFS) first-diff-samples differing=383980 last@383999 (8000 ms)
+d996454c F1/B02: maxDiff=0.000664 (-63.6 dBFS) first-diff-samples differing=383972 last@383999 (8000 ms)
+f7a96d04 B1/A01: resid=-16.4 dB
+f7a96d04 B1/B02: resid=-17.2 dB
+f7a96d04 D1/A01: g0=-17.5 g25=-16.8 g75=-16.1 g10=-15.7
+f7a96d04 D1/B02: g0=-19.2 g25=-18.2 g75=-16.6 g10=-16.3
+f7a96d04 D3/A01: resid=-16.4 dB
+f7a96d04 D3/B02: resid=-17.2 dB
+f7a96d04 F1/A01: maxDiff=0.00148 (-56.6 dBFS) first-diff-samples differing=383980 last@383999 (8000 ms)
+f7a96d04 F1/B02: maxDiff=0.00478 (-46.4 dBFS) first-diff-samples differing=383985 last@383999 (8000 ms)
+
+== bad files ==
+empty PASS error="NAM load error: Could not parse .nam file [/private/tmp/claude-501/s/669531529836/scratchp" threw=0 slotKept=1 sameAudio=True
+garbage PASS error="NAM load error: Could not parse .nam file [/private/tmp/claude-501/s/669531529836/scratchp" threw=0 slotKept=1 sameAudio=True
+truncated_half PASS error="NAM load error: Could not parse .nam file [/private/tmp/claude-501/s/669531529836/scratchp" threw=0 slotKept=1 sameAudio=True
+missing_architecture PASS error="NAM load error: Invalid .nam file [/private/tmp/claude-501/s/669531529836/scratchpad/00e-n" threw=0 slotKept=1 sameAudio=True
+future_version PASS error="NAM load error: Model config is an unsupported version 99.0.0." threw=0 slotKept=1 sameAudio=True
+short_weights PASS error="NAM load error: Weight mismatch: provided 6901 weights, but the model expects more." threw=0 slotKept=1 sameAudio=True
+extra_weights PASS error="NAM load error: Weight mismatch: assigned 13803 weights, but 13852 were provided." threw=0 slotKept=1 sameAudio=True
+nan_weights PASS error="NAM load error: Could not parse .nam file [/private/tmp/claude-501/s/669531529836/scratchp" threw=0 slotKept=1 sameAudio=True
+huge_weights FAIL error="<none: accepted>" threw=0 slotKept=0 sameAudio=False
+unknown_architecture PASS error="NAM load error: No config parser registered for architecture: NoSuchNet" threw=0 slotKept=1 sameAudio=True
+directory PASS error="NAM file does not exist: /private/tmp/claude-501/s/669531529836/scratchpad/00e-nam-run2/ba" threw=0 slotKept=1 sameAudio=True
+missing_path PASS error="NAM file does not exist: /private/tmp/claude-501/s/669531529836/scratchpad/00e-nam-run2/ba" threw=0 slotKept=1 sameAudio=True
+
+== inventory ==
+0f23201b 0f23201be7039cc1aef96fd851773a89f9b8a7df69574c7944 {'sha': '0f23201be7039cc1aef96fd851773a89f9b8a7df69574c79446543ad296f729c', 'bytes': 283612, 'arch': 'WaveNet', 'version': '0.5.4', 'sr_field': 48000, 'loudness': -18.676319122314453, 'in_dbu': None, 'out_dbu': None, 'gear': 'amp', 'layers': 2, 'channels': 16, 'weights': 13802, 'level_raw_A01': np.float64(-25.88), 'level_neutral_A01': np.float64(-25.21), 'bright_dev_A01': np.float64(-7.3), 'level_raw_B02': np.float64(-20.77), 'level_neutral_B02': np.float64(-20.11), 'bright_dev_B02': np.float64(-7.3)}
+    {'load_ms_1': '12.7852', 'load_ms_2': '12.2445', 'load_ms_3': '12.1649', 'has_loudness': '1', 'loudness_db': '-18.6763', 'expected_sr': '48000', 'core_has_input_level': '0', 'core_input_level_dbu': '0', 'core_has_output_level': '0', 'core_output_level_dbu': '0', 'core_prewarm_samples': '4093'}
+0f46701b 0f46701b2275ee4e82bb97d1ae94b89782f1b7900468935630 {'sha': '0f46701b2275ee4e82bb97d1ae94b89782f1b790046893563007689369095a3f', 'bytes': 296371, 'arch': 'WaveNet', 'version': '0.5.2', 'sr_field': 48000.0, 'loudness': -16.287452697753906, 'in_dbu': None, 'out_dbu': None, 'gear': None, 'layers': 2, 'channels': 16, 'weights': 13802, 'level_raw_A01': np.float64(-34.62), 'level_neutral_A01': np.float64(-36.34), 'bright_dev_A01': np.float64(-13.0), 'level_raw_B02': np.float64(-37.13), 'level_neutral_B02': np.float64(-38.84), 'bright_dev_B02': np.float64(-10.1)}
+    {'load_ms_1': '12.7865', 'load_ms_2': '12.2221', 'load_ms_3': '12.1528', 'has_loudness': '1', 'loudness_db': '-16.2875', 'expected_sr': '48000', 'core_has_input_level': '0', 'core_input_level_dbu': '0', 'core_has_output_level': '0', 'core_output_level_dbu': '0', 'core_prewarm_samples': '4093'}
+25dc98b0 25dc98b048f56d7bea7e66128434684f9c18369b37ce61e065 {'sha': '25dc98b048f56d7bea7e66128434684f9c18369b37ce61e065e64473eea44e17', 'bytes': 297382, 'arch': 'WaveNet', 'version': '0.5.1', 'sr_field': None, 'loudness': -18.289295434951782, 'in_dbu': None, 'out_dbu': None, 'gear': None, 'layers': 2, 'channels': 16, 'weights': 13802, 'level_raw_A01': np.float64(-52.49), 'level_neutral_A01': np.float64(-52.21), 'bright_dev_A01': np.float64(-21.1), 'level_raw_B02': np.float64(-57.63), 'level_neutral_B02': np.float64(-57.35), 'bright_dev_B02': np.float64(-17.9)}
+    {'load_ms_1': '12.5745', 'load_ms_2': '11.9023', 'load_ms_3': '12.1573', 'has_loudness': '1', 'loudness_db': '-18.2893', 'expected_sr': '48000', 'core_has_input_level': '0', 'core_input_level_dbu': '0', 'core_has_output_level': '0', 'core_output_level_dbu': '0', 'core_prewarm_samples': '4093'}
+2d0abbeb 2d0abbeb177eab033e815855d09619275294f8287f04bf3a9f {'sha': '2d0abbeb177eab033e815855d09619275294f8287f04bf3a9f2f0735165d233b', 'bytes': 296070, 'arch': 'WaveNet', 'version': '0.5.1', 'sr_field': None, 'loudness': -12.890623092651367, 'in_dbu': None, 'out_dbu': None, 'gear': None, 'layers': 2, 'channels': 16, 'weights': 13802, 'level_raw_A01': np.float64(-21.09), 'level_neutral_A01': np.float64(-26.21), 'bright_dev_A01': np.float64(-10.9), 'level_raw_B02': np.float64(-17.72), 'level_neutral_B02': np.float64(-22.83), 'bright_dev_B02': np.float64(-11.7)}
+    {'load_ms_1': '13.0081', 'load_ms_2': '12.654', 'load_ms_3': '12.3983', 'has_loudness': '1', 'loudness_db': '-12.8906', 'expected_sr': '48000', 'core_has_input_level': '0', 'core_input_level_dbu': '0', 'core_has_output_level': '0', 'core_output_level_dbu': '0', 'core_prewarm_samples': '4093'}
+3e73398d 3e73398df596c16bbc4ae72c9af1fa22eced21127e4f8a4431 {'sha': '3e73398df596c16bbc4ae72c9af1fa22eced21127e4f8a44313e58d447cde45a', 'bytes': 296715, 'arch': 'WaveNet', 'version': '0.5.4', 'sr_field': 48000, 'loudness': -31.476566314697266, 'in_dbu': None, 'out_dbu': None, 'gear': None, 'layers': 2, 'channels': 16, 'weights': 13802, 'level_raw_A01': np.float64(-38.61), 'level_neutral_A01': np.float64(-25.19), 'bright_dev_A01': np.float64(-8.5), 'level_raw_B02': np.float64(-33.75), 'level_neutral_B02': np.float64(-20.24), 'bright_dev_B02': np.float64(-8.3)}
+    {'load_ms_1': '12.9769', 'load_ms_2': '12.596', 'load_ms_3': '12.6148', 'has_loudness': '1', 'loudness_db': '-31.4766', 'expected_sr': '48000', 'core_has_input_level': '0', 'core_input_level_dbu': '0', 'core_has_output_level': '0', 'core_output_level_dbu': '0', 'core_prewarm_samples': '4093'}
+54c990fe 54c990fee84b3e5808658543d1e0825a309f5dad6597e73098 {'sha': '54c990fee84b3e5808658543d1e0825a309f5dad6597e73098448db5ee9dc125', 'bytes': 283909, 'arch': 'WaveNet', 'version': '0.5.4', 'sr_field': 48000, 'loudness': -17.25762176513672, 'in_dbu': 16, 'out_dbu': 18, 'gear': 'pedal', 'layers': 2, 'channels': 16, 'weights': 13802, 'level_raw_A01': np.float64(-29.74), 'level_neutral_A01': np.float64(-30.52), 'bright_dev_A01': np.float64(-16.9), 'level_raw_B02': np.float64(-27.34), 'level_neutral_B02': np.float64(-28.08), 'bright_dev_B02': np.float64(-16.8)}
+    {'load_ms_1': '12.5184', 'load_ms_2': '12.0035', 'load_ms_3': '11.9924', 'has_loudness': '1', 'loudness_db': '-17.2576', 'expected_sr': '48000', 'core_has_input_level': '1', 'core_input_level_dbu': '16', 'core_has_output_level': '1', 'core_output_level_dbu': '18', 'core_prewarm_samples': '4093'}
+5b067b6d 5b067b6dc68257295378d0f1c51172cf81ad134afc230f0ce2 {'sha': '5b067b6dc68257295378d0f1c51172cf81ad134afc230f0ce2ca80bdd1d6d01e', 'bytes': 353556, 'arch': 'WaveNet', 'version': '0.5.4', 'sr_field': 48000, 'loudness': -20.230093002319336, 'in_dbu': None, 'out_dbu': None, 'gear': 'pedal', 'layers': 2, 'channels': 16, 'weights': 13802, 'level_raw_A01': np.float64(-29.96), 'level_neutral_A01': np.float64(-27.78), 'bright_dev_A01': np.float64(-16.3), 'level_raw_B02': np.float64(-26.76), 'level_neutral_B02': np.float64(-24.54), 'bright_dev_B02': np.float64(-17.2)}
+    {'load_ms_1': '12.5253', 'load_ms_2': '12.0673', 'load_ms_3': '11.9163', 'has_loudness': '1', 'loudness_db': '-20.2301', 'expected_sr': '48000', 'core_has_input_level': '0', 'core_input_level_dbu': '0', 'core_has_output_level': '0', 'core_output_level_dbu': '0', 'core_prewarm_samples': '4093'}
+687b9b24 687b9b24f986fb0f02aba1d0d1a6dcab8086bb87030d4e5b12 {'sha': '687b9b24f986fb0f02aba1d0d1a6dcab8086bb87030d4e5b12f4259234cadd05', 'bytes': 140648, 'arch': 'WaveNet', 'version': '0.5.2', 'sr_field': 48000, 'loudness': -13.202691078186035, 'in_dbu': None, 'out_dbu': None, 'gear': None, 'layers': 2, 'channels': 12, 'weights': 6554, 'level_raw_A01': np.float64(-19.43), 'level_neutral_A01': np.float64(-24.23), 'bright_dev_A01': np.float64(-12.0), 'level_raw_B02': np.float64(-15.33), 'level_neutral_B02': np.float64(-20.12), 'bright_dev_B02': np.float64(-12.5)}
+    {'load_ms_1': '8.19904', 'load_ms_2': '7.88383', 'load_ms_3': '7.91725', 'has_loudness': '1', 'loudness_db': '-13.2027', 'expected_sr': '48000', 'core_has_input_level': '0', 'core_input_level_dbu': '0', 'core_has_output_level': '0', 'core_output_level_dbu': '0', 'core_prewarm_samples': '4093'}
+7dc2f69a 7dc2f69a0e9d47b4b2710181a60ebbd7ec1d79434be3c45c77 {'sha': '7dc2f69a0e9d47b4b2710181a60ebbd7ec1d79434be3c45c779d57e3196ef978', 'bytes': 283999, 'arch': 'WaveNet', 'version': '0.5.4', 'sr_field': 48000, 'loudness': -16.436809539794922, 'in_dbu': 16, 'out_dbu': 18, 'gear': 'pedal', 'layers': 2, 'channels': 16, 'weights': 13802, 'level_raw_A01': np.float64(-28.06), 'level_neutral_A01': np.float64(-29.63), 'bright_dev_A01': np.float64(-17.1), 'level_raw_B02': np.float64(-26.34), 'level_neutral_B02': np.float64(-27.9), 'bright_dev_B02': np.float64(-17.0)}
+    {'load_ms_1': '12.2915', 'load_ms_2': '11.9217', 'load_ms_3': '11.7706', 'has_loudness': '1', 'loudness_db': '-16.4368', 'expected_sr': '48000', 'core_has_input_level': '1', 'core_input_level_dbu': '16', 'core_has_output_level': '1', 'core_output_level_dbu': '18', 'core_prewarm_samples': '4093'}
+ac67366d ac67366dc651ea998f3bd4b9b3825899355c64bb9114005199 {'sha': 'ac67366dc651ea998f3bd4b9b3825899355c64bb91140051994c2fbabcb3f427', 'bytes': 422451, 'arch': 'WaveNet', 'version': '0.5.0', 'sr_field': None, 'loudness': None, 'in_dbu': None, 'out_dbu': None, 'gear': None, 'layers': 2, 'channels': 16, 'weights': 13802, 'level_raw_A01': np.float64(-21.98), 'level_neutral_A01': np.float64(-21.97), 'bright_dev_A01': np.float64(-8.5), 'level_raw_B02': np.float64(-17.08), 'level_neutral_B02': np.float64(-17.08), 'bright_dev_B02': np.float64(-8.6)}
+    {'load_ms_1': '13.2487', 'load_ms_2': '12.6093', 'load_ms_3': '13.1539', 'has_loudness': '0', 'loudness_db': '-18', 'expected_sr': '48000', 'core_has_input_level': '0', 'core_input_level_dbu': '0', 'core_has_output_level': '0', 'core_output_level_dbu': '0', 'core_prewarm_samples': '4093'}
+d996454c d996454c061618a4a97ee015b1dbaab6fa1c4d65402d178a62 {'sha': 'd996454c061618a4a97ee015b1dbaab6fa1c4d65402d178a6297b1b9d895932c', 'bytes': 407854, 'arch': 'WaveNet', 'version': '0.5.0', 'sr_field': None, 'loudness': None, 'in_dbu': None, 'out_dbu': None, 'gear': None, 'layers': 2, 'channels': 16, 'weights': 13802, 'level_raw_A01': np.float64(-20.68), 'level_neutral_A01': np.float64(-20.68), 'bright_dev_A01': np.float64(-10.3), 'level_raw_B02': np.float64(-19.73), 'level_neutral_B02': np.float64(-19.74), 'bright_dev_B02': np.float64(-9.2)}
+    {'load_ms_1': '13.5395', 'load_ms_2': '12.9856', 'load_ms_3': '13.0033', 'has_loudness': '0', 'loudness_db': '-18', 'expected_sr': '48000', 'core_has_input_level': '0', 'core_input_level_dbu': '0', 'core_has_output_level': '0', 'core_output_level_dbu': '0', 'core_prewarm_samples': '4093'}
+f7a96d04 f7a96d04dbf685da1bb8b6ececf73fb3cf937623db80e7aa1e {'sha': 'f7a96d04dbf685da1bb8b6ececf73fb3cf937623db80e7aa1e123838fcf07dfb', 'bytes': 283640, 'arch': 'WaveNet', 'version': '0.5.4', 'sr_field': 48000, 'loudness': -17.13137435913086, 'in_dbu': None, 'out_dbu': None, 'gear': 'amp', 'layers': 2, 'channels': 16, 'weights': 13802, 'level_raw_A01': np.float64(-27.03), 'level_neutral_A01': np.float64(-27.9), 'bright_dev_A01': np.float64(-5.9), 'level_raw_B02': np.float64(-22.34), 'level_neutral_B02': np.float64(-23.21), 'bright_dev_B02': np.float64(-6.1)}
+    {'load_ms_1': '12.3417', 'load_ms_2': '11.794', 'load_ms_3': '11.6409', 'has_loudness': '1', 'loudness_db': '-17.1314', 'expected_sr': '48000', 'core_has_input_level': '0', 'core_input_level_dbu': '0', 'core_has_output_level': '0', 'core_output_level_dbu': '0', 'core_prewarm_samples': '4093'}

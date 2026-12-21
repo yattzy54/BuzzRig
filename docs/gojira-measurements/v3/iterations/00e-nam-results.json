@@ -1,0 +1,2258 @@
+{
+ "models": [
+  [
+   "0f23201b",
+   "0f23201be7039cc1aef96fd851773a89f9b8a7df69574c79446543ad296f729c-Black-Album.nam",
+   {
+    "sha": "0f23201be7039cc1aef96fd851773a89f9b8a7df69574c79446543ad296f729c",
+    "bytes": 283612,
+    "arch": "WaveNet",
+    "version": "0.5.4",
+    "sr_field": 48000,
+    "loudness": -18.676319122314453,
+    "in_dbu": null,
+    "out_dbu": null,
+    "gear": "amp",
+    "layers": 2,
+    "channels": 16,
+    "weights": 13802,
+    "kv_A01": {
+     "load_ms_1": "12.7852",
+     "load_ms_2": "12.2445",
+     "load_ms_3": "12.1649",
+     "file_bytes": "283612",
+     "has_loudness": "1",
+     "loudness_db": "-18.6763",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "467.875",
+     "cpu_engine_mono_p95_us": "690",
+     "cpu_engine_mono_p99_us": "731.792",
+     "cpu_engine_mono_max_us": "796.542",
+     "cpu_engine_mono_p99_load_pct": "6.86055",
+     "cpu_engine_stereo_p50_us": "931.125",
+     "cpu_engine_stereo_p95_us": "1368.88",
+     "cpu_engine_stereo_p99_us": "1425.38",
+     "cpu_engine_stereo_max_us": "1526.17",
+     "cpu_engine_stereo_p99_load_pct": "13.3629",
+     "cpu_core_mono_p50_us": "453",
+     "cpu_core_mono_p95_us": "680.625",
+     "cpu_core_mono_p99_us": "727.75",
+     "cpu_core_mono_max_us": "831.584",
+     "cpu_core_mono_p99_load_pct": "6.82266"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -25.88,
+    "level_neutral_A01": -25.21,
+    "bright_dev_A01": -7.3,
+    "kv_B02": {
+     "load_ms_1": "12.537",
+     "load_ms_2": "12.1586",
+     "load_ms_3": "12.0325",
+     "file_bytes": "283612",
+     "has_loudness": "1",
+     "loudness_db": "-18.6763",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "630.458",
+     "cpu_engine_mono_p95_us": "700.834",
+     "cpu_engine_mono_p99_us": "739.125",
+     "cpu_engine_mono_max_us": "828.125",
+     "cpu_engine_mono_p99_load_pct": "6.9293",
+     "cpu_engine_stereo_p50_us": "1256.33",
+     "cpu_engine_stereo_p95_us": "1405.96",
+     "cpu_engine_stereo_p99_us": "1466.29",
+     "cpu_engine_stereo_max_us": "1813.38",
+     "cpu_engine_stereo_p99_load_pct": "13.7465",
+     "cpu_core_mono_p50_us": "625.584",
+     "cpu_core_mono_p95_us": "693.792",
+     "cpu_core_mono_p99_us": "735.416",
+     "cpu_core_mono_max_us": "811.5",
+     "cpu_core_mono_p99_load_pct": "6.89453"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -20.77,
+    "level_neutral_B02": -20.11,
+    "bright_dev_B02": -7.3
+   }
+  ],
+  [
+   "0f46701b",
+   "0f46701b2275ee4e82bb97d1ae94b89782f1b790046893563007689369095a3f-TRCK-SSS-Clean-BAL-CAB.nam",
+   {
+    "sha": "0f46701b2275ee4e82bb97d1ae94b89782f1b790046893563007689369095a3f",
+    "bytes": 296371,
+    "arch": "WaveNet",
+    "version": "0.5.2",
+    "sr_field": 48000.0,
+    "loudness": -16.287452697753906,
+    "in_dbu": null,
+    "out_dbu": null,
+    "gear": null,
+    "layers": 2,
+    "channels": 16,
+    "weights": 13802,
+    "kv_A01": {
+     "load_ms_1": "12.7865",
+     "load_ms_2": "12.2221",
+     "load_ms_3": "12.1528",
+     "file_bytes": "296371",
+     "has_loudness": "1",
+     "loudness_db": "-16.2875",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "484.375",
+     "cpu_engine_mono_p95_us": "578.5",
+     "cpu_engine_mono_p99_us": "629.208",
+     "cpu_engine_mono_max_us": "671.166",
+     "cpu_engine_mono_p99_load_pct": "5.89882",
+     "cpu_engine_stereo_p50_us": "963.542",
+     "cpu_engine_stereo_p95_us": "1128.46",
+     "cpu_engine_stereo_p99_us": "1204.58",
+     "cpu_engine_stereo_max_us": "1464.92",
+     "cpu_engine_stereo_p99_load_pct": "11.293",
+     "cpu_core_mono_p50_us": "468.875",
+     "cpu_core_mono_p95_us": "565.667",
+     "cpu_core_mono_p99_us": "603.75",
+     "cpu_core_mono_max_us": "629.958",
+     "cpu_core_mono_p99_load_pct": "5.66016"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -34.62,
+    "level_neutral_A01": -36.34,
+    "bright_dev_A01": -13.0,
+    "kv_B02": {
+     "load_ms_1": "12.8544",
+     "load_ms_2": "12.4875",
+     "load_ms_3": "12.4698",
+     "file_bytes": "296371",
+     "has_loudness": "1",
+     "loudness_db": "-16.2875",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "489.833",
+     "cpu_engine_mono_p95_us": "537.333",
+     "cpu_engine_mono_p99_us": "557.166",
+     "cpu_engine_mono_max_us": "607.75",
+     "cpu_engine_mono_p99_load_pct": "5.22343",
+     "cpu_engine_stereo_p50_us": "979.791",
+     "cpu_engine_stereo_p95_us": "1068.46",
+     "cpu_engine_stereo_p99_us": "1136.88",
+     "cpu_engine_stereo_max_us": "2827.71",
+     "cpu_engine_stereo_p99_load_pct": "10.6582",
+     "cpu_core_mono_p50_us": "476.792",
+     "cpu_core_mono_p95_us": "529.042",
+     "cpu_core_mono_p99_us": "563.708",
+     "cpu_core_mono_max_us": "678.042",
+     "cpu_core_mono_p99_load_pct": "5.28476"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -37.13,
+    "level_neutral_B02": -38.84,
+    "bright_dev_B02": -10.1
+   }
+  ],
+  [
+   "25dc98b0",
+   "25dc98b048f56d7bea7e66128434684f9c18369b37ce61e065e64473eea44e17-BossPocketGT-AC.-Guitar-Sim.nam",
+   {
+    "sha": "25dc98b048f56d7bea7e66128434684f9c18369b37ce61e065e64473eea44e17",
+    "bytes": 297382,
+    "arch": "WaveNet",
+    "version": "0.5.1",
+    "sr_field": null,
+    "loudness": -18.289295434951782,
+    "in_dbu": null,
+    "out_dbu": null,
+    "gear": null,
+    "layers": 2,
+    "channels": 16,
+    "weights": 13802,
+    "kv_A01": {
+     "load_ms_1": "12.5745",
+     "load_ms_2": "11.9023",
+     "load_ms_3": "12.1573",
+     "file_bytes": "297382",
+     "has_loudness": "1",
+     "loudness_db": "-18.2893",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "-1",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "464.791",
+     "cpu_engine_mono_p95_us": "503.083",
+     "cpu_engine_mono_p99_us": "531.5",
+     "cpu_engine_mono_max_us": "630.625",
+     "cpu_engine_mono_p99_load_pct": "4.98281",
+     "cpu_engine_stereo_p50_us": "924.916",
+     "cpu_engine_stereo_p95_us": "986.292",
+     "cpu_engine_stereo_p99_us": "1038.67",
+     "cpu_engine_stereo_max_us": "2095.75",
+     "cpu_engine_stereo_p99_load_pct": "9.7375",
+     "cpu_core_mono_p50_us": "446.167",
+     "cpu_core_mono_p95_us": "480.916",
+     "cpu_core_mono_p99_us": "513.541",
+     "cpu_core_mono_max_us": "564.708",
+     "cpu_core_mono_p99_load_pct": "4.81445"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -52.49,
+    "level_neutral_A01": -52.21,
+    "bright_dev_A01": -21.1,
+    "kv_B02": {
+     "load_ms_1": "12.5508",
+     "load_ms_2": "11.9953",
+     "load_ms_3": "12.2278",
+     "file_bytes": "297382",
+     "has_loudness": "1",
+     "loudness_db": "-18.2893",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "-1",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "458.625",
+     "cpu_engine_mono_p95_us": "494.625",
+     "cpu_engine_mono_p99_us": "528.208",
+     "cpu_engine_mono_max_us": "571.75",
+     "cpu_engine_mono_p99_load_pct": "4.95195",
+     "cpu_engine_stereo_p50_us": "920.333",
+     "cpu_engine_stereo_p95_us": "978.917",
+     "cpu_engine_stereo_p99_us": "1017.33",
+     "cpu_engine_stereo_max_us": "1136.62",
+     "cpu_engine_stereo_p99_load_pct": "9.5375",
+     "cpu_core_mono_p50_us": "449.458",
+     "cpu_core_mono_p95_us": "484.875",
+     "cpu_core_mono_p99_us": "520",
+     "cpu_core_mono_max_us": "629.583",
+     "cpu_core_mono_p99_load_pct": "4.875"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -57.63,
+    "level_neutral_B02": -57.35,
+    "bright_dev_B02": -17.9
+   }
+  ],
+  [
+   "2d0abbeb",
+   "2d0abbeb177eab033e815855d09619275294f8287f04bf3a9f2f0735165d233b-Fender-Bassman-50---Bass-Channel---Deep-On---G4.5.nam",
+   {
+    "sha": "2d0abbeb177eab033e815855d09619275294f8287f04bf3a9f2f0735165d233b",
+    "bytes": 296070,
+    "arch": "WaveNet",
+    "version": "0.5.1",
+    "sr_field": null,
+    "loudness": -12.890623092651367,
+    "in_dbu": null,
+    "out_dbu": null,
+    "gear": null,
+    "layers": 2,
+    "channels": 16,
+    "weights": 13802,
+    "kv_A01": {
+     "load_ms_1": "13.0081",
+     "load_ms_2": "12.654",
+     "load_ms_3": "12.3983",
+     "file_bytes": "296070",
+     "has_loudness": "1",
+     "loudness_db": "-12.8906",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "-1",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "479.167",
+     "cpu_engine_mono_p95_us": "671.209",
+     "cpu_engine_mono_p99_us": "702.041",
+     "cpu_engine_mono_max_us": "803.625",
+     "cpu_engine_mono_p99_load_pct": "6.58163",
+     "cpu_engine_stereo_p50_us": "960.583",
+     "cpu_engine_stereo_p95_us": "1317.71",
+     "cpu_engine_stereo_p99_us": "1398.75",
+     "cpu_engine_stereo_max_us": "1523.62",
+     "cpu_engine_stereo_p99_load_pct": "13.1133",
+     "cpu_core_mono_p50_us": "468.833",
+     "cpu_core_mono_p95_us": "659.292",
+     "cpu_core_mono_p99_us": "694.375",
+     "cpu_core_mono_max_us": "768.875",
+     "cpu_core_mono_p99_load_pct": "6.50977"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -21.09,
+    "level_neutral_A01": -26.21,
+    "bright_dev_A01": -10.9,
+    "kv_B02": {
+     "load_ms_1": "13.1417",
+     "load_ms_2": "12.6503",
+     "load_ms_3": "12.4489",
+     "file_bytes": "296070",
+     "has_loudness": "1",
+     "loudness_db": "-12.8906",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "-1",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "576.833",
+     "cpu_engine_mono_p95_us": "678",
+     "cpu_engine_mono_p99_us": "720.708",
+     "cpu_engine_mono_max_us": "785.708",
+     "cpu_engine_mono_p99_load_pct": "6.75664",
+     "cpu_engine_stereo_p50_us": "1129.58",
+     "cpu_engine_stereo_p95_us": "1316.38",
+     "cpu_engine_stereo_p99_us": "1381.75",
+     "cpu_engine_stereo_max_us": "1547.17",
+     "cpu_engine_stereo_p99_load_pct": "12.9539",
+     "cpu_core_mono_p50_us": "561.917",
+     "cpu_core_mono_p95_us": "659",
+     "cpu_core_mono_p99_us": "694.458",
+     "cpu_core_mono_max_us": "754.25",
+     "cpu_core_mono_p99_load_pct": "6.51054"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -17.72,
+    "level_neutral_B02": -22.83,
+    "bright_dev_B02": -11.7
+   }
+  ],
+  [
+   "3e73398d",
+   "3e73398df596c16bbc4ae72c9af1fa22eced21127e4f8a44313e58d447cde45a-Marshall-JCM-800-SC20-Full-Rig.nam",
+   {
+    "sha": "3e73398df596c16bbc4ae72c9af1fa22eced21127e4f8a44313e58d447cde45a",
+    "bytes": 296715,
+    "arch": "WaveNet",
+    "version": "0.5.4",
+    "sr_field": 48000,
+    "loudness": -31.476566314697266,
+    "in_dbu": null,
+    "out_dbu": null,
+    "gear": null,
+    "layers": 2,
+    "channels": 16,
+    "weights": 13802,
+    "kv_A01": {
+     "load_ms_1": "12.9769",
+     "load_ms_2": "12.596",
+     "load_ms_3": "12.6148",
+     "file_bytes": "296715",
+     "has_loudness": "1",
+     "loudness_db": "-31.4766",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "474.667",
+     "cpu_engine_mono_p95_us": "673.292",
+     "cpu_engine_mono_p99_us": "703.75",
+     "cpu_engine_mono_max_us": "782.084",
+     "cpu_engine_mono_p99_load_pct": "6.59766",
+     "cpu_engine_stereo_p50_us": "961.75",
+     "cpu_engine_stereo_p95_us": "1331.25",
+     "cpu_engine_stereo_p99_us": "1396.5",
+     "cpu_engine_stereo_max_us": "1650.33",
+     "cpu_engine_stereo_p99_load_pct": "13.0922",
+     "cpu_core_mono_p50_us": "467.792",
+     "cpu_core_mono_p95_us": "666.166",
+     "cpu_core_mono_p99_us": "694",
+     "cpu_core_mono_max_us": "719.042",
+     "cpu_core_mono_p99_load_pct": "6.50625"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -38.61,
+    "level_neutral_A01": -25.19,
+    "bright_dev_A01": -8.5,
+    "kv_B02": {
+     "load_ms_1": "12.9235",
+     "load_ms_2": "12.4676",
+     "load_ms_3": "12.4604",
+     "file_bytes": "296715",
+     "has_loudness": "1",
+     "loudness_db": "-31.4766",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "624.291",
+     "cpu_engine_mono_p95_us": "690.792",
+     "cpu_engine_mono_p99_us": "733.5",
+     "cpu_engine_mono_max_us": "985.959",
+     "cpu_engine_mono_p99_load_pct": "6.87656",
+     "cpu_engine_stereo_p50_us": "1226.67",
+     "cpu_engine_stereo_p95_us": "1345.21",
+     "cpu_engine_stereo_p99_us": "1416.42",
+     "cpu_engine_stereo_max_us": "1515.88",
+     "cpu_engine_stereo_p99_load_pct": "13.2789",
+     "cpu_core_mono_p50_us": "616.834",
+     "cpu_core_mono_p95_us": "684.75",
+     "cpu_core_mono_p99_us": "713.167",
+     "cpu_core_mono_max_us": "783.625",
+     "cpu_core_mono_p99_load_pct": "6.68594"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -33.75,
+    "level_neutral_B02": -20.24,
+    "bright_dev_B02": -8.3
+   }
+  ],
+  [
+   "54c990fe",
+   "54c990fee84b3e5808658543d1e0825a309f5dad6597e73098448db5ee9dc125-Ibanez-TS9-Tube-Screamer-Drive-8-Tone-4-Level-5.nam",
+   {
+    "sha": "54c990fee84b3e5808658543d1e0825a309f5dad6597e73098448db5ee9dc125",
+    "bytes": 283909,
+    "arch": "WaveNet",
+    "version": "0.5.4",
+    "sr_field": 48000,
+    "loudness": -17.25762176513672,
+    "in_dbu": 16,
+    "out_dbu": 18,
+    "gear": "pedal",
+    "layers": 2,
+    "channels": 16,
+    "weights": 13802,
+    "kv_A01": {
+     "load_ms_1": "12.5184",
+     "load_ms_2": "12.0035",
+     "load_ms_3": "11.9924",
+     "file_bytes": "283909",
+     "has_loudness": "1",
+     "loudness_db": "-17.2576",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "1",
+     "core_input_level_dbu": "16",
+     "core_has_output_level": "1",
+     "core_output_level_dbu": "18",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "459.917",
+     "cpu_engine_mono_p95_us": "578.208",
+     "cpu_engine_mono_p99_us": "617.584",
+     "cpu_engine_mono_max_us": "687.166",
+     "cpu_engine_mono_p99_load_pct": "5.78985",
+     "cpu_engine_stereo_p50_us": "914.417",
+     "cpu_engine_stereo_p95_us": "1144.79",
+     "cpu_engine_stereo_p99_us": "1205.25",
+     "cpu_engine_stereo_max_us": "1260.83",
+     "cpu_engine_stereo_p99_load_pct": "11.2992",
+     "cpu_core_mono_p50_us": "449.166",
+     "cpu_core_mono_p95_us": "567.667",
+     "cpu_core_mono_p99_us": "609.625",
+     "cpu_core_mono_max_us": "682.958",
+     "cpu_core_mono_p99_load_pct": "5.71523"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -29.74,
+    "level_neutral_A01": -30.52,
+    "bright_dev_A01": -16.9,
+    "kv_B02": {
+     "load_ms_1": "12.592",
+     "load_ms_2": "12.3958",
+     "load_ms_3": "12.3388",
+     "file_bytes": "283909",
+     "has_loudness": "1",
+     "loudness_db": "-17.2576",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "1",
+     "core_input_level_dbu": "16",
+     "core_has_output_level": "1",
+     "core_output_level_dbu": "18",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "491.917",
+     "cpu_engine_mono_p95_us": "539.625",
+     "cpu_engine_mono_p99_us": "561.042",
+     "cpu_engine_mono_max_us": "611.833",
+     "cpu_engine_mono_p99_load_pct": "5.25977",
+     "cpu_engine_stereo_p50_us": "982.375",
+     "cpu_engine_stereo_p95_us": "1072.21",
+     "cpu_engine_stereo_p99_us": "1120.38",
+     "cpu_engine_stereo_max_us": "1201.67",
+     "cpu_engine_stereo_p99_load_pct": "10.5035",
+     "cpu_core_mono_p50_us": "482.5",
+     "cpu_core_mono_p95_us": "533.417",
+     "cpu_core_mono_p99_us": "565.916",
+     "cpu_core_mono_max_us": "616.208",
+     "cpu_core_mono_p99_load_pct": "5.30546"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -27.34,
+    "level_neutral_B02": -28.08,
+    "bright_dev_B02": -16.8
+   }
+  ],
+  [
+   "5b067b6d",
+   "5b067b6dc68257295378d0f1c51172cf81ad134afc230f0ce2ca80bdd1d6d01e-PWC-Behringer-Centaur-G7-T5.nam",
+   {
+    "sha": "5b067b6dc68257295378d0f1c51172cf81ad134afc230f0ce2ca80bdd1d6d01e",
+    "bytes": 353556,
+    "arch": "WaveNet",
+    "version": "0.5.4",
+    "sr_field": 48000,
+    "loudness": -20.230093002319336,
+    "in_dbu": null,
+    "out_dbu": null,
+    "gear": "pedal",
+    "layers": 2,
+    "channels": 16,
+    "weights": 13802,
+    "kv_A01": {
+     "load_ms_1": "12.5253",
+     "load_ms_2": "12.0673",
+     "load_ms_3": "11.9163",
+     "file_bytes": "353556",
+     "has_loudness": "1",
+     "loudness_db": "-20.2301",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "448.625",
+     "cpu_engine_mono_p95_us": "661.833",
+     "cpu_engine_mono_p99_us": "702.458",
+     "cpu_engine_mono_max_us": "781.5",
+     "cpu_engine_mono_p99_load_pct": "6.58554",
+     "cpu_engine_stereo_p50_us": "893.792",
+     "cpu_engine_stereo_p95_us": "1289.29",
+     "cpu_engine_stereo_p99_us": "1358.96",
+     "cpu_engine_stereo_max_us": "1516.21",
+     "cpu_engine_stereo_p99_load_pct": "12.7402",
+     "cpu_core_mono_p50_us": "435",
+     "cpu_core_mono_p95_us": "650.167",
+     "cpu_core_mono_p99_us": "677.541",
+     "cpu_core_mono_max_us": "703.708",
+     "cpu_core_mono_p99_load_pct": "6.35195"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -29.96,
+    "level_neutral_A01": -27.78,
+    "bright_dev_A01": -16.3,
+    "kv_B02": {
+     "load_ms_1": "13.0393",
+     "load_ms_2": "12.7179",
+     "load_ms_3": "12.1928",
+     "file_bytes": "353556",
+     "has_loudness": "1",
+     "loudness_db": "-20.2301",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "555.958",
+     "cpu_engine_mono_p95_us": "638.167",
+     "cpu_engine_mono_p99_us": "666.584",
+     "cpu_engine_mono_max_us": "735.584",
+     "cpu_engine_mono_p99_load_pct": "6.24923",
+     "cpu_engine_stereo_p50_us": "1102.75",
+     "cpu_engine_stereo_p95_us": "1278.71",
+     "cpu_engine_stereo_p99_us": "1329.96",
+     "cpu_engine_stereo_max_us": "1438.33",
+     "cpu_engine_stereo_p99_load_pct": "12.4684",
+     "cpu_core_mono_p50_us": "545.709",
+     "cpu_core_mono_p95_us": "633.084",
+     "cpu_core_mono_p99_us": "663.459",
+     "cpu_core_mono_max_us": "750.25",
+     "cpu_core_mono_p99_load_pct": "6.21993"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -26.76,
+    "level_neutral_B02": -24.54,
+    "bright_dev_B02": -17.2
+   }
+  ],
+  [
+   "687b9b24",
+   "687b9b24f986fb0f02aba1d0d1a6dcab8086bb87030d4e5b12f4259234cadd05-687b9b24f986fb0f02aba1d0d1a6dcab8086bb87030d4e5b12f4259234cadd05-Dumble-Overdrive-Special-102-Lead-tone.nam",
+   {
+    "sha": "687b9b24f986fb0f02aba1d0d1a6dcab8086bb87030d4e5b12f4259234cadd05",
+    "bytes": 140648,
+    "arch": "WaveNet",
+    "version": "0.5.2",
+    "sr_field": 48000,
+    "loudness": -13.202691078186035,
+    "in_dbu": null,
+    "out_dbu": null,
+    "gear": null,
+    "layers": 2,
+    "channels": 12,
+    "weights": 6554,
+    "kv_A01": {
+     "load_ms_1": "8.19904",
+     "load_ms_2": "7.88383",
+     "load_ms_3": "7.91725",
+     "file_bytes": "140648",
+     "has_loudness": "1",
+     "loudness_db": "-13.2027",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "336.166",
+     "cpu_engine_mono_p95_us": "447.167",
+     "cpu_engine_mono_p99_us": "478.625",
+     "cpu_engine_mono_max_us": "535.958",
+     "cpu_engine_mono_p99_load_pct": "4.48711",
+     "cpu_engine_stereo_p50_us": "669.875",
+     "cpu_engine_stereo_p95_us": "873.958",
+     "cpu_engine_stereo_p99_us": "921.042",
+     "cpu_engine_stereo_max_us": "962.917",
+     "cpu_engine_stereo_p99_load_pct": "8.63477",
+     "cpu_core_mono_p50_us": "326.625",
+     "cpu_core_mono_p95_us": "435.042",
+     "cpu_core_mono_p99_us": "458.125",
+     "cpu_core_mono_max_us": "503.375",
+     "cpu_core_mono_p99_load_pct": "4.29492"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -19.43,
+    "level_neutral_A01": -24.23,
+    "bright_dev_A01": -12.0,
+    "kv_B02": {
+     "load_ms_1": "8.12467",
+     "load_ms_2": "7.89067",
+     "load_ms_3": "7.79633",
+     "file_bytes": "140648",
+     "has_loudness": "1",
+     "loudness_db": "-13.2027",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "383.542",
+     "cpu_engine_mono_p95_us": "443.708",
+     "cpu_engine_mono_p99_us": "472.583",
+     "cpu_engine_mono_max_us": "529.417",
+     "cpu_engine_mono_p99_load_pct": "4.43047",
+     "cpu_engine_stereo_p50_us": "761.958",
+     "cpu_engine_stereo_p95_us": "882.875",
+     "cpu_engine_stereo_p99_us": "963.125",
+     "cpu_engine_stereo_max_us": "1201.08",
+     "cpu_engine_stereo_p99_load_pct": "9.0293",
+     "cpu_core_mono_p50_us": "373.542",
+     "cpu_core_mono_p95_us": "440.916",
+     "cpu_core_mono_p99_us": "473.208",
+     "cpu_core_mono_max_us": "517.917",
+     "cpu_core_mono_p99_load_pct": "4.43633"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -15.33,
+    "level_neutral_B02": -20.12,
+    "bright_dev_B02": -12.5
+   }
+  ],
+  [
+   "7dc2f69a",
+   "7dc2f69a0e9d47b4b2710181a60ebbd7ec1d79434be3c45c779d57e3196ef978-7dc2f69a0e9d47b4b2710181a60ebbd7ec1d79434be3c45c779d57e3196ef978-Ibanez-TS9-Tube-Screamer-Drive-2-Tone-7-Level-10.nam",
+   {
+    "sha": "7dc2f69a0e9d47b4b2710181a60ebbd7ec1d79434be3c45c779d57e3196ef978",
+    "bytes": 283999,
+    "arch": "WaveNet",
+    "version": "0.5.4",
+    "sr_field": 48000,
+    "loudness": -16.436809539794922,
+    "in_dbu": 16,
+    "out_dbu": 18,
+    "gear": "pedal",
+    "layers": 2,
+    "channels": 16,
+    "weights": 13802,
+    "kv_A01": {
+     "load_ms_1": "12.2915",
+     "load_ms_2": "11.9217",
+     "load_ms_3": "11.7706",
+     "file_bytes": "283999",
+     "has_loudness": "1",
+     "loudness_db": "-16.4368",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "1",
+     "core_input_level_dbu": "16",
+     "core_has_output_level": "1",
+     "core_output_level_dbu": "18",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "453.333",
+     "cpu_engine_mono_p95_us": "567.083",
+     "cpu_engine_mono_p99_us": "606",
+     "cpu_engine_mono_max_us": "671",
+     "cpu_engine_mono_p99_load_pct": "5.68125",
+     "cpu_engine_stereo_p50_us": "906.667",
+     "cpu_engine_stereo_p95_us": "1124.83",
+     "cpu_engine_stereo_p99_us": "1202.04",
+     "cpu_engine_stereo_max_us": "1693.67",
+     "cpu_engine_stereo_p99_load_pct": "11.2691",
+     "cpu_core_mono_p50_us": "440.5",
+     "cpu_core_mono_p95_us": "563",
+     "cpu_core_mono_p99_us": "608.125",
+     "cpu_core_mono_max_us": "662.167",
+     "cpu_core_mono_p99_load_pct": "5.70117"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -28.06,
+    "level_neutral_A01": -29.63,
+    "bright_dev_A01": -17.1,
+    "kv_B02": {
+     "load_ms_1": "12.7601",
+     "load_ms_2": "12.2623",
+     "load_ms_3": "11.9879",
+     "file_bytes": "283999",
+     "has_loudness": "1",
+     "loudness_db": "-16.4368",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "1",
+     "core_input_level_dbu": "16",
+     "core_has_output_level": "1",
+     "core_output_level_dbu": "18",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "487.917",
+     "cpu_engine_mono_p95_us": "551.834",
+     "cpu_engine_mono_p99_us": "590.709",
+     "cpu_engine_mono_max_us": "661.417",
+     "cpu_engine_mono_p99_load_pct": "5.5379",
+     "cpu_engine_stereo_p50_us": "971.291",
+     "cpu_engine_stereo_p95_us": "1069.71",
+     "cpu_engine_stereo_p99_us": "1122.83",
+     "cpu_engine_stereo_max_us": "1303.12",
+     "cpu_engine_stereo_p99_load_pct": "10.5266",
+     "cpu_core_mono_p50_us": "475.833",
+     "cpu_core_mono_p95_us": "525.167",
+     "cpu_core_mono_p99_us": "552.541",
+     "cpu_core_mono_max_us": "652.458",
+     "cpu_core_mono_p99_load_pct": "5.18007"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -26.34,
+    "level_neutral_B02": -27.9,
+    "bright_dev_B02": -17.0
+   }
+  ],
+  [
+   "ac67366d",
+   "ac67366dc651ea998f3bd4b9b3825899355c64bb91140051994c2fbabcb3f427-Jason-Z-Line-6-UBERMETAL-INSANE-droom-metal-at-its-best.nam",
+   {
+    "sha": "ac67366dc651ea998f3bd4b9b3825899355c64bb91140051994c2fbabcb3f427",
+    "bytes": 422451,
+    "arch": "WaveNet",
+    "version": "0.5.0",
+    "sr_field": null,
+    "loudness": null,
+    "in_dbu": null,
+    "out_dbu": null,
+    "gear": null,
+    "layers": 2,
+    "channels": 16,
+    "weights": 13802,
+    "kv_A01": {
+     "load_ms_1": "13.2487",
+     "load_ms_2": "12.6093",
+     "load_ms_3": "13.1539",
+     "file_bytes": "422451",
+     "has_loudness": "0",
+     "loudness_db": "-18",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "-1",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "476.917",
+     "cpu_engine_mono_p95_us": "628.292",
+     "cpu_engine_mono_p99_us": "645.792",
+     "cpu_engine_mono_max_us": "686.333",
+     "cpu_engine_mono_p99_load_pct": "6.0543",
+     "cpu_engine_stereo_p50_us": "919.375",
+     "cpu_engine_stereo_p95_us": "1229.25",
+     "cpu_engine_stereo_p99_us": "1285.29",
+     "cpu_engine_stereo_max_us": "1421.58",
+     "cpu_engine_stereo_p99_load_pct": "12.0496",
+     "cpu_core_mono_p50_us": "447.833",
+     "cpu_core_mono_p95_us": "615.625",
+     "cpu_core_mono_p99_us": "641.875",
+     "cpu_core_mono_max_us": "700.167",
+     "cpu_core_mono_p99_load_pct": "6.01758"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -21.98,
+    "level_neutral_A01": -21.97,
+    "bright_dev_A01": -8.5,
+    "kv_B02": {
+     "load_ms_1": "13.2192",
+     "load_ms_2": "12.7276",
+     "load_ms_3": "12.8403",
+     "file_bytes": "422451",
+     "has_loudness": "0",
+     "loudness_db": "-18",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "-1",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "562",
+     "cpu_engine_mono_p95_us": "630.917",
+     "cpu_engine_mono_p99_us": "699.167",
+     "cpu_engine_mono_max_us": "1189.88",
+     "cpu_engine_mono_p99_load_pct": "6.55469",
+     "cpu_engine_stereo_p50_us": "1113.29",
+     "cpu_engine_stereo_p95_us": "1244.38",
+     "cpu_engine_stereo_p99_us": "1289.5",
+     "cpu_engine_stereo_max_us": "1344",
+     "cpu_engine_stereo_p99_load_pct": "12.0891",
+     "cpu_core_mono_p50_us": "560.916",
+     "cpu_core_mono_p95_us": "624.291",
+     "cpu_core_mono_p99_us": "660.916",
+     "cpu_core_mono_max_us": "764.958",
+     "cpu_core_mono_p99_load_pct": "6.19609"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -17.08,
+    "level_neutral_B02": -17.08,
+    "bright_dev_B02": -8.6
+   }
+  ],
+  [
+   "d996454c",
+   "d996454c061618a4a97ee015b1dbaab6fa1c4d65402d178a6297b1b9d895932c-JCM800-2203---P5-B5-M5-T5-MV6-G5---AZG---700.nam",
+   {
+    "sha": "d996454c061618a4a97ee015b1dbaab6fa1c4d65402d178a6297b1b9d895932c",
+    "bytes": 407854,
+    "arch": "WaveNet",
+    "version": "0.5.0",
+    "sr_field": null,
+    "loudness": null,
+    "in_dbu": null,
+    "out_dbu": null,
+    "gear": null,
+    "layers": 2,
+    "channels": 16,
+    "weights": 13802,
+    "kv_A01": {
+     "load_ms_1": "13.5395",
+     "load_ms_2": "12.9856",
+     "load_ms_3": "13.0033",
+     "file_bytes": "407854",
+     "has_loudness": "0",
+     "loudness_db": "-18",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "-1",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "493.5",
+     "cpu_engine_mono_p95_us": "657.208",
+     "cpu_engine_mono_p99_us": "700.5",
+     "cpu_engine_mono_max_us": "741.667",
+     "cpu_engine_mono_p99_load_pct": "6.56719",
+     "cpu_engine_stereo_p50_us": "980.75",
+     "cpu_engine_stereo_p95_us": "1287.62",
+     "cpu_engine_stereo_p99_us": "1374.38",
+     "cpu_engine_stereo_max_us": "1484.62",
+     "cpu_engine_stereo_p99_load_pct": "12.8848",
+     "cpu_core_mono_p50_us": "480.583",
+     "cpu_core_mono_p95_us": "646.5",
+     "cpu_core_mono_p99_us": "689.417",
+     "cpu_core_mono_max_us": "727.416",
+     "cpu_core_mono_p99_load_pct": "6.46328"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -20.68,
+    "level_neutral_A01": -20.68,
+    "bright_dev_A01": -10.3,
+    "kv_B02": {
+     "load_ms_1": "13.243",
+     "load_ms_2": "13.034",
+     "load_ms_3": "12.9039",
+     "file_bytes": "407854",
+     "has_loudness": "0",
+     "loudness_db": "-18",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "-1",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "545.833",
+     "cpu_engine_mono_p95_us": "655.75",
+     "cpu_engine_mono_p99_us": "699.917",
+     "cpu_engine_mono_max_us": "1467.25",
+     "cpu_engine_mono_p99_load_pct": "6.56172",
+     "cpu_engine_stereo_p50_us": "1090.33",
+     "cpu_engine_stereo_p95_us": "1294.83",
+     "cpu_engine_stereo_p99_us": "1334",
+     "cpu_engine_stereo_max_us": "1402.5",
+     "cpu_engine_stereo_p99_load_pct": "12.5063",
+     "cpu_core_mono_p50_us": "537.084",
+     "cpu_core_mono_p95_us": "645.917",
+     "cpu_core_mono_p99_us": "681.875",
+     "cpu_core_mono_max_us": "787.041",
+     "cpu_core_mono_p99_load_pct": "6.39258"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -19.73,
+    "level_neutral_B02": -19.74,
+    "bright_dev_B02": -9.2
+   }
+  ],
+  [
+   "f7a96d04",
+   "f7a96d04dbf685da1bb8b6ececf73fb3cf937623db80e7aa1e123838fcf07dfb-x2-karnivore-v6.nam",
+   {
+    "sha": "f7a96d04dbf685da1bb8b6ececf73fb3cf937623db80e7aa1e123838fcf07dfb",
+    "bytes": 283640,
+    "arch": "WaveNet",
+    "version": "0.5.4",
+    "sr_field": 48000,
+    "loudness": -17.13137435913086,
+    "in_dbu": null,
+    "out_dbu": null,
+    "gear": "amp",
+    "layers": 2,
+    "channels": 16,
+    "weights": 13802,
+    "kv_A01": {
+     "load_ms_1": "12.3417",
+     "load_ms_2": "11.794",
+     "load_ms_3": "11.6409",
+     "file_bytes": "283640",
+     "has_loudness": "1",
+     "loudness_db": "-17.1314",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "437.667",
+     "cpu_engine_mono_p95_us": "618.125",
+     "cpu_engine_mono_p99_us": "661.708",
+     "cpu_engine_mono_max_us": "687.667",
+     "cpu_engine_mono_p99_load_pct": "6.20351",
+     "cpu_engine_stereo_p50_us": "877.917",
+     "cpu_engine_stereo_p95_us": "1239",
+     "cpu_engine_stereo_p99_us": "1325.58",
+     "cpu_engine_stereo_max_us": "2051.12",
+     "cpu_engine_stereo_p99_load_pct": "12.4274",
+     "cpu_core_mono_p50_us": "435.541",
+     "cpu_core_mono_p95_us": "620.75",
+     "cpu_core_mono_p99_us": "669.5",
+     "cpu_core_mono_max_us": "838.291",
+     "cpu_core_mono_p99_load_pct": "6.27656"
+    },
+    "lowband_A01": [],
+    "level_raw_A01": -27.03,
+    "level_neutral_A01": -27.9,
+    "bright_dev_A01": -5.9,
+    "kv_B02": {
+     "load_ms_1": "12.4254",
+     "load_ms_2": "12.0715",
+     "load_ms_3": "11.775",
+     "file_bytes": "283640",
+     "has_loudness": "1",
+     "loudness_db": "-17.1314",
+     "expected_sr": "48000",
+     "resampler_latency": "0",
+     "core_has_input_level": "0",
+     "core_input_level_dbu": "0",
+     "core_has_output_level": "0",
+     "core_output_level_dbu": "0",
+     "core_expected_sr": "48000",
+     "core_prewarm_samples": "4093",
+     "block_budget_us": "10666.7",
+     "cpu_engine_mono_p50_us": "517.417",
+     "cpu_engine_mono_p95_us": "600.125",
+     "cpu_engine_mono_p99_us": "633.542",
+     "cpu_engine_mono_max_us": "1051.38",
+     "cpu_engine_mono_p99_load_pct": "5.93946",
+     "cpu_engine_stereo_p50_us": "1027.12",
+     "cpu_engine_stereo_p95_us": "1177.92",
+     "cpu_engine_stereo_p99_us": "1231.83",
+     "cpu_engine_stereo_max_us": "2762.5",
+     "cpu_engine_stereo_p99_load_pct": "11.5484",
+     "cpu_core_mono_p50_us": "521",
+     "cpu_core_mono_p95_us": "607.667",
+     "cpu_core_mono_p99_us": "638.167",
+     "cpu_core_mono_max_us": "708.542",
+     "cpu_core_mono_p99_load_pct": "5.98282"
+    },
+    "lowband_B02": [],
+    "level_raw_B02": -22.34,
+    "level_neutral_B02": -23.21,
+    "bright_dev_B02": -6.1
+   }
+  ]
+ ],
+ "verdicts": {
+  "0f23201b|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "0f23201b|B1/A01": [
+   "FAIL",
+   "resid=-15.6 dB"
+  ],
+  "0f23201b|B2/A01": [
+   "PASS",
+   "worst=0.282 dB over 21 bands"
+  ],
+  "0f23201b|C1/A01": [
+   "PASS",
+   "measured=0.67 dB expected=0.68 dB"
+  ],
+  "0f23201b|D1/A01": [
+   "FAIL",
+   "g0=-16.5 g25=-16.2 g75=-15.0 g10=-14.7"
+  ],
+  "0f23201b|D2/A01": [
+   "PASS",
+   "m0=-149.9 m10=-151.4 ob_m12=-148.3 ob_p6=-147.4"
+  ],
+  "0f23201b|D3/A01": [
+   "FAIL",
+   "resid=-15.6 dB"
+  ],
+  "0f23201b|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "0f23201b|F1/A01": [
+   "FAIL",
+   "maxDiff=0.00369 (-48.7 dBFS) first-diff-samples differing=383980 last@383999 (8000 ms)"
+  ],
+  "0f23201b|G1/A01": [
+   "PASS",
+   "p99=13.36 % (p50 931 us, core p50 453 us, max 1526 us)"
+  ],
+  "0f23201b|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "0f23201b|B1/B02": [
+   "FAIL",
+   "resid=-16.3 dB"
+  ],
+  "0f23201b|B2/B02": [
+   "PASS",
+   "worst=0.283 dB over 21 bands"
+  ],
+  "0f23201b|C1/B02": [
+   "PASS",
+   "measured=0.66 dB expected=0.68 dB"
+  ],
+  "0f23201b|D1/B02": [
+   "FAIL",
+   "g0=-17.0 g25=-16.6 g75=-16.0 g10=-15.3"
+  ],
+  "0f23201b|D2/B02": [
+   "PASS",
+   "m0=-149.9 m10=-151.4 ob_m12=-148.3 ob_p6=-147.3"
+  ],
+  "0f23201b|D3/B02": [
+   "FAIL",
+   "resid=-16.3 dB"
+  ],
+  "0f23201b|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "0f23201b|F1/B02": [
+   "FAIL",
+   "maxDiff=0.00809 (-41.8 dBFS) first-diff-samples differing=383975 last@383999 (8000 ms)"
+  ],
+  "0f23201b|G1/B02": [
+   "PASS",
+   "p99=13.75 % (p50 1256 us, core p50 626 us, max 1813 us)"
+  ],
+  "0f23201b|G1/A01_44100": [
+   "PASS",
+   "p99=13.73 % p50=1085 us resamplerLatency=4 load_ms=12.5597"
+  ],
+  "0f23201b|G1/A01_96000": [
+   "PASS",
+   "p99=14.87 % p50=541 us resamplerLatency=8 load_ms=11.8973"
+  ],
+  "0f23201b|J1": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "0f46701b|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "0f46701b|B1/A01": [
+   "FAIL",
+   "resid=-15.7 dB"
+  ],
+  "0f46701b|B2/A01": [
+   "PASS",
+   "worst=0.077 dB over 21 bands"
+  ],
+  "0f46701b|C1/A01": [
+   "PASS",
+   "measured=-1.72 dB expected=-1.71 dB"
+  ],
+  "0f46701b|D1/A01": [
+   "FAIL",
+   "g0=-15.8 g25=-15.8 g75=-15.3 g10=-14.7"
+  ],
+  "0f46701b|D2/A01": [
+   "PASS",
+   "m0=-149.8 m10=-151.5 ob_m12=-148.3 ob_p6=-147.3"
+  ],
+  "0f46701b|D3/A01": [
+   "FAIL",
+   "resid=-15.7 dB"
+  ],
+  "0f46701b|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "0f46701b|F1/A01": [
+   "FAIL",
+   "maxDiff=4.99e-05 (-86.0 dBFS) first-diff-samples differing=383986 last@383999 (8000 ms)"
+  ],
+  "0f46701b|G1/A01": [
+   "PASS",
+   "p99=11.29 % (p50 964 us, core p50 469 us, max 1465 us)"
+  ],
+  "0f46701b|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "0f46701b|B1/B02": [
+   "FAIL",
+   "resid=-22.8 dB"
+  ],
+  "0f46701b|B2/B02": [
+   "PASS",
+   "worst=0.012 dB over 21 bands"
+  ],
+  "0f46701b|C1/B02": [
+   "PASS",
+   "measured=-1.71 dB expected=-1.71 dB"
+  ],
+  "0f46701b|D1/B02": [
+   "FAIL",
+   "g0=-22.8 g25=-22.9 g75=-22.7 g10=-21.9"
+  ],
+  "0f46701b|D2/B02": [
+   "PASS",
+   "m0=-149.8 m10=-151.5 ob_m12=-148.3 ob_p6=-147.3"
+  ],
+  "0f46701b|D3/B02": [
+   "FAIL",
+   "resid=-22.8 dB"
+  ],
+  "0f46701b|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "0f46701b|F1/B02": [
+   "FAIL",
+   "maxDiff=3.56e-05 (-89.0 dBFS) first-diff-samples differing=383972 last@383999 (8000 ms)"
+  ],
+  "0f46701b|G1/B02": [
+   "PASS",
+   "p99=10.66 % (p50 980 us, core p50 477 us, max 2828 us)"
+  ],
+  "0f46701b|G1/A01_44100": [
+   "PASS",
+   "p99=12.06 % p50=1107 us resamplerLatency=4 load_ms=12.3893"
+  ],
+  "0f46701b|G1/A01_96000": [
+   "PASS",
+   "p99=12.67 % p50=540 us resamplerLatency=8 load_ms=12.099"
+  ],
+  "0f46701b|J1": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "25dc98b0|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "25dc98b0|B1/A01": [
+   "FAIL",
+   "resid=-10.7 dB"
+  ],
+  "25dc98b0|B2/A01": [
+   "PASS",
+   "worst=0.072 dB over 21 bands"
+  ],
+  "25dc98b0|C1/A01": [
+   "PASS",
+   "measured=0.28 dB expected=0.29 dB"
+  ],
+  "25dc98b0|D1/A01": [
+   "FAIL",
+   "g0=-10.5 g25=-10.7 g75=-10.7 g10=-10.7"
+  ],
+  "25dc98b0|D2/A01": [
+   "PASS",
+   "m0=-149.8 m10=-151.4 ob_m12=-148.2 ob_p6=-147.3"
+  ],
+  "25dc98b0|D3/A01": [
+   "FAIL",
+   "resid=-10.7 dB"
+  ],
+  "25dc98b0|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "25dc98b0|F1/A01": [
+   "FAIL",
+   "maxDiff=1.04e-05 (-99.7 dBFS) first-diff-samples differing=383989 last@383999 (8000 ms)"
+  ],
+  "25dc98b0|G1/A01": [
+   "PASS",
+   "p99=9.74 % (p50 925 us, core p50 446 us, max 2096 us)"
+  ],
+  "25dc98b0|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "25dc98b0|B1/B02": [
+   "FAIL",
+   "resid=-14.1 dB"
+  ],
+  "25dc98b0|B2/B02": [
+   "PASS",
+   "worst=0.011 dB over 21 bands"
+  ],
+  "25dc98b0|C1/B02": [
+   "PASS",
+   "measured=0.28 dB expected=0.29 dB"
+  ],
+  "25dc98b0|D1/B02": [
+   "FAIL",
+   "g0=-12.7 g25=-13.8 g75=-14.2 g10=-14.2"
+  ],
+  "25dc98b0|D2/B02": [
+   "PASS",
+   "m0=-149.9 m10=-151.4 ob_m12=-148.2 ob_p6=-147.3"
+  ],
+  "25dc98b0|D3/B02": [
+   "FAIL",
+   "resid=-14.1 dB"
+  ],
+  "25dc98b0|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "25dc98b0|F1/B02": [
+   "FAIL",
+   "maxDiff=1.7e-05 (-95.4 dBFS) first-diff-samples differing=383978 last@383999 (8000 ms)"
+  ],
+  "25dc98b0|G1/B02": [
+   "PASS",
+   "p99=9.54 % (p50 920 us, core p50 449 us, max 1137 us)"
+  ],
+  "25dc98b0|G1/A01_44100": [
+   "PASS",
+   "p99=9.77 % p50=1032 us resamplerLatency=4 load_ms=12.0168"
+  ],
+  "25dc98b0|G1/A01_96000": [
+   "PASS",
+   "p99=10.77 % p50=498 us resamplerLatency=8 load_ms=11.5818"
+  ],
+  "25dc98b0|J1": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "2d0abbeb|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "2d0abbeb|B1/A01": [
+   "FAIL",
+   "resid=-17.3 dB"
+  ],
+  "2d0abbeb|B2/A01": [
+   "PASS",
+   "worst=0.21 dB over 21 bands"
+  ],
+  "2d0abbeb|C1/A01": [
+   "PASS",
+   "measured=-5.11 dB expected=-5.11 dB"
+  ],
+  "2d0abbeb|D1/A01": [
+   "FAIL",
+   "g0=-18.7 g25=-18.0 g75=-16.0 g10=-14.2"
+  ],
+  "2d0abbeb|D2/A01": [
+   "PASS",
+   "m0=-149.9 m10=-151.4 ob_m12=-148.2 ob_p6=-147.2"
+  ],
+  "2d0abbeb|D3/A01": [
+   "FAIL",
+   "resid=-17.3 dB"
+  ],
+  "2d0abbeb|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "2d0abbeb|F1/A01": [
+   "FAIL",
+   "maxDiff=0.000141 (-77.0 dBFS) first-diff-samples differing=383979 last@383999 (8000 ms)"
+  ],
+  "2d0abbeb|G1/A01": [
+   "PASS",
+   "p99=13.11 % (p50 961 us, core p50 469 us, max 1524 us)"
+  ],
+  "2d0abbeb|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "2d0abbeb|B1/B02": [
+   "FAIL",
+   "resid=-21.0 dB"
+  ],
+  "2d0abbeb|B2/B02": [
+   "PASS",
+   "worst=0.136 dB over 21 bands"
+  ],
+  "2d0abbeb|C1/B02": [
+   "PASS",
+   "measured=-5.11 dB expected=-5.11 dB"
+  ],
+  "2d0abbeb|D1/B02": [
+   "FAIL",
+   "g0=-23.5 g25=-22.6 g75=-19.5 g10=-18.3"
+  ],
+  "2d0abbeb|D2/B02": [
+   "PASS",
+   "m0=-150.1 m10=-151.4 ob_m12=-148.1 ob_p6=-147.2"
+  ],
+  "2d0abbeb|D3/B02": [
+   "FAIL",
+   "resid=-21.0 dB"
+  ],
+  "2d0abbeb|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "2d0abbeb|F1/B02": [
+   "FAIL",
+   "maxDiff=0.000176 (-75.1 dBFS) first-diff-samples differing=383965 last@383999 (8000 ms)"
+  ],
+  "2d0abbeb|G1/B02": [
+   "PASS",
+   "p99=12.95 % (p50 1130 us, core p50 562 us, max 1547 us)"
+  ],
+  "2d0abbeb|G1/A01_44100": [
+   "PASS",
+   "p99=13.64 % p50=1135 us resamplerLatency=4 load_ms=12.8056"
+  ],
+  "2d0abbeb|G1/A01_96000": [
+   "PASS",
+   "p99=14.06 % p50=560 us resamplerLatency=8 load_ms=12.3665"
+  ],
+  "2d0abbeb|J1": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "3e73398d|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "3e73398d|B1/A01": [
+   "FAIL",
+   "resid=-13.7 dB"
+  ],
+  "3e73398d|B2/A01": [
+   "PASS",
+   "worst=0.291 dB over 21 bands"
+  ],
+  "3e73398d|C1/A01": [
+   "PASS",
+   "measured=13.42 dB expected=13.48 dB"
+  ],
+  "3e73398d|D1/A01": [
+   "FAIL",
+   "g0=-14.9 g25=-14.4 g75=-12.9 g10=-12.0"
+  ],
+  "3e73398d|D2/A01": [
+   "PASS",
+   "m0=-149.9 m10=-151.5 ob_m12=-148.3 ob_p6=-147.3"
+  ],
+  "3e73398d|D3/A01": [
+   "FAIL",
+   "resid=-13.7 dB"
+  ],
+  "3e73398d|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "3e73398d|F1/A01": [
+   "FAIL",
+   "maxDiff=0.000316 (-70.0 dBFS) first-diff-samples differing=383993 last@383999 (8000 ms)"
+  ],
+  "3e73398d|G1/A01": [
+   "PASS",
+   "p99=13.09 % (p50 962 us, core p50 468 us, max 1650 us)"
+  ],
+  "3e73398d|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "3e73398d|B1/B02": [
+   "FAIL",
+   "resid=-15.0 dB"
+  ],
+  "3e73398d|B2/B02": [
+   "PASS",
+   "worst=0.244 dB over 21 bands"
+  ],
+  "3e73398d|C1/B02": [
+   "PASS",
+   "measured=13.50 dB expected=13.48 dB"
+  ],
+  "3e73398d|D1/B02": [
+   "FAIL",
+   "g0=-15.6 g25=-15.3 g75=-14.7 g10=-14.3"
+  ],
+  "3e73398d|D2/B02": [
+   "PASS",
+   "m0=-149.8 m10=-151.4 ob_m12=-148.2 ob_p6=-147.3"
+  ],
+  "3e73398d|D3/B02": [
+   "FAIL",
+   "resid=-15.0 dB"
+  ],
+  "3e73398d|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "3e73398d|F1/B02": [
+   "FAIL",
+   "maxDiff=0.000894 (-61.0 dBFS) first-diff-samples differing=383978 last@383999 (8000 ms)"
+  ],
+  "3e73398d|G1/B02": [
+   "PASS",
+   "p99=13.28 % (p50 1227 us, core p50 617 us, max 1516 us)"
+  ],
+  "3e73398d|G1/A01_44100": [
+   "PASS",
+   "p99=13.63 % p50=1138 us resamplerLatency=4 load_ms=12.5423"
+  ],
+  "3e73398d|G1/A01_96000": [
+   "PASS",
+   "p99=14.04 % p50=543 us resamplerLatency=8 load_ms=12.199"
+  ],
+  "3e73398d|J1": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "54c990fe|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "54c990fe|B1/A01": [
+   "FAIL",
+   "resid=-15.7 dB"
+  ],
+  "54c990fe|B2/A01": [
+   "PASS",
+   "worst=0.259 dB over 21 bands"
+  ],
+  "54c990fe|C1/A01": [
+   "PASS",
+   "measured=-0.77 dB expected=-0.74 dB"
+  ],
+  "54c990fe|D1/A01": [
+   "FAIL",
+   "g0=-16.1 g25=-15.9 g75=-15.5 g10=-15.2"
+  ],
+  "54c990fe|D2/A01": [
+   "PASS",
+   "m0=-149.9 m10=-151.4 ob_m12=-148.3 ob_p6=-147.3"
+  ],
+  "54c990fe|D3/A01": [
+   "FAIL",
+   "resid=-15.7 dB"
+  ],
+  "54c990fe|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "54c990fe|F1/A01": [
+   "FAIL",
+   "maxDiff=0.00023 (-72.8 dBFS) first-diff-samples differing=109750 last@109821 (2288 ms)"
+  ],
+  "54c990fe|G1/A01": [
+   "PASS",
+   "p99=11.30 % (p50 914 us, core p50 449 us, max 1261 us)"
+  ],
+  "54c990fe|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "54c990fe|B1/B02": [
+   "FAIL",
+   "resid=-18.4 dB"
+  ],
+  "54c990fe|B2/B02": [
+   "PASS",
+   "worst=0.2 dB over 21 bands"
+  ],
+  "54c990fe|C1/B02": [
+   "PASS",
+   "measured=-0.74 dB expected=-0.74 dB"
+  ],
+  "54c990fe|D1/B02": [
+   "FAIL",
+   "g0=-18.9 g25=-18.6 g75=-18.3 g10=-18.3"
+  ],
+  "54c990fe|D2/B02": [
+   "PASS",
+   "m0=-150.0 m10=-151.3 ob_m12=-148.2 ob_p6=-147.3"
+  ],
+  "54c990fe|D3/B02": [
+   "FAIL",
+   "resid=-18.4 dB"
+  ],
+  "54c990fe|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "54c990fe|F1/B02": [
+   "FAIL",
+   "maxDiff=0.000147 (-76.7 dBFS) first-diff-samples differing=383980 last@383999 (8000 ms)"
+  ],
+  "54c990fe|G1/B02": [
+   "PASS",
+   "p99=10.50 % (p50 982 us, core p50 482 us, max 1202 us)"
+  ],
+  "54c990fe|G1/A01_44100": [
+   "PASS",
+   "p99=11.77 % p50=1057 us resamplerLatency=4 load_ms=12.1243"
+  ],
+  "54c990fe|G1/A01_96000": [
+   "PASS",
+   "p99=12.88 % p50=544 us resamplerLatency=8 load_ms=11.7718"
+  ],
+  "54c990fe|J1": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "5b067b6d|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "5b067b6d|B1/A01": [
+   "FAIL",
+   "resid=-15.4 dB"
+  ],
+  "5b067b6d|B2/A01": [
+   "PASS",
+   "worst=0.156 dB over 21 bands"
+  ],
+  "5b067b6d|C1/A01": [
+   "PASS",
+   "measured=2.18 dB expected=2.23 dB"
+  ],
+  "5b067b6d|D1/A01": [
+   "FAIL",
+   "g0=-14.2 g25=-14.6 g75=-15.5 g10=-14.5"
+  ],
+  "5b067b6d|D2/A01": [
+   "PASS",
+   "m0=-149.9 m10=-151.5 ob_m12=-148.2 ob_p6=-147.3"
+  ],
+  "5b067b6d|D3/A01": [
+   "FAIL",
+   "resid=-15.4 dB"
+  ],
+  "5b067b6d|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "5b067b6d|F1/A01": [
+   "FAIL",
+   "maxDiff=9.84e-05 (-80.1 dBFS) first-diff-samples differing=383980 last@383999 (8000 ms)"
+  ],
+  "5b067b6d|G1/A01": [
+   "PASS",
+   "p99=12.74 % (p50 894 us, core p50 435 us, max 1516 us)"
+  ],
+  "5b067b6d|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "5b067b6d|B1/B02": [
+   "FAIL",
+   "resid=-18.3 dB"
+  ],
+  "5b067b6d|B2/B02": [
+   "PASS",
+   "worst=0.161 dB over 21 bands"
+  ],
+  "5b067b6d|C1/B02": [
+   "PASS",
+   "measured=2.22 dB expected=2.23 dB"
+  ],
+  "5b067b6d|D1/B02": [
+   "FAIL",
+   "g0=-18.8 g25=-18.4 g75=-18.3 g10=-18.2"
+  ],
+  "5b067b6d|D2/B02": [
+   "PASS",
+   "m0=-149.8 m10=-151.3 ob_m12=-148.3 ob_p6=-147.4"
+  ],
+  "5b067b6d|D3/B02": [
+   "FAIL",
+   "resid=-18.3 dB"
+  ],
+  "5b067b6d|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "5b067b6d|F1/B02": [
+   "FAIL",
+   "maxDiff=0.000136 (-77.3 dBFS) first-diff-samples differing=383976 last@383999 (8000 ms)"
+  ],
+  "5b067b6d|G1/B02": [
+   "PASS",
+   "p99=12.47 % (p50 1103 us, core p50 546 us, max 1438 us)"
+  ],
+  "5b067b6d|G1/A01_44100": [
+   "PASS",
+   "p99=13.15 % p50=1039 us resamplerLatency=4 load_ms=12.0552"
+  ],
+  "5b067b6d|G1/A01_96000": [
+   "PASS",
+   "p99=13.70 % p50=498 us resamplerLatency=8 load_ms=11.6852"
+  ],
+  "5b067b6d|J1": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "687b9b24|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "687b9b24|B1/A01": [
+   "FAIL",
+   "resid=-19.4 dB"
+  ],
+  "687b9b24|B2/A01": [
+   "PASS",
+   "worst=0.193 dB over 21 bands"
+  ],
+  "687b9b24|C1/A01": [
+   "PASS",
+   "measured=-4.80 dB expected=-4.80 dB"
+  ],
+  "687b9b24|D1/A01": [
+   "FAIL",
+   "g0=-20.8 g25=-20.2 g75=-18.5 g10=-17.3"
+  ],
+  "687b9b24|D2/A01": [
+   "PASS",
+   "m0=-149.8 m10=-151.8 ob_m12=-148.1 ob_p6=-147.2"
+  ],
+  "687b9b24|D3/A01": [
+   "FAIL",
+   "resid=-19.4 dB"
+  ],
+  "687b9b24|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "687b9b24|F1/A01": [
+   "FAIL",
+   "maxDiff=0.000407 (-67.8 dBFS) first-diff-samples differing=383977 last@383999 (8000 ms)"
+  ],
+  "687b9b24|G1/A01": [
+   "PASS",
+   "p99=8.63 % (p50 670 us, core p50 327 us, max 963 us)"
+  ],
+  "687b9b24|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "687b9b24|B1/B02": [
+   "FAIL",
+   "resid=-20.8 dB"
+  ],
+  "687b9b24|B2/B02": [
+   "PASS",
+   "worst=0.122 dB over 21 bands"
+  ],
+  "687b9b24|C1/B02": [
+   "PASS",
+   "measured=-4.80 dB expected=-4.80 dB"
+  ],
+  "687b9b24|D1/B02": [
+   "FAIL",
+   "g0=-22.2 g25=-21.4 g75=-20.2 g10=-19.4"
+  ],
+  "687b9b24|D2/B02": [
+   "PASS",
+   "m0=-149.9 m10=-151.7 ob_m12=-148.1 ob_p6=-147.2"
+  ],
+  "687b9b24|D3/B02": [
+   "FAIL",
+   "resid=-20.8 dB"
+  ],
+  "687b9b24|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "687b9b24|F1/B02": [
+   "FAIL",
+   "maxDiff=0.000403 (-67.9 dBFS) first-diff-samples differing=383973 last@383999 (8000 ms)"
+  ],
+  "687b9b24|G1/B02": [
+   "PASS",
+   "p99=9.03 % (p50 762 us, core p50 374 us, max 1201 us)"
+  ],
+  "687b9b24|G1/A01_44100": [
+   "PASS",
+   "p99=9.30 % p50=807 us resamplerLatency=4 load_ms=8.06983"
+  ],
+  "687b9b24|G1/A01_96000": [
+   "PASS",
+   "p99=9.54 % p50=395 us resamplerLatency=8 load_ms=7.61883"
+  ],
+  "687b9b24|J1": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "7dc2f69a|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "7dc2f69a|B1/A01": [
+   "FAIL",
+   "resid=-18.1 dB"
+  ],
+  "7dc2f69a|B2/A01": [
+   "PASS",
+   "worst=0.165 dB over 21 bands"
+  ],
+  "7dc2f69a|C1/A01": [
+   "PASS",
+   "measured=-1.58 dB expected=-1.56 dB"
+  ],
+  "7dc2f69a|D1/A01": [
+   "FAIL",
+   "g0=-19.4 g25=-18.7 g75=-17.6 g10=-17.1"
+  ],
+  "7dc2f69a|D2/A01": [
+   "PASS",
+   "m0=-149.9 m10=-151.4 ob_m12=-148.2 ob_p6=-147.3"
+  ],
+  "7dc2f69a|D3/A01": [
+   "FAIL",
+   "resid=-18.1 dB"
+  ],
+  "7dc2f69a|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "7dc2f69a|F1/A01": [
+   "FAIL",
+   "maxDiff=9.12e-05 (-80.8 dBFS) first-diff-samples differing=383971 last@383999 (8000 ms)"
+  ],
+  "7dc2f69a|G1/A01": [
+   "PASS",
+   "p99=11.27 % (p50 907 us, core p50 440 us, max 1694 us)"
+  ],
+  "7dc2f69a|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "7dc2f69a|B1/B02": [
+   "FAIL",
+   "resid=-20.1 dB"
+  ],
+  "7dc2f69a|B2/B02": [
+   "PASS",
+   "worst=0.11 dB over 21 bands"
+  ],
+  "7dc2f69a|C1/B02": [
+   "PASS",
+   "measured=-1.56 dB expected=-1.56 dB"
+  ],
+  "7dc2f69a|D1/B02": [
+   "FAIL",
+   "g0=-21.1 g25=-20.5 g75=-19.8 g10=-19.6"
+  ],
+  "7dc2f69a|D2/B02": [
+   "PASS",
+   "m0=-149.8 m10=-151.4 ob_m12=-148.2 ob_p6=-147.3"
+  ],
+  "7dc2f69a|D3/B02": [
+   "FAIL",
+   "resid=-20.1 dB"
+  ],
+  "7dc2f69a|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "7dc2f69a|F1/B02": [
+   "FAIL",
+   "maxDiff=7.46e-05 (-82.5 dBFS) first-diff-samples differing=383979 last@383999 (8000 ms)"
+  ],
+  "7dc2f69a|G1/B02": [
+   "PASS",
+   "p99=10.53 % (p50 971 us, core p50 476 us, max 1303 us)"
+  ],
+  "7dc2f69a|G1/A01_44100": [
+   "PASS",
+   "p99=12.16 % p50=1055 us resamplerLatency=4 load_ms=12.007"
+  ],
+  "7dc2f69a|G1/A01_96000": [
+   "PASS",
+   "p99=12.13 % p50=511 us resamplerLatency=8 load_ms=11.7276"
+  ],
+  "7dc2f69a|J1": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "ac67366d|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "ac67366d|B1/A01": [
+   "FAIL",
+   "resid=-17.5 dB"
+  ],
+  "ac67366d|B2/A01": [
+   "PASS",
+   "worst=0.305 dB over 21 bands"
+  ],
+  "ac67366d|C1/A01": [
+   "PASS",
+   "measured=0.01 dB expected=0.00 dB"
+  ],
+  "ac67366d|D1/A01": [
+   "FAIL",
+   "g0=-18.9 g25=-18.2 g75=-16.9 g10=-16.6"
+  ],
+  "ac67366d|D2/A01": [
+   "PASS",
+   "m0=-149.8 m10=-151.4 ob_m12=-148.3 ob_p6=-147.3"
+  ],
+  "ac67366d|D3/A01": [
+   "FAIL",
+   "resid=-17.5 dB"
+  ],
+  "ac67366d|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "ac67366d|F1/A01": [
+   "FAIL",
+   "maxDiff=0.0035 (-49.1 dBFS) first-diff-samples differing=383979 last@383999 (8000 ms)"
+  ],
+  "ac67366d|G1/A01": [
+   "PASS",
+   "p99=12.05 % (p50 919 us, core p50 448 us, max 1422 us)"
+  ],
+  "ac67366d|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "ac67366d|B1/B02": [
+   "FAIL",
+   "resid=-17.9 dB"
+  ],
+  "ac67366d|B2/B02": [
+   "PASS",
+   "worst=0.28 dB over 21 bands"
+  ],
+  "ac67366d|C1/B02": [
+   "PASS",
+   "measured=0.00 dB expected=0.00 dB"
+  ],
+  "ac67366d|D1/B02": [
+   "FAIL",
+   "g0=-19.6 g25=-18.8 g75=-17.3 g10=-16.8"
+  ],
+  "ac67366d|D2/B02": [
+   "PASS",
+   "m0=-149.8 m10=-151.5 ob_m12=-148.2 ob_p6=-147.3"
+  ],
+  "ac67366d|D3/B02": [
+   "FAIL",
+   "resid=-17.9 dB"
+  ],
+  "ac67366d|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "ac67366d|F1/B02": [
+   "FAIL",
+   "maxDiff=0.00379 (-48.4 dBFS) first-diff-samples differing=383973 last@383999 (8000 ms)"
+  ],
+  "ac67366d|G1/B02": [
+   "PASS",
+   "p99=12.09 % (p50 1113 us, core p50 561 us, max 1344 us)"
+  ],
+  "ac67366d|G1/A01_44100": [
+   "PASS",
+   "p99=12.82 % p50=1102 us resamplerLatency=4 load_ms=13.0615"
+  ],
+  "ac67366d|G1/A01_96000": [
+   "PASS",
+   "p99=14.17 % p50=529 us resamplerLatency=8 load_ms=12.2885"
+  ],
+  "ac67366d|J1": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "d996454c|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "d996454c|B1/A01": [
+   "FAIL",
+   "resid=-23.6 dB"
+  ],
+  "d996454c|B2/A01": [
+   "PASS",
+   "worst=0.205 dB over 21 bands"
+  ],
+  "d996454c|C1/A01": [
+   "PASS",
+   "measured=-0.00 dB expected=0.00 dB"
+  ],
+  "d996454c|D1/A01": [
+   "FAIL",
+   "g0=-25.0 g25=-24.5 g75=-22.0 g10=-19.8"
+  ],
+  "d996454c|D2/A01": [
+   "PASS",
+   "m0=-149.7 m10=-151.7 ob_m12=-148.3 ob_p6=-147.3"
+  ],
+  "d996454c|D3/A01": [
+   "FAIL",
+   "resid=-23.6 dB"
+  ],
+  "d996454c|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "d996454c|F1/A01": [
+   "FAIL",
+   "maxDiff=0.000251 (-72.0 dBFS) first-diff-samples differing=383980 last@383999 (8000 ms)"
+  ],
+  "d996454c|G1/A01": [
+   "PASS",
+   "p99=12.88 % (p50 981 us, core p50 481 us, max 1485 us)"
+  ],
+  "d996454c|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "d996454c|B1/B02": [
+   "FAIL",
+   "resid=-25.2 dB"
+  ],
+  "d996454c|B2/B02": [
+   "PASS",
+   "worst=0.169 dB over 21 bands"
+  ],
+  "d996454c|C1/B02": [
+   "PASS",
+   "measured=-0.00 dB expected=0.00 dB"
+  ],
+  "d996454c|D1/B02": [
+   "FAIL",
+   "g0=-26.0 g25=-25.8 g75=-23.6 g10=-21.5"
+  ],
+  "d996454c|D2/B02": [
+   "PASS",
+   "m0=-149.7 m10=-151.6 ob_m12=-148.3 ob_p6=-147.3"
+  ],
+  "d996454c|D3/B02": [
+   "FAIL",
+   "resid=-25.2 dB"
+  ],
+  "d996454c|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "d996454c|F1/B02": [
+   "FAIL",
+   "maxDiff=0.000664 (-63.6 dBFS) first-diff-samples differing=383972 last@383999 (8000 ms)"
+  ],
+  "d996454c|G1/B02": [
+   "PASS",
+   "p99=12.51 % (p50 1090 us, core p50 537 us, max 1402 us)"
+  ],
+  "d996454c|G1/A01_44100": [
+   "PASS",
+   "p99=13.75 % p50=1151 us resamplerLatency=4 load_ms=13.7424"
+  ],
+  "d996454c|G1/A01_96000": [
+   "PASS",
+   "p99=14.63 % p50=572 us resamplerLatency=8 load_ms=13.2911"
+  ],
+  "d996454c|J1": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "f7a96d04|A1/A01": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "f7a96d04|B1/A01": [
+   "FAIL",
+   "resid=-16.4 dB"
+  ],
+  "f7a96d04|B2/A01": [
+   "PASS",
+   "worst=0.308 dB over 21 bands"
+  ],
+  "f7a96d04|C1/A01": [
+   "PASS",
+   "measured=-0.88 dB expected=-0.87 dB"
+  ],
+  "f7a96d04|D1/A01": [
+   "FAIL",
+   "g0=-17.5 g25=-16.8 g75=-16.1 g10=-15.7"
+  ],
+  "f7a96d04|D2/A01": [
+   "PASS",
+   "m0=-149.9 m10=-151.4 ob_m12=-148.3 ob_p6=-147.4"
+  ],
+  "f7a96d04|D3/A01": [
+   "FAIL",
+   "resid=-16.4 dB"
+  ],
+  "f7a96d04|E1/A01": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "f7a96d04|F1/A01": [
+   "FAIL",
+   "maxDiff=0.00148 (-56.6 dBFS) first-diff-samples differing=383980 last@383999 (8000 ms)"
+  ],
+  "f7a96d04|G1/A01": [
+   "PASS",
+   "p99=12.43 % (p50 878 us, core p50 436 us, max 2051 us)"
+  ],
+  "f7a96d04|A1/B02": [
+   "PASS",
+   "maxDiff=0"
+  ],
+  "f7a96d04|B1/B02": [
+   "FAIL",
+   "resid=-17.2 dB"
+  ],
+  "f7a96d04|B2/B02": [
+   "PASS",
+   "worst=0.293 dB over 21 bands"
+  ],
+  "f7a96d04|C1/B02": [
+   "PASS",
+   "measured=-0.86 dB expected=-0.87 dB"
+  ],
+  "f7a96d04|D1/B02": [
+   "FAIL",
+   "g0=-19.2 g25=-18.2 g75=-16.6 g10=-16.3"
+  ],
+  "f7a96d04|D2/B02": [
+   "PASS",
+   "m0=-149.8 m10=-151.4 ob_m12=-148.3 ob_p6=-147.3"
+  ],
+  "f7a96d04|D3/B02": [
+   "FAIL",
+   "resid=-17.2 dB"
+  ],
+  "f7a96d04|E1/B02": [
+   "PASS",
+   "maxDiffL=0 maxDiffR=0"
+  ],
+  "f7a96d04|F1/B02": [
+   "FAIL",
+   "maxDiff=0.00478 (-46.4 dBFS) first-diff-samples differing=383985 last@383999 (8000 ms)"
+  ],
+  "f7a96d04|G1/B02": [
+   "PASS",
+   "p99=11.55 % (p50 1027 us, core p50 521 us, max 2762 us)"
+  ],
+  "f7a96d04|G1/A01_44100": [
+   "PASS",
+   "p99=12.52 % p50=1029 us resamplerLatency=4 load_ms=12.145"
+  ],
+  "f7a96d04|G1/A01_96000": [
+   "PASS",
+   "p99=14.14 % p50=507 us resamplerLatency=8 load_ms=11.4574"
+  ],
+  "f7a96d04|J1": [
+   "PASS",
+   "maxDiff=0"
+  ]
+ },
+ "bad": [
+  [
+   "empty",
+   "PASS",
+   "error=\"NAM load error: Could not parse .nam file [/private/tmp/claude-501/s/669531529836/scratchp\" threw=0 slotKept=1 sameAudio=True"
+  ],
+  [
+   "garbage",
+   "PASS",
+   "error=\"NAM load error: Could not parse .nam file [/private/tmp/claude-501/s/669531529836/scratchp\" threw=0 slotKept=1 sameAudio=True"
+  ],
+  [
+   "truncated_half",
+   "PASS",
+   "error=\"NAM load error: Could not parse .nam file [/private/tmp/claude-501/s/669531529836/scratchp\" threw=0 slotKept=1 sameAudio=True"
+  ],
+  [
+   "missing_architecture",
+   "PASS",
+   "error=\"NAM load error: Invalid .nam file [/private/tmp/claude-501/s/669531529836/scratchpad/00e-n\" threw=0 slotKept=1 sameAudio=True"
+  ],
+  [
+   "future_version",
+   "PASS",
+   "error=\"NAM load error: Model config is an unsupported version 99.0.0.\" threw=0 slotKept=1 sameAudio=True"
+  ],
+  [
+   "short_weights",
+   "PASS",
+   "error=\"NAM load error: Weight mismatch: provided 6901 weights, but the model expects more.\" threw=0 slotKept=1 sameAudio=True"
+  ],
+  [
+   "extra_weights",
+   "PASS",
+   "error=\"NAM load error: Weight mismatch: assigned 13803 weights, but 13852 were provided.\" threw=0 slotKept=1 sameAudio=True"
+  ],
+  [
+   "nan_weights",
+   "PASS",
+   "error=\"NAM load error: Could not parse .nam file [/private/tmp/claude-501/s/669531529836/scratchp\" threw=0 slotKept=1 sameAudio=True"
+  ],
+  [
+   "huge_weights",
+   "FAIL",
+   "error=\"<none: accepted>\" threw=0 slotKept=0 sameAudio=False"
+  ],
+  [
+   "unknown_architecture",
+   "PASS",
+   "error=\"NAM load error: No config parser registered for architecture: NoSuchNet\" threw=0 slotKept=1 sameAudio=True"
+  ],
+  [
+   "directory",
+   "PASS",
+   "error=\"NAM file does not exist: /private/tmp/claude-501/s/669531529836/scratchpad/00e-nam-run2/ba\" threw=0 slotKept=1 sameAudio=True"
+  ],
+  [
+   "missing_path",
+   "PASS",
+   "error=\"NAM file does not exist: /private/tmp/claude-501/s/669531529836/scratchpad/00e-nam-run2/ba\" threw=0 slotKept=1 sameAudio=True"
+  ]
+ ],
+ "inputs": {
+  "A01": "af8219f581b8e8399c18a003d754ac3f12d652062c73647ec57dd38185ed4685",
+  "B02": "55f90601770abbee33021af257738e7bfdd8e521e1f921758e6811f580ce4c08",
+  "A01_44100": "bda802d2f0da886d5da77498d6bcc00ca04c2c98b5ed19158b06093fd0aec893",
+  "A01_96000": "f2491ec86800a0dc3b8573d0523f1c7c5d34b9c6b2fe27c5f502aca68bfa4bf8"
+ }
+}
