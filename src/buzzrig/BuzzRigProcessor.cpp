@@ -298,6 +298,23 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     p.push_back(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{param::kKgMode, 2}, "Gate Mode", juce::StringArray{"Gate", "Expander"}, 0));
 
+    // 07-studio-drive: appended last (version hint 2). Defaults = Legacy layout; absent in old sessions = defaults.
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{param::kDriveLayout, 2}, "Drive Layout", juce::StringArray{"Legacy", "Studio"}, 0));
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{param::kDriveSel, 2}, "Drive Select", juce::StringArray{"OD", "DRT", "Grind", "Fuzz"}, 0));
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kFuzzOn, 2}, "Fuzz On", false));
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{param::kFuzzMode, 2}, "Fuzz Mode", juce::StringArray{"Vintage", "Modern"}, 0));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{param::kFuzzAmount, 2}, "Fuzz Amount", juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 50.0f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{param::kFuzzBass, 2}, "Fuzz Bass", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{param::kFuzzTreble, 2}, "Fuzz Treble", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{param::kFuzzLevel, 2}, "Fuzz Level", juce::NormalisableRange<float>(-18.0f, 18.0f, 0.1f), 0.0f));
+
     return {p.begin(), p.end()};
 }
 
@@ -365,6 +382,111 @@ juce::String BuzzRigProcessor::getLastStatusMessage() const {
     return statusMessage_;
 }
 
+// ============================================================================
+// Studio Drive (07-studio-drive): exactly one of OD / DRT / Grind / Fuzz, 15 ms linear crossfade between the modes.
+// out = dry + sum_k m_k * (wet_k - dry), m_k ramps to (driveSel == k && On_k) in 15 ms. A pedal runs only while m_k > 0 or its target is 1;
+// it is reset once when it falls silent. The whole stage is delayed by the Fuzz oversampler latency (4 samples: composite and dry
+// delayed, the Fuzz wet is added undelayed), so the latency does not depend on the selected mode and is published in Studio.
+// ============================================================================
+void BuzzRigProcessor::resetStudioDrive() {
+    sdMix_.fill(0.0f);
+    sdRunning_.fill(false);
+    for (auto& l : sdAccDelay_) l.fill(0.0f);
+    for (auto& l : sdDryDelay_) l.fill(0.0f);
+    sdDelayPos_ = 0;
+    fuzzPedal_.reset();
+}
+
+void BuzzRigProcessor::processStudioDrive(juce::AudioBuffer<float>& buffer) {
+    const int numCh = std::min(buffer.getNumChannels(), 2);
+    const int total = buffer.getNumSamples();
+    if (numCh <= 0 || total <= 0 || sdDry_.getNumSamples() <= 0) return;
+    const int cap = sdDry_.getNumSamples();
+
+    const int sel = std::clamp(static_cast<int>(std::lround(getRaw(param::kDriveSel))), 0, 3);
+    const bool onFlag[4] = { getBool(param::kOdOn), getBool(param::kDrtOn), getBool(param::kGrindOn), getBool(param::kFuzzOn) };
+    float target[4];
+    for (int k = 0; k < 4; ++k) target[k] = (sel == k && onFlag[k]) ? 1.0f : 0.0f;
+    const float step = static_cast<float>(1.0 / (0.015 * sampleRate_));
+
+    GrindPedal::Parameters gp;
+    gp.on = true;
+    gp.mode = std::clamp(static_cast<int>(std::lround(getRaw(param::kGrindMode))), 0, GrindPedal::kModes - 1);
+    gp.boostPct = getRaw(param::kGrindBoost);
+    gp.saturation = getBool(param::kGrindSat);
+    gp.trimDb = getRaw(param::kGrindTrim);
+    FuzzVintage::Parameters fp;
+    fp.mode = getRaw(param::kFuzzMode) >= 0.5f ? FuzzVintage::Mode::Modern : FuzzVintage::Mode::Vintage;
+    fp.fuzzPercent = getRaw(param::kFuzzAmount);
+    fp.bassDb = getRaw(param::kFuzzBass);
+    fp.trebleDb = getRaw(param::kFuzzTreble);
+    fp.levelDb = getRaw(param::kFuzzLevel);
+    fp.bypass = false;
+    fuzzPedal_.setParameters(fp);
+    const auto odLaw = odLaw_.load(std::memory_order_relaxed);
+    const bool drtLegacy = drtLegacyFilter_.load(std::memory_order_relaxed);
+
+    for (int start = 0; start < total; start += cap) {
+        const int n = std::min(cap, total - start);
+        for (int c = 0; c < numCh; ++c) {
+            sdDry_.copyFrom(c, 0, buffer, c, start, n);
+            sdAcc_.copyFrom(c, 0, buffer, c, start, n);
+        }
+        for (int k = 0; k < 4; ++k) {
+            const bool active = sdMix_[static_cast<std::size_t>(k)] > 0.0f || target[k] > 0.0f;
+            if (!active) {
+                if (sdRunning_[static_cast<std::size_t>(k)]) {
+                    sdRunning_[static_cast<std::size_t>(k)] = false;
+                    if (k == 0) odPedal_.reset(); else if (k == 1) drtPedal_.reset();
+                    else if (k == 2) grindPedal_.reset(); else fuzzPedal_.reset();
+                }
+                continue;
+            }
+            sdRunning_[static_cast<std::size_t>(k)] = true;
+            for (int c = 0; c < numCh; ++c) sdWet_.copyFrom(c, 0, sdDry_, c, 0, n);
+            float* wp[2] = { sdWet_.getWritePointer(0), numCh > 1 ? sdWet_.getWritePointer(1) : nullptr };
+            if (k == 0 || k == 1) {
+                juce::AudioBuffer<float> view(wp, numCh, n);
+                if (k == 0)
+                    odPedal_.process(view, true, getRaw(param::kOdDrive) * 0.1f, getRaw(param::kOdTone) * 0.1f,
+                                     getRaw(param::kOdLevel) * 0.1f, odLaw);
+                else
+                    drtPedal_.process(view, true, getRaw(param::kDrtDist) * 0.1f, getRaw(param::kDrtFilter) * 0.1f,
+                                      getRaw(param::kDrtLevel) * 0.1f, drtLegacy);
+            } else if (k == 2) {
+                grindPedal_.process(wp, numCh, n, gp);
+            } else {
+                fuzzPedal_.process(wp[0], wp[1], n);
+            }
+            if (k == 3) continue;   // Fuzz is mixed below, after the alignment delay (sdWet_ keeps its output)
+            float m = sdMix_[static_cast<std::size_t>(k)];
+            for (int i = 0; i < n; ++i) {
+                m = m < target[k] ? std::min(target[k], m + step) : std::max(target[k], m - step);
+                for (int c = 0; c < numCh; ++c)
+                    sdAcc_.getWritePointer(c)[i] += m * (sdWet_.getReadPointer(c)[i] - sdDry_.getReadPointer(c)[i]);
+            }
+            sdMix_[static_cast<std::size_t>(k)] = m;
+        }
+
+        const bool fuzzActive = sdRunning_[3];
+        float m = sdMix_[3];
+        for (int i = 0; i < n; ++i) {
+            if (fuzzActive) m = m < target[3] ? std::min(target[3], m + step) : std::max(target[3], m - step);
+            for (int c = 0; c < numCh; ++c) {
+                auto& al = sdAccDelay_[static_cast<std::size_t>(c)];
+                auto& dl = sdDryDelay_[static_cast<std::size_t>(c)];
+                const auto pos = static_cast<std::size_t>(sdDelayPos_);
+                const float a4 = al[pos], d4 = dl[pos];
+                al[pos] = sdAcc_.getReadPointer(c)[i];
+                dl[pos] = sdDry_.getReadPointer(c)[i];
+                buffer.getWritePointer(c)[start + i] = fuzzActive ? a4 + m * (sdWet_.getReadPointer(c)[i] - d4) : a4;
+            }
+            sdDelayPos_ = (sdDelayPos_ + 1) & 3;
+        }
+        if (fuzzActive) sdMix_[3] = m;
+    }
+}
+
 void BuzzRigProcessor::updateReportedLatency() {
     int want = getBool(param::kPitchHq)
         ? transposeHqEngine_.getLatencySamples()
@@ -382,6 +504,9 @@ void BuzzRigProcessor::updateReportedLatency() {
     // voice latency also at Sub Mix 0 % and bypass, so the PDC is constant while the engine is selected.
     if (getBool(param::kChugAdvEngine))
         want += chugAdvanced_.latencySamples();
+    // 07-studio-drive: the Studio layout aligns every mode to the Fuzz oversampler delay (constant while Studio is selected).
+    if (getBool(param::kPreFxSecOn) && getBool(param::kDriveLayout))
+        want += FuzzVintage::kLatencySamples;
     // 01c-nam: a NAM model trained at another rate than the host runs behind a host->model->host converter that
     // delays the signal in series; counted while the amp section runs that model (same condition as the engine).
     if (getBool(param::kAmpSecOn)) {
@@ -426,6 +551,11 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     oct2Engine_.prepare(sampleRate_, 2);
 
     grindPedal_.prepare(sampleRate_);
+    fuzzPedal_.prepare(sampleRate_);
+    resetStudioDrive();
+    sdDry_.setSize(2, maxBlockSize_, false, true, true);
+    sdWet_.setSize(2, maxBlockSize_, false, true, true);
+    sdAcc_.setSize(2, maxBlockSize_, false, true, true);
     odPedal_.prepare(sampleRate_);
     drtPedal_.prepare(sampleRate_);
     phsrPedal_.prepare(sampleRate_);
@@ -488,6 +618,7 @@ void BuzzRigProcessor::releaseResources() {
     oct1Engine_.reset();
     oct2Engine_.reset();
     grindPedal_.reset();
+    resetStudioDrive();
     odPedal_.reset();
     drtPedal_.reset();
     phsrPedal_.reset();
@@ -878,6 +1009,13 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 
     // 6. Pre-FX Stompboxes: OD -> DRT -> PHSR -> CHR
     if (getBool(param::kPreFxSecOn)) {
+      const bool studioDrive = getBool(param::kDriveLayout);
+      if (studioDrive) {
+        processStudioDrive(buffer);
+      } else {
+        if (sdRunning_[3]) fuzzPedal_.reset();   // leaving Studio: Legacy never runs Fuzz
+        sdMix_.fill(0.0f);
+        sdRunning_.fill(false);
         {
             GrindPedal::Parameters gp;
             gp.on = getBool(param::kGrindOn);
@@ -898,6 +1036,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                           getRaw(param::kDrtFilter) * 0.1f,
                           getRaw(param::kDrtLevel) * 0.1f,
                           drtLegacyFilter_.load(std::memory_order_relaxed));
+      }
 
         phsrPedal_.process(buffer, getBool(param::kPhsrOn),
                            getRaw(param::kPhsrRate),
@@ -1549,7 +1688,9 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
 
     // Grind (07-grind): sessions saved before these parameters carry no PARAM for them. APVTS::replaceState() leaves a missing
     // parameter at its current value, so add the defaults explicitly (Grind off) - an old session must not inherit a live Grind.
-    for (const char* id : {param::kGrindOn, param::kGrindMode, param::kGrindBoost, param::kGrindSat, param::kGrindTrim}) {
+    for (const char* id : {param::kGrindOn, param::kGrindMode, param::kGrindBoost, param::kGrindSat, param::kGrindTrim,
+                           param::kDriveLayout, param::kDriveSel, param::kFuzzOn, param::kFuzzMode, param::kFuzzAmount,
+                           param::kFuzzBass, param::kFuzzTreble, param::kFuzzLevel}) {
         bool found = false;
         for (auto* e : xmlState->getChildIterator())
             if (e->hasTagName("PARAM") && e->getStringAttribute("id") == id) { found = true; break; }

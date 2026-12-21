@@ -5,6 +5,7 @@
 #include "dsp/DualCabIR.h"
 #include "dsp/BuzzRigEffects.h"
 #include "dsp/ChugShaper.h"
+#include "dsp/FuzzVintage.h"
 #include "dsp/GrindPedal.h"
 #include "dsp/KeyGate.h"
 #include "dsp/ReverbEngine.h"
@@ -45,6 +46,17 @@ inline constexpr const char* kKgHpf        = "kgHpf";        // 20..400 Hz, dete
 inline constexpr const char* kKgDetector   = "kgDetector";   // 0=Internal (DI tap, default), 1=Key-Input (DI if the Key bus is disabled)
 inline constexpr const char* kKgBypass     = "kgBypass";
 inline constexpr const char* kKgMode       = "kgMode";     // 0 Gate, 1 Expander (08-gate-expander)
+
+// Studio Drive (07-studio-drive), appended last. Layout Legacy (0, default) = the old OD -> DRT chain with their own On flags;
+// Studio (1) = exactly one of OD / DRT / Grind / Fuzz (driveSel) with a 15 ms crossfade, enabled by its own On flag.
+inline constexpr const char* kDriveLayout  = "driveLayout";  // 0 Legacy, 1 Studio
+inline constexpr const char* kDriveSel     = "driveSel";     // 0 OD, 1 DRT, 2 Grind, 3 Fuzz
+inline constexpr const char* kFuzzOn       = "fuzzOn";       // Studio only
+inline constexpr const char* kFuzzMode     = "fuzzMode";     // 0 Vintage, 1 Modern (FuzzVintage::Mode)
+inline constexpr const char* kFuzzAmount   = "fuzzAmount";   // 0..100 %
+inline constexpr const char* kFuzzBass     = "fuzzBass";     // -12..+12 dB
+inline constexpr const char* kFuzzTreble   = "fuzzTreble";   // -12..+12 dB
+inline constexpr const char* kFuzzLevel    = "fuzzLevel";    // -18..+18 dB
 
 // Section bypasses
 inline constexpr const char* kPitchSecOn   = "pitchSecOn";
@@ -352,6 +364,15 @@ private:
     polypitch::SplicePitchEngine oct2Engine_;
 
     GrindPedal grindPedal_;
+    FuzzVintage fuzzPedal_;
+    // Studio Drive (07-studio-drive): per-pedal mix 0..1 (OD, DRT, Grind, Fuzz), ramped over 15 ms; scratch sized in prepareToPlay.
+    void processStudioDrive(juce::AudioBuffer<float>& buffer);
+    void resetStudioDrive();
+    std::array<float, 4> sdMix_ {};
+    std::array<bool, 4> sdRunning_ {};
+    juce::AudioBuffer<float> sdDry_, sdWet_, sdAcc_;
+    std::array<std::array<float, 8>, 2> sdAccDelay_ {}, sdDryDelay_ {};   // 4-sample output alignment lines (Fuzz latency)
+    int sdDelayPos_ = 0;
     OverdrivePedal odPedal_;
     DistortionPedal drtPedal_;
     PhaserPedal phsrPedal_;

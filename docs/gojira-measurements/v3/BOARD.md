@@ -29,6 +29,7 @@
 - `09-hq-stop-ultra` — строгие tier A, 44,1 кГц, слепое A/B и AU/VST3 в хосте
 - `09-hq-attack`, `09-live` — разметка DI и слепое прослушивание
 - `08-gate-ui` — редактор BuzzRig с полосой Studio Gate в живом окне REAPER (100/150/200 %), Standalone без Key-шины
+- `07-studio-drive` — слух переключения OD/DRT/Grind/Fuzz на живой игре, AU/VST3 в REAPER (смена Legacy↔Studio, PDC +4), органы выбора и Fuzz в редакторе (их нет)
 - `07-grind` — слух режимов Pre-EQ/Grind/Tight Mid против Fortin Grind, AU/VST3 в REAPER, UI (параметры `grind*` пока без органов в редакторе), независимая проверка формы Pre-EQ
 - `10-wow`, `13-glide`, `16-output` — автоматизация и UI в REAPER
 - `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
@@ -125,7 +126,7 @@
 </details>
 
 <details open>
-<summary><b>07 · Boost / Grind / OD / DRT</b> — 5/8 готово, 2 частично</summary>
+<summary><b>07 · Boost / Grind / OD / DRT</b> — 5/8 готово, 3 частично</summary>
 
 - ✅ `07-s4` — сверка АЧХ S4 OD/DRT с Gojira X ([отчёт](iterations/07-s4.md))
 - ✅ `07-drt-filter` — закон ручки Filter DRT ([отчёт](iterations/07-drt-filter.md))
@@ -133,8 +134,8 @@
 - ✅ `07-od-tone` — закон ручки Tone OD ([отчёт](iterations/07-od-tone.md))
 - ✅ `07-od-drive-lf` — НЧ-закон OD при малом Drive ([отчёт](iterations/07-od-drive-lf.md))
 - 🟡 `07-od-small-signal` — мягкое насыщение OD (диодная обратная связь, `odClipLaw`): цели 21/21 и hold-out 13/13; осталось: H2 на 1 кГц Drive 0, 2/32 на 44,1/96 кГц, слух, REAPER ([отчёт](iterations/07-od-small-signal.md))
-- 🔄 `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
-- ⬜ `07-studio-drive` — общий выбор OD/DRT/Grind/Fuzz с кроссфейдом 15 мс
+- 🟡 `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
+- 🟡 `07-studio-drive` — общий выбор OD/DRT/Grind/Fuzz с кроссфейдом 15 мс: S1–S12 PASS офлайн; нет органов в редакторе, слуха, AU/VST3 ([отчёт](iterations/07-studio-drive.md))
 </details>
 
 ### P1 · гитарный тракт
