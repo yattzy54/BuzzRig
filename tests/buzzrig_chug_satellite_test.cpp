@@ -39,6 +39,27 @@ static void setCustom(juce::AudioProcessorValueTreeState& a) {
     setPlain(a, "sub_mix", 64);
 }
 
+// What a plug-in wrapper (AU/VST3) sees: latency-change notifications from the processor.
+struct LatencyListener : juce::AudioProcessorListener {
+    int latencyChanges = 0;
+    void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override {}
+    void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails& d) override { latencyChanges += d.latencyChanged ? 1 : 0; }
+};
+
+// Sub voice alone audible: processes `in` (both channels) in 64-sample blocks and returns the left output.
+static std::vector<float> render(ChugSatelliteProcessor& p, const std::vector<float>& in) {
+    std::vector<float> out;
+    juce::MidiBuffer midi;
+    for (size_t pos = 0; pos < in.size(); pos += 64) {
+        const int n = static_cast<int>(std::min<size_t>(64, in.size() - pos));
+        juce::AudioBuffer<float> buf(2, n);
+        for (int ch = 0; ch < 2; ++ch) buf.copyFrom(ch, 0, in.data() + pos, n);
+        p.processBlock(buf, midi);
+        out.insert(out.end(), buf.getReadPointer(0), buf.getReadPointer(0) + n);
+    }
+    return out;
+}
+
 int main() {
     juce::ScopedJuceInitialiser_GUI init;
 
@@ -165,6 +186,48 @@ int main() {
         check(finite, "output finite with Sub Mix 100 %");
         setPlain(p.getValueTreeState(), "bypass", 1);
         check(p.getLatencySamples() == pdc, "PDC unchanged by Bypass");
+    }
+
+    // ---- 6. PDC is announced after a state restore (AU showed PDC 0 after reopening a project, 04-sub-c-host) ------
+    {
+        ChugSatelliteProcessor saved;
+        juce::MemoryBlock blob;
+        saved.getStateInformation(blob);
+        ChugSatelliteProcessor p;
+        LatencyListener l;
+        p.addListener(&l);                       // wrappers register after construction
+        p.setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+        check(l.latencyChanges >= 1, "latency change announced after state restore (same latency as the constructor's)",
+              std::to_string(l.latencyChanges));
+        const int before = l.latencyChanges;
+        const char junk[] = "not a state blob";
+        p.setStateInformation(junk, static_cast<int>(sizeof(junk)));
+        check(l.latencyChanges == before, "garbage state announces nothing");
+        p.removeListener(&l);
+    }
+
+    // ---- 7. Output does not depend on how long the instance processed digital silence before the signal ------------
+    {
+        std::vector<float> sig(48000);
+        for (size_t i = 0; i < sig.size(); ++i)
+            sig[i] = 0.3f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * 61.74 * static_cast<double>(i + 1) / 48000.0));
+        auto make = [] {
+            auto p = std::make_unique<ChugSatelliteProcessor>();
+            p->setPlayConfigDetails(2, 2, 48000.0, 64);
+            p->prepareToPlay(48000.0, 64);
+            setPlain(p->getValueTreeState(), "sub_mix", 100);
+            return p;
+        };
+        auto fresh = make();
+        const auto ref = render(*fresh, sig);
+        for (const int preroll : {1, 58, 64, 1000, 24000, 48007}) {
+            auto p = make();
+            render(*p, std::vector<float>(static_cast<size_t>(preroll), 0.0f));
+            const auto out = render(*p, sig);
+            float d = 0.0f;
+            for (size_t i = 0; i < sig.size(); ++i) d = std::max(d, std::abs(out[i] - ref[i]));
+            check(d <= 1e-6f, "same output after " + std::to_string(preroll) + " samples of silent pre-roll", std::to_string(d));
+        }
     }
 
     std::cout << "\n" << g_pass << " passed, " << g_fail << " failed\n";

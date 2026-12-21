@@ -332,26 +332,21 @@ int main(int argc, char** argv) {
                 for (int ch = 0; ch < 2; ++ch) shifted.copyFrom(ch, delta, in, ch, 0, in.getNumSamples() - delta);
                 const auto outA = run(sat, shifted, block);
                 const double diff = maxAbsDiff(outB, 0, outA, 0, in.getNumSamples());
-                // (b) Unaligned input: the splice voice is not shift invariant (read heads land on other waveform
-                // phases), so only the level of the two shells is compared.
+                // (b) Same host input, as two tracks in a session (04-sub-c-host H4): after PDC compensation the outputs
+                // must null. BuzzRig feeds Chug a copy delayed by `delta`, so the sub voice has to be shift invariant.
                 ChugSatelliteProcessor sat2;
                 prepare(sat2, sr, block);
                 applyCardSat(sat2.getValueTreeState(), cs.card);
                 const auto outS = run(sat2, in, block);
-                auto rmsOf = [&](const juce::AudioBuffer<float>& b, int off) {
-                    double e = 0; const int n2 = in.getNumSamples() - delta;
-                    for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < n2; ++i) { const double v = b.getSample(ch, off + i); e += v * v; }
-                    return std::sqrt(e / (2.0 * n2));
-                };
-                const double dRms = toDb(rmsOf(outB, delta)) - toDb(rmsOf(outS, 0));
+                const double diffS = maxAbsDiff(outB, delta, outS, 0, in.getNumSamples() - delta);
                 double peak = 0;
                 for (int c = 0; c < 2; ++c) peak = std::max<double>(peak, outA.getMagnitude(c, 0, outA.getNumSamples()));
                 check(diff <= 1e-7 && peak > 0.01 && delta == bz.getLatencySamples() - 58,
                       "shells match on identical module input, block " + std::to_string(block) + ", " + cs.name,
                       "null " + std::to_string(toDb(diff)) + " dBFS, peak " + std::to_string(toDb(peak)) + " dBFS, shift " + std::to_string(delta));
-                check(std::abs(dRms) < 0.3,
-                      "shells match in level without alignment, block " + std::to_string(block) + ", " + cs.name,
-                      "RMS " + std::to_string(dRms) + " dB");
+                check(diffS <= 1e-7,
+                      "shells match on the same host input (PDC compensated), block " + std::to_string(block) + ", " + cs.name,
+                      "max|diff| " + std::to_string(diffS) + ", null " + std::to_string(toDb(diffS)) + " dBFS");
             }
         }
     }

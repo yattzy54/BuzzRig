@@ -2,6 +2,7 @@
 
 #include "dsp/SplicePitchEngine.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
@@ -36,19 +37,42 @@ public:
     void reset() {
         engine_.reset();
         filter_ = {};
+        started_ = false;
     }
 
     int getLatencySamples() const noexcept { return engine_.getLatencySamples(); }
 
     // Mono/stereo, arbitrary block sizes, no allocations. Use the same channel
     // layout as prepare(); inputs and outputs may alias as in Splice.
+    // The splice engine schedules its work on sample counters that start at reset(), so its output depends on where
+    // the signal falls on that grid. Exact digital silence right after reset() therefore does not advance it (the
+    // output is zero anyway): a delayed copy of a signal gives a delayed copy of the output. This keeps BuzzRig
+    // (Chug fed after the Transpose delay) and the Chug satellite sample-identical.
     void process(const float* const* inputs, float* const* outputs, int channels, int samples) {
         channels = std::clamp(channels, 1, channels_);
-        engine_.process(inputs, outputs, channels, samples);
+        int first = 0;
+        if (! started_) {
+            const auto silentAt = [&](int i) {
+                for (int c = 0; c < channels; ++c)
+                    if (inputs[c][i] != 0.0f) return false;
+                return true;
+            };
+            while (first < samples && silentAt(first)) ++first;
+            for (int c = 0; c < channels; ++c) std::fill(outputs[c], outputs[c] + first, 0.0f);
+            if (first == samples) return;
+            started_ = true;
+        }
+        std::array<const float*, 2> in {};
+        std::array<float*, 2> out {};
+        for (int c = 0; c < channels; ++c) {
+            in[static_cast<size_t>(c)] = inputs[c] + first;
+            out[static_cast<size_t>(c)] = outputs[c] + first;
+        }
+        engine_.process(in.data(), out.data(), channels, samples - first);
         for (int c = 0; c < channels; ++c) {
             auto& state = filter_[static_cast<size_t>(c)];
-            auto* audio = outputs[c];
-            for (int i = 0; i < samples; ++i) {
+            auto* audio = out[static_cast<size_t>(c)];
+            for (int i = 0; i < samples - first; ++i) {
                 const double x = audio[i];
                 const double y = b0_ * x + state.z1;
                 state.z1 = 2.0 * b0_ * x - a1_ * y + state.z2;
@@ -63,6 +87,7 @@ private:
     polypitch::SplicePitchEngine engine_;
     std::array<FilterState, 2> filter_ {};
     int channels_ = 2;
+    bool started_ = false;   // false until the first nonzero input after reset()
     double b0_ = 0.0, a1_ = 0.0, a2_ = 0.0;
 };
 

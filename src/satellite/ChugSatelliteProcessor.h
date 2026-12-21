@@ -112,8 +112,13 @@ public:
     }
     void setStateInformation(const void* data, int size) override {
         if (auto xml = getXmlFromBinary(data, size))
-            if (xml->hasTagName(apvts_.state.getType()))
+            if (xml->hasTagName(apvts_.state.getType())) {
                 apvts_.replaceState(juce::ValueTree::fromXml(*xml));
+                // The latency never changes with the state, so setLatencySamples() stays silent. AU hosts register
+                // their latency listener after construction and kept showing PDC 0 after reopening a project
+                // (same fix as BuzzRig, 01-host).
+                updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withLatencyChanged(true));
+            }
     }
 
 private:

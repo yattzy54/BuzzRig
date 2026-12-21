@@ -266,6 +266,8 @@ def lua_template(tracks, saved, done, dump_path, live_renders):
               f'    reaper.SetMediaTrackInfo_Value(tr, "B_MUTE", (nm == "{tag}") and 0 or 1)',
               f'    if nm == "{tag}" then',
               '      local it = reaper.AddMediaItemToTrack(tr); local tk = reaper.AddTakeToMediaItem(it)',
+              # API-created items get REAPER's 10 ms auto fades; project() items have none (false R0 != R1, 04-sub-c-satellite-fix)
+              '      for _, k in ipairs({"D_FADEINLEN", "D_FADEOUTLEN", "D_FADEINLEN_AUTO", "D_FADEOUTLEN_AUTO"}) do reaper.SetMediaItemInfo_Value(it, k, 0) end',
               f'      reaper.SetMediaItemTake_Source(tk, reaper.PCM_Source_CreateFromFile("{wav}"))',
               f'      reaper.SetMediaItemInfo_Value(it, "D_POSITION", 0); reaper.SetMediaItemInfo_Value(it, "D_LENGTH", {dur})',
               '    end', '  end',
