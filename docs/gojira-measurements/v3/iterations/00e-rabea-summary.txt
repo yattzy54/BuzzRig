@@ -1,0 +1,23 @@
+Probe: /tmp/buzzrig-00e/00e_probe.wav SHA-256=804163411dd79ff7bf33d4d37f9be645a79bd36103fb5259ba9f0a765faa6258
+01_bypass_fx             | float32/2ch/48000 | sil= -240.0 dB dc=+0.0e+00 | imp=+0.5000@+0 | 1k@-24: gain= -0.00 dB THD=  0.0% | 1k@-12: gain= +0.00 dB THD=  0.0% H2=-240.0 H3=-161.9 | 200Hz cleanup=12.00 dB (THD   0.0%->  0.0%)
+02_dry_all_off_A         | float32/2ch/48000 | sil= -240.0 dB dc=+0.0e+00 | imp=+0.5022@+0 | 1k@-24: gain= -0.01 dB THD=  0.0% | 1k@-12: gain= -0.01 dB THD=  0.0% H2=-240.0 H3=-154.4 | 200Hz cleanup=12.00 dB (THD   0.0%->  0.0%)
+03_dry_all_off_B         | float32/2ch/48000 | sil= -240.0 dB dc=+0.0e+00 | imp=+0.5022@+0 | 1k@-24: gain= -0.01 dB THD=  0.0% | 1k@-12: gain= -0.01 dB THD=  0.0% H2=-240.0 H3=-154.4 | 200Hz cleanup=12.00 dB (THD   0.0%->  0.0%)
+04_fuzz_off_prefx_on     | float32/2ch/48000 | sil= -240.0 dB dc=+0.0e+00 | imp=+0.5022@+0 | 1k@-24: gain= -0.01 dB THD=  0.0% | 1k@-12: gain= -0.01 dB THD=  0.0% H2=-240.0 H3=-154.4 | 200Hz cleanup=12.00 dB (THD   0.0%->  0.0%)
+05_fuzz_vintage_iso_A    | float32/2ch/48000 | sil= -240.0 dB dc=+0.0e+00 | imp=+0.0013@+22 | 1k@-24: gain= +0.20 dB THD= 34.3% | 1k@-12: gain=-12.31 dB THD= 31.7% H2=-14.9 H3=-13.6 | 200Hz cleanup= 0.07 dB (THD  41.1%-> 40.7%)
+06_fuzz_vintage_iso_B    | float32/2ch/48000 | sil= -240.0 dB dc=+0.0e+00 | imp=+0.0013@+22 | 1k@-24: gain= +0.20 dB THD= 34.3% | 1k@-12: gain=-12.31 dB THD= 31.7% H2=-14.9 H3=-13.6 | 200Hz cleanup= 0.07 dB (THD  41.1%-> 40.7%)
+07_fuzz_modern_iso_A     | float32/2ch/48000 | sil= -240.0 dB dc=+0.0e+00 | imp=-0.0004@+5 | 1k@-24: gain= +2.17 dB THD= 26.6% | 1k@-12: gain= -9.86 dB THD= 26.4% H2=-27.5 H3=-12.5 | 200Hz cleanup= 0.19 dB (THD  38.8%-> 38.9%)
+08_fuzz_modern_iso_B     | float32/2ch/48000 | sil= -240.0 dB dc=+0.0e+00 | imp=-0.0004@+5 | 1k@-24: gain= +2.17 dB THD= 26.6% | 1k@-12: gain= -9.86 dB THD= 26.4% H2=-27.5 H3=-12.5 | 200Hz cleanup= 0.19 dB (THD  38.8%-> 38.9%)
+09_amp_cab_fuzz_off      | float32/2ch/48000 | sil= -146.1 dB dc=+2.9e-06 | imp=-0.1672@+25 | 1k@-24: gain= +4.71 dB THD= 49.2% | 1k@-12: gain= -7.81 dB THD= 52.7% H2=-18.9 H3= -7.8 | 200Hz cleanup= 2.91 dB (THD   8.4%->  2.9%)
+10_amp_cab_fuzz_vintage  | float32/2ch/48000 | sil= -146.1 dB dc=+2.9e-06 | imp=+0.0344@+32 | 1k@-24: gain= +2.97 dB THD= 71.1% | 1k@-12: gain= -7.82 dB THD= 53.8% H2=-11.4 H3= -9.6 | 200Hz cleanup= 0.06 dB (THD  13.7%-> 13.9%)
+11_amp_cab_fuzz_modern   | float32/2ch/48000 | sil= -146.1 dB dc=+2.9e-06 | imp=+0.0136@+31 | 1k@-24: gain= +4.01 dB THD= 53.7% | 1k@-12: gain= -7.98 dB THD= 53.6% H2= -9.6 H3=-11.7 | 200Hz cleanup= 0.06 dB (THD  10.5%-> 11.1%)
+
+--- PAIRWISE CHECKS ---
+  bypass_vs_input             : maxDiff=0.000e+00 (-240.00 dBFS), rmsDiff=0.000e+00 (-240.00 dBFS)
+  dry_all_off_A_vs_input      : maxDiff=9.834e-03 ( -40.15 dBFS), rmsDiff=1.105e-04 ( -79.13 dBFS)
+  dry_all_off_A_vs_B          : maxDiff=0.000e+00 (-240.00 dBFS), rmsDiff=0.000e+00 (-240.00 dBFS)
+  fuzz_off_prefx_on_vs_dry    : maxDiff=0.000e+00 (-240.00 dBFS), rmsDiff=0.000e+00 (-240.00 dBFS)
+  vintage_iso_A_vs_B          : maxDiff=0.000e+00 (-240.00 dBFS), rmsDiff=0.000e+00 (-240.00 dBFS)
+  modern_iso_A_vs_B           : maxDiff=9.476e-08 (-140.47 dBFS), rmsDiff=3.955e-09 (-168.06 dBFS)
+  vintage_vs_modern_iso       : maxDiff=1.430e-01 ( -16.89 dBFS), rmsDiff=2.478e-02 ( -32.12 dBFS)
+
+Saved docs/gojira-measurements/v3/iterations/00e-rabea-metrics.csv

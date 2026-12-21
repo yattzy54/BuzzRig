@@ -1,0 +1,195 @@
+idx	id	name	unit	min	max	default	current	flags	values
+0	0	Input Gain	generic	0	1	0.5	0.5	0xcab00010	
+1	1	Output Gain	generic	0	1	0.5	0.5	0xcab00010	
+2	2	Gate Active	bool	0	1	1	1	0xc8b00010	
+3	3	Gate Threshold	generic	0	1	0.166666672	0.166666672	0xcab00010	
+4	4	Transpose	generic	0	1	0.5	0.5	0xcab00010	
+5	5	Doubler Active	bool	0	1	0	0	0xc8b00010	
+6	6	Doubler Spread	generic	0	1	0.176470593	0.176470593	0xcab00010	
+7	7	Active Synth Section	bool	0	1	0	0	0xc8b00010	
+8	8	Synth Mix	generic	0	1	0.5	1	0xcab00010	
+9	9	Synth Sensitivity	generic	0	1	0.5	0.5	0xcab00010	
+10	10	Synth Env Retrigger	bool	0	1	1	1	0xc8b00010	
+11	11	Synth Tuning	generic	0	1	0.5	0.5	0xcab00010	
+12	12	Synth Pre Post	indexed	0	1	1	1	0xc8b00010	
+13	13	Synth Gate	generic	0	1	0.3125	0.242624998	0xcab00010	
+14	14	Synth Output	generic	0	1	0.5	0.5	0xcab00010	
+15	15	Synth Glide	generic	0	1	0	0.34165889	0xcab00010	
+16	16	Synth Arp Enabled	bool	0	1	0	0	0xc8b00010	
+17	17	Synth Arp Root	indexed	0	12	1	0	0xc8b00010	
+18	18	Synth Arp Mode	indexed	0	1	1	1	0xc8b00010	
+19	19	Synth Arp Pattern	indexed	0	4	0	4	0xc8b00010	
+20	20	Synth Arp Octave	indexed	0	4	2	4	0xc8b00010	
+21	21	Synth Arp Note 2	bool	0	1	0	0	0xc8b00010	
+22	22	Synth Arp Note 3	bool	0	1	0	0	0xc8b00010	
+23	23	Synth Arp Note 4	bool	0	1	0	0	0xc8b00010	
+24	24	Synth Arp Note 5	bool	0	1	0	0	0xc8b00010	
+25	25	Synth Arp Note 6	bool	0	1	0	0	0xc8b00010	
+26	26	Synth Arp Note 7	bool	0	1	0	0	0xc8b00010	
+27	27	Synth Arp Note 8	bool	0	1	0	1	0xc8b00010	
+28	28	Synth Arp Sync Rate	indexed	0	20	10	13	0xc8b00010	
+29	29	Synth Arp Sync Mode	indexed	0	1	0	0	0xc8b00010	
+30	30	Synth Arp Free Rate	generic	0	1	0.0909090936	1	0xcab00010	
+31	31	Synth Amplifier Decay/Attack	generic	0	1	0.5	0.5	0xcab00010	
+32	32	Synth Amplifier Sustain	generic	0	1	1	1	0xcab00010	
+33	33	Synth Osc 1 Enable	bool	0	1	1	1	0xc8b00010	
+34	34	Synth Osc 1 Waveform	indexed	0	6	0	2	0xc8b00010	
+35	35	Synth Osc 1 Semitones	generic	0	1	0.5	0.25	0xcab00010	
+36	36	Synth Osc 1 Level	generic	0	1	0.800000012	0.800000012	0xcab00010	
+37	37	Synth Osc 1 Detune	generic	0	1	0.5	0.5	0xcab00010	
+38	38	Synth Osc 2 Enable	bool	0	1	1	1	0xc8b00010	
+39	39	Synth Osc 2 Waveform	indexed	0	6	2	2	0xc8b00010	
+40	40	Synth Osc 2 Semitones	generic	0	1	0.5	0.895833313	0xcab00010	
+41	41	Synth Osc 2 Level	generic	0	1	0.800000012	0.700437486	0xcab00010	
+42	42	Synth Osc 2 Detune	generic	0	1	0.5	0.5	0xcab00010	
+43	43	Synth Osc 1 Unison Active	bool	0	1	0	1	0xc8b00010	
+44	44	Synth Osc 2 Unison Active	bool	0	1	0	1	0xc8b00010	
+45	45	Synth Osc Unisons	generic	0	1	0.5	1	0xcab00010	
+46	46	Synth Osc Unison Width	generic	0	1	0.5	1	0xcab00010	
+47	47	Synth Osc Unison Detune	generic	0	1	0.165722698	0.144955918	0xcab00010	
+48	48	Synth Filter Enable	bool	0	1	1	1	0xc8b00010	
+49	49	Synth Filter Cutoff	generic	0	1	0.503730714	0.645822644	0xcab00010	
+50	50	Synth Filter Resonance	generic	0	1	0	0	0xcab00010	
+51	51	Synth Filter Mode	indexed	0	3	1	1	0xc8b00010	
+52	52	Synth Filter Env Amount	generic	0	1	0.5	0.290000021	0xcab00010	
+53	53	Synth Filter Decay/Attack	generic	0	1	0.5	0.0870000124	0xcab00010	
+54	54	Synth Filter Drive	generic	0	1	0	0.113439001	0xcab00010	
+55	55	Active Pre FX Section	bool	0	1	1	1	0xc8b00010	
+56	56	Twin Blade Dual Compressor Dry	generic	0	1	0.5	1	0xcab00010	
+57	57	Twin Blade Dual Compressor In	generic	0	1	0.5	0.236000001	0xcab00010	
+58	58	Twin Blade Dual Compressor Out	generic	0	1	0.5	0.222000003	0xcab00010	
+59	59	Twin Blade Dual Compressor Att/Rel 1	generic	0	1	0.5	0.294	0xcab00010	
+60	60	Twin Blade Dual Compressor Thru	generic	0	1	0.5	0.694000006	0xcab00010	
+61	61	Twin Blade Dual Compressor Att/Rel 2	generic	0	1	0.5	0.700999975	0xcab00010	
+62	62	Twin Blade Dual Compressor Active	bool	0	1	0	0	0xc8b00010	
+63	63	Chaos Bed Octaver Mode	indexed	0	1	1	1	0xc8b00010	
+64	64	Chaos Bed Octaver Direct Level	generic	0	1	0.5	0.819233	0xcab00010	
+65	65	Chaos Bed Octaver Oct Up	generic	0	1	0.5	0.129666001	0xcab00010	
+66	66	Chaos Bed Octaver Oct Down	generic	0	1	0.5	0.626999974	0xcab00010	
+67	67	Chaos Bed Octaver Active	bool	0	1	0	0	0xc8b00010	
+68	68	Colossus Fuzz Fuzz	generic	0	1	0.5	0.5	0xcab00010	
+69	69	Colossus Fuzz Level	generic	0	1	0.5	0.804156005	0xcab00010	
+70	70	Colossus Fuzz Mode	indexed	0	1	1	1	0xc8b00010	
+71	71	Colossus Fuzz Bass	generic	0	1	0.5	0.5	0xcab00010	
+72	72	Colossus Fuzz Treble	generic	0	1	0.5	0.5	0xcab00010	
+73	73	Colossus Fuzz Active	bool	0	1	0	0	0xc8b00010	
+74	74	Paragon Overdrive Drive	generic	0	1	0.5	0.0514962003	0xcab00010	
+75	75	Paragon Overdrive Level	generic	0	1	0.5	0.724774003	0xcab00010	
+76	76	Paragon Overdrive Mode	indexed	0	1	1	1	0xc8b00010	
+77	77	Paragon Overdrive Bass	generic	0	1	0.5	0.5	0xcab00010	
+78	78	Paragon Overdrive Treble	generic	0	1	0.5	0.626971006	0xcab00010	
+79	79	Paragon Overdrive Active	bool	0	1	0	0	0xc8b00010	
+80	80	Active Amp Section	bool	0	1	1	1	0xc8b00010	
+81	81	Amp/Cab Linked	bool	0	1	0	0	0xc8b00010	
+82	82	Amp Type	indexed	0	2	1	1	0xc8b00010	
+83	83	Clean Amp Mid Boost	bool	0	1	0	1	0xc8b00010	
+84	84	Clean Amp Treble Boost	bool	0	1	0	1	0xc8b00010	
+85	85	Clean Amp Volume	generic	0	1	0.5	0.560000002	0xcab00010	
+86	86	Clean Amp Bass	generic	0	1	0.5	0.543362975	0xcab00010	
+87	87	Clean Amp Middle	generic	0	1	0.5	0.5	0xcab00010	
+88	88	Clean Amp Treble	generic	0	1	0.5	0.5	0xcab00010	
+89	89	Clean Amp Output	generic	0	1	0.5	0.499998987	0xcab00010	
+90	90	Crunch Amp Mid Boost	bool	0	1	0	0	0xc8b00010	
+91	91	Crunch Amp Treble Boost	bool	0	1	0	1	0xc8b00010	
+92	92	Crunch Amp Gain	generic	0	1	0.5	0.253392011	0xcab00010	
+93	93	Crunch Amp Bass	generic	0	1	0.5	0.5	0xcab00010	
+94	94	Crunch Amp Middle	generic	0	1	0.5	0.393323004	0xcab00010	
+95	95	Crunch Amp Treble	generic	0	1	0.5	0.656018019	0xcab00010	
+96	96	Crunch Amp Master	generic	0	1	0.5	0.399854988	0xcab00010	
+97	97	Crunch Amp Depth	generic	0	1	0.5	0.793753028	0xcab00010	
+98	98	Crunch Amp Output	generic	0	1	0.5	0.74109602	0xcab00010	
+99	99	Crunch Amp Tubes	indexed	0	1	0	0	0xc8b00010	
+100	100	Lead Amp Gain	generic	0	1	0.5	0.710648	0xcab00010	
+101	101	Lead Amp Tight	generic	0	1	0.5	0.416453987	0xcab00010	
+102	102	Lead Amp Bass	generic	0	1	0.5	0.5	0xcab00010	
+103	103	Lead Amp Middle	generic	0	1	0.5	0.359530985	0xcab00010	
+104	104	Lead Amp Treble	generic	0	1	0.5	0.695326984	0xcab00010	
+105	105	Lead Amp Master	generic	0	1	0.5	0.321195006	0xcab00010	
+106	106	Lead Amp Presence	generic	0	1	0.5	0.740595996	0xcab00010	
+107	107	Lead Amp Depth	generic	0	1	0.5	0.576918006	0xcab00010	
+108	108	Lead Amp Output	generic	0	1	0.5	0.773763001	0xcab00010	
+109	109	Lead Amp Tubes	indexed	0	1	0	0	0xc8b00010	
+110	110	Active Cab Section	bool	0	1	1	1	0xc8b00010	
+111	111	Cab Type (Unlinked)	indexed	0	2	0	2	0xc8b00010	
+112	112	Cab L Active	bool	0	1	1	1	0xc8b00010	
+113	113	Clean Amp Cab L Mic	indexed	0	12	0	3	0xc8b00010	
+114	114	Crunch Amp Cab L Mic	indexed	0	12	0	6	0xc8b00010	
+115	115	Lead Amp Cab L Mic	indexed	0	12	0	6	0xc8b00010	
+116	116	Cab L Position	generic	0	1	0.300000012	0.0457143001	0xcab00010	
+117	117	Cab L Distance	generic	0	1	0	0	0xcab00010	
+118	118	Cab L Level	generic	0	1	0.499998838	0.499998838	0xcab00010	
+119	119	Cab L Pan	generic	0	1	0.5	0.5	0xcab00010	
+120	120	Cab L Phase	bool	0	1	0	0	0xc8b00010	
+121	121	Room L Active	bool	0	1	0	0	0xc8b00010	
+122	122	Room L Send	generic	0	1	0.223317236	0.00103296014	0xcab00010	
+123	123	Cab R Active	bool	0	1	1	1	0xc8b00010	
+124	124	Clean Amp Cab R Mic	indexed	0	12	4	10	0xc8b00010	
+125	125	Crunch Amp Cab R Mic	indexed	0	12	4	4	0xc8b00010	
+126	126	Lead Amp Cab R Mic	indexed	0	12	4	4	0xc8b00010	
+127	127	Cab R Position	generic	0	1	0.300000012	0.0571428984	0xcab00010	
+128	128	Cab R Distance	generic	0	1	0	0.137143001	0xcab00010	
+129	129	Cab R Level	generic	0	1	0.499998838	0.499998838	0xcab00010	
+130	130	Cab R Pan	generic	0	1	0.5	0.5	0xcab00010	
+131	131	Cab R Phase	bool	0	1	0	0	0xc8b00010	
+132	132	Room R Active	bool	0	1	0	0	0xc8b00010	
+133	133	Room R Send	generic	0	1	0.223317236	0.000866626564	0xcab00010	
+134	134	Active EQ Section	bool	0	1	1	1	0xc8b00010	
+135	135	Clean EQ Active	bool	0	1	1	0	0xc8b00010	
+136	136	Clean EQ HPF	generic	0	1	0	0	0xcab00010	
+137	137	Clean EQ Lo Freq	generic	0	1	0.5	0.615999997	0xcab00010	
+138	138	Clean EQ Lo-Mid Freq	generic	0	1	0.5	0.639999986	0xcab00010	
+139	139	Clean EQ Hi-Mid Freq	generic	0	1	0.5	0.944999993	0xcab00010	
+140	140	Clean EQ Hi Freq	generic	0	1	0.5	0.621999979	0xcab00010	
+141	141	Clean EQ LPF	generic	0	1	1	1	0xcab00010	
+142	142	Clean EQ Lo Gain	generic	0	1	0.5	0.366666675	0xcab00010	
+143	143	Clean EQ Lo-Mid Gain	generic	0	1	0.5	0.550000012	0xcab00010	
+144	144	Clean EQ Hi-Mid Gain	generic	0	1	0.5	0.445833325	0xcab00010	
+145	145	Clean EQ Hi Gain	generic	0	1	0.5	0.550000012	0xcab00010	
+146	146	Crunch EQ Active	bool	0	1	1	0	0xc8b00010	
+147	147	Crunch EQ HPF	generic	0	1	0	0	0xcab00010	
+148	148	Crunch EQ Lo Freq	generic	0	1	0.5	0.633000016	0xcab00010	
+149	149	Crunch EQ Lo-Mid Freq	generic	0	1	0.5	0.407000005	0xcab00010	
+150	150	Crunch EQ Hi-MidFreq	generic	0	1	0.5	0.964999974	0xcab00010	
+151	151	Crunch EQ Hi Freq	generic	0	1	0.5	0.605000019	0xcab00010	
+152	152	Crunch EQ LPF	generic	0	1	1	1	0xcab00010	
+153	153	Crunch EQ Lo Gain	generic	0	1	0.5	0.579166651	0xcab00010	
+154	154	Crunch EQ Lo-Mid Gain	generic	0	1	0.5	0.445833325	0xcab00010	
+155	155	Crunch EQ Hi-Mid Gain	generic	0	1	0.5	0.5625	0xcab00010	
+156	156	Crunch EQ Hi Gain	generic	0	1	0.5	0.595833361	0xcab00010	
+157	157	Lead EQ Active	bool	0	1	1	0	0xc8b00010	
+158	158	Lead EQ HPF	generic	0	1	0	0	0xcab00010	
+159	159	Lead EQ Lo Freq	generic	0	1	0.5	0.86500603	0xcab00010	
+160	160	Lead EQ Lo-Mid Freq	generic	0	1	0.5	0.573000014	0xcab00010	
+161	161	Lead EQ Hi-Mid Freq	generic	0	1	0.5	0.565999985	0xcab00010	
+162	162	Lead EQ Hi Freq	generic	0	1	0.5	0.637000024	0xcab00010	
+163	163	Lead EQ LPF	generic	0	1	1	1	0xcab00010	
+164	164	Lead EQ Lo Gain	generic	0	1	0.5	0.571207106	0xcab00010	
+165	165	Lead EQ Lo-Mid Gain	generic	0	1	0.5	0.566666663	0xcab00010	
+166	166	Lead EQ Hi-Mid Gain	generic	0	1	0.5	0.570833325	0xcab00010	
+167	167	Lead EQ Hi Gain	generic	0	1	0.5	0.525000036	0xcab00010	
+168	168	Active Post FX Section	bool	0	1	1	1	0xc8b00010	
+169	169	Atlas Delay Mix	generic	0	1	0.5	0.170000002	0xcab00010	
+170	170	Atlas Delay Sync	indexed	0	2	1	1	0xc8b00010	
+171	171	Atlas Delay Pre/Post	indexed	0	1	1	1	0xc8b00010	
+172	172	Atlas Delay Mode	indexed	0	1	1	1	0xc8b00010	
+173	173	Atlas Delay Feedback	generic	0	1	0.5	0.589999974	0xcab00010	
+174	174	Atlas Delay Low Cut	generic	0	1	0	0.343999624	0xcab00010	
+175	175	Atlas Delay Time L	generic	0	1	0.400000006	0.400000006	0xcab00010	
+176	176	Atlas Delay Sync Note L	indexed	0	20	13	12	0xc8b00010	
+177	177	Atlas Delay Cross Feedback	generic	0	1	0.5	0.49000001	0xcab00010	
+178	178	Atlas Delay Icicles	generic	0	1	0	0.0599999987	0xcab00010	
+179	179	Atlas Delay Time R	generic	0	1	0.400000006	0.400000006	0xcab00010	
+180	180	Atlas Delay Sync Note R	indexed	0	20	8	16	0xc8b00010	
+181	181	Atlas Delay High Cut	generic	0	1	1	0.617999971	0xcab00010	
+182	182	Atlas Delay Tempo	generic	0	1	0.400000006	0.400000006	0xcab00010	
+183	183	Atlas Delay Active	bool	0	1	0	1	0xc8b00010	
+184	184	Aeons Reverb Mix	generic	0	1	0.5	0.193231001	0xcab00010	
+185	185	Aeons Reverb Decay	generic	0	1	0.5	0.689999998	0xcab00010	
+186	186	Aeons Reverb Low Cut	generic	0	1	0	0.219412982	0xcab00010	
+187	187	Aeons Reverb Freeze Volume	generic	0	1	0.5	0.5	0xcab00010	
+188	188	Aeons Reverb Freeze Pitch	generic	0	1	0.5	0.5	0xcab00010	
+189	189	Aeons Reverb High Cut	generic	0	1	1	0.766520441	0xcab00010	
+190	190	Aeons Reverb Active	bool	0	1	0	1	0xc8b00010	
+191	191	Aeons Reverb Freeze	bool	0	1	0	0	0xc8b00010	
+192	192	Preset Previous	bool	0	1	0	0	0xc8b00010	
+193	193	Preset Next	bool	0	1	0	0	0xc8b00010	
