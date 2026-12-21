@@ -116,14 +116,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
     styleGhost(presetPrevBtn_);
     styleGhost(presetNextBtn_);
-    topT3KBtn_.getProperties().set("btnStyle", "hiveOutline");
-    topT3KBtn_.setColour(juce::TextButton::textColourOffId, tokens::accent::neonCyanBright);
-    topT3KBtn_.setColour(juce::TextButton::textColourOnId, tokens::text::primary);
-    addAndMakeVisible(topT3KBtn_);
-    topLoadNamBtn_.getProperties().set("btnStyle", "hiveOutline");
-    topLoadNamBtn_.setColour(juce::TextButton::textColourOffId, tokens::text::primary);
-    topLoadNamBtn_.setColour(juce::TextButton::textColourOnId, tokens::text::primary);
-    addAndMakeVisible(topLoadNamBtn_);
 
     auto presetNames = BuzzRigProcessor::getFactoryPresetNames();
     for (int i = 0; i < presetNames.size(); ++i)
@@ -149,8 +141,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         processor_.setCurrentProgram(next);
         presetBox_.setSelectedId(next + 1, juce::dontSendNotification);
     };
-    topT3KBtn_.onClick = [this] { switchTab(ActiveTab::Tone3000); };
-    topLoadNamBtn_.onClick = [this] {
         const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
         t3kPage_.openLocalFileForSlot(ch, false);
     };
@@ -225,12 +215,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         b.getProperties().set("btnStyle", "ghost");
         ampPage_.addAndMakeVisible(b);
     };
-    styleAmpAction(ampBrowseT3KBtn_, palette::kCyan);
     styleAmpAction(ampWebPickBtn_,   palette::kTextPrimary);
-    styleAmpAction(ampLocalNamBtn_,  palette::kTextPrimary);
     styleAmpAction(ampClearNamBtn_,  palette::kTextMuted);
 
-    ampBrowseT3KBtn_.onClick = [this] {
         t3kPage_.focusFilter(t3k::gear::kAmp);
         switchTab(ActiveTab::Tone3000);
     };
@@ -238,7 +225,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
         t3kPage_.openWebPickerForSlot(ch, false);
     };
-    ampLocalNamBtn_.onClick = [this] {
         const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
         t3kPage_.openLocalFileForSlot(ch, false);
     };
@@ -258,13 +244,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
     styleBuzzDockBtn(buzzT3kBtn_, palette::kCyan);
     styleBuzzDockBtn(buzzWebPickBtn_, palette::kBuzzYellow);
-    styleBuzzDockBtn(buzzLoadNamBtn_, palette::kBuzzOrange);
     buzzT3kBtn_.onClick = [this] {
         t3kPage_.focusFilter(t3k::gear::kAmp);
         switchTab(ActiveTab::Tone3000);
     };
     buzzWebPickBtn_.onClick = [this] { t3kPage_.openWebPickerForSlot(3, false); };
-    buzzLoadNamBtn_.onClick = [this] { t3kPage_.openLocalFileForSlot(3, false); };
 
     kAmpGain_   = &addKnob(ampPage_, param::kAmpGain,     "GAIN",     palette::kTextPrimary, false, "", 1, false, true);
     kAmpBass_   = &addKnob(ampPage_, param::kAmpBass,     "BASS",     palette::kTextPrimary, false, "", 1, false, true);
@@ -358,7 +342,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
 
     setupCabSide(0, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_, param::kCabAOn,
-                 cabAT3KBtn_, cabALocalBtn_, cabAIrStatusLabel_, cabAClearIrBtn_, cabAPhaseBtn_, param::kCabAPhase);
+                 cabAT3KBtn_, cabAIrStatusLabel_, cabAClearIrBtn_, cabAPhaseBtn_, param::kCabAPhase);
     kCabAPos_  = &addKnob(cabPage_, param::kCabAMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
     kCabADist_ = &addKnob(cabPage_, param::kCabAMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
     kCabALvl_  = &addKnob(cabPage_, param::kCabALevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
@@ -368,7 +352,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kCabALpf_  = &addKnob(cabPage_, param::kCabALpf,     "LPF",       palette::kTeal,        false, " Hz", 0, false, false, "miniTrim");
 
     setupCabSide(1, cabBPrevBtn_, cabBNextBtn_, cabBBuiltinBox_, cabBOnBtn_, param::kCabBOn,
-                 cabBT3KBtn_, cabBLocalBtn_, cabBIrStatusLabel_, cabBClearIrBtn_, cabBPhaseBtn_, param::kCabBPhase);
+                 cabBT3KBtn_, cabBIrStatusLabel_, cabBClearIrBtn_, cabBPhaseBtn_, param::kCabBPhase);
     kCabBPos_  = &addKnob(cabPage_, param::kCabBMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
     kCabBDist_ = &addKnob(cabPage_, param::kCabBMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
     kCabBLvl_  = &addKnob(cabPage_, param::kCabBLevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
@@ -824,7 +808,6 @@ void BuzzRigEditor::refreshRigLabels() {
     ampBrightBtn_.setVisible(ampCh == 0);
     buzzT3kBtn_.setVisible(false);
     buzzWebPickBtn_.setVisible(false);
-    buzzLoadNamBtn_.setVisible(false);
 
     // Match knob style and label contrast to each real amp faceplate
     const juce::String desiredStyle = (ampCh == 0) ? "apiStepped" : "hexGain";
@@ -862,7 +845,6 @@ void BuzzRigEditor::refreshRigLabels() {
     }
 
     const bool t3kConn = processor_.getT3KClient().isConnected();
-    topT3KBtn_.setButtonText(t3kConn ? "TONE3000 +" : "TONE3000");
     navBar_.setT3KConnected(t3kConn);
 
     const auto cabAInfo = processor_.getCabSlotInfo(0);
@@ -2201,8 +2183,6 @@ void BuzzRigEditor::resized() {
     // Center preset cluster (x = 504..856)
     presetPrevBtn_.setBounds(504, 62, 26, 22);
     presetNextBtn_.setBounds(534, 62, 26, 22);
-    topT3KBtn_.setBounds(682, 62, 92, 22);
-    topLoadNamBtn_.setBounds(778, 62, 78, 22);
     presetBox_.setBounds(504, 88, 352, 38);
 
     // Doubler + Output
@@ -2271,15 +2251,12 @@ void BuzzRigEditor::resized() {
         ampSlotNameLabel_.setBounds(82, 12, 430, 30);
         ampUseNamBtn_.setBounds(522, 14, 96, 26);
         ampNormNamBtn_.setBounds(624, 14, 96, 26);
-        ampBrowseT3KBtn_.setBounds(730, 14, 86, 26);
         ampWebPickBtn_.setBounds(820, 14, 82, 26);
-        ampLocalNamBtn_.setBounds(906, 14, 84, 26);
         ampClearNamBtn_.setBounds(994, 14, 64, 26);
 
         // BuzzÖuter integrated grille OLED dock buttons
         buzzT3kBtn_.setBounds(640, 236, 108, 28);
         buzzWebPickBtn_.setBounds(754, 236, 90, 28);
-        buzzLoadNamBtn_.setBounds(850, 236, 96, 28);
 
         const int knobY = 324;
         const int kw = 54;

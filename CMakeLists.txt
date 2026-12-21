@@ -255,3 +255,17 @@ target_link_libraries(buzzrig_postfx_test PRIVATE
     BuzzRig
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
+
+# Module card JSON adapter (v3 stage 03a): pure juce_core, shared by BuzzRig and the satellites.
+add_library(buzzrig_card STATIC src/card/ModuleCard.cpp)
+target_include_directories(buzzrig_card PUBLIC src)
+target_link_libraries(buzzrig_card PUBLIC
+    juce::juce_core
+    PRIVATE juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+add_executable(buzzrig_card_test tests/buzzrig_card_test.cpp)
+target_compile_definitions(buzzrig_card_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_card_test PRIVATE
+    buzzrig_card
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)

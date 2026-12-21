@@ -102,8 +102,6 @@ private:
 
     juce::TextButton presetPrevBtn_{"<"};
     juce::TextButton presetNextBtn_{">"};
-    juce::TextButton topT3KBtn_{"TONE3000"};
-    juce::TextButton topLoadNamBtn_{"LOAD .NAM"};
     juce::ComboBox presetBox_;
 
     juce::TextButton doublerBtn_;
@@ -144,13 +142,10 @@ private:
     juce::Label ampSlotNameLabel_;
     juce::TextButton ampUseNamBtn_{"NAM ENGINE"};
     juce::TextButton ampNormNamBtn_{"NORM -18dB"};
-    juce::TextButton ampBrowseT3KBtn_{"TONE3000"};
     juce::TextButton ampWebPickBtn_{"WEB PICK"};
-    juce::TextButton ampLocalNamBtn_{"LOAD .NAM"};
     juce::TextButton ampClearNamBtn_{"CLEAR"};
     juce::TextButton buzzT3kBtn_{"BROWSE T3K"};
     juce::TextButton buzzWebPickBtn_{"WEB PICK"};
-    juce::TextButton buzzLoadNamBtn_{"LOAD .NAM"};
     juce::TextButton ampBrightBtn_;
     KnobUnit *kAmpGain_ = nullptr, *kAmpBass_ = nullptr, *kAmpMid_ = nullptr, *kAmpTreble_ = nullptr;
     KnobUnit *kAmpMaster_ = nullptr, *kAmpPres_ = nullptr, *kAmpDepth_ = nullptr, *kAmpOutput_ = nullptr;
@@ -161,7 +156,7 @@ private:
     juce::TextButton cabAPrevBtn_{"<"}, cabANextBtn_{">"};
     juce::ComboBox cabABuiltinBox_;
     juce::TextButton cabAOnBtn_, cabAPhaseBtn_;
-    juce::TextButton cabAT3KBtn_{"TONE3000 IR"}, cabALocalBtn_{"LOAD .WAV"};
+    juce::TextButton cabAT3KBtn_{"TONE3000 IR"};
     juce::Label cabAIrStatusLabel_;
     juce::TextButton cabAClearIrBtn_{"X"};
     KnobUnit *kCabAPos_ = nullptr, *kCabADist_ = nullptr, *kCabALvl_ = nullptr, *kCabAPan_ = nullptr;
@@ -170,7 +165,7 @@ private:
     juce::TextButton cabBPrevBtn_{"<"}, cabBNextBtn_{">"};
     juce::ComboBox cabBBuiltinBox_;
     juce::TextButton cabBOnBtn_, cabBPhaseBtn_;
-    juce::TextButton cabBT3KBtn_{"TONE3000 IR"}, cabBLocalBtn_{"LOAD .WAV"};
+    juce::TextButton cabBT3KBtn_{"TONE3000 IR"};
     juce::Label cabBIrStatusLabel_;
     juce::TextButton cabBClearIrBtn_{"X"};
     KnobUnit *kCabBPos_ = nullptr, *kCabBDist_ = nullptr, *kCabBLvl_ = nullptr, *kCabBPan_ = nullptr;
