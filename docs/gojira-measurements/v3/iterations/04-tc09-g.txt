@@ -1,0 +1,12 @@
+SR 48000 plucks 64 input max 0.12589254117941673
+lvl -18 f0 55 attack 0.5 ms: N=8 noTd=0 td p25/50/75 = [0. 0. 0.] IQR 0.00 | all [0. 0. 0. 0. 0. 0. 0. 0.]
+lvl -18 f0 110 attack 0.5 ms: N=8 noTd=0 td p25/50/75 = [0. 0. 0.] IQR 0.00 | all [0. 0. 0. 0. 0. 0. 0. 0.]
+lvl -30 f0 55 attack 0.5 ms: N=8 noTd=0 td p25/50/75 = [0. 0. 0.] IQR 0.00 | all [0. 0. 0. 0. 0. 0. 0. 0.]
+lvl -30 f0 110 attack 0.5 ms: N=8 noTd=0 td p25/50/75 = [0. 0. 0.] IQR 0.00 | all [0. 0. 0. 0. 0. 0. 0. 0.]
+lvl -18 f0 55 attack 2.0 ms: N=8 noTd=0 td p25/50/75 = [0. 0. 0.] IQR 0.00 | all [0. 0. 0. 0. 0. 0. 0. 0.]
+lvl -18 f0 110 attack 2.0 ms: N=8 noTd=0 td p25/50/75 = [0. 0. 0.] IQR 0.00 | all [0. 0. 0. 0. 0. 0. 0. 0.]
+lvl -30 f0 55 attack 2.0 ms: N=8 noTd=0 td p25/50/75 = [0.25 0.25 0.25] IQR 0.00 | all [0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.2]
+lvl -30 f0 110 attack 2.0 ms: N=8 noTd=0 td p25/50/75 = [0.25 0.25 0.25] IQR 0.00 | all [0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.2]
+attack 0.5: median spread 0.00 ms
+attack 2.0: median spread 0.25 ms
+IQR<=1 all conditions: True
