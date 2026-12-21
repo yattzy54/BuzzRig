@@ -604,8 +604,6 @@ file(GLOB satellite_cmake CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/s
 foreach(satellite_file IN LISTS satellite_cmake)
     include(${satellite_file})
 endforeach()
-# Glitch / Stutter / Laser satellite (v3 stage 17).
-include(cmake/BuzzRigGlitch.cmake)
 # Note tracker (v3 stage 18): the core is header only (src/buzzrig/dsp/NoteTracker.h).
 add_executable(buzzrig_note_tracker_test tests/buzzrig_note_tracker_test.cpp)
 target_include_directories(buzzrig_note_tracker_test PRIVATE src)
@@ -614,7 +612,3 @@ target_include_directories(buzzrig_note_tracker_eval PRIVATE $<TARGET_PROPERTY:B
 target_compile_definitions(buzzrig_note_tracker_eval PRIVATE $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
 target_link_libraries(buzzrig_note_tracker_eval PRIVATE BuzzRig buzzrig_card_params)
 
-# Guitar Synth satellite (v3 stage 19).
-include(cmake/BuzzRigSynth.cmake)
-# Multivoicer / Harmonizer satellite (v3 stage 20).
-include(cmake/BuzzRigMultivoicer.cmake)
