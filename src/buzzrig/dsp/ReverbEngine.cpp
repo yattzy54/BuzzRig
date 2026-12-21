@@ -179,6 +179,9 @@ void FdnShimmerReverb::prepare(double sampleRate, int maxBlockSize) {
 
     // 10 ms enable/disable ramp step
     enableStep_ = 1.0f / static_cast<float>(std::max(1.0, sampleRate_ * 0.010));
+    freezeStep_ = 1.0f / static_cast<float>(sampleRate_ * 0.020);
+    freezePowerCoef_ = std::exp(-1.0f / static_cast<float>(sampleRate_ * 0.050));
+    freezeSettleSamples_ = static_cast<int>(sampleRate_ * 0.300);
     wasEnabled_ = false;
     enableGain_ = 0.0f;
 
@@ -214,6 +217,10 @@ void FdnShimmerReverb::configureMode(Mode mode) noexcept {
 }
 
 void FdnShimmerReverb::clearAudioState() {
+    freezeAmount_ = 0.0f;
+    freezeWetPower_ = freezeReferencePower_ = 0.0f;
+    freezeHoldSamples_ = 0;
+    freezeWetGain_ = 1.0f;
     ducker_.reset();
     std::fill(predelayBuf_.begin(), predelayBuf_.end(), 0.0f);
     std::fill(predelaySide_.begin(), predelaySide_.end(), 0.0f);
@@ -363,7 +370,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
                                float shimmerAmt,
                                bool darkMode,
                                float lowCutHz,
-                               float highCutHz, Mode mode, float duck, float pitchRatio) {
+                               float highCutHz, Mode mode, float duck, float pitchRatio, bool freeze) {
     if (!prepared_)
         return;
 
@@ -403,6 +410,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
     }
 
     const bool separateShimmer = mode_ == Mode::Shimmer;
+    const bool freezeTarget = separateShimmer && freeze;
     const float targetRatio = std::clamp(pitchRatio, 0.5f, 4.0f);
     const float targetMix = std::clamp(mix, 0.0f, 1.0f);
     const float targetShim = mode_ == Mode::Legacy ? std::clamp(shimmerAmt, 0.0f, 1.0f) : 0.0f;
@@ -414,6 +422,11 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
     const float targetLogHc = std::log(targetHighCut);
 
     if (!paramsInitialized_) {
+        if (freezeTarget) {
+            freezeAmount_ = 1.0f;
+            for (int i = 0; i < kNumLines; ++i)
+                frozenDelaySamples_[i] = static_cast<int>(std::round(delayBaseSamples_[i]));
+        }
         smoothMix_ = targetMix;
         smoothPitchRatio_ = targetRatio;
         smoothShimmer_ = targetShim;
@@ -526,6 +539,19 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             const float shim = smoothShimmer_;
             if (separateShimmer)
                 smoothPitchRatio_ = smoothCoef_ * smoothPitchRatio_ + oneMinusSamp * targetRatio;
+            // A fixed integer delay and an orthogonal matrix conserve the
+            // energy already in the network. Crossfade at capture/release;
+            // keep the normal filters and pitch grains running for release.
+            if (freezeTarget && freezeAmount_ == 0.0f) {
+                for (int i = 0; i < kNumLines; ++i)
+                    frozenDelaySamples_[i] = static_cast<int>(std::round(delayBaseSamples_[i]
+                        + std::sin(kTwoPi * lfoPhase_[i]) * lfoDepthSamples_));
+            }
+            if (freezeTarget)
+                freezeAmount_ = std::min(1.0f, freezeAmount_ + freezeStep_);
+            else if (freezeAmount_ > 0.0f)
+                freezeAmount_ = std::max(0.0f, freezeAmount_ - freezeStep_);
+            const float liveAmount = 1.0f - freezeAmount_;
             const float shimInject = shim * 0.32f; // was 0.14 (octave RT60 balance on Shimmer)
 
             // Ramp enable gain toward target (10 ms linear ramp)
@@ -542,13 +568,13 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
 
             // Predelay (~51 ms)
             const int pdBufSize = predelayLen_ + 1;
-            predelayBuf_[predelayWrite_] = monoIn;
+            predelayBuf_[predelayWrite_] = monoIn * liveAmount;
             int pdRead = predelayWrite_ - predelayLen_;
             if (pdRead < 0) pdRead += pdBufSize;
             const float delayedIn = predelayBuf_[pdRead];
             float filteredSide = 0.0f;
             if (separateShimmer) {
-                predelaySide_[predelayWrite_] = (inL - inR) * 0.5f;
+                predelaySide_[predelayWrite_] = (inL - inR) * 0.5f * liveAmount;
                 filteredSide = sideLPF_.process(sideHPF_.process(predelaySide_[pdRead])) * kInGain;
             }
             float earlyL = 0.0f, earlyR = 0.0f;
@@ -591,7 +617,12 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
                 // 4-point Hermite (was linear: HF loss per pass depended on the sample rate, RT60 at 8 kHz
                 // was ~37 % longer at 96 kHz than at 48 kHz).
                 const float* line = delayBufs_[i].data();
-                const float s = hermite4(line[im1], line[i0], line[i1], line[i2], frac);
+                float s = hermite4(line[im1], line[i0], line[i1], line[i2], frac);
+                if (freezeAmount_ > 0.0f) {
+                    int frozenRead = writePos_[i] - frozenDelaySamples_[i];
+                    if (frozenRead < 0) frozenRead += bufLen;
+                    s = liveAmount * s + freezeAmount_ * line[frozenRead];
+                }
                 tap[i] = s;
                 sum += s;
             }
@@ -627,8 +658,11 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
                     // Near unison, fade to the direct projection to avoid static combing.
                     // Preserve a wet pitch tap independently of the feedback
                     // level so long decays do not suppress the shimmer layer.
-                    shiftedWet[channel] = shifted * pitchWetGain;
-                    const float correction = 0.5f * pitchMix * (shifted - projection);
+                    // The frozen network already contains the pitched tail. Fade
+                    // the moving output grain too, so no additional pitch is
+                    // generated from the captured sound during hold.
+                    shiftedWet[channel] = shifted * pitchWetGain * liveAmount;
+                    const float correction = 0.5f * pitchMix * (shifted - projection) * liveAmount;
                     for (int i = channel; i < kNumLines; i += 2)
                         mixed[i] += correction;
                 }
@@ -636,11 +670,13 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
 
             // Apply per-line damping, gain, input injection, and shimmer feedback
             for (int i = 0; i < kNumLines; ++i) {
-                const float fb = dampHP_[i].process(dampLP_[i].process(mixed[i])) * lineGain_[i];
+                float fb = dampHP_[i].process(dampLP_[i].process(mixed[i])) * lineGain_[i];
+                if (freezeAmount_ > 0.0f)
+                    fb = liveAmount * fb + freezeAmount_ * mixed[i];
                 const float inSign = (i & 1) ? -1.0f : 1.0f;
-                delayBufs_[i][writePos_[i]] = filteredIn * inSign + fb + shimSig;
+                delayBufs_[i][writePos_[i]] = filteredIn * inSign * liveAmount + fb + shimSig;
                 if (separateShimmer)
-                    delayBufs_[i][writePos_[i]] += filteredSide * ((i & 2) ? -1.0f : 1.0f);
+                    delayBufs_[i][writePos_[i]] += filteredSide * ((i & 2) ? -1.0f : 1.0f) * liveAmount;
                 if (++writePos_[i] >= delayMaxLen_[i])
                     writePos_[i] = 0;
             }
@@ -655,6 +691,37 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
 
             float wetL = outLPFL_.process(outHPFL_.process(wetRawL + earlyL));
             float wetR = outLPFR_.process(outHPFR_.process(wetRawR + earlyR));
+            if (freezeAmount_ > 0.0f) {
+                // The lossless FDN conserves internal energy, but its stereo
+                // output projection can beat even when total energy is fixed.
+                // Measure the settled wet envelope after capture (six power
+                // time constants). A bounded +/-3 dB output-only correction
+                // reduces beating without changing feedback, Mix or Duck.
+                // Measure ahead of the output filters: otherwise the correction
+                // would undo Damping changes made while the tail is held.
+                const float rawL = wetRawL + earlyL, rawR = wetRawR + earlyR;
+                const float power = 0.5f * (rawL * rawL + rawR * rawR);
+                freezeWetPower_ = freezePowerCoef_ * freezeWetPower_
+                                + (1.0f - freezePowerCoef_) * power;
+                if (freezeAmount_ < 1.0f) {
+                    freezeHoldSamples_ = 0;
+                } else if (freezeHoldSamples_ < freezeSettleSamples_) {
+                    ++freezeHoldSamples_;
+                    freezeReferencePower_ = freezeWetPower_;
+                }
+                const float targetGain = freezeHoldSamples_ == freezeSettleSamples_
+                    && freezeReferencePower_ > 1.0e-12f
+                    ? std::clamp(std::sqrt(freezeReferencePower_ / std::max(freezeWetPower_, 1.0e-12f)),
+                                 0.70794578f, 1.41253754f) : 1.0f;
+                freezeWetGain_ = smoothCoef_ * freezeWetGain_ + oneMinusSamp * targetGain;
+                const float gain = 1.0f + freezeAmount_ * (freezeWetGain_ - 1.0f);
+                wetL *= gain;
+                wetR *= gain;
+            } else if (separateShimmer) {
+                freezeWetPower_ = freezeReferencePower_ = 0.0f;
+                freezeWetGain_ = 1.0f;
+                freezeHoldSamples_ = 0;
+            }
             // Shimmer low end: wet - shim * LP200(wet) = first-order HPF 200 Hz at shim = 1.
             wetL -= shim * shimWetLPL_.process(wetL);
             wetR -= shim * shimWetLPR_.process(wetR);

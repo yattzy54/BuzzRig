@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace buzzrig {
 
@@ -348,6 +349,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     shimmerFloat(param::kShimmerDamping, "Shimmer Damping", 200.0f, 14000.0f, 1.0f, 6500.0f, "Hz");
     shimmerFloat(param::kShimmerDuck, "Shimmer Duck", 0.0f, 100.0f, 1.0f, 35.0f, "%");
     shimmerFloat(param::kShimmerMix, "Shimmer Mix", 0.0f, 100.0f, 1.0f, 30.0f, "%");
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kShimmerFreeze, 5}, "Shimmer Freeze", false));
     return {p.begin(), p.end()};
 }
 
@@ -396,6 +398,12 @@ BuzzRigProcessor::~BuzzRigProcessor() {
     apvts_.removeParameterListener(param::kCabSecOn, &cabSecListener_);
     stopTimer();
     loaderPool_.removeAllJobs(true, 4000);
+}
+
+double BuzzRigProcessor::getTailLengthSeconds() const {
+    if (getBool(param::kPostFxSecOn) && getBool(param::kShimmerOn) && getBool(param::kShimmerFreeze))
+        return std::numeric_limits<double>::infinity();
+    return 30.0;
 }
 
 float BuzzRigProcessor::getRaw(const char* paramId) const noexcept {
@@ -1294,7 +1302,8 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                               getRaw(param::kShimmerMix) * 0.01f, 0.0f, false, 40.0f,
                               getRaw(param::kShimmerDamping), FdnShimmerReverb::Mode::Shimmer,
                               getRaw(param::kShimmerDuck) * 0.01f,
-                              pitchRatios[static_cast<size_t>(getRaw(param::kShimmerPitch))]);
+                              pitchRatios[static_cast<size_t>(getRaw(param::kShimmerPitch))],
+                              getBool(param::kShimmerFreeze));
     }
 
     // 11b. Studio layout: Doubler after the time effects, before the output trim (no latency, PDC unchanged).
@@ -1663,6 +1672,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kShimmerDamping, 6500.0f);
     set(param::kShimmerDuck, 35.0f);
     set(param::kShimmerMix, 30.0f);
+    set(param::kShimmerFreeze, 0.0f);
     set(param::kRevMode, 0.0f);
     set(param::kRevDuck, 0.0f);
     set(param::kRevOn, 0.0f);
@@ -1939,7 +1949,7 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
                            param::kFuzzBass, param::kFuzzTreble, param::kFuzzLevel, param::kDlyDuck, param::kRevMode, param::kRevDuck,
                            param::kPedalNamOn, param::kPedalNamIn, param::kPedalNamOut, param::kDoublerLayout,
                            param::kShimmerOn, param::kShimmerPitch, param::kShimmerDecay, param::kShimmerDamping,
-                           param::kShimmerDuck, param::kShimmerMix}) {
+                           param::kShimmerDuck, param::kShimmerMix, param::kShimmerFreeze}) {
         bool found = false;
         for (auto* e : xmlState->getChildIterator())
             if (e->hasTagName("PARAM") && e->getStringAttribute("id") == id) { found = true; break; }

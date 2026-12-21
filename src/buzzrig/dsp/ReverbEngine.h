@@ -30,7 +30,8 @@ public:
                  float highCutHz,
                  Mode mode = Mode::Legacy,
                  float duck = 0.0f,
-                 float pitchRatio = 2.0f);
+                 float pitchRatio = 2.0f,
+                 bool freeze = false);
 
 private:
     struct Biquad {
@@ -185,6 +186,15 @@ private:
     std::array<std::array<Biquad, 2>, 2> stereoPitchLP_;
     float lastStereoPitchCutoff_ = -1.0f;
     float smoothPitchRatio_ = 2.0f;
+    float freezeAmount_ = 0.0f;
+    float freezeStep_ = 0.0f;
+    float freezePowerCoef_ = 0.0f;
+    int freezeSettleSamples_ = 0;
+    int freezeHoldSamples_ = 0;
+    float freezeWetPower_ = 0.0f;
+    float freezeReferencePower_ = 0.0f;
+    float freezeWetGain_ = 1.0f;
+    std::array<int, kNumLines> frozenDelaySamples_{};
     OnePoleLP shimWetLPL_;
     OnePoleLP shimWetLPR_;
     OnePoleLP shimFeedLP_; // tames the +12 st feed above ~fc so 8 kHz RT60 on Shimmer is not over-fed

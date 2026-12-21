@@ -606,8 +606,88 @@ int main() {
         p->releaseResources();
     }
 
-    // Short, in-process callback timing diagnostic at 48 kHz / 64 samples.
-    for (int mode = 0; mode < 3; ++mode) {
+    // Freeze parameter restore, reset, host tail policy, and missing-parameter migration.
+    {
+        auto p = makeProc(SR, BS);
+        setAllOff(*p);
+        setParam(*p, kPostFxSecOn, 1.0f);
+        setParam(*p, kShimmerOn, 1.0f);
+        setParam(*p, kShimmerMix, 100.0f);
+        setParam(*p, kShimmerDuck, 0.0f);
+        juce::MemoryBlock oldState;
+        p->getStateInformation(oldState);
+        auto xml = juce::AudioProcessor::getXmlFromBinary(oldState.getData(), static_cast<int>(oldState.getSize()));
+        for (auto* child : xml->getChildIterator()) {
+            if (child->getStringAttribute("id") == kShimmerFreeze) {
+                xml->removeChildElement(child, true);
+                break;
+            }
+        }
+        juce::AudioProcessor::copyXmlToBinary(*xml, oldState);
+        Rendered audio;
+        appendSamples(*p, audio, static_cast<int>(SR), BS, SR, -1, 1.0f, true, 55.0);
+        setParam(*p, kShimmerFreeze, 1.0f);
+        const bool infiniteTail = std::isinf(p->getTailLengthSeconds());
+        juce::MemoryBlock holdState;
+        p->getStateInformation(holdState);
+        appendSamples(*p, audio, static_cast<int>(SR), BS, SR);
+        const auto held = measureRange(audio, static_cast<int>(SR), static_cast<int>(2 * SR));
+        setParam(*p, kShimmerOn, 0.0f);
+        const bool bypassTail = p->getTailLengthSeconds() == 30.0;
+        p->setStateInformation(holdState.getData(), static_cast<int>(holdState.getSize()));
+        const bool restored = std::isinf(p->getTailLengthSeconds());
+        appendSamples(*p, audio, static_cast<int>(SR), BS, SR, -1, 1.0f, true, 55.0);
+        const auto reset = measureRange(audio, static_cast<int>(2 * SR), static_cast<int>(3 * SR));
+        p->setStateInformation(oldState.getData(), static_cast<int>(oldState.getSize()));
+        const bool oldOff = p->getAPVTS().getRawParameterValue(kShimmerFreeze)->load() == 0.0f
+            && p->getTailLengthSeconds() == 30.0;
+        rep.check("freeze-state-tail", infiniteTail && bypassTail && restored && oldOff
+                    && held.peakL > 0.001f && reset.finite && toDb(reset.peakL) < kFloorDb
+                    && toDb(reset.peakR) < kFloorDb,
+                  "held=" + std::to_string(toDb(held.peakL)) + " reset=" + std::to_string(toDb(reset.peakL))
+                  + " infinite=" + std::to_string(infiniteTail) + " bypass=" + std::to_string(bypassTail)
+                  + " restored=" + std::to_string(restored) + " oldOff=" + std::to_string(oldOff));
+        p->releaseResources();
+    }
+
+    // Damping moved during a hold must act on the tail: the level correction of
+    // Freeze must not give back what the output low-pass removed.
+    {
+        double drop[2] = {};
+        for (int freeze = 0; freeze < 2; ++freeze) {
+            auto p = makeProc(SR, BS);
+            setAllOff(*p);
+            setParam(*p, kPostFxSecOn, 1.0f);
+            setParam(*p, kShimmerOn, 1.0f);
+            setParam(*p, kShimmerMix, 100.0f);
+            setParam(*p, kShimmerDuck, 0.0f);
+            setParam(*p, kShimmerDecay, 15.0f);
+            setParam(*p, kShimmerDamping, 14000.0f);
+            Rendered audio;
+            appendSamples(*p, audio, static_cast<int>(SR), BS, SR, -1, 1.0f, true, 880.0);
+            setParam(*p, kShimmerFreeze, static_cast<float>(freeze));
+            appendSamples(*p, audio, static_cast<int>(2 * SR), BS, SR);
+            setParam(*p, kShimmerDamping, 200.0f);
+            appendSamples(*p, audio, static_cast<int>(2 * SR), BS, SR);
+            auto rmsDb = [&audio](int start, int end) {
+                double sum = 0.0;
+                for (int i = start; i < end; ++i)
+                    sum += static_cast<double>(audio.L[static_cast<size_t>(i)]) * audio.L[static_cast<size_t>(i)];
+                return 10.0 * std::log10(sum / (end - start) + 1.0e-24);
+            };
+            drop[freeze] = rmsDb(static_cast<int>(2 * SR), static_cast<int>(3 * SR))
+                         - rmsDb(static_cast<int>(4 * SR), static_cast<int>(5 * SR));
+            p->releaseResources();
+        }
+        // The live tail also decays between the windows, so it only bounds the held one from above.
+        // 24 dB separates the measured 26.0 from 22.0 with the correction placed after the filters.
+        rep.check("freeze-damping-audible", drop[1] > 24.0 && drop[1] <= drop[0] + 1.0,
+                  "heldDrop=" + std::to_string(drop[1]) + " liveDrop=" + std::to_string(drop[0]));
+    }
+
+    // In-process callback timing diagnostic at 48 kHz / 64 samples.
+    // Freeze runs for ten minutes of audio, after filling the network.
+    for (int mode = 0; mode < 4; ++mode) {
         constexpr int block = 64;
         auto p = makeProc(SR, block);
         setAllOff(*p);
@@ -616,12 +696,19 @@ int main() {
         setParam(*p, kShimmerPitch, 5.0f);
         setParam(*p, kShimmerDecay, 15.0f);
         setParam(*p, kRevOn, mode == 2 ? 1.0f : 0.0f);
+        if (mode == 3) {
+            setParam(*p, kShimmerMix, 100.0f);
+            setParam(*p, kShimmerDuck, 0.0f);
+        }
         setParam(*p, kRevMode, 2.0f);
         juce::AudioBuffer<float> buffer(2, block);
         juce::MidiBuffer midi;
         std::vector<double> times;
-        times.reserve(2250);
-        for (int i = 0; i < 2250; ++i) {
+        const int blocks = mode == 3 ? 450000 : 2250;
+        times.reserve(static_cast<size_t>(blocks));
+        for (int i = 0; i < blocks; ++i) {
+            if (mode == 3 && i == 750)
+                setParam(*p, kShimmerFreeze, 1.0f);
             for (int n = 0; n < block; ++n) {
                 const float v = 0.2f * std::sin(6.283185307f * 55.0f * static_cast<float>(i * block + n) / static_cast<float>(SR));
                 buffer.setSample(0, n, v);
@@ -633,10 +720,15 @@ int main() {
             times.push_back(std::chrono::duration<double, std::micro>(end - start).count());
         }
         std::sort(times.begin(), times.end());
-        const double p99 = times[2227];
+        const double p99 = times[static_cast<size_t>(blocks * 0.99)];
+        const auto overBudget = std::count_if(times.begin(), times.end(), [](double micros) {
+            return micros > 1e6 * block / SR;
+        });
         rep.check("shimmer-callback-mode-" + std::to_string(mode), p99 < 0.7 * 1e6 * block / SR,
-                  "p50=" + std::to_string(times[1125]) + " p99=" + std::to_string(p99)
-                  + " max=" + std::to_string(times.back()) + " us");
+                  "p50=" + std::to_string(times[times.size() / 2])
+                  + " p95=" + std::to_string(times[static_cast<size_t>(blocks * 0.95)])
+                  + " p99=" + std::to_string(p99) + " max=" + std::to_string(times.back())
+                  + " us blocks=" + std::to_string(blocks) + " overBudget=" + std::to_string(overBudget));
         p->releaseResources();
     }
 

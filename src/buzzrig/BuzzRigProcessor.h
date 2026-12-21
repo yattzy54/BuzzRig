@@ -224,6 +224,7 @@ inline constexpr const char* kShimmerDecay = "shimmerDecay";
 inline constexpr const char* kShimmerDamping = "shimmerDamping";
 inline constexpr const char* kShimmerDuck = "shimmerDuck";
 inline constexpr const char* kShimmerMix = "shimmerMix";
+inline constexpr const char* kShimmerFreeze = "shimmerFreeze";
 inline constexpr const char* kRevMode      = "revMode";
 inline constexpr const char* kRevDuck      = "revDuck";
 inline constexpr const char* kRevOn        = "revOn";
@@ -284,7 +285,7 @@ public:
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 30.0; }
+    double getTailLengthSeconds() const override;
 
     int getNumPrograms() override;
     int getCurrentProgram() override { return currentProgram_; }

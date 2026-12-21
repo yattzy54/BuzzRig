@@ -19,7 +19,7 @@
 
 - ➡️ **`06-modern-fit4`** — динамика Modern: плуки и спад многогармонического сигнала у эталона (V8), форма колена/смещение клиппера и начало ограничения (V5.a), чётный состав низкоуровневого тракта; ВЧ Treble 0/100 в зоне −60…−42 dBFS (см. `iterations/06-modern-fit3.md`)
 
-- ➡️ **`14-freeze`** — плавный захват/отпускание, энергия 60 с, AUX Mix 100% и tail
+- ➡️ **`17-stutter`** — кольцевой буфер, PPQ, деления, seek и seed
 
 ## Ждёт ручной проверки, хоста или слуха
 
@@ -42,6 +42,7 @@
 - `12-doubler` — слух Doubler в конце (ширина, ping-pong, хвосты), смена раскладки в REAPER AU/VST3, орган выбора в редакторе (его нет)
 - `13-fdn` — слух, коммерческие Room/Hall/Plate, UI и автоматизация в REAPER
 - `14-shimmer` — слух Gojira/Rabea, независимая калибровка RT60, хост и UI ([отчёт](iterations/14-shimmer.md))
+- `14-freeze` — AU/VST3 и offline bounce в REAPER (бесконечный tail), слух захвата и отпускания; кнопки в редакторе нет ([отчёт](iterations/14-freeze.md))
 - `10-wow`, `16-output` — автоматизация и UI в REAPER
 - `13-glide` — слух обычных и быстрых Time-переходов, живой UI, Gojira X, M9 ([отчёт](iterations/13-glide.md))
 - `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
@@ -211,10 +212,10 @@
 </details>
 
 <details>
-<summary><b>14 · Shimmer & Freeze</b> — 1/2 готово</summary>
+<summary><b>14 · Shimmer & Freeze</b> — 1/2 готово, 1 частично</summary>
 
 - ✅ `14-shimmer` — отдельный FDN, 12/12 pitch, RT60 при Decay 15 с 4,67 → 12,74 с, 25/25 postfx, Legacy побитно; слух, хост и UI открыты ([отчёт](iterations/14-shimmer.md))
-- ➡️ `14-freeze` — захват/отпускание Freeze, проверка AUX Mix 100% и tail
+- 🟡 `14-freeze` — 60 с: дрейф ≤0,63 dB (24 отложенных ≤0,54), AUX 100 % изолирован, 28/28 postfx; открыты хост, слух, кнопка в редакторе ([отчёт](iterations/14-freeze.md))
 </details>
 
 <details>

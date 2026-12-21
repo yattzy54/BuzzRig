@@ -1,0 +1,95 @@
+== 14-freeze.py (baseline HEAD 0c4e273 vs final candidate)
+base RMS -37.108 -> -240.000, drift -202.892, RMS span 202.892, peak growth 0.000, endpoint peak delta -213.439 dB
+interval-0 RMS -29.175 -> -29.196, drift -0.021, RMS span 0.220, peak growth 1.583, endpoint peak delta 0.434 dB
+interval-1 RMS -29.240 -> -29.255, drift -0.015, RMS span 0.210, peak growth 1.386, endpoint peak delta 0.325 dB
+interval-2 RMS -28.944 -> -28.966, drift -0.022, RMS span 0.209, peak growth 1.606, endpoint peak delta 0.278 dB
+interval-3 RMS -28.896 -> -28.919, drift -0.023, RMS span 0.212, peak growth 1.558, endpoint peak delta 0.674 dB
+interval-4 RMS -28.872 -> -28.901, drift -0.029, RMS span 0.226, peak growth 1.352, endpoint peak delta 0.285 dB
+interval-5 RMS -29.078 -> -29.089, drift -0.010, RMS span 0.223, peak growth 1.734, endpoint peak delta 0.289 dB
+low-anti-44100 RMS -29.199 -> -29.198, drift 0.002, RMS span 0.415, peak growth 2.012, endpoint peak delta 0.545 dB
+low-anti-96000 RMS -29.009 -> -29.116, drift -0.107, RMS span 0.466, peak growth 1.901, endpoint peak delta 0.044 dB
+held input isolation max difference FS 1.4901161193847656e-08
+transient-fast-freeze RMS -64.197 -> -64.189, drift 0.008, RMS span 0.028, peak growth 2.288, endpoint peak delta 0.027 dB
+release/recapture max step 0.002028435468673706 RMS -29.631304110463503 -29.54347276779974 -48.876384138485435 -48.54398082044228 -61.6251533219413 -85.36863431849213 -240.0
+DI_A01.wav-hold RMS -42.482 -> -42.478, drift 0.003, RMS span 0.155, peak growth 2.336, endpoint peak delta 0.438 dB
+DI_B01.wav-hold RMS -29.603 -> -29.587, drift 0.015, RMS span 0.112, peak growth 2.952, endpoint peak delta -0.018 dB
+long-recapture RMS -48.876 -> -48.245, drift 0.632, RMS span 0.814, peak growth 2.066, endpoint peak delta 0.049 dB
+reference-base RMS -41.606 -> -240.000, drift -198.394, RMS span 198.394, peak growth 0.000, endpoint peak delta -209.111 dB
+reference-candidate RMS -30.968 -> -30.962, drift 0.005, RMS span 0.279, peak growth 1.685, endpoint peak delta 0.988 dB
+
+== 14-freeze-heldout.py
+fit (selection)              n=9/9 |drift| 0.632  span max 0.814 mean 0.316  |rms slope/60s| 0.028  pk growth 2.952 pkslope 0.577 absPk -14.94
+held out                     n=22/24 |drift| 0.537  span max 0.600 mean 0.273  |rms slope/60s| 0.031  pk growth 2.677 pkslope 0.492 absPk -2.80
+  e1             first   -24.762 drift +0.200 span 0.419 peak growth +1.071
+  e1-recap       first   -36.360 drift -0.114 span 0.235 peak growth +1.567
+  b1             first   -17.831 drift -0.069 span 0.125 peak growth +1.340
+  b1-recap       first   -33.942 drift +0.049 span 0.143 peak growth +0.792
+  e2             first   -14.028 drift -0.171 span 0.223 peak growth +0.259
+  e2-recap       first   -26.767 drift -0.537 span 0.600 peak growth +1.652
+  fifth          first   -19.730 drift -0.193 span 0.249 peak growth +0.614
+  fifth-recap    first   -32.238 drift -0.512 span 0.566 peak growth +0.781
+  chord          first   -18.610 drift +0.052 span 0.466 peak growth +1.029
+  chord-recap    first   -34.737 drift +0.003 span 0.218 peak growth +2.677
+  a4             first   -11.172 drift -0.192 span 0.430 peak growth +1.155
+  a4-recap       first   -30.543 drift -0.165 span 0.363 peak growth +2.592
+  hi             first   -15.721 drift +0.004 span 0.297 peak growth +1.829
+  hi-recap       first   -34.774 drift -0.343 span 0.450 peak growth +2.017
+  DI_A02@4       first  -103.133 drift -0.104 span 0.159 peak growth +1.903
+  DI_A02@9       first   -36.185 drift +0.045 span 0.136 peak growth +1.222
+  DI_A03@4       first   -30.495 drift +0.073 span 0.173 peak growth +1.719
+  DI_A03@9       first   -34.717 drift +0.050 span 0.223 peak growth +2.062
+  DI_A04@4       first  -103.903 drift -0.007 span 0.139 peak growth +0.417
+  DI_A04@9       first   -41.700 drift -0.043 span 0.135 peak growth +0.418
+  DI_A06@4       first   -28.783 drift +0.054 span 0.154 peak growth +2.301
+  DI_A06@9       first   -31.714 drift -0.032 span 0.133 peak growth +1.605
+  DI_B02@4       first   -88.743 drift +0.012 span 0.124 peak growth +2.081
+  DI_B02@9       first   -46.761 drift +0.016 span 0.137 peak growth +1.948
+block 64 vs 1024 max diff FS 0.0
+block 512 vs 1024 max diff FS 0.0
+10 min hold: 10 s windows first -28.832 last -28.833 span 0.021 dB, peak -19.17 dBFS
+
+== buzzrig_postfx_test
+PASS	alloc-probe-active	active=1
+PASS	program-switch-shimmer-to-lead	sil=-240.000000/-240.000000 dBFS
+PASS	program-switch-shimmer-to-dry	sil=-240.000000/-240.000000 dBFS
+PASS	rev-shimmer-dark-bypass-44100	sec=-240.000000 ped=-240.000000 dBFS
+PASS	rev-shimmer-dark-bypass-48000	sec=-240.000000 ped=-240.000000 dBFS
+PASS	rev-shimmer-dark-bypass-96000	sec=-240.000000 ped=-240.000000 dBFS
+PASS	independent-shimmer-restore	excited=-30.453021 reset=-240.000000 restored=1 legacyOff=1
+PASS	freeze-state-tail	held=-19.053737 reset=-240.000000 infinite=1 bypass=1 restored=1 oldOff=1
+PASS	freeze-damping-audible	heldDrop=26.010161 liveDrop=37.685690
+PASS	shimmer-callback-mode-0	p50=5.208000 p95=230.875000 p99=234.208000 max=271.833000 us blocks=2250 overBudget=0
+PASS	shimmer-callback-mode-1	p50=11.042000 p95=235.917000 p99=240.000000 max=265.250000 us blocks=2250 overBudget=0
+PASS	shimmer-callback-mode-2	p50=15.667000 p95=244.042000 p99=246.917000 max=261.334000 us blocks=2250 overBudget=0
+PASS	shimmer-callback-mode-3	p50=11.167000 p95=232.416000 p99=242.959000 max=385.375000 us blocks=450000 overBudget=0
+PASS	alloc-check-zero	new_calls=0
+SUMMARY	passed=28	failed=0
+
+== Rabea X reference (ref.py, window 4..65 s)
+reference-base: len 66.0s  live(2-3s) -26.01  RMS 4s -41.606 34s -194.871 64s -299.986 drift -258.380 span 258.380 slope/60s -264.199 peak -30.89 endpoint-peak -209.109
+   corr L/R -0.345
+   20-45 Hz -28.8 dB
+   45-70 Hz -1.0 dB
+   70-140 Hz -8.0 dB
+   140-500 Hz -14.1 dB
+   500-2000 Hz -30.1 dB
+   2000-20000 Hz -49.8 dB
+   strongest [54.0, 68.1, 61.4, 51.0, 101.1]
+reference-candidate: len 66.0s  live(2-3s) -26.01  RMS 4s -30.968 34s -30.951 64s -30.962 drift +0.005 span 0.279 slope/60s -0.001 peak -19.79 endpoint-peak +0.988
+   corr L/R -0.197
+   20-45 Hz -13.4 dB
+   45-70 Hz -0.4 dB
+   70-140 Hz -14.1 dB
+   140-500 Hz -26.3 dB
+   500-2000 Hz -42.0 dB
+   2000-20000 Hz -61.3 dB
+   strongest [53.3, 71.9, 81.7, 69.0, 59.1]
+rabea: len 66.0s  live(2-3s) -9.98  RMS 4s -5.130 34s -7.786 64s -7.571 drift -2.441 span 3.202 slope/60s -0.798 peak 5.05 endpoint-peak -4.554
+   corr L/R -0.361
+   20-45 Hz -19.9 dB
+   45-70 Hz -0.2 dB
+   70-140 Hz -14.9 dB
+   140-500 Hz -24.2 dB
+   500-2000 Hz -41.9 dB
+   2000-20000 Hz -77.8 dB
+   strongest [53.3, 94.1, 56.5, 94.0, 58.8]
