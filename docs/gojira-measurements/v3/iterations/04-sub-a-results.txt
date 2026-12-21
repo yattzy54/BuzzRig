@@ -1,0 +1,237 @@
+=== pre ===
+binary 15da05e622fda33851f7cfccf01b8acfd7478a3186d97c62884a0cca1ecc2158
+tone-44100-125 125 512 latency=53 total_us=88770.8 p99_us=397.625 max_us=539.416
+  hz=62.50001 cents=0.0002 line_dBFS=-18.4164
+tone-44100-200 125 512 latency=53 total_us=89936 p99_us=441.208 max_us=897.166
+  hz=100.00000 cents=-0.0000 line_dBFS=-18.4163
+tone-44100-250 125 512 latency=53 total_us=86798.4 p99_us=377.583 max_us=427.083
+  hz=125.00015 cents=0.0021 line_dBFS=-18.4163
+tone-44100-500 125 512 latency=53 total_us=84340.5 p99_us=347.583 max_us=382.458
+  hz=249.99995 cents=-0.0004 line_dBFS=-18.4160
+tone-44100-51.913 125 512 latency=53 total_us=105767 p99_us=537.583 max_us=590.791
+  hz=25.95306 cents=-0.2295 line_dBFS=-18.4144
+tone-44100-55 125 512 latency=53 total_us=105669 p99_us=524.125 max_us=705.083
+  hz=27.50002 cents=0.0010 line_dBFS=-18.4164
+tone-44100-61.735 125 512 latency=53 total_us=104592 p99_us=538.542 max_us=651.625
+  hz=30.85959 cents=-0.4437 line_dBFS=-18.4318
+tone-48000-125 125 512 latency=58 total_us=112482 p99_us=459.209 max_us=514.042
+  hz=62.50000 cents=0.0000 line_dBFS=-18.4164
+tone-48000-200 125 512 latency=58 total_us=107078 p99_us=460.834 max_us=936.25
+  hz=100.00000 cents=0.0000 line_dBFS=-18.4164
+tone-48000-250 125 512 latency=58 total_us=103786 p99_us=405.584 max_us=480.958
+  hz=125.00025 cents=0.0035 line_dBFS=-18.4164
+tone-48000-500 125 512 latency=58 total_us=104120 p99_us=406.333 max_us=440.042
+  hz=250.00000 cents=0.0000 line_dBFS=-18.4164
+tone-48000-51.913 125 512 latency=58 total_us=129463 p99_us=629.875 max_us=668
+  hz=25.95303 cents=-0.2318 line_dBFS=-18.4302
+tone-48000-55 125 512 latency=58 total_us=128178 p99_us=599.209 max_us=634.875
+  hz=27.50001 cents=0.0007 line_dBFS=-18.4164
+tone-48000-61.735 125 512 latency=58 total_us=127792 p99_us=570.708 max_us=731.959
+  hz=30.85958 cents=-0.4443 line_dBFS=-18.4316
+tone-96000-125 125 512 latency=115 total_us=186934 p99_us=577.75 max_us=743.5
+  hz=62.50000 cents=0.0000 line_dBFS=-18.4164
+tone-96000-200 125 512 latency=115 total_us=150203 p99_us=394.75 max_us=983.375
+  hz=100.00000 cents=0.0000 line_dBFS=-18.4164
+tone-96000-250 125 512 latency=115 total_us=149319 p99_us=364.333 max_us=644.291
+  hz=125.00008 cents=0.0011 line_dBFS=-18.4164
+tone-96000-500 125 512 latency=115 total_us=137315 p99_us=336.292 max_us=457.25
+  hz=250.00000 cents=0.0000 line_dBFS=-18.4164
+tone-96000-51.913 125 512 latency=115 total_us=292647 p99_us=1961.83 max_us=2112.12
+  hz=25.95301 cents=-0.2327 line_dBFS=-18.4301
+tone-96000-55 125 512 latency=115 total_us=283968 p99_us=1731.17 max_us=1961.12
+  hz=27.49999 cents=-0.0004 line_dBFS=-18.4164
+tone-96000-61.735 125 512 latency=115 total_us=266468 p99_us=1409.08 max_us=1553.38
+  hz=30.85958 cents=-0.4444 line_dBFS=-18.4316
+antiphase 125 512 latency=58 total_us=100192 p99_us=389.708 max_us=411.209
+antiphase dominant Hz 200.0
+s2 input_sha 77a0a2e6fb5d8538848716160c10e61d089d005f35ae8ab84aeafa1d30a8e19e rate 48000 frames 1296000
+s2 125 512 latency=58 total_us=1.03953e+06 p99_us=1467.5 max_us=1631.71
+  voice RMS=-22.783 peak=-17.511
+/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v3/iterations/04-sub-a.py:20: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  rate, x = wavfile.read(path)
+Gojira OCT1 input same, reference_sha cebe8abead27100b0794e9cdf51495be742e066a11aa552e4942779808d506a8
+  41.2Hz -> 20.588Hz ref 20.613Hz; rms -21.00 ref -20.97 dBFS
+  55Hz -> 27.500Hz ref 27.496Hz; rms -21.01 ref -21.00 dBFS
+  61.74Hz -> 30.860Hz ref 30.837Hz; rms -20.99 ref -21.01 dBFS
+  73.42Hz -> 36.694Hz ref 36.731Hz; rms -21.02 ref -21.01 dBFS
+  82.41Hz -> 41.219Hz ref 41.278Hz; rms -21.00 ref -21.01 dBFS
+  110Hz -> 55.000Hz ref 54.976Hz; rms -21.01 ref -20.99 dBFS
+  147Hz -> 73.500Hz ref 73.494Hz; rms -21.01 ref -20.99 dBFS
+  220Hz -> 110.000Hz ref 109.934Hz; rms -21.01 ref -20.99 dBFS
+  440Hz -> 220.000Hz ref 219.997Hz; rms -21.01 ref -21.00 dBFS
+  880Hz -> 439.995Hz ref 440.000Hz; rms -21.01 ref -21.01 dBFS
+  1760Hz -> 880.000Hz ref 880.000Hz; rms -21.01 ref -21.05 dBFS
+  3520Hz -> 1759.953Hz ref 1760.001Hz; rms -21.00 ref -21.20 dBFS
+low input_sha 866d71639509251217e89b460ca6a934a3d5d032eaedd065f8adc3ed5ff9276f rate 48000 frames 4320000
+low 125 512 latency=58 total_us=4.26316e+06 p99_us=1524.58 max_us=3590.25
+  voice RMS=-31.838 peak=-14.356
+di input_sha 69f067a646d9b41e61b1c80d7bdbcdb3dac4644fd83c44b46c428f957427b8df rate 48000 frames 2271056
+di 125 512 latency=58 total_us=2.52189e+06 p99_us=1682.75 max_us=2614.04
+  voice RMS=-36.653 peak=-10.989
+
+=== post ===
+binary f19616de41e2031d482d6d26f6adf8d6644d5f661d4e04ea3d8cd4886de7905b
+tone-44100-125 125 512 latency=53 total_us=94929.7 p99_us=364 max_us=421.959
+  hz=62.50001 cents=0.0002 line_dBFS=-18.6796
+  filter change=-0.2633 theory=-0.2633
+tone-44100-200 125 512 latency=53 total_us=91905.2 p99_us=354.833 max_us=408.708
+  hz=100.00000 cents=-0.0000 line_dBFS=-19.9072
+  filter change=-1.4909 theory=-1.4909
+tone-44100-200 125 64 latency=53 total_us=90846.6 p99_us=118 max_us=156.875
+tone-44100-200 125 1024 latency=53 total_us=92470.9 p99_us=627.333 max_us=1546.12
+tone-44100-200 125 511 latency=53 total_us=91573.2 p99_us=361.167 max_us=394.25
+tone-44100-250 125 512 latency=53 total_us=90921.3 p99_us=360.25 max_us=399.5
+  hz=125.00015 cents=0.0021 line_dBFS=-21.4266
+  filter change=-3.0103 theory=-3.0103
+tone-44100-500 125 512 latency=53 total_us=90776.1 p99_us=362.875 max_us=395.792
+  hz=249.99995 cents=-0.0004 line_dBFS=-30.7218
+  filter change=-12.3058 theory=-12.3058
+tone-44100-51.913 125 512 latency=53 total_us=108885 p99_us=534.917 max_us=549.208
+  hz=25.95306 cents=-0.2295 line_dBFS=-18.4305
+  filter change=-0.0161 theory=-0.0081
+tone-44100-55 125 512 latency=53 total_us=108661 p99_us=511.667 max_us=703.459
+  hz=27.50002 cents=0.0010 line_dBFS=-18.4265
+  filter change=-0.0102 theory=-0.0102
+tone-44100-61.735 125 512 latency=53 total_us=101914 p99_us=480.666 max_us=642.5
+  hz=30.85959 cents=-0.4437 line_dBFS=-18.4547
+  filter change=-0.0229 theory=-0.0161
+tone-48000-125 125 512 latency=58 total_us=113077 p99_us=449 max_us=2223.67
+  hz=62.50000 cents=0.0000 line_dBFS=-18.6796
+  filter change=-0.2633 theory=-0.2633
+tone-48000-200 125 512 latency=58 total_us=105356 p99_us=409.416 max_us=435.25
+  hz=100.00000 cents=-0.0000 line_dBFS=-19.9073
+  filter change=-1.4909 theory=-1.4909
+tone-48000-200 125 64 latency=58 total_us=107694 p99_us=147.625 max_us=196.459
+tone-48000-200 125 1024 latency=58 total_us=106947 p99_us=727.5 max_us=763.542
+tone-48000-200 125 511 latency=58 total_us=109480 p99_us=407.416 max_us=445.417
+tone-48000-250 125 512 latency=58 total_us=110141 p99_us=423.333 max_us=475.584
+  hz=125.00025 cents=0.0035 line_dBFS=-21.4267
+  filter change=-3.0103 theory=-3.0103
+tone-48000-500 125 512 latency=58 total_us=108223 p99_us=411.917 max_us=453.125
+  hz=250.00000 cents=-0.0000 line_dBFS=-30.7220
+  filter change=-12.3056 theory=-12.3056
+tone-48000-51.913 125 512 latency=58 total_us=133111 p99_us=653.208 max_us=1386.5
+  hz=25.95303 cents=-0.2318 line_dBFS=-18.4367
+  filter change=-0.0065 theory=-0.0081
+tone-48000-55 125 512 latency=58 total_us=128708 p99_us=603.625 max_us=612.541
+  hz=27.50001 cents=0.0007 line_dBFS=-18.4265
+  filter change=-0.0102 theory=-0.0102
+tone-48000-61.735 125 512 latency=58 total_us=125658 p99_us=571.75 max_us=723.208
+  hz=30.85958 cents=-0.4443 line_dBFS=-18.4547
+  filter change=-0.0231 theory=-0.0161
+tone-96000-125 125 512 latency=115 total_us=191020 p99_us=573.375 max_us=753.583
+  hz=62.50000 cents=0.0000 line_dBFS=-18.6797
+  filter change=-0.2633 theory=-0.2633
+tone-96000-200 125 512 latency=115 total_us=162209 p99_us=394.167 max_us=651.375
+  hz=100.00000 cents=0.0000 line_dBFS=-19.9073
+  filter change=-1.4909 theory=-1.4909
+tone-96000-200 125 64 latency=115 total_us=161824 p99_us=192.333 max_us=358.709
+tone-96000-200 125 1024 latency=115 total_us=159011 p99_us=604.708 max_us=930.75
+tone-96000-200 125 511 latency=115 total_us=157407 p99_us=388.791 max_us=624.709
+tone-96000-250 125 512 latency=115 total_us=158206 p99_us=362.875 max_us=743.042
+  hz=125.00008 cents=0.0011 line_dBFS=-21.4267
+  filter change=-3.0103 theory=-3.0103
+tone-96000-500 125 512 latency=115 total_us=140782 p99_us=329.916 max_us=498
+  hz=250.00000 cents=0.0000 line_dBFS=-30.7211
+  filter change=-12.3048 theory=-12.3048
+tone-96000-51.913 125 512 latency=115 total_us=302300 p99_us=1946.71 max_us=4120.67
+  hz=25.95301 cents=-0.2327 line_dBFS=-18.4367
+  filter change=-0.0066 theory=-0.0081
+tone-96000-55 125 512 latency=115 total_us=289506 p99_us=1716.21 max_us=1781.42
+  hz=27.49999 cents=-0.0004 line_dBFS=-18.4265
+  filter change=-0.0102 theory=-0.0102
+tone-96000-61.735 125 512 latency=115 total_us=270308 p99_us=1405.17 max_us=1541.25
+  hz=30.85958 cents=-0.4444 line_dBFS=-18.4547
+  filter change=-0.0231 theory=-0.0161
+antiphase 125 512 latency=58 total_us=98437.1 p99_us=377.083 max_us=388.25
+antiphase dominant Hz 200.00000000000003
+s2 input_sha 77a0a2e6fb5d8538848716160c10e61d089d005f35ae8ab84aeafa1d30a8e19e rate 48000 frames 1296000
+s2 125 512 latency=58 total_us=1.0606e+06 p99_us=1519.88 max_us=2762.75
+  voice RMS=-24.790 peak=-17.729
+  independent scipy filter max_diff=7.45e-09
+/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/gojira-measurements/v3/iterations/04-sub-a.py:20: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  rate, x = wavfile.read(path)
+Gojira OCT1 input same, reference_sha cebe8abead27100b0794e9cdf51495be742e066a11aa552e4942779808d506a8
+  41.2Hz -> 20.588Hz ref 20.613Hz; rms -21.01 ref -20.97 dBFS
+  55Hz -> 27.500Hz ref 27.496Hz; rms -21.02 ref -21.00 dBFS
+  61.74Hz -> 30.860Hz ref 30.837Hz; rms -21.01 ref -21.01 dBFS
+  73.42Hz -> 36.694Hz ref 36.731Hz; rms -21.04 ref -21.01 dBFS
+  82.41Hz -> 41.219Hz ref 41.278Hz; rms -21.07 ref -21.01 dBFS
+  110Hz -> 55.000Hz ref 54.976Hz; rms -21.17 ref -20.99 dBFS
+  147Hz -> 73.500Hz ref 73.494Hz; rms -21.50 ref -20.99 dBFS
+  220Hz -> 110.000Hz ref 109.934Hz; rms -23.05 ref -20.99 dBFS
+  440Hz -> 220.000Hz ref 219.997Hz; rms -31.26 ref -21.00 dBFS
+  880Hz -> 439.995Hz ref 440.000Hz; rms -42.90 ref -21.01 dBFS
+  1760Hz -> 880.000Hz ref 880.000Hz; rms -54.93 ref -21.05 dBFS
+  3520Hz -> 1759.953Hz ref 1760.001Hz; rms -67.02 ref -21.20 dBFS
+low input_sha 866d71639509251217e89b460ca6a934a3d5d032eaedd065f8adc3ed5ff9276f rate 48000 frames 4320000
+low 100 512 latency=58 total_us=4.20297e+06 p99_us=1517.79 max_us=2850.58
+  voice RMS=-32.359 peak=-15.980
+  independent scipy filter max_diff=7.45e-09
+  sum RMS=-31.689 peak=-13.679
+low 125 512 latency=58 total_us=4.1377e+06 p99_us=1503.75 max_us=2420.58
+  voice RMS=-32.156 peak=-15.468
+  independent scipy filter max_diff=7.45e-09
+  sum RMS=-31.590 peak=-13.757
+low 150 512 latency=58 total_us=4.16542e+06 p99_us=1495.54 max_us=3067.58
+  voice RMS=-32.044 peak=-15.199
+  independent scipy filter max_diff=7.45e-09
+  sum RMS=-31.505 peak=-13.860
+di input_sha 69f067a646d9b41e61b1c80d7bdbcdb3dac4644fd83c44b46c428f957427b8df rate 48000 frames 2271056
+di 100 512 latency=58 total_us=2.47063e+06 p99_us=1621.12 max_us=3423
+  voice RMS=-44.535 peak=-22.832
+  independent scipy filter max_diff=3.71e-09
+  sum RMS=-36.525 peak=-11.426
+di 125 512 latency=58 total_us=2.47803e+06 p99_us=1643.54 max_us=2852.42
+  voice RMS=-43.003 peak=-20.180
+  independent scipy filter max_diff=3.72e-09
+  sum RMS=-36.448 peak=-11.473
+di 150 512 latency=58 total_us=2.48018e+06 p99_us=1631.67 max_us=3562.5
+  voice RMS=-41.902 peak=-18.363
+  independent scipy filter max_diff=3.72e-09
+  sum RMS=-36.378 peak=-11.514
+
+=== extra ===
+mono-stop 125 64 latency=58 total_us=110624 p99_us=270 max_us=328.542
+mono-stop 125 64 latency=58 total_us=111453 p99_us=269.209 max_us=332.042
+base last 0.5s peak dBFS -240.0 first > -60dBFS ms 2.8333333333333286
+candidate last 0.5s peak dBFS -240.0 first > -60dBFS ms 3.4583333333333286
+mono-tone 125 64 latency=58 total_us=50609.2 p99_us=145.333 max_us=176.875
+mono-tone 125 64 latency=58 total_us=50608.6 p99_us=144.875 max_us=173.291
+mono cents -8.360943174957137e-11
+
+=== amp-analysis ===
+amp renderer sha 9a856b175ae212e506cc34498eb238febc48ba530a0348bf4f021698e548b695
+Loaded built-in cab preset 2 into cab A
+latency_samples	58
+latency_ms	1.208333
+sr_check: input_sr=48000 channels=1 length=4320000 prepare_sr=48000 block=512
+alloc_check_probe_active	1
+alloc_check_new_calls	0
+alloc_check_blocks_with_alloc	0
+alloc_check_blocks_total	8438
+sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=4320000
+Rendered 4320000 samples @ 48000 Hz, block 512, latency 58 -> /tmp/buzzrig-04sub-a/low-amp-raw.wav
+low raw pre_rms=-30.971 pre_peak=-12.687 amp_rms=-26.070 amp_peak=-11.744
+low 100 pre_rms=-31.689 pre_peak=-13.679 amp_rms=-26.181 amp_peak=-11.912
+low 125 pre_rms=-31.590 pre_peak=-13.757 amp_rms=-26.273 amp_peak=-11.905
+low 150 pre_rms=-31.505 pre_peak=-13.860 amp_rms=-26.278 amp_peak=-11.852
+Loaded built-in cab preset 2 into cab A
+latency_samples	58
+latency_ms	1.208333
+sr_check: input_sr=48000 channels=2 length=2271056 prepare_sr=48000 block=512
+alloc_check_probe_active	1
+alloc_check_new_calls	0
+alloc_check_blocks_with_alloc	0
+alloc_check_blocks_total	4436
+sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2271056
+Rendered 2271056 samples @ 48000 Hz, block 512, latency 58 -> /tmp/buzzrig-04sub-a/di-amp-raw.wav
+di raw pre_rms=-35.757 pre_peak=-12.270 amp_rms=-33.241 amp_peak=-14.103
+di 100 pre_rms=-36.525 pre_peak=-11.426 amp_rms=-33.100 amp_peak=-13.959
+di 125 pre_rms=-36.448 pre_peak=-11.473 amp_rms=-33.076 amp_peak=-13.825
+di 150 pre_rms=-36.378 pre_peak=-11.514 amp_rms=-33.070 amp_peak=-14.061
+
+=== 48 kHz / 64 A01 instrumented ===
+base latency=58 total_us=2468950 p99_us=284.334 max_us=1016.54 new_calls=0
+candidate latency=58 total_us=2415150 p99_us=282.416 max_us=5105.75 new_calls=0
+Candidate output bit-identical to block 512.
