@@ -604,3 +604,5 @@ file(GLOB satellite_cmake CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/s
 foreach(satellite_file IN LISTS satellite_cmake)
     include(${satellite_file})
 endforeach()
+# Glitch / Stutter / Laser satellite (v3 stage 17).
+include(cmake/BuzzRigGlitch.cmake)
