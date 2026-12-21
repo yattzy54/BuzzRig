@@ -1,0 +1,76 @@
+[effective high cut]
+  effective high cut: 1500/1000 -> 1650.0, 1000/1050 -> 1100.0
+[block size / sample rates / corners]
+  corner sr=44100 low 80 -> 80.0 (+0.01%) high 8000(eff 8000) -> 7999.5 (-0.01%)
+  corner sr=44100 low 420 -> 420.0 (+0.01%) high 2800(eff 2800) -> 2799.8 (-0.01%)
+  corner sr=44100 low 1500 -> 1500.1 (+0.01%) high 8000(eff 8000) -> 7999.5 (-0.01%)
+  corner sr=44100 low 200 -> 200.0 (+0.01%) high 1000(eff 1000) -> 999.9 (-0.01%)
+  corner sr=44100 low 900 -> 900.1 (+0.01%) high 5000(eff 5000) -> 4999.6 (-0.01%)
+  slope low 18.06 dB/oct, mid gain -0.002 dB
+  corner sr=48000 low 80 -> 80.0 (+0.01%) high 8000(eff 8000) -> 7999.5 (-0.01%)
+  corner sr=48000 low 420 -> 420.0 (+0.01%) high 2800(eff 2800) -> 2799.8 (-0.01%)
+  corner sr=48000 low 1500 -> 1500.1 (+0.01%) high 8000(eff 8000) -> 7999.5 (-0.01%)
+  corner sr=48000 low 200 -> 200.0 (+0.01%) high 1000(eff 1000) -> 999.9 (-0.01%)
+  corner sr=48000 low 900 -> 900.1 (+0.01%) high 5000(eff 5000) -> 4999.6 (-0.01%)
+  slope low 18.06 dB/oct, mid gain -0.002 dB
+  corner sr=96000 low 80 -> 80.0 (+0.00%) high 8000(eff 8000) -> 7999.7 (-0.00%)
+  corner sr=96000 low 420 -> 420.0 (+0.00%) high 2800(eff 2800) -> 2799.9 (-0.00%)
+  corner sr=96000 low 1500 -> 1500.1 (+0.00%) high 8000(eff 8000) -> 7999.6 (-0.00%)
+  corner sr=96000 low 200 -> 200.0 (+0.01%) high 1000(eff 1000) -> 999.9 (-0.01%)
+  corner sr=96000 low 900 -> 900.0 (+0.00%) high 5000(eff 5000) -> 4999.8 (-0.00%)
+  slope low 18.06 dB/oct, mid gain -0.002 dB
+  corner sr=192000 low 80 -> 80.0 (+0.00%) high 8000(eff 8000) -> 7999.9 (-0.00%)
+  corner sr=192000 low 420 -> 420.0 (+0.00%) high 2800(eff 2800) -> 2799.9 (-0.00%)
+  corner sr=192000 low 1500 -> 1500.0 (+0.00%) high 8000(eff 8000) -> 7999.8 (-0.00%)
+  corner sr=192000 low 200 -> 200.0 (+0.00%) high 1000(eff 1000) -> 1000.0 (-0.00%)
+  corner sr=192000 low 900 -> 900.0 (+0.00%) high 5000(eff 5000) -> 4999.9 (-0.00%)
+  slope low 18.06 dB/oct, mid gain -0.002 dB
+[mix / bypass]
+  mix linearity max err 1.09e-08
+  bypass transition max step 0.0225 (sine step 0.0188)
+  mix linearity max err 1.14e-08
+  bypass transition max step 0.0211 (sine step 0.0173)
+  mix linearity max err 1.15e-08
+  bypass transition max step 0.0106 (sine step 0.0086)
+[mono]
+  mono antiphase residual mode=0 peak -37.2 dBFS (input -14 dBFS)
+  mono antiphase residual mode=1 peak -240.0 dBFS (input -14 dBFS)
+  mono antiphase residual mode=2 peak -37.7 dBFS (input -14 dBFS)
+  mono L-only gain -6.054 dB (expected -6.02 + filter)
+[noise]
+  noise=0 mono=1 rms -240.0 dBFS peak -240.0 dBFS nonzero 0
+  noise=1 mono=1 rms -66.7 dBFS peak -41.7 dBFS nonzero 168000
+  noise=2 mono=0 rms -47.2 dBFS peak -23.6 dBFS nonzero 168000
+[drive / colours]
+  tube       drive   0: THD -143.95 dB gain@-18dBFS  -0.00 dB
+  tube       drive  10: THD  -35.16 dB gain@-18dBFS  -0.01 dB
+  tube       drive  25: THD  -30.71 dB gain@-18dBFS  -0.01 dB
+  tube       drive  50: THD  -23.47 dB gain@-18dBFS  -0.04 dB
+  tube       drive  75: THD  -16.16 dB gain@-18dBFS  -0.15 dB
+  tube       drive 100: THD  -10.51 dB gain@-18dBFS  -0.44 dB
+  tube       full-scale 300 Hz at drive 100 peak -17.36 dBFS
+  tube       alias (5.3 kHz, -12 dBFS, drive 100): worst fold bin -122.8 dB re fundamental
+  transistor drive   0: THD -143.95 dB gain@-18dBFS  -0.00 dB
+  transistor drive  10: THD  -44.09 dB gain@-18dBFS  -0.01 dB
+  transistor drive  25: THD  -35.64 dB gain@-18dBFS  -0.02 dB
+  transistor drive  50: THD  -23.55 dB gain@-18dBFS  -0.05 dB
+  transistor drive  75: THD  -15.65 dB gain@-18dBFS  -0.16 dB
+  transistor drive 100: THD  -11.45 dB gain@-18dBFS  -0.37 dB
+  transistor full-scale 300 Hz at drive 100 peak -18.38 dBFS
+  transistor alias (5.3 kHz, -12 dBFS, drive 100): worst fold bin -124.2 dB re fundamental
+  telephone  drive   0: THD -143.95 dB gain@-18dBFS  -0.00 dB
+  telephone  drive  10: THD -141.95 dB gain@-18dBFS  -0.01 dB
+  telephone  drive  25: THD -142.97 dB gain@-18dBFS  -0.01 dB
+  telephone  drive  50: THD  -14.11 dB gain@-18dBFS  -0.22 dB
+  telephone  drive  75: THD   -9.19 dB gain@-18dBFS  -0.58 dB
+  telephone  drive 100: THD   -8.03 dB gain@-18dBFS  -0.80 dB
+  telephone  full-scale 300 Hz at drive 100 peak -17.58 dBFS
+  telephone  alias (5.3 kHz, -12 dBFS, drive 100): worst fold bin -121.2 dB re fundamental
+[automation]
+  random automation 4000 blocks: finite=1 max|y|=0.349 max step 0.020
+  sweep 0 max sample step 0.0232
+  sweep 1 max sample step 0.0230
+  sweep 2 max sample step 0.0236
+[reset / sanitise / start transient]
+[cpu] stereo 48 kHz: telephone+mono 0.222 %, tube+noise stereo 0.374 %, mono sat at 96 kHz 0.449 %
+ALL CHECKS PASSED

@@ -1,0 +1,14 @@
+DI_A02 48000 45.1 s in rms/peak (-31.0, -8.6)
+  default       rms/peak (-35.6, -15.8) finite=True L==R 1.00
+  tube100_open  rms/peak (-27.2, -15.4) finite=True L==R 0.00
+  trans60       rms/peak (-34.3, -15.3) finite=True L==R 1.00
+  tel100_cross  rms/peak (-36.9, -18.4) finite=True L==R 1.00
+  mix50         rms/peak (-35.6, -12.6) finite=True L==R 1.00
+  bypass        rms/peak (-31.0, -8.6) finite=True L==R 1.00 bit-exact dry=True
+DI_B02 48000 103.1 s in rms/peak (-40.6, -19.2)
+  default       rms/peak (-42.3, -20.0) finite=True L==R 1.00
+  tube100_open  rms/peak (-32.4, -16.0) finite=True L==R 0.00
+  trans60       rms/peak (-40.2, -19.7) finite=True L==R 1.00
+  tel100_cross  rms/peak (-38.1, -20.1) finite=True L==R 1.00
+  mix50         rms/peak (-43.7, -22.8) finite=True L==R 1.00
+  bypass        rms/peak (-40.6, -19.2) finite=True L==R 1.00 bit-exact dry=True

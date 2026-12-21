@@ -21,7 +21,6 @@
 - ➡️ **`04-sub-c`** — обе оболочки, APVTS, PDC хоста, CPU и слух · после `04-sub-b` ✅
 - ➡️ **`06-vintage` / `06-modern`** — реализовать Fuzz по готовым замерам `00e-vintage` / `00e-modern` · после `03` ✅ (`05` в части Pedal NAM не блокирует прототип)
 - ➡️ **`08-key-host`** — подключить Studio Gate, External Key и проверить хост · после `08-core` ✅
-- ➡️ **`15-core`** — Radio / Lo-Fi (HPF → сатурация → LPF → Mono → шум → Mix) · после `03` ✅
 
 ## Ждёт ручной проверки, хоста или слуха
 
@@ -198,9 +197,9 @@
 </details>
 
 <details>
-<summary><b>15 · Radio / Lo-Fi</b> — 0/1 готово</summary>
+<summary><b>15 · Radio / Lo-Fi</b> — 1/1 готово</summary>
 
-- ➡️ `15-core` — HPF → сатурация → LPF → Mono → шум → Mix (ограничение пересечения срезов)
+- ✅ `15-core` — ядро HPF → сатурация (ADAA 2×) → LPF → Mono → шум → Mix, A1–A9 PASS; Thall Lo-Fi — только фильтр, Δ 1,48 dB; слух, барабаны/вокал и хост открыты ([отчёт](iterations/15-core.md))
 </details>
 
 <details>

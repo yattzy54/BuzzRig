@@ -361,3 +361,7 @@ target_link_libraries(buzzrig_params_test PRIVATE
 # Studio Gate DSP core has no host or JUCE dependencies.
 add_executable(buzzrig_key_gate_test tests/buzzrig_key_gate_test.cpp)
 target_include_directories(buzzrig_key_gate_test PRIVATE src)
+
+# Radio / Lo-Fi DSP core (stage 15) has no host or JUCE dependencies.
+add_executable(buzzrig_radio_test tests/buzzrig_radio_test.cpp)
+target_include_directories(buzzrig_radio_test PRIVATE src)

@@ -1,0 +1,25 @@
+    60 ref  -44.77 cand  -46.66 diff  -1.89
+    76 ref  -38.69 cand  -40.50 diff  -1.81
+    95 ref  -33.00 cand  -34.69 diff  -1.69
+   120 ref  -27.13 cand  -28.61 diff  -1.48
+   151 ref  -21.49 cand  -22.64 diff  -1.14
+   190 ref  -16.11 cand  -16.72 diff  -0.61
+   239 ref  -11.18 cand  -11.00 diff   0.18
+   301 ref   -6.98 cand   -5.91 diff   1.06
+   379 ref   -3.84 cand   -2.36 diff   1.47
+   477 ref   -1.82 cand   -0.71 diff   1.11
+   601 ref   -0.68 cand   -0.17 diff   0.51
+   756 ref   -0.13 cand   -0.02 diff   0.11
+   952 ref    0.01 cand    0.00 diff  -0.01
+  1199 ref   -0.19 cand   -0.03 diff   0.15
+  1509 ref   -0.81 cand   -0.21 diff   0.60
+  1900 ref   -2.06 cand   -0.87 diff   1.19
+  2393 ref   -4.25 cand   -2.83 diff   1.41
+  3012 ref   -7.57 cand   -6.80 diff   0.77
+  3793 ref  -11.93 cand  -12.27 diff  -0.34
+  4775 ref  -17.00 cand  -18.39 diff  -1.39
+  6012 ref  -22.50 cand  -24.87 diff  -2.37
+  7570 ref  -28.27 cand  -31.73 diff  -3.46
+  9531 ref  -34.21 cand  -39.20 diff  -4.98
+ 12000 ref  -40.27 cand  -47.77 diff  -7.50
+ref passband gain at 1 kHz 4.68 dB, cand -0.03 dB; max |diff| {'100-6000': 1.48, '60-12000': 7.5}
