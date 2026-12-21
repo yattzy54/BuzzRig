@@ -125,14 +125,17 @@ int main() {
         check(choices(P::kDriveLayout) == juce::StringArray{"Legacy", "Studio"} && choices(P::kDriveSel) == juce::StringArray{"OD", "DRT", "Grind", "Fuzz"} &&
               choices(P::kFuzzMode) == juce::StringArray{"Vintage", "Modern"}, "S8 choice order");
         const auto& all = p.getParameters();
-        bool lastOk = all.size() > 8;
+        // The eight new ids directly follow kgMode, in order; later cards append after them (05-pedal-nam, ...).
+        int kg = -1;
+        for (int i = 0; i < all.size(); ++i)
+            if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[i]); w && w->paramID == P::kKgMode) kg = i;
+        bool lastOk = kg >= 0 && kg + 8 < all.size();
         for (int i = 0; lastOk && i < 8; ++i) {
-            auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[all.size() - 8 + i]);
+            auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[kg + 1 + i]);
             lastOk = withId && withId->paramID == kNewIds[i];
         }
-        check(lastOk, "S8 the eight new ids are the last parameters, in order");
-        auto* g = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[all.size() - 9]);
-        check(g && g->paramID == P::kKgMode, "S8 previous last parameter is still kgMode");
+        check(lastOk, "S8 the eight new ids directly follow kgMode, in order");
+        check(kg >= 0, "S8 previous last parameter is still kgMode");
     }
 
     // S1 (processor): Legacy ignores driveSel and fuzz*

@@ -88,6 +88,18 @@ public:
     void clearNamModel(int ampChannel);
     NamSlotInfo getSlotInfo(int ampChannel) const;
 
+    // Pedal NAM (05-pedal-nam): an independent slot without tone stack, runs in series with (not instead of) the amp.
+    // Same lock-free swap, validation and rate conversion as the amp slots; a failed load keeps the previous model.
+    juce::String loadPedalModel(const juce::File& namFile, const juce::String& displayName = {}, int toneId = 0, int modelId = 0);
+    void clearPedalModel();
+    NamSlotInfo getPedalInfo() const;
+    // Control thread only (allocates through NAM Core Reset), like reset().
+    void resetPedal();
+    bool isPedalFading() const noexcept { return pedalMix_ > 0.0f; }
+    // Audio thread, zero allocations. inputDb is the calibration before the model, outputDb the trim after it.
+    // With no model loaded the buffer is untouched. A model swap or clear crossfades with the dry signal (15 ms).
+    void processPedal(juce::AudioBuffer<float>& buffer, float inputDb, float outputDb, bool normalize, bool stereoInput, bool enabled = true);
+
     // Must be called periodically on message thread to free retired NAM instances
     void collectGarbage();
 
@@ -280,8 +292,16 @@ private:
         NamSlotInfo info;
     };
 
+    juce::String loadIntoSlot(Slot& slot, const juce::File& namFile, const juce::String& displayName, int toneId,
+                              int modelId, const juce::String& gear);
+    void clearSlot(Slot& slot);
+
     static constexpr size_t kRetiredCap = 64;
     std::array<Slot, kNumChannels> slots_;
+    Slot pedalSlot_;
+    std::vector<float> pedalDry_;
+    float pedalMix_ = 0.0f, pedalInGain_ = 1.0f, pedalOutGain_ = 1.0f;
+    bool pedalSmoothInit_ = false;
     std::array<std::atomic<LoadedNam*>, kRetiredCap> retiredSlots_{};
     std::mutex garbageMutex_;
     std::vector<std::unique_ptr<LoadedNam>> garbage_;

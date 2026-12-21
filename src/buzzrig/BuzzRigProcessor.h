@@ -223,6 +223,12 @@ inline constexpr const char* kRevShimmer   = "revShimmer";
 inline constexpr const char* kRevDark      = "revDark";
 inline constexpr const char* kRevLowCut    = "revLowCut";
 inline constexpr const char* kRevHighCut   = "revHighCut";
+
+// Pedal NAM (05-pedal-nam), appended last. A separate NAM slot without tone stack, in series before the Drive pedals (Pre-FX
+// section). Off by default: old sessions and new instances are bit-identical to the build without it.
+inline constexpr const char* kPedalNamOn   = "pedalNamOn";
+inline constexpr const char* kPedalNamIn   = "pedalNamIn";   // input calibration before the model, -24..+24 dB
+inline constexpr const char* kPedalNamOut  = "pedalNamOut";  // output trim after the model, -24..+24 dB
 } // namespace param
 
 class BuzzRigProcessor : public juce::AudioProcessor,
@@ -278,6 +284,15 @@ public:
                           std::function<void(const juce::String& error)> onDone = {},
                           bool applySideEffects = true);
     void clearNamSlot(int ampChannel);
+    // Pedal NAM slot (05-pedal-nam). Independent of the four amp slots; a failed load keeps the previous model.
+    void loadPedalNamFileAsync(const juce::File& namFile,
+                               const juce::String& displayName = {},
+                               int toneId = 0,
+                               int modelId = 0,
+                               std::function<void(const juce::String& error)> onDone = {},
+                               bool applySideEffects = true);
+    void clearPedalNam();
+    NamSlotInfo getPedalNamInfo() const { return ampEngine_.getPedalInfo(); }
     NamSlotInfo getNamSlotInfo(int ampChannel) const { return ampEngine_.getSlotInfo(ampChannel); }
 
     void loadCabIrFileAsync(int cabIndex,
@@ -433,6 +448,8 @@ private:
     // the feedback clipper. Fresh instances use the feedback law.
     std::atomic<OverdrivePedal::Law> odLaw_{OverdrivePedal::Law::feedback};
     std::atomic<int> ampUseNamOverride_{-1};
+    std::atomic<int> pedalNamOnOverride_{-1};
+    bool pedalWasOn_ = false; // audio thread: the pedal is fading out after being switched off
     std::atomic<int> cabSecOnOverride_{-1};
     std::atomic<int> cabAOnOverride_{-1};
     std::atomic<int> cabBOnOverride_{-1};

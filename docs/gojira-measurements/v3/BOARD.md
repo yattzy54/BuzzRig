@@ -30,6 +30,7 @@
 - `09-hq-attack`, `09-live` — разметка DI и слепое прослушивание
 - `08-gate-ui` — редактор BuzzRig с полосой Studio Gate в живом окне REAPER (100/150/200 %), Standalone без Key-шины
 - `07-studio-drive` — слух переключения OD/DRT/Grind/Fuzz на живой игре, AU/VST3 в REAPER (смена Legacy↔Studio, PDC +4), органы выбора и Fuzz в редакторе (их нет)
+- `05-pedal-nam` — органы Pedal NAM в редакторе, слух, реальные модели M2 (Lite/Full), CPU M9, AU/VST3 в REAPER (смена PDC)
 - `07-grind` — слух режимов Pre-EQ/Grind/Tight Mid против Fortin Grind, AU/VST3 в REAPER, UI (параметры `grind*` пока без органов в редакторе), независимая проверка формы Pre-EQ
 - `10-wow`, `13-glide`, `16-output` — автоматизация и UI в REAPER
 - `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
@@ -110,11 +111,11 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/4 готово</summary>
+<summary><b>05 · Pedal NAM</b> — 2/4 готово, 1 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
-- ⬜ `05-pedal-nam` — отдельный Pedal NAM без темброблока + калибровка входа/выхода
+- 🟡 `05-pedal-nam` — отдельный слот Pedal NAM (`pedalNamOn/In/Out`, PEDAL_NAM в состоянии, PDC): тест 204/204, Legacy и старые сессии побитно 32/32, 0 аллокаций; PARTIAL: нет органов в редакторе, слуха, реальных моделей M2 и AU/VST3 ([отчёт](iterations/05-pedal-nam.md))
 - ⬜ `05-routing-ux` — типы `pedal`/`amp`/`amp+cab`/`IR`, безопасная замена без потери звука
 </details>
 

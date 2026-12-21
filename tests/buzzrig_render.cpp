@@ -73,6 +73,7 @@ struct Options {
     std::vector<std::pair<int, juce::File>> irLoads;
     std::vector<std::pair<int, int>> cabPresets; // (cabIndex 0|1, builtinPreset 0..3)
     juce::String namGear = "amp";
+    juce::File pedalNam;                    // 05-pedal-nam: --pedal-nam FILE (turn it on with --set pedalNamOn=on)
     int blockSize = 512;
     int prepareBlockSize = 0;
     double tailSec = 0.0;
@@ -124,6 +125,7 @@ void printUsage() {
         "  --compensate-latency    trim getLatencySamples() from the start of the output\n"
         "  --nam CH=FILE.nam       load NAM model into amp channel CH (0..3), blocking\n"
         "  --nam-gear amp|amp-cab  gear tag passed to the NAM loader (default amp)\n"
+        "  --pedal-nam FILE.nam    load the Pedal NAM slot, blocking (does not switch it on: --set pedalNamOn=on)\n"
         "  --ir A|B=FILE.wav       load custom cab IR into cab A or B, blocking\n"
         "  --cab-preset A|B=0..3   load built-in cab IR preset (0=Clean, 1=Rust, 2=Hot, 3=BuzzOuter)\n"
         "  --sr-check              print sample-rate diagnostics and verify the written file\n"
@@ -237,6 +239,7 @@ bool parseArgs(int argc, char** argv, Options& o) {
         }
         else if (a == "--bpm") o.bpm = need(i).getDoubleValue();
         else if (a == "--nam-gear") o.namGear = need(i);
+        else if (a == "--pedal-nam") o.pedalNam = juce::File(need(i));
         else if (a == "--nam" || a == "--ir") {
             const bool cab = (a == "--ir");
             int idx = 0;
@@ -627,6 +630,16 @@ int main(int argc, char** argv) {
         }
         if (!opt.quiet) std::cerr << "Loaded NAM into channel " << ch << ": " << path << "\n";
     }
+    if (opt.pedalNam != juce::File()) {
+        if (!opt.pedalNam.existsAsFile()) { std::cerr << "ERROR: pedal NAM file not found: " << opt.pedalNam.getFullPathName() << "\n"; return 1; }
+        proc->loadPedalNamFileAsync(opt.pedalNam, {}, 0, 0, {}, /*applySideEffects*/ false);
+        const auto path = opt.pedalNam.getFullPathName();
+        if (!waitFor([&] { auto i = proc->getPedalNamInfo(); return i.hasModel && i.filePath == path; }, 30000)) {
+            std::cerr << "ERROR: pedal NAM load failed/timed out: " << path << " (" << proc->getLastStatusMessage() << ")\n";
+            return 1;
+        }
+        if (!opt.quiet) std::cerr << "Loaded Pedal NAM: " << path << "\n";
+    }
     for (const auto& [idx, preset] : opt.cabPresets) {
         proc->loadBuiltinCab(idx, preset);
         if (!opt.quiet)
@@ -652,7 +665,7 @@ int main(int argc, char** argv) {
         // Explicit loads left their side-effect overrides pending (no housekeeping yet); the restore must win.
         std::this_thread::sleep_for(std::chrono::milliseconds(100)); // let the loader workers publish them
         if (const int rc = restoreFixture()) return rc; // ends with performHousekeeping()
-    } else if (!opt.namLoads.empty() || !opt.irLoads.empty()) {
+    } else if (!opt.namLoads.empty() || !opt.irLoads.empty() || opt.pedalNam != juce::File()) {
         proc->performHousekeeping();
         if (opt.allOff) applyAllOff(apvts);
         if (opt.paramsFile != juce::File()) applyParamsJson(apvts, opt.paramsFile, true);
@@ -720,6 +733,9 @@ int main(int argc, char** argv) {
             if (!waitFor([&] { auto i = p2->getNamSlotInfo(ch); return i.hasModel && i.filePath == a.filePath; }, 30000))
                 ++slotMismatch;
         }
+        if (const auto a = proc->getPedalNamInfo(); a.hasModel)   // 05-pedal-nam
+            if (!waitFor([&] { auto i = p2->getPedalNamInfo(); return i.hasModel && i.filePath == a.filePath; }, 30000))
+                ++slotMismatch;
         for (int c = 0; c < 2; ++c) {
             const auto a = proc->getCabSlotInfo(c);
             if (!a.isCustomIr) continue;

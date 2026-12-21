@@ -264,6 +264,19 @@ target_link_libraries(buzzrig_nam_reset_test PRIVATE
     juce::juce_core
 )
 
+# Pedal NAM slot regression test (v3 card 05-pedal-nam): engine only, synthetic models.
+add_executable(buzzrig_pedal_nam_test
+    tests/buzzrig_pedal_nam_test.cpp
+    src/buzzrig/dsp/NamAmpEngine.cpp
+)
+target_include_directories(buzzrig_pedal_nam_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_pedal_nam_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_pedal_nam_test PRIVATE
+    ${NAM_CORE_LINK_TARGET}
+    juce::juce_dsp
+    juce::juce_core
+)
+
 # DRT Filter law regression test (v3 card 07-drt-filter): DSP only.
 add_executable(buzzrig_drt_filter_test
     tests/buzzrig_drt_filter_test.cpp
