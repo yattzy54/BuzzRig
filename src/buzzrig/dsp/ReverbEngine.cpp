@@ -33,11 +33,12 @@ struct ReverbProfile {
     float earlyGain;
 };
 
-constexpr std::array<ReverbProfile, 4> kProfiles = {{
+constexpr std::array<ReverbProfile, 5> kProfiles = {{
     {kPredelayMs, 1.0f, 0.48f, 9.60f, 1.0f, 0.0f},
     {18.0f, 0.45f, 0.25f, 1.8f, 0.65f, 0.20f},
     {34.0f, 1.30f, 0.80f, 7.0f, 0.55f, 0.12f},
-    {9.0f, 0.58f, 0.50f, 4.2f, 0.80f, 0.08f}
+    {9.0f, 0.58f, 0.50f, 4.2f, 0.80f, 0.08f},
+    {kPredelayMs, 1.0f, 0.20f, 14.8f, 0.50f, 0.0f}
 }};
 
 // Gentle LFO rates (Hz) for subtle pitch/echo decorrelation.
@@ -109,9 +110,9 @@ void FdnShimmerReverb::OnePoleHP::setCutoff(double sr, double freq) noexcept {
     a = static_cast<float>(rc / (rc + dt));
 }
 
-void FdnShimmerReverb::ShimmerShifter::prepare(double sampleRate) {
-    // ~85 ms grain size scaled by sample rate so shimmer character is consistent across 44.1/48/96 kHz
-    grainSize = static_cast<float>(std::max(1024.0, std::round(sampleRate * 0.085)));
+void FdnShimmerReverb::ShimmerShifter::prepare(double sampleRate, double grainSeconds) {
+    // Grain duration in seconds keeps the character consistent across sample rates.
+    grainSize = static_cast<float>(std::max(1024.0, std::round(sampleRate * grainSeconds)));
     bufSize = static_cast<int>(grainSize * 2.5f) + 64;
     buf.assign(static_cast<size_t>(bufSize), 0.0f);
     reset();
@@ -131,6 +132,7 @@ void FdnShimmerReverb::prepare(double sampleRate, int maxBlockSize) {
     // Predelay buffer (~51 ms)
     predelayLen_ = std::max(1, static_cast<int>(std::round(sampleRate_ * kPredelayMs * 0.001)));
     predelayBuf_.assign(static_cast<size_t>(std::ceil(sampleRate_ * 0.034) + 2), 0.0f);
+    predelaySide_.assign(predelayBuf_.size(), 0.0f);
     predelayWrite_ = 0;
 
     // LFO modulation depth (~0.35 ms)
@@ -150,6 +152,8 @@ void FdnShimmerReverb::prepare(double sampleRate, int maxBlockSize) {
     configureMode(Mode::Legacy);
     ducker_.prepare(sampleRate_);
     shimmer_.prepare(sampleRate_);
+    shimmerLeft_.prepare(sampleRate_, 0.22);
+    shimmerRight_.prepare(sampleRate_, 0.22);
     shimWetLPL_.a = shimWetLPR_.a = static_cast<float>(std::exp(-kTwoPi * kShimWetHpHz / sampleRate_));
     shimFeedLP_.a = static_cast<float>(std::exp(-kTwoPi * std::min(kShimFeedLpHz, sampleRate_ * 0.45) / sampleRate_));
 
@@ -212,6 +216,9 @@ void FdnShimmerReverb::configureMode(Mode mode) noexcept {
 void FdnShimmerReverb::clearAudioState() {
     ducker_.reset();
     std::fill(predelayBuf_.begin(), predelayBuf_.end(), 0.0f);
+    std::fill(predelaySide_.begin(), predelaySide_.end(), 0.0f);
+    sideHPF_.reset();
+    sideLPF_.reset();
     predelayWrite_ = 0;
 
     for (int i = 0; i < kNumLines; ++i) {
@@ -225,6 +232,11 @@ void FdnShimmerReverb::clearAudioState() {
     }
 
     shimmer_.reset();
+    shimmerLeft_.reset();
+    shimmerRight_.reset();
+    for (auto& channel : stereoPitchLP_)
+        for (auto& filter : channel) filter.reset();
+    lastStereoPitchCutoff_ = -1.0f;
     shimFeedLP_.reset();
     shimWetLPL_.reset();
     shimWetLPR_.reset();
@@ -261,12 +273,16 @@ float FdnShimmerReverb::solveOnePoleAlpha(float targetMag, float omega) noexcept
 
 void FdnShimmerReverb::updateFilterParams(float lowCutHz, float highCutHz, bool darkMode) noexcept {
     const float lc = std::clamp(lowCutHz, 20.0f, 2000.0f);
-    float hc = std::clamp(highCutHz, 1000.0f, static_cast<float>(sampleRate_ * 0.45));
+    float hc = std::clamp(highCutHz, mode_ == Mode::Shimmer ? 200.0f : 1000.0f, static_cast<float>(sampleRate_ * 0.45));
     if (darkMode)
         hc = std::min(hc, 6500.0f);
 
     inHPF_.setHPF(sampleRate_, lc);
     inLPF_.setLPF(sampleRate_, hc);
+    if (mode_ == Mode::Shimmer) {
+        sideHPF_.setHPF(sampleRate_, lc);
+        sideLPF_.setLPF(sampleRate_, hc);
+    }
     outHPFL_.setHPF(sampleRate_, lc);
     outHPFR_.setHPF(sampleRate_, lc);
     outLPFL_.setLPF(sampleRate_, hc);
@@ -298,8 +314,14 @@ void FdnShimmerReverb::updateFeedbackParams(float decay, float shimmerAmt, bool 
     const float shmHiT60  = 1.70f + 3.00f * d;       // was 4.20 + 3.30 d; octaves 125 Hz..8 kHz within +-9 %
 
     const auto& profile = kProfiles[static_cast<size_t>(mode_)];
-    const float targetMidT60 = mode_ == Mode::Legacy ? revMidT60 + s * (shmMidT60 - revMidT60)
+    float targetMidT60 = mode_ == Mode::Legacy ? revMidT60 + s * (shmMidT60 - revMidT60)
                                                        : profile.minT60 + profile.decayRange * d;
+    if (mode_ == Mode::Shimmer) {
+        // The shifted projections lose energy on each traversal. Longer requested
+        // decays use less replacement per traversal, with compensation for its
+        // measured contribution to the inverse mid-band RT60.
+        targetMidT60 /= 1.0f - 0.17f * std::min(targetMidT60, 2.0f) * s;
+    }
     float targetHiT60        = revHiT60  + s * (shmHiT60  - revHiT60);
     if (mode_ != Mode::Legacy)
         targetHiT60 = targetMidT60 * profile.highRatio;
@@ -341,7 +363,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
                                float shimmerAmt,
                                bool darkMode,
                                float lowCutHz,
-                               float highCutHz, Mode mode, float duck) {
+                               float highCutHz, Mode mode, float duck, float pitchRatio) {
     if (!prepared_)
         return;
 
@@ -380,17 +402,20 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
         wasEnabled_ = true;
     }
 
+    const bool separateShimmer = mode_ == Mode::Shimmer;
+    const float targetRatio = std::clamp(pitchRatio, 0.5f, 4.0f);
     const float targetMix = std::clamp(mix, 0.0f, 1.0f);
     const float targetShim = mode_ == Mode::Legacy ? std::clamp(shimmerAmt, 0.0f, 1.0f) : 0.0f;
     const float targetDecay = std::clamp(decay, 0.0f, 1.0f);
     const float targetLowCut = std::clamp(lowCutHz, 20.0f, 2000.0f);
-    const float targetHighCut = std::clamp(highCutHz, 1000.0f, static_cast<float>(sampleRate_ * 0.45));
+    const float targetHighCut = std::clamp(highCutHz, mode_ == Mode::Shimmer ? 200.0f : 1000.0f, static_cast<float>(sampleRate_ * 0.45));
 
     const float targetLogLc = std::log(targetLowCut);
     const float targetLogHc = std::log(targetHighCut);
 
     if (!paramsInitialized_) {
         smoothMix_ = targetMix;
+        smoothPitchRatio_ = targetRatio;
         smoothShimmer_ = targetShim;
         smoothDecay_ = targetDecay;
         smoothLowCut_ = targetLowCut;
@@ -456,11 +481,13 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             updateFilterParams(smoothLowCut_, smoothHighCut_, darkMode);
         }
 
+        const float feedbackShimmer = separateShimmer
+            ? std::min(1.0f, std::abs(smoothPitchRatio_ - 1.0f) * 20.0f) : smoothShimmer_;
         if (!fbParamsValid_
             || std::abs(smoothDecay_ - lastDecay_) > 0.001f
-            || std::abs(smoothShimmer_ - lastShimmer_) > 0.001f
+            || std::abs(feedbackShimmer - lastShimmer_) > 0.001f
             || darkMode != lastFbDarkMode_) {
-            updateFeedbackParams(smoothDecay_, smoothShimmer_, darkMode);
+            updateFeedbackParams(smoothDecay_, feedbackShimmer, darkMode);
         }
 
         // Smooth feedback gain and damping LP coefficient per sub-block
@@ -469,6 +496,18 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             dampLP_[i].a = subCoef * dampLP_[i].a + oneMinusSub * targetDampLpA_[i];
         }
 
+        if (separateShimmer) {
+            const float cutoff = std::min(smoothHighCut_, static_cast<float>(sampleRate_ * 0.40) / std::max({1.0f, targetRatio, smoothPitchRatio_}));
+            if (cutoff != lastStereoPitchCutoff_) {
+                // Fourth-order Butterworth before resampling: reject content
+                // that would cross Nyquist at the current or incoming ratio.
+                for (auto& channel : stereoPitchLP_) {
+                    channel[0].setLPF(sampleRate_, cutoff, 0.5411961);
+                    channel[1].setLPF(sampleRate_, cutoff, 1.3065630);
+                }
+                lastStereoPitchCutoff_ = cutoff;
+            }
+        }
         const float oneMinusSamp = 1.0f - smoothCoef_;
 
         for (int n = offset; n < blockEnd; ++n) {
@@ -485,6 +524,8 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             const float wetMix = std::min(1.0f, smoothMix_ * kWetKneeInv);
             const float dryMix = std::min(1.0f, (1.0f - smoothMix_) * kDryKneeInv);
             const float shim = smoothShimmer_;
+            if (separateShimmer)
+                smoothPitchRatio_ = smoothCoef_ * smoothPitchRatio_ + oneMinusSamp * targetRatio;
             const float shimInject = shim * 0.32f; // was 0.14 (octave RT60 balance on Shimmer)
 
             // Ramp enable gain toward target (10 ms linear ramp)
@@ -505,8 +546,13 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             int pdRead = predelayWrite_ - predelayLen_;
             if (pdRead < 0) pdRead += pdBufSize;
             const float delayedIn = predelayBuf_[pdRead];
+            float filteredSide = 0.0f;
+            if (separateShimmer) {
+                predelaySide_[predelayWrite_] = (inL - inR) * 0.5f;
+                filteredSide = sideLPF_.process(sideHPF_.process(predelaySide_[pdRead])) * kInGain;
+            }
             float earlyL = 0.0f, earlyR = 0.0f;
-            if (mode_ != Mode::Legacy) {
+            if (mode_ != Mode::Legacy && !separateShimmer) {
                 std::array<float, 4> early{};
                 for (size_t i = 0; i < early.size(); ++i) {
                     int read = predelayWrite_ - earlySamples_[i];
@@ -557,18 +603,55 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             std::array<float, kNumLines> mixed = tap;
             hadamard8(mixed);
 
+            // Replace part of two orthonormal projections of the feedback with
+            // independent, slightly detuned grains. The remaining six dimensions
+            // retain the original orthogonal FDN feedback.
+            std::array<float, 2> shiftedWet{};
+            if (separateShimmer) {
+                const float ratio = smoothPitchRatio_;
+                const float pitchActivation = std::min(1.0f, std::abs(ratio - 1.0f) * 20.0f);
+                const float decaySeconds = 0.20f + 14.8f * smoothDecay_;
+                const float pitchMix = 0.30f * std::min(1.0f, 2.0f / decaySeconds) * pitchActivation;
+                // The 220 ms grains would set a lower bound on short tails if
+                // output directly. Gradually introduce their wet tap above 440 ms.
+                const float pitchWetGain = 1.20f * kOutGain * pitchActivation
+                                         * std::clamp(decaySeconds - 0.44f, 0.0f, 1.0f);
+                for (int channel = 0; channel < 2; ++channel) {
+                    float projection = 0.0f;
+                    for (int i = channel; i < kNumLines; i += 2)
+                        projection += mixed[i] * 0.5f;
+                    auto& filter = stereoPitchLP_[channel];
+                    auto& shifter = channel == 0 ? shimmerLeft_ : shimmerRight_;
+                    const float detune = channel == 0 ? 0.998f : 1.002f;
+                    const float shifted = shifter.process(filter[1].process(filter[0].process(projection)), ratio * detune);
+                    // Near unison, fade to the direct projection to avoid static combing.
+                    // Preserve a wet pitch tap independently of the feedback
+                    // level so long decays do not suppress the shimmer layer.
+                    shiftedWet[channel] = shifted * pitchWetGain;
+                    const float correction = 0.5f * pitchMix * (shifted - projection);
+                    for (int i = channel; i < kNumLines; i += 2)
+                        mixed[i] += correction;
+                }
+            }
+
             // Apply per-line damping, gain, input injection, and shimmer feedback
             for (int i = 0; i < kNumLines; ++i) {
                 const float fb = dampHP_[i].process(dampLP_[i].process(mixed[i])) * lineGain_[i];
                 const float inSign = (i & 1) ? -1.0f : 1.0f;
                 delayBufs_[i][writePos_[i]] = filteredIn * inSign + fb + shimSig;
+                if (separateShimmer)
+                    delayBufs_[i][writePos_[i]] += filteredSide * ((i & 2) ? -1.0f : 1.0f);
                 if (++writePos_[i] >= delayMaxLen_[i])
                     writePos_[i] = 0;
             }
 
             // Stereo decorrelated output tap
-            const float wetRawL = (tap[0] + tap[2] + tap[4] + tap[6]) * kOutGain;
-            const float wetRawR = (tap[1] + tap[3] + tap[5] + tap[7]) * kOutGain;
+            float wetRawL = (tap[0] + tap[2] + tap[4] + tap[6]) * kOutGain;
+            float wetRawR = (tap[1] + tap[3] + tap[5] + tap[7]) * kOutGain;
+            if (separateShimmer) {
+                wetRawL += shiftedWet[0];
+                wetRawR += shiftedWet[1];
+            }
 
             float wetL = outLPFL_.process(outHPFL_.process(wetRawL + earlyL));
             float wetR = outLPFR_.process(outHPFR_.process(wetRawR + earlyR));

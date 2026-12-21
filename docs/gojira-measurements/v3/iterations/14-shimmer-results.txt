@@ -1,0 +1,321 @@
+=== FIRST FULL PILOT (before decay compensation) ===
+base-legacy wall=0.877 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/base-legacy.wav
+candidate-legacy wall=0.873 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/candidate-legacy.wav
+Legacy bitwise PASS
+separate wall=0.960 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/separate.wav
+base-legacy onset_ms=51.333 peak_db=-42.91 corr=-0.035 RT60=[12.934, 14.378, 13.236, 10.937]
+reverb_1_0.5 onset_ms=44.229 peak_db=-31.21 corr=0.139 RT60=[13.605, 15.045, 14.269, 8.494]
+separate onset_ms=51.333 peak_db=-42.40 corr=-0.084 RT60=[2.29, 2.5, 2.442, 2.181]
+dry wall=0.544 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/dry.wav
+mix0 wall=0.624 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/mix0.wav
+base-dry wall=0.562 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/base-dry.wav
+pitch-0 wall=0.633 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/pitch-0.wav
+pitch -12 peak_cents 20.0 line_db -43.03 tail_1_2_db -26.807179096692707 tail_last_db -108.99659700205643
+PASS pitch accuracy
+pitch-1 wall=0.600 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/pitch-1.wav
+pitch 0 peak_cents 0.0 line_db -34.31 tail_1_2_db -24.36527902596307 tail_last_db -61.0962777493196
+PASS pitch accuracy
+pitch-2 wall=0.612 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/pitch-2.wav
+pitch 5 peak_cents -10.0 line_db -43.11 tail_1_2_db -26.592595226337956 tail_last_db -108.86067930917679
+PASS pitch accuracy
+pitch-3 wall=0.606 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/pitch-3.wav
+pitch 7 peak_cents -10.0 line_db -41.01 tail_1_2_db -26.336541424995772 tail_last_db -108.81211507339187
+PASS pitch accuracy
+pitch-4 wall=0.613 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/pitch-4.wav
+pitch 12 peak_cents -20.0 line_db -49.97 tail_1_2_db -26.368547531195503 tail_last_db -108.21988247514125
+PASS pitch accuracy
+pitch-5 wall=0.608 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/pitch-5.wav
+pitch 24 peak_cents -20.0 line_db -40.52 tail_1_2_db -26.325069167569403 tail_last_db -108.95796712435722
+PASS pitch accuracy
+low-anti-44100 wall=3.206 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	6891 sr_check: input_sr=44100 channels=2 length=441000 prepare_sr=44100 block=64 sr_check: output OK sr=44100 ch=2 bits=32 float=1 len=441000 Rendered 441000 samples @ 44100 Hz, block 64, latency 53 -> /private/tmp/shimmer14/verified/low-anti-44100.wav
+low anti-phase 44100 tail -29.95065793847563 -106.54579347635129
+low-anti-48000 wall=3.285 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	7500 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/verified/low-anti-48000.wav
+low anti-phase 48000 tail -29.93252777862919 -106.67916565677173
+low-anti-96000 wall=6.504 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	15000 sr_check: input_sr=96000 channels=2 length=960000 prepare_sr=96000 block=64 sr_check: output OK sr=96000 ch=2 bits=32 float=1 len=960000 Rendered 960000 samples @ 96000 Hz, block 64, latency 115 -> /private/tmp/shimmer14/verified/low-anti-96000.wav
+low anti-phase 96000 tail -29.910368489814573 -105.5294690876422
+block-64 wall=3.262 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	7500 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/verified/block-64.wav
+block-control-64 wall=0.603 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/block-control-64.wav
+block delta 64 0.0
+block-1024 wall=0.391 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	469 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=1024 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 1024, latency 58 -> /private/tmp/shimmer14/verified/block-1024.wav
+block-control-1024 wall=0.585 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/block-control-1024.wav
+block delta 1024 0.0
+DI_A01.wav-legacy wall=3.650 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	39236 sr_check: input_sr=48000 channels=2 length=2271056 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2511056 Rendered 2511056 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/verified/DI_A01.wav-legacy.wav
+DI_A01.wav legacy peak -10.908139871124078 rms -36.93399333938659
+DI_A01.wav-shimmer wall=3.735 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	39236 sr_check: input_sr=48000 channels=2 length=2271056 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2511056 Rendered 2511056 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/verified/DI_A01.wav-shimmer.wav
+DI_A01.wav shimmer peak -10.705761858503172 rms -36.901292333189005
+DI_B01.wav-legacy wall=3.693 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	31732 sr_check: input_sr=48000 channels=2 length=1790800 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2030800 Rendered 2030800 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/verified/DI_B01.wav-legacy.wav
+DI_B01.wav legacy peak -7.405987468129803 rms -27.216967625278187
+DI_B01.wav-shimmer wall=3.779 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	31732 sr_check: input_sr=48000 channels=2 length=1790800 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2030800 Rendered 2030800 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/verified/DI_B01.wav-shimmer.wav
+DI_B01.wav shimmer peak -7.372804283110104 rms -27.25925315287466
+automation wall=3.262 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	7500 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/verified/automation.wav
+automation peak -9.406057321631582 tail after re-enable -240.0
+duck-control wall=0.582 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/duck-control.wav
+duck-max wall=0.586 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/duck-max.wav
+duck active/tail delta dB -17.93751564811831 -0.00039994961916534066
+A01-ref-legacy wall=0.885 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	4530 sr_check: input_sr=48000 channels=2 length=2271056 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2319056 Rendered 2319056 samples @ 48000 Hz, block 512, latency 58 (compensated) -> /private/tmp/shimmer14/verified/A01-ref-legacy.wav
+A01 compared legacy frames 2319056 rms -36.55468174672285 ref_rms -36.60417991519413
+A01-ref-shimmer wall=0.918 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	4530 sr_check: input_sr=48000 channels=2 length=2271056 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2319056 Rendered 2319056 samples @ 48000 Hz, block 512, latency 58 (compensated) -> /private/tmp/shimmer14/verified/A01-ref-shimmer.wav
+A01 compared shimmer frames 2319056 rms -36.496639116157056 ref_rms -36.60417991519413
+impulse-pitch-0 wall=0.919 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/impulse-pitch-0.wav
+impulse-pitch-0 onset_ms=51.333 peak_db=-42.40 corr=-0.084 RT60=[2.939, 2.942, 2.511, 2.023]
+impulse-pitch-1 wall=0.925 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/impulse-pitch-1.wav
+impulse-pitch-1 onset_ms=51.333 peak_db=-42.38 corr=-0.082 RT60=[4.35, 4.375, 4.083, 3.357]
+impulse-pitch-2 wall=0.919 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/impulse-pitch-2.wav
+impulse-pitch-2 onset_ms=51.333 peak_db=-42.40 corr=-0.081 RT60=[2.506, 2.541, 2.484, 2.174]
+impulse-pitch-3 wall=0.923 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/impulse-pitch-3.wav
+impulse-pitch-3 onset_ms=51.333 peak_db=-42.40 corr=-0.085 RT60=[2.383, 2.533, 2.451, 2.196]
+impulse-pitch-5 wall=0.915 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/impulse-pitch-5.wav
+impulse-pitch-5 onset_ms=51.333 peak_db=-42.40 corr=-0.083 RT60=[2.244, 2.414, 2.325, 2.086]
+impulse-decay-0.2 wall=0.946 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 WARNING: shimmerDecay=0.2 outside [0.2, 15], clamped sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/impulse-decay-0.2.wav
+impulse-decay-0.2 onset_ms=51.333 peak_db=-42.40 corr=-0.000 RT60=[0.19, 0.187, 0.151, 0.111]
+impulse-decay-15 wall=0.938 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/verified/impulse-decay-15.wav
+impulse-decay-15 onset_ms=51.333 peak_db=-42.40 corr=-0.065 RT60=[4.628, 4.665, 4.201, 3.789]
+
+=== DECAY COMPENSATION PILOT ===
+cal-decay-0.2 wall=1.520 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 WARNING: shimmerDecay=0.2 outside [0.2, 15], clamped sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/calibration/cal-decay-0.2.wav
+cal-decay-0.2 onset_ms=51.333 peak_db=-42.40 corr=-0.002 RT60=[0.208, 0.198, 0.157, 0.116]
+cal-decay-4.5 wall=0.872 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/calibration/cal-decay-4.5.wav
+cal-decay-4.5 onset_ms=51.333 peak_db=-42.39 corr=-0.075 RT60=[3.862, 4.255, 4.012, 3.414]
+cal-decay-15 wall=0.887 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/calibration/cal-decay-15.wav
+cal-decay-15 onset_ms=51.333 peak_db=-42.38 corr=-0.044 RT60=[11.175, 12.793, 12.557, 10.985]
+pitch-0 wall=0.553 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/calibration/pitch-0.wav
+pitch -12 channel 0 peak_cents -40.0 line_db -59.76 tail_1_2_db -24.64453678864722 tail_last_db -60.4812499919513
+pitch -12 channel 1 peak_cents -40.0 line_db -56.52 tail_1_2_db -24.64453678864722 tail_last_db -60.4812499919513
+PASS pitch accuracy
+pitch-1 wall=0.554 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/calibration/pitch-1.wav
+pitch 0 channel 0 peak_cents 0.0 line_db -34.31 tail_1_2_db -24.36527902596307 tail_last_db -61.0962777493196
+pitch 0 channel 1 peak_cents 0.0 line_db -28.63 tail_1_2_db -24.36527902596307 tail_last_db -61.0962777493196
+PASS pitch accuracy
+pitch-2 wall=0.500 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/calibration/pitch-2.wav
+pitch 5 channel 0 peak_cents 40.0 line_db -61.81 tail_1_2_db -24.676003739817766 tail_last_db -60.986551748627384
+pitch 5 channel 1 peak_cents 0.0 line_db -54.48 tail_1_2_db -24.676003739817766 tail_last_db -60.986551748627384
+PASS pitch accuracy
+pitch-3 wall=0.540 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/calibration/pitch-3.wav
+pitch 7 channel 0 peak_cents -10.0 line_db -58.79 tail_1_2_db -24.639009462001766 tail_last_db -60.94192413499931
+pitch 7 channel 1 peak_cents -10.0 line_db -59.65 tail_1_2_db -24.639009462001766 tail_last_db -60.94192413499931
+PASS pitch accuracy
+pitch-4 wall=0.532 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/calibration/pitch-4.wav
+pitch 12 channel 0 peak_cents -10.0 line_db -61.93 tail_1_2_db -24.64329033528267 tail_last_db -60.7161173231415
+pitch 12 channel 1 peak_cents 0.0 line_db -58.6 tail_1_2_db -24.64329033528267 tail_last_db -60.7161173231415
+PASS pitch accuracy
+pitch-5 wall=0.505 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/calibration/pitch-5.wav
+pitch 24 channel 0 peak_cents -20.0 line_db -55.45 tail_1_2_db -24.639371207180165 tail_last_db -60.80927381152263
+pitch 24 channel 1 peak_cents -10.0 line_db -63.3 tail_1_2_db -24.639371207180165 tail_last_db -60.80927381152263
+PASS pitch accuracy
+
+=== WET TAP PILOT (rejected at short decay and late line criterion) ===
+tap-decay-0.2 wall=1.307 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 WARNING: shimmerDecay=0.2 outside [0.2, 15], clamped sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap-pilot/tap-decay-0.2.wav
+tap-decay-0.2 onset_ms=51.333 peak_db=-42.40 corr=-0.002 RT60=[0.513, 0.533, 0.519, 0.544]
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <module>
+AssertionError
+tap-decay-4.5 wall=0.893 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap-pilot/tap-decay-4.5.wav
+tap-decay-4.5 onset_ms=51.333 peak_db=-42.39 corr=-0.076 RT60=[3.87, 4.235, 4.039, 3.464]
+tap-decay-15 wall=0.856 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap-pilot/tap-decay-15.wav
+tap-decay-15 onset_ms=51.333 peak_db=-42.38 corr=-0.045 RT60=[11.151, 12.79, 12.581, 11.104]
+pitch-0 wall=0.559 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap-pilot/pitch-0.wav
+pitch -12 channel 0 peak_cents 0.0 line_db -43.61 tail_1_2_db -24.29174095140155 tail_last_db -60.03073941487544
+pitch -12 channel 1 peak_cents 10.0 line_db -43.94 tail_1_2_db -24.29174095140155 tail_last_db -60.03073941487544
+PASS pitch accuracy
+pitch-1 wall=0.563 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap-pilot/pitch-1.wav
+pitch 0 channel 0 peak_cents 0.0 line_db -34.31 tail_1_2_db -24.36527902596307 tail_last_db -61.0962777493196
+pitch 0 channel 1 peak_cents 0.0 line_db -28.63 tail_1_2_db -24.36527902596307 tail_last_db -61.0962777493196
+PASS pitch accuracy
+pitch-2 wall=0.560 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap-pilot/pitch-2.wav
+pitch 5 channel 0 peak_cents -10.0 line_db -45.76 tail_1_2_db -24.307788826200536 tail_last_db -60.64014780265313
+pitch 5 channel 1 peak_cents 0.0 line_db -41.81 tail_1_2_db -24.307788826200536 tail_last_db -60.64014780265313
+PASS pitch accuracy
+pitch-3 wall=0.557 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap-pilot/pitch-3.wav
+pitch 7 channel 0 peak_cents -10.0 line_db -45.95 tail_1_2_db -24.281013320618463 tail_last_db -60.628956265927286
+pitch 7 channel 1 peak_cents -10.0 line_db -43.58 tail_1_2_db -24.281013320618463 tail_last_db -60.628956265927286
+PASS pitch accuracy
+pitch-4 wall=0.558 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap-pilot/pitch-4.wav
+pitch 12 channel 0 peak_cents -10.0 line_db -45.68 tail_1_2_db -24.268169938423 tail_last_db -60.26592911529736
+pitch 12 channel 1 peak_cents -10.0 line_db -43.16 tail_1_2_db -24.268169938423 tail_last_db -60.26592911529736
+PASS pitch accuracy
+pitch-5 wall=0.518 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap-pilot/pitch-5.wav
+pitch 24 channel 0 peak_cents -10.0 line_db -51.35 tail_1_2_db -24.242771766074046 tail_last_db -60.49150777651021
+pitch 24 channel 1 peak_cents -10.0 line_db -43.78 tail_1_2_db -24.242771766074046 tail_last_db -60.49150777651021
+PASS pitch accuracy
+0.5 fundamental/shift line -34.13 -45.68
+1.5 fundamental/shift line -43.01 -57.7
+Traceback (most recent call last):
+  File "<stdin>", line 13, in <module>
+AssertionError
+
+=== GATED WET TAP PILOT (accepted) ===
+tap-decay-0.2 wall=1.346 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 WARNING: shimmerDecay=0.2 outside [0.2, 15], clamped sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/tap-decay-0.2.wav
+tap-decay-0.2 onset_ms=51.333 peak_db=-42.40 corr=-0.002 RT60=[0.208, 0.198, 0.157, 0.116]
+tap-decay-0.5 wall=0.895 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/tap-decay-0.5.wav
+tap-decay-0.5 onset_ms=51.333 peak_db=-42.40 corr=-0.065 RT60=[0.529, 0.509, 0.483, 0.418]
+tap-decay-1 wall=0.908 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/tap-decay-1.wav
+tap-decay-1 onset_ms=51.333 peak_db=-42.40 corr=-0.099 RT60=[0.976, 0.972, 0.957, 0.873]
+tap-decay-2 wall=0.900 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/tap-decay-2.wav
+tap-decay-2 onset_ms=51.333 peak_db=-42.40 corr=-0.086 RT60=[1.697, 1.878, 1.883, 1.76]
+tap-decay-4.5 wall=0.898 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/tap-decay-4.5.wav
+tap-decay-4.5 onset_ms=51.333 peak_db=-42.39 corr=-0.072 RT60=[3.864, 4.205, 4.075, 3.56]
+tap-decay-15 wall=0.859 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/tap-decay-15.wav
+tap-decay-15 onset_ms=51.333 peak_db=-42.38 corr=-0.043 RT60=[11.082, 12.744, 12.626, 11.367]
+pitch-0 wall=0.562 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/pitch-0.wav
+pitch -12 channel 0 peak_cents 0.0 line_db -37.33 tail_1_2_db -23.454831825939365 tail_last_db -59.02492040681157
+pitch -12 channel 1 peak_cents 0.0 line_db -38.06 tail_1_2_db -23.454831825939365 tail_last_db -59.02492040681157
+PASS pitch accuracy
+pitch-1 wall=0.562 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/pitch-1.wav
+pitch 0 channel 0 peak_cents 0.0 line_db -34.31 tail_1_2_db -24.36527902596307 tail_last_db -61.0962777493196
+pitch 0 channel 1 peak_cents 0.0 line_db -28.63 tail_1_2_db -24.36527902596307 tail_last_db -61.0962777493196
+PASS pitch accuracy
+pitch-2 wall=0.557 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/pitch-2.wav
+pitch 5 channel 0 peak_cents -10.0 line_db -39.25 tail_1_2_db -23.38364600440257 tail_last_db -59.712665636649575
+pitch 5 channel 1 peak_cents 0.0 line_db -36.76 tail_1_2_db -23.38364600440257 tail_last_db -59.712665636649575
+PASS pitch accuracy
+pitch-3 wall=0.558 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/pitch-3.wav
+pitch 7 channel 0 peak_cents -10.0 line_db -39.25 tail_1_2_db -23.359877461315005 tail_last_db -59.73019446445116
+pitch 7 channel 1 peak_cents 0.0 line_db -37.93 tail_1_2_db -23.359877461315005 tail_last_db -59.73019446445116
+PASS pitch accuracy
+pitch-4 wall=0.563 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/pitch-4.wav
+pitch 12 channel 0 peak_cents -10.0 line_db -39.11 tail_1_2_db -23.34291380787071 tail_last_db -59.284074486006844
+pitch 12 channel 1 peak_cents -10.0 line_db -37.78 tail_1_2_db -23.34291380787071 tail_last_db -59.284074486006844
+PASS pitch accuracy
+pitch-5 wall=0.567 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/tap2-pilot/pitch-5.wav
+pitch 24 channel 0 peak_cents -10.0 line_db -45.68 tail_1_2_db -23.304541000508845 tail_last_db -59.59494846076703
+pitch 24 channel 1 peak_cents -10.0 line_db -38.0 tail_1_2_db -23.304541000508845 tail_last_db -59.59494846076703
+PASS pitch accuracy
+0.5 fundamental/shift line -34.12 -39.11
+1.5 fundamental/shift line -43.02 -51.43
+2.5 fundamental/shift line -46.77 -50.74
+4.5 fundamental/shift line -53.08 -57.52
+
+=== FINAL OFFLINE REGRESSION ===
+base-legacy wall=0.817 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/base-legacy.wav
+candidate-legacy wall=0.801 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/candidate-legacy.wav
+Legacy bitwise PASS
+separate wall=0.869 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/separate.wav
+base-legacy onset_ms=51.333 peak_db=-42.91 corr=-0.035 RT60=[12.934, 14.378, 13.236, 10.937]
+reverb_1_0.5 onset_ms=44.229 peak_db=-31.21 corr=0.139 RT60=[13.605, 15.045, 14.269, 8.494]
+separate onset_ms=51.333 peak_db=-42.39 corr=-0.072 RT60=[3.864, 4.205, 4.075, 3.56]
+dry wall=0.476 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/dry.wav
+mix0 wall=0.543 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/mix0.wav
+base-dry wall=0.481 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/base-dry.wav
+pitch-0 wall=0.535 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/pitch-0.wav
+pitch -12 channel 0 peak_cents 0.0 line_db -37.33 tail_1_2_db -23.454831825939365 tail_last_db -59.02492040681157
+pitch -12 channel 1 peak_cents 0.0 line_db -38.06 tail_1_2_db -23.454831825939365 tail_last_db -59.02492040681157
+PASS pitch accuracy
+pitch-1 wall=0.536 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/pitch-1.wav
+pitch 0 channel 0 peak_cents 0.0 line_db -34.31 tail_1_2_db -24.36527902596307 tail_last_db -61.0962777493196
+pitch 0 channel 1 peak_cents 0.0 line_db -28.63 tail_1_2_db -24.36527902596307 tail_last_db -61.0962777493196
+PASS pitch accuracy
+pitch-2 wall=0.539 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/pitch-2.wav
+pitch 5 channel 0 peak_cents -10.0 line_db -39.25 tail_1_2_db -23.38364600440257 tail_last_db -59.712665636649575
+pitch 5 channel 1 peak_cents 0.0 line_db -36.76 tail_1_2_db -23.38364600440257 tail_last_db -59.712665636649575
+PASS pitch accuracy
+pitch-3 wall=0.539 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/pitch-3.wav
+pitch 7 channel 0 peak_cents -10.0 line_db -39.25 tail_1_2_db -23.359877461315005 tail_last_db -59.73019446445116
+pitch 7 channel 1 peak_cents 0.0 line_db -37.93 tail_1_2_db -23.359877461315005 tail_last_db -59.73019446445116
+PASS pitch accuracy
+pitch-4 wall=0.539 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/pitch-4.wav
+pitch 12 channel 0 peak_cents -10.0 line_db -39.11 tail_1_2_db -23.34291380787071 tail_last_db -59.284074486006844
+pitch 12 channel 1 peak_cents -10.0 line_db -37.78 tail_1_2_db -23.34291380787071 tail_last_db -59.284074486006844
+PASS pitch accuracy
+pitch-5 wall=0.531 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/pitch-5.wav
+pitch 24 channel 0 peak_cents -10.0 line_db -45.68 tail_1_2_db -23.304541000508845 tail_last_db -59.59494846076703
+pitch 24 channel 1 peak_cents -10.0 line_db -38.0 tail_1_2_db -23.304541000508845 tail_last_db -59.59494846076703
+PASS pitch accuracy
+late +12 line dBFS -51.43017562584635
+low-anti-44100 wall=2.740 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	6891 sr_check: input_sr=44100 channels=2 length=441000 prepare_sr=44100 block=64 sr_check: output OK sr=44100 ch=2 bits=32 float=1 len=441000 Rendered 441000 samples @ 44100 Hz, block 64, latency 53 -> /private/tmp/shimmer14/release/low-anti-44100.wav
+low anti-phase 44100 tail -26.894026880279203 -72.24667602452894
+low-anti-48000 wall=2.943 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	7500 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/release/low-anti-48000.wav
+low anti-phase 48000 tail -26.86931022634734 -71.9980789697889
+low-anti-96000 wall=5.871 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	15000 sr_check: input_sr=96000 channels=2 length=960000 prepare_sr=96000 block=64 sr_check: output OK sr=96000 ch=2 bits=32 float=1 len=960000 Rendered 960000 samples @ 96000 Hz, block 64, latency 115 -> /private/tmp/shimmer14/release/low-anti-96000.wav
+low anti-phase 96000 tail -26.8471269410419 -71.78982154680237
+block-64 wall=3.336 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	7500 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/release/block-64.wav
+block-control-64 wall=0.595 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/block-control-64.wav
+block delta 64 0.0
+block-1024 wall=0.389 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	469 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=1024 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 1024, latency 58 -> /private/tmp/shimmer14/release/block-1024.wav
+block-control-1024 wall=0.589 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/block-control-1024.wav
+block delta 1024 0.0
+DI_A01.wav-legacy wall=3.723 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	39236 sr_check: input_sr=48000 channels=2 length=2271056 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2511056 Rendered 2511056 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/release/DI_A01.wav-legacy.wav
+DI_A01.wav legacy peak -10.908139871124078 rms -36.93399333938659
+DI_A01.wav-shimmer wall=3.797 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	39236 sr_check: input_sr=48000 channels=2 length=2271056 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2511056 Rendered 2511056 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/release/DI_A01.wav-shimmer.wav
+DI_A01.wav shimmer peak -10.449942417074185 rms -36.67229788326687
+DI_B01.wav-legacy wall=3.736 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	31732 sr_check: input_sr=48000 channels=2 length=1790800 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2030800 Rendered 2030800 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/release/DI_B01.wav-legacy.wav
+DI_B01.wav legacy peak -7.405987468129803 rms -27.216967625278187
+DI_B01.wav-shimmer wall=3.812 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	31732 sr_check: input_sr=48000 channels=2 length=1790800 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2030800 Rendered 2030800 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/release/DI_B01.wav-shimmer.wav
+DI_B01.wav shimmer peak -7.3422769997978135 rms -27.066404887943364
+automation wall=3.380 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	7500 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=64 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 64, latency 58 -> /private/tmp/shimmer14/release/automation.wav
+automation peak -9.753408221149254 tail after re-enable -240.0
+duck-control wall=0.589 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/duck-control.wav
+duck-max wall=0.602 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/duck-max.wav
+duck active/tail delta dB -17.937563390926076 -0.000358536604530002
+A01-ref-legacy wall=0.877 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	4530 sr_check: input_sr=48000 channels=2 length=2271056 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2319056 Rendered 2319056 samples @ 48000 Hz, block 512, latency 58 (compensated) -> /private/tmp/shimmer14/release/A01-ref-legacy.wav
+A01 compared legacy frames 2319056 rms -36.55468174672285 ref_rms -36.60417991519413
+A01-ref-shimmer wall=0.933 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	4530 sr_check: input_sr=48000 channels=2 length=2271056 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2319056 Rendered 2319056 samples @ 48000 Hz, block 512, latency 58 (compensated) -> /private/tmp/shimmer14/release/A01-ref-shimmer.wav
+A01 compared shimmer frames 2319056 rms -35.98904164660778 ref_rms -36.60417991519413
+impulse-pitch-0 wall=0.953 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/impulse-pitch-0.wav
+impulse-pitch-0 onset_ms=51.333 peak_db=-42.39 corr=-0.056 RT60=[4.319, 4.392, 3.87, 3.338]
+impulse-pitch-1 wall=0.911 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/impulse-pitch-1.wav
+impulse-pitch-1 onset_ms=51.333 peak_db=-42.38 corr=-0.082 RT60=[4.35, 4.375, 4.083, 3.357]
+impulse-pitch-2 wall=0.972 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/impulse-pitch-2.wav
+impulse-pitch-2 onset_ms=51.333 peak_db=-42.39 corr=-0.057 RT60=[3.879, 4.241, 4.032, 3.467]
+impulse-pitch-3 wall=0.966 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/impulse-pitch-3.wav
+impulse-pitch-3 onset_ms=51.333 peak_db=-42.39 corr=-0.063 RT60=[3.864, 4.206, 3.995, 3.505]
+impulse-pitch-5 wall=0.961 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/impulse-pitch-5.wav
+impulse-pitch-5 onset_ms=51.333 peak_db=-42.40 corr=-0.062 RT60=[3.827, 4.173, 3.947, 3.545]
+impulse-decay-0.2 wall=0.978 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 WARNING: shimmerDecay=0.2 outside [0.2, 15], clamped sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/impulse-decay-0.2.wav
+impulse-decay-0.2 onset_ms=51.333 peak_db=-42.40 corr=-0.002 RT60=[0.208, 0.198, 0.157, 0.116]
+impulse-decay-0.5 wall=0.938 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/impulse-decay-0.5.wav
+impulse-decay-0.5 onset_ms=51.333 peak_db=-42.40 corr=-0.065 RT60=[0.529, 0.509, 0.483, 0.418]
+impulse-decay-1 wall=0.970 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/impulse-decay-1.wav
+impulse-decay-1 onset_ms=51.333 peak_db=-42.40 corr=-0.099 RT60=[0.976, 0.972, 0.957, 0.873]
+impulse-decay-2 wall=0.948 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/impulse-decay-2.wav
+impulse-decay-2 onset_ms=51.333 peak_db=-42.40 corr=-0.086 RT60=[1.697, 1.878, 1.883, 1.76]
+impulse-decay-15 wall=0.941 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	5719 sr_check: input_sr=48000 channels=2 length=2928001 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=2928001 Rendered 2928001 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/impulse-decay-15.wav
+impulse-decay-15 onset_ms=51.333 peak_db=-42.38 corr=-0.043 RT60=[11.082, 12.744, 12.626, 11.367]
+Room-base wall=0.597 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/Room-base.wav
+Room-candidate wall=0.612 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/Room-candidate.wav
+Room-shimmer-mix0 wall=0.659 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/Room-shimmer-mix0.wav
+Room legacy and independent Mix 0 bitwise PASS
+Hall-base wall=0.610 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/Hall-base.wav
+Hall-candidate wall=0.613 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/Hall-candidate.wav
+Hall-shimmer-mix0 wall=0.649 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/Hall-shimmer-mix0.wav
+Hall legacy and independent Mix 0 bitwise PASS
+Plate-base wall=0.604 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/Plate-base.wav
+Plate-candidate wall=0.603 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/Plate-candidate.wav
+Plate-shimmer-mix0 wall=0.667 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/Plate-shimmer-mix0.wav
+Plate legacy and independent Mix 0 bitwise PASS
+
+=== FINAL AUTOMATION STEP ===
+automation maxStep 0.014149218797683716 time 0.216125
+
+=== FINAL HIGH FREQUENCY STRESS ===
+high-alias-1 wall=0.597 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/high-alias-1.wav
+pitch index 1 fold 8k / input 10k line dBFS -101.35 -35.5 peak -9.154405852364869
+high-alias-5 wall=0.563 alloc_check_probe_active	1 alloc_check_new_calls	0 alloc_check_blocks_with_alloc	0 alloc_check_blocks_total	938 sr_check: input_sr=48000 channels=2 length=480000 prepare_sr=48000 block=512 sr_check: output OK sr=48000 ch=2 bits=32 float=1 len=480000 Rendered 480000 samples @ 48000 Hz, block 512, latency 58 -> /private/tmp/shimmer14/release/high-alias-5.wav
+pitch index 5 fold 8k / input 10k line dBFS -80.38 -35.38 peak -8.866737640113788
+
+=== FINAL POSTFX ===
+PASS	alloc-probe-active	active=1
+PASS	state-load-dly-same	sil=-240.000000/-240.000000 dBFS echo=-12.829757 dBFS
+PASS	state-load-dly-retime	sil=-240.000000/-240.000000 dBFS echo@180=-12.678967 dBFS
+PASS	state-load-dly-off	sil=-240.000000/-240.000000 dBFS
+PASS	state-load-rev-on	ctl=-36.475375 sil=-240.000000/-240.000000 ret=-36.475375 dBFS
+PASS	state-load-rev-off	sil=-240.000000/-240.000000 dBFS
+PASS	program-switch-shimmer-to-lead	sil=-240.000000/-240.000000 dBFS
+PASS	program-switch-shimmer-to-dry	sil=-240.000000/-240.000000 dBFS
+PASS	sr-switch-96000	sil=-240.000000 echo=-16.596278 rev=-53.033443 dBFS
+PASS	sr-switch-44100	sil=-240.000000 echo=-12.740874 rev=-47.988501 dBFS
+PASS	sr-switch-48000-return	sil=-240.000000/-240.000000 dBFS
+PASS	rev-shimmer-dark-bypass-44100	sec=-240.000000 ped=-240.000000 dBFS
+PASS	rev-shimmer-dark-bypass-48000	sec=-240.000000 ped=-240.000000 dBFS
+PASS	rev-shimmer-dark-bypass-96000	sec=-240.000000 ped=-240.000000 dBFS
+PASS	rev-mid-ramp-bounce	maxStep=0.005669 finite=1
+PASS	bypass-click-dly-ped	offMaxStep=0.003600 onMaxStep=0.003319
+PASS	bypass-click-dly-sec	offMaxStep=0.003600 onMaxStep=0.003319
+PASS	bypass-click-rev-ped	offMaxStep=0.003600 onMaxStep=0.003319
+PASS	bypass-click-rev-sec	offMaxStep=0.003600 onMaxStep=0.003319
+PASS	variable-blocks	maxDiff=0.000000 FS
+PASS	independent-shimmer-restore	excited=-30.453021 reset=-240.000000 restored=1 legacyOff=1
+PASS	shimmer-callback-mode-0	p50=5.084000 p99=236.958000 max=271.792000 us
+PASS	shimmer-callback-mode-1	p50=10.750000 p99=241.042000 max=253.333000 us
+PASS	shimmer-callback-mode-2	p50=15.084000 p99=252.500000 max=280.959000 us
+PASS	alloc-check-zero	new_calls=0
+SUMMARY	passed=25	failed=0

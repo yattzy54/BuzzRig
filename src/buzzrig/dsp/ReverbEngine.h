@@ -10,12 +10,12 @@
 
 namespace buzzrig {
 
-// 8-channel modulated FDN Reverb with +12 st granular Shimmer in the feedback loop.
+// 8-channel modulated FDN Reverb, with Legacy mono and independent stereo Shimmer modes.
 // Pre-allocates all memory in prepare() so process() is strictly allocation-free.
 class FdnShimmerReverb {
 public:
     static constexpr int kNumLines = 8;
-    enum class Mode { Legacy, Room, Hall, Plate };
+    enum class Mode { Legacy, Room, Hall, Plate, Shimmer };
 
     void prepare(double sampleRate, int maxBlockSize = 2048);
     void reset();
@@ -29,7 +29,8 @@ public:
                  float lowCutHz,
                  float highCutHz,
                  Mode mode = Mode::Legacy,
-                 float duck = 0.0f);
+                 float duck = 0.0f,
+                 float pitchRatio = 2.0f);
 
 private:
     struct Biquad {
@@ -90,21 +91,23 @@ private:
         float phase0 = 0.0f;
         float phase1 = 0.5f;
 
-        void prepare(double sampleRate);
+        void prepare(double sampleRate, double grainSeconds = 0.085);
         void reset();
-        inline float process(float x) noexcept {
+        inline float process(float x, float ratio = 2.0f) noexcept {
             if (bufSize <= 0)
                 return 0.0f;
 
             buf[writePos] = x;
 
-            // +12 st = read at 2.0x speed -> delay offset shrinks at 1.0 sample per sample.
-            // Wrap phase in [0, 1); read offset is (1 - phase) * grainSize so we never overtake writePos.
-            const float inc = 1.0f / grainSize;
+            // Advance by the read/write speed difference. Negative increments
+            // increase delay for downward shifts; both directions wrap within the grain.
+            const float inc = (ratio - 1.0f) / grainSize;
             phase0 += inc;
             if (phase0 >= 1.0f) phase0 -= 1.0f;
+            if (phase0 < 0.0f) phase0 += 1.0f;
             phase1 += inc;
             if (phase1 >= 1.0f) phase1 -= 1.0f;
+            if (phase1 < 0.0f) phase1 += 1.0f;
 
             const float d0 = (1.0f - phase0) * grainSize + 2.0f;
             const float d1 = (1.0f - phase1) * grainSize + 2.0f;
@@ -149,6 +152,7 @@ private:
 
     // Predelay (~51 ms, sample-rate independent)
     std::vector<float> predelayBuf_;
+    std::vector<float> predelaySide_;
     int predelayLen_ = 0;
     int predelayWrite_ = 0;
     Mode mode_ = Mode::Legacy;
@@ -177,12 +181,17 @@ private:
 
     // Shimmer pitch shifter (+12 st) in the feedback loop
     ShimmerShifter shimmer_;
+    ShimmerShifter shimmerLeft_, shimmerRight_;
+    std::array<std::array<Biquad, 2>, 2> stereoPitchLP_;
+    float lastStereoPitchCutoff_ = -1.0f;
+    float smoothPitchRatio_ = 2.0f;
     OnePoleLP shimWetLPL_;
     OnePoleLP shimWetLPR_;
     OnePoleLP shimFeedLP_; // tames the +12 st feed above ~fc so 8 kHz RT60 on Shimmer is not over-fed
 
     // Input/output tone shaping
     Biquad inHPF_;
+    Biquad sideHPF_, sideLPF_;
     Biquad inLPF_;
     Biquad outHPFL_;
     Biquad outHPFR_;

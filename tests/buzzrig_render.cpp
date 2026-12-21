@@ -413,7 +413,7 @@ bool applyAllOff(juce::AudioProcessorValueTreeState& apvts) {
         {kPitchSecOn, 0}, {kPreFxSecOn, 0}, {kAmpSecOn, 0}, {kEqSecOn, 0}, {kCabSecOn, 0}, {kPostFxSecOn, 0},
         {kWowOn, 0}, {kOctOn, 0},
         {kOdOn, 0}, {kDrtOn, 0}, {kPhsrOn, 0}, {kChrOn, 0},
-        {kDlyOn, 0}, {kRevOn, 0},
+        {kDlyOn, 0}, {kRevOn, 0}, {kShimmerOn, 0},
         {kGateThresh, -96.0}, {kTranspose, 0}, {kChug, 0}, {kDoublerOn, 0}, {kTunerMute, 0},
         {kInputGain, 0}, {kOutputGain, 0},
     };

@@ -19,6 +19,8 @@
 
 - ➡️ **`06-modern-fit2`** — довести Modern: клиппер для Fuzz ≥ 75 %, зависимость глубины Bass/Treble от уровня, ВЧ > 8 кГц (см. `iterations/06-modern.md`)
 
+- ➡️ **`14-freeze`** — плавный захват/отпускание, энергия 60 с, AUX Mix 100% и tail
+
 ## Ждёт ручной проверки, хоста или слуха
 
 - `04-sub-c` — слух B1/A1/G♯1 и подмес с OCT, воспроизведение в реальном времени в REAPER, решения G1/G3 и по трём дефектам хоста, горячее переключение движка и CPU на 96 кГц; чек-лист — [04-sub-c-manual](iterations/04-sub-c-manual.md)
@@ -37,6 +39,7 @@
 - `07-grind` — слух режимов Pre-EQ/Grind/Tight Mid против Fortin Grind, AU/VST3 в REAPER, UI (параметры `grind*` пока без органов в редакторе), независимая проверка формы Pre-EQ
 - `12-doubler` — слух Doubler в конце (ширина, ping-pong, хвосты), смена раскладки в REAPER AU/VST3, орган выбора в редакторе (его нет)
 - `13-fdn` — слух, коммерческие Room/Hall/Plate, UI и автоматизация в REAPER
+- `14-shimmer` — слух Gojira/Rabea, независимая калибровка RT60, хост и UI ([отчёт](iterations/14-shimmer.md))
 - `10-wow`, `16-output` — автоматизация и UI в REAPER
 - `13-glide` — слух обычных и быстрых Time-переходов, живой UI, Gojira X, M9 ([отчёт](iterations/13-glide.md))
 - `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
@@ -204,10 +207,10 @@
 </details>
 
 <details>
-<summary><b>14 · Shimmer & Freeze</b> — 0/2 готово</summary>
+<summary><b>14 · Shimmer & Freeze</b> — 1/2 готово</summary>
 
-- ⬜ `14-shimmer` — отдельный FDN и два канала pitch в обратной связи
-- ⬜ `14-freeze` — захват/отпускание Freeze, проверка AUX Mix 100% и tail
+- ✅ `14-shimmer` — отдельный FDN, 12/12 pitch, RT60 при Decay 15 с 4,67 → 12,74 с, 25/25 postfx, Legacy побитно; слух, хост и UI открыты ([отчёт](iterations/14-shimmer.md))
+- ➡️ `14-freeze` — захват/отпускание Freeze, проверка AUX Mix 100% и tail
 </details>
 
 <details>

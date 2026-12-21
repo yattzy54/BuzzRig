@@ -218,6 +218,12 @@ inline constexpr const char* kDlyPingPong  = "dlyPingPong";
 inline constexpr const char* kDlySync      = "dlySync";  // choice: Free (dlyTime ms) / Host (dlyNote @ host tempo)
 inline constexpr const char* kDlyNote      = "dlyNote";  // choice: 1/2, 1/4D, 1/4, 1/4T, 1/8D, 1/8, 1/8T, 1/16
 
+inline constexpr const char* kShimmerOn = "shimmerOn";
+inline constexpr const char* kShimmerPitch = "shimmerPitch";
+inline constexpr const char* kShimmerDecay = "shimmerDecay";
+inline constexpr const char* kShimmerDamping = "shimmerDamping";
+inline constexpr const char* kShimmerDuck = "shimmerDuck";
+inline constexpr const char* kShimmerMix = "shimmerMix";
 inline constexpr const char* kRevMode      = "revMode";
 inline constexpr const char* kRevDuck      = "revDuck";
 inline constexpr const char* kRevOn        = "revOn";
@@ -444,6 +450,7 @@ private:
     std::atomic<float> uiDlyTimeMs_{380.0f}; // effective DLY time (Free ms or Host note @ tempo)
     std::atomic<float> uiDlyBpm_{120.0f};    // host tempo seen by the DLY (120 when the host gives none)
     FdnShimmerReverb reverbPedal_;
+    FdnShimmerReverb shimmerPedal_;
     ChromaticTuner tuner_;
 
     // Latency-aligned pitch stages (constant reported latency, no time jumps when intervals change)

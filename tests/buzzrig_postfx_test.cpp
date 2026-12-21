@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <chrono>
 #include <cstdlib>
 #include <iomanip>
 #include <iostream>
@@ -76,7 +77,7 @@ void setAllOff(buzzrig::BuzzRigProcessor& proc) {
     using namespace buzzrig::param;
     const char* offIds[] = {
         kPitchSecOn, kPreFxSecOn, kAmpSecOn, kEqSecOn, kCabSecOn, kPostFxSecOn,
-        kWowOn, kOctOn, kOdOn, kDrtOn, kPhsrOn, kChrOn, kDlyOn, kRevOn, kDoublerOn, kTunerMute
+        kWowOn, kOctOn, kOdOn, kDrtOn, kPhsrOn, kChrOn, kDlyOn, kRevOn, kShimmerOn, kDoublerOn, kTunerMute
     };
     for (const char* id : offIds) setParam(proc, id, 0.0f);
     setParam(proc, kGateThresh, -96.0f);
@@ -564,6 +565,79 @@ int main() {
         const auto rv = runVar(true);
         const float d = maxDiff(rf, rv);
         rep.check("variable-blocks", d <= 1e-5f, "maxDiff=" + std::to_string(d) + " FS");
+    }
+
+    // Independent Shimmer: restore clears the tail and missing legacy parameters
+    // use their defaults even after a live Shimmer instance has been excited.
+    {
+        auto p = makeProc(SR, BS);
+        setAllOff(*p);
+        setParam(*p, kPostFxSecOn, 1.0f);
+        juce::MemoryBlock oldState;
+        p->getStateInformation(oldState);
+        auto oldXml = juce::AudioProcessor::getXmlFromBinary(oldState.getData(), static_cast<int>(oldState.getSize()));
+        for (int i = oldXml->getNumChildElements() - 1; i >= 0; --i) {
+            auto* child = oldXml->getChildElement(i);
+            if (child->getStringAttribute("id").startsWith("shimmer"))
+                oldXml->removeChildElement(child, true);
+        }
+        juce::AudioProcessor::copyXmlToBinary(*oldXml, oldState);
+        setParam(*p, kShimmerOn, 1.0f);
+        setParam(*p, kShimmerMix, 100.0f);
+        setParam(*p, kShimmerPitch, 5.0f);
+        setParam(*p, kShimmerDecay, 15.0f);
+        setParam(*p, kShimmerDuck, 0.0f);
+        juce::MemoryBlock currentState;
+        p->getStateInformation(currentState);
+        Rendered r;
+        appendSamples(*p, r, static_cast<int>(0.6 * SR), BS, SR, 0);
+        const auto excited = measureRange(r, 0, static_cast<int>(0.6 * SR));
+        p->setStateInformation(currentState.getData(), static_cast<int>(currentState.getSize()));
+        appendSamples(*p, r, static_cast<int>(0.6 * SR), BS, SR);
+        const auto reset = measureRange(r, static_cast<int>(0.6 * SR), static_cast<int>(1.2 * SR));
+        const bool restored = p->getAPVTS().getRawParameterValue(kShimmerPitch)->load() == 5.0f;
+        p->setStateInformation(oldState.getData(), static_cast<int>(oldState.getSize()));
+        const bool legacyOff = p->getAPVTS().getRawParameterValue(kShimmerOn)->load() == 0.0f
+            && p->getAPVTS().getRawParameterValue(kShimmerPitch)->load() == 4.0f;
+        rep.check("independent-shimmer-restore", excited.peakL > 0.001f && reset.finite
+                    && toDb(reset.peakL) < kFloorDb && toDb(reset.peakR) < kFloorDb && restored && legacyOff,
+                  "excited=" + std::to_string(toDb(excited.peakL)) + " reset=" + std::to_string(toDb(reset.peakL))
+                  + " restored=" + std::to_string(restored) + " legacyOff=" + std::to_string(legacyOff));
+        p->releaseResources();
+    }
+
+    // Short, in-process callback timing diagnostic at 48 kHz / 64 samples.
+    for (int mode = 0; mode < 3; ++mode) {
+        constexpr int block = 64;
+        auto p = makeProc(SR, block);
+        setAllOff(*p);
+        setParam(*p, kPostFxSecOn, 1.0f);
+        setParam(*p, kShimmerOn, mode > 0 ? 1.0f : 0.0f);
+        setParam(*p, kShimmerPitch, 5.0f);
+        setParam(*p, kShimmerDecay, 15.0f);
+        setParam(*p, kRevOn, mode == 2 ? 1.0f : 0.0f);
+        setParam(*p, kRevMode, 2.0f);
+        juce::AudioBuffer<float> buffer(2, block);
+        juce::MidiBuffer midi;
+        std::vector<double> times;
+        times.reserve(2250);
+        for (int i = 0; i < 2250; ++i) {
+            for (int n = 0; n < block; ++n) {
+                const float v = 0.2f * std::sin(6.283185307f * 55.0f * static_cast<float>(i * block + n) / static_cast<float>(SR));
+                buffer.setSample(0, n, v);
+                buffer.setSample(1, n, v);
+            }
+            const auto start = std::chrono::steady_clock::now();
+            runBlock(*p, buffer, midi);
+            const auto end = std::chrono::steady_clock::now();
+            times.push_back(std::chrono::duration<double, std::micro>(end - start).count());
+        }
+        std::sort(times.begin(), times.end());
+        const double p99 = times[2227];
+        rep.check("shimmer-callback-mode-" + std::to_string(mode), p99 < 0.7 * 1e6 * block / SR,
+                  "p50=" + std::to_string(times[1125]) + " p99=" + std::to_string(p99)
+                  + " max=" + std::to_string(times.back()) + " us");
+        p->releaseResources();
     }
 
     // 11. Global allocation check

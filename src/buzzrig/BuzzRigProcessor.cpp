@@ -337,6 +337,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         juce::ParameterID{param::kRevDuck, 4}, "REV Duck", juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f,
         juce::AudioParameterFloatAttributes().withLabel("%")));
 
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kShimmerOn, 5}, "Shimmer On", false));
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{param::kShimmerPitch, 5}, "Shimmer Pitch",
+        juce::StringArray{"-12", "0", "+5", "+7", "+12", "+24"}, 4));
+    auto shimmerFloat = [&](const char* id, const char* name, float min, float max, float step, float def, const char* unit) {
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id, 5}, name,
+            juce::NormalisableRange<float>(min, max, step), def, juce::AudioParameterFloatAttributes().withLabel(unit)));
+    };
+    shimmerFloat(param::kShimmerDecay, "Shimmer Decay", 0.2f, 15.0f, 0.1f, 4.5f, "s");
+    shimmerFloat(param::kShimmerDamping, "Shimmer Damping", 200.0f, 14000.0f, 1.0f, 6500.0f, "Hz");
+    shimmerFloat(param::kShimmerDuck, "Shimmer Duck", 0.0f, 100.0f, 1.0f, 35.0f, "%");
+    shimmerFloat(param::kShimmerMix, "Shimmer Mix", 0.0f, 100.0f, 1.0f, 30.0f, "%");
     return {p.begin(), p.end()};
 }
 
@@ -603,6 +614,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     doublerEnd_.prepare(sampleRate_);
     delayPedal_.prepare(sampleRate_);
     reverbPedal_.prepare(sampleRate_, maxBlockSize_);
+    shimmerPedal_.prepare(sampleRate_, maxBlockSize_);
     tuner_.prepare(sampleRate_);
 
     transposeXfadeScratch_.setSize(2, maxBlockSize_, false, true, true);
@@ -668,6 +680,7 @@ void BuzzRigProcessor::releaseResources() {
     doublerEnd_.reset();
     delayPedal_.reset();
     reverbPedal_.reset();
+    shimmerPedal_.reset();
     tuner_.reset();
     transposeStage_.reset();
     transposeStage_.setEnabledImmediately(true);
@@ -1254,6 +1267,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     if (pendingPostFxReset_.exchange(false, std::memory_order_acquire)) {
         delayPedal_.reset();
         reverbPedal_.reset();
+        shimmerPedal_.reset();
     }
     {
         delayPedal_.process(buffer, postFxOn && getBool(param::kDlyOn),
@@ -1274,6 +1288,13 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                              getRaw(param::kRevHighCut),
                              static_cast<FdnShimmerReverb::Mode>(static_cast<int>(getRaw(param::kRevMode))),
                              getRaw(param::kRevDuck) * 0.01f);
+        constexpr std::array<float, 6> pitchRatios{0.5f, 1.0f, 1.33483985f, 1.49830708f, 2.0f, 4.0f};
+        shimmerPedal_.process(buffer, postFxOn && getBool(param::kShimmerOn),
+                              (getRaw(param::kShimmerDecay) - 0.2f) / 14.8f,
+                              getRaw(param::kShimmerMix) * 0.01f, 0.0f, false, 40.0f,
+                              getRaw(param::kShimmerDamping), FdnShimmerReverb::Mode::Shimmer,
+                              getRaw(param::kShimmerDuck) * 0.01f,
+                              pitchRatios[static_cast<size_t>(getRaw(param::kShimmerPitch))]);
     }
 
     // 11b. Studio layout: Doubler after the time effects, before the output trim (no latency, PDC unchanged).
@@ -1636,6 +1657,12 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kDlyOn, 0.0f);
     set(param::kDlyDuck, 0.0f);
     set(param::kDlySync, 0.0f); // presets set DLY time in ms (Free)
+    set(param::kShimmerOn, 0.0f);
+    set(param::kShimmerPitch, 4.0f);
+    set(param::kShimmerDecay, 4.5f);
+    set(param::kShimmerDamping, 6500.0f);
+    set(param::kShimmerDuck, 35.0f);
+    set(param::kShimmerMix, 30.0f);
     set(param::kRevMode, 0.0f);
     set(param::kRevDuck, 0.0f);
     set(param::kRevOn, 0.0f);
@@ -1910,7 +1937,9 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     for (const char* id : {param::kGrindOn, param::kGrindMode, param::kGrindBoost, param::kGrindSat, param::kGrindTrim,
                            param::kDriveLayout, param::kDriveSel, param::kFuzzOn, param::kFuzzMode, param::kFuzzAmount,
                            param::kFuzzBass, param::kFuzzTreble, param::kFuzzLevel, param::kDlyDuck, param::kRevMode, param::kRevDuck,
-                           param::kPedalNamOn, param::kPedalNamIn, param::kPedalNamOut, param::kDoublerLayout}) {
+                           param::kPedalNamOn, param::kPedalNamIn, param::kPedalNamOut, param::kDoublerLayout,
+                           param::kShimmerOn, param::kShimmerPitch, param::kShimmerDecay, param::kShimmerDamping,
+                           param::kShimmerDuck, param::kShimmerMix}) {
         bool found = false;
         for (auto* e : xmlState->getChildIterator())
             if (e->hasTagName("PARAM") && e->getStringAttribute("id") == id) { found = true; break; }
