@@ -20,7 +20,7 @@
 
 - ➡️ **`04-core`** — вынести `ChugShaper` (Legacy прозрачный + Advanced: low_cut, Focus, Tight/Wide, Trim) · после `03` ✅
 - ➡️ **`06-vintage` / `06-modern`** — реализовать Fuzz по готовым замерам `00e-vintage` / `00e-modern` · после `03` ✅ (`05` в части Pedal NAM не блокирует прототип)
-- ➡️ **`08-core`** — Gate / Key-Input (разделить детектор и усиление, External Key) · после `03` ✅
+- ➡️ **`08-key-host`** — подключить Studio Gate, External Key и проверить хост · после `08-core` ✅
 - ➡️ **`15-core`** — Radio / Lo-Fi (HPF → сатурация → LPF → Mono → шум → Mix) · после `03` ✅
 
 ## Ждёт ручной проверки, хоста или слуха
@@ -139,10 +139,10 @@
 ### P1 · гитарный тракт
 
 <details>
-<summary><b>08 · Gate / Key-Input</b> — 0/2 готово</summary>
+<summary><b>08 · Gate / Key-Input</b> — 1/2 готово</summary>
 
-- ➡️ `08-core` — разделить детектор и усиление, HPF в детекторе, гистерезис 4,5 dB, Hold/Range
-- ⬜ `08-key-host` — External Key в AU/VST3, тишина на подключённом ключе, отсутствие Key в Standalone
+- ✅ `08-core` — независимый детектор и gain, синтетическая M3 ([отчёт](iterations/08-core.md))
+- ➡️ `08-key-host` — External Key в AU/VST3, тишина на подключённом ключе, отсутствие Key в Standalone
 </details>
 
 <details open>

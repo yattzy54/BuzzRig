@@ -355,3 +355,7 @@ target_link_libraries(buzzrig_params_test PRIVATE
     buzzrig_card_params
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
+
+# Studio Gate DSP core has no host or JUCE dependencies.
+add_executable(buzzrig_key_gate_test tests/buzzrig_key_gate_test.cpp)
+target_include_directories(buzzrig_key_gate_test PRIVATE src)
