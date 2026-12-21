@@ -1,0 +1,24 @@
+== nat: slots 10 | {'noTd': 0, 'startCut': 5, 'noOnset': 2, 'ok': 4}
+   td-onset ms: N=4  p10/25/50/75/90 = [-13.83 -12.57 -10.67  -8.99  -8.16]  IQR 3.58
+== low: slots 30 | {'noTd': 1, 'startCut': 18, 'noOnset': 2, 'ok': 10}
+   td-onset ms: N=10  p10/25/50/75/90 = [-12.15  -9.72  -8.53  -7.6    3.75]  IQR 2.12
+== di: slots 81 | {'noTd': 0, 'startCut': 63, 'noOnset': 0, 'ok': 18}
+   td-onset ms: N=18  p10/25/50/75/90 = [1.75 5.06 5.92 7.47 8.62]  IQR 2.41
+   slot  1 open_notes onset   4.00 td  11.50 diff   7.50
+   slot  2 open_notes onset   4.00 td  11.50 diff   7.50
+   slot  3 open_notes onset   4.00 td   7.75 diff   3.75
+   slot  4 palm_mute  onset   4.10 td  13.50 diff   9.40
+   slot 12 palm_mute  onset   6.79 td   6.50 diff  -0.29
+   slot 31 palm_mute  onset   4.00 td  15.50 diff  11.50
+   slot 44 alt_pm_ope onset   5.67 td   6.25 diff   0.58
+   slot 62 fast_16ths onset   4.21 td  10.25 diff   6.04
+   slot 63 fast_16ths onset   4.79 td  11.50 diff   6.71
+   slot 64 fast_16ths onset   4.19 td  11.50 diff   7.31
+   slot 65 fast_16ths onset   4.73 td  10.25 diff   5.52
+   slot 66 fast_16ths onset   4.38 td  11.75 diff   7.38
+   slot 67 fast_16ths onset   4.21 td  12.50 diff   8.29
+   slot 69 fast_16ths onset   5.96 td  11.75 diff   5.79
+   slot 73 pauses     onset   4.00 td   6.25 diff   2.25
+   slot 76 pauses     onset   4.21 td   9.75 diff   5.54
+   slot 77 pauses     onset   4.00 td   9.50 diff   5.50
+   slot 80 pauses     onset   5.58 td  10.50 diff   4.92

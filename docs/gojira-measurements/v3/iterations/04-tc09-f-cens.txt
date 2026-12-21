@@ -1,0 +1,3 @@
+startCut  N=63 onset rel. slot start p25/50/75 = [-25.  -14.6  -7. ] ms
+usable    N=18 onset rel. slot start p25/50/75 = [-29.6 -27.4 -24.8] ms
+other     N= 0 onset rel. slot start p25/50/75 = - ms
