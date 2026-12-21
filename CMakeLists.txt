@@ -353,6 +353,18 @@ target_link_libraries(buzzrig_gate_ui_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Pedal NAM strip and typed local load of the editor, headless (v3 card 05-pedal-ui).
+add_executable(buzzrig_pedal_ui_test tests/buzzrig_pedal_ui_test.cpp)
+target_include_directories(buzzrig_pedal_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_pedal_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_pedal_ui_test PRIVATE
+    BuzzRig
+    juce::juce_audio_formats
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 add_executable(buzzrig_postfx_test tests/buzzrig_postfx_test.cpp)
 target_include_directories(buzzrig_postfx_test PRIVATE
     $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)

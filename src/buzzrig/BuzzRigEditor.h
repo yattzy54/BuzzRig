@@ -26,6 +26,10 @@ public:
     void resized() override;
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 
+    // 05-pedal-ui: load a local file as the given kind (Pedal -> Pedal NAM slot, Amp/AmpCab -> Amp channel `slot`, IR -> Cab `slot`).
+    // Called by the file chooser; a rejected file changes nothing and its reason is shown (Pedal: in the strip, others: status line).
+    void loadLocalModelFile(ModelKind kind, int slot, const juce::File& file);
+
 private:
     enum class ActiveTab { Pitch = 0, PreFx, Amp, Cab, Eq, PostFx, Tone3000 };
 
@@ -166,8 +170,21 @@ private:
     juce::TextButton buzzT3kBtn_{"BROWSE T3K"};
     juce::TextButton buzzWebPickBtn_{"WEB PICK"};
     juce::TextButton ampBrightBtn_;
+    juce::TextButton ampLoadBtn_{"LOAD FILE"};   // 05-pedal-ui: menu of local file types (Amp / Amp+Cab / Pedal / IR A / IR B)
     KnobUnit *kAmpGain_ = nullptr, *kAmpBass_ = nullptr, *kAmpMid_ = nullptr, *kAmpTreble_ = nullptr;
     KnobUnit *kAmpMaster_ = nullptr, *kAmpPres_ = nullptr, *kAmpDepth_ = nullptr, *kAmpOutput_ = nullptr;
+
+    // Pre-FX Page: Pedal NAM strip (05-pedal-ui) below the four pedal cards
+    juce::TextButton pedalNamOnBtn_{"PEDAL NAM"};
+    juce::Label pedalNamLabel_;
+    juce::TextButton pedalNamLoadBtn_{"LOAD .NAM"}, pedalNamT3kBtn_{"BROWSE T3K"}, pedalNamClearBtn_{"CLEAR"};
+    KnobUnit *kPedalIn_ = nullptr, *kPedalOut_ = nullptr;
+    bool lastPedalHasModel_ = false, lastPedalOn_ = false;
+    juce::String pedalLoadError_;                // shown in the strip until the next load, clear or successful load
+    std::unique_ptr<juce::FileChooser> localChooser_;
+    void refreshPedalNamUI();
+    void showLocalLoadMenu();
+    void launchLocalModelChooser(ModelKind kind, int slot);
 
     // Cab Page controls (DualSpeakerStack + Left/Right Side Columns)
     DualSpeakerStack speakerStack_;

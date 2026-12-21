@@ -227,6 +227,8 @@ void Tone3000BrowserPanel::focusFilter(const juce::String& gearFilter) {
         gearFilterBox_.setSelectedId(2, juce::dontSendNotification);
     else if (gearFilter == t3k::gear::kAmpCab)
         gearFilterBox_.setSelectedId(3, juce::dontSendNotification);
+    else if (gearFilter == t3k::gear::kPedal)
+        gearFilterBox_.setSelectedId(5, juce::dontSendNotification);
     else
         gearFilterBox_.setSelectedId(1, juce::dontSendNotification);
 

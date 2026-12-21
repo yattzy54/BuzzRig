@@ -1,0 +1,7 @@
+PASS  editor has the signal chain bar
+== U. Pedal NAM strip on the Pre-FX page
+FAIL  U1 strip has On, status, Load, Browse, Clear, In, Out
+PASS  S1 opening and closing the editor does not change the saved state
+snapshot /private/tmp/claude-501/s/743416034352/scratchpad/base-prefx.png
+snapshot /private/tmp/claude-501/s/743416034352/scratchpad/base-amp.png
+2 PASS, 1 FAIL

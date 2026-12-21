@@ -214,6 +214,38 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kChrMix_   = &addKnob(preFxPage_, param::kChrMix,   "MIX",      palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
     setupToggle(preFxPage_, chrOnBtn_, param::kChrOn, palette::kCyan, "footswitch");
 
+    // Pedal NAM strip (05-pedal-nam parameters, 05-pedal-ui controls)
+    setupToggle(preFxPage_, pedalNamOnBtn_, param::kPedalNamOn, palette::kAmber);
+    pedalNamOnBtn_.setComponentID("pedalNamOn");
+    pedalNamLabel_.setComponentID("pedalNamStatus");
+    pedalNamLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    pedalNamLabel_.setMinimumHorizontalScale(1.0f);
+    preFxPage_.addAndMakeVisible(pedalNamLabel_);
+    auto stylePedalAction = [&](juce::TextButton& b, const char* id, juce::Colour col) {
+        b.setComponentID(id);
+        b.setColour(juce::TextButton::textColourOffId, col);
+        b.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+        b.getProperties().set("btnStyle", "ghost");
+        preFxPage_.addAndMakeVisible(b);
+    };
+    stylePedalAction(pedalNamLoadBtn_,  "pedalNamLoad",  palette::kTextPrimary);
+    stylePedalAction(pedalNamT3kBtn_,   "pedalNamT3k",   palette::kCyan);
+    stylePedalAction(pedalNamClearBtn_, "pedalNamClear", palette::kTextMuted);
+    pedalNamLoadBtn_.onClick = [this] { launchLocalModelChooser(ModelKind::Pedal, 0); };
+    pedalNamT3kBtn_.onClick = [this] {
+        t3kPage_.focusFilter(t3k::gear::kPedal);
+        switchTab(ActiveTab::Tone3000);
+    };
+    pedalNamClearBtn_.onClick = [this] {
+        processor_.clearPedalNam();
+        pedalLoadError_.clear();
+        refreshPedalNamUI();
+    };
+    kPedalIn_  = &addKnob(preFxPage_, param::kPedalNamIn,  "IN",  palette::kAmber, true, " dB", 1, false, true, "apiStepped");
+    kPedalOut_ = &addKnob(preFxPage_, param::kPedalNamOut, "OUT", palette::kAmber, true, " dB", 1, false, true, "apiStepped");
+    kPedalIn_->slider->setComponentID("pedalNamIn");
+    kPedalOut_->slider->setComponentID("pedalNamOut");
+
     // 3. AMP PAGE (NAM / TONE3000 strip + 7 Hardware Amp Knobs)
     ampSlotNameLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
     ampSlotNameLabel_.setColour(juce::Label::textColourId, palette::kTextSecondary);
@@ -231,6 +263,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
     styleAmpAction(ampWebPickBtn_,   palette::kTextPrimary);
     styleAmpAction(ampClearNamBtn_,  palette::kTextMuted);
+    styleAmpAction(ampLoadBtn_,      palette::kCyan);
+    ampLoadBtn_.setComponentID("ampLoadFile");
+    ampLoadBtn_.onClick = [this] { showLocalLoadMenu(); };
 
     ampWebPickBtn_.onClick = [this] {
         const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
@@ -892,6 +927,8 @@ void BuzzRigEditor::refreshRigLabels() {
         ampSlotNameLabel_.setColour(juce::Label::textColourId, isBuzz ? palette::kBuzzYellow.withAlpha(0.88f) : palette::kTextSecondary);
     }
 
+    refreshPedalNamUI();
+
     const bool t3kConn = processor_.getT3KClient().isConnected();
     navBar_.setT3KConnected(t3kConn);
 
@@ -971,6 +1008,94 @@ void BuzzRigEditor::syncChugAdvUI() {
         }
 }
 
+void BuzzRigEditor::refreshPedalNamUI() {
+    const auto info = processor_.getPedalNamInfo();
+    const bool on = *processor_.getAPVTS().getRawParameterValue(param::kPedalNamOn) >= 0.5f;
+    juce::String text;
+    juce::Colour col = palette::kTextMuted;
+    if (pedalLoadError_.isNotEmpty()) {
+        text = "LOAD FAILED: " + pedalLoadError_;
+        col = palette::kCrimson;
+    } else if (info.hasModel) {
+        const auto rate = juce::String(info.expectedSampleRate / 1000.0, 1) + " kHz";
+        text = (on ? "NAM: " : "BYPASSED: ") + info.displayName + "  [" + rate + "]";
+        col = on ? palette::kAmber : palette::kTextSecondary;
+    } else {
+        text = "No pedal model  /  LOAD .NAM or browse TONE3000 (pedal)";
+    }
+    pedalNamLabel_.setText(text, juce::dontSendNotification);
+    pedalNamLabel_.setColour(juce::Label::textColourId, col);
+    pedalNamLabel_.setTooltip(text);
+    pedalNamClearBtn_.setVisible(info.hasModel);
+    if (info.hasModel != lastPedalHasModel_ || on != lastPedalOn_) {
+        lastPedalHasModel_ = info.hasModel;
+        lastPedalOn_ = on;
+        repaint(preFxPage_.getBounds());
+    }
+}
+
+void BuzzRigEditor::loadLocalModelFile(ModelKind kind, int slot, const juce::File& file) {
+    const char* gear = kind == ModelKind::Pedal ? t3k::gear::kPedal
+                     : kind == ModelKind::AmpCab ? t3k::gear::kAmpCab
+                     : kind == ModelKind::IR ? t3k::gear::kCab : t3k::gear::kAmp;
+    if (kind == ModelKind::Pedal) {
+        pedalLoadError_.clear();
+        refreshPedalNamUI();
+    }
+    juce::Component::SafePointer<BuzzRigEditor> self(this);
+    processor_.loadModelRoutedAsync(kind, slot, file, {}, 0, 0, gear, /*selectOnSuccess*/ true,
+        [self, kind](const juce::String& err) {
+            if (self == nullptr) return;
+            if (kind == ModelKind::Pedal) {
+                self->pedalLoadError_ = err;
+                self->refreshPedalNamUI();
+            }
+            self->refreshRigLabels();
+        });
+}
+
+void BuzzRigEditor::launchLocalModelChooser(ModelKind kind, int slot) {
+    const bool ir = kind == ModelKind::IR;
+    const juce::String title = ir ? "Select Cabinet Impulse Response (.wav)"
+                             : kind == ModelKind::Pedal ? "Select Pedal Capture (.nam)"
+                             : kind == ModelKind::AmpCab ? "Select Amp + Cab Capture (.nam)"
+                                                         : "Select Amp Capture (.nam)";
+    localChooser_ = std::make_unique<juce::FileChooser>(title, juce::File(), ir ? "*.wav;*.aif;*.aiff;*.flac" : "*.nam");
+    juce::Component::SafePointer<BuzzRigEditor> self(this);
+    localChooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+        [self, kind, slot](const juce::FileChooser& fc) {
+            if (self == nullptr) return;
+            const auto file = fc.getResult();
+            if (file.existsAsFile())
+                self->loadLocalModelFile(kind, slot, file);
+        });
+}
+
+void BuzzRigEditor::showLocalLoadMenu() {
+    const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
+    const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+    juce::PopupMenu m;
+    m.addItem(1, juce::String("Amp head (.nam)  >  ") + chNames[ch]);
+    m.addItem(2, juce::String("Amp + Cab capture (.nam)  >  ") + chNames[ch]);
+    m.addItem(3, "Pedal (.nam)  >  Pedal NAM");
+    m.addSeparator();
+    m.addItem(4, "Cab IR (.wav)  >  Cab A");
+    m.addItem(5, "Cab IR (.wav)  >  Cab B");
+    juce::Component::SafePointer<BuzzRigEditor> self(this);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&ampLoadBtn_),
+        [self, ch](int r) {
+            if (self == nullptr) return;
+            switch (r) {
+                case 1: self->launchLocalModelChooser(ModelKind::Amp, ch); break;
+                case 2: self->launchLocalModelChooser(ModelKind::AmpCab, ch); break;
+                case 3: self->launchLocalModelChooser(ModelKind::Pedal, 0); break;
+                case 4: self->launchLocalModelChooser(ModelKind::IR, 0); break;
+                case 5: self->launchLocalModelChooser(ModelKind::IR, 1); break;
+                default: break;
+            }
+        });
+}
+
 void BuzzRigEditor::showAmpCabOffer() {
     juce::Component::SafePointer<BuzzRigEditor> self(this);
     auto* w = new juce::AlertWindow("Amp + Cab capture",
@@ -998,6 +1123,7 @@ void BuzzRigEditor::timerCallback() {
 
     if (processor_.isAmpCabOfferPending() && ampCabOfferDialog_ == nullptr)
         showAmpCabOffer();
+    refreshPedalNamUI(); // pedalNamOn may be automated by the host
 
     meterInDb_    = processor_.getInputLevelDb();
     meterOutDb_   = processor_.getOutputLevelDb();
@@ -1647,6 +1773,13 @@ void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
         // Riveted industrial nameplate
         drawIndustrialNameplate(g, juce::Rectangle<float>(card.getX() + 20.0f, card.getBottom() - 34.0f, card.getWidth() - 40.0f, 22.0f),
                                 kNames[i], isOn, kSubs[i]);
+    }
+
+    // Pedal NAM strip backing (controls are child components of the page)
+    {
+        const auto strip = juce::Rectangle<float>(x0, y0 + h + 8.0f, 4.0f * w + 3.0f * gap, 48.0f);
+        const bool on = *apvts.getRawParameterValue(param::kPedalNamOn) >= 0.5f && processor_.getPedalNamInfo().hasModel;
+        drawInsetPanel(g, strip, 5.0f, tokens::surface::bgPanel, palette::kAmber.withAlpha(on ? 0.6f : 0.28f), false);
     }
 }
 
@@ -2389,6 +2522,23 @@ void BuzzRigEditor::resized() {
         placeKnob(*kChrFb_,    px(3) + 30,  178, 56, 56);
         placeKnob(*kChrMix_,   px(3) + 142, 178, 56, 56);
         chrOnBtn_.setBounds(px(3) + 77, y0 + 296, 74, 60);
+
+        // Pedal NAM strip: below the cards (cards end at y0 + 396), same width as the four cards
+        const int sy = y0 + 404;
+        pedalNamOnBtn_.setBounds(x0 + 12, sy + 11, 104, 26);
+        pedalNamLabel_.setBounds(x0 + 126, sy + 9, 330, 30);
+        pedalNamLoadBtn_.setBounds(x0 + 464, sy + 11, 84, 26);
+        pedalNamT3kBtn_.setBounds(x0 + 554, sy + 11, 96, 26);
+        pedalNamClearBtn_.setBounds(x0 + 656, sy + 11, 60, 26);
+        auto placeStripKnob = [&](KnobUnit& k, int x) {
+            k.title->setVisible(true);
+            k.title->setBounds(x, sy + 17, 24, 14);
+            k.slider->setBounds(x + 26, sy + 6, 36, 36);
+            k.value->setVisible(true);
+            k.value->setBounds(x + 64, sy + 17, 56, 14);
+        };
+        placeStripKnob(*kPedalIn_,  x0 + 740);
+        placeStripKnob(*kPedalOut_, x0 + 868);
     }
 
     // 3. Amp Page (NAM/TONE3000 bar + 7 Hardware Amp Knobs)
@@ -2396,6 +2546,7 @@ void BuzzRigEditor::resized() {
         ampSlotNameLabel_.setBounds(82, 12, 430, 30);
         ampUseNamBtn_.setBounds(522, 14, 96, 26);
         ampNormNamBtn_.setBounds(624, 14, 96, 26);
+        ampLoadBtn_.setBounds(726, 14, 88, 26);
         ampWebPickBtn_.setBounds(820, 14, 82, 26);
         ampClearNamBtn_.setBounds(994, 14, 64, 26);
 
