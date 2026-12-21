@@ -1,10 +1,26 @@
 #include "BuzzRigProcessor.h"
 #include "BuzzRigEditor.h"
+#include "card/StateMigration.h"
 
 #include <algorithm>
 #include <cmath>
 
 namespace buzzrig {
+
+// card/StateMigration keeps its own frozen id literals; they must stay equal to the live parameter ids.
+namespace {
+constexpr bool sameId(const char* a, const char* b) {
+    while (*a != '\0' && *a == *b) { ++a; ++b; }
+    return *a == *b;
+}
+static_assert(BuzzRigProcessor::kStateVersion == buzzrig::state::kCurrentStateVersion, "state version registry out of step");
+static_assert(NamAmpEngine::kNumChannels == 4 && DualCabIR::kNumCabs == 2, "StateMigration context sizes");
+static_assert(sameId(param::kDoublerSprd, "doublerSpread") && sameId(param::kOct1, "oct1") && sameId(param::kOct2, "oct2")
+              && sameId(param::kGateThresh, "gateThresh") && sameId(param::kAmpChannel, "ampChannel")
+              && sameId(param::kAmpUseNam, "ampUseNam") && sameId(param::kAmpOutput, "ampOutput")
+              && sameId(param::kCabALevel, "cabALevel") && sameId(param::kCabBLevel, "cabBLevel")
+              && sameId(param::kEqMode, "eqMode"), "StateMigration ids differ from param:: ids");
+} // namespace
 
 namespace {
 // Formant correction for live mode is not used by SplicePitchEngine (time-domain).
@@ -1314,79 +1330,13 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
         xmlState->removeChildElement(cabXml, true);
     }
 
-    // State v1 (no attribute, before 19.12.2026) -> v2:
-    //  - doublerSpread was 0..100 % mapped to 7.5..17 ms  -> now ms 3..20;
-    //  - oct1/oct2 had hidden 0.75/0.65 trims             -> now 100 % = unity, keep loudness.
-    if (xmlState->getIntAttribute("t3kStateVersion", 1) < 2) {
-        for (auto* el : xmlState->getChildWithTagNameIterator("PARAM")) {
-            const auto id = el->getStringAttribute("id");
-            if (!el->hasAttribute("value")) continue;
-            const double v = el->getDoubleAttribute("value");
-            if (id == param::kDoublerSprd)
-                el->setAttribute("value", juce::jlimit(3.0, 20.0, 7.5 + 0.095 * v));
-            else if (id == param::kOct1)
-                el->setAttribute("value", juce::jlimit(0.0, 100.0, v * 0.75));
-            else if (id == param::kOct2)
-                el->setAttribute("value", juce::jlimit(0.0, 100.0, v * 0.65));
-        }
-    }
-    // State < v3 -> v3: gateThresh range −80…0 (≤ −79.5 = off) -> −96…0 (≤ −95.5 = off).
-    // Keep "off" off; active values keep their plain dB value (scale of the reference knob).
-    if (xmlState->getIntAttribute("t3kStateVersion", 1) < 3) {
-        for (auto* el : xmlState->getChildWithTagNameIterator("PARAM")) {
-            if (el->getStringAttribute("id") == param::kGateThresh && el->hasAttribute("value")
-                && el->getDoubleAttribute("value") <= -79.5)
-                el->setAttribute("value", -96.0);
-        }
-    }
-    // State < v5 -> v5: built-in amp channels got output trims (kBuiltinTrimDb) and the new ampOutput knob.
-    // Keep the old loudness: ampOutput = −trim of the saved channel (0 if that channel runs a loaded NAM model).
-    if (xmlState->getIntAttribute("t3kStateVersion", 1) < 5) {
-        int ch = 2;
-        bool useNam = true;
-        for (auto* el : xmlState->getChildWithTagNameIterator("PARAM")) {
-            const auto id = el->getStringAttribute("id");
-            if (id == param::kAmpChannel) ch = juce::jlimit(0, NamAmpEngine::kNumChannels - 1, juce::roundToInt(el->getDoubleAttribute("value", 2.0)));
-            else if (id == param::kAmpUseNam) useNam = el->getDoubleAttribute("value", 1.0) >= 0.5;
-        }
-        const bool namRuns = useNam && savedNamLoaded[static_cast<size_t>(ch)];
-        const double comp = namRuns ? 0.0 : -static_cast<double>(NamAmpEngine::kBuiltinTrimDb[static_cast<size_t>(ch)]);
-        auto* el = xmlState->getChildByAttribute("id", param::kAmpOutput);
-        if (el == nullptr) {
-            el = xmlState->createNewChildElement("PARAM");
-            el->setAttribute("id", param::kAmpOutput);
-        }
-        el->setAttribute("value", comp);
-        // Built-in cab IRs are 2.5 dB quieter since v5: keep the old level on Cab A/B Level (custom IRs unchanged).
-        const char* cabLevelIds[DualCabIR::kNumCabs] = {param::kCabALevel, param::kCabBLevel};
-        const double cabDefaults[DualCabIR::kNumCabs] = {0.0, -2.5};
-        for (int i = 0; i < DualCabIR::kNumCabs; ++i) {
-            if (!savedCabBuiltin[static_cast<size_t>(i)]) continue;
-            auto* lv = xmlState->getChildByAttribute("id", cabLevelIds[i]);
-            if (lv == nullptr) {
-                lv = xmlState->createNewChildElement("PARAM");
-                lv->setAttribute("id", cabLevelIds[i]);
-                lv->setAttribute("value", cabDefaults[i]);
-            }
-            lv->setAttribute("value", juce::jlimit(-24.0, 6.0, lv->getDoubleAttribute("value", cabDefaults[i])
-                                                               - static_cast<double>(DualCabIR::kBuiltinLevelTrimDb)));
-        }
-    }
-    // State < v6 -> v6: ensure eqMode exists (default Classic = 0).
-    // State < v7 -> v7: remove legacy eqAnalog parameter.
-    const int savedVersion = xmlState->getIntAttribute("t3kStateVersion", 1);
-    if (savedVersion < 6) {
-        if (xmlState->getChildByAttribute("id", param::kEqMode) == nullptr) {
-            auto* el = xmlState->createNewChildElement("PARAM");
-            el->setAttribute("id", param::kEqMode);
-            el->setAttribute("value", 0);
-        }
-    }
-    if (savedVersion < 7) {
-        if (auto* el = xmlState->getChildByAttribute("id", "eqAnalog"))
-            xmlState->removeChildElement(el, true);
-    }
-    xmlState->removeAttribute("t3kStateVersion");
+    // Saved-state format migration (v1..v7): ordered step registry in card/StateMigration (stage 03c).
+    buzzrig::state::MigrationContext migCtx;
+    migCtx.namLoaded = savedNamLoaded;
+    migCtx.cabBuiltin = savedCabBuiltin;
+    for (size_t i = 0; i < migCtx.builtinTrimDb.size(); ++i) migCtx.builtinTrimDb[i] = NamAmpEngine::kBuiltinTrimDb[i];
+    migCtx.cabBuiltinLevelTrimDb = DualCabIR::kBuiltinLevelTrimDb;
+    buzzrig::state::migrateState(*xmlState, migCtx);
 
     apvts_.replaceState(juce::ValueTree::fromXml(*xmlState));
     // The restored ampUseNam / cabSecOn / cabA/BOn are authoritative: an explicit NAM/IR load that is still

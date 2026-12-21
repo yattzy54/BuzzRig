@@ -177,6 +177,8 @@ target_sources(BuzzRig PRIVATE
     src/buzzrig/ui/HardwareWidgets.h
     src/buzzrig/ui/Tone3000BrowserPanel.h
     src/buzzrig/ui/Tone3000BrowserPanel.cpp
+    src/card/StateMigration.h
+    src/card/StateMigration.cpp
     src/buzzrig/BuzzRigProcessor.h
     src/buzzrig/BuzzRigProcessor.cpp
     src/buzzrig/BuzzRigEditor.h
@@ -267,6 +269,20 @@ add_executable(buzzrig_card_test tests/buzzrig_card_test.cpp)
 target_compile_definitions(buzzrig_card_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
 target_link_libraries(buzzrig_card_test PRIVATE
     buzzrig_card
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+# Saved-state migration registry (v3 stage 03c): pure juce_core, tested without a processor.
+add_library(buzzrig_state_migration STATIC src/card/StateMigration.cpp)
+target_include_directories(buzzrig_state_migration PUBLIC src)
+target_link_libraries(buzzrig_state_migration PUBLIC
+    juce::juce_core
+    PRIVATE juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+add_executable(buzzrig_migration_test tests/buzzrig_migration_test.cpp)
+target_compile_definitions(buzzrig_migration_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_migration_test PRIVATE
+    buzzrig_state_migration
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
