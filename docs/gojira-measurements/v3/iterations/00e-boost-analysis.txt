@@ -1,0 +1,35 @@
+DI 69f067a646d9b41e61b1c80d7bdbcdb3dac4644fd83c44b46c428f957427b8df source window 6..8s
+== L1: IR magnitude, shape (re 1 kHz) and gain at 1 kHz ==
+boost5    gain@1k= -17.92 dB  IR tail(last 50 ms)  -177.3 dB re peak  peak idx +33
+boost10   gain@1k= -11.28 dB  IR tail(last 50 ms)  -177.3 dB re peak  peak idx +33
+boost15   gain@1k=  -7.12 dB  IR tail(last 50 ms)  -177.3 dB re peak  peak idx +33
+boost25   gain@1k=  -1.37 dB  IR tail(last 50 ms)  -177.3 dB re peak  peak idx +33
+boost50   gain@1k=  +8.18 dB  IR tail(last 50 ms)  -177.3 dB re peak  peak idx +33
+boost75   gain@1k= +15.55 dB  IR tail(last 50 ms)  -177.3 dB re peak  peak idx +33
+boost100  gain@1k= +22.18 dB  IR tail(last 50 ms)  -177.3 dB re peak  peak idx +33
+L1 shape deviation vs Boost 50 % (max over grid, dB): {'boost5': 0.0, 'boost10': 0.0, 'boost15': 0.0, 'boost25': 0.0, 'boost75': 0.0, 'boost100': 0.0} PASS
+shape re 1 kHz at Boost 50 % (Hz: dB): {62: -20.44, 79: -19.82, 99: -18.92, 125: -17.68, 157: -16.05, 198: -14.03, 250: -11.67, 315: -9.1, 397: -6.47, 500: -4.0, 630: -1.96, 794: -0.59, 1000: 0.0, 1260: -0.02, 1587: -0.35, 2000: -0.77, 2520: -1.13, 3175: -1.38, 4000: -1.5, 5040: -1.55, 6350: -1.68, 8000: -2.19}
+
+== L2: IR gain vs tone gain at -66 dBFS (Boost 50 %) ==
+    50 Hz  tone  -12.67  IR  -12.67  dev +0.00
+    60 Hz  tone  -12.34  IR  -12.34  dev -0.00
+   100 Hz  tone  -10.70  IR  -10.70  dev +0.00
+   180 Hz  tone   -6.74  IR   -6.74  dev +0.00
+   400 Hz  tone   +1.80  IR   +1.80  dev +0.00
+  1000 Hz  tone   +8.18  IR   +8.18  dev +0.00
+  3000 Hz  tone   +6.86  IR   +6.86  dev +0.00
+  6000 Hz  tone   +6.56  IR   +6.56  dev +0.00
+ 10000 Hz  tone   +4.80  IR   +4.80  dev +0.00
+L2 max dev 0.001 dB PASS
+
+== L3: held-out DI + all tone segments predicted by the impulse response ==
+boost5    200_-30:-129.9  200_-6:-129.9  1k_control:-138.9  imd:-137.9  hf:-135.8  di:-136.7
+boost10   200_-30:-129.6  200_-6:-129.6  1k_control:-139.6  imd:-138.8  hf:-139.6  di:-137.8
+boost15   200_-30:-131.2  200_-6:-130.7  1k_control:-140.2  imd:-138.1  hf:-138.1  di:-137.8
+boost25   200_-30:-125.8  200_-6:-125.7  1k_control:-138.4  imd:-137.1  hf:-138.6  di:-136.2
+boost50   200_-30:-130.7  200_-6:-130.5  1k_control:-137.2  imd:-137.7  hf:-137.6  di:-136.4
+boost75   200_-30:-131.5  200_-6:-131.2  1k_control:-138.7  imd:-137.9  hf:-137.4  di:-137.2
+boost100  200_-30:-129.8  200_-6:-129.5  1k_control:-138.6  imd:-138.9  hf:-138.4  di:-138.1
+L3 DI residual <= -60 dB for all Boost points: PASS
+
+OVERALL PASS
