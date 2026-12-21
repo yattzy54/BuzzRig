@@ -1,0 +1,11 @@
+06-modern · итоги подгонки (06-vintage-fit.py --modern; данные 06-modern-ref.csv + 00e-modern-metrics/linear.csv; held-out в подгонке не участвовал)
+center (8 стартов, затем 8 стартов с вторым ФНЧ lp2_f; rms взвешенной невязки 0.77 dB, max 3.33 dB):
+ hp_f 60.80965 hp_q 0.17127 gain_db 36.84162 clip_pos 0.33398 neg_ratio 0.20014 lp_f 2926.877 ls_f 60.55989 ls_db 2.11782 out_db -9.57487
+ bias 0.5771 beta 0.06658 env_f 4.55447 kappa 0.16305 s 0.7597 in_pos 1.93247 in_ratio 0.21193 lp2_f 9242.56
+ (neg_ratio и in_ratio упёрлись в нижнюю границу 0.2 — признак недоопределённой структуры клиппера)
+fuzz (HP фиксирован по центру для Fuzz>=25 %): fuzz0 gain 0.4863 hp 7.5131 q 0.2808 (rms 1.07, max 7.2);
+ fuzz25 30.7587 (rms .56 max 1.42); fuzz75 40.0377 (rms .92 max 3.78); fuzz100 41.8532 (rms 1.13 max 4.21)
+bass, малый сигнал (-84): bass0 pole 116.7 Hz G -7.2 dB; bass100 pole 105.8 Hz G +8.2 dB  -> в ядро НЕ взято
+bass, ограниченное состояние (-12): bass0 pole 477 Hz G -21.1 dB (zero 42 Hz); bass100 pole 44 Hz G +18.5 dB (zero 373 Hz)  -> центр 135 Hz, разброс 3.4x (взято)
+treble, -12 dBFS (rms 0.23 dB, max 1.41): LS 289.35 Hz, bell 790.03 Hz Q .5165, HS 1433.27 Hz, bell 9153.89 Hz Q 2.1536 (взято)
+ (при -84: LS 392, bell 1092 Q .381, HS 8795, bell 4215 Q .367, rms 0.13; при -36: другой набор — разные состояния дают разные секции)

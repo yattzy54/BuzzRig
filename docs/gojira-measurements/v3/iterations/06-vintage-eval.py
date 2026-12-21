@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """06-vintage · compare FuzzVintage (candidate) with Rabea X Vintage (reference CSVs from 00e-vintage and 06-vintage-ref).
 
-Run from the repository root:
+Run from the repository root (add --modern for the Modern voicing):
   uv run --offline --with numpy python3 docs/gojira-measurements/v3/iterations/06-vintage-eval.py <fuzz_test binary> <new work dir> [--baseline]
 Probes are regenerated with the original drivers (same input SHA-256 as the reference captures), rendered through
 `buzzrig_fuzz_vintage_test --render` and analysed with the reference analysis code. --baseline renders with bypass=1
@@ -17,6 +17,9 @@ def load(name, file):
     spec = importlib.util.spec_from_file_location(name, HERE/file); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
 e00 = load('e00', '00e-vintage.py'); base = e00.base
 ref06 = load('ref06', '06-vintage-ref.py')
+MODERN = '--modern' in sys.argv      # compare mode=1 with Rabea X Modern (06-modern-ref*.csv, 00e-modern-*.csv); same criteria as Vintage
+if MODERN: sys.argv.remove('--modern')
+TAG = 'modern' if MODERN else 'vintage'
 BIN, WORK = sys.argv[1], Path(sys.argv[2]).resolve(); WORK.mkdir(parents=True, exist_ok=True)
 BASELINE = '--baseline' in sys.argv
 results = []   # (id, description, value, limit, passed)
@@ -24,6 +27,7 @@ results = []   # (id, description, value, limit, passed)
 def render(src, name, sr, **kw):
     out = WORK/f'{name}.wav'
     args = [BIN, '--render', str(src), str(out)] + [f'{k}={v}' for k, v in kw.items()]
+    if MODERN: args.append('mode=1')
     if BASELINE: args.append('bypass=1')
     subprocess.run(args, check=True)
     return base.read_wav(out)[1]
@@ -76,15 +80,15 @@ def compare_sweep(csvname, case, label, tol_small, tol_clip):
     return ms, mc
 
 # V1 centre small-signal
-ms, mc = compare_sweep('06-vintage-ref.csv', 'center', 'center', 1.5, 1.5)
-for c in ('fuzz0', 'fuzz25', 'fuzz75', 'fuzz100'): compare_sweep('06-vintage-ref.csv', c, 'fuzz', 2.0, 2.0)
-for c in ('bass0', 'bass100'): compare_sweep('06-vintage-ref.csv', c, 'bass', 1.0, 1.5)
-for c in ('treble0', 'treble25', 'treble75', 'treble100'): compare_sweep('06-vintage-ref.csv', c, 'treble', 1.5, 2.0)
-held = HERE/'06-vintage-ref-heldout.csv'
+ms, mc = compare_sweep(f'06-{TAG}-ref.csv', 'center', 'center', 1.5, 1.5)
+for c in ('fuzz0', 'fuzz25', 'fuzz75', 'fuzz100'): compare_sweep(f'06-{TAG}-ref.csv', c, 'fuzz', 2.0, 2.0)
+for c in ('bass0', 'bass100'): compare_sweep(f'06-{TAG}-ref.csv', c, 'bass', 1.0, 1.5)
+for c in ('treble0', 'treble25', 'treble75', 'treble100'): compare_sweep(f'06-{TAG}-ref.csv', c, 'treble', 1.5, 2.0)
+held = HERE/f'06-{TAG}-ref-heldout.csv'
 if held.exists():
-    for c in ('fuzz12.5', 'fuzz37.5', 'fuzz62.5', 'fuzz87.5'): compare_sweep('06-vintage-ref-heldout.csv', c, 'fuzz-heldout', 2.5, 2.5)
-    for c in ('bass12.5', 'bass37.5', 'bass62.5', 'bass87.5'): compare_sweep('06-vintage-ref-heldout.csv', c, 'bass-heldout', 1.5, 2.0)
-    for c in ('treble12.5', 'treble37.5', 'treble62.5', 'treble87.5'): compare_sweep('06-vintage-ref-heldout.csv', c, 'treble-heldout', 2.0, 2.5)
+    for c in ('fuzz12.5', 'fuzz37.5', 'fuzz62.5', 'fuzz87.5'): compare_sweep(f'06-{TAG}-ref-heldout.csv', c, 'fuzz-heldout', 2.5, 2.5)
+    for c in ('bass12.5', 'bass37.5', 'bass62.5', 'bass87.5'): compare_sweep(f'06-{TAG}-ref-heldout.csv', c, 'bass-heldout', 1.5, 2.0)
+    for c in ('treble12.5', 'treble37.5', 'treble62.5', 'treble87.5'): compare_sweep(f'06-{TAG}-ref-heldout.csv', c, 'treble-heldout', 2.0, 2.5)
 
 # ---------- B. 00e probes ----------
 def probe_cases(sr, linear):
@@ -98,8 +102,8 @@ def cand_rows(sr, linear, case='center'):
 def ref_rows(csvname, sr, case):
     return {r['segment']: r for r in rows_csv(csvname, sr=str(sr), case=case)}
 
-main48 = cand_rows(48000, False); r_main = ref_rows('00e-vintage-metrics.csv', 48000, 'center')
-lin48 = cand_rows(48000, True);   r_lin = ref_rows('00e-vintage-linear.csv', 48000, 'center')
+main48 = cand_rows(48000, False); r_main = ref_rows(f'00e-{TAG}-metrics.csv', 48000, 'center')
+lin48 = cand_rows(48000, True);   r_lin = ref_rows(f'00e-{TAG}-linear.csv', 48000, 'center')
 levels = [-60, -48, -36, -30, -24, -18, -12, -6]
 d_rms = [main48[f'200_{l}']['output_rms_db']-fv(r_main[f'200_{l}'], 'output_rms_db') for l in levels]
 add('V2.a', '200 Hz output RMS vs input level −60…−6 (max |Δ| dB)', max(map(abs, d_rms)), 1.5)
@@ -131,7 +135,7 @@ add('V8', 'low-string plucks G♯1/A1/B1, 18 RMS windows (max |Δ| dB)', max(map
 # V4 Fuzz grid RMS (00e rows)
 dg = []
 for c in ('fuzz0', 'fuzz25', 'fuzz75', 'fuzz100'):
-    cr = cand_rows(48000, False, c); rr = ref_rows('00e-vintage-metrics.csv', 48000, c)
+    cr = cand_rows(48000, False, c); rr = ref_rows(f'00e-{TAG}-metrics.csv', 48000, c)
     for l in (-60, -48, -18): dg.append(cr[f'200_{l}']['output_rms_db']-fv(rr[f'200_{l}'], 'output_rms_db'))
 add('V2.b', 'Fuzz 0/25/75/100 %, 200 Hz −60/−48/−18 dBFS output RMS (max |Δ| dB)', max(map(abs, dg)), 2.0)
 # V7 DI
@@ -141,12 +145,12 @@ add('V7.b', 'real DI, peak (|Δ| dB)', abs(c['peak_db']-fv(r, 'peak_db')), 2.5)
 add('V7.c', 'real DI, crest factor (|Δ| dB)', abs(crest(c)-(fv(r, 'peak_db')-fv(r, 'output_rms_db'))), 2.0)
 di = {}
 for k in ('fuzz0', 'fuzz100'):
-    cr = cand_rows(48000, False, k); rr = ref_rows('00e-vintage-metrics.csv', 48000, k)
+    cr = cand_rows(48000, False, k); rr = ref_rows(f'00e-{TAG}-metrics.csv', 48000, k)
     di[k] = abs(cr['di']['output_rms_db']-fv(rr['di'], 'output_rms_db'))
 add('V7.d', 'real DI at Fuzz 0 / 100 %, output RMS (max |Δ| dB)', max(di.values()), 2.0)
 # V6 HF / aliasing at three rates
 for sr in (44100, 48000, 96000):
-    cm = cand_rows(sr, False) if sr != 48000 else main48; rm = ref_rows('00e-vintage-metrics.csv', sr, 'center')
+    cm = cand_rows(sr, False) if sr != 48000 else main48; rm = ref_rows(f'00e-{TAG}-metrics.csv', sr, 'center')
     add(f'V6.a.{sr}', f'7310 Hz −12 dBFS fundamental gain ({sr} Hz) (|Δ| dB)', abs(cm['hf']['fund_gain_db']-fv(rm['hf'], 'fund_gain_db')), 2.0)
     add(f'V6.b.{sr}', f'7310 Hz −12 dBFS non-harmonic residual ({sr} Hz), reference {fv(rm["hf"], "nonharmonic_dbc"):.1f} dBc (dBc, limit −40)', cm['hf']['nonharmonic_dbc'], -40.0)
 # informational: IMD, 1 kHz control

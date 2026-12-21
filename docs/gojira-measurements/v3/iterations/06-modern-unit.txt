@@ -1,0 +1,38 @@
+===== Vintage =====
+[block size / reset / channels]
+[tail]
+  tail level after 3 s of silence -240.0 dBFS
+[sanitise]
+[bypass / level]
+[automation]
+  sweep 0 max sample step 0.0307 (parked-knob bound 0.0307)
+  sweep 1 max sample step 0.0301 (parked-knob bound 0.0300)
+  sweep 2 max sample step 0.0597 (parked-knob bound 0.0607)
+  sweep 3 max sample step 0.2311 (parked-knob bound 0.2374)
+[sample rates]
+  44100 Hz: gain at 1 kHz 36.999 dB
+  48000 Hz: gain at 1 kHz 37.000 dB
+  96000 Hz: gain at 1 kHz 37.003 dB
+  192000 Hz: gain at 1 kHz 37.005 dB
+[cpu] stereo, one core: 48 kHz default 0.737 %, 48 kHz fuzz 100 0.731 %, 96 kHz 1.459 %
+===== Modern =====
+[block size / reset / channels]
+[tail]
+  tail level after 3 s of silence -240.0 dBFS
+[sanitise]
+[bypass / level]
+[automation]
+  sweep 0 max sample step 0.0268 (parked-knob bound 0.0268)
+  sweep 1 max sample step 0.0229 (parked-knob bound 0.0229)
+  sweep 2 max sample step 0.0740 (parked-knob bound 0.0759)
+  sweep 3 max sample step 0.1706 (parked-knob bound 0.1774)
+[sample rates]
+  44100 Hz: gain at 1 kHz 26.253 dB
+  48000 Hz: gain at 1 kHz 26.254 dB
+  96000 Hz: gain at 1 kHz 26.257 dB
+  192000 Hz: gain at 1 kHz 26.258 dB
+[cpu] stereo, one core: 48 kHz default 0.756 %, 48 kHz fuzz 100 0.776 %, 96 kHz 1.526 %
+===== mode switch =====
+  mode switch: max step 0.0307 (voicing bound 0.0307), min 5 ms RMS 0.0522 (voicing min 0.0522)
+[cpu] both voicings running (mode flipped every block): 1.493 %
+ALL CHECKS PASSED

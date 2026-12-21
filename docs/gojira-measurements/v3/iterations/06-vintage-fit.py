@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """06-vintage · identification of the Vintage Fuzz structure from Rabea X Vintage data (stage 'fit' of the iteration).
 
-  uv run --offline --with numpy --with scipy python3 docs/gojira-measurements/v3/iterations/06-vintage-fit.py center|fuzz|bass|treble
+  uv run --offline --with numpy --with scipy python3 docs/gojira-measurements/v3/iterations/06-vintage-fit.py [--modern] center|fuzz|bass|treble
 
 Model (all at 4x = 192 kHz, no aliasing): asymmetric input stage -> pre HP2 -> gain -> y = knee_asym(u + bias + beta*env(|u|) + kappa*u^2/(1+(u/s)^2))
 -> low shelf (fixed) -> LP1 -> Bass shelf -> Treble sections. `center` fits the clipper and the fixed post filters
@@ -16,6 +16,12 @@ from scipy.optimize import least_squares
 from scipy.signal import lfilter
 
 HERE = Path(__file__).parent
+MODERN = '--modern' in sys.argv   # fit Modern data (06-modern-ref.csv, 00e-modern-*.csv); constants then go to the Modern set in FuzzVintage.h
+if MODERN: sys.argv.remove('--modern')
+TAG = 'modern' if MODERN else 'vintage'
+LV = -84   # level of the sweep used for the Bass/Treble fits; --level=-12 fits the clipped state (Modern: the tone controls are far deeper there than at small signal)
+for _a in list(sys.argv):
+    if _a.startswith('--level='): LV = int(_a[8:]); sys.argv.remove(_a)
 SR, OS = 48000, 4
 FS = SR*OS
 KA, KW = 0.65032198, 0.34270960
@@ -53,9 +59,9 @@ def measure(y, f):
     return amps, float(np.sqrt(np.mean(ac**2)))
 
 # center parameter vector
-NAMES = ['hp_f', 'hp_q', 'gain_db', 'clip_pos', 'neg_ratio', 'lp_f', 'ls_f', 'ls_db', 'out_db', 'bias', 'beta', 'env_f', 'kappa', 's', 'in_pos', 'in_ratio']
+NAMES = ['hp_f', 'hp_q', 'gain_db', 'clip_pos', 'neg_ratio', 'lp_f', 'ls_f', 'ls_db', 'out_db', 'bias', 'beta', 'env_f', 'kappa', 's', 'in_pos', 'in_ratio', 'lp2_f']   # lp2_f (Modern only): second post low-pass pole, optional 17th entry
 def chain(x, th, post=True):
-    hp_f, hp_q, g, ap, ratio, lp_f, ls_f, ls_db, og, bias, beta, env_f, kappa, s, cin, rin = th
+    hp_f, hp_q, g, ap, ratio, lp_f, ls_f, ls_db, og, bias, beta, env_f, kappa, s, cin, rin = th[:16]
     x = clip(x, cin, cin*rin)   # input stage: asymmetric, first to saturate on loud DI peaks
     u = lfilter(*bq_hp(hp_f, hp_q), x)*10**(g/20)
     env = lfilter(*lp1(env_f), np.abs(u))
@@ -63,13 +69,14 @@ def chain(x, th, post=True):
     y = clip(arg, ap, ap*ratio)
     if post:
         y = lfilter(*shelf1(ls_f*10**(ls_db/20), ls_f), y); y = lfilter(*lp1(lp_f), y)
+        if len(th) > 16: y = lfilter(*lp1(th[16]), y)
     return y*10**(og/20)
 
 def load():
-    ref = list(csv.DictReader(open(HERE/'06-vintage-ref.csv')))
+    ref = list(csv.DictReader(open(HERE/f'06-{TAG}-ref.csv')))
     def R(case, level): return {int(r['f']): r for r in ref if r['case'] == case and r['level'] == str(level) and not r['f'].startswith('long')}
-    e00 = [r for r in csv.DictReader(open(HERE/'00e-vintage-metrics.csv')) if r['sr'] == '48000']
-    lin = [r for r in csv.DictReader(open(HERE/'00e-vintage-linear.csv')) if r['sr'] == '48000' and r['case'] == 'center']
+    e00 = [r for r in csv.DictReader(open(HERE/f'00e-{TAG}-metrics.csv')) if r['sr'] == '48000']
+    lin = [r for r in csv.DictReader(open(HERE/f'00e-{TAG}-linear.csv')) if r['sr'] == '48000' and r['case'] == 'center']
     return R, e00, lin
 def db(x): return 20*np.log10(max(x, 1e-12))
 def fl(v): return max(float(v), -70) if v not in ('', None) else None
@@ -100,17 +107,26 @@ def main():
     what = sys.argv[1] if len(sys.argv) > 1 else 'center'
     R, e00, lin = load()
     if what == 'center':
-        sol = least_squares(center_residuals, TH0, bounds=(LO, HI), args=(R, e00, lin), diff_step=1e-3, max_nfev=60, verbose=1)
+        starts = [TH0]
+        if MODERN:   # no prior for Modern: several starts around a symmetric-clipper guess, keep the best
+            rng = np.random.default_rng(11); g = np.array([80, 0.5, 30, 0.2, 1.05, 4000, 400, 0.5, -10, -0.05, 0.05, 4.4, 0.1, 0.116, 1.0, 1.0])
+            starts = [np.clip(g*np.exp(rng.normal(0, 0.25, len(g)))*np.where(g < 0, 1, 1), LO+1e-6, HI-1e-6) for _ in range(8)]
+        sols = [least_squares(center_residuals, t0, bounds=(LO, HI), args=(R, e00, lin), diff_step=1e-3, max_nfev=80, verbose=0) for t0 in starts]
+        for q in sols: print('start cost', round(float(q.cost), 3), flush=True)
+        sol = min(sols, key=lambda q: q.cost)
         print(dict(zip(NAMES, np.round(sol.x, 5)))); print('rms', np.sqrt(np.mean(sol.fun**2)), 'max', np.max(abs(sol.fun)))
         np.save(sys.argv[2], sol.x)  # e.g. a scratch path
 
 def fit_fuzz(thc, R, e00):
     out = {}
-    for case, dg in (('fuzz0', -6), ('fuzz25', -4), ('fuzz75', 6), ('fuzz100', 20)):
+    for case, dg in ((('fuzz0', -45), ('fuzz25', -6), ('fuzz75', 4), ('fuzz100', 6)) if MODERN else (('fuzz0', -6), ('fuzz25', -4), ('fuzz75', 6), ('fuzz100', 20))):
         rows = {lv: R(case, lv) for lv in (-84, -36, -12)}
         extra = [r for r in e00 if r['case'] == case and r['segment'] in ('200_-60', '200_-48', '200_-18')]
+        fixed_hp = MODERN and case != 'fuzz0'   # Modern: the small-signal LF roll-off is the same for Fuzz >= 25 % (data), only the gain moves
         def res(q):
-            th = thc.copy(); th[2], th[0], th[1] = q
+            th = thc.copy()
+            if fixed_hp: th[2] = q[0]
+            else: th[2], th[0], th[1] = q
             o = []
             for lv in (-84, -36, -12):
                 for f in sorted(rows[lv]):
@@ -118,15 +134,19 @@ def fit_fuzz(thc, R, e00):
             for r0 in extra:
                 lv = float(r0['segment'][4:]); _, rms = measure(chain(tone(200, lv), th), 200); o.append(db(rms)-float(r0['output_rms_db']))
             return np.array(o)
-        s = least_squares(res, [thc[2]+dg, thc[0], thc[1]], bounds=([10, 30, .2], [110, 600, 2]), diff_step=1e-3, max_nfev=40)
+        if fixed_hp:
+            s = least_squares(res, [thc[2]+dg], bounds=([-40], [110]), diff_step=1e-3, max_nfev=60)
+            print(case, 'gain_db =', np.round(s.x, 4), '(HP fixed at centre)', 'rms', round(float(np.sqrt(np.mean(s.fun**2))), 2), 'max', round(float(np.max(abs(s.fun))), 2), flush=True)
+            out[case] = np.array([s.x[0], thc[0], thc[1]]); continue
+        s = least_squares(res, [thc[2]+dg, thc[0], thc[1]], bounds=([-40, 3 if MODERN else 30, .1 if MODERN else .2], [110, 600, 2]), diff_step=1e-3, max_nfev=60)
         print(case, 'gain_db,hp_f,hp_q =', np.round(s.x, 4), 'rms', round(float(np.sqrt(np.mean(s.fun**2))), 2), 'max', round(float(np.max(abs(s.fun))), 2), flush=True)
         out[case] = s.x
     return out
 
 def fit_bass(R):
-    F = np.array(sorted(R('center', -84)), float)
+    F = np.array(sorted(R('center', LV)), float)
     for case in ('bass0', 'bass100'):
-        y = np.array([float(R(case, -84)[int(f)]['gain_db'])-float(R('center', -84)[int(f)]['gain_db']) for f in F])
+        y = np.array([float(R(case, LV)[int(f)]['gain_db'])-float(R('center', LV)[int(f)]['gain_db']) for f in F])
         def model(q):
             sv = 1j*F/q[0]; G = 10**(q[1]/20); return 20*np.log10(abs((sv+G)/(sv+1)))
         s = least_squares(lambda q: model(q)-y, [150, 10*np.sign(y[0])], bounds=([20, -40], [1000, 40]))
@@ -134,12 +154,12 @@ def fit_bass(R):
     print('=> zero/pole pair (37.3, 352.2) Hz swaps between Bass 0 and 100; centre', round(math.sqrt(37.27*352.17), 2), 'Hz, ratio', round(math.sqrt(352.17/37.27), 4))
 
 def fit_treble(R):
-    F = np.array(sorted(R('center', -84)), float)
+    F = np.array(sorted(R('center', LV)), float)
     Fs = 192000.
     def resp(b, a):
         z = np.exp(-1j*2*np.pi*F/Fs); return 20*np.log10(abs((b[0]+b[1]*z+b[2]*z*z)/(a[0]+a[1]*z+a[2]*z*z)))
     names = ['treble0', 'treble25', 'treble75', 'treble100']
-    Y = np.concatenate([[float(R(c, -84)[int(f)]['gain_db'])-float(R('center', -84)[int(f)]['gain_db']) for f in F] for c in names])
+    Y = np.concatenate([[float(R(c, LV)[int(f)]['gain_db'])-float(R('center', LV)[int(f)]['gain_db']) for f in F] for c in names])
     def model(q):
         fl, fb, qb, fh, fb2, qb2 = q[:6]; g = q[6:].reshape(4, 4); out = []
         for i in range(4):

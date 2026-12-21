@@ -2,7 +2,7 @@
 """06-vintage · reference sweep of Rabea X Colossus Fuzz Vintage: frequency response at three levels per knob setting.
 
 Run from the repository root:  uv run --offline --with numpy python3 -u docs/gojira-measurements/v3/iterations/06-vintage-ref.py <new dir>
-Add --heldout for the 12.5/37.5/62.5/87.5 % validation set (06-vintage-ref-heldout.csv). Writes <dir>/probe.wav, renders, and 06-vintage-ref.csv (columns: case,f,level,gain_db,h2..h5,rms_db,peak_db,dc).
+Add --modern for Modern mode (06-modern-ref*.csv). Add --heldout for the 12.5/37.5/62.5/87.5 % validation set (06-vintage-ref-heldout.csv). Writes <dir>/probe.wav, renders, and 06-vintage-ref.csv (columns: case,f,level,gain_db,h2..h5,rms_db,peak_db,dc).
 Settings: Vintage, other sections OFF, Unity I/O (00e template). Tone windows are least-squares sine fits at the known frequency.
 """
 import csv, importlib.util, subprocess, sys
@@ -61,12 +61,13 @@ def main():
     base.SR, base.DUR_SEC = SR, len(x)/SR
     print('probe SHA256', base.sha256_file(src), flush=True)
     held = '--heldout' in sys.argv
+    modern = '--modern' in sys.argv   # Colossus Fuzz Mode = Modern (AU param 70 = 1); writes 06-modern-ref*.csv
     cases = {f'{k}{p}': {pid: p/100} for p in (12.5, 37.5, 62.5, 87.5) for k, pid in (('fuzz', 68), ('bass', 71), ('treble', 72))} if held else {'center': {}, 'fuzz0': {68: 0}, 'fuzz25': {68: .25}, 'fuzz75': {68: .75}, 'fuzz100': {68: 1},
              'bass0': {71: 0}, 'bass100': {71: 1}, 'treble0': {72: 0}, 'treble25': {72: .25}, 'treble75': {72: .75}, 'treble100': {72: 1}}
     rows = []
     for name, ch in cases.items():
         out = work/f'{name}.wav'; rpp = work/f'{name}.rpp'
-        rpp.write_text(base.make_rpp(src, out, False, {55: 1, 70: 0, 73: 1, **ch}))
+        rpp.write_text(base.make_rpp(src, out, False, {55: 1, 70: 1 if modern else 0, 73: 1, **ch}))
         for attempt in range(3):   # REAPER occasionally exits non-zero on start-up while another instance is closing
             r = subprocess.run([base.REAPER_BIN, '-newinst', '-nosplash', '-renderproject', str(rpp)], capture_output=True, timeout=120)
             if not r.returncode and out.exists(): break
@@ -91,7 +92,7 @@ def main():
                              **{f'h{k+1}_dbc': db(a/amps[0]) for k, a in enumerate(amps) if k}))
         print(name, 'done', flush=True)
     fields = list(dict.fromkeys(k for r in rows for k in r))
-    with open(Path(__file__).with_name('06-vintage-ref-heldout.csv' if held else '06-vintage-ref.csv'), 'w', newline='') as fh:
+    with open(Path(__file__).with_name(('06-modern' if modern else '06-vintage')+('-ref-heldout.csv' if held else '-ref.csv')), 'w', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=fields); w.writeheader(); w.writerows(rows)
     return 0
 

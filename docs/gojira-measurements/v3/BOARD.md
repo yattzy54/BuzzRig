@@ -18,7 +18,7 @@
 
 Зависимости выполнены, можно брать после или параллельно с текущими задачами:
 
-- ➡️ **`06-modern`** — ядро Fuzz Modern по замерам `00e-modern` по протоколу `06-vintage` (ядро Vintage готово, 59/65) · после `03` ✅ (`05` в части Pedal NAM не блокирует прототип)
+- ➡️ **`06-modern-fit2`** — довести Modern: клиппер для Fuzz ≥ 75 %, зависимость глубины Bass/Treble от уровня, ВЧ > 8 кГц (см. `iterations/06-modern.md`)
 
 ## Ждёт ручной проверки, хоста или слуха
 
@@ -118,10 +118,10 @@
 </details>
 
 <details open>
-<summary><b>06 · Fuzz (Vintage / Modern)</b> — замеры 00e готовы, ядро 0/2 готово, 1 частично</summary>
+<summary><b>06 · Fuzz (Vintage / Modern)</b> — замеры 00e готовы, ядро 0/2 готово, 2 частично</summary>
 
 - 🟡 `06-vintage` — ядро `FuzzVintage.h`, 59/65 критериев PASS vs Rabea X; осталось: НЧ 40–63 Гц в ограничении (6 FAIL, малое превышение), слух, хост ([отчёт](iterations/06-vintage.md))
-- ➡️ `06-modern` — реализация и сверка с `00e-modern`
+- 🟡 `06-modern` — режим Modern в `FuzzVintage.h` (кроссфейд режимов 15 мс, Vintage побитно прежний), 25/65 критериев PASS vs Rabea X Modern (база 3/65); осталось: Fuzz ≥ 75 %, Bass/Treble на малом сигнале и в зажатом состоянии, слух, хост ([отчёт](iterations/06-modern.md))
 </details>
 
 <details open>
