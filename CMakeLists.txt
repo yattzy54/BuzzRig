@@ -376,6 +376,17 @@ target_link_libraries(buzzrig_amp_cab_choice_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Eight-tab editor, readouts, MIDI Learn and user presets, headless (v3 card 16-tabs).
+add_executable(buzzrig_integration_ui_test tests/buzzrig_integration_ui_test.cpp)
+target_include_directories(buzzrig_integration_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_integration_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_integration_ui_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 add_executable(buzzrig_postfx_test tests/buzzrig_postfx_test.cpp)
 target_include_directories(buzzrig_postfx_test PRIVATE
     $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)

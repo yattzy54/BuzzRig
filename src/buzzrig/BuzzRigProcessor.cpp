@@ -389,6 +389,7 @@ BuzzRigProcessor::BuzzRigProcessor()
     transposeHqEngine_.prepare(48000.0, 2, polypitch::QualityMode::Ultra);
     chugAdvanced_.prepare(48000.0, ChugShaper::Topology::Advanced);
     updateReportedLatency();
+    midiLearn_.attach(apvts_);
     apvts_.addParameterListener(param::kCabSecOn, &cabSecListener_);
     if (juce::MessageManager::getInstanceWithoutCreating() != nullptr)
         startTimerHz(kHousekeepingHz);
@@ -408,7 +409,7 @@ double BuzzRigProcessor::getTailLengthSeconds() const {
 
 float BuzzRigProcessor::getRaw(const char* paramId) const noexcept {
     if (auto* v = apvts_.getRawParameterValue(paramId))
-        return v->load(std::memory_order_relaxed);
+        return midiLearn_.value(v, v->load(std::memory_order_relaxed)); // a not yet published learned CC wins
     return 0.0f;
 }
 
@@ -800,8 +801,28 @@ void BuzzRigProcessor::applyKeyGateGain(juce::AudioBuffer<float>& main, int chan
     }
 }
 
+// 16-tabs: CPU readout. Two monotonic clock reads and two relaxed atomics per block.
+struct BuzzRigProcessor::ScopedCpuMeter {
+    ScopedCpuMeter(BuzzRigProcessor& o, int n) noexcept : owner(o), samples(n), start(juce::Time::getHighResolutionTicks()) {}
+    ~ScopedCpuMeter() {
+        if (samples <= 0) return;
+        const double block = static_cast<double>(samples) / owner.sampleRate_;
+        const double used = juce::Time::highResolutionTicksToSeconds(juce::Time::getHighResolutionTicks() - start);
+        const float load = static_cast<float>(used / block);
+        const float k = static_cast<float>(std::min(1.0, block / 0.3)); // ~300 ms average, any block size
+        const float avg = owner.uiCpuLoad_.load(std::memory_order_relaxed);
+        owner.uiCpuLoad_.store(avg + k * (load - avg), std::memory_order_relaxed);
+        if (load > owner.uiCpuPeak_.load(std::memory_order_relaxed))
+            owner.uiCpuPeak_.store(load, std::memory_order_relaxed);
+    }
+    BuzzRigProcessor& owner;
+    const int samples;
+    const juce::int64 start;
+};
+
 void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::MidiBuffer& midiMessages) {
     juce::ScopedNoDenormals noDenormals;
+    const ScopedCpuMeter cpuMeter(*this, hostBuffer.getNumSamples());
 
     // Main bus only (08-key-host): channels of an enabled Key bus are neither processed nor counted as Main.
     const int totalIn = getMainBusNumInputChannels();
@@ -823,6 +844,8 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
             midiWowOverride_.store(static_cast<float>(msg.getControllerValue()) / 127.0f, std::memory_order_relaxed);
             midiWowDirty_.store(true, std::memory_order_release);
         }
+        if (msg.isController()) // MIDI Learn; CC1 / CC11 are protected there
+            midiLearn_.handleController(msg.getControllerNumber(), msg.getControllerValue());
     }
 
     const bool stereoIn = getBool(param::kStereoIn) && (totalIn >= 2);
@@ -1338,6 +1361,9 @@ void BuzzRigProcessor::performHousekeeping() {
             wowParam->setValueNotifyingHost(v);
         midiWowDirty_.store(false, std::memory_order_release);
     }
+    midiLearn_.publish();
+    if (midiLearn_.takeMapChanged())
+        updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
     applyLoaderOverridesToParams();
     ampEngine_.collectGarbage();
     updateReportedLatency(); // engines are valid from the constructor on (provisional 48 kHz)
@@ -1644,6 +1670,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     if (index < 0 || index >= getNumPrograms())
         return;
     currentProgram_ = index;
+    midiLearn_.dropPendingValues(); // the preset wins over CC values not published yet
 
     auto set = [&](const char* id, float val) {
         if (auto* p = apvts_.getParameter(id))
@@ -1659,6 +1686,12 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kWowOn, 0.0f);
     set(param::kOctOn, 0.0f);
     set(param::kGrindOn, 0.0f);
+    // 16-tabs: factory presets are voiced for the Legacy graph; newer switches with editor controls are reset too.
+    set(param::kDriveLayout, 0.0f);
+    set(param::kFuzzOn, 0.0f);
+    set(param::kPedalNamOn, 0.0f);
+    set(param::kKgOn, 0.0f);
+    set(param::kDoublerLayout, 0.0f);
     set(param::kOdOn, 0.0f);
     set(param::kDrtOn, 0.0f);
     set(param::kPhsrOn, 0.0f);
@@ -1832,6 +1865,18 @@ void BuzzRigProcessor::getStateInformation(juce::MemoryBlock& destData) {
         }
     }
 
+    // 16-tabs: project-level editor data, written only when used (states of other users stay as before).
+    if (const int scale = getUiScalePercent(); scale != 100)
+        xml->setAttribute("uiScale", scale);
+    if (const auto maps = midiLearn_.mappings(); !maps.empty()) {
+        auto* ml = xml->createNewChildElement("MIDI_LEARN");
+        for (const auto& [cc, id] : maps) {
+            auto* e = ml->createNewChildElement("MAP");
+            e->setAttribute("cc", cc);
+            e->setAttribute("param", id);
+        }
+    }
+
     // Persist Cab IR slot assignments
     auto* cabXml = xml->createNewChildElement("CAB_SLOTS");
     for (int i = 0; i < DualCabIR::kNumCabs; ++i) {
@@ -1857,6 +1902,16 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     std::unique_ptr<juce::XmlElement> xmlState(getXmlFromBinary(data, sizeInBytes));
     if (!xmlState || !xmlState->hasTagName(apvts_.state.getType()))
         return;
+
+    midiLearn_.clear(); // a state without MIDI_LEARN must not keep the previous map
+    if (auto* ml = xmlState->getChildByName("MIDI_LEARN")) {
+        for (auto* e : ml->getChildIterator())
+            midiLearn_.set(e->getIntAttribute("cc", -1), e->getStringAttribute("param"));
+        xmlState->removeChildElement(ml, true);
+    }
+    midiLearn_.takeMapChanged(); // restoring is not a user edit
+    setUiScalePercent(xmlState->getIntAttribute("uiScale", 100));
+    xmlState->removeAttribute("uiScale");
 
     // Extract NAM/IR metadata before replacing APVTS state
     std::array<bool, NamAmpEngine::kNumChannels> savedNamLoaded{}; // for the state < v5 ampOutput migration
@@ -1992,6 +2047,121 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     updateReportedLatency();
     if (lastReportedLatency_.load(std::memory_order_relaxed) == prevLatency)
         updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withLatencyChanged(true));
+}
+
+// ============================================================================
+// 16-tabs: user presets and oversampling readout
+// ============================================================================
+
+juce::String BuzzRigProcessor::saveUserPreset(const juce::File& file) {
+    juce::MemoryBlock block;
+    getStateInformation(block);
+    auto xml = getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
+    if (!xml) return "Could not serialise the preset";
+    xml->deleteAllChildElementsWithTagName("MIDI_LEARN");
+    xml->removeAttribute("uiScale");
+    if (!xml->writeTo(file)) return "Could not write " + file.getFileName();
+    setStatusMessage("Preset saved: " + file.getFileNameWithoutExtension());
+    return {};
+}
+
+juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
+    auto xml = juce::XmlDocument::parse(file);
+    if (!xml || !xml->hasTagName(apvts_.state.getType())) return "Not a BuzzRig preset";
+    const int version = xml->getIntAttribute("t3kStateVersion", 0);
+    if (version < 1 || version > kStateVersion) return "Preset version " + juce::String(version) + " is not supported";
+
+    // Validate everything first, so a rejected preset changes nothing.
+    int params = 0;
+    for (auto* e : xml->getChildIterator()) {
+        if (!e->hasTagName("PARAM")) continue;
+        const auto text = e->getStringAttribute("value").trim();
+        if (text.isEmpty() || !text.containsOnly("0123456789.+-eE") || !std::isfinite(text.getDoubleValue()))
+            return "Invalid value of " + e->getStringAttribute("id");
+        ++params;
+    }
+    if (params == 0) return "Preset has no parameters";
+    auto missing = [](const juce::String& path) { return !juce::File::isAbsolutePath(path) || !juce::File(path).existsAsFile(); };
+    std::array<bool, NamAmpEngine::kNumChannels> hasNam{};
+    if (auto* nam = xml->getChildByName("NAM_SLOTS"))
+        for (auto* e : nam->getChildIterator()) {
+            const int ch = e->getIntAttribute("channel", -1);
+            if (ch < 0 || ch >= NamAmpEngine::kNumChannels || !e->getBoolAttribute("hasModel")) continue;
+            if (missing(e->getStringAttribute("filePath"))) return "Missing model: " + e->getStringAttribute("displayName");
+            hasNam[static_cast<size_t>(ch)] = true;
+        }
+    if (auto* pedal = xml->getChildByName("PEDAL_NAM"))
+        if (missing(pedal->getStringAttribute("filePath"))) return "Missing model: " + pedal->getStringAttribute("displayName");
+    if (auto* cab = xml->getChildByName("CAB_SLOTS"))
+        for (auto* e : cab->getChildIterator())
+            if (e->getBoolAttribute("isCustomIr") && missing(e->getStringAttribute("filePath")))
+                return "Missing IR: " + e->getStringAttribute("displayName");
+
+    for (int ch = 0; ch < NamAmpEngine::kNumChannels; ++ch)
+        if (!hasNam[static_cast<size_t>(ch)]) ampEngine_.clearNamModel(ch);
+
+    // MIDI map and window scale stay those of the project.
+    const auto maps = midiLearn_.mappings();
+    const int scale = getUiScalePercent();
+    xml->deleteAllChildElementsWithTagName("MIDI_LEARN");
+    juce::MemoryBlock block;
+    copyXmlToBinary(*xml, block);
+    setStateInformation(block.getData(), static_cast<int>(block.getSize()));
+    for (const auto& [cc, id] : maps) midiLearn_.set(cc, id);
+    midiLearn_.takeMapChanged();
+    setUiScalePercent(scale);
+    updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+    setStatusMessage("Preset loaded: " + file.getFileNameWithoutExtension());
+    return {};
+}
+
+// The factors are fixed properties of each DSP block (BuzzRigEffects / GrindPedal / FuzzVintage), not a user setting.
+juce::String BuzzRigProcessor::describeOversampling(Area area) const {
+    juce::StringArray parts;
+    switch (area) {
+        case Area::Drive: {
+            if (!getBool(param::kPreFxSecOn)) return "SECTION OFF";
+            if (getBool(param::kPedalNamOn) && ampEngine_.getPedalInfo().hasModel) parts.add("PEDAL model rate");
+            const bool studio = getBool(param::kDriveLayout);
+            const int sel = static_cast<int>(std::lround(getRaw(param::kDriveSel)));
+            auto runs = [&](int k, const char* on) { return getBool(on) && (!studio || sel == k); };
+            if (runs(2, param::kGrindOn))
+                parts.add(std::lround(getRaw(param::kGrindMode)) != 0 && getBool(param::kGrindSat) ? "GRIND 4x" : "GRIND 1x");
+            if (runs(0, param::kOdOn)) parts.add("OD 4x");
+            if (runs(1, param::kDrtOn)) parts.add("DRT 4x");
+            if (studio && runs(3, param::kFuzzOn)) parts.add("FUZZ 4x");
+            break;
+        }
+        case Area::PreFx:
+            if (getBool(param::kPitchSecOn) && (getBool(param::kWowOn) || getBool(param::kOctOn))) parts.add("PITCH 1x");
+            if (getBool(param::kPreFxSecOn) && (getBool(param::kPhsrOn) || getBool(param::kChrOn))) parts.add("MOD 1x");
+            break;
+        case Area::Amp: {
+            if (!getBool(param::kAmpSecOn)) return "SECTION OFF";
+            const auto info = ampEngine_.getSlotInfo(std::clamp(static_cast<int>(std::lround(getRaw(param::kAmpChannel))), 0, 3));
+            parts.add(getBool(param::kAmpUseNam) && info.hasModel
+                          ? "NAM " + juce::String(info.expectedSampleRate / 1000.0, 1) + " kHz model"
+                          : juce::String("AMP 1x"));
+            break;
+        }
+        case Area::Cab:
+            if (!getBool(param::kCabSecOn)) return "SECTION OFF";
+            parts.add("CAB 1x");
+            break;
+        case Area::PostFx:
+            if (!getBool(param::kPostFxSecOn)) return "SECTION OFF";
+            if (getBool(param::kDlyOn) || getBool(param::kRevOn) || getBool(param::kShimmerOn)) parts.add("TIME FX 1x");
+            break;
+        case Area::Eq: {
+            if (!getBool(param::kEqSecOn)) return "SECTION OFF";
+            static constexpr const char* kEq[4] = {"EQ 1x", "API 2x", "SSL 2x", "NEVE 2x"};
+            parts.add(kEq[std::clamp(static_cast<int>(std::lround(getRaw(param::kEqMode))), 0, 3)]);
+            break;
+        }
+        case Area::None:
+            return "-";
+    }
+    return parts.isEmpty() ? juce::String("-") : parts.joinIntoString(" + ");
 }
 
 juce::AudioProcessorEditor* BuzzRigProcessor::createEditor() {

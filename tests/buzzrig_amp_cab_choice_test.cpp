@@ -117,7 +117,7 @@ int main(int argc, char** argv) {
     auto* nav = firstOf<buzzrig::SignalChainNavBar>(*editor);
     check(nav != nullptr, "editor has the signal chain bar");
     if (!nav) return 1;
-    nav->onSelectTab(2); // Amp
+    nav->onSelectTab(3); // Amp
     settle(120);
 
     auto* mcm = juce::ModalComponentManager::getInstance();
@@ -218,7 +218,7 @@ int main(int argc, char** argv) {
         check(a == b, "S1 opening and closing the editor does not change the saved state");
     }
     (void) stateNoEditor; (void) namA;
-    if (argc > 1) { nav->onSelectTab(2); settle(150); writePng(*editor, argv[1]); }
+    if (argc > 1) { nav->onSelectTab(3); settle(150); writePng(*editor, argv[1]); }
     closeDialogs();
     editor.reset();
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";

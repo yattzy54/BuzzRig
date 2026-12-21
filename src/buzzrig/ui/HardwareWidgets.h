@@ -31,8 +31,13 @@ public:
         }
     }
 
+    static constexpr int kTabs = 9;          // 8 v3 tabs + TONE3000
+    static constexpr int kSectionTabs = 8;
+    // Tabs with a hard-bypass section behind the LED: DRIVE, PRE-FX, AMP, CAB, POST-FX, EQ.
+    static bool hasSection(int i) { return i == 1 || i == 2 || i == 3 || i == 4 || i == 5 || i == 7; }
+
     void setSectionEnabled(int secIdx, bool enabled) {
-        if (secIdx >= 0 && secIdx < 6 && secEnabled_[static_cast<size_t>(secIdx)] != enabled) {
+        if (secIdx >= 0 && secIdx < kSectionTabs && secEnabled_[static_cast<size_t>(secIdx)] != enabled) {
             secEnabled_[static_cast<size_t>(secIdx)] = enabled;
             repaint();
         }
@@ -54,7 +59,7 @@ public:
 
         finish::face(g, getLocalBounds().toFloat(), 1.f, tokens::surface::bgBase);
 
-        static constexpr const char* labels[] = {"PITCH", "PRE FX", "AMP", "CAB", "EQ", "POST FX", "TONE3000"};
+        static constexpr const char* labels[] = {"SYNTH", "DRIVE", "PRE-FX", "AMP", "CAB", "POST-FX", "CREATIVE", "EQ", "TONE3000"};
         g.setColour(tokens::accent::neonCyan);
         for (int i = 0; i < 3; ++i)
             g.drawLine(23.f + static_cast<float>(i) * 8.f, 39.f, 33.f + static_cast<float>(i) * 8.f, 17.f, 5.f);
@@ -65,14 +70,14 @@ public:
         g.setFont(tokens::typography::monoFont(12.f, true));
         g.drawText("BUZZOUTER   /   FX", getWidth()-195, 0, 170, getHeight(), juce::Justification::centredRight);
 
-        for (int i = 0; i < 7; ++i) {
+        for (int i = 0; i < kTabs; ++i) {
             const auto slot = getSlotBounds(i);
             const bool active = (i == activeTab_);
             const bool hovered = (i == hoveredSlot_);
-            const bool enabled = (i == 6) ? true : secEnabled_[static_cast<size_t>(i)];
+            const bool enabled = hasSection(i) ? secEnabled_[static_cast<size_t>(i)] : true;
 
             // Divider before TONE3000 icon
-            if (i == 6) {
+            if (i == kTabs - 1) {
                 g.setColour(tokens::border::strong.withAlpha(0.65f));
                 g.drawVerticalLine(static_cast<int>(slot.getX() - 9.0f), 14.0f, H - 14.0f);
             }
@@ -87,21 +92,21 @@ public:
             drawSectionIcon(g, i, iconBox, col);
 
             // Diagonal slash if section is bypassed
-            if (i < 6 && !enabled) {
+            if (hasSection(i) && !enabled) {
                 g.setColour(tokens::text::muted.withAlpha(0.8f));
                 g.drawLine(iconBox.getX() - 2.0f, iconBox.getBottom() + 2.0f,
                            iconBox.getRight() + 2.0f, iconBox.getY() - 2.0f, 1.3f);
             }
 
             // Tiny bypass dot (top-right of icons 0..5)
-            if (i < 6) {
+            if (hasSection(i)) {
                 const auto dot = getBypassDotCenter(i);
                 const bool showDot = !enabled || hovered;
                 if (showDot) {
                     drawLedJewel(g, dot, 2.6f, true, enabled ? tokens::status::ledOn : tokens::status::clipRed);
                 }
-            } else if (t3kConnected_) {
-                const auto dot = getBypassDotCenter(6);
+            } else if (i == kTabs - 1 && t3kConnected_) {
+                const auto dot = getBypassDotCenter(kTabs - 1);
                 drawLedJewel(g, dot, 2.8f, true);
             }
 
@@ -114,7 +119,7 @@ public:
 
     void mouseMove(const juce::MouseEvent& e) override {
         int found = -1;
-        for (int i = 0; i < 7; ++i) {
+        for (int i = 0; i < kTabs; ++i) {
             if (getSlotBounds(i).contains(e.position)) {
                 found = i;
                 break;
@@ -135,9 +140,9 @@ public:
     }
 
     void mouseDown(const juce::MouseEvent& e) override {
-        for (int i = 0; i < 7; ++i) {
+        for (int i = 0; i < kTabs; ++i) {
             if (getSlotBounds(i).contains(e.position)) {
-                if (i < 6 && (e.mods.isRightButtonDown() ||
+                if (hasSection(i) && (e.mods.isRightButtonDown() ||
                               getBypassDotCenter(i).getDistanceFrom(e.position) <= 8.0f)) {
                     if (onToggleSectionBypass)
                         onToggleSectionBypass(i);
@@ -152,13 +157,13 @@ public:
 
 private:
     juce::Rectangle<float> getSlotBounds(int i) const {
-        constexpr float slotW = 80.0f;
-        constexpr float gap = 8.0f;
-        constexpr float dividerExtra = 18.0f;
-        const float totalW = 7.0f * slotW + 6.0f * gap + dividerExtra;
+        constexpr float slotW = 74.0f;
+        constexpr float gap = 6.0f;
+        constexpr float dividerExtra = 12.0f;
+        const float totalW = static_cast<float>(kTabs) * slotW + static_cast<float>(kTabs - 1) * gap + dividerExtra;
         const float startX = (static_cast<float>(getWidth()) - totalW) * 0.5f;
         float x = startX + static_cast<float>(i) * (slotW + gap);
-        if (i == 6) x += dividerExtra;
+        if (i == kTabs - 1) x += dividerExtra;
         return juce::Rectangle<float>(x, 2.0f, slotW, static_cast<float>(getHeight()) - 4.0f);
     }
 
@@ -172,7 +177,9 @@ private:
         const float stroke = 1.5f;
         const auto c = b.getCentre();
 
-        switch (i) {
+        // Icon ids: 0 pedal, 1 stompbox, 2 amp head, 3 speaker, 4 sliders, 5 time, 6 cloud, 7 keys (synth), 8 grid (creative).
+        static constexpr int kIconOfTab[kTabs] = {7, 1, 0, 2, 3, 5, 8, 4, 6};
+        switch (kIconOfTab[i]) {
             case 0: { // Pitch / Expression Pedal
                 const auto r = juce::Rectangle<float>(c.x - 9.0f, b.getY() + 1.0f, 18.0f, b.getHeight() - 2.0f);
                 g.drawRoundedRectangle(r, 2.5f, stroke);
@@ -243,13 +250,31 @@ private:
                 g.fillEllipse(c.x - 1.8f, c.y - 2.0f, 3.6f, 3.6f);
                 break;
             }
+            case 7: { // Synth keys
+                const auto r = juce::Rectangle<float>(c.x - 10.0f, c.y - 7.5f, 20.0f, 15.0f);
+                g.drawRoundedRectangle(r, 2.0f, stroke);
+                for (int k = 1; k < 4; ++k) {
+                    const float x = r.getX() + 5.0f * static_cast<float>(k);
+                    g.drawVerticalLine(static_cast<int>(x), c.y, r.getBottom() - 1.0f);
+                    g.fillRect(x - 1.5f, r.getY() + 1.0f, 3.0f, 7.0f);
+                }
+                break;
+            }
+            case 8: { // Creative step grid
+                for (int row = 0; row < 3; ++row)
+                    for (int col2 = 0; col2 < 3; ++col2) {
+                        const juce::Rectangle<float> cell(c.x - 9.0f + 6.5f * static_cast<float>(col2), c.y - 9.0f + 6.5f * static_cast<float>(row), 5.0f, 5.0f);
+                        if ((row + 2 * col2) % 3 == 0) g.fillRect(cell); else g.drawRect(cell, 1.0f);
+                    }
+                break;
+            }
             default: break;
         }
     }
 
-    int activeTab_ = 2;
+    int activeTab_ = 3;
     int hoveredSlot_ = -1;
-    std::array<bool, 6> secEnabled_{{true, true, true, true, true, true}};
+    std::array<bool, kSectionTabs> secEnabled_{{true, true, true, true, true, true, true, true}};
     bool t3kConnected_ = false;
 };
 

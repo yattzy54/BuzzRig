@@ -30,14 +30,18 @@ void setParam(BuzzRigProcessor& p, const char* id, float v) {
         prm->setValueNotifyingHost(prm->convertTo0to1(v));
 }
 template <typename T> T* findChild(juce::Component& c) {
-    for (int i = 0; i < c.getNumChildComponents(); ++i)
+    for (int i = 0; i < c.getNumChildComponents(); ++i) { // controls live on the editor's canvas (16-tabs)
         if (auto* t = dynamic_cast<T*>(c.getChildComponent(i))) return t;
+        if (auto* d = findChild<T>(*c.getChildComponent(i))) return d;
+    }
     return nullptr;
 }
 juce::ComboBox* findModeBox(juce::Component& c) {
-    for (int i = 0; i < c.getNumChildComponents(); ++i)
+    for (int i = 0; i < c.getNumChildComponents(); ++i) {
         if (auto* cb = dynamic_cast<juce::ComboBox*>(c.getChildComponent(i)))
             if (cb->getNumItems() == 2 && cb->getItemText(0) == "Gate" && cb->getItemText(1) == "Expander") return cb;
+        if (auto* d = findModeBox(*c.getChildComponent(i))) return d;
+    }
     return nullptr;
 }
 // Lets the main run loop (JUCE timers / async updates) run for ~ms. macOS only: [NSApp run] returns at once in a

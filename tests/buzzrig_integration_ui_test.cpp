@@ -1,0 +1,487 @@
+// buzzrig_integration_ui_test — v3 card 16-tabs: eight-tab editor, status strip, typed/keyboard entry, window scale,
+// MIDI Learn and user presets. Real editor + real processor, headless. Optional argv[1]: directory for PNG snapshots.
+// Exit code 0 = all PASS.
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_events/juce_events.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "buzzrig/BuzzRigEditor.h"
+#include "buzzrig/BuzzRigProcessor.h"
+
+#include <atomic>
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+#include <new>
+#include <vector>
+
+using buzzrig::BuzzRigEditor;
+using buzzrig::BuzzRigProcessor;
+using buzzrig::MidiLearnLayer;
+namespace P = buzzrig::param;
+
+// operator new probe for the audio callback
+namespace {
+std::atomic<long long> g_allocs{0};
+thread_local bool g_armed = false;
+}
+void* operator new(std::size_t n) {
+    if (g_armed) g_allocs.fetch_add(1);
+    if (void* p = std::malloc(n ? n : 1)) return p;
+    throw std::bad_alloc();
+}
+void* operator new[](std::size_t n) { return operator new(n); }
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete[](void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
+
+namespace {
+int g_fail = 0, g_pass = 0;
+void check(bool ok, const juce::String& name, const juce::String& detail = {}) {
+    std::cout << (ok ? "PASS  " : "FAIL  ") << name << (detail.isEmpty() ? "" : "  [" + detail + "]") << "\n";
+    ok ? ++g_pass : ++g_fail;
+}
+float get(BuzzRigProcessor& p, const char* id) { return p.getAPVTS().getRawParameterValue(id)->load(); }
+void set(BuzzRigProcessor& p, const char* id, float v) {
+    auto* prm = p.getAPVTS().getParameter(id);
+    prm->setValueNotifyingHost(prm->convertTo0to1(v));
+}
+template <class T> T* firstOf(juce::Component& c) {
+    for (auto* child : c.getChildren()) {
+        if (auto* t = dynamic_cast<T*>(child)) return t;
+        if (auto* d = firstOf<T>(*child)) return d;
+    }
+    return nullptr;
+}
+juce::Component* byId(juce::Component& c, const juce::String& id) {
+    for (auto* child : c.getChildren()) {
+        if (child->getComponentID() == id) return child;
+        if (auto* d = byId(*child, id)) return d;
+    }
+    return nullptr;
+}
+bool shownUnder(juce::Component* c, juce::Component* root) {
+    for (; c != nullptr && c != root; c = c->getParentComponent())
+        if (!c->isVisible()) return false;
+    return true;
+}
+void collectControls(juce::Component& c, juce::Component& root, std::vector<juce::Component*>& out) {
+    for (auto* child : c.getChildren()) {
+        if (!child->isVisible()) continue;
+        if (dynamic_cast<juce::Slider*>(child) || dynamic_cast<juce::Button*>(child) || dynamic_cast<juce::ComboBox*>(child))
+            out.push_back(child);
+        else
+            collectControls(*child, root, out);
+    }
+}
+void writePng(juce::Component& c, const juce::File& f) {
+    const auto img = c.createComponentSnapshot(c.getLocalBounds(), true, 1.0f);
+    f.deleteFile();
+    juce::FileOutputStream out(f);
+    juce::PNGImageFormat().writeImageToStream(img, out);
+}
+
+constexpr int kBlock = 256;
+void prepare(BuzzRigProcessor& p) {
+    p.setRateAndBufferSizeDetails(48000.0, kBlock);
+    p.prepareToPlay(48000.0, kBlock);
+    // juce::dsp::Convolution installs the cabinet IR from a background thread; without a warm-up two identical
+    // instances differ (same on the build before this card). Same idea as buzzrig_render --warmup-sec.
+    juce::Thread::sleep(500);
+    juce::AudioBuffer<float> silence(2, kBlock);
+    juce::MidiBuffer none;
+    for (int i = 0; i < 200; ++i) {
+        silence.clear();
+        p.processBlock(silence, none);
+    }
+}
+// Deterministic decaying saw plucks; returns the processed left+right samples.
+std::vector<float> render(BuzzRigProcessor& p, int blocks, const std::function<void(int, juce::MidiBuffer&)>& onBlock = {}) {
+    std::vector<float> out;
+    juce::AudioBuffer<float> buf(2, kBlock);
+    juce::MidiBuffer midi;
+    midi.ensureSize(512);
+    for (int b = 0; b < blocks; ++b) {
+        for (int i = 0; i < kBlock; ++i) {
+            const int n = b * kBlock + i;
+            const float phase = static_cast<float>(n % 873) / 873.0f;
+            const float s = (2.0f * phase - 1.0f) * 0.25f * std::exp(-static_cast<float>(n % 12000) / 4000.0f);
+            buf.setSample(0, i, s);
+            buf.setSample(1, i, s);
+        }
+        midi.clear();
+        if (onBlock) onBlock(b, midi);
+        g_armed = true;
+        p.processBlock(buf, midi);
+        g_armed = false;
+        for (int c = 0; c < 2; ++c)
+            out.insert(out.end(), buf.getReadPointer(c), buf.getReadPointer(c) + kBlock);
+    }
+    return out;
+}
+juce::MemoryBlock stateOf(BuzzRigProcessor& p) {
+    juce::MemoryBlock m;
+    p.getStateInformation(m);
+    return m;
+}
+juce::String textOf(const juce::MemoryBlock& m) { // AudioProcessor binary = 8-byte header + XML text
+    return m.getSize() > 9 ? juce::String::fromUTF8(static_cast<const char*>(m.getData()) + 8, static_cast<int>(m.getSize()) - 9)
+                           : juce::String();
+}
+juce::MidiMessage cc(int number, int value) { return juce::MidiMessage::controllerEvent(1, number, value); }
+} // namespace
+
+int main(int argc, char** argv) {
+    juce::ScopedJuceInitialiser_GUI init;
+    const juce::File shots = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
+    if (argc > 1) shots.createDirectory();
+    auto temp = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig16tabs");
+    temp.deleteRecursively();
+    temp.createDirectory();
+
+    // ---------------- tabs ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        const auto before = stateOf(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        auto* nav = firstOf<buzzrig::SignalChainNavBar>(*editor);
+        check(nav != nullptr, "T1 navigation bar present");
+        static const char* kNames[9] = {"synth", "drive", "prefx", "amp", "cab", "postfx", "creative", "eq", "t3k"};
+        juce::StringArray overlaps, outside;
+        std::vector<int> controls;
+        for (int tab = 0; tab < 9; ++tab) {
+            nav->onSelectTab(tab);
+            std::vector<juce::Component*> list;
+            collectControls(*editor, *editor, list);
+            controls.push_back(static_cast<int>(list.size()));
+            if (tab != 8) // TONE3000 page is the unchanged browser panel
+                for (size_t i = 0; i < list.size(); ++i) {
+                    const auto a = editor->getLocalArea(list[i], list[i]->getLocalBounds());
+                    if (!editor->getLocalBounds().contains(a)) outside.add(juce::String(kNames[tab]) + " " + a.toString());
+                    for (size_t j = i + 1; j < list.size(); ++j) {
+                        const auto b = editor->getLocalArea(list[j], list[j]->getLocalBounds());
+                        const auto x = a.getIntersection(b);
+                        // EQ: the three "IN" switches of a console share the section parameter but never the pane
+                        if (x.getWidth() > 3 && x.getHeight() > 3)
+                            overlaps.addIfNotAlreadyThere(juce::String(kNames[tab]) + " " + a.toString() + " / " + b.toString());
+                    }
+                }
+            if (argc > 1) writePng(*editor, shots.getChildFile(juce::String(tab) + "-" + kNames[tab] + ".png"));
+        }
+        check(outside.isEmpty(), "T2 every visible control is inside the window", outside.joinIntoString("; "));
+        check(overlaps.isEmpty(), "T3 visible controls do not overlap", overlaps.joinIntoString("; "));
+        check(controls[0] == controls[6] && controls[1] > controls[0] + 15,
+              "T4 SYNTH and CREATIVE add no controls of their own; DRIVE does",
+              juce::String(controls[0]) + " / " + juce::String(controls[6]) + " / " + juce::String(controls[1]));
+        check(stateOf(proc) == before, "T5 opening the editor and visiting all tabs leaves the state byte-identical");
+        check(!textOf(before).contains("uiScale") && !textOf(before).contains("MIDI_LEARN"),
+              "T6 a state without MIDI Learn or scaling carries no new data");
+
+        for (auto* id : {"gateAdv", "chugAdv"}) { // overlay panels (one at a time)
+            auto* open = dynamic_cast<juce::Button*>(byId(*editor, id));
+            check(open != nullptr, juce::String("T ") + id + " button");
+            if (open == nullptr) continue;
+            open->setToggleState(true, juce::dontSendNotification);
+            open->onClick();
+            if (argc > 1) writePng(*editor, shots.getChildFile(juce::String(id) + ".png"));
+            open->setToggleState(false, juce::dontSendNotification);
+            open->onClick();
+        }
+
+        // every automatable parameter is reachable from the editor
+        set(proc, P::kKgOn, 1.0f);
+        nav->onSelectTab(1);
+        auto* layout = dynamic_cast<juce::ComboBox*>(byId(*editor, P::kDriveLayout));
+        auto* select = dynamic_cast<juce::ComboBox*>(byId(*editor, P::kDriveSel));
+        check(layout != nullptr && select != nullptr, "T7 Drive layout and Studio selector exist");
+        if (layout && select) {
+            layout->setSelectedId(2, juce::sendNotificationSync);
+            select->setSelectedId(4, juce::sendNotificationSync);
+            check(get(proc, P::kDriveLayout) > 0.5f && juce::roundToInt(get(proc, P::kDriveSel)) == 3,
+                  "T8 selectors write driveLayout / driveSel");
+        }
+        for (auto* id : {P::kGrindMode, P::kFuzzMode, P::kShimmerPitch, P::kDoublerLayout})
+            check(byId(*editor, id) != nullptr, juce::String("T9 selector for ") + id);
+    }
+
+    // ---------------- tab switching and the editor do not change the sound ----------------
+    {
+        BuzzRigProcessor a, b;
+        for (auto* p : {&a, &b}) {
+            set(*p, P::kDlyOn, 1.0f);
+            set(*p, P::kRevOn, 1.0f);
+            set(*p, P::kChug, 60.0f);
+            prepare(*p);
+        }
+        auto editor = std::make_unique<BuzzRigEditor>(b);
+        auto* nav = firstOf<buzzrig::SignalChainNavBar>(*editor);
+        g_allocs = 0;
+        const auto ref = render(a, 60);
+        const auto got = render(b, 60, [&](int block, juce::MidiBuffer&) { nav->onSelectTab(block % 9); });
+        check(ref == got, "S1 output is bit-identical while tabs are switched");
+    }
+
+    // ---------------- MIDI Learn ----------------
+    {
+        BuzzRigProcessor proc, ref;
+        prepare(proc);
+        prepare(ref);
+        auto& learn = proc.getMidiLearn();
+        check(learn.arm(P::kOutputGain), "M1 arm a parameter");
+        for (int protectedCc : {1, 11, 0, 32, 120, 123})
+            render(proc, 1, [&](int, juce::MidiBuffer& m) { m.addEvent(cc(protectedCc, 100), 0); });
+        check(learn.ccFor(P::kOutputGain) == -1 && learn.armedParam() == P::kOutputGain,
+              "M2 CC1 / CC11 / bank / channel-mode messages never take an assignment");
+        check(!learn.set(1, P::kOutputGain) && !learn.set(11, P::kAmpGain), "M3 a restored map cannot claim CC1 / CC11");
+        render(proc, 1, [&](int, juce::MidiBuffer& m) { m.addEvent(cc(1, 0), 0); });
+        render(ref, 8);
+        learn.disarm();
+        proc.performHousekeeping();
+        check(get(proc, P::kWowPedal) < 0.5f, "M4 CC1 still drives the WOW pedal");
+
+        // the learned value is heard in the very block that carries the CC, before any message-thread step
+        BuzzRigProcessor x, y;
+        prepare(x);
+        prepare(y);
+        x.getMidiLearn().arm(P::kOutputGain);
+        const float target = y.getAPVTS().getParameter(P::kOutputGain)->convertFrom0to1(96.0f / 127.0f);
+        g_allocs = 0;
+        const auto viaCc = render(x, 20, [&](int block, juce::MidiBuffer& m) { if (block == 5) m.addEvent(cc(20, 96), 3); });
+        const auto allocs = g_allocs.load();
+        const auto viaParam = render(y, 20, [&](int block, juce::MidiBuffer&) { if (block == 5) set(y, P::kOutputGain, target); });
+        check(viaCc == viaParam, "M5 learned CC = same audio as setting the parameter in that block");
+        check(allocs == 0, "M6 no operator new in processBlock with MIDI Learn", juce::String(allocs));
+        check(x.getMidiLearn().ccFor(P::kOutputGain) == 20 && std::abs(get(x, P::kOutputGain)) < 0.01f,
+              "M7 assigned; parameter not yet published from the audio thread");
+        x.performHousekeeping();
+        check(std::abs(get(x, P::kOutputGain) - target) < 0.01f, "M8 housekeeping publishes the value to the parameter",
+              juce::String(get(x, P::kOutputGain), 2));
+        set(x, P::kOutputGain, -3.0f);
+        const auto after = render(x, 2);
+        check(std::abs(get(x, P::kOutputGain) + 3.0f) < 0.01f, "M9 after publishing, the parameter owns the value again");
+
+        x.getMidiLearn().set(21, P::kOutputGain);
+        check(x.getMidiLearn().ccFor(P::kOutputGain) == 21 && x.getMidiLearn().mappings().size() == 1, "M10 one CC per parameter");
+        x.getMidiLearn().set(21, P::kPreFxSecOn);
+        check(x.getMidiLearn().ccFor(P::kOutputGain) == -1 && x.getMidiLearn().ccFor(P::kPreFxSecOn) == 21, "M11 one parameter per CC");
+        render(x, 1, [&](int, juce::MidiBuffer& m) { m.addEvent(cc(21, 0), 0); });
+        x.performHousekeeping();
+        check(get(x, P::kPreFxSecOn) < 0.5f, "M12 bool parameter: value < 64 = off");
+        render(x, 1, [&](int, juce::MidiBuffer& m) { m.addEvent(cc(21, 127), 0); });
+        x.performHousekeeping();
+        check(get(x, P::kPreFxSecOn) > 0.5f, "M13 bool parameter: value >= 64 = on");
+
+        // closed window: the map comes back with the project and works without any editor
+        x.getMidiLearn().set(22, P::kPitchHq);
+        const auto saved = stateOf(x);
+        BuzzRigProcessor z;
+        z.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
+        prepare(z);
+        check(z.getMidiLearn().ccFor(P::kPreFxSecOn) == 21 && z.getMidiLearn().ccFor(P::kPitchHq) == 22, "M14 map restored with the state");
+        const int liveLatency = z.getLatencySamples();
+        render(z, 2, [&](int block, juce::MidiBuffer& m) { if (block == 0) m.addEvent(cc(22, 127), 0); });
+        z.performHousekeeping();
+        check(get(z, P::kPitchHq) > 0.5f && z.getLatencySamples() > liveLatency, "M15 closed window: CC switches HQ and PDC follows",
+              juce::String(liveLatency) + " -> " + juce::String(z.getLatencySamples()));
+        BuzzRigProcessor fresh;
+        const auto plain = stateOf(fresh);
+        z.setStateInformation(plain.getData(), static_cast<int>(plain.getSize()));
+        check(z.getMidiLearn().mappings().empty(), "M16 a state without a map clears the previous one");
+
+        // learn layer in the editor
+        BuzzRigProcessor u;
+        prepare(u);
+        auto editor = std::make_unique<BuzzRigEditor>(u);
+        auto* nav = firstOf<buzzrig::SignalChainNavBar>(*editor);
+        auto* button = dynamic_cast<juce::Button*>(byId(*editor, "midiLearn"));
+        auto* layer = firstOf<MidiLearnLayer>(*editor);
+        check(button && layer && !layer->isVisible(), "M17 MIDI button; layer hidden by default");
+        nav->onSelectTab(3);
+        button->setToggleState(true, juce::sendNotificationSync);
+        auto has = [&](const juce::String& id) {
+            for (const auto& t : layer->targets()) if (t.paramId == id) return true;
+            return false;
+        };
+        check(layer->isVisible() && has(P::kAmpGain) && has(P::kInputGain) && !has(P::kOdDrive),
+              "M18 targets = controls of the open tab and the top bar", juce::String(static_cast<int>(layer->targets().size())));
+        layer->onPick(P::kAmpGain, false);
+        render(u, 1, [&](int, juce::MidiBuffer& m) { m.addEvent(cc(30, 64), 0); });
+        u.performHousekeeping();
+        nav->onSelectTab(3);
+        bool tagged = false;
+        for (const auto& t : layer->targets()) tagged = tagged || (t.paramId == P::kAmpGain && t.cc == 30);
+        check(tagged, "M19 the assigned CC is shown on the control");
+        if (argc > 1) writePng(*editor, shots.getChildFile("midi-learn.png"));
+        check(has(P::kAmpChannel) && has(P::kStereoIn), "M19b amp channel switcher and input mode are targets");
+        nav->onSelectTab(2);
+        check(has(P::kWowPedal) && has(P::kWowMode), "M19c WOW treadle and mode are targets");
+        nav->onSelectTab(3);
+        layer->onPick(P::kAmpGain, true);
+        check(u.getMidiLearn().ccFor(P::kAmpGain) == -1, "M20 right-click forgets");
+        layer->onPick(P::kAmpBass, false);
+        button->setToggleState(false, juce::sendNotificationSync);
+        check(!layer->isVisible() && u.getMidiLearn().armedParam().isEmpty(), "M21 closing learn mode disarms");
+    }
+
+    // ---------------- typed values and keyboard ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        auto typed = [&](const char* id, const juce::String& text, float expected, float tolerance) {
+            const bool ok = editor->typeKnobValue(id, text);
+            check(ok && std::abs(get(proc, id) - expected) <= tolerance, "N " + juce::String(id) + " <- \"" + text + "\"",
+                  juce::String(get(proc, id), 3));
+        };
+        typed(P::kInputGain, "-3,5 dB", -3.5f, 0.01f);
+        typed(P::kInputGain, "+12", 12.0f, 0.01f);
+        typed(P::kInputGain, "999", 24.0f, 0.01f);
+        typed(P::kRevHighCut, "4.5k", 4500.0f, 1.0f);
+        typed(P::kDlyTime, "333 ms", 333.0f, 1.0f);
+        typed(P::kApiHmfFreq, "3 kHz", 2.0f, 0.01f);
+        typed(P::kNeveMidFreq, "1.6 kHz", 2.0f, 0.01f);
+        typed(P::kSslLpf, "8 kHz", 8000.0f, 60.0f);
+        typed(P::kSslHpf, "OUT", 16.0f, 4.0f);
+        typed(P::kShimmerDecay, "7", 7.0f, 0.1f);
+        set(proc, P::kInputGain, 2.0f);
+        check(!editor->typeKnobValue(P::kInputGain, "loud") && std::abs(get(proc, P::kInputGain) - 2.0f) < 0.01f,
+              "N11 text without a number changes nothing");
+
+        juce::Slider* input = nullptr;
+        std::function<void(juce::Component&)> find = [&](juce::Component& c) {
+            for (auto* child : c.getChildren()) {
+                if (auto* s = dynamic_cast<juce::Slider*>(child))
+                    if (std::abs(s->getMaximum() - 24.0) < 0.01 && std::abs(s->getValue() - 2.0) < 0.01) input = s;
+                find(*child);
+            }
+        };
+        find(*editor);
+        check(input != nullptr && input->getWantsKeyboardFocus(), "K1 knobs take keyboard focus");
+        if (input) {
+            input->keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+            check(get(proc, P::kInputGain) > 2.0f, "K2 arrow key steps the value", juce::String(get(proc, P::kInputGain), 2));
+            input->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+            juce::Label* editing = nullptr;
+            for (auto* child : input->getParentComponent()->getChildren())
+                if (auto* l = dynamic_cast<juce::Label*>(child))
+                    if (l->isBeingEdited()) editing = l;
+            check(editing != nullptr, "K3 Return opens numeric entry");
+            if (editing) {
+                editing->getCurrentTextEditor()->setText("-6", false);
+                editing->hideEditor(false);
+                check(std::abs(get(proc, P::kInputGain) + 6.0f) < 0.01f, "K4 typed text is applied on commit");
+            }
+        }
+    }
+
+    // ---------------- window scale ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true); // hit testing needs a visible root
+        for (int pct : {150, 200, 100}) {
+            editor->setUiScale(pct);
+            check(editor->getWidth() == 1140 * pct / 100 && editor->getHeight() == 780 * pct / 100,
+                  "Z window size at " + juce::String(pct) + " %", editor->getBounds().toString());
+            // the control under a scaled point is the same control
+            auto* scaleButton = byId(*editor, "uiScale");
+            const auto centre = editor->getLocalArea(scaleButton, scaleButton->getLocalBounds()).getCentre();
+            check(editor->getComponentAt(centre) == scaleButton, "Z hit test at " + juce::String(pct) + " %", centre.toString());
+            if (argc > 1) writePng(*editor, shots.getChildFile("scale-" + juce::String(pct) + ".png"));
+        }
+        editor->setUiScale(150);
+        const auto saved = stateOf(proc);
+        editor.reset();
+        BuzzRigProcessor other;
+        other.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
+        auto reopened = std::make_unique<BuzzRigEditor>(other);
+        check(reopened->getWidth() == 1710, "Z4 scale restored with the project", juce::String(reopened->getWidth()));
+    }
+
+    // ---------------- user presets ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        set(proc, P::kDriveLayout, 1.0f);
+        set(proc, P::kDriveSel, 3.0f);
+        set(proc, P::kFuzzOn, 1.0f);
+        set(proc, P::kAmpGain, 8.5f);
+        set(proc, P::kShimmerMix, 61.0f);
+        const auto file = temp.getChildFile("rig.buzzpreset");
+        editor->saveUserPresetFile(file);
+        check(file.existsAsFile(), "P1 preset saved");
+        set(proc, P::kDriveLayout, 0.0f);
+        set(proc, P::kAmpGain, 2.0f);
+        set(proc, P::kShimmerMix, 5.0f);
+        proc.getMidiLearn().set(40, P::kAmpBass);
+        editor->setUiScale(150);
+        editor->loadUserPresetFile(file);
+        check(get(proc, P::kDriveLayout) > 0.5f && std::abs(get(proc, P::kAmpGain) - 8.5f) < 0.01f
+                  && std::abs(get(proc, P::kShimmerMix) - 61.0f) < 0.5f, "P2 preset restores the rig");
+        check(proc.getMidiLearn().ccFor(P::kAmpBass) == 40 && proc.getUiScalePercent() == 150, "P3 MIDI map and scale are kept");
+
+        const auto good = file.loadFileAsString();
+        auto rejected = [&](const juce::String& name, const juce::String& content) {
+            const auto bad = temp.getChildFile(name + ".buzzpreset");
+            bad.replaceWithText(content);
+            set(proc, P::kAmpGain, 3.0f);
+            const auto before = stateOf(proc);
+            const auto error = proc.loadUserPreset(bad);
+            check(error.isNotEmpty() && stateOf(proc) == before, "P rejected without any change: " + name, error);
+        };
+        rejected("garbage", "not xml at all");
+        rejected("foreign", "<OTHER/>");
+        rejected("newer", good.replace("t3kStateVersion=\"7\"", "t3kStateVersion=\"8\""));
+        rejected("nan", good.replaceFirstOccurrenceOf("value=\"", "value=\"nan"));
+        rejected("missing-model", good.replace("<CAB_SLOTS>",
+                 "<PEDAL_NAM filePath=\"/no/such/model.nam\" displayName=\"gone\"/><CAB_SLOTS>"));
+
+        // a factory preset must not inherit Studio drive / Fuzz / Studio gate from the previous rig
+        set(proc, P::kKgOn, 1.0f);
+        set(proc, P::kDoublerLayout, 1.0f);
+        proc.setCurrentProgram(0);
+        check(get(proc, P::kDriveLayout) < 0.5f && get(proc, P::kFuzzOn) < 0.5f && get(proc, P::kKgOn) < 0.5f
+                  && get(proc, P::kDoublerLayout) < 0.5f, "P9 factory preset resets the new switches");
+    }
+
+    // ---------------- readouts ----------------
+    {
+        using Area = BuzzRigProcessor::Area;
+        BuzzRigProcessor proc;
+        prepare(proc);
+        set(proc, P::kOdOn, 1.0f);
+        set(proc, P::kDrtOn, 1.0f);
+        check(proc.describeOversampling(Area::Drive) == "OD 4x + DRT 4x", "R1 Legacy drive", proc.describeOversampling(Area::Drive));
+        set(proc, P::kDriveLayout, 1.0f);
+        set(proc, P::kDriveSel, 2.0f);
+        set(proc, P::kGrindOn, 1.0f);
+        set(proc, P::kGrindMode, 0.0f);
+        check(proc.describeOversampling(Area::Drive) == "GRIND 1x", "R2 Studio: only the selected pedal; Pre-EQ has no OS",
+              proc.describeOversampling(Area::Drive));
+        set(proc, P::kGrindMode, 1.0f);
+        check(proc.describeOversampling(Area::Drive) == "GRIND 4x", "R3 saturating Grind", proc.describeOversampling(Area::Drive));
+        set(proc, P::kEqMode, 2.0f);
+        check(proc.describeOversampling(Area::Eq) == "SSL 2x", "R4 console EQ");
+        check(proc.describeOversampling(Area::Amp) == "AMP 1x", "R5 built-in amp");
+
+        set(proc, P::kPitchHq, 1.0f);
+        proc.performHousekeeping();
+        render(proc, 40);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        auto* strip = firstOf<buzzrig::StatusStrip>(*editor);
+        check(strip != nullptr && strip->cell(1).startsWith(juce::String(proc.getLatencySamples()) + " smp"),
+              "R6 PDC readout = reported latency", strip ? strip->cell(1) : juce::String());
+        check(proc.getCpuLoad() > 0.0f && proc.getCpuLoad() < 1.0f, "R7 CPU load measured", juce::String(proc.getCpuLoad() * 100.0f, 2) + " %");
+        check(strip != nullptr && strip->cell(3).startsWith("DI -") && strip->cell(3).endsWith("KEY --"), "R8 DI / Key readout",
+              strip ? strip->cell(3) : juce::String());
+    }
+
+    temp.deleteRecursively();
+    std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
+    return g_fail == 0 ? 0 : 1;
+}

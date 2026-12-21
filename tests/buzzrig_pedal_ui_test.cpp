@@ -129,7 +129,7 @@ int main(int argc, char** argv) {
     auto* nav = firstOf<buzzrig::SignalChainNavBar>(*editor);
     check(nav != nullptr, "editor has the signal chain bar");
     if (!nav) return 1;
-    nav->onSelectTab(1); // Pre-FX
+    nav->onSelectTab(1); // DRIVE (16-tabs: the Pedal NAM strip moved here)
     settle(120);
 
     std::cout << "== U. Pedal NAM strip on the Pre-FX page\n";
@@ -246,7 +246,7 @@ int main(int argc, char** argv) {
     }
 
     if (argc > 1) { nav->onSelectTab(1); settle(150); writePng(*editor, argv[1]); }
-    if (argc > 2) { nav->onSelectTab(2); settle(150); writePng(*editor, argv[2]); }
+    if (argc > 2) { nav->onSelectTab(3); settle(150); writePng(*editor, argv[2]); }
     editor.reset();
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;

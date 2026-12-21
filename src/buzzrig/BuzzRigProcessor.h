@@ -13,6 +13,7 @@
 #include "dsp/PitchStage.h"
 #include "dsp/PolyPitchEngine.h"
 #include "dsp/SplicePitchEngine.h"
+#include "MidiLearn.h"
 #include "t3k/T3KClient.h"
 
 #include <array>
@@ -384,6 +385,23 @@ public:
     float getDelayHostBpm() const noexcept     { return uiDlyBpm_.load(std::memory_order_relaxed); }
     juce::String getLastStatusMessage() const;
 
+    // ---- 16-tabs integration ----
+    // MIDI Learn: arm / forget from the message thread; the map is saved with the project (not with presets).
+    MidiLearn& getMidiLearn() noexcept { return midiLearn_; }
+    // processBlock time / block duration: smoothed average and the peak since the previous takeCpuPeak().
+    float getCpuLoad() const noexcept { return uiCpuLoad_.load(std::memory_order_relaxed); }
+    float takeCpuPeak() noexcept { return uiCpuPeak_.exchange(0.0f, std::memory_order_relaxed); }
+    // Actual internal oversampling of the running blocks of one area of the chain (message thread).
+    enum class Area { None, Drive, PreFx, Amp, Cab, PostFx, Eq };
+    juce::String describeOversampling(Area area) const;
+    // User presets: the whole rig (parameters and NAM/IR references) in one XML file. MIDI Learn and the window
+    // scale belong to the project and are kept. Returns an empty string on success; a rejected file changes nothing.
+    juce::String saveUserPreset(const juce::File& file);
+    juce::String loadUserPreset(const juce::File& file);
+    // Editor scale in percent (100 / 150 / 200), stored with the project.
+    int getUiScalePercent() const noexcept { return uiScalePct_.load(std::memory_order_relaxed); }
+    void setUiScalePercent(int pct) noexcept { uiScalePct_.store(pct >= 175 ? 200 : pct >= 125 ? 150 : 100, std::memory_order_relaxed); }
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     static juce::StringArray getFactoryPresetNames();
 
@@ -394,6 +412,11 @@ private:
     void updateReportedLatency();
 
     juce::AudioProcessorValueTreeState apvts_;
+    MidiLearn midiLearn_;
+    std::atomic<float> uiCpuLoad_{0.0f};
+    std::atomic<float> uiCpuPeak_{0.0f};
+    std::atomic<int> uiScalePct_{100};
+    struct ScopedCpuMeter;
     t3k::Client t3kClient_;
     juce::ThreadPool loaderPool_{2};
 

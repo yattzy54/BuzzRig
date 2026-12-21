@@ -7,6 +7,7 @@
 #include "ui/BuzzOuterBranding.h"
 #include "ui/ChugAdvPanel.h"
 #include "ui/HardwareWidgets.h"
+#include "ui/IntegrationWidgets.h"
 #include "ui/Tone3000BrowserPanel.h"
 
 #include <array>
@@ -34,11 +35,26 @@ public:
     // Changes only the policy for later Amp+Cab loads; the Cab section and an open offer dialog are not touched.
     void applyAmpCabChoice(AmpCabChoice choice);
 
+    // 16-tabs. File choosers and menus call these; a rejected value or preset file changes nothing.
+    void saveUserPresetFile(const juce::File& file);
+    void loadUserPresetFile(const juce::File& file);
+    bool typeKnobValue(const juce::String& paramId, const juce::String& text);
+    void setUiScale(int percent);
+    static constexpr int kBaseWidth = 1140, kBaseHeight = 780;
+
 private:
-    enum class ActiveTab { Pitch = 0, PreFx, Amp, Cab, Eq, PostFx, Tone3000 };
+    // Order of the tabs does not change the signal chain.
+    enum class ActiveTab { Synth = 0, Drive, PreFx, Amp, Cab, PostFx, Creative, Eq, Tone3000 };
+
+    // All controls live on a 1140 x 780 canvas; the editor scales it (100 / 150 / 200 %).
+    struct Canvas : juce::Component {
+        explicit Canvas(BuzzRigEditor& o) : owner(o) { setOpaque(true); }
+        void paint(juce::Graphics& g) override { owner.paintCanvas(g); }
+        BuzzRigEditor& owner;
+    };
 
     struct KnobUnit {
-        std::unique_ptr<juce::Slider> slider;
+        std::unique_ptr<RigSlider> slider;
         std::unique_ptr<juce::Label> title;
         std::unique_ptr<juce::Label> value;
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
@@ -49,6 +65,22 @@ private:
         std::function<juce::String(float)> customFormat;
     };
 
+    void paintCanvas(juce::Graphics& g);
+    void paintDriveStage(juce::Graphics& g);
+    void paintPlaceholderStage(juce::Graphics& g);
+    void paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
+                        juce::Colour ink, bool lit, const juce::String& state, float windowY, float windowH);
+    void openValueEditor(KnobUnit& k);
+    void showKnobMenu(KnobUnit& k);
+    juce::String formatKnob(const KnobUnit& k, float v) const;
+    void bindCombo(juce::Component& parent, juce::ComboBox& box, const char* paramId);
+    void registerLearnable(juce::Component& c, const juce::String& paramId) { learnables_.push_back({&c, paramId}); }
+    void setMidiLearnActive(bool on);
+    void refreshLearnLayer();
+    void refreshStatusStrip();
+    void launchPresetChooser(bool save);
+
+    Canvas canvas_{*this};
     juce::Image backdrop_;
     std::array<float, 24> lastStageValues_ {};
     void timerCallback() override;
@@ -136,15 +168,17 @@ private:
     KnobUnit* kOutput_ = nullptr;
 
     // ---- Zone 3: Stage Containers ----
-    juce::Component pitchPage_;
+    juce::Component synthPage_;
+    juce::Component drivePage_;
     juce::Component preFxPage_;
+    juce::Component creativePage_;
     juce::Component ampPage_;
     juce::Component cabPage_;
     juce::Component eqPage_;
     juce::Component postFxPage_;
     Tone3000BrowserPanel t3kPage_;
 
-    // Pitch Page controls (WOW + OCT)
+    // PRE-FX Page controls (WOW + OCT)
     WowTreadleControl wowTreadle_;
     WowModeSelector wowModeSel_;
     juce::TextButton wowOnBtn_;
@@ -155,7 +189,12 @@ private:
     KnobUnit* kOct1_ = nullptr;
     KnobUnit* kOct2_ = nullptr;
 
-    // Pre-FX Page controls (OD, DRT, PHSR, CHR)
+    // DRIVE Page controls (OD, DRT, GRIND, FUZZ) and PRE-FX modulation (PHSR, CHR)
+    juce::ComboBox driveLayoutBox_, driveSelBox_, grindModeBox_, fuzzModeBox_;
+    juce::TextButton driveSecBtn_{"DRIVE + PHSR + CHR"}, pitchSecBtn_{"WOW + OCT"}, modSecBtn_{"DRIVE + PHSR + CHR"};
+    juce::TextButton grindOnBtn_, grindSatBtn_{"SATURATION"}, fuzzOnBtn_;
+    KnobUnit *kGrindBoost_ = nullptr, *kGrindTrim_ = nullptr;
+    KnobUnit *kFuzzAmount_ = nullptr, *kFuzzBass_ = nullptr, *kFuzzTreble_ = nullptr, *kFuzzLevel_ = nullptr;
     juce::TextButton odOnBtn_;
     KnobUnit *kOdDrive_ = nullptr, *kOdTone_ = nullptr, *kOdLevel_ = nullptr;
     juce::TextButton drtOnBtn_;
@@ -272,6 +311,25 @@ private:
     KnobUnit* kRevDuck_ = nullptr;
     juce::TextButton revOnBtn_, revDarkBtn_;
     KnobUnit *kRevDecay_ = nullptr, *kRevShimmer_ = nullptr, *kRevMix_ = nullptr, *kRevLowCut_ = nullptr, *kRevHighCut_ = nullptr;
+
+    // Shimmer & Freeze card (POST-FX) and Doubler position (EQ)
+    juce::ComboBox shimmerPitchBox_, doublerLayoutBox_;
+    juce::TextButton shimmerOnBtn_, shimmerFreezeBtn_;
+    KnobUnit *kShimDecay_ = nullptr, *kShimDamp_ = nullptr, *kShimDuck_ = nullptr, *kShimMix_ = nullptr;
+
+    // Studio Gate overlay
+    juce::TextButton gateAdvOpenBtn_{"ADV"}, gateAdvBypassBtn_{"BYPASS"}, gateAdvCloseBtn_{"X"};
+    StudioGatePanel gatePanel_;
+    KnobUnit *kGateThresh_ = nullptr, *kGateRelease_ = nullptr, *kGateHold_ = nullptr, *kGateRange_ = nullptr, *kGateHpf_ = nullptr;
+
+    // Presets, MIDI Learn, readouts, scale
+    juce::TextButton presetSaveBtn_{"SAVE"}, presetLoadBtn_{"LOAD"}, midiLearnBtn_{"MIDI"}, uiScaleBtn_{"UI 100%"};
+    std::unique_ptr<juce::FileChooser> presetChooser_;
+    MidiLearnLayer learnLayer_;
+    std::vector<std::pair<juce::Component*, juce::String>> learnables_;
+    StatusStrip statusStrip_;
+    float cpuPeakHold_ = 0.0f;
+    int cpuPeakTicks_ = 0;
 
     // ---- Zone 4: Floating Bottom Rig Quick-Switcher ----
     RigQuickSwitcher rigSwitcher_;
