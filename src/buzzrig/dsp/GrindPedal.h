@@ -21,6 +21,10 @@ namespace buzzrig {
 // In the two saturating modes Boost = pre-clip gain 0..+20 dB with the makeup 1/sqrt(g) after the clipper (small-signal gain
 // +0..+10 dB, ceiling 1/sqrt(g)). Trim is the final output gain (-24..+12 dB) in every mode.
 //
+// lowCutHz / midBoostDb voice the two saturating modes (Pre-EQ ignores them); the defaults 120 Hz / +6 dB give the shapes
+// above. Grind uses them directly, Tight Mid keeps its offsets (HPF x250/120, bell +2 dB). Changes glide with a 10 ms one-pole,
+// coefficients are updated in place every kVoiceStep samples (independent of the block size).
+//
 // Off = exact input (nothing is touched). On/off and mode/saturation changes are 15 ms crossfades; Boost, trim are
 // smoothed with a 10 ms one-pole. Latency 0 in PreEq, ~4.5 samples @1x group delay of the oversampler with saturation
 // (not reported to the host, dry/wet mix only during the 15 ms fade). No allocation, no locks in process().
@@ -35,7 +39,10 @@ public:
         float boostPct = 50.0f;   // 0..100
         bool saturation = true;   // Grind / TightMid only
         float trimDb = 0.0f;      // -24..+12
+        float lowCutHz = 120.0f;  // 40..280, Grind / TightMid only
+        float midBoostDb = 6.0f;  // -6..+12, Grind / TightMid only
     };
+    static constexpr int kVoiceStep = 32;
 
     // ---- Boost law of the reference (00e-boost, gain at 1 kHz, dB) ----------------------------------------------------
     static constexpr int kKnots = 7;
@@ -122,18 +129,18 @@ public:
         bool clip = false;       // saturating mode
         double normalise = 1.0;  // PreEq: 1 / |H(1 kHz)|
     };
-    static Layout layout(int mode, double sr) noexcept {
+    static Layout layout(int mode, double sr, double lowCutHz = 120.0, double midBoostDb = 6.0) noexcept {
         Layout l;
         switch (mode) {
             case Grind:
                 l.n = 2;
-                l.c[0] = design(Kind::HighPass, sr, 120.0, 0.0, 0.7071);
-                l.c[1] = design(Kind::Peak, sr, 1500.0, 6.0, 0.8);
+                l.c[0] = design(Kind::HighPass, sr, lowCutHz, 0.0, 0.7071);
+                l.c[1] = design(Kind::Peak, sr, 1500.0, midBoostDb, 0.8);
                 l.clip = true; break;
             case TightMid:
                 l.n = 3;
-                l.c[0] = design(Kind::HighPass, sr, 250.0, 0.0, 0.7071);
-                l.c[1] = design(Kind::Peak, sr, 1500.0, 8.0, 2.5);
+                l.c[0] = design(Kind::HighPass, sr, lowCutHz / 120.0 * 250.0, 0.0, 0.7071);
+                l.c[1] = design(Kind::Peak, sr, 1500.0, midBoostDb + 2.0, 2.5);
                 l.c[2] = design(Kind::LowPass, sr, 5000.0, 0.0, 0.7071);
                 l.clip = true; break;
             default: {
@@ -155,13 +162,14 @@ public:
         smooth_ = 1.0 - std::exp(-1.0 / (0.010 * sampleRate_));
         fadeStep_ = 1.0f / static_cast<float>(0.015 * sampleRate_);
         fadeLen_ = std::max(1, static_cast<int>(0.015 * sampleRate_));
+        voiceSmooth_ = 1.0 - std::exp(-kVoiceStep / (0.010 * sampleRate_));
         reset();
     }
 
     void reset() noexcept {
         cur_ = Chain{}; prev_ = Chain{};
         active_ = false; mix_ = 0.0f; fadeLeft_ = 0; snap_ = true;
-        appliedMode_ = -1;
+        appliedMode_ = -1; voicePhase_ = 0;
     }
 
     // In place; ch[0..numCh-1] hold n samples each. n is the real block length.
@@ -175,6 +183,9 @@ public:
         }
         const int mode = std::clamp(p.mode, 0, kModes - 1);
         const bool sat = p.saturation;
+        const double tLowCut = std::isfinite(p.lowCutHz) ? std::clamp<double>(p.lowCutHz, 40.0, 280.0) : 120.0;
+        const double tMid = std::isfinite(p.midBoostDb) ? std::clamp<double>(p.midBoostDb, -6.0, 12.0) : 6.0;
+        if (!active_) { lowCut_ = tLowCut; mid_ = tMid; }
         const int sig = mode * 2 + (sat ? 1 : 0);
         if (!active_) {                   // (re)entering: start from a clean state, settled gains
             cur_ = Chain{}; setup(cur_, mode, sat);
@@ -192,6 +203,8 @@ public:
         if (snap_) { gPre_ = tPre; gClip_ = tClip; gTrim_ = tTrim; snap_ = false; }
 
         for (int s = 0; s < n; ++s) {
+            if (voicePhase_ == 0 && (lowCut_ != tLowCut || mid_ != tMid)) glide(tLowCut, tMid);
+            voicePhase_ = (voicePhase_ + 1) % kVoiceStep;
             gPre_ += (tPre - gPre_) * smooth_;
             gClip_ += (tClip - gClip_) * smooth_;
             gTrim_ += (tTrim - gTrim_) * smooth_;
@@ -224,8 +237,17 @@ private:
     };
 
     void setup(Chain& c, int mode, bool sat) noexcept {
-        c.lay = layout(mode, sampleRate_);
+        c.lay = layout(mode, sampleRate_, lowCut_, mid_);
         c.mode = mode; c.sat = sat && c.lay.clip;
+    }
+
+    // One control step towards the new voicing; filter states are kept.
+    void glide(double tLowCut, double tMid) noexcept {
+        lowCut_ += (tLowCut - lowCut_) * voiceSmooth_;
+        mid_ += (tMid - mid_) * voiceSmooth_;
+        if (std::abs(tLowCut - lowCut_) < 0.01) lowCut_ = tLowCut;
+        if (std::abs(tMid - mid_) < 0.001) mid_ = tMid;
+        if (cur_.lay.clip) cur_.lay = layout(cur_.mode, sampleRate_, lowCut_, mid_);
     }
 
     float run(Chain& c, int ch, float x) noexcept {
@@ -262,6 +284,8 @@ private:
     float mix_ = 0.0f, fadeStep_ = 0.001f;
     int fadeLen_ = 720, fadeLeft_ = 0;
     int appliedMode_ = -1, appliedSig_ = -1;
+    double lowCut_ = 120.0, mid_ = 6.0, voiceSmooth_ = 0.06;
+    int voicePhase_ = 0;
     bool appliedSat_ = false, active_ = false, snap_ = true;
 };
 
