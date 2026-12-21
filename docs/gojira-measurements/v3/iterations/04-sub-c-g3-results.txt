@@ -1,0 +1,118 @@
+# 04-sub-c G3 v2 results. buzzrig_render from worktree HEAD 55e5e6b (read-only), macOS arm64, 48 kHz, block 512, Advanced Chug 50 %, all-off. Inputs from the main tree docs/archive (local-only). Renders in scratch, not committed.
+definition SHA-256 working tree 18b9684c1084ffece0b0ef3c9ce0484a7590bff4a7c81fccb5b13d3fae0f5426
+definition SHA-256 in 4c16e40  18b9684c1084ffece0b0ef3c9ce0484a7590bff4a7c81fccb5b13d3fae0f5426
+identical: True
+
+G3 v2 thresholds: R >= 40.0 dB and L_tail <= -60.0 dBFS per note; >= 90% of notes pass, median L_tail <= -60.0, median R >= 40.0; < 3 notes = INSUFFICIENT
+
+== tc05_low: 90.0 s, onsets 244, notes with detected end 30
+  usable notes (window free of next onset, inside file): 30
+  Sub  50%: L_tail median -240.00 dBFS (max -107.72) | R median  208.0 dB (p5   85.0, worst   83.9) | notes passing 30/30 | info: main branch median -240.00 dBFS, input 30-130 Hz median -240.00 dB  -> PASS
+  Sub  70%: L_tail median -240.00 dBFS (max -104.80) | R median  208.3 dB (p5   83.9, worst   81.8) | notes passing 30/30 | info: main branch median -240.00 dBFS, input 30-130 Hz median -240.00 dB  -> PASS
+  Sub 100%: L_tail median -240.00 dBFS (max -101.70) | R median  209.8 dB (p5   83.0, worst   79.7) | notes passing 30/30 | info: main branch median -240.00 dBFS, input 30-130 Hz median -240.00 dB  -> PASS
+
+== DI_A01: 47.3 s, onsets 22, notes with detected end 4
+  usable notes (window free of next onset, inside file): 4
+  Sub  50%: L_tail median  -78.69 dBFS (max  -76.88) | R median   62.8 dB (p5   60.1, worst   60.1) | notes passing 4/4 | info: main branch median  -93.60 dBFS, input 30-130 Hz median  -95.39 dB  -> PASS
+  Sub  70%: L_tail median  -75.77 dBFS (max  -73.95) | R median   60.1 dB (p5   57.4, worst   57.4) | notes passing 4/4 | info: main branch median  -93.60 dBFS, input 30-130 Hz median  -95.39 dB  -> PASS
+  Sub 100%: L_tail median  -72.67 dBFS (max  -70.86) | R median   57.3 dB (p5   54.6, worst   54.6) | notes passing 4/4 | info: main branch median  -93.60 dBFS, input 30-130 Hz median  -95.39 dB  -> PASS
+
+== DI_B01: 37.3 s, onsets 98, notes with detected end 1
+  usable notes (window free of next onset, inside file): 1
+  Sub  50%: L_tail median  -78.41 dBFS (max  -78.41) | R median   69.1 dB (p5   69.1, worst   69.1) | notes passing 1/1 | info: main branch median  -90.83 dBFS, input 30-130 Hz median  -87.94 dB  -> INSUFFICIENT
+  Sub  70%: L_tail median  -75.49 dBFS (max  -75.49) | R median   66.1 dB (p5   66.1, worst   66.1) | notes passing 1/1 | info: main branch median  -90.83 dBFS, input 30-130 Hz median  -87.94 dB  -> INSUFFICIENT
+  Sub 100%: L_tail median  -72.39 dBFS (max  -72.39) | R median   63.3 dB (p5   63.3, worst   63.3) | notes passing 1/1 | info: main branch median  -90.83 dBFS, input 30-130 Hz median  -87.94 dB  -> INSUFFICIENT
+
+== DI_A04: 40.5 s, onsets 62, notes with detected end 8
+  usable notes (window free of next onset, inside file): 1
+  Sub  50%: L_tail median  -94.42 dBFS (max  -94.42) | R median   57.1 dB (p5   57.1, worst   57.1) | notes passing 1/1 | info: main branch median  -87.09 dBFS, input 30-130 Hz median  -92.81 dB  -> INSUFFICIENT
+  Sub  70%: L_tail median  -91.49 dBFS (max  -91.49) | R median   54.6 dB (p5   54.6, worst   54.6) | notes passing 1/1 | info: main branch median  -87.09 dBFS, input 30-130 Hz median  -92.81 dB  -> INSUFFICIENT
+  Sub 100%: L_tail median  -88.40 dBFS (max  -88.40) | R median   52.2 dB (p5   52.2, worst   52.2) | notes passing 1/1 | info: main branch median  -87.09 dBFS, input 30-130 Hz median  -92.81 dB  -> INSUFFICIENT
+
+== DI_A02: 45.1 s, onsets 174, notes with detected end 1
+  usable notes (window free of next onset, inside file): 1
+  Sub  50%: L_tail median  -92.52 dBFS (max  -92.52) | R median   66.5 dB (p5   66.5, worst   66.5) | notes passing 1/1 | info: main branch median  -90.09 dBFS, input 30-130 Hz median  -91.58 dB  -> INSUFFICIENT
+  Sub  70%: L_tail median  -89.60 dBFS (max  -89.60) | R median   63.5 dB (p5   63.5, worst   63.5) | notes passing 1/1 | info: main branch median  -90.09 dBFS, input 30-130 Hz median  -91.58 dB  -> INSUFFICIENT
+  Sub 100%: L_tail median  -86.50 dBFS (max  -86.50) | R median   60.2 dB (p5   60.2, worst   60.2) | notes passing 1/1 | info: main branch median  -90.09 dBFS, input 30-130 Hz median  -91.58 dB  -> INSUFFICIENT
+
+== DI_A03: 126.0 s, onsets 490, notes with detected end 2
+  usable notes (window free of next onset, inside file): 2
+  Sub  50%: L_tail median  -88.69 dBFS (max  -83.34) | R median   60.8 dB (p5   60.4, worst   60.4) | notes passing 2/2 | info: main branch median  -86.79 dBFS, input 30-130 Hz median  -89.06 dB  -> INSUFFICIENT
+  Sub  70%: L_tail median  -85.76 dBFS (max  -80.42) | R median   58.5 dB (p5   57.9, worst   57.8) | notes passing 2/2 | info: main branch median  -86.79 dBFS, input 30-130 Hz median  -89.06 dB  -> INSUFFICIENT
+  Sub 100%: L_tail median  -82.67 dBFS (max  -77.32) | R median   56.3 dB (p5   55.4, worst   55.3) | notes passing 2/2 | info: main branch median  -86.79 dBFS, input 30-130 Hz median  -89.06 dB  -> INSUFFICIENT
+
+== DI_A06: 38.6 s, onsets 112, notes with detected end 2
+  usable notes (window free of next onset, inside file): 2
+  Sub  50%: L_tail median  -69.09 dBFS (max  -57.69) | R median   55.5 dB (p5   46.9, worst   46.0) | notes passing 1/2 | info: main branch median  -66.20 dBFS, input 30-130 Hz median  -64.93 dB  -> INSUFFICIENT
+  Sub  70%: L_tail median  -66.16 dBFS (max  -54.76) | R median   52.3 dB (p5   43.7, worst   42.8) | notes passing 1/2 | info: main branch median  -66.20 dBFS, input 30-130 Hz median  -64.93 dB  -> INSUFFICIENT
+  Sub 100%: L_tail median  -63.07 dBFS (max  -51.67) | R median   48.8 dB (p5   40.2, worst   39.3) | notes passing 1/2 | info: main branch median  -66.20 dBFS, input 30-130 Hz median  -64.93 dB  -> INSUFFICIENT
+    per-note detail (Sub 100 %, input has failing notes; informational):
+      note onset   29.27 s, length  4.27 s: peak  -12.38 dBFS, L_tail  -51.67 dBFS, R   39.3 dB, NOT ok
+      note onset   35.83 s, length  0.43 s: peak  -16.16 dBFS, L_tail  -74.47 dBFS, R   58.3 dB, ok
+
+== DI_B02: 103.1 s, onsets 56, notes with detected end 5
+  usable notes (window free of next onset, inside file): 5
+  Sub  50%: L_tail median  -77.09 dBFS (max  -72.24) | R median   55.8 dB (p5   41.1, worst   39.5) | notes passing 4/5 | info: main branch median  -98.96 dBFS, input 30-130 Hz median  -91.42 dB  -> FAIL
+  Sub  70%: L_tail median  -74.17 dBFS (max  -69.32) | R median   53.0 dB (p5   38.8, worst   37.4) | notes passing 4/5 | info: main branch median  -98.96 dBFS, input 30-130 Hz median  -91.42 dB  -> FAIL
+  Sub 100%: L_tail median  -71.07 dBFS (max  -66.22) | R median   50.1 dB (p5   37.7, worst   36.8) | notes passing 4/5 | info: main branch median  -98.96 dBFS, input 30-130 Hz median  -91.42 dB  -> FAIL
+    per-note detail (Sub 100 %, input has failing notes; informational):
+      note onset   14.26 s, length  1.80 s: peak  -22.19 dBFS, L_tail  -73.31 dBFS, R   51.1 dB, ok
+      note onset   35.67 s, length  1.11 s: peak  -21.77 dBFS, L_tail  -75.46 dBFS, R   53.7 dB, ok
+      note onset   56.45 s, length  1.56 s: peak  -25.16 dBFS, L_tail  -66.22 dBFS, R   41.1 dB, ok
+      note onset   78.30 s, length  1.12 s: peak  -20.95 dBFS, L_tail  -71.07 dBFS, R   50.1 dB, ok
+      note onset  100.67 s, length  0.11 s: peak  -32.34 dBFS, L_tail  -69.14 dBFS, R   36.8 dB, NOT ok
+
+== syn_clean: 29.2 s, onsets 40, notes with detected end 14
+  usable notes (window free of next onset, inside file): 12
+  Sub  50%: L_tail median  -78.47 dBFS (max  -54.99) | R median   65.1 dB (p5   44.0, worst   44.0) | notes passing 8/12 | info: main branch median  -73.68 dBFS, input 30-130 Hz median  -77.20 dB  -> FAIL
+  Sub  70%: L_tail median  -75.55 dBFS (max  -52.07) | R median   62.6 dB (p5   41.7, worst   41.7) | notes passing 8/12 | info: main branch median  -73.68 dBFS, input 30-130 Hz median  -77.20 dB  -> FAIL
+  Sub 100%: L_tail median  -72.45 dBFS (max  -48.97) | R median   60.2 dB (p5   39.4, worst   39.4) | notes passing 8/12 | info: main branch median  -73.68 dBFS, input 30-130 Hz median  -77.20 dB  -> FAIL
+    per-note detail (Sub 100 %, input has failing notes; informational):
+      note onset    1.00 s, length  1.98 s: peak   -9.01 dBFS, L_tail  -49.32 dBFS, R   40.3 dB, NOT ok
+      note onset    4.20 s, length  1.98 s: peak   -9.53 dBFS, L_tail  -48.97 dBFS, R   39.4 dB, NOT ok
+      note onset   10.60 s, length  1.98 s: peak   -9.01 dBFS, L_tail  -49.32 dBFS, R   40.3 dB, NOT ok
+      note onset   13.80 s, length  1.98 s: peak   -9.53 dBFS, L_tail  -48.97 dBFS, R   39.4 dB, NOT ok
+      note onset   20.20 s, length  0.22 s: peak  -10.84 dBFS, L_tail  -72.46 dBFS, R   61.6 dB, ok
+      note onset   21.20 s, length  0.22 s: peak  -12.62 dBFS, L_tail  -72.79 dBFS, R   60.2 dB, ok
+      note onset   22.20 s, length  0.22 s: peak  -10.26 dBFS, L_tail  -72.45 dBFS, R   62.2 dB, ok
+      note onset   23.20 s, length  0.22 s: peak  -12.62 dBFS, L_tail  -72.79 dBFS, R   60.2 dB, ok
+      note onset   24.20 s, length  0.22 s: peak  -10.26 dBFS, L_tail  -72.45 dBFS, R   62.2 dB, ok
+      note onset   25.20 s, length  0.22 s: peak  -12.62 dBFS, L_tail  -72.79 dBFS, R   60.2 dB, ok
+      note onset   26.20 s, length  0.22 s: peak  -10.26 dBFS, L_tail  -72.45 dBFS, R   62.2 dB, ok
+      note onset   27.20 s, length  0.22 s: peak  -12.62 dBFS, L_tail  -72.79 dBFS, R   60.2 dB, ok
+
+== syn_noisy: 29.2 s, onsets 48, notes with detected end 10
+  usable notes (window free of next onset, inside file): 10
+  Sub  50%: L_tail median  -70.70 dBFS (max  -55.30) | R median   57.5 dB (p5   43.6, worst   43.6) | notes passing 8/10 | info: main branch median  -68.98 dBFS, input 30-130 Hz median  -65.68 dB  -> FAIL
+  Sub  70%: L_tail median  -67.78 dBFS (max  -52.38) | R median   55.8 dB (p5   41.1, worst   41.0) | notes passing 8/10 | info: main branch median  -68.98 dBFS, input 30-130 Hz median  -65.68 dB  -> FAIL
+  Sub 100%: L_tail median  -64.68 dBFS (max  -49.28) | R median   54.2 dB (p5   38.5, worst   38.4) | notes passing 8/10 | info: main branch median  -68.98 dBFS, input 30-130 Hz median  -65.68 dB  -> FAIL
+    per-note detail (Sub 100 %, input has failing notes; informational):
+      note onset    4.20 s, length  1.99 s: peak  -10.88 dBFS, L_tail  -49.28 dBFS, R   38.4 dB, NOT ok
+      note onset   13.80 s, length  1.99 s: peak  -10.56 dBFS, L_tail  -49.28 dBFS, R   38.7 dB, NOT ok
+      note onset   20.20 s, length  0.22 s: peak  -10.77 dBFS, L_tail  -65.44 dBFS, R   54.7 dB, ok
+      note onset   21.20 s, length  0.21 s: peak  -10.47 dBFS, L_tail  -64.66 dBFS, R   54.2 dB, ok
+      note onset   22.20 s, length  0.22 s: peak  -10.21 dBFS, L_tail  -65.82 dBFS, R   55.6 dB, ok
+      note onset   23.20 s, length  0.21 s: peak  -10.47 dBFS, L_tail  -64.48 dBFS, R   54.0 dB, ok
+      note onset   24.20 s, length  0.22 s: peak  -10.20 dBFS, L_tail  -65.51 dBFS, R   55.3 dB, ok
+      note onset   25.20 s, length  0.21 s: peak  -10.49 dBFS, L_tail  -64.51 dBFS, R   54.0 dB, ok
+      note onset   26.20 s, length  0.22 s: peak  -10.21 dBFS, L_tail  -65.54 dBFS, R   55.3 dB, ok
+      note onset   27.20 s, length  0.21 s: peak  -10.47 dBFS, L_tail  -64.70 dBFS, R   54.2 dB, ok
+
+== syn_lowB: 29.2 s, onsets 88, notes with detected end 14
+  usable notes (window free of next onset, inside file): 8
+  Sub  50%: L_tail median  -85.97 dBFS (max  -78.73) | R median   57.2 dB (p5   54.9, worst   54.9) | notes passing 8/8 | info: main branch median  -87.76 dBFS, input 30-130 Hz median  -85.58 dB  -> PASS
+  Sub  70%: L_tail median  -83.04 dBFS (max  -75.81) | R median   54.9 dB (p5   52.2, worst   52.2) | notes passing 8/8 | info: main branch median  -87.76 dBFS, input 30-130 Hz median  -85.58 dB  -> PASS
+  Sub 100%: L_tail median  -79.95 dBFS (max  -72.71) | R median   54.8 dB (p5   51.7, worst   51.7) | notes passing 8/8 | info: main branch median  -87.76 dBFS, input 30-130 Hz median  -85.58 dB  -> PASS
+
+Summary (G3 v2)
+  tc05_low   Sub50 PASS         Sub70 PASS         Sub100 PASS         -> PASS
+  DI_A01     Sub50 PASS         Sub70 PASS         Sub100 PASS         -> PASS
+  DI_B01     Sub50 INSUFFICIENT Sub70 INSUFFICIENT Sub100 INSUFFICIENT -> INSUFFICIENT
+  DI_A04     Sub50 INSUFFICIENT Sub70 INSUFFICIENT Sub100 INSUFFICIENT -> INSUFFICIENT
+  DI_A02     Sub50 INSUFFICIENT Sub70 INSUFFICIENT Sub100 INSUFFICIENT -> INSUFFICIENT
+  DI_A03     Sub50 INSUFFICIENT Sub70 INSUFFICIENT Sub100 INSUFFICIENT -> INSUFFICIENT
+  DI_A06     Sub50 INSUFFICIENT Sub70 INSUFFICIENT Sub100 INSUFFICIENT -> INSUFFICIENT
+  DI_B02     Sub50 FAIL         Sub70 FAIL         Sub100 FAIL         -> FAIL
+  syn_clean  Sub50 FAIL         Sub70 FAIL         Sub100 FAIL         -> FAIL
+  syn_noisy  Sub50 FAIL         Sub70 FAIL         Sub100 FAIL         -> FAIL
+  syn_lowB   Sub50 PASS         Sub70 PASS         Sub100 PASS         -> PASS
