@@ -470,3 +470,8 @@ target_link_libraries(buzzrig_chug_satellite_test PRIVATE
     juce::juce_gui_extra
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
+
+add_executable(buzzrig_tails_probe docs/gojira-measurements/v3/iterations/04-sub-c-tails-probe.cpp)
+target_include_directories(buzzrig_tails_probe PRIVATE $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_tails_probe PRIVATE $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_tails_probe PRIVATE BuzzRig buzzrig_card_params)
