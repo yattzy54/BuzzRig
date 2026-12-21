@@ -5,6 +5,7 @@
 #include "dsp/DualCabIR.h"
 #include "dsp/BuzzRigEffects.h"
 #include "dsp/ChugShaper.h"
+#include "dsp/GrindPedal.h"
 #include "dsp/KeyGate.h"
 #include "dsp/ReverbEngine.h"
 #include "dsp/NamAmpEngine.h"
@@ -64,7 +65,12 @@ inline constexpr const char* kOctDry       = "octDry";       // 0..100%
 inline constexpr const char* kOct1         = "oct1";         // 0..100% (-1 octave)
 inline constexpr const char* kOct2         = "oct2";         // 0..100% (-2 octaves)
 
-// Pre-FX Pedals: OD, DRT, PHSR, CHR
+// Pre-FX Pedals: Grind (07-grind, first in the section), OD, DRT, PHSR, CHR
+inline constexpr const char* kGrindOn      = "grindOn";      // default off: sessions saved before 07-grind load unchanged
+inline constexpr const char* kGrindMode    = "grindMode";    // 0=Pre-EQ (linear, Fortin Grind fit), 1=Grind, 2=Tight Mid
+inline constexpr const char* kGrindBoost   = "grindBoost";   // 0..100 %
+inline constexpr const char* kGrindSat     = "grindSat";     // saturation of Grind / Tight Mid
+inline constexpr const char* kGrindTrim    = "grindTrim";    // -24..+12 dB
 inline constexpr const char* kOdOn         = "odOn";
 inline constexpr const char* kOdDrive      = "odDrive";
 inline constexpr const char* kOdTone       = "odTone";
@@ -345,6 +351,7 @@ private:
     polypitch::SplicePitchEngine oct1Engine_;
     polypitch::SplicePitchEngine oct2Engine_;
 
+    GrindPedal grindPedal_;
     OverdrivePedal odPedal_;
     DistortionPedal drtPedal_;
     PhaserPedal phsrPedal_;

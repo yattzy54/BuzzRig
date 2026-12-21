@@ -116,6 +116,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     addFloat(param::kOct2,      "OCT -2",     0.0f, 100.0f, 1.0f,  20.0f, "%");
 
     // Pre-FX
+    // Grind (07-grind). New parameters, off by default: sessions saved before them load with Grind off (see setStateInformation).
+    addBool  (param::kGrindOn,    "Grind On",     false);
+    addChoice(param::kGrindMode,  "Grind Mode",   {"Pre-EQ", "Grind", "Tight Mid"}, 0);
+    addFloat (param::kGrindBoost, "Grind Boost",  0.0f, 100.0f, 1.0f, 50.0f, "%");
+    addBool  (param::kGrindSat,   "Grind Saturation", true);
+    addFloat (param::kGrindTrim,  "Grind Trim",   -24.0f, 12.0f, 0.1f, 0.0f, "dB");
     addBool (param::kOdOn,      "OD On",      true);
     addFloat(param::kOdDrive,   "OD Drive",   0.0f, 10.0f, 0.1f, 1.5f);
     addFloat(param::kOdTone,    "OD Tone",    0.0f, 10.0f, 0.1f, 6.2f);
@@ -419,6 +425,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     oct1Engine_.prepare(sampleRate_, 2);
     oct2Engine_.prepare(sampleRate_, 2);
 
+    grindPedal_.prepare(sampleRate_);
     odPedal_.prepare(sampleRate_);
     drtPedal_.prepare(sampleRate_);
     phsrPedal_.prepare(sampleRate_);
@@ -480,6 +487,7 @@ void BuzzRigProcessor::releaseResources() {
     wowEngine_.reset();
     oct1Engine_.reset();
     oct2Engine_.reset();
+    grindPedal_.reset();
     odPedal_.reset();
     drtPedal_.reset();
     phsrPedal_.reset();
@@ -870,6 +878,15 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 
     // 6. Pre-FX Stompboxes: OD -> DRT -> PHSR -> CHR
     if (getBool(param::kPreFxSecOn)) {
+        {
+            GrindPedal::Parameters gp;
+            gp.on = getBool(param::kGrindOn);
+            gp.mode = std::clamp(static_cast<int>(std::lround(getRaw(param::kGrindMode))), 0, GrindPedal::kModes - 1);
+            gp.boostPct = getRaw(param::kGrindBoost);
+            gp.saturation = getBool(param::kGrindSat);
+            gp.trimDb = getRaw(param::kGrindTrim);
+            grindPedal_.process(buffer.getArrayOfWritePointers(), std::min(buffer.getNumChannels(), 2), buffer.getNumSamples(), gp);
+        }
         odPedal_.process(buffer, getBool(param::kOdOn),
                          getRaw(param::kOdDrive) * 0.1f,
                          getRaw(param::kOdTone) * 0.1f,
@@ -1299,6 +1316,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kDoublerOn, 0.0f);
     set(param::kWowOn, 0.0f);
     set(param::kOctOn, 0.0f);
+    set(param::kGrindOn, 0.0f);
     set(param::kOdOn, 0.0f);
     set(param::kDrtOn, 0.0f);
     set(param::kPhsrOn, 0.0f);
@@ -1528,6 +1546,20 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
                  std::memory_order_relaxed);
     xmlState->removeAttribute("odToneLaw");
     xmlState->removeAttribute("odClipLaw");
+
+    // Grind (07-grind): sessions saved before these parameters carry no PARAM for them. APVTS::replaceState() leaves a missing
+    // parameter at its current value, so add the defaults explicitly (Grind off) - an old session must not inherit a live Grind.
+    for (const char* id : {param::kGrindOn, param::kGrindMode, param::kGrindBoost, param::kGrindSat, param::kGrindTrim}) {
+        bool found = false;
+        for (auto* e : xmlState->getChildIterator())
+            if (e->hasTagName("PARAM") && e->getStringAttribute("id") == id) { found = true; break; }
+        if (!found)
+            if (auto* prm = apvts_.getParameter(id)) {
+                auto* e = xmlState->createNewChildElement("PARAM");
+                e->setAttribute("id", id);
+                e->setAttribute("value", static_cast<double>(prm->convertFrom0to1(prm->getDefaultValue())));
+            }
+    }
 
     // Saved-state format migration (v1..v7): ordered step registry in card/StateMigration (stage 03c).
     buzzrig::state::MigrationContext migCtx;

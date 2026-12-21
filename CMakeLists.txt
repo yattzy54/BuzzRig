@@ -443,6 +443,26 @@ target_link_libraries(buzzrig_chug_shell_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Grind pedal DSP (v3 card 07-grind): header only.
+add_executable(buzzrig_grind_test tests/buzzrig_grind_test.cpp)
+target_include_directories(buzzrig_grind_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_grind_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_grind_test PRIVATE
+    juce::juce_audio_basics
+    juce::juce_core)
+
+# Grind parameters in the saved state (v3 card 07-grind).
+add_executable(buzzrig_grind_state_test tests/buzzrig_grind_state_test.cpp)
+target_include_directories(buzzrig_grind_state_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_grind_state_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_grind_state_test PRIVATE
+    BuzzRig
+    buzzrig_card_params
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # OD law markers in the saved state (v3 card 07-od-small-signal).
 add_executable(buzzrig_od_state_test tests/buzzrig_od_state_test.cpp)
 target_include_directories(buzzrig_od_state_test PRIVATE
