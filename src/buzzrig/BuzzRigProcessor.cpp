@@ -327,6 +327,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         juce::ParameterID{param::kDlyDuck, 3}, "DLY Duck", juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f,
         juce::AudioParameterFloatAttributes().withLabel("%")));
 
+    // 12-doubler: Doubler position, appended last (version hint 2). Legacy (0) = after Cab, before Delay/Reverb; Studio (1) = last stage.
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{param::kDoublerLayout, 2}, "Doubler Layout", juce::StringArray{"Legacy", "Studio"}, 0));
+
     return {p.begin(), p.end()};
 }
 
@@ -588,6 +592,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     eqNeve_.prepare(sampleRate_);
     cabEngine_.prepare(sampleRate_, maxBlockSize_);
     doubler_.prepare(sampleRate_);
+    doublerEnd_.prepare(sampleRate_);
     delayPedal_.prepare(sampleRate_);
     reverbPedal_.prepare(sampleRate_, maxBlockSize_);
     tuner_.prepare(sampleRate_);
@@ -652,6 +657,7 @@ void BuzzRigProcessor::releaseResources() {
     eqNeve_.reset();
     cabEngine_.reset();
     doubler_.reset();
+    doublerEnd_.reset();
     delayPedal_.reset();
     reverbPedal_.reset();
     tuner_.reset();
@@ -1212,7 +1218,12 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 
     // 10. Global Stereo Doubler
     // Mono mode only: L dry, R = (L+R)/2 delayed by Spread ms; bypassed in Stereo mode (as the reference).
-    doubler_.process(buffer, getBool(param::kDoublerOn), getRaw(param::kDoublerSprd), stereoIn);
+    // Legacy: here, before Delay/Reverb. Studio (12-doubler): the last stage, after Delay/Reverb (step 11b). Each position has its own
+    // instance; the one that is not selected fades out / stays bypassed (keeps its line filled), so a layout switch is a 10 ms crossfade.
+    const bool doublerStudio = getBool(param::kDoublerLayout);
+    const bool doublerOn = getBool(param::kDoublerOn);
+    const float doublerSpread = getRaw(param::kDoublerSprd);
+    doubler_.process(buffer, doublerOn && !doublerStudio, doublerSpread, stereoIn);
 
     // 11. Post-FX Time Pedals (Tape DLY -> Shimmer REV)
     // DLY time: Free = dlyTime ms; Host = dlyNote at the host tempo (no play head / no tempo -> 120 BPM)
@@ -1254,6 +1265,9 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                              getRaw(param::kRevLowCut),
                              getRaw(param::kRevHighCut));
     }
+
+    // 11b. Studio layout: Doubler after the time effects, before the output trim (no latency, PDC unchanged).
+    doublerEnd_.process(buffer, doublerOn && doublerStudio, doublerSpread, stereoIn);
 
     // 12. Output Gain + Soft Safety Clipper: linear up to the knee, then a tanh curve that joins it
     //     with matching value and slope (continuous, no jump) and approaches the ceiling asymptotically.
@@ -1787,7 +1801,7 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     for (const char* id : {param::kGrindOn, param::kGrindMode, param::kGrindBoost, param::kGrindSat, param::kGrindTrim,
                            param::kDriveLayout, param::kDriveSel, param::kFuzzOn, param::kFuzzMode, param::kFuzzAmount,
                            param::kFuzzBass, param::kFuzzTreble, param::kFuzzLevel, param::kDlyDuck,
-                           param::kPedalNamOn, param::kPedalNamIn, param::kPedalNamOut}) {
+                           param::kPedalNamOn, param::kPedalNamIn, param::kPedalNamOut, param::kDoublerLayout}) {
         bool found = false;
         for (auto* e : xmlState->getChildIterator())
             if (e->hasTagName("PARAM") && e->getStringAttribute("id") == id) { found = true; break; }

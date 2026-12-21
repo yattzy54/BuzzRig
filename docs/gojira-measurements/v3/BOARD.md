@@ -33,6 +33,7 @@
 - `07-studio-drive` — слух переключения OD/DRT/Grind/Fuzz на живой игре, AU/VST3 в REAPER (смена Legacy↔Studio, PDC +4), органы выбора и Fuzz в редакторе (их нет)
 - `05-pedal-nam` — органы Pedal NAM в редакторе, слух, реальные модели M2 (Lite/Full), CPU M9, AU/VST3 в REAPER (смена PDC)
 - `07-grind` — слух режимов Pre-EQ/Grind/Tight Mid против Fortin Grind, AU/VST3 в REAPER, UI (параметры `grind*` пока без органов в редакторе), независимая проверка формы Pre-EQ
+- `12-doubler` — слух Doubler в конце (ширина, ping-pong, хвосты), смена раскладки в REAPER AU/VST3, орган выбора в редакторе (его нет)
 - `10-wow`, `13-glide`, `16-output` — автоматизация и UI в REAPER
 - `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
 
@@ -182,10 +183,10 @@
 </details>
 
 <details>
-<summary><b>12 · EQ и Palm EQ</b> — 0/2 готово, 1 частично</summary>
+<summary><b>12 · EQ и Palm EQ</b> — 0/2 готово, 2 частично</summary>
 
 - 🟡 `12-palm-eq` — ядро и тест 44/44 готовы, критерий palm −2…−4 dB / аккорд <1 dB не выполнен устойчиво (отношение полоса/ВЧ не отделяет аккорд при −12 st); следующая `12-palm-eq-detect` ([отчёт](iterations/12-palm-eq.md))
-- ⬜ `12-doubler` — проверить перенос Doubler в конец Studio, регрессия Classic/API/SSL/NEVE
+- 🟡 `12-doubler` — `doublerLayout` Legacy/Studio, Doubler после Delay/Reverb, Legacy 24/24 побитно, D1–D12 PASS кроме D6 (блок-зависимость Amp/Cab, существующая); осталось: слух, REAPER AU/VST3, органы в редакторе ([отчёт](iterations/12-doubler.md))
 </details>
 
 <details>

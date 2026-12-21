@@ -476,6 +476,18 @@ target_link_libraries(buzzrig_grind_state_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Doubler position (v3 card 12-doubler): Legacy / Studio layout, exactness against an offline StereoDoubler, state, allocations.
+add_executable(buzzrig_doubler_layout_test tests/buzzrig_doubler_layout_test.cpp)
+target_include_directories(buzzrig_doubler_layout_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_doubler_layout_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_doubler_layout_test PRIVATE
+    BuzzRig
+    buzzrig_card_params
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Studio Drive (v3 card 07-studio-drive): mode switching, state, latency, allocations.
 add_executable(buzzrig_studio_drive_test tests/buzzrig_studio_drive_test.cpp)
 target_include_directories(buzzrig_studio_drive_test PRIVATE

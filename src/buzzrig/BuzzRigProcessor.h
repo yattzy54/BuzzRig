@@ -57,6 +57,7 @@ inline constexpr const char* kFuzzAmount   = "fuzzAmount";   // 0..100 %
 inline constexpr const char* kFuzzBass     = "fuzzBass";     // -12..+12 dB
 inline constexpr const char* kFuzzTreble   = "fuzzTreble";   // -12..+12 dB
 inline constexpr const char* kFuzzLevel    = "fuzzLevel";    // -18..+18 dB
+inline constexpr const char* kDoublerLayout = "doublerLayout"; // 0 Legacy (after Cab), 1 Studio (last, after Delay/Reverb)
 
 // Section bypasses
 inline constexpr const char* kPitchSecOn   = "pitchSecOn";
@@ -399,7 +400,8 @@ private:
     Ssl4000EQ eqSsl_;
     Neve1073EQ eqNeve_;
     DualCabIR cabEngine_;
-    StereoDoubler doubler_;
+    StereoDoubler doubler_;       // Legacy position: after Cab, before Delay/Reverb
+    StereoDoubler doublerEnd_;    // Studio position (12-doubler): after Delay/Reverb; the layout switch crossfades the two (10 ms each)
     TapeDelayPedal delayPedal_;
     std::atomic<float> uiDlyTimeMs_{380.0f}; // effective DLY time (Free ms or Host note @ tempo)
     std::atomic<float> uiDlyBpm_{120.0f};    // host tempo seen by the DLY (120 when the host gives none)
