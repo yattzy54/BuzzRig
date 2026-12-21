@@ -5,6 +5,7 @@
 #include "BuzzRigProcessor.h"
 #include "ui/BuzzRigLookAndFeel.h"
 #include "ui/BuzzOuterBranding.h"
+#include "ui/ChugAdvPanel.h"
 #include "ui/HardwareWidgets.h"
 #include "ui/Tone3000BrowserPanel.h"
 
@@ -98,6 +99,17 @@ private:
     KnobUnit* kTranspose_ = nullptr;
     juce::TextButton pitchHqBtn_{"HQ"};
     KnobUnit* kChug_ = nullptr;
+
+    // Chug Advanced overlay (04-sub-c): chugAdv_* knobs, Tight/Wide, Bypass, engine select, PDC readout.
+    juce::TextButton chugAdvOpenBtn_{"ADV"};
+    ChugAdvPanel chugAdvPanel_;
+    juce::TextButton chugAdvEngineBtn_{"ADVANCED"};
+    juce::TextButton chugAdvModeBtn_;
+    juce::TextButton chugAdvBypassBtn_{"BYPASS"};
+    juce::TextButton chugAdvCloseBtn_{"X"};
+    KnobUnit *kAdvChug_ = nullptr, *kAdvLowCut_ = nullptr, *kAdvFocus_ = nullptr;
+    KnobUnit *kAdvTrim_ = nullptr, *kAdvSubMix_ = nullptr;
+    void syncChugAdvUI();
     InputModeSwitch inputModeSwitch_;
 
     juce::TextButton presetPrevBtn_{"<"};

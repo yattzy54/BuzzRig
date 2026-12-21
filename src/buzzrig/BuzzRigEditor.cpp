@@ -671,6 +671,41 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         footerTunerBtn_.setToggleState(false, juce::dontSendNotification);
     };
 
+    // ---- Chug Advanced overlay (04-sub-c) ----
+    chugAdvOpenBtn_.setClickingTogglesState(true);
+    chugAdvOpenBtn_.setColour(juce::TextButton::textColourOffId, palette::kTextMuted);
+    chugAdvOpenBtn_.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+    chugAdvOpenBtn_.getProperties().set("accent", palette::kChug.toString());
+    chugAdvOpenBtn_.setTooltip("CHUG ADVANCED: Chug / Low Cut / Focus Freq / Out Trim / Tight-Wide / Sub Mix, engine select and PDC");
+    chugAdvOpenBtn_.onClick = [this] {
+        chugAdvPanel_.setVisible(chugAdvOpenBtn_.getToggleState());
+        if (chugAdvPanel_.isVisible()) chugAdvPanel_.toFront(false);
+    };
+    addAndMakeVisible(chugAdvOpenBtn_);
+
+    addChildComponent(chugAdvPanel_);
+    kAdvChug_    = &addKnob(chugAdvPanel_, param::kChugAdvChug,   "CHUG",       palette::kChug, false, "%",   0, false, true, "hexGain");
+    kAdvLowCut_  = &addKnob(chugAdvPanel_, param::kChugAdvLowCut, "LOW CUT",    palette::kChug, false, " Hz", 0, false, true, "hexGain");
+    kAdvFocus_   = &addKnob(chugAdvPanel_, param::kChugAdvFocus,  "FOCUS FREQ", palette::kChug, false, " Hz", 0, false, true, "hexGain");
+    kAdvTrim_    = &addKnob(chugAdvPanel_, param::kChugAdvTrim,   "OUT TRIM",   palette::kChug, true,  " dB", 1, false, true, "hexGain");
+    kAdvSubMix_  = &addKnob(chugAdvPanel_, param::kChugAdvSubMix, "SUB MIX",    palette::kChug, false, "%",   0, false, true, "hexGain");
+    for (auto* k : { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ })
+        k->slider->getProperties().set("glowArc", true);
+    kAdvSubMix_->slider->setTooltip("SUB MIX: adds a lower-octave voice (0 % = off). Takes effect with the Advanced engine");
+    setupToggle(chugAdvPanel_, chugAdvEngineBtn_, param::kChugAdvEngine, palette::kChug);
+    chugAdvEngineBtn_.setTooltip("Engine: off = Legacy Chug (chug), on = Advanced (chugAdv_*, adds latency 53/58/115 smp at 44.1/48/96 kHz)");
+    setupToggle(chugAdvPanel_, chugAdvModeBtn_, param::kChugAdvMode, palette::kChug, "pill");
+    chugAdvModeBtn_.setTooltip("Tight (off) / Wide (on)");
+    setupToggle(chugAdvPanel_, chugAdvBypassBtn_, param::kChugAdvBypass, palette::kCrimson);
+    chugAdvCloseBtn_.getProperties().set("btnStyle", "ghost");
+    chugAdvCloseBtn_.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
+    chugAdvCloseBtn_.onClick = [this] {
+        chugAdvOpenBtn_.setToggleState(false, juce::dontSendNotification);
+        chugAdvPanel_.setVisible(false);
+    };
+    chugAdvPanel_.addAndMakeVisible(chugAdvCloseBtn_);
+    syncChugAdvUI();
+
     switchTab(ActiveTab::Amp);
     refreshRigLabels();
     setSize(1140, 780);
@@ -897,6 +932,34 @@ void BuzzRigEditor::refreshRigLabels() {
     repaint();
 }
 
+// Message thread only: mirrors engine/mode/bypass parameters and the reported PDC into the overlay.
+void BuzzRigEditor::syncChugAdvUI() {
+    const auto& apvts = processor_.getAPVTS();
+    const bool adv    = *apvts.getRawParameterValue(param::kChugAdvEngine) >= 0.5f;
+    const bool wide   = *apvts.getRawParameterValue(param::kChugAdvMode) >= 0.5f;
+    const bool byp    = *apvts.getRawParameterValue(param::kChugAdvBypass) >= 0.5f;
+    const int  pdc    = processor_.getLatencySamples();
+    const double sr   = processor_.getSampleRate();
+
+    if (adv != chugAdvPanel_.advancedActive || wide != chugAdvPanel_.wide || byp != chugAdvPanel_.bypassed
+        || pdc != chugAdvPanel_.pdcSamples || sr != chugAdvPanel_.sampleRate) {
+        chugAdvPanel_.advancedActive = adv;
+        chugAdvPanel_.wide = wide;
+        chugAdvPanel_.bypassed = byp;
+        chugAdvPanel_.pdcSamples = pdc;
+        chugAdvPanel_.sampleRate = sr;
+        chugAdvPanel_.repaint();
+        chugAdvOpenBtn_.setColour(juce::TextButton::textColourOffId, adv ? palette::kChug : palette::kTextMuted);
+        chugAdvOpenBtn_.repaint();
+    }
+    // Dim the Advanced knobs while the Legacy engine is selected (values stay editable/automatable).
+    for (auto* k : { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ })
+        if (k && k->slider->getProperties().getWithDefault("dimmed", false) != juce::var(!adv)) {
+            k->slider->getProperties().set("dimmed", !adv);
+            k->slider->repaint();
+        }
+}
+
 void BuzzRigEditor::timerCallback() {
     processor_.performHousekeeping();
 
@@ -944,6 +1007,8 @@ void BuzzRigEditor::timerCallback() {
     doublerBtn_.setAlpha(stereoMode ? 0.35f : 1.0f);
 
     inputModeSwitch_.setStereo(stereoMode);
+
+    syncChugAdvUI();
 
     // Update numeric readouts for knobs
     for (auto& k : knobs_) {
@@ -2201,6 +2266,23 @@ void BuzzRigEditor::resized() {
     pitchHqBtn_.setBounds(295, 59, 26, 16);
     placeKnob(*kChug_, 324, 76, 54, 54);
     inputModeSwitch_.setBounds(398, 70, 82, 66);
+    chugAdvOpenBtn_.setBounds(380, 58, 26, 14);
+
+    // Chug Advanced overlay: centred over the stage area, does not move any existing control.
+    {
+        const int pw = 760, ph = 316;
+        const int px = (W - pw) / 2;
+        const int py = kStageY + 24;
+        chugAdvPanel_.setBounds(px, py, pw, ph);
+        chugAdvEngineBtn_.setBounds(164, 18, 120, 28);
+        chugAdvModeBtn_.setBounds(452, 25, 44, 18);
+        chugAdvBypassBtn_.setBounds(600, 18, 90, 28);
+        chugAdvCloseBtn_.setBounds(pw - 54, 18, 40, 28);
+        const int cx0 = 76, step = 152, ky = 120, ks = 86;
+        KnobUnit* adv[5] = { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ };
+        for (int i = 0; i < 5; ++i)
+            placeKnob(*adv[i], cx0 + i * step - ks / 2, ky, ks, ks);
+    }
 
     // Center preset cluster (x = 504..856)
     presetPrevBtn_.setBounds(504, 62, 26, 22);
