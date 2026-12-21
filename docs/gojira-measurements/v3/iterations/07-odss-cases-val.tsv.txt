@@ -1,0 +1,13 @@
+v_d0.02_-36	hold	0.02	0.5	S4_-36	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0.02_t0.5_S4_-36_r1.wav	0.5
+v_d0.075_-36	hold	0.075	0.5	S4_-36	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0.075_t0.5_S4_-36_r1.wav	0.5
+v_d0.15_-36	hold	0.15	0.5	S4_-36	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0.15_t0.5_S4_-36_r1.wav	0.5
+v_d0.35_-36	hold	0.35	0.5	S4_-36	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0.35_t0.5_S4_-36_r1.wav	0.5
+v_d0_-42	hold	0	0.5	S4_-42	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0_t0.5_S4_-42_r1.wav	0.5
+v_d0_-30	hold	0	0.5	S4_-30	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0_t0.5_S4_-30_r1.wav	0.5
+v_d0_-12	hold	0	0.5	S4_-12	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0_t0.5_S4_-12_r1.wav	0.5
+v_d0.1_-48	hold	0.1	0.5	S4_-48	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0.1_t0.5_S4_-48_r1.wav	0.5
+v_d0.75_-27	hold	0.75	0.5	S4_-27	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0.75_t0.5_S4_-27_r1.wav	0.5
+v_d0_t0.25_-36	hold	0	0.25	S4_-36	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0_t0.25_S4_-36_r1.wav	0.5
+v_d0_t0.75_-36	hold	0	0.75	S4_-36	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0_t0.75_S4_-36_r1.wav	0.5
+v_d0.1_L25_-36	hold	0.1	0.5	S4_-36	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0.1_t0.5_L25_S4_-36_r1.wav	0.25
+v_d0.1_L75_-36	hold	0.1	0.5	S4_-36	/private/tmp/claude-501/s/223160980378/scratchpad/ss_val/ssv_17_d0.1_t0.5_L75_S4_-36_r1.wav	0.75

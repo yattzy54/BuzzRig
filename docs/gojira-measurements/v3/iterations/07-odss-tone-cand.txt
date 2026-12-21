@@ -1,0 +1,26 @@
+tone0	train	drive 5	off -0.16	rms 0.17	max 0.36	PASS
+tone0.125	hold	drive 5	off -0.13	rms 0.20	max 0.51	PASS
+tone0.25	train	drive 5	off -0.15	rms 0.13	max 0.35	PASS
+tone0.375	hold	drive 5	off -0.11	rms 0.11	max 0.31	PASS
+tone0.5	train	drive 5	off -0.15	rms 0.14	max 0.33	PASS
+tone0.625	hold	drive 5	off -0.09	rms 0.18	max 0.41	PASS
+tone0.75	train	drive 5	off -0.12	rms 0.23	max 0.55	PASS
+tone0.875	hold	drive 5	off -0.04	rms 0.30	max 0.68	PASS
+tone1	train	drive 5	off -0.09	rms 0.31	max 0.70	PASS
+d0t0	cross	drive 0	off -0.25	rms 0.19	max 0.46	PASS
+d0t0.5	cross	drive 0	off -0.24	rms 0.16	max 0.42	PASS
+d0t1	cross	drive 0	off -0.14	rms 0.33	max 0.80	PASS
+d10t0	cross	drive 10	off -0.12	rms 0.17	max 0.39	PASS
+d10t0.5	cross	drive 10	off -0.12	rms 0.15	max 0.36	PASS
+d10t1	cross	drive 10	off -0.04	rms 0.32	max 0.74	PASS
+tone0.0625	val	drive 5	off -0.16	rms 0.25	max 0.59	PASS
+tone0.1875	val	drive 5	off -0.16	rms 0.19	max 0.43	PASS
+tone0.3125	val	drive 5	off -0.18	rms 0.13	max 0.38	PASS
+tone0.6875	val	drive 5	off -0.09	rms 0.20	max 0.48	PASS
+tone0.8125	val	drive 5	off -0.07	rms 0.27	max 0.67	PASS
+tone0.9375	val	drive 5	off -0.04	rms 0.32	max 0.73	PASS
+tone0.03125	val2	drive 5	off -0.13	rms 0.30	max 0.76	PASS
+tone0.09375	val2	drive 5	off -0.20	rms 0.26	max 0.62	PASS
+tone0.90625	val2	drive 5	off -0.03	rms 0.33	max 0.72	PASS
+tone0.96875	val2	drive 5	off -0.04	rms 0.37	max 0.79	PASS
+PASS 25/25

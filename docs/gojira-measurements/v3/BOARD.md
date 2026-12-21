@@ -8,11 +8,10 @@
 
 ---
 
-## Сейчас в работе (1)
+## Сейчас в работе (0)
 
 | ID | Этап | Задача | Статус | Что сейчас происходит |
 |---|---|---|---|---|
-| `07-od-small-signal` | 07 | OD Drive 0 на −36 dBFS (ошибка ВЧ −1,8…−2,0 dB >1,3 кГц) | 🔄 `IN_PROGRESS` | Локальные правки в `BuzzRigEffects.{cpp,h}` и черновики `iterations/07-odss-*.py` (не закоммичены) |
 
 ## Следующие готовые к старту
 
@@ -125,14 +124,14 @@
 </details>
 
 <details open>
-<summary><b>07 · Boost / Grind / OD / DRT</b> — 5/8 готово, 1 в работе</summary>
+<summary><b>07 · Boost / Grind / OD / DRT</b> — 5/8 готово, 1 частично</summary>
 
 - ✅ `07-s4` — сверка АЧХ S4 OD/DRT с Gojira X ([отчёт](iterations/07-s4.md))
 - ✅ `07-drt-filter` — закон ручки Filter DRT ([отчёт](iterations/07-drt-filter.md))
 - ✅ `07-drt-lf` — НЧ-закон DRT ([отчёт](iterations/07-drt-lf.md))
 - ✅ `07-od-tone` — закон ручки Tone OD ([отчёт](iterations/07-od-tone.md))
 - ✅ `07-od-drive-lf` — НЧ-закон OD при малом Drive ([отчёт](iterations/07-od-drive-lf.md))
-- 🔄 `07-od-small-signal` — OD Drive 0 на −36 dBFS (локальные правки `BuzzRigEffects.{cpp,h}`, `07-odss-*.py`)
+- 🟡 `07-od-small-signal` — мягкое насыщение OD (диодная обратная связь, `odClipLaw`): цели 21/21 и hold-out 13/13; осталось: H2 на 1 кГц Drive 0, 2/32 на 44,1/96 кГц, слух, REAPER ([отчёт](iterations/07-od-small-signal.md))
 - ⬜ `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
 - ⬜ `07-studio-drive` — общий выбор OD/DRT/Grind/Fuzz с кроссфейдом 15 мс
 </details>

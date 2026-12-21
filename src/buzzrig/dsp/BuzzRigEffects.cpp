@@ -310,7 +310,113 @@ void OverdrivePedal::designTone(double tone01) {
     lastToneDesigned_ = tone01;
 }
 
+// 07-od-small-signal: a feedback-diode stage with a soft input limiter and
+// an independent even component. The gain falls smoothly into the diode knee;
+// the weak-signal harmonics are fitted separately from the odd transfer.
+// Calibration and residuals: docs/gojira-measurements/v3/iterations/07-od-small-signal.md.
+namespace {
+constexpr double kSoftDriveGain = 22.8119756;
+constexpr double kSoftDriveExponent = 0.90;
+constexpr double kSoftFeedback = 704.724952;
+constexpr double kSoftDiodeScale = 335747.149;
+constexpr double kSoftInputLimit = 0.0500954803;
+constexpr double kSoftOutputScale = 0.00302949522;
+constexpr float kSoftPreGain = 0.3968259f;
+constexpr float kSoftDryGain = 0.203008214f;
+
+double solveFeedbackDiode(double input, double k) noexcept {
+    // For input >= 0, k*v + sinh(v) is monotone and convex. Both
+    // input/(k+1) and asinh(input) lie at or above its unique root.
+    double v = std::min(input / (k + 1.0), std::asinh(input));
+    for (int i = 0; i < 16; ++i) {
+        const double e = std::exp(v), inv = 1.0 / e;
+        const double delta = (k*v + 0.5*(e-inv) - input) / (k + 0.5*(e+inv));
+        v -= delta;
+        if (delta <= 1.0e-10 * (1.0 + v))
+            break;
+    }
+    return v;
+}
+}
+
+// The table is built once on prepare(), before audio processing. Piecewise
+// spacing resolves the small-signal knee and covers the saturated input range
+// without per-sample transcendental functions or audio-thread allocation.
+struct OverdriveSoftClipTable {
+    static constexpr int kDriveSteps = 128;
+    static constexpr int kFineEnd = 1024;
+    static constexpr int kMidEnd = kFineEnd + 896;
+    static constexpr int kLast = kMidEnd + 960;
+    using Row = std::array<std::array<float, 2>, kLast + 1>;
+    std::array<Row, kDriveSteps + 1> values{};
+
+    OverdriveSoftClipTable() {
+        for (int i = 0; i <= kDriveSteps; ++i) {
+            const double position = static_cast<double>(i) / kDriveSteps;
+            const double drive = position * position;
+            const double gain = 1.0 + kSoftDriveGain * std::pow(drive, kSoftDriveExponent);
+            const double k = (kSoftFeedback + 1.0) / gain - 1.0;
+            const double asymLogGain = 0.000839519955 * std::pow(1.24396646, drive);
+            const double asymLogKnee = 0.0471187033 / std::pow(gain, 1.51585858);
+            const double asymBellGain = 0.00877000897 * std::pow(0.36695235, drive);
+            const double asymBellKnee = 0.0233017547 / std::pow(gain, 1.22875427);
+            for (int j = 0; j <= kLast; ++j) {
+                const double x = j <= kFineEnd ? j / 32768.0
+                               : j <= kMidEnd ? 0.03125 + (j - kFineEnd) / 4096.0
+                                              : 0.25 + (j - kMidEnd) / 256.0;
+                const double input = kSoftDiodeScale * kSoftInputLimit * std::tanh(x / kSoftInputLimit);
+                const double odd = kSoftOutputScale * solveFeedbackDiode(input, k);
+                const double u = std::pow(x / asymLogKnee, 1.63279026);
+                const double z = x / asymBellKnee;
+                const double z2 = z*z;
+                const double z4 = z2*z2;
+                const double even = asymLogGain * (std::log1p(u) - std::log1p(u / 11633.1059))
+                                  + asymBellGain * z4 / (1.0 + z4);
+                values[static_cast<size_t>(i)][static_cast<size_t>(j)] = {
+                    static_cast<float>(odd + even), static_cast<float>(-odd + even)
+                };
+            }
+        }
+    }
+
+    float process(float input, float drive) const noexcept {
+        const float x = std::abs(input);
+        const float position = x <= 0.03125f ? x * 32768.0f
+                             : x <= 0.25f ? kFineEnd + (x - 0.03125f) * 4096.0f
+                                          : kMidEnd + (x - 0.25f) * 256.0f;
+        const float bounded = std::min(position, static_cast<float>(kLast));
+        const int j = std::min(static_cast<int>(bounded), kLast - 1);
+        const int i = std::min(static_cast<int>(drive), kDriveSteps - 1);
+        const size_t polarity = input < 0.0f ? 1u : 0u;
+        const auto& lower = values[static_cast<size_t>(i)];
+        const auto& upper = values[static_cast<size_t>(i + 1)];
+        const float frac = bounded - static_cast<float>(j);
+        const size_t index = static_cast<size_t>(j);
+        const float a = lower[index][polarity] + frac * (lower[index + 1][polarity] - lower[index][polarity]);
+        const float b = upper[index][polarity] + frac * (upper[index + 1][polarity] - upper[index][polarity]);
+        return a + (drive - static_cast<float>(i)) * (b - a);
+    }
+};
+
+void OverdrivePedal::designPre(Law law) {
+    const bool soft = law == Law::feedback;
+    for (size_t ci = 0; ci < 2; ++ci) {
+        preHpf_[ci].setHPF1(sampleRate_, soft ? 239.138668 : kOdHpfHz);
+        midHump_[ci].setPeak(sampleRate_, soft ? 1717.75128 : 740.0,
+                            soft ? 0.263133462 : 0.9, soft ? 5.71142575 : kOdHumpDb);
+        if (soft) {
+            preShelf_[ci].setHighShelf(sampleRate_, 4658.37443, 0.59924477, 3.96160986);
+            preBell_[ci].setPeak(sampleRate_, 218.716978, 2.99915875, 0.99961857);
+            dryHp_[ci].setHPF1(sampleRate_, 52.5541249);
+            dryBell_[ci].setPeak(sampleRate_, 227.401236, 0.7, 0.831771432);
+            commonBell_[ci].setPeak(sampleRate_, 1172.96189, 0.7, 0.534260798);
+        }
+    }
+}
+
 void OverdrivePedal::prepare(double sampleRate) {
+    static const OverdriveSoftClipTable table;
+    softClipTable_ = &table;
     sampleRate_ = std::max(8000.0, sampleRate);
     smoothCoef_ = 1.0f - std::exp(-1.0f / static_cast<float>(sampleRate_ * 0.015));
     subSmoothCoef_ = 1.0 - std::exp(-static_cast<double>(kSubBlock) / (sampleRate_ * 0.015));
@@ -324,12 +430,18 @@ void OverdrivePedal::prepare(double sampleRate) {
         wetDcBlock_[ci].setHPF1(sampleRate_, 7.0);   // S4Drive dc_offset_dbc (fixes/pedal-rust-cab.md)
         driveLf_[ci].setHPF1(sampleRate_, kDriveLfHz);
     }
+    designPre(lastLaw_);
     reset();
 }
 
 void OverdrivePedal::reset() {
     for (int c = 0; c < 2; ++c) {
         const auto ci = static_cast<size_t>(c);
+        preShelf_[ci].reset();
+        preBell_[ci].reset();
+        dryHp_[ci].reset();
+        dryBell_[ci].reset();
+        commonBell_[ci].reset();
         preHpf_[ci].reset();
         midHump_[ci].reset();
         postLpf_[ci].reset();
@@ -347,7 +459,7 @@ void OverdrivePedal::reset() {
     snapSmooth_ = true;
 }
 
-void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level, bool legacyTone) {
+void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level, Law law) {
     if (!enabled) {
         if (wasEnabled_) {
             reset();
@@ -362,8 +474,15 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
     if (numSamples <= 0 || numCh <= 0)
         return;
 
-    if (legacyTone != lastLegacy_) {   // law switched by a state load: restart the tone stage (filters, smoothing) cleanly
-        lastLegacy_ = legacyTone;
+    const bool legacyTone = law == Law::legacy;
+    const bool soft = law == Law::feedback;
+    if (law != lastLaw_) {
+        const bool changedClipper = soft || lastLaw_ == Law::feedback;
+        lastLaw_ = law;
+        if (changedClipper) {
+            designPre(law);
+            reset();
+        }
         for (int c = 0; c < 2; ++c) {
             const auto ci = static_cast<size_t>(c);
             postLpf_[ci].reset();
@@ -381,7 +500,9 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
     // Small-signal wet gain (V2 pedal_17 @ 1 kHz, −60 dBFS, Level 50 %: Dist 0/25/50/100 % ≈ 0/+17/+21/+23 dB):
     // g = 1 + kOdDriveK·dist^kOdDriveP. The clipper ceiling is kOdCeil (saturated wet ≈ −30 dBFS RMS at Level 50 %),
     // the dry blend (≈ −13 dB) passes on top of it, as in the reference (output keeps rising ~0.7 dB/dB above the knee).
-    const float targetDriveGain = 1.0f + kOdDriveK * std::pow(std::clamp(drive, 0.0f, 1.0f), kOdDriveP);
+    const float drive01 = std::clamp(drive, 0.0f, 1.0f);
+    const float targetDriveGain = soft ? std::sqrt(drive01) * OverdriveSoftClipTable::kDriveSteps
+                                       : 1.0f + kOdDriveK * std::pow(drive01, kOdDriveP);
     const double targetLpfHz = 1600.0 + std::clamp(static_cast<double>(tone), 0.0, 1.0) * 6200.0;
     // Reference Level law: linear in amplitude (25/50/75/100% -> 0 / +6.0 / +9.5 / +12.0 dB)
     constexpr float kOdMaxGain = 2.0f;
@@ -418,7 +539,8 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
             if (lastToneDesigned_ < 0.0 || std::abs(curTone_ - lastToneDesigned_) > 2.0e-4)
                 designTone(curTone_);
             curDrive01_ += subSmoothCoef_ * (targetDrive01 - curDrive01_);
-            const double lfHz = driveLfCornerHz(curDrive01_);
+            const double lfHz = soft ? std::max(0.5, 58.5444057 * std::pow(1.0 - curDrive01_, 2.48161599))
+                                     : driveLfCornerHz(curDrive01_);
             if (lastDriveLfHz_ < 0.0 || std::abs(lfHz - lastDriveLfHz_) > 0.02) {
                 for (auto& f : driveLf_)
                     f.setHPF1(sampleRate_, lfHz);
@@ -448,29 +570,43 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
 
                 const float dry = ptr[i];
                 // 4.5-sample dry delay to match Oversampler4x DC group delay (~4.488 samples @ 1x)
-                const float delayedDry = 0.5f * (dd[3] + dd[4]);
+                const float delayedDry = soft ? (9.0f * (dd[3] + dd[4]) - (dd[2] + dd[5])) * (1.0f / 16.0f)
+                                              : 0.5f * (dd[3] + dd[4]);
+                dd[5] = dd[4];
                 dd[4] = dd[3];
                 dd[3] = dd[2];
                 dd[2] = dd[1];
                 dd[1] = dd[0];
-                dd[0] = dry;
+                dd[0] = soft ? dryBell_[ci].process(dryHp_[ci].process(dry)) : dry;
 
                 float s = hpf.process(dry);
                 if (!legacyTone)
                     s = lfHp.process(s);   // v3 07-od-drive-lf: Drive-dependent extra pole of the wet path (Drive 0: 27 Hz)
                 s = mid.process(s);
+                if (soft)
+                    s = preBell_[ci].process(preShelf_[ci].process(s)) * kSoftPreGain;
 
                 // 4x polyphase elliptic half-band oversampling around asymmetric diode clipper (zero allocations)
                 float u0, u1, u2, u3;
                 os.upsample(s, u0, u1, u2, u3);
-                const float g = drv * kOdInvCeil;
-                const float c0 = std::tanh(u0 * g + kOdBias) - biasOffset;
-                const float c1 = std::tanh(u1 * g + kOdBias) - biasOffset;
-                const float c2 = std::tanh(u2 * g + kOdBias) - biasOffset;
-                const float c3 = std::tanh(u3 * g + kOdBias) - biasOffset;
-                const float y0 = wetDcBlock_[ci].process(os.downsample(c0, c1, c2, c3) * kOdCeil);
-
-                float out = y0 + delayedDry * kOdDry;
+                float y0;
+                if (soft) {
+                    const float c0 = softClipTable_->process(u0, drv);
+                    const float c1 = softClipTable_->process(u1, drv);
+                    const float c2 = softClipTable_->process(u2, drv);
+                    const float c3 = softClipTable_->process(u3, drv);
+                    y0 = wetDcBlock_[ci].process(os.downsample(c0, c1, c2, c3));
+                } else {
+                    const float g = drv * kOdInvCeil;
+                    const float c0 = std::tanh(u0 * g + kOdBias) - biasOffset;
+                    const float c1 = std::tanh(u1 * g + kOdBias) - biasOffset;
+                    const float c2 = std::tanh(u2 * g + kOdBias) - biasOffset;
+                    const float c3 = std::tanh(u3 * g + kOdBias) - biasOffset;
+                    y0 = wetDcBlock_[ci].process(os.downsample(c0, c1, c2, c3) * kOdCeil);
+                }
+                float out = y0 + delayedDry * (soft ? kSoftDryGain : kOdDry);
+                if (soft)
+                    out = commonBell_[ci].process(out);
                 if (legacyTone) {
                     out = lpf.process(out) * lvl;
                 } else {

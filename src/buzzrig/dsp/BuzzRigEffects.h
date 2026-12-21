@@ -149,14 +149,19 @@ private:
 };
 
 // 2. OD (Tight Overdrive)
+struct OverdriveSoftClipTable;
+
 class OverdrivePedal {
 public:
+    enum class Law { legacy, bank, feedback };
     void prepare(double sampleRate);
     void reset();
-    // legacyTone = false: Tone is the reference law (v3 07-od-tone): 1st-order low-pass + five fixed peaking bands whose gains
-    // follow the knob (table fitted to Gojira X OD S4 curves); true: the pre-v9 Butterworth low-pass 1.6..7.8 kHz that
-    // sessions saved before the "odToneLaw" marker keep (bit-identical to the old build).
-    void process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level, bool legacyTone = false);
+    // Saved sessions distinguish the original low-pass, the Tone bank with
+    // tanh clipping, and the feedback-diode law for new sessions.
+    void process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level, Law law);
+    void process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level, bool legacyTone = false) {
+        process(buffer, enabled, drive, tone, level, legacyTone ? Law::legacy : Law::bank);
+    }
 
     // Tone law: eleven knots (0, 1/16, 1/8 .. 7/8, 15/16, 1), gains of the five bands (dB), low-pass corner (Hz) and overall gain (dB); linear in the
     // knob (log in the corner) between knots.
@@ -172,6 +177,9 @@ public:
     static double driveLfCornerHz(double drive01) noexcept;
 
 private:
+    void designPre(Law law);
+    std::array<SimpleBiquad, 2> preShelf_, preBell_, dryHp_, dryBell_, commonBell_;
+    const OverdriveSoftClipTable* softClipTable_ = nullptr;
     void designTone(double tone01);   // fills toneBand_/toneLp_ of both channels and toneGain_
     static constexpr int kSubBlock = 32;
     double sampleRate_ = 48000.0;
@@ -181,10 +189,10 @@ private:
     float toneGain_ = 1.0f;
     double curTone_ = 0.5, lastToneDesigned_ = -1.0;
     double curDrive01_ = 0.0, lastDriveLfHz_ = -1.0;   // knob smoothed per sub-block; corner last designed
-    bool lastLegacy_ = false;
+    Law lastLaw_ = Law::bank;
     std::array<SimpleBiquad, 2> wetDcBlock_;   // 1st-order HPF 7 Hz after the asymmetric clipper (DC was −24…−27 dBc)
     std::array<Oversampler4x, 2> os_;
-    std::array<std::array<float, 5>, 2> dryDelay_{};
+    std::array<std::array<float, 6>, 2> dryDelay_{};
     float smoothCoef_ = 0.0014f;
     double subSmoothCoef_ = 0.043;
     float smoothDriveGain_ = 1.6f;

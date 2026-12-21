@@ -1,0 +1,8 @@
+d0_-48	train	0	0.5	S4_-48	/private/tmp/claude-501/s/223160980378/scratchpad/ss_train/ss_17_d0_t0.5_S4_-48_r1.wav
+d0_-36	train	0	0.5	S4_-36	/private/tmp/claude-501/s/785260315624/scratchpad/lf_lev/lf_17_d0_t0.5_S4_-36_r1.wav
+d0_-27	train	0	0.5	S4_-27	/private/tmp/claude-501/s/223160980378/scratchpad/ss_train/ss_17_d0_t0.5_S4_-27_r1.wav
+d0.05_-36	train	0.05	0.5	S4_-36	/private/tmp/claude-501/s/223160980378/scratchpad/ss_train/ss_17_d0.05_t0.5_S4_-36_r1.wav
+d0.1_-36	train	0.1	0.5	S4_-36	/private/tmp/claude-501/s/785260315624/scratchpad/lf_hold/lf_17_d0.1_t0.5_S4_-36_r1.wav
+d0t0_-36	train	0	0	S4_-36	/private/tmp/claude-501/s/223160980378/scratchpad/ss_train/ss_17_d0_t0_S4_-36_r1.wav
+d0t1_-36	train	0	1	S4_-36	/private/tmp/claude-501/s/223160980378/scratchpad/ss_train/ss_17_d0_t1_S4_-36_r1.wav
+d0.1_-27	grid	0.1	0.5	S4_-27	/private/tmp/claude-501/s/223160980378/scratchpad/ss_grid/ss_17_d0.1_t0.5_S4_-27_r1.wav

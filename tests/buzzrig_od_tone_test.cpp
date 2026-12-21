@@ -9,6 +9,7 @@
 //  4. block-size invariance, reset on disable, finite and click-free knob sweeps (also at 96 kHz), law switch mid-stream;
 //  5. (card 07-od-drive-lf) Drive-dependent low-frequency pole of the wet path: corner law, small-signal response at Drive 0 equals the
 //     analytic chain with the 27 Hz pole (new law) and without it (legacy), pole fades out with Drive, reset/automation behaviour.
+//  6. (card 07-od-small-signal) feedback-diode clipper (Law::feedback): soft knee, weak-signal H2, rates/blocks, reset, law switching, bool overload.
 #include <juce_audio_basics/juce_audio_basics.h>
 
 #include "buzzrig/dsp/BuzzRigEffects.h"
@@ -261,6 +262,96 @@ int main() {
             d2.process(b, true, 0.3f, 0.5f, 1.0f);
             bool same = true; for (int i = 0; i < 512; ++i) same = same && a.getSample(0, i) == b.getSample(0, i);
             check(same, "pole: prepare() at a new sample rate = fresh instance (corner redesigned)");
+        }
+    }
+
+    // ---- 6. (card 07-od-small-signal) feedback-diode clipper (Law::feedback) -------------------------------------------------------
+    {
+        struct Meas { double rmsDb, h2Dbc; bool finite; };
+        auto meas = [](OverdrivePedal::Law law, double sr, double hz, float drive, double inDbfs, int block) {
+            OverdrivePedal p; p.prepare(sr);
+            const int n = static_cast<int>(sr * 0.7), m0 = static_cast<int>(sr * 0.3);
+            const int cyc = static_cast<int>(std::floor((n - m0) * hz / sr)), m1 = m0 + static_cast<int>(std::lround(cyc * sr / hz));
+            const double amp = std::pow(10.0, inDbfs / 20.0) * std::sqrt(2.0);
+            double e = 0.0, s1 = 0, c1 = 0, s2 = 0, c2 = 0; bool fin = true;
+            for (int pos = 0; pos < n; pos += block) {
+                const int len = std::min(block, n - pos);
+                juce::AudioBuffer<float> b(2, len);
+                for (int i = 0; i < len; ++i) { const float v = static_cast<float>(amp * std::sin(2.0 * M_PI * hz * (pos + i) / sr)); b.setSample(0, i, v); b.setSample(1, i, v); }
+                p.process(b, true, drive, 0.5f, 0.5f, law);
+                for (int i = 0; i < len; ++i) {
+                    const double y = b.getSample(0, i); fin = fin && std::isfinite(y);
+                    if (pos + i >= m0 && pos + i < m1) {
+                        const double ph = 2.0 * M_PI * hz * (pos + i) / sr;
+                        e += y * y; s1 += y * std::sin(ph); c1 += y * std::cos(ph); s2 += y * std::sin(2 * ph); c2 += y * std::cos(2 * ph);
+                    }
+                }
+            }
+            const double m = m1 - m0;
+            return Meas{db(std::sqrt(e / m)), db(std::hypot(s2, c2) / std::max(std::hypot(s1, c1), 1e-12)), fin};
+        };
+        using L = OverdrivePedal::Law;
+        // soft saturation: the wet plateau grows with the input level at full Drive (reference: +3.9 dB over -48..-6 dBFS wet part, tanh: ~0)
+        const auto f48 = meas(L::feedback, 48000.0, 1000.0, 1.0f, -48.0, 512), f18 = meas(L::feedback, 48000.0, 1000.0, 1.0f, -18.0, 512);
+        const auto b48 = meas(L::bank, 48000.0, 1000.0, 1.0f, -48.0, 512), b18 = meas(L::bank, 48000.0, 1000.0, 1.0f, -18.0, 512);
+        const double fGrow = f18.rmsDb - f48.rmsDb - 30.0, bGrow = b18.rmsDb - b48.rmsDb - 30.0;   // 0 = linear, negative = compression
+        check(fGrow > bGrow + 1.5 && fGrow > -23.5 && fGrow < -20.5, "feedback: Drive 100 %, -48 -> -18 dBFS compresses less than the tanh clipper (soft knee, fitted -22.1 dB)",
+              std::to_string(fGrow) + " vs " + std::to_string(bGrow) + " dB");
+        // weak-signal even harmonic of the fitted even branch (reference H2 dominates at Drive 0); value = anchor of this build, not a reference match
+        const auto f0 = meas(L::feedback, 48000.0, 1000.0, 0.0f, -36.0, 512), b0 = meas(L::bank, 48000.0, 1000.0, 0.0f, -36.0, 512);
+        check(f0.h2Dbc > -34.5 && f0.h2Dbc < -29.5, "feedback: Drive 0, 1 kHz, -36 dBFS RMS in: H2 about -33 dBc (regression anchor of the fitted law; tanh law -37.4)", std::to_string(f0.h2Dbc) + " dBc, tanh law " + std::to_string(b0.h2Dbc));
+        // blocks and sample rates: finite, no blow-up, level within a few dB of 48 kHz
+        bool fin = f48.finite && f18.finite && f0.finite;
+        double worst = 0.0;
+        for (double sr : {44100.0, 96000.0})
+            for (float drive : {0.0f, 0.5f, 1.0f}) {
+                const auto a = meas(L::feedback, 48000.0, 1000.0, drive, -30.0, 512), c = meas(L::feedback, sr, 1000.0, drive, -30.0, 512);
+                fin = fin && c.finite; worst = std::max(worst, std::abs(c.rmsDb - a.rmsDb));
+            }
+        check(fin && worst < 0.5, "feedback: 44.1/96 kHz finite, level within 0.5 dB of 48 kHz at Drive 0/50/100 %", std::to_string(worst) + " dB");
+        // block invariance: 64 vs 1024 (Drive is smoothed per 32-sample sub-block, so renders agree to float noise)
+        const auto k64 = meas(L::feedback, 48000.0, 220.0, 0.3f, -24.0, 64), k1k = meas(L::feedback, 48000.0, 220.0, 0.3f, -24.0, 1024);
+        check(std::abs(k64.rmsDb - k1k.rmsDb) < 0.01 && std::abs(k64.h2Dbc - k1k.h2Dbc) < 0.5, "feedback: block 64 and 1024 agree", std::to_string(k64.rmsDb - k1k.rmsDb) + " dB");
+        // hot input: bounded and finite (table end is clamped)
+        const auto hot = meas(L::feedback, 48000.0, 1000.0, 1.0f, 6.0, 512);
+        check(hot.finite && hot.rmsDb < 6.0, "feedback: +6 dBFS input at Drive 100 % is finite and bounded", std::to_string(hot.rmsDb) + " dBFS");
+        // silence in, silence out; disable -> reset -> same as fresh instance; law switch mid-stream is click-free and finite
+        {
+            OverdrivePedal d1, d2; d1.prepare(48000.0); d2.prepare(48000.0);
+            juce::AudioBuffer<float> w(2, 4800), z(2, 512), a(2, 512), b(2, 512);
+            for (int i = 0; i < 4800; ++i) for (int c = 0; c < 2; ++c) w.setSample(c, i, 0.2f * std::sin(0.05f * i));
+            for (int i = 0; i < 512; ++i) for (int c = 0; c < 2; ++c) a.setSample(c, i, 0.01f * std::sin(0.03f * i));
+            z.clear(); b.makeCopyOf(a);
+            d1.process(w, true, 1.0f, 0.5f, 0.5f, L::feedback);
+            d1.process(z, false, 1.0f, 0.5f, 0.5f, L::feedback);
+            d1.process(a, true, 0.0f, 0.5f, 0.5f, L::feedback);
+            d2.process(b, true, 0.0f, 0.5f, 0.5f, L::feedback);
+            bool same = true; for (int i = 0; i < 512; ++i) same = same && a.getSample(0, i) == b.getSample(0, i);
+            check(same, "feedback: disable at Drive 100 %, re-enable = fresh instance");
+            OverdrivePedal d3; d3.prepare(48000.0);
+            juce::AudioBuffer<float> q(2, 512); q.clear();
+            d3.process(q, true, 0.7f, 0.5f, 0.5f, L::feedback);
+            double mx = 0; for (int i = 0; i < 512; ++i) mx = std::max(mx, static_cast<double>(std::abs(q.getSample(0, i))));
+            check(mx < 1.0e-6, "feedback: silence in, silence out (no DC offset leaks)", std::to_string(mx));
+            double jump = 0.0; bool allFin = true; float prev = 0.0f;
+            for (int blk = 0; blk < 120; ++blk) {
+                juce::AudioBuffer<float> s(2, 256);
+                for (int i = 0; i < 256; ++i) { const float v = 0.05f * std::sin(0.06f * (blk * 256 + i)); s.setSample(0, i, v); s.setSample(1, i, v); }
+                d3.process(s, true, 0.5f, 0.5f, 0.5f, (blk / 20) % 3 == 0 ? L::feedback : (blk / 20) % 3 == 1 ? L::bank : L::legacy);
+                for (int i = 0; i < 256; ++i) { const float y = s.getSample(0, i); allFin = allFin && std::isfinite(y); if (blk > 0 || i > 0) jump = std::max(jump, static_cast<double>(std::abs(y - prev))); prev = y; }
+            }
+            check(allFin && jump < 0.5, "law switching feedback/bank/legacy every 20 blocks: finite, no step above 0.5", std::to_string(jump));
+        }
+        // the bool overload keeps its meaning: false -> bank (tanh), true -> legacy
+        {
+            OverdrivePedal p1, p2, p3, p4; p1.prepare(48000.0); p2.prepare(48000.0); p3.prepare(48000.0); p4.prepare(48000.0);
+            juce::AudioBuffer<float> a(2, 512), b(2, 512), c(2, 512), d(2, 512);
+            for (int i = 0; i < 512; ++i) for (int ch = 0; ch < 2; ++ch) a.setSample(ch, i, 0.1f * std::sin(0.05f * i));
+            b.makeCopyOf(a); c.makeCopyOf(a); d.makeCopyOf(a);
+            p1.process(a, true, 0.4f, 0.5f, 0.5f, false); p2.process(b, true, 0.4f, 0.5f, 0.5f, L::bank);
+            p3.process(c, true, 0.4f, 0.5f, 0.5f, true);  p4.process(d, true, 0.4f, 0.5f, 0.5f, L::legacy);
+            bool s1 = true, s2 = true; for (int i = 0; i < 512; ++i) { s1 = s1 && a.getSample(0, i) == b.getSample(0, i); s2 = s2 && c.getSample(0, i) == d.getSample(0, i); }
+            check(s1 && s2, "process(bool legacy) maps false -> Law::bank, true -> Law::legacy");
         }
     }
     std::cout << "od_tone: " << gPass << " PASS, " << gFail << " FAIL\n";
