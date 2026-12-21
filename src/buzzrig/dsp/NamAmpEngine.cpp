@@ -12,6 +12,39 @@ namespace {
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kTargetLoudnessDb = -18.0;
 
+// Run on a disposable model on the loading thread, before the slot is published.
+// Inspect raw NAM output: processMono's finite check and clamp would hide a defective model.
+bool validateNamOutput(nam::DSP& dsp, double hostRate) {
+    constexpr int block = 512;
+    constexpr int blocksPerSignal = 8;
+    constexpr double maxOutput = 128.0;
+    const double modelRate = dsp.GetExpectedSampleRate() > 0.0 ? dsp.GetExpectedSampleRate() : 48000.0;
+    const double rate = dsp.SupportsArbitrarySampleRate() ? hostRate : modelRate;
+    if (!std::isfinite(rate) || rate <= 0.0)
+        return false;
+
+    dsp.Reset(rate, block);
+    std::array<double, block> input{}, output{};
+    uint32_t noise = 12345u;
+    for (int b = 0; b < 3 * blocksPerSignal; ++b) {
+        for (int i = 0; i < block; ++i) {
+            if (b >= 2 * blocksPerSignal) {
+                noise = noise * 1664525u + 1013904223u;
+                input[i] = 2.0 * (static_cast<double>(noise >> 8) / 16777216.0) - 1.0;
+            } else if (b >= blocksPerSignal) {
+                input[i] = 0.125 * std::sin(2.0 * kPi * 55.0 * (b * block + i) / rate);
+            }
+        }
+        double* in = input.data();
+        double* out = output.data();
+        dsp.process(&in, &out, block);
+        for (const double sample : output)
+            if (!std::isfinite(sample) || std::abs(sample) > maxOutput)
+                return false;
+    }
+    return true;
+}
+
 inline float dbToGain(float db) noexcept {
     return std::pow(10.0f, db * 0.05f);
 }
@@ -512,8 +545,22 @@ juce::String NamAmpEngine::loadNamModel(int ampChannel,
 
     try {
         const auto fsPath = std::filesystem::path(namFile.getFullPathName().toStdString());
-        auto dspL = nam::get_dsp(fsPath);
-        auto dspR = nam::get_dsp(fsPath);
+        nam::dspData config;
+        auto validationDsp = nam::get_dsp(fsPath, config);
+        if (!validationDsp)
+            return "Failed to instantiate NAM model.";
+        // The wrapper sends one input and one output to each NAM instance.
+        if (validationDsp->NumInputChannels() != 1 || validationDsp->NumOutputChannels() != 1)
+            return "NAM model must have one input and one output.";
+        if (!validateNamOutput(*validationDsp, sampleRate_))
+            return "NAM model produced non-finite or excessive output during validation.";
+        validationDsp.reset();
+
+        // The validation signal must never become part of the live model's history.
+        // Both channels are constructed from the same parsed file as the validator.
+        auto leftConfig = config;
+        auto dspL = nam::get_dsp(leftConfig);
+        auto dspR = nam::get_dsp(config);
         if (!dspL || !dspR)
             return "Failed to instantiate NAM model.";
 

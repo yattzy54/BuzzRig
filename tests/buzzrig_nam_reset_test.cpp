@@ -6,6 +6,7 @@
 #include "buzzrig/dsp/NamAmpEngine.h"
 
 #include <cmath>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -112,9 +113,9 @@ double maxDiff(const std::vector<std::vector<float>>& a, const std::vector<std::
 } // namespace
 
 int main() {
-    const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig_nam_reset_test");
-    dir.deleteRecursively();
-    dir.createDirectory();
+    const auto dir = juce::File(std::filesystem::temp_directory_path().string())
+                         .getNonexistentChildFile("buzzrig_nam_reset_test", "");
+    if (dir.createDirectory().failed()) return 2;
 
     for (const double hostSr : {48000.0, 44100.0, 96000.0}) {
         // taps > 0: Linear (600 direct, 3000 FFT convolution); taps < 0: LSTM with -taps hidden units
@@ -184,6 +185,40 @@ int main() {
                     const auto x = a.render(A, A, false);
                     const auto fresh = Rig(hostSr, block, model).render(A, A, false);
                     check(maxDiff(x, fresh, 1) == 0.0, "R4 idempotent == fresh " + tag);
+                }
+            }
+        }
+    }
+    // 05-nam-validate: a rejected replacement preserves the active model's state,
+    // or an already queued valid replacement, even after processing a loud phrase.
+    const auto good = writeLinearModel(dir, 600, 48000.0);
+    const auto next = writeLstmModel(dir, 8, 48000.0);
+    for (const auto* weight : {"1e30", "1e39"}) {
+        const auto bad = dir.getChildFile("invalid.nam");
+        bad.replaceWithText(juce::String("{\"version\":\"0.5.4\",\"architecture\":\"Linear\","
+                                         "\"config\":{\"receptive_field\":1,\"bias\":false},\"weights\":[") +
+                            weight + "],\"sample_rate\":48000}");
+        for (const double sr : {44100.0, 48000.0, 96000.0}) {
+            for (const int block : {64, 512}) {
+                for (const bool pending : {false, true}) {
+                    Rig tested(sr, block, good), control(sr, block, good);
+                    const auto A = phrase(static_cast<int>(sr * 0.1), sr, 55.0, 0.9f);
+                    const auto B = phrase(static_cast<int>(sr * 0.1), sr, 41.2, 0.3f);
+                    tested.render(A, B, true);
+                    control.render(A, B, true);
+                    if (pending) {
+                        check(tested.eng.loadNamModel(0, next).isEmpty(), "queue valid model");
+                        check(control.eng.loadNamModel(0, next).isEmpty(), "queue control model");
+                    }
+                    const auto before = tested.eng.getSlotInfo(0);
+                    const auto error = tested.eng.loadNamModel(0, bad);
+                    const auto after = tested.eng.getSlotInfo(0);
+                    check(error.isNotEmpty(), "invalid NAM rejected");
+                    check(after.hasModel && after.filePath == before.filePath &&
+                          after.resamplerLatencySamples == before.resamplerLatencySamples,
+                          "invalid NAM preserves slot and PDC");
+                    check(tested.render(B, A, true) == control.render(B, A, true),
+                          "invalid NAM preserves stereo audio");
                 }
             }
         }

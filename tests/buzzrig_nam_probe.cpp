@@ -484,7 +484,8 @@ int main(int argc, char** argv) {
         const auto& L = in.ch[0];
         Rig a(sr, block);
         kv("good_load_error", a.load(model).toStdString());
-        a.prime();
+        const bool pending = o.count("--pending") && o["--pending"] == "1";
+        if (!pending) a.prime();
         const auto before = a.eng.getSlotInfo(0);
         juce::String err;
         try {
@@ -497,6 +498,7 @@ int main(int argc, char** argv) {
         kv("bad_load_error", err.isEmpty() ? std::string("<none: accepted>") : err.toStdString());
         const auto after = a.eng.getSlotInfo(0);
         kv("slot_kept_path", after.filePath == before.filePath && after.hasModel ? 1 : 0);
+        if (pending) a.prime();
         W("bad_after", {a.render(L, L, neutral, false)[0]});
         Rig b(sr, block);
         b.load(model);
