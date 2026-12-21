@@ -22,7 +22,7 @@
 
 ## Ждёт ручной проверки, хоста или слуха
 
-- `04-sub-c` — слух B1/A1/G♯1 и подмес с OCT, AU/VST3 и PDC в REAPER, ручки Chug Advanced/Sub Mix в UI, упаковка сателлита
+- `04-sub-c` — слух B1/A1/G♯1 и подмес с OCT, AU/VST3 и PDC в REAPER (BuzzRig и `BuzzRig Chug`), `auval` сателлита, решения G1/G3, горячее переключение движка и CPU на 96 кГц; чек-лист — [04-sub-c-manual](iterations/04-sub-c-manual.md)
 - `04-sub-a` — слепое сравнение срезов 100/125/150 Гц; противофаза Sub исправлена в 04-sub-b, широкая стереопроверка открыта
 - `06-vintage` — слух и сравнение с Rabea X на живой игре; AU/VST3 в хосте после подключения (ядро пока без обёртки)
 - `00b-v4` — реальный проект v4 с внешними NAM/IR и историческим звуком (открытие в REAPER)
@@ -105,7 +105,7 @@
 - ✅ `04-core` — общее ядро Legacy/Advanced, 31/31 Legacy побитно; M1 и слух открыты ([отчёт](iterations/04-core.md))
 - 🟡 `04-sub-a` — голос −12 st + ФНЧ 125 Гц реализован; противофаза Sub исправлена в 04-sub-b, слепое сравнение открыто ([отчёт](iterations/04-sub-a.md))
 - ✅ `04-sub-b` — сумма, 53/58/115 отсчётов, bypass, автоматизация 0→100→0 ([отчёт](iterations/04-sub-b.md))
-- 🟡 `04-sub-c` — BuzzRig `chugAdv_*` + сателлит на одном DSP: 39/39 офлайн, Legacy побитно, PDC 53/58/115, CPU p99 23 %; UI, упаковка сателлита, хост, слух, G1 при Sub 100 % и G3 открыты ([отчёт](iterations/04-sub-c.md))
+- 🟡 `04-sub-c` — BuzzRig `chugAdv_*` + сателлит на одном DSP: 39/39 офлайн, Legacy побитно, PDC 53/58/115, CPU p99 23 %. Добавлены оверлей Chug Advanced в UI ([отчёт](iterations/04-sub-c-ui.md)), плагин `BuzzRig Chug` (VST3/AU/Standalone, 34/34, [отчёт](iterations/04-sub-c-satellite.md)), хвосты измерений ([моно/стерео/фикстуры PASS; щелчок при переключении движка и CPU на 96 кГц FAIL](iterations/04-sub-c-tails.md)), G3 v2 ([3 PASS, 3 FAIL](iterations/04-sub-c-g3.md)). Открыты: хост, слух, `auval`, G1, вердикт G3, DSP-итерации по переключению движка и 96 кГц ([отчёт](iterations/04-sub-c.md), [ручные проверки](iterations/04-sub-c-manual.md))
 </details>
 
 <details open>
