@@ -527,3 +527,11 @@ add_executable(buzzrig_tails_probe docs/gojira-measurements/v3/iterations/04-sub
 target_include_directories(buzzrig_tails_probe PRIVATE $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
 target_compile_definitions(buzzrig_tails_probe PRIVATE $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
 target_link_libraries(buzzrig_tails_probe PRIVATE BuzzRig buzzrig_card_params)
+
+# Note tracker (v3 stage 18): the core is header only (src/buzzrig/dsp/NoteTracker.h).
+add_executable(buzzrig_note_tracker_test tests/buzzrig_note_tracker_test.cpp)
+target_include_directories(buzzrig_note_tracker_test PRIVATE src)
+add_executable(buzzrig_note_tracker_eval tests/buzzrig_note_tracker_eval.cpp)
+target_include_directories(buzzrig_note_tracker_eval PRIVATE $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_note_tracker_eval PRIVATE $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_note_tracker_eval PRIVATE BuzzRig buzzrig_card_params)
