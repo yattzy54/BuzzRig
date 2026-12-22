@@ -18,7 +18,9 @@ namespace buzzrig {
 // (the reference limits to about -25 dBFS RMS for anything above -48 dBFS at the input).
 // Modern (06-modern-fit2) adds a static low-level path in parallel with the clipper: the reference Bass/Treble/Fuzz-tilt are shallow
 // below about -60 dBFS and reach full depth by about -45 dBFS; out = clip(u) - r(u) + CORR(r(u)), see Voicing::corrT. Vintage skips it
-// (corrT = 0) and is bitwise unchanged. Allocation-free: the coefficients are recomputed every kCtlStep samples only when a knob moves.
+// (corrT = 0) and is bitwise unchanged.
+// Modern (06-modern-fit4) limits only the high-passed part of the drive and keeps a clean feed of the input: see Voicing::cleanK.
+// Allocation-free: the coefficients are recomputed every kCtlStep samples only when a knob moves.
 //
 // Latency: the 4x half-band oversampler, 4.49 samples at any rate. Reported as latencySamples() = 4; the dry
 // path used by Bypass is delayed by the same amount so the crossfade is aligned.
@@ -173,6 +175,11 @@ private:
         double expandTe;                                    // envelope at the peak of the expansion (0 = off, Vintage bitwise unchanged)
         double expandC0, expandC1, expandHpHz, expandTrebleK;   // broadband gain, extra gain above expandHpHz, c1 *= exp(K (treble - 0.5))
         double expandM, expandFz0, expandFz1, expandFzPow;
+        // Clean feed (Modern, 06-modern-fit4): u = a + clip(u0 - a), a = cleanK * gain * x, u0 = the high-passed drive. The small signal is
+        // exactly u0. Once the second term limits, u follows the input itself, so the low-frequency phase lead of the high-pass vanishes
+        // (reference, 55 Hz: 74 deg at small signal, 27 / 14 / 8 deg at -24 / -18 / -12 dBFS) and the clipper switches with the input instead
+        // of its slope: low strings are no longer chopped into several pulses per period. 0 = off (Vintage bitwise unchanged).
+        double cleanK, cleanPos, cleanNeg;                  // share of the input, +/- limits of the high-passed part (drive units)
     };
     // Treble sections: LS (Q .7), bell, HS (Q .7), bell.
     static constexpr Voicing kVintage = {
@@ -194,17 +201,17 @@ private:
           {0.0, 0.0, 0.0, 0.0},
           {-0.2098, 1.8259, 0.3794, 2.4987},
           {0.2809, 4.3369, 4.4904, 2.4314}}},
-        0.0, {}, {}, {}, {}, {}, {}, 0.0, {}, {}, false, {}, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+        0.0, {}, {}, {}, {}, {}, {}, 0.0, {}, {}, false, {}, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     // Modern: fitted with 06-vintage-fit.py --modern on 06-modern-ref.csv and 00e-modern-*.csv (iterations/06-modern.md).
     // Fuzz >= 25 % shares one pre-HP (the reference LF roll-off does not move), Fuzz 0 is nearly linear and unfiltered.
     static constexpr Voicing kModern = {
         {{{0.4863, 7.5131, 0.2808}, {30.7587, 60.80965, 0.17127}, {36.84162, 60.80965, 0.17127},
           {40.0377, 60.80965, 0.17127}, {41.8532, 60.80965, 0.17127}}},
-        1.93247, 0.21193,
-        0.33398, 0.20014,
-        0.5771 * 0.33398,
-        0.06658,
-        0.16305, 0.7597,
+        0.55, 0.21193,               // input stage: positive level set on Fuzz 0 at -12 dBFS (06-modern-fit4)
+        0.331, 0.2013,               // clipper, bias and even-order term: 06-modern-fit4, fitted together with the clean feed
+        0.4325 * 0.331,
+        0.0437,
+        0.18, 0.03,
         4.55447,
         2926.877, 60.55989, 2.11782,
         9242.56,
@@ -239,7 +246,8 @@ private:
         16000,
         {12.1513, 0.756323, 0, -2.04853, -6.83096}, {214.782, 123.112, 250, 470.238, 216.19}, true,
         {{{0.4863, 7.5131, 0.2808}, {12.3069, 14.9898, 0.1}, {27.7701, 42.6001, 0.120646}, {30.7587, 60.8096, 0.17127}, {36.8416, 60.8096, 0.17127}, {40.0377, 60.8096, 0.17127}, {41.8532, 60.8096, 0.17127}}},
-        0.1029, 0.2136, 0.5236, 7058, 2.14, 1, 0.03292, 0.3492, 0.683};
+        0.1029, 0.16, 0.5236, 7058, 2.14, 1, 0.03292, 0.3492, 0.683,
+        0.4737, 0.6538, 0.45};
 
     static constexpr std::array<double, 5> kFuzzPos = {0.0, 0.25, 0.5, 0.75, 1.0};
 
@@ -284,7 +292,7 @@ private:
     static constexpr int kDryLen = 8;
     // Everything the wet signal of one voicing owns, per channel.
     struct VoiceState {
-        Adaa ad, adIn;
+        Adaa ad, adIn, adClean;
         BiquadState hp;
         float env = 0.0f, expandLp = 0.0f;
         Over4x os;
@@ -354,6 +362,17 @@ private:
         const double y = std::abs(dx) < 1e-6 ? asymPhi(0.5 * (x + s.x1), ap, an) : (f - s.f1) / dx;
         s.x1 = x; s.f1 = f;
         return y;
+    }
+    // The same mean, without divisions while both samples lie in the linear part or beyond the same knee (nearly always for the clean feed).
+    static double adaaClean(Adaa& s, double x, double ap, double an) noexcept {
+        constexpr double top = kKneeA + 2.0 * kKneeW, sat = kKneeA + kKneeW;
+        const double x1 = s.x1, lo = std::min(x, x1), hi = std::max(x, x1);
+        s.x1 = x;
+        if (lo >= -kKneeA * an && hi <= kKneeA * ap) return 0.5 * (x + x1);
+        if (lo >= top * ap) return sat * ap;
+        if (hi <= -top * an) return -sat * an;
+        const double dx = x - x1;
+        return std::abs(dx) < 1e-6 ? asymPhi(0.5 * (x + x1), ap, an) : (asymF(x, ap, an) - asymF(x1, ap, an)) / dx;
     }
 
     // 1st-order section (u + zero)/(u + pole) with u = (1-z^-1)/(1+z^-1); zero/pole are tan(pi f / fs) values.
@@ -641,7 +660,11 @@ private:
         for (float& v : s) {
             // input stage (asymmetric, antialiased), pre high-pass and Fuzz gain, all at the 4x rate
             const double xi = adaa(st.adIn, static_cast<double>(v), d.inPos, d.inPos * d.inRatio);
-            const float u = run2(k.hp, st.hp, static_cast<float>(xi)) * k.gainCur;
+            float u = run2(k.hp, st.hp, static_cast<float>(xi)) * k.gainCur;
+            if (d.cleanK > 0.0) {   // clean feed plus the limited high-passed part (see Voicing::cleanK)
+                const double a = d.cleanK * xi * static_cast<double>(k.gainCur);
+                u = static_cast<float>(a + adaaClean(st.adClean, static_cast<double>(u) - a, d.cleanPos, d.cleanNeg));
+            }
             st.env += envCoef_[vi] * (std::abs(u) - st.env);
             const double ud = static_cast<double>(u), r = ud / d.quadS;
             const double arg = ud + d.biasStatic + d.biasEnv * static_cast<double>(st.env) + d.quadK * ud * ud / (1.0 + r * r);
@@ -679,7 +702,7 @@ private:
         const Voicing& d = voicing(v);
         st.ad.x1 = d.biasStatic;
         st.ad.f1 = asymF(d.biasStatic, d.clipPos, d.clipPos * d.clipNegRatio);
-        st.adIn = {};
+        st.adIn = {}; st.adClean = {};
     }
     static void resetVoice(VoiceState& st, std::size_t v) noexcept {
         st.hp = {}; st.env = 0.0f; st.os = {}; st.dc = 0.0f; st.shelf = {}; st.lp = {}; st.lp2 = {}; st.lp3 = {}; st.bass = {}; st.corrShelf = {}; st.tre = {}; st.corr = {}; st.corrC = {}; st.corrHp = {}; st.expandLp = 0.0f;

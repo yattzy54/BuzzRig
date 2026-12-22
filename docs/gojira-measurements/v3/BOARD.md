@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 188** · ✅ 48 · 🟡 88 · 🔄 11 · ➡️ 0 · ⬜ 40 · ⛔ 1
+**Всего 188** · ✅ 48 · 🟡 89 · 🔄 11 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
 ## Сейчас в работе (11)
 
@@ -66,7 +66,7 @@
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 06-modern-fit4, 24-rig-ab, 24-presets |
+| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 24-rig-ab, 24-presets |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
@@ -92,12 +92,6 @@
 | ⬜ [`25-air`](TASKS.md) | 1.5 E2 | Air Mix | 21-sub-block |
 | ⬜ [`25-cloud`](TASKS.md) | 1.5 E2 | Гранулярное облако | 17-glitch-int |
 | ⬜ [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher | 15-radio-int |
-
-## Заблокированы (1)
-
-| ID | Волна | Задача |
-|---|---|---|
-| ⛔ [`06-modern-fit4`](TASKS.md) | MVP M4 | динамика Fuzz Modern |
 
 <!-- overview:end -->
 
@@ -200,13 +194,13 @@
 </details>
 
 <details open>
-<summary><b>06 · Fuzz (Vintage / Modern)</b> — 0/5 готово, 4 частично</summary>
+<summary><b>06 · Fuzz (Vintage / Modern)</b> — 0/5 готово, 5 частично</summary>
 
 - 🟡 `06-vintage` — 59/65 критериев против Rabea X; осталось: 40–63 Гц в ограничении, слух, хост ([отчёт](iterations/06-vintage.md))
 - 🟡 `06-modern` — режим Modern, база для подгонок; осталось: слух, хост ([отчёт](iterations/06-modern.md))
 - 🟡 `06-modern-fit2` — 60/65 критериев, Vintage побитно прежний; осталось: слух, хост ([отчёт](iterations/06-modern-fit2.md))
 - 🟡 `06-modern-fit3` — переход на малом уровне точнее, 60/65; осталось — `06-modern-fit4`, слух, хост ([отчёт](iterations/06-modern-fit3.md))
-- ⛔ `06-modern-fit4` — V8 и V5.a проходят, 62 из 65; правка готова в ветке `v3-pool-fuzz`, меняет звук проектов с Modern, ждёт R25
+- 🟡 `06-modern-fit4` — 62 из 65, V8 и V5.a проходят, звук заменён везде (R25); осталось: V7.c 2,22, Treble 0 1,53, слух, хост ([отчёт](iterations/06-modern-fit4.md))
 </details>
 
 <details open>

@@ -1,0 +1,22 @@
+== base f30991a
+case             rms steady  max    rms attack 0-20ms  max    rms decay  max   worst
+fit_center        1.20   2.92       1.75   2.39          1.60   2.82    stat saw55 -24 [-2.9]
+fit_fuzz25        1.12   2.87       1.50   2.10          1.51   2.69    stat saw55 -24 [-2.9]
+fit_fuzz100       1.37   3.13       2.11   2.42          1.85   3.09    stat saw55 -30 [-3.1]
+held_center       1.28   3.29       1.71   2.26          1.26   3.32    decay saw73.4 -15 [ 2.1 -2.3 -3.3 -1.9]
+held_fuzz12.5     1.33   2.77       1.06   1.61          1.14   2.39    stat saw73.4 -17 [-2.8]
+held_fuzz37.5     1.22   3.33       1.80   2.54          1.20   3.41    decay saw73.4 -15 [ 2.3 -2.4 -3.4 -1.7]
+held_fuzz75       1.35   3.65       1.74   2.10          1.45   3.18    stat saw73.4 -33 [-3.7]
+held_bass75       1.51   3.88       1.96   2.59          1.51   3.87    stat saw73.4 -33 [-3.9]
+held_treble25     1.80   4.54       1.45   2.36          1.82   4.71    decay saw73.4 -15 [ 2.4 -3.3 -4.7 -2.5]
+== 06-modern-fit4
+case             rms steady  max    rms attack 0-20ms  max    rms decay  max   worst
+fit_center        0.45   1.11       1.50   1.82          0.48   1.05    decay saw55 -18 [ 1.8  0.1 -0.9 -0. ]
+fit_fuzz25        0.47   1.33       1.39   1.99          0.56   1.17    decay saw55 -18 [ 2.  -0.2 -1.2 -0.4]
+fit_fuzz100       0.55   1.36       2.15   2.63          0.67   1.26    decay saw55 -30 [ 2.6 -0.7 -1.3 -0.5]
+held_center       0.60   1.90       1.34   1.68          0.55   1.07    stat saw73.4 -33 [-1.9]
+held_fuzz12.5     1.21   1.95       1.06   1.68          1.17   1.84    stat str46.2 -25 [1.9]
+held_fuzz37.5     0.54   1.65       1.34   1.82          0.59   1.42    decay str98 -27 [ 1.8  0.3  0.3 -0.5]
+held_fuzz75       0.56   1.31       1.39   1.89          0.71   1.79    decay saw73.4 -27 [ 1.9 -0.8 -1.8 -0.3]
+held_bass75       0.71   2.25       1.60   1.98          0.75   1.56    stat saw73.4 -33 [-2.2]
+held_treble25     0.79   2.48       1.23   1.94          0.91   1.66    stat saw73.4 -33 [-2.5]

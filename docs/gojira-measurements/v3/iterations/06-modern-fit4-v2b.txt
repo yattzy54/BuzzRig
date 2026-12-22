@@ -1,0 +1,29 @@
+200 Hz sine; output with DC / DC alone / signal without DC, dBFS; core without DC
+fuzz   0 level  -90 polarity +1: total  -65.70  DC -5.18e-04 ( -65.7)  AC -101.76  core AC -101.90
+fuzz   0 level  -90 polarity -1: total  -65.70  DC -5.18e-04 ( -65.7)  AC -101.76  core AC -101.90
+fuzz   0 level  -60 polarity +1: total  -64.75  DC -5.19e-04 ( -65.7)  AC  -71.83  core AC  -71.90
+fuzz   0 level  -60 polarity -1: total  -64.75  DC -5.19e-04 ( -65.7)  AC  -71.83  core AC  -71.90
+fuzz   0 level  -48 polarity +1: total  -58.83  DC -5.20e-04 ( -65.7)  AC  -59.83  core AC  -59.90
+fuzz   0 level  -48 polarity -1: total  -58.83  DC -5.20e-04 ( -65.7)  AC  -59.83  core AC  -59.90
+fuzz   0 level  -18 polarity +1: total  -30.46  DC -1.34e-03 ( -57.4)  AC  -30.47  core AC  -30.46
+fuzz   0 level  -18 polarity -1: total  -30.46  DC -1.34e-03 ( -57.4)  AC  -30.47  core AC  -30.46
+fuzz  25 level  -90 polarity +1: total  -78.37  DC -7.79e-06 (-102.2)  AC  -78.39  core AC  -78.30
+fuzz  25 level  -60 polarity +1: total  -48.09  DC +3.84e-05 ( -88.3)  AC  -48.09  core AC  -48.12
+fuzz  25 level  -48 polarity +1: total  -35.09  DC +4.68e-04 ( -66.6)  AC  -35.09  core AC  -35.32
+fuzz  25 level  -18 polarity +1: total  -23.56  DC -4.78e-04 ( -66.4)  AC  -23.56  core AC  -23.80
+fuzz  75 level  -90 polarity +1: total  -69.69  DC +2.59e-05 ( -91.7)  AC  -69.72  core AC  -69.70
+fuzz  75 level  -60 polarity +1: total  -37.42  DC +8.47e-05 ( -81.4)  AC  -37.42  core AC  -38.43
+fuzz  75 level  -48 polarity +1: total  -25.88  DC +3.13e-04 ( -70.1)  AC  -25.88  core AC  -25.85
+fuzz  75 level  -18 polarity +1: total  -23.43  DC -3.63e-04 ( -68.8)  AC  -23.43  core AC  -23.71
+fuzz 100 level  -90 polarity +1: total  -68.34  DC +7.64e-05 ( -82.3)  AC  -68.52  core AC  -68.54
+fuzz 100 level  -60 polarity +1: total  -35.15  DC +7.10e-05 ( -83.0)  AC  -35.15  core AC  -36.51
+fuzz 100 level  -48 polarity +1: total  -24.77  DC +3.45e-04 ( -69.3)  AC  -24.77  core AC  -25.03
+fuzz 100 level  -18 polarity +1: total  -23.49  DC -2.53e-04 ( -71.9)  AC  -23.49  core AC  -23.71
+digital silence  fuzz on: DC -8.68e-41  AC -240.0 dBFS
+digital silence  fuzz off: DC +0.00e+00  AC -240.0 dBFS
+noise -100 dBFS  fuzz on: DC -3.22e-04  AC -73.9 dBFS
+noise -100 dBFS  fuzz off: DC -8.22e-08  AC -100.0 dBFS
+1 kHz -12 dBFS onset after a background, level of 5 ms windows relative to steady, dB
+digital silence  -12.6  -5.8  -3.2  -1.8  -1.1  -0.6  -0.3  -0.1
+-100 dBFS        -12.5  -5.8  -3.2  -1.8  -1.1  -0.6  -0.3  -0.1
+-80 dBFS          -0.4  -0.3  -0.2  -0.2  -0.1  -0.0   0.0   0.1

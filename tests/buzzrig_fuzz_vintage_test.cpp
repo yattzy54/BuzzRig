@@ -330,6 +330,39 @@ static void testModernLowLevelTone() {
     const Buf r1 = run(48000, e, in, 1), r2 = run(48000, e, in, 64), r3 = run(48000, e, in, 513);
     check(std::memcmp(r1.l.data(), r2.l.data(), r1.l.size() * 4) == 0 && std::memcmp(r1.l.data(), r3.l.data(), r1.l.size() * 4) == 0, "block independent at the transition level (bitwise)");
 }
+// ---- 06-modern-fit4: clean feed ahead of the clipper (reference: Rabea X Modern, centre setting, iterations/06-modern-fit4.md) ----
+static void testModernLowStringDrive() {
+    const FuzzVintage::Parameters c = mk();
+    // A steady 55 Hz tone with eight 1/k harmonics: the reference limits it to one square wave per period; a clipper behind the bare high-pass
+    // chops it into several pulses and loses 2.5 dB (criterion V8 on plucks). No input decay is involved.
+    const auto saw = [](double dbfs) {
+        std::vector<float> x(24000); double pk = 0; std::vector<double> d(x.size());
+        for (std::size_t i = 0; i < d.size(); ++i) { for (int k = 1; k <= 8; ++k) d[i] += std::sin(2 * M_PI * 55 * k * static_cast<double>(i) / 48000) / k; pk = std::max(pk, std::abs(d[i])); }
+        for (std::size_t i = 0; i < d.size(); ++i) x[i] = static_cast<float>(d[i] / pk * std::pow(10.0, dbfs / 20));
+        return x;
+    };
+    const auto rmsDb = [](const std::vector<float>& y) { double e = 0; for (std::size_t i = 9600; i < 19200; ++i) e += static_cast<double>(y[i]) * y[i]; return 10 * std::log10(e / 9600); };
+    const double s18 = rmsDb(run(48000, c, saw(-18), 256).l), s30 = rmsDb(run(48000, c, saw(-30), 256).l);
+    std::printf("  saw 55 Hz: %.2f / %.2f dBFS RMS at -18 / -30 dBFS (reference -23.3 / -25.8)\n", s18, s30);
+    check(std::abs(s18 + 23.3) < 1.0 && std::abs(s30 + 25.8) < 1.5, "low-string multi-harmonic tone keeps the reference level", s18, s30);
+    // The low-frequency phase lead of the drive high-pass vanishes as the level rises (55 Hz, -12 against -66 dBFS: reference -66 deg;
+    // the core starts from a small-signal lead of 92 deg instead of 74, so it has up to 20 deg more to lose).
+    const auto phase = [&](double dbfs) {
+        const auto y = run(48000, c, sine(48000, 55, dbfs, 0.6), 256).l; double a = 0, b = 0;
+        for (std::size_t i = 9600; i < 19200; ++i) { const double w = 2 * M_PI * 55 * static_cast<double>(i) / 48000; a += y[i] * std::sin(w); b += y[i] * std::cos(w); }
+        return std::atan2(b, a) * 180 / M_PI;
+    };
+    const double dp = std::remainder(phase(-12) - phase(-66), 360.0);
+    std::printf("  55 Hz phase shift from -66 to -12 dBFS: %.0f deg (reference -66)\n", dp);
+    check(dp < -45 && dp > -105, "low-frequency phase lead vanishes in the limited state", dp);
+    // Onset of limiting (criterion V5.a): 200 Hz at -48 dBFS, THD H2-H9, reference -32.2 dB.
+    const auto o = run(48000, c, sine(48000, 200, -48, 0.6), 256).l;
+    const double f1 = goertzel(o, 14400, 12000, 200, 48000); double e = 0;
+    for (int k = 2; k <= 9; ++k) { const double h = goertzel(o, 14400, 12000, 200.0 * k, 48000); e += h * h; }
+    const double thd = db(std::sqrt(e) / f1);
+    std::printf("  200 Hz -48 dBFS: THD %.1f dB (reference -32.2)\n", thd);
+    check(std::abs(thd + 32.2) < 3.0, "THD at the onset of limiting follows the reference", thd);
+}
 // The Vintage voicing must not change when the Modern voicing is touched: fixed input, fixed settings, hash of the output
 // (the constant was produced by the code of commit 739b549/b965cf7, i.e. before 06-modern-fit2).
 static void testVintageGolden() {
@@ -430,7 +463,7 @@ int main(int argc, char** argv) {
         std::printf("[sanitise]\n"); testSanitise();
         std::printf("[bypass / level]\n"); testBypassAndLevel();
         std::printf("[automation]\n"); testAutomation();
-        if (mode == FuzzVintage::Mode::Modern) { std::printf("[low-level tone path]\n"); testModernLowLevelTone(); }
+        if (mode == FuzzVintage::Mode::Modern) { std::printf("[low-level tone path]\n"); testModernLowLevelTone(); std::printf("[low-string drive]\n"); testModernLowStringDrive(); }
         else { std::printf("[golden]\n"); testVintageGolden(); }
         std::printf("[sample rates]\n"); testRates();
         FuzzVintage::Parameters hot = mk(); hot.fuzzPercent = 100; hot.bassDb = 6; hot.trebleDb = 6;
