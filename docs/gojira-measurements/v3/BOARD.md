@@ -14,16 +14,15 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 185** · ✅ 48 · 🟡 82 · 🔄 8 · ➡️ 0 · ⬜ 47 · ⛔ 0
+**Всего 186** · ✅ 48 · 🟡 83 · 🔄 7 · ➡️ 0 · ⬜ 48 · ⛔ 0
 
-## Сейчас в работе (8)
+## Сейчас в работе (7)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`04-chug-switch`](TASKS.md) | MVP M3 | щелчок при смене движка Chug |
 | 🔄 [`06-modern-fit4`](TASKS.md) | MVP M4 | динамика Fuzz Modern |
 | 🔄 [`10-wow-fix`](TASKS.md) | MVP M3 | клики WOW при быстрой педали |
-| 🔄 [`11-cln`](TASKS.md) | MVP M4 | Clean против Gojira |
 | 🔄 [`11-rust`](TASKS.md) | MVP M4 | середина и верх Rust |
 | 🔄 [`11-cab-double`](TASKS.md) | MVP M4 | шум фильтров кабинета |
 | 🔄 [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
@@ -68,7 +67,7 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (24)
+## Ждут зависимости или решения (25)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -77,6 +76,7 @@
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B | 11-cab-align |
+| ⬜ [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira | 11-cab-double |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig | 18-tracker! |
 | ⬜ [`20-multi-int`](TASKS.md) | 1.0 R2 | Multivoicer в BuzzRig | 18-tracker! |
@@ -85,7 +85,7 @@
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`24-rig-ab`](TASKS.md) | MVP M5 | Сравнение A/B всего рига | 24-sections, 24-limiter |
-| ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости | 11-cln, 11-rust, 24-limiter |
+| ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости | 11-rust, 24-limiter |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect!, 15-radio-int, 12-eq-position |
 | ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR | 24-rig-ab |
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced | 24-sections |
@@ -262,9 +262,10 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 1/12 готово, 2 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 1/13 готово, 3 частично</summary>
 
-- 🔄 `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
+- 🟡 `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; осталось: слух и решение R22 ([отчёт](iterations/11-cln.md))
+- ⬜ `11-cln-cab` — кабинет Clean ближе к Gojira
 - 🔄 `11-rust` — проверить середину и верх Rust на A04 и новом DI
 - ⬜ `11-piezo` — Piezo отдельным путём
 - ⬜ `11-cab-align` — авто-выравнивание IR: Delay и полярность
