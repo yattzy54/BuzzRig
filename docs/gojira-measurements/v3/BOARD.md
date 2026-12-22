@@ -12,13 +12,11 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 158** · ✅ 45 · 🟡 67 · 🔄 1 · ➡️ 0 · ⬜ 45 · ⛔ 0
+**Всего 158** · ✅ 45 · 🟡 68 · 🔄 0 · ➡️ 0 · ⬜ 45 · ⛔ 0
 
-## Сейчас в работе (1)
+## Сейчас в работе (0)
 
-| ID | Задача |
-|---|---|
-| 🔄 [`16-ui-creative`](TASKS.md) | Glitch, Radio и Multivoicer на CREATIVE |
+Пусто.
 
 ## Можно брать (24)
 
@@ -53,7 +51,7 @@
 
 | ID | Задача | Ждёт |
 |---|---|---|
-| ⬜ [`16-ui-look`](TASKS.md) | просмотр каркаса | 16-ui-creative, 16-ui-synth, 16-ui-tract |
+| ⬜ [`16-ui-look`](TASKS.md) | просмотр каркаса | 16-ui-synth, 16-ui-tract |
 | ⬜ [`22-host-sats`](TASKS.md) | сателлиты и вкладки BuzzRig в живом REAPER | 22-host-prep |
 | ⬜ [`22-listen`](TASKS.md) | прослушивание накопленных изменений BuzzRig | 22-host-prep |
 | ⬜ [`18-di-labels`](TASKS.md) | разметка нот на DI | можно сейчас |
@@ -292,14 +290,14 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 2/12 готово, 5 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 2/12 готово, 6 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
 - 🟡 `16-sat-pdc` — уведомление о задержке в сателлитах; осталось: хост: PDC после открытия проекта ([отчёт](iterations/16-sat-pdc.md))
 - 🟡 `16-tabs-order` — новый порядок вкладок по R12, 117/117, старый звук побитно; осталось: живое окно и хост ([отчёт](iterations/16-tabs-order.md))
 - 🟡 `16-ui-shell` — карточка EffectCard, страницы PageSwitch, карта вкладок; осталось: живое окно ([отчёт](iterations/16-ui-shell.md))
-- 🔄 `16-ui-creative` — Glitch, Radio и Multivoicer видны на CREATIVE
+- 🟡 `16-ui-creative` — полные карточки Glitch, Radio, Multivoicer, не подключены; осталось: живое окно ([отчёт](iterations/16-ui-creative.md))
 - ⬜ `16-ui-synth` — Guitar Synth виден на SYNTH
 - ⬜ `16-ui-tract` — будущие модули видны на вкладках тракта
 - ⬜ `16-ui-look` — просмотр каркаса владельцем

@@ -2,12 +2,14 @@
 // optional footswitch plate. A view: it holds no parameters. A connecting task takes the same controls with control(id)
 // and attaches them.
 //
-// NotConnected: every control is disabled and greyed, the card takes no mouse, wheel or keyboard input and says so.
+// NotConnected: every control is disabled and greyed (colourless: the accents of the look and feel are filtered out on
+// these components only), the card takes no mouse, wheel or keyboard input and says so.
 // Nothing here registers for MIDI Learn; the editor does that when it attaches a parameter.
 #pragma once
 
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -21,15 +23,110 @@ public:
     enum class State { Working, Off, NotConnected };
     // Knob: rotary with a title. Choice: combo with a title (options). Button: text button with the label as its text.
     // Footswitch: stomp switch. Steps: a row of `steps` indicators with a title. Label: caption of a control group.
-    enum class Kind { Knob, Choice, Button, Footswitch, Steps, Label };
+    // Switch: all options side by side (Segments). Number: a whole number typed or stepped with -/+. Readout: a display
+    // made by `make`, filled by whoever connects the module.
+    enum class Kind { Knob, Choice, Button, Footswitch, Steps, Label, Switch, Number, Readout };
+
+    // Range and value of a Knob or Number; value alone is the initial item of a Choice or Switch and the state of a Button.
+    // max <= min: no range (the pointer stands at noon and a knob has no value box).
+    struct Range {
+        double min = 0.0, max = 0.0, value = 0.0, interval = 0.0, skew = 1.0;
+        juce::String unit {};
+    };
+
+    // One control for a parameter with a few options. Attach with a ParameterAttachment: setSelectedIndex / onChange.
+    class Segments : public juce::Component {
+    public:
+        std::function<void(int)> onChange; // user input only
+
+        Segments(const juce::String& id, const juce::StringArray& items) : items_(items) {
+            for (int i = 0; i < items.size(); ++i) {
+                auto b = std::make_unique<juce::TextButton>(items[i]);
+                b->setComponentID(id + "." + juce::String(i));
+                b->setConnectedEdges((i > 0 ? juce::Button::ConnectedOnLeft : 0)
+                                     | (i + 1 < items.size() ? juce::Button::ConnectedOnRight : 0));
+                b->setWantsKeyboardFocus(false);
+                b->onClick = [this, i] { choose(i); };
+                addAndMakeVisible(*b);
+                buttons_.push_back(std::move(b));
+            }
+            setSelectedIndex(0);
+        }
+        const juce::StringArray& items() const noexcept { return items_; }
+        int getSelectedIndex() const noexcept { return selected_; }
+        void setSelectedIndex(int i) {
+            selected_ = juce::jlimit(0, juce::jmax(0, items_.size() - 1), i);
+            for (size_t k = 0; k < buttons_.size(); ++k)
+                buttons_[k]->setToggleState(static_cast<int>(k) == selected_, juce::dontSendNotification);
+        }
+        bool keyPressed(const juce::KeyPress& k) override {
+            const int step = k.isKeyCode(juce::KeyPress::rightKey) ? 1 : k.isKeyCode(juce::KeyPress::leftKey) ? -1 : 0;
+            if (!isEnabled() || step == 0) return false;
+            choose(selected_ + step);
+            return true;
+        }
+        void resized() override {
+            const int n = static_cast<int>(buttons_.size());
+            for (int i = 0; i < n; ++i)
+                buttons_[static_cast<size_t>(i)]->setBounds(i * getWidth() / n, 0, (i + 1) * getWidth() / n - i * getWidth() / n,
+                                                            getHeight());
+        }
+
+    private:
+        void choose(int i) {
+            const int was = selected_;
+            setSelectedIndex(i);
+            if (selected_ != was && onChange) onChange(selected_);
+        }
+        const juce::StringArray items_;
+        std::vector<std::unique_ptr<juce::TextButton>> buttons_;
+        int selected_ = 0;
+    };
+
+    // Indicators of a step pattern: empty slots until set() gives them a height 0..1 and a colour.
+    class StepView : public juce::Component {
+    public:
+        struct Step { float level = 0.0f; juce::Colour colour; };
+
+        explicit StepView(int n) : steps_(static_cast<size_t>(juce::jmax(1, n))) { setInterceptsMouseClicks(false, false); }
+        int size() const noexcept { return static_cast<int>(steps_.size()); }
+        void set(std::vector<Step> steps, int active) {
+            steps.resize(steps_.size());
+            steps_ = std::move(steps);
+            active_ = active;
+            repaint();
+        }
+        void paint(juce::Graphics& g) override {
+            const float w = static_cast<float>(getWidth()) / static_cast<float>(size());
+            for (int i = 0; i < size(); ++i) {
+                const juce::Rectangle<float> slot{w * static_cast<float>(i) + 1.0f, 0.0f, w - 2.0f, static_cast<float>(getHeight())};
+                drawInsetPanel(g, slot, 2.0f);
+                const auto& step = steps_[static_cast<size_t>(i)];
+                if (step.level > 0.0f) {
+                    g.setColour(step.colour.withAlpha(i == active_ ? 1.0f : 0.45f));
+                    g.fillRect(slot.reduced(1.0f).withTrimmedTop((slot.getHeight() - 2.0f) * (1.0f - juce::jmin(1.0f, step.level))));
+                }
+                if (i == active_) {
+                    g.setColour(tokens::text::primary);
+                    g.drawRect(slot, 1.5f);
+                }
+            }
+        }
+
+    private:
+        std::vector<Step> steps_;
+        int active_ = -1;
+    };
 
     struct Control {
         juce::String id;                 // unique inside the card
         Kind kind = Kind::Knob;
         juce::String label;
         juce::Rectangle<int> bounds;     // of the control itself, relative to the card box; a title goes 16 px above
-        juce::StringArray options {};    // Choice
+        juce::StringArray options {};    // Choice, Switch
         int steps = 0;                   // Steps
+        Range range {};
+        std::function<std::unique_ptr<juce::Component>()> make {}; // Readout
     };
     struct Spec {
         juce::String id;                 // component ID of the card
@@ -59,8 +156,8 @@ public:
     void setBox(juce::Rectangle<int> box) { setBounds(box.expanded(kMargin)); }
     juce::Rectangle<int> getBox() const { return getBounds().reduced(kMargin); }
 
-    // The component made for one entry of the spec (nullptr: unknown id). RigSlider, ComboBox, TextButton or Label;
-    // for Steps a plain component.
+    // The component made for one entry of the spec (nullptr: unknown id). RigSlider (Knob, Number), ComboBox, TextButton,
+    // Label, Segments, StepView, or what `make` returned.
     juce::Component* control(const juce::String& id) const {
         for (const auto& p : parts_)
             if (p.id == id) return p.main.get();
@@ -75,7 +172,8 @@ public:
         for (auto& p : parts_) {
             p.main->setWantsKeyboardFocus(live && p.takesKeys);
             p.main->setAlpha(live ? 1.0f : kGhost);
-            if (p.title) p.title->setAlpha(live ? 1.0f : kGhost);
+            p.main->setComponentEffect(live ? nullptr : &grey_);
+            if (p.title) p.title->setAlpha(live ? 1.0f : kGhostText);
         }
         repaint();
     }
@@ -84,7 +182,11 @@ public:
         for (size_t i = 0; i < parts_.size(); ++i) {
             const auto b = spec_.controls[i].bounds.translated(kMargin, kMargin);
             parts_[i].main->setBounds(b);
-            if (parts_[i].title) parts_[i].title->setBounds(b.getX() - 14, b.getY() - 16, b.getWidth() + 28, 14);
+            if (auto* title = parts_[i].title.get()) { // a long title is wider than a narrow control: keep it whole
+                const int w = juce::jmax(b.getWidth() + 28, juce::roundToInt(juce::GlyphArrangement::getStringWidth(
+                                                                title->getFont(), title->getText())) + 12);
+                title->setBounds(b.getCentreX() - w / 2, b.getY() - 16, w, 14);
+            }
         }
     }
 
@@ -132,7 +234,8 @@ public:
     }
 
 private:
-    static constexpr float kGhost = 0.55f; // greyed but readable: the control groups of the module
+    static constexpr float kGhost = 0.55f;     // greyed but readable: the control groups of the module
+    static constexpr float kGhostText = 0.85f; // their captions stay legible: the text is secondary grey already
     static juce::Colour kWarning() { return juce::Colour{0xffffb84d}; }
 
     // Disabled JUCE sliders and combos still follow key presses; a card that is not connected must not move.
@@ -142,14 +245,13 @@ private:
     struct Choice : juce::ComboBox {
         bool keyPressed(const juce::KeyPress& k) override { return isEnabled() && juce::ComboBox::keyPressed(k); }
     };
-    struct Steps : juce::Component {
-        explicit Steps(int n) : count(n) { setInterceptsMouseClicks(false, false); }
-        void paint(juce::Graphics& g) override {
-            const float w = static_cast<float>(getWidth()) / static_cast<float>(juce::jmax(1, count));
-            for (int i = 0; i < count; ++i)
-                drawInsetPanel(g, {w * static_cast<float>(i) + 1.0f, 0.0f, w - 2.0f, static_cast<float>(getHeight())}, 2.0f);
+    // Takes the colour out of one component (the arcs, arrows and lit buttons of the shared look and feel are cyan).
+    struct Grey : juce::ImageEffectFilter {
+        void applyEffect(juce::Image& image, juce::Graphics& g, float, float alpha) override {
+            image.desaturate();
+            g.setOpacity(alpha);
+            g.drawImageAt(image, 0, 0);
         }
-        const int count;
     };
     struct Part {
         juce::String id;
@@ -157,6 +259,18 @@ private:
         std::unique_ptr<juce::Label> title;
         bool takesKeys = false;
     };
+
+    static void setRange(juce::Slider& s, const Range& r) {
+        s.setRange(r.min, r.max, r.interval);
+        s.setSkewFactor(r.skew);
+        s.setValue(r.value, juce::dontSendNotification);
+        s.setNumDecimalPlacesToDisplay(r.interval > 0.0 && r.interval < 1.0 ? 1 : 0);
+        if (r.unit.isNotEmpty()) s.setTextValueSuffix(" " + r.unit);
+        s.setColour(juce::Slider::textBoxTextColourId, tokens::text::primary);
+        s.setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+        s.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
+        s.updateText();
+    }
 
     std::unique_ptr<juce::Label> makeText(const juce::String& text) {
         auto l = std::make_unique<juce::Label>();
@@ -172,13 +286,20 @@ private:
         Part p;
         p.id = c.id;
         bool titled = false;
+        const auto& r = c.range;
+        const bool ranged = r.max > r.min;
         switch (c.kind) {
             case Kind::Knob: {
                 auto s = std::make_unique<Knob>();
                 s->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-                s->setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
                 s->getProperties().set("knobStyle", "apiStepped");
-                s->setValue(5.0, juce::dontSendNotification); // pointer at noon until an attachment sets the range
+                if (ranged) {
+                    s->setTextBoxStyle(juce::Slider::TextBoxBelow, false, c.bounds.getWidth(), kValueBox);
+                    setRange(*s, r);
+                } else {
+                    s->setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+                    s->setValue(5.0, juce::dontSendNotification); // pointer at noon until an attachment sets the range
+                }
                 p.main = std::move(s);
                 p.takesKeys = titled = true;
                 break;
@@ -186,7 +307,7 @@ private:
             case Kind::Choice: {
                 auto box = std::make_unique<Choice>();
                 box->addItemList(c.options, 1);
-                box->setSelectedId(1, juce::dontSendNotification);
+                box->setSelectedId(1 + juce::roundToInt(r.value), juce::dontSendNotification);
                 p.main = std::move(box);
                 p.takesKeys = titled = true;
                 break;
@@ -195,13 +316,35 @@ private:
             case Kind::Footswitch: {
                 auto b = std::make_unique<juce::TextButton>(c.kind == Kind::Button ? c.label : juce::String());
                 b->setClickingTogglesState(true);
+                b->setToggleState(r.value > 0.5, juce::dontSendNotification);
                 if (c.kind == Kind::Footswitch) b->getProperties().set("btnStyle", "footswitch");
                 p.main = std::move(b);
                 p.takesKeys = true;
                 break;
             }
             case Kind::Steps:
-                p.main = std::make_unique<Steps>(c.steps);
+                p.main = std::make_unique<StepView>(c.steps);
+                titled = true;
+                break;
+            case Kind::Switch: {
+                auto sw = std::make_unique<Segments>(spec_.id + "." + c.id, c.options);
+                sw->setSelectedIndex(juce::roundToInt(r.value));
+                sw->setWantsKeyboardFocus(true);
+                p.main = std::move(sw);
+                p.takesKeys = titled = true;
+                break;
+            }
+            case Kind::Number: {
+                auto s = std::make_unique<Knob>();
+                s->setSliderStyle(juce::Slider::IncDecButtons);
+                s->setTextBoxStyle(juce::Slider::TextBoxLeft, false, c.bounds.getWidth() / 2, c.bounds.getHeight());
+                setRange(*s, r);
+                p.main = std::move(s);
+                p.takesKeys = titled = true;
+                break;
+            }
+            case Kind::Readout:
+                p.main = c.make();
                 titled = true;
                 break;
             case Kind::Label:
@@ -219,6 +362,9 @@ private:
         parts_.push_back(std::move(p));
     }
 
+    static constexpr int kValueBox = 16; // height of the value under a ranged knob
+
+    Grey grey_; // declared before the parts that point to it
     const Spec spec_;
     State state_ = State::NotConnected;
     std::vector<Part> parts_;

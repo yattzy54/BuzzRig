@@ -334,8 +334,10 @@ int main(int argc, char** argv) {
         check(learnShown == 2 * Nav::kTabs && learnPanel != nullptr && !learnPanel->isVisible(),
               "T3b LEARN and its target are on all eleven tabs; the LEARN panel is hidden when idle", juce::String(learnShown));
         const int bare = controls[Nav::Synth]; // 16-ui-shell: title-only cards add no controls
-        check(controls[Nav::Creative] == bare && controls[Nav::PreFx] == bare + 18 && controls[Nav::Drive] > bare + 15,
-              "T4 SYNTH and CREATIVE (module cards only) add no controls; PRE-FX adds its section switch, the compressor and the Trance Gate; DRIVE has its pedals",
+        // CREATIVE (16-ui-creative): Glitch 8 knobs and fields, 1 list, 5 buttons; Radio 4 knobs, 8 buttons;
+        // Multivoicer 3 knobs, 2 lists, 9 buttons
+        check(controls[Nav::Creative] == bare + 14 + 12 + 14 && controls[Nav::PreFx] == bare + 18 && controls[Nav::Drive] > bare + 15,
+              "T4 SYNTH (title-only card) adds no controls; CREATIVE adds the 40 of its three cards; PRE-FX adds its section switch, the compressor and the Trance Gate; DRIVE has its pedals",
               juce::String(bare) + " / " + juce::String(controls[Nav::PreFx]) + " / " + juce::String(controls[Nav::Creative])
                   + " / " + juce::String(controls[Nav::Drive]));
 
@@ -650,6 +652,186 @@ int main(int argc, char** argv) {
             knob->keyPressed(juce::KeyPress(juce::KeyPress::upKey));
             choice->keyPressed(juce::KeyPress(juce::KeyPress::downKey));
             check(live && knob->getValue() > at && choice->getSelectedId() == 2, "C6 off and working: the same controls answer");
+        }
+    }
+
+    // ---------------- 16-ui-creative: the control sets of Glitch, Radio and Multivoicer ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        const auto untouched = stateOf(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        auto* nav = firstOf<Nav>(*editor);
+        nav->onSelectTab(Nav::Creative);
+        namespace card = buzzrig::card;
+        const struct { const char* id; card::ModuleDesc desc; const char* readout; int params; } modules[] = {
+            {"card.glitch", card::glitchModuleDesc(), "steps", 12},
+            {"card.radio", card::radioModuleDesc(), "band", 8},
+            {"card.multivoicer", card::multivoicerModuleDesc(), "lanes", 9}};
+        // everything a user can set on a control, as one number
+        auto valueOf = [](juce::Component* c) -> double {
+            if (auto* s = dynamic_cast<juce::Slider*>(c)) return s->getValue();
+            if (auto* b = dynamic_cast<juce::ComboBox*>(c)) return b->getSelectedId();
+            if (auto* b = dynamic_cast<juce::Button*>(c)) return b->getToggleState() ? 1.0 : 0.0;
+            if (auto* w = dynamic_cast<EffectCard::Segments*>(c)) return w->getSelectedIndex();
+            return 0.0;
+        };
+        juce::StringArray set_, data, layout, moved, coloured;
+        std::vector<std::pair<juce::Component*, double>> values;
+        for (const auto& m : modules) {
+            auto* c = dynamic_cast<EffectCard*>(byId(*editor, m.id));
+            if (c == nullptr) { set_.add(juce::String(m.id) + " missing"); continue; }
+            if (static_cast<int>(m.desc.params.size()) != m.params) set_.add(juce::String(m.id) + " description changed");
+            juce::StringArray expected, listed;
+            for (const auto& p : m.desc.params) expected.add(p.id);
+            expected.add(m.readout);
+            for (const auto& k : c->spec().controls) listed.add(k.id);
+            expected.sort(false);
+            listed.sort(false);
+            if (listed != expected) set_.add(juce::String(m.id) + " has " + listed.joinIntoString(",") + " not " + expected.joinIntoString(","));
+            std::vector<juce::Component*> all;
+            collectAll(*c, all);
+            for (const auto& id : expected) {
+                int n = 0;
+                for (auto* child : all) n += child->getComponentID() == juce::String(m.id) + "." + id ? 1 : 0;
+                if (n != 1 || c->control(id) == nullptr) set_.add(juce::String(m.id) + "." + id + " x" + juce::String(n));
+            }
+            std::vector<juce::Component*> inputs; // nothing to press or turn that is not one of them
+            collectControls(*c, *c, inputs);
+            for (auto* in : inputs) {
+                bool owned = false;
+                for (const auto& p : m.desc.params)
+                    if (auto* own = c->control(p.id)) owned = owned || own == in || own->isParentOf(in);
+                if (!owned) set_.add(juce::String(m.id) + " stray " + in->getComponentID());
+            }
+            // kind, choices, range and default of every parameter
+            for (const auto& p : m.desc.params) {
+                auto* k = c->control(p.id);
+                if (k == nullptr) continue;
+                const juce::String name = juce::String(m.id) + "." + p.id;
+                if (p.kind == card::ParamKind::Enum) {
+                    juce::StringArray keys, items;
+                    for (const auto& key : p.enumKeys) keys.add(key);
+                    if (auto* box = dynamic_cast<juce::ComboBox*>(k))
+                        for (int i = 0; i < box->getNumItems(); ++i) items.add(box->getItemText(i));
+                    if (auto* sw = dynamic_cast<EffectCard::Segments*>(k)) items = sw->items();
+                    const bool combo = dynamic_cast<juce::ComboBox*>(k) != nullptr;
+                    if (items.size() != keys.size()
+                        || items.joinIntoString("|").compareIgnoreCase(keys.joinIntoString("|")) != 0
+                        || juce::roundToInt(valueOf(k)) != juce::roundToInt(p.def) + (combo ? 1 : 0))
+                        data.add(name + " " + items.joinIntoString("|") + " = " + juce::String(valueOf(k)));
+                } else if (p.kind == card::ParamKind::Bool) {
+                    if (dynamic_cast<juce::Button*>(k) == nullptr || valueOf(k) != p.def) data.add(name + " is not a button at its default");
+                } else {
+                    auto* s = dynamic_cast<juce::Slider*>(k);
+                    if (s == nullptr || s->getMinimum() != p.min || s->getMaximum() != p.max || std::abs(s->getValue() - p.def) > 1e-9)
+                        data.add(name + " range or default");
+                    else if (s->getSliderStyle() != juce::Slider::IncDecButtons && juce::jmin(s->getWidth(), s->getHeight() - s->getTextBoxHeight()) < 44)
+                        layout.add(name + " knob under 44 px");
+                }
+            }
+            // controls, read-outs and captions: inside the card, above the plate, clear of each other, captions whole
+            std::vector<std::pair<juce::Rectangle<int>, juce::String>> boxes;
+            for (auto* child : c->getChildren()) {
+                auto area = child->getBounds();
+                auto name = child->getComponentID();
+                if (auto* l = dynamic_cast<juce::Label*>(child)) {
+                    name = l->getText();
+                    const int w = juce::roundToInt(std::ceil(juce::GlyphArrangement::getStringWidth(l->getFont(), l->getText())));
+                    if (w > l->getWidth() - 8) layout.add(juce::String(m.id) + " cut caption " + name);
+                    area = area.withSizeKeepingCentre(w, area.getHeight());
+                }
+                const auto inner = c->getLocalBounds().reduced(EffectCard::kMargin);
+                if (!inner.withTrimmedBottom(36).withTrimmedTop(96).contains(area)) layout.add(juce::String(m.id) + " outside " + name + " " + area.toString());
+                for (const auto& [other, otherName] : boxes)
+                    if (other.intersects(area)) layout.add(juce::String(m.id) + " " + name + " on " + otherName);
+                boxes.emplace_back(area, name);
+            }
+            for (const auto& k : c->spec().controls) {
+                auto* made = c->control(k.id);
+                if (made == nullptr) continue;
+                values.emplace_back(made, valueOf(made));
+                // colourless while not connected: no pixel of the control as painted on screen has a hue
+                const auto img = c->createComponentSnapshot(made->getBounds(), true, 1.0f);
+                int hued = 0;
+                for (int y = 0; y < img.getHeight(); ++y)
+                    for (int x = 0; x < img.getWidth(); ++x) {
+                        const auto px = img.getPixelAt(x, y);
+                        const int hi = juce::jmax(px.getRed(), px.getGreen(), px.getBlue()), lo = juce::jmin(px.getRed(), px.getGreen(), px.getBlue());
+                        hued += hi - lo > 60 ? 1 : 0;
+                    }
+                if (hued > 0) coloured.add(juce::String(m.id) + "." + k.id + " " + juce::String(hued));
+            }
+        }
+        check(set_.isEmpty() && values.size() == 32, "D1 every parameter of the three descriptions has exactly one control; the only others are steps, band, lanes",
+              juce::String(static_cast<int>(values.size())) + " " + set_.joinIntoString("; "));
+        check(data.isEmpty(), "D2 choices, ranges and defaults are those of the descriptions", data.joinIntoString("; "));
+        check(layout.isEmpty(), "D3 knobs of 44 px or more, captions whole, nothing overlaps or leaves its card", layout.joinIntoString("; "));
+        check(coloured.isEmpty(), "D4 not connected: the controls have no accent colour", coloured.joinIntoString("; "));
+
+        const auto parameters = parameterValues(proc);
+        for (const auto& [c, was] : values) {
+            poke(*editor, editor->getLocalArea(c, c->getLocalBounds()).getCentre());
+            std::vector<juce::Component*> all {c};
+            collectAll(*c, all);
+            for (auto* child : all) {
+                poke(*editor, editor->getLocalArea(child, child->getLocalBounds()).getCentre());
+                for (const auto& key : kPokeKeys) child->keyPressed(key);
+                child->keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
+                if (dynamic_cast<juce::Slider*>(child) != nullptr || dynamic_cast<juce::ComboBox*>(child) != nullptr)
+                    child->mouseWheelMove(mouseAt(*child, child->getLocalBounds().getCentre().toFloat()), {0.0f, -0.5f, false, false, false});
+            }
+        }
+        for (const auto& [c, was] : values)
+            if (valueOf(c) != was || c->isEnabled() || c->getWantsKeyboardFocus()) moved.add(c->getComponentID());
+        proc.performHousekeeping();
+        check(moved.isEmpty() && parameterValues(proc) == parameters && stateOf(proc) == untouched,
+              "D5 mouse, wheel and keys move no control, parameter or state", moved.joinIntoString(" "));
+
+        juce::StringArray scaled;
+        for (int pct : {100, 150, 200}) {
+            editor->setUiScale(pct);
+            std::vector<std::pair<juce::Rectangle<int>, juce::String>> boxes;
+            collectBoxes(*editor, *editor, boxes, true);
+            for (size_t i = 0; i < boxes.size(); ++i)
+                for (size_t j = i + 1; j < boxes.size(); ++j) {
+                    const auto x = boxes[i].first.getIntersection(boxes[j].first);
+                    if (x.getWidth() > 3 && x.getHeight() > 0 && !(boxes[i].second.isEmpty() && boxes[j].second.isEmpty()))
+                        scaled.add(juce::String(pct) + " " + boxes[i].second + " / " + boxes[j].second);
+                }
+            if (shots != juce::File()) writePng(*editor, shots.getChildFile("creative-" + juce::String(pct) + ".png"));
+        }
+        editor->setUiScale(100);
+        check(scaled.isEmpty(), "D6 CREATIVE at 100, 150 and 200 %: nothing lies on anything", scaled.joinIntoString("; "));
+
+        // what the connecting tasks will use: the switches and read-outs answer once the card works
+        auto* mv = dynamic_cast<EffectCard*>(byId(*editor, "card.multivoicer"));
+        auto* radio = dynamic_cast<EffectCard*>(byId(*editor, "card.radio"));
+        auto* glitch = dynamic_cast<EffectCard*>(byId(*editor, "card.glitch"));
+        auto* place = mv != nullptr ? dynamic_cast<EffectCard::Segments*>(mv->control("position")) : nullptr;
+        auto* band = radio != nullptr ? dynamic_cast<buzzrig::BandReadout*>(radio->control("band")) : nullptr;
+        auto* steps = glitch != nullptr ? dynamic_cast<EffectCard::StepView*>(glitch->control("steps")) : nullptr;
+        check(place != nullptr && band != nullptr && steps != nullptr, "D7 PRE/POST switch, band and step read-outs exist");
+        if (place && band && steps) {
+            int heard = -1;
+            place->onChange = [&](int i) { heard = i; };
+            for (auto* c : {mv, radio, glitch}) c->setState(EffectCard::State::Working);
+            const int was = place->getSelectedIndex();
+            auto* pre = dynamic_cast<juce::Button*>(byId(*place, "card.multivoicer.position.0"));
+            if (pre != nullptr) pre->onClick();
+            const bool clicked = place->getSelectedIndex() == 0 && heard == 0;
+            place->keyPressed(juce::KeyPress(juce::KeyPress::rightKey));
+            check(was == 1 && clicked && place->getSelectedIndex() == 1 && heard == 1 && place->getComponentEffect() == nullptr,
+                  "D8 working: PRE/POST starts on POST, follows a click and the arrow keys, and is coloured again");
+            check(band->bandText() == "420 Hz - 2.80 kHz" && band->limitText().isEmpty() && steps->size() == 16,
+                  "D9 the read-outs start from the defaults", band->bandText());
+            band->setBand(1500.0f, 1650.0f, 1000.0f, true);
+            std::vector<EffectCard::StepView::Step> pattern;
+            for (int i = 0; i < 16; ++i) pattern.push_back({i % 4 == 0 ? 1.0f : 0.6f, buzzrig::tokens::accent::neonCyan});
+            steps->set(pattern, 5);
+            check(band->limitText() == "HIGH CUT LIMITED (set 1.00 kHz)", "D10 the High Cut read-out says when it is held up", band->limitText());
+            if (shots != juce::File()) writePng(*editor, shots.getChildFile("creative-working.png"));
         }
     }
 

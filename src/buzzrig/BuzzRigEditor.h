@@ -9,6 +9,7 @@
 #include "ui/EffectCard.h"
 #include "ui/HardwareWidgets.h"
 #include "ui/IntegrationWidgets.h"
+#include "ui/CreativeCards.h"
 #include "ui/PageSwitch.h"
 #include "ui/Tone3000BrowserPanel.h"
 #include "ui/TranceGateSteps.h"
@@ -379,9 +380,9 @@ private:
 
     // 16-ui-shell: cards of modules that are planned but not connected (SYNTH, CREATIVE)
     EffectCard synthCard_{{"card.synth", "GUITAR SYNTH", "SYNTH"}};
-    EffectCard glitchCard_{{"card.glitch", "GLITCH", "STUTTER"}};
-    EffectCard radioCard_{{"card.radio", "RADIO", "LO-FI"}};
-    EffectCard multivoicerCard_{{"card.multivoicer", "MULTIVOICER", "HARMONY"}};
+    EffectCard glitchCard_{glitchCardSpec()}; // 16-ui-creative: ui/CreativeCards.h
+    EffectCard radioCard_{radioCardSpec()};
+    EffectCard multivoicerCard_{multivoicerCardSpec()};
 
     // POST-FX pages (window state only) and the Tremolo card (23-tremolo)
     PageSwitch postFxPages_{postFxPage_,

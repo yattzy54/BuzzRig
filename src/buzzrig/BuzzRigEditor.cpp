@@ -3193,9 +3193,9 @@ void BuzzRigEditor::resized() {
 
     // SYNTH and CREATIVE: cards of the modules that are not connected yet
     synthCard_.setBox({160, 52, 820, 420});
-    glitchCard_.setBox({24, 52, 352, 420});
-    radioCard_.setBox({394, 52, 352, 420});
-    multivoicerCard_.setBox({764, 52, 352, 420});
+    glitchCard_.setBox({24, 24, 352, 480}); // 480: the full control sets (16-ui-creative) keep 44 px knobs
+    radioCard_.setBox({394, 24, 352, 480});
+    multivoicerCard_.setBox({764, 24, 352, 480});
 
     // PRE-FX page: section switch, the compressor card {20, 52, 400, 420} and the Trance Gate card {440, 52, 680, 420}
     {
