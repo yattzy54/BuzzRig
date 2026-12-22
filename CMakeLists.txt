@@ -711,6 +711,10 @@ target_include_directories(buzzrig_pre_eq_test PRIVATE src)
 add_executable(buzzrig_input_comp_test tests/buzzrig_input_comp_test.cpp)
 target_include_directories(buzzrig_input_comp_test PRIVATE src)
 
+# Flanger core (v3 25-flanger) has no host or JUCE dependencies.
+add_executable(buzzrig_flanger_test tests/buzzrig_flanger_test.cpp)
+target_include_directories(buzzrig_flanger_test PRIVATE src)
+
 # Input calibrator core (v3 23-autogain-core) has no host or JUCE dependencies.
 add_executable(buzzrig_input_calibrator_test tests/buzzrig_input_calibrator_test.cpp)
 target_include_directories(buzzrig_input_calibrator_test PRIVATE src)

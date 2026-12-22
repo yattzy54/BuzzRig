@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 188** · ✅ 48 · 🟡 89 · 🔄 11 · ➡️ 0 · ⬜ 40 · ⛔ 0
+**Всего 188** · ✅ 48 · 🟡 89 · 🔄 10 · ➡️ 0 · ⬜ 41 · ⛔ 0
 
-## Сейчас в работе (11)
+## Сейчас в работе (10)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -29,10 +29,9 @@
 | 🔄 [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
 | 🔄 [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
 | 🔄 [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
-| 🔄 [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
 | 🔄 [`25-freeze`](TASKS.md) | 1.5 E2 | Спектральный Freeze |
 
-## Можно брать по порядку волн (4)
+## Можно брать по порядку волн (5)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -40,6 +39,7 @@
 | ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
+| ⬜ [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
 
 ## Резерв по запросу (1)
 
@@ -424,7 +424,7 @@
 - ⬜ `25-split` — Low/High Split для Dual Amp
 - ⬜ `25-air` — Air Mix
 - 🔄 `25-swell` — Auto Swell
-- 🔄 `25-flanger` — Flanger в MOD
+- ⬜ `25-flanger` — Flanger в MOD: ядро готово, 901 проверка; осталось: подключение, хост, слух ([отчёт](iterations/25-flanger.md))
 - ⬜ `25-cloud` — Гранулярное облако
 - 🔄 `25-freeze` — Спектральный Freeze
 
