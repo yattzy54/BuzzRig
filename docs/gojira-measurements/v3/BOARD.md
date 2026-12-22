@@ -12,7 +12,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 151** · ✅ 44 · 🟡 65 · 🔄 1 · ➡️ 1 · ⬜ 40 · ⛔ 0
+**Всего 158** · ✅ 44 · 🟡 65 · 🔄 1 · ➡️ 1 · ⬜ 47 · ⛔ 0
 
 ## Сейчас в работе (1)
 
@@ -20,11 +20,10 @@
 |---|---|
 | 🔄 [`23-trance-gate`](TASKS.md) | Trance Gate |
 
-## Можно брать (25)
+## Можно брать (23)
 
 | ID | Задача |
 |---|---|
-| ➡️ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
 | ⬜ [`05-nam-start`](TASKS.md) | модель NAM готова с первого отсчёта |
 | ⬜ [`11-conv-race`](TASKS.md) | гонка при загрузке IR во время игры |
 | ⬜ [`16-test-tails`](TASKS.md) | остатки тестовой оснастки |
@@ -33,16 +32,15 @@
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 | ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
-| ⬜ [`07-nam-capture`](TASKS.md) | режим «NAM capture» для Fuzz, OD, DRT и Grind |
+| ⬜ [`11-cab-double`](TASKS.md) | шум фильтров кабинета |
 | ⬜ [`11-mir-cpu`](TASKS.md) | замер CPU мульти-IR |
 | ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
 | ⬜ [`11-rust`](TASKS.md) | середина и верх Rust |
 | ⬜ [`11-piezo`](TASKS.md) | Piezo отдельным путём |
-| ⬜ [`11-nam-amp`](TASKS.md) | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
 | ⬜ [`15-radio-int`](TASKS.md) | Radio в BuzzRig |
 | ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
-| ⬜ [`18-tracker-latency`](TASKS.md) | быстрее определять начало ноты |
+| ⬜ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
 | ⬜ [`10-wow-fix`](TASKS.md) | клики WOW при быстрой педали |
 | ⬜ [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
 | ⬜ [`09-live`](TASKS.md) | двойные атаки Live |
@@ -50,33 +48,42 @@
 | ⬜ [`21-sub-block`](TASKS.md) | отдельный блок SUB |
 | ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 |
 
-## Нужен человек (6)
+## Нужен человек (9)
 
 | ID | Задача | Ждёт |
 |---|---|---|
+| ⬜ [`16-ui-look`](TASKS.md) | просмотр каркаса | 16-ui-creative, 16-ui-synth, 16-ui-tract |
 | ⬜ [`22-host-sats`](TASKS.md) | сателлиты и вкладки BuzzRig в живом REAPER | 22-host-prep |
 | ⬜ [`22-listen`](TASKS.md) | прослушивание накопленных изменений BuzzRig | 22-host-prep |
+| ⬜ [`18-di-labels`](TASKS.md) | разметка нот на DI | можно сейчас |
 | 🟡 [`00b-v4`](TASKS.md) | настоящий проект v4 | можно сейчас |
 | ⬜ [`16-output`](TASKS.md) | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
+| ⬜ [`22-host-final`](TASKS.md) | повторная проверка в хосте и на слух | 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 
-## Ждут зависимости или решения (12)
+## Ждут зависимости или решения (18)
 
 | ID | Задача | Ждёт |
 |---|---|---|
 | ⬜ [`05-amp-start`](TASKS.md) | первые 15 мс усилителя | 05-nam-start |
-| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
+| ➡️ [`16-ui-shell`](TASKS.md) | общая карточка модуля и карта вкладок | 23-trance-gate |
+| ⬜ [`16-ui-creative`](TASKS.md) | Glitch, Radio и Multivoicer на CREATIVE | 16-ui-shell |
+| ⬜ [`16-ui-synth`](TASKS.md) | Guitar Synth на SYNTH | 16-ui-shell |
+| ⬜ [`16-ui-tract`](TASKS.md) | будущие модули на вкладках тракта | 16-ui-shell |
+| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch, 16-ui-tract |
+| ⬜ [`07-nam-capture`](TASKS.md) | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | цепочка из нескольких Pedal NAM | 11-nam-amp |
-| ⬜ [`11-cab-double`](TASKS.md) | шум фильтров кабинета | после решения R11 |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
-| ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
+| ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
+| ⬜ [`11-nam-amp`](TASKS.md) | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 | 05-nam-start |
+| ⬜ [`18-tracker-latency`](TASKS.md) | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker! |
 | ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
 | ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB | 21-sub-block |
 | ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
-| ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 22-listen |
+| ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-final, 22-ab |
 
 <!-- overview:end -->
 
@@ -182,7 +189,7 @@
 - 🟡 `06-modern` — режим Modern, база для подгонок; осталось: слух, хост ([отчёт](iterations/06-modern.md))
 - 🟡 `06-modern-fit2` — 60/65 критериев, Vintage побитно прежний; осталось: слух, хост ([отчёт](iterations/06-modern-fit2.md))
 - 🟡 `06-modern-fit3` — переход на малом уровне точнее, 60/65; осталось — `06-modern-fit4`, слух, хост ([отчёт](iterations/06-modern-fit3.md))
-- ➡️ `06-modern-fit4` — динамика Modern, открытые V5.a/V8/V7.c/V2.b
+- ⬜ `06-modern-fit4` — динамика Modern, открытые V5.a/V8/V7.c/V2.b
 </details>
 
 <details open>
@@ -288,12 +295,17 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 1/7 готово, 4 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 1/12 готово, 4 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
 - 🟡 `16-sat-pdc` — уведомление о задержке в сателлитах; осталось: хост: PDC после открытия проекта ([отчёт](iterations/16-sat-pdc.md))
 - 🟡 `16-tabs-order` — новый порядок вкладок по R12, 117/117, старый звук побитно; осталось: живое окно и хост ([отчёт](iterations/16-tabs-order.md))
+- ➡️ `16-ui-shell` — общая карточка модуля и карта вкладок
+- ⬜ `16-ui-creative` — Glitch, Radio и Multivoicer видны на CREATIVE
+- ⬜ `16-ui-synth` — Guitar Synth виден на SYNTH
+- ⬜ `16-ui-tract` — будущие модули видны на вкладках тракта
+- ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
 - 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))
 - ⬜ `16-test-tails` — остатки тестовой оснастки
@@ -310,10 +322,11 @@
 </details>
 
 <details>
-<summary><b>18 · Анализ нот</b> — 0/2 готово, 1 частично</summary>
+<summary><b>18 · Анализ нот</b> — 0/3 готово, 1 частично</summary>
 
 - 🟡 `18-tracker` — `NoteTracker`: синтетика M8 PASS; на DI p95 начала 228 мс, нет ручной разметки ([отчёт](iterations/18-tracker.md))
 - ⬜ `18-tracker-latency` — p95 начала ноты ≤60 мс
+- ⬜ `18-di-labels` — разметка нот на DI человеком
 </details>
 
 <details>
@@ -343,7 +356,7 @@
 </details>
 
 <details>
-<summary><b>22 · Поставка и M9</b> — 0/6 готово</summary>
+<summary><b>22 · Поставка и M9</b> — 0/7 готово</summary>
 
 - ⬜ `22-loopback` — физический loopback интерфейса (Live / HQ / bypass)
 - ⬜ `22-ab` — слепое сравнение Gojira/BuzzRig в REAPER на DI A01–B02 и новых DI
@@ -351,6 +364,7 @@
 - ⬜ `22-host-sats` — сателлиты и вкладки в живом REAPER
 - ⬜ `22-host-prep` — сборка, проекты и чек-лист для хоста
 - ⬜ `22-listen` — прослушивание накопленных изменений
+- ⬜ `22-host-final` — повторная проверка в хосте и на слух после волны 3
 </details>
 
 <details open>
