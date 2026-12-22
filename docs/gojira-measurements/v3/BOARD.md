@@ -12,16 +12,15 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 158** · ✅ 45 · 🟡 69 · 🔄 2 · ➡️ 0 · ⬜ 42 · ⛔ 0
+**Всего 159** · ✅ 46 · 🟡 69 · 🔄 1 · ➡️ 0 · ⬜ 43 · ⛔ 0
 
-## Сейчас в работе (2)
+## Сейчас в работе (1)
 
 | ID | Задача |
 |---|---|
 | 🔄 [`00d-tc09-full`](TASKS.md) | остаток TC-09 |
-| 🔄 [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
 
-## Можно брать (20)
+## Можно брать (21)
 
 | ID | Задача |
 |---|---|
@@ -42,6 +41,7 @@
 | ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
 | ⬜ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
 | ⬜ [`10-wow-fix`](TASKS.md) | клики WOW при быстрой педали |
+| ⬜ [`09-hq-retouch`](TASKS.md) | HQ размазывает касание струны после затухания |
 | ⬜ [`09-live`](TASKS.md) | двойные атаки Live |
 | ⬜ [`21-sub-block`](TASKS.md) | отдельный блок SUB |
 | ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 |
@@ -215,14 +215,15 @@
 </details>
 
 <details open>
-<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 1/7 готово, 4 частично</summary>
+<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/8 готово, 4 частично</summary>
 
 - `09-hq-stop` · хвост после жёсткого стопа
   - 🟡 `09-hq-stop` — покадровый гейт опоры; осталось: 82,4 Гц −12 st (−25,9 при цели −30 дБ), слух, хост ([отчёт](iterations/09-hq-stop.md))
   - ✅ `09-hq-stop-ref` — сравнение с Gojira X ([отчёт](iterations/09-hq-stop-ref.md))
   - 🟡 `09-hq-stop-di` — ограничитель хвоста, Ultra +7 FAIL ([отчёт](iterations/09-hq-stop-di.md))
   - 🟡 `09-hq-stop-ultra` — опережение защиты атаки 15 мс, +7 st PASS при 48 кГц; остаются tier A и 44,1 кГц ([отчёт](iterations/09-hq-stop-ultra.md))
-- 🔄 `09-hq-attack` — тихие атаки легато `tr_m12_A01`
+- ✅ `09-hq-attack` — тихие атаки HQ: систематического опоздания нет, 213 атак разобраны ([отчёт](iterations/09-hq-attack.md))
+- ⬜ `09-hq-retouch` — HQ размазывает касание струны после затухания
 - ⬜ `09-live` — двойные атаки `v1_dyn_+12`, `tr_p07_A06` и синтетика −12 st
 - 🟡 `09-sat` — плагин `BuzzRig Transpose`: 76/76, паритет с BuzzRig 200/200; без `tonality`, хост и слух не проверены ([отчёт](iterations/09-transpose-satellite.md))
 </details>
