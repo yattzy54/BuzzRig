@@ -37,6 +37,11 @@ LATER_IDS = [
     'fuzzBass', 'fuzzTreble', 'fuzzLevel', 'pedalNamOn', 'pedalNamIn', 'pedalNamOut',
     'dlyDuck', 'doublerLayout', 'revMode', 'revDuck', 'shimmerOn', 'shimmerPitch',
     'shimmerDecay', 'shimmerDamping', 'shimmerDuck', 'shimmerMix', 'shimmerFreeze',
+    'tremOn', 'tremMode', 'tremShape', 'tremSync', 'tremRate', 'tremNote', 'tremDepth', 'tremPhase',
+    'rdlOn', 'rdlTime', 'rdlSync', 'rdlNote', 'rdlFb', 'rdlMix', 'rdlLowCut', 'rdlHighCut',
+    'compOn', 'compMode', 'compThresh', 'compRatio', 'compAttack', 'compRelease', 'compMix', 'compMakeup',
+    'tgOn', 'tgSteps', 'tgRate', 'tgAttack', 'tgRelease', 'tgSwing', 'tgMix', 'tgTrigger', 'tgThresh',
+    *[f'tgStep{i:02d}' for i in range(1, 33)],
 ]
 REGISTRY = {'counts': {}, 'count': None}
 
