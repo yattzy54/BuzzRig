@@ -14,13 +14,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 183** · ✅ 48 · 🟡 77 · 🔄 0 · ➡️ 0 · ⬜ 58 · ⛔ 0
+**Всего 183** · ✅ 48 · 🟡 78 · 🔄 0 · ➡️ 0 · ⬜ 57 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать по порядку волн (25)
+## Можно брать по порядку волн (24)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -47,7 +47,6 @@
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 | ⬜ [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
 | ⬜ [`25-freeze`](TASKS.md) | 1.5 E2 | Спектральный Freeze |
-| ⬜ [`26-shift`](TASKS.md) | 2.0 X1 | Прототип Frequency Shifter |
 | ⬜ [`26-formant`](TASKS.md) | 2.0 X1 | Прототип формантного фильтра |
 
 ## Резерв по запросу (1)
@@ -432,9 +431,9 @@
 </details>
 
 <details open>
-<summary><b>26 · Прототипы 2.0</b> — 0/3 готово</summary>
+<summary><b>26 · Прототипы 2.0</b> — 0/3 готово, 1 частично</summary>
 
-- ⬜ `26-shift` — Прототип Frequency Shifter
+- 🟡 `26-shift` — Прототип Frequency Shifter ([отчёт](iterations/26-shift.md))
 - ⬜ `26-crush` — Прототип Bitcrusher
 - ⬜ `26-formant` — Прототип формантного фильтра
 
