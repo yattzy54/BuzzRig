@@ -633,6 +633,20 @@ target_include_directories(buzzrig_input_calibrator_test PRIVATE src)
 add_executable(buzzrig_trance_gate_test tests/buzzrig_trance_gate_test.cpp)
 target_include_directories(buzzrig_trance_gate_test PRIVATE src)
 
+# Transport latency compensation (v3 23-trance-gate), checked against the Trance Gate and Tremolo cores.
+add_executable(buzzrig_transport_delay_test tests/buzzrig_transport_delay_test.cpp)
+target_include_directories(buzzrig_transport_delay_test PRIVATE src)
+
+# Trance Gate step editor component (v3 23-trance-gate); not yet part of the BuzzRig editor.
+add_executable(buzzrig_trance_steps_ui_test tests/buzzrig_trance_steps_ui_test.cpp)
+target_include_directories(buzzrig_trance_steps_ui_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_trance_steps_ui_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_trance_steps_ui_test PRIVATE
+    BuzzRigAssets
+    juce::juce_gui_extra
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Tremolo core (v3 23-tremolo-core) has no host or JUCE dependencies.
 add_executable(buzzrig_tremolo_test tests/buzzrig_tremolo_test.cpp)
 target_include_directories(buzzrig_tremolo_test PRIVATE src)
