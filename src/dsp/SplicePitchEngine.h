@@ -109,6 +109,8 @@ private:
     float corrDec(int64_t endA, int64_t endB, int Wd) const noexcept;
     void trackPeriod() noexcept;
     void searchJump(double curDelay, int jMin, int jMax, int dir, double& bestJ, float& bestCorr) const noexcept;
+    // Intermediate delay on the way back to unison when the head is out of phase with the dry signal.
+    bool findUnisonStep(double& via) const noexcept;
     void startSplice(double newDelay, float rho, int xfadeLen) noexcept;
     void detectOnset(float mono) noexcept;
 
@@ -162,6 +164,12 @@ private:
     int xfadePos_ = 0, xfadeLen_ = 0;
     float xfadeRho_ = 1.0f;
     int checkCountdown_ = 0;
+    // Correlation needed to crossfade at unison: onto the dry signal, and onto an intermediate delay (60 degrees of a
+    // sine). The first is lower, so that a half turn takes three crossfades and not a tiny fourth one.
+    static constexpr float kUnisonMinCorr = 0.45f, kUnisonStepCorr = 0.5f;
+    static constexpr float kUnisonSteadyCorr = 0.98f;
+    static constexpr int kMaxUnisonSteps = 3;
+    int unisonSteps_ = 0;
     int64_t spliceCount_ = 0;
 
     // Onset tracking (absolute sample positions)

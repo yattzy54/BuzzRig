@@ -102,6 +102,7 @@ void SplicePitchEngine::reset() {
     inXfade_ = false;
     xfadePos_ = xfadeLen_ = 0;
     checkCountdown_ = 0;
+    unisonSteps_ = 0;
     spliceCount_ = 0;
     envFast_ = envSlow_ = 0.0f;
     inEnv_ = outEnv_ = 0.0f;
@@ -318,6 +319,39 @@ void SplicePitchEngine::searchJump(double curDelay, int jMin, int jMax, int dir,
         if (v > bf) { bf = v; bestJ = J; }
     }
     bestCorr = bf;
+}
+
+bool SplicePitchEngine::findUnisonStep(double& via) const noexcept {
+    // Whole-sample delay that goes well with the current head and is as close as possible in phase to the dry signal.
+    // Coarse scan on the decimated signal: the target is a slope of the correlation, not a peak, so no refinement.
+    const int from = static_cast<int>(std::lround(cur_.delay));
+    int hi = from;
+    // A step back repeats up to half a period. Allowed only while everything from there to the newest sample still repeats
+    // with the tracked period: a legato note that the onset detector missed must not be followed by the old one again.
+    if (periodConf_ >= 0.6f && period_ > 0) {
+        const int back = from + period_ / 2;
+        if (back <= minDelaySamples_ + 2 * maxJump_ && corrFull(n_, n_ - period_, back, 1) >= kUnisonSteadyCorr)
+            hi = back;
+    }
+    if (lastOnsetPos_ >= 0)
+        hi = static_cast<int>(std::min<int64_t>(hi, n_ - lastOnsetPos_)); // never in front of the attack
+    const int Wd = trackWinDec_;
+    const int64_t curD = (n_ - from) / decim_, dryD = (n_ - minDelaySamples_) / decim_;
+    const float direct = corrDec(curD, dryD, Wd);
+    if (direct >= kUnisonMinCorr)
+        return false;
+    float best = direct + 0.1f;
+    bool found = false;
+    for (int d = minDelaySamples_ + decim_; d <= hi; d += decim_) {
+        const int64_t e = (n_ - d) / decim_;
+        const float toDry = corrDec(e, dryD, Wd);
+        if (toDry > best && corrDec(curD, e, Wd) >= kUnisonStepCorr) {
+            best = toDry + 0.01f; // equal phases one period apart: keep the shorter delay
+            via = d;
+            found = true;
+        }
+    }
+    return found;
 }
 
 void SplicePitchEngine::startSplice(double newDelay, float rho, int xfadeLen) noexcept {
@@ -565,12 +599,24 @@ void SplicePitchEngine::process(const float* const* inputs, float* const* output
 
             if (!decided && --checkCountdown_ <= 0) {
                 checkCountdown_ = kCheckInterval;
+                if (std::abs(targetRatio_ - 1.0) > 1e-6)
+                    unisonSteps_ = 0; // the pedal left the heel before the return was over
                 const int64_t p = n_ - static_cast<int64_t>(std::lround(cur_.delay));
 
                 if (std::abs(r - 1.0) <= 1e-6 && std::abs(targetRatio_ - 1.0) <= 1e-6 && cur_.delay > dMin + 0.5) {
-                    // Returning to unison (e.g. WOW pedal at heel 0%): crossfade straight back to exact dMin
-                    const float corr = std::max(0.0f, corrFull(p, n_ - minDelaySamples_, corrWin_, 2));
-                    startSplice(dMin, corr, maxXfade_);
+                    // Returning to unison (e.g. WOW pedal at heel 0%): crossfade back to exact dMin. At unison the
+                    // head stands still, so a phase opposed to the dry signal stays opposed however long we wait:
+                    // then turn the phase in steps small enough for a level crossfade, the last one onto dMin.
+                    const float direct = corrFull(p, n_ - minDelaySamples_, corrWin_, 2);
+                    double via = 0.0;
+                    if (direct < kUnisonMinCorr && unisonSteps_ < kMaxUnisonSteps && findUnisonStep(via)) {
+                        ++unisonSteps_;
+                        const float corr = corrFull(p, n_ - static_cast<int64_t>(via), corrWin_, 2);
+                        startSplice(via, corr, maxXfade_);
+                    } else {
+                        unisonSteps_ = 0;
+                        startSplice(dMin, std::max(0.0f, direct), maxXfade_);
+                    }
                 } else if (r < 1.0 - 1e-6) {
                     // Down-shift: if input abruptly dropped to silence while the read head is still
                     // trailing in a loud sustain, jump straight to dMin to avoid an echo fragment.

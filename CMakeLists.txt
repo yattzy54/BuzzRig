@@ -420,6 +420,10 @@ target_link_libraries(buzzrig_midi_rt_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Splice engine coming back to unison without a level dip (v3 card 10-wow-heel).
+add_executable(splice_unison_test tests/splice_unison_test.cpp)
+target_link_libraries(splice_unison_test PRIVATE polypitch_dsp)
+
 # Fast WOW pedal moves by parameter and CC in the real processBlock (v3 card 10-wow-fix).
 add_executable(buzzrig_wow_pedal_test tests/buzzrig_wow_pedal_test.cpp)
 target_include_directories(buzzrig_wow_pedal_test PRIVATE
