@@ -12,7 +12,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 158** · ✅ 45 · 🟡 71 · 🔄 1 · ➡️ 0 · ⬜ 41 · ⛔ 0
+**Всего 158** · ✅ 45 · 🟡 72 · 🔄 1 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
 ## Сейчас в работе (1)
 
@@ -20,7 +20,7 @@
 |---|---|
 | 🔄 [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
 
-## Можно брать (20)
+## Можно брать (19)
 
 | ID | Задача |
 |---|---|
@@ -30,7 +30,6 @@
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
-| ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
 | ⬜ [`11-cab-double`](TASKS.md) | шум фильтров кабинета |
 | ⬜ [`11-mir-cpu`](TASKS.md) | замер CPU мульти-IR |
 | ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
@@ -255,12 +254,12 @@
 </details>
 
 <details>
-<summary><b>12 · EQ и Palm EQ</b> — 0/4 готово, 2 частично</summary>
+<summary><b>12 · EQ и Palm EQ</b> — 0/4 готово, 3 частично</summary>
 
 - 🟡 `12-palm-eq` — ядро и тест 44/44; критерий не выполнен — `12-palm-eq-detect` ([отчёт](iterations/12-palm-eq.md))
 - 🟡 `12-doubler` — `doublerLayout` Legacy/Studio, 18/19; осталось: D6 в `16-test-debt`, слух, хост ([отчёт](iterations/12-doubler.md))
 - ⬜ `12-eq-position` — выбор позиции EQ: перед Cab / в конце тракта
-- ⬜ `12-palm-eq-detect` — разделить palm mute и открытый аккорд
+- 🟡 `12-palm-eq-detect` — спад и ручная чувствительность классы не разделяют, критерий FAIL; ждёт решения владельца ([отчёт](iterations/12-palm-eq-detect.md))
 </details>
 
 <details>
