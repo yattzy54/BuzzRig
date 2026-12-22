@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 188** · ✅ 48 · 🟡 89 · 🔄 9 · ➡️ 0 · ⬜ 42 · ⛔ 0
+**Всего 188** · ✅ 48 · 🟡 89 · 🔄 11 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (9)
+## Сейчас в работе (11)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -27,8 +27,10 @@
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
 | 🔄 [`21-hm2`](TASKS.md) | 1.5 E1 | профиль Drive HM-2 |
+| 🔄 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | 🔄 [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
 | 🔄 [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
+| 🔄 [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости |
 
 ## Можно брать по порядку волн (7)
 
@@ -63,11 +65,10 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (25)
+## Ждут зависимости или решения (23)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 24-rig-ab, 24-presets |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
@@ -81,7 +82,6 @@
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`24-rig-ab`](TASKS.md) | MVP M5 | Сравнение A/B всего рига | 24-sections, 24-limiter |
-| ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости | 24-limiter |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect!, 15-radio-int, 12-eq-position |
 | ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR | 24-rig-ab |
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced | 24-sections |
@@ -380,7 +380,7 @@
 - ⬜ `22-ab` — слепое сравнение Gojira/BuzzRig в REAPER на DI A01–B02 и новых DI
 - ⬜ `22-release` — тест 9 пакетов, форматов, миграций, лицензий и CPU
 - ⬜ `22-host-sats` — сателлиты и вкладки в живом REAPER
-- ⬜ `22-host-prep` — сборка, проекты и чек-лист для хоста
+- 🔄 `22-host-prep` — сборка, проекты и чек-лист для хоста
 - ⬜ `22-listen` — прослушивание накопленных изменений
 - ⬜ `22-host-final` — повторная проверка в хосте и на слух после MVP
 </details>
@@ -406,7 +406,7 @@
 - 🔄 `24-sections` — Независимые выключатели четырёх секций
 - 🔄 `24-limiter` — Выходной лимитер с Ceiling и GR
 - ⬜ `24-rig-ab` — Сравнение A/B всего рига
-- ⬜ `24-presets` — Банк MVP и баланс громкости
+- 🔄 `24-presets` — Банк MVP и баланс громкости
 - ⬜ `24-mvp` — Приёмка кандидата MVP владельцем
 - ⬜ `24-relink` — Восстановление перемещённых моделей и IR
 - ⬜ `24-simple` — Простое управление и Advanced
