@@ -389,6 +389,17 @@ target_link_libraries(buzzrig_reverse_delay_connect_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Input compressor in the real processor and editor, headless (v3 card 10-comp-connect).
+add_executable(buzzrig_comp_connect_test tests/buzzrig_comp_connect_test.cpp)
+target_include_directories(buzzrig_comp_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_comp_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_comp_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Studio Gate strip of the editor, headless (v3 stage 08-gate-ui).
 add_executable(buzzrig_gate_ui_test tests/buzzrig_gate_ui_test.cpp)
 target_include_directories(buzzrig_gate_ui_test PRIVATE

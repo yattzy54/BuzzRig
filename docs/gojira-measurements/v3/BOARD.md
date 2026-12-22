@@ -12,16 +12,15 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 144** · ✅ 43 · 🟡 63 · 🔄 2 · ➡️ 1 · ⬜ 35 · ⛔ 0
+**Всего 144** · ✅ 43 · 🟡 64 · 🔄 1 · ➡️ 1 · ⬜ 35 · ⛔ 0
 
-## Сейчас в работе (2)
+## Сейчас в работе (1)
 
 | ID | Задача |
 |---|---|
-| 🔄 [`10-comp-connect`](TASKS.md) | компрессор в тракт |
 | 🔄 [`16-test-debt`](TASKS.md) | три известных падения тестов |
 
-## Можно брать (21)
+## Можно брать (22)
 
 | ID | Задача |
 |---|---|
@@ -32,6 +31,7 @@
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 | ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
+| ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate |
 | ⬜ [`11-mir-cpu`](TASKS.md) | замер CPU мульти-IR |
 | ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
@@ -58,13 +58,12 @@
 | ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 
-## Ждут зависимости или решения (11)
+## Ждут зависимости или решения (10)
 
 | ID | Задача | Ждёт |
 |---|---|---|
 | ⬜ [`16-test-runner`](TASKS.md) | единый прогон тестов и CI | 16-test-debt |
 | ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
-| ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate | 10-comp-connect |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
@@ -220,13 +219,13 @@
 </details>
 
 <details>
-<summary><b>10 · Pre-FX</b> — 0/6 готово, 3 частично</summary>
+<summary><b>10 · Pre-FX</b> — 0/6 готово, 4 частично</summary>
 
 - 🟡 `10-eq` — ядро Pre-EQ 38/38; осталось: параметры и подключение в процессор, хост ([отчёт](iterations/10-eq.md))
 - 🟡 `10-comp` — ядро VCA/Opt 77/77, статика на 100 Гц 0,364 dB > 0,3, эталона нет; осталось: подключение, хост ([отчёт](iterations/10-comp.md))
 - 🟡 `10-wow` — дефект: клики/провалы при быстром Pedal на блоках ≥512; осталось: `10-wow-fix`, живая запись ([отчёт](iterations/10-wow.md))
 - ⬜ `10-wow-fix` — клики WOW при быстрой педали на блоках ≥512
-- 🔄 `10-comp-connect` — компрессор в тракт и на PRE-FX
+- 🟡 `10-comp-connect` — подключён на PRE-FX, старый звук побитно; осталось: хост и слух ([отчёт](iterations/10-comp-connect.md))
 - ⬜ `10-eq-connect` — Pre-EQ в тракт и на PRE-FX
 </details>
 

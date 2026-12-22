@@ -60,7 +60,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | 0 · основа | `16-test-debt` → `16-test-runner` | — | Все тесты проходят или имеют обоснованный допуск; первый отсчёт рендера воспроизводим |
 | 0Б · исправления | `05-nam-start` → `10-wow-fix` → `04-chug-96k` → `04-chug-switch` | `09-hq-attack`, `00d-tc09-full` | Дефекты закрыты своими тестами; Transpose, OCT и PolyShift без регрессии |
 | 1 · хост и слух | `22-host-prep` → человек: `22-host-sats`, `22-listen`, `16-output`, `00b-v4`, `22-loopback` | — | Дефекты из хоста заведены задачами. Волну 2 держит только `22-host-prep`, проверки человека идут рядом |
-| 2 · Pre-FX и EQ | `10-comp-connect` → `10-eq-connect` → `12-eq-position` | `09-live`, `12-palm-eq-detect` | О1–О8 после каждой задачи |
+| 2 · Pre-FX и EQ | `10-eq-connect` → `12-eq-position` | `09-live`, `12-palm-eq-detect` | О1–О8 после каждой задачи |
 | 3 · новые функции | `23-trance-gate` | `06-modern-fit4`, `18-tracker-latency` | О1–О8; общий транспорт хоста сделан один раз в `23-trance-gate` |
 | 4 · кабинет | `11-mir-cpu` → `11-mir-dsp` → `11-mir-ui` → `11-cab-align` → `11-cab-mics` | `11-cln`, `11-rust` | Старые сессии A/B побитно; p99 CPU в пределах цели; IR прослушаны владельцем |
 | 5 · творческие блоки | `15-radio-int` → `17-glitch-int` → `19-synth-int` → `20-multi-int` | — | Паритет с сателлитом. Последние две ждут `DONE` у `18-tracker`, для него нужна разметка DI человеком |
@@ -195,16 +195,6 @@ R1–R13 приняты 22.12.2026. Открытых вопросов нет.
 - Приёмка: по каждому блоку записано «принято», «отклонено» или «нужна правка» с таймкодом. Агент переносит вердикты в статусы.
 
 ## Pre-FX и EQ: подключить готовое
-
-### 10-comp-connect · компрессор в тракт
-- Исполнитель: агент
-- Зависит: 10-comp, 16-tabs-order
-- Файлы: `src/buzzrig/dsp/InputComp.h`, `BuzzRigProcessor.*`, `BuzzRigEditor.*`, `CMakeLists.txt`, новый тест процессора.
-- Контекст: ядро готово, 77/77, задержка 0 ([10-comp](iterations/10-comp.md)). Место: сразу после блока «4b» Chug и перед Trance Gate и WOW. Активен при `pitchSecOn` и своём включении.
-- Сделать: по [рецепту](#рецепт-подключить-эффект-в-buzzrig). Параметры `compOn` (выкл), `compMode` (VCA, Opt), `compThresh` −60…0 (−24 дБ), `compRatio` 1…20 (4), `compAttack` 0,1…100 (10 мс), `compRelease` 10…1000 (100 мс), `compMix` 0…100 (50 %), `compMakeup` ±12 (0 дБ). `compOn` управляет `Parameters::bypass`. На PRE-FX (R11, R13) органы и индикатор подавления из `currentReductionDb()` через атомарное значение, индикатор перегруза входа.
-- Не делать: второй ограничитель; изменение констант ядра. Отклонение 0,364 дБ на 100 Гц при допуске 0,3 известно и остаётся отдельным вопросом.
-- Проверка: `buzzrig_input_comp_test`; новый тест: выход процессора с остальными секциями выключенными равен `InputComp` на выходе Chug; рендер DI с `--set compOn=1`.
-- Приёмка: выключенный и Mix 0 побитно прежние; О1–О8. Слух и хост в остаток.
 
 ### 10-eq-connect · Pre-EQ в тракт
 - Исполнитель: агент
@@ -546,6 +536,7 @@ R1–R13 приняты 22.12.2026. Открытых вопросов нет.
 | `23-tremolo` | Живое окно, REAPER AU/VST3, слух; фаза в режиме Host опережает сетку на задержку Transpose (58 отсчётов), исправление — в `23-trance-gate` | [отчёт](iterations/23-tremolo.md) |
 | `23-reverse-delay` | Живое окно, REAPER AU/VST3 (хвост до 317 с, с ревербом 347 с), слух | [отчёт](iterations/23-reverse-delay.md) |
 | `16-tabs-order` | Живое окно, REAPER AU/VST3, масштаб 200 % глазами | [отчёт](iterations/16-tabs-order.md) |
+| `10-comp-connect` | Живое окно, REAPER AU/VST3, слух VCA и Opt | [отчёт](iterations/10-comp-connect.md) |
 | `12-palm-eq` | Критерий не выполнен — `12-palm-eq-detect` | [отчёт](iterations/12-palm-eq.md) |
 | `12-doubler` | Слух, хост; D6 — `16-test-debt` | [отчёт](iterations/12-doubler.md) |
 | `13-duck` | Слух, хост | [отчёт](iterations/13-duck.md) |

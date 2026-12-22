@@ -5,6 +5,7 @@
 #include <cstring>
 #include <new>
 #include <numbers>
+#include <limits>
 #include <vector>
 
 using buzzrig::InputComp;
@@ -389,6 +390,20 @@ static void robustness() {
     check(ok, "300 random out-of-range parameter sets: output finite and bounded, GR >= 0");
 }
 
+// 10-comp-connect: one infinite sample must not leave the envelope infinite until reset().
+static void recoversFromInfinity() {
+    InputComp comp;
+    comp.prepare(48000.0);
+    std::vector<float> x(48000);
+    for (size_t i = 0; i < x.size(); ++i) x[i] = 0.1f * std::sin(0.05f * static_cast<float>(i));
+    x[100] = std::numeric_limits<float>::infinity();
+    float* ch[1] = {x.data()};
+    comp.process(ch, 1, static_cast<int>(x.size()));
+    int bad = 0;
+    for (size_t i = 101; i < x.size(); ++i) bad += std::isfinite(x[i]) ? 0 : 1;
+    check(bad == 0 && std::isfinite(comp.currentReductionDb()), "recovers after an infinite input sample", bad);
+}
+
 int main() {
     for (double sr : {44100.0, 48000.0, 96000.0}) staticCurve(sr, 1000.0, 0.3f, "1 kHz");
     staticCurve(48000.0, 200.0, 0.3f, "200 Hz");
@@ -405,6 +420,7 @@ int main() {
     smoothing();
     latency();
     robustness();
+    recoversFromInfinity();
     std::printf("\n%d PASS, %d FAIL\n", gPass, gFail);
     return gFail ? 1 : 0;
 }

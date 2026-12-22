@@ -38,7 +38,7 @@ void drawBreakPrint(juce::Graphics& g, juce::Rectangle<float> area, juce::Colour
     }
 }
 
-// The section switch behind each tab (nullptr: none). What the flags gate, see processBlock: pitchSecOn = WOW and OCT
+// The section switch behind each tab (nullptr: none). What the flags gate, see processBlock: pitchSecOn = Compressor, WOW and OCT
 // (PRE-FX effects will join them); preFxSecOn = Pedal NAM, the drive pedals, Phaser and Chorus.
 const char* sectionParamOfTab(int tab) {
     using Nav = SignalChainNavBar;
@@ -844,9 +844,31 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     driveSecBtn_.setComponentID("secDrive");
     modSecBtn_.setComponentID("secMod");
     for (auto* b : {&preFxSecBtn_, &pitchSecBtn_})
-        b->setTooltip("Section switch for WOW and OCT (PITCH tab)");
+        b->setTooltip("Section switch for the Compressor (PRE-FX tab), WOW and OCT (PITCH tab)");
     for (auto* b : {&driveSecBtn_, &modSecBtn_})
         b->setTooltip("Section switch for DRIVE (Pedal NAM, Grind, OD, DRT, Fuzz) and MOD (Phaser, Chorus)");
+
+    // ---- PRE-FX: input compressor (10-comp-connect) ----
+    bindCombo(preFxPage_, compModeBox_, param::kCompMode);
+    compModeBox_.setTooltip("COMP MODE: VCA = fixed release, Opt = release grows with the length of the compression");
+    setupToggle(preFxPage_, compOnBtn_, param::kCompOn, palette::kGold, "footswitch");
+    compOnBtn_.setComponentID(param::kCompOn);
+    compOnBtn_.getProperties().set("ledPos", "top");
+    compOnBtn_.setTooltip("COMPRESSOR on / off");
+    kCompThresh_  = &addKnob(preFxPage_, param::kCompThresh,  "THRESHOLD", palette::kGold, false, " dB", 1, false, true);
+    kCompRatio_   = &addKnob(preFxPage_, param::kCompRatio,   "RATIO",     palette::kGold, false, " : 1", 1, false, true);
+    kCompMix_     = &addKnob(preFxPage_, param::kCompMix,     "MIX",       palette::kGold, false, "%",   0, false, true);
+    kCompAttack_  = &addKnob(preFxPage_, param::kCompAttack,  "ATTACK",    palette::kGold, false, " ms", 1, false, true);
+    kCompRelease_ = &addKnob(preFxPage_, param::kCompRelease, "RELEASE",   palette::kGold, false, " ms", 0, false, true);
+    kCompMakeup_  = &addKnob(preFxPage_, param::kCompMakeup,  "MAKEUP",    palette::kGold, true,  " dB", 1, false, true);
+    kCompThresh_->slider->setTooltip("COMP THRESHOLD: level where compression starts");
+    kCompRatio_->slider->setTooltip("COMP RATIO: how much the level above the threshold is reduced");
+    kCompMix_->slider->setTooltip("COMP MIX: 0 % = dry only, 100 % = compressed only (parallel compression)");
+    kCompAttack_->slider->setTooltip("COMP ATTACK: how fast the gain goes down");
+    kCompRelease_->slider->setTooltip("COMP RELEASE: how fast the gain comes back");
+    kCompMakeup_->slider->setTooltip("COMP MAKEUP: gain of the compressed signal only");
+    for (auto* k : {kCompThresh_, kCompRatio_, kCompMix_, kCompAttack_, kCompRelease_, kCompMakeup_})
+        k->slider->setComponentID(k->paramId);
 
     // ---- POST-FX: Shimmer & Freeze ----
     bindCombo(postFxTimePage_, shimmerPitchBox_, param::kShimmerPitch);
@@ -1535,6 +1557,7 @@ void BuzzRigEditor::timerCallback() {
     meterOutDb_   = processor_.getOutputLevelDb();
     gateOpen_     = processor_.getGateOpen();
     chugActivity_ = processor_.getChugActivity();
+    updateCompMeter();
     tunerReading_ = processor_.getTunerReading();
 
     const auto& apvts = processor_.getAPVTS();
@@ -1660,6 +1683,11 @@ void BuzzRigEditor::timerCallback() {
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
             break;
         }
+        case ActiveTab::PreFx:
+            values[0] = read(param::kCompOn);
+            values[1] = read(param::kCompMode);
+            values[2] = read(param::kPitchSecOn);
+            break;
         case ActiveTab::Mod:
             values[0] = read(param::kPhsrOn);
             values[1] = read(param::kChrOn);
@@ -1735,7 +1763,6 @@ void BuzzRigEditor::timerCallback() {
             values[14] = reverseShownMs();
             break;
         case ActiveTab::Synth:
-        case ActiveTab::PreFx:
         case ActiveTab::Creative:
         case ActiveTab::Cab:
         case ActiveTab::Tone3000:
@@ -2228,10 +2255,81 @@ void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
     drawInsetPanel(g, strip, 5.0f, tokens::surface::bgPanel, palette::kAmber.withAlpha(on ? 0.6f : 0.28f), false);
 }
 
-// SYNTH, PRE-FX and CREATIVE have no effects yet: say so instead of drawing controls that do nothing.
+// Meter and overload LED of the compressor. Repaints only its own strip, and only when what it shows changes.
+void BuzzRigEditor::updateCompMeter() {
+    constexpr int kOverHoldTicks = 30; // ~1 s at 30 Hz
+    const float db = std::round(processor_.getCompReductionDb() * 10.0f) * 0.1f;
+    const bool wasOver = compOverTicks_ > 0;
+    if (processor_.takeCompOverload()) compOverTicks_ = kOverHoldTicks;
+    else if (compOverTicks_ > 0) --compOverTicks_;
+    if (db == compGrShown_ && wasOver == (compOverTicks_ > 0)) return;
+    compGrShown_ = db;
+    if (activeTab_ == ActiveTab::PreFx)
+        canvas_.repaint(juce::Rectangle<int>(36, kStageY + 126, 372, 46));
+}
+
+// PRE-FX: the compressor card on the left; the right area waits for the Trance Gate.
+void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
+    const float sy = static_cast<float>(kStageY);
+    const auto box = juce::Rectangle<float>(20.0f, sy + 52.0f, 400.0f, 420.0f);
+    const auto& apvts = processor_.getAPVTS();
+    const bool sec = *apvts.getRawParameterValue(param::kPitchSecOn) >= 0.5f;
+    const bool on = *apvts.getRawParameterValue(param::kCompOn) >= 0.5f;
+    const bool opt = *apvts.getRawParameterValue(param::kCompMode) >= 0.5f;
+    drawStompboxChassis(g, box, juce::Colour{0xff2e3238}, juce::Colour{0xff14161a}, 10.0f, false, true);
+    const auto win = box.reduced(22.0f, 0.0f).withHeight(44.0f).translated(0.0f, 20.0f);
+    drawInsetPanel(g, win, 4.0f, tokens::surface::bgBase, tokens::accent::neonCyan.withAlpha(on && sec ? .95f : .35f), on && sec);
+    g.setColour(tokens::accent::neonCyanBright);
+    g.setFont(tokens::typography::displayFont(22.f, true, .05f));
+    g.drawText("COMPRESSOR", win.reduced(12.f, 0.f), juce::Justification::centredLeft);
+    g.setFont(tokens::typography::monoFont(11.f, true));
+    g.drawText(juce::String(!sec ? "SECTION OFF" : on ? "ON" : "OFF") + "  |  " + (opt ? "OPT" : "VCA"),
+               win.reduced(12.f, 0.f), juce::Justification::centredRight);
+
+    // Gain reduction: 0..20 dB, left to right, linear.
+    const auto bar = juce::Rectangle<float>(48.0f, sy + 142.0f, 296.0f, 12.0f);
+    g.setColour(tokens::text::muted);
+    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
+    g.drawText("GAIN REDUCTION", juce::Rectangle<float>(bar.getX(), sy + 127.0f, 160.0f, 12.0f), juce::Justification::centredLeft);
+    g.setFont(tokens::typography::monoFont(10.0f, true));
+    g.setColour(tokens::text::primary);
+    g.drawText(juce::String(compGrShown_, 1) + " dB", juce::Rectangle<float>(bar.getRight() - 90.0f, sy + 127.0f, 90.0f, 12.0f),
+               juce::Justification::centredRight);
+    drawInsetPanel(g, bar, 2.0f, tokens::surface::bgBase, tokens::border::subtle, false);
+    const auto track = bar.reduced(2.0f);
+    g.setColour(tokens::accent::neonCyan);
+    g.fillRect(track.withWidth(track.getWidth() * std::min(compGrShown_, kCompMeterDb) / kCompMeterDb));
+    g.setFont(tokens::typography::monoFont(8.0f, true));
+    for (int mark : {0, 3, 6, 10, 15, 20}) {
+        const float x = track.getX() + track.getWidth() * static_cast<float>(mark) / kCompMeterDb;
+        g.setColour(tokens::text::muted);
+        g.drawVerticalLine(juce::roundToInt(std::min(x, track.getRight() - 1.0f)), bar.getBottom() + 1.0f, bar.getBottom() + 4.0f);
+        g.drawText(juce::String(mark), juce::Rectangle<float>(x - 12.0f, bar.getBottom() + 4.0f, 24.0f, 10.0f),
+                   juce::Justification::centred);
+    }
+    drawLedJewel(g, {380.0f, sy + 148.0f}, 5.0f, compOverTicks_ > 0, tokens::status::clipRed);
+    g.setColour(tokens::text::muted);
+    g.drawText("INPUT OVER", juce::Rectangle<float>(350.0f, sy + 158.0f, 60.0f, 10.0f), juce::Justification::centred);
+
+    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
+    g.drawText("MODE", juce::Rectangle<float>(37.0f, sy + 379.0f, 110.0f, 12.0f), juce::Justification::centred);
+    drawIndustrialNameplate(g, juce::Rectangle<float>(box.getCentreX() - 55.0f, box.getBottom() - 32.0f, 110.0f, 20.0f),
+                            "ENGAGE", on && sec);
+
+    const auto gate = juce::Rectangle<float>(440.0f, sy + 52.0f, 680.0f, 420.0f);
+    drawInsetPanel(g, gate, 8.f, tokens::surface::bgPanel, tokens::border::strong, false);
+    g.setColour(tokens::text::primary);
+    g.setFont(tokens::typography::displayFont(30.f, true, .08f));
+    g.drawText("TRANCE GATE", gate.withTrimmedTop(150.f).withHeight(40.f), juce::Justification::centred);
+    g.setColour(tokens::text::secondary);
+    g.setFont(tokens::typography::monoFont(12.f, true));
+    g.drawText("Trance Gate is not available in this version.", gate.withTrimmedTop(206.f).withHeight(22.f),
+               juce::Justification::centred);
+}
+
+// SYNTH and CREATIVE have no effects yet: say so instead of drawing controls that do nothing.
 void BuzzRigEditor::paintPlaceholderStage(juce::Graphics& g) {
     const bool synth = activeTab_ == ActiveTab::Synth;
-    const bool preFx = activeTab_ == ActiveTab::PreFx;
     const auto box = juce::Rectangle<float>(270.f, static_cast<float>(kStageY) + 150.f, 600.f, 190.f);
     drawInsetPanel(g, box, 8.f, tokens::surface::bgPanel, tokens::border::strong, false);
     g.setColour(tokens::text::primary);
@@ -2240,11 +2338,9 @@ void BuzzRigEditor::paintPlaceholderStage(juce::Graphics& g) {
     g.setColour(tokens::text::secondary);
     g.setFont(tokens::typography::monoFont(12.f, true));
     g.drawText(synth ? "Guitar Synth is not available in this version."
-               : preFx ? "Compressor and Trance Gate are not available in this version."
-                       : "Glitch, Radio and Multivoicer are not available in this version.",
+                     : "Glitch, Radio and Multivoicer are not available in this version.",
                box.withTrimmedTop(88.f).withHeight(22.f), juce::Justification::centred);
-    g.drawText(preFx ? "The switch above turns WOW and OCT (PITCH tab) on and off." : "This tab does not process audio.",
-               box.withTrimmedTop(116.f).withHeight(22.f), juce::Justification::centred);
+    g.drawText("This tab does not process audio.", box.withTrimmedTop(116.f).withHeight(22.f), juce::Justification::centred);
 }
 
 void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
@@ -2902,8 +2998,8 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
     if (g.clipRegionIntersects(stageRect_.getSmallestIntegerContainer().expanded(20))) {
         switch (activeTab_) {
             case ActiveTab::Synth:
-            case ActiveTab::PreFx:
             case ActiveTab::Creative: paintPlaceholderStage(g); break;
+            case ActiveTab::PreFx:  paintPreFxStage(g);  break;
             case ActiveTab::Pitch:  paintPitchStage(g);  break;
             case ActiveTab::Drive:  paintDriveStage(g);  break;
             case ActiveTab::Mod:    paintModStage(g);    break;
@@ -3040,8 +3136,18 @@ void BuzzRigEditor::resized() {
     postFxPage_.setBounds(stageBounds);
     t3kPage_.setBounds(stageBounds.reduced(24, 10));
 
-    // PRE-FX page: the section switch only. Free for the next cards: {20, 52, 400, 420} and {440, 52, 680, 420}
-    preFxSecBtn_.setBounds(20, 14, 220, 26);
+    // PRE-FX page: section switch and the compressor card. Free for 23-trance-gate: {440, 52, 680, 420}
+    {
+        preFxSecBtn_.setBounds(20, 14, 220, 26);
+        placeKnob(*kCompThresh_,   60, 196, 64, 64);
+        placeKnob(*kCompRatio_,   188, 196, 64, 64);
+        placeKnob(*kCompMix_,     316, 196, 64, 64);
+        placeKnob(*kCompAttack_,   60, 294, 64, 64);
+        placeKnob(*kCompRelease_, 188, 294, 64, 64);
+        placeKnob(*kCompMakeup_,  316, 294, 64, 64);
+        compModeBox_.setBounds(37, 394, 110, 24);
+        compOnBtn_.setBounds(183, 376, 74, 60);
+    }
 
     // PITCH page: WOW + OCT
     {
@@ -3497,7 +3603,7 @@ void BuzzRigEditor::refreshStatusStrip() {
 
     using Area = BuzzRigProcessor::Area;
     static constexpr Area kAreas[SignalChainNavBar::kTabs] = { // order = SignalChainNavBar::Tab
-        Area::None, Area::None, Area::Pitch, Area::Drive, Area::Mod, Area::Amp,
+        Area::None, Area::PreFx, Area::Pitch, Area::Drive, Area::Mod, Area::Amp,
         Area::Eq, Area::Cab, Area::PostFx, Area::None, Area::None};
     juce::String input = "DI " + db(processor_.getInputLevelDb());
     input << "  KEY " << (processor_.isKeyBusConnected() ? db(juce::Decibels::gainToDecibels(keyPeakHold_, -100.0f)) : juce::String("--"));

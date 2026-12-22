@@ -390,6 +390,24 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     rdlFloat(param::kRdlMix, "REVERSE Mix", 0.0f, 100.0f, 0.0f, 35.0f, "%");
     rdlFloat(param::kRdlLowCut, "REVERSE Low Cut", 20.0f, 1000.0f, 100.0f, 100.0f, "Hz");
     rdlFloat(param::kRdlHighCut, "REVERSE High Cut", 1000.0f, 16000.0f, 4000.0f, 6000.0f, "Hz");
+
+    // 10-comp-connect: appended after rdl* with the same version hint 6 (unreleased series). Off by default.
+    auto compFloat = [&](const char* id, const char* name, float lo, float hi, float step, float centre, float def,
+                         const char* unit) {
+        juce::NormalisableRange<float> range(lo, hi, step);
+        if (centre > lo) range.setSkewForCentre(centre);
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id, 6}, name, range, def,
+            juce::AudioParameterFloatAttributes().withLabel(unit)));
+    };
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kCompOn, 6}, "COMP On", false));
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{param::kCompMode, 6}, "COMP Mode",
+        juce::StringArray{"VCA", "Opt"}, 0));
+    compFloat(param::kCompThresh, "COMP Threshold", -60.0f, 0.0f, 0.1f, -60.0f, -24.0f, "dB");
+    compFloat(param::kCompRatio, "COMP Ratio", 1.0f, 20.0f, 0.1f, 4.0f, 4.0f, ":1");
+    compFloat(param::kCompAttack, "COMP Attack", 0.1f, 100.0f, 0.1f, 10.0f, 10.0f, "ms");
+    compFloat(param::kCompRelease, "COMP Release", 10.0f, 1000.0f, 1.0f, 100.0f, 100.0f, "ms");
+    compFloat(param::kCompMix, "COMP Mix", 0.0f, 100.0f, 1.0f, 0.0f, 50.0f, "%");
+    compFloat(param::kCompMakeup, "COMP Makeup", -12.0f, 12.0f, 0.1f, -12.0f, 0.0f, "dB");
     return {p.begin(), p.end()};
 }
 
@@ -685,6 +703,10 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     chugShaper_.prepare(sampleRate_);
     chugAdvanced_.prepare(sampleRate_, ChugShaper::Topology::Advanced);
     chugAdvancedActive_ = getBool(param::kChugAdvEngine);
+    inputComp_.prepare(sampleRate_);
+    compRunSamples_ = 0;
+    uiCompGrDb_.store(0.0f, std::memory_order_relaxed);
+    uiCompOver_.store(false, std::memory_order_relaxed);
     wowEngine_.prepare(sampleRate_, 2);
     oct1Engine_.prepare(sampleRate_, 2);
     oct2Engine_.prepare(sampleRate_, 2);
@@ -759,6 +781,10 @@ void BuzzRigProcessor::releaseResources() {
     transposeHqEngine_.reset();
     chugShaper_.reset();
     chugAdvanced_.reset();
+    inputComp_.reset();
+    compRunSamples_ = 0;
+    uiCompGrDb_.store(0.0f, std::memory_order_relaxed);
+    uiCompOver_.store(false, std::memory_order_relaxed);
     wowEngine_.reset();
     oct1Engine_.reset();
     oct2Engine_.reset();
@@ -893,6 +919,47 @@ void BuzzRigProcessor::applyKeyGateGain(juce::AudioBuffer<float>& main, int chan
     }
 }
 
+// 10-comp-connect. Off: the core is bypassed, fades out over its 15 ms and is then not run at all. The next switch-on
+// starts from a cleared core (no old envelope or Opt memory) and fades in; on the first block after prepare there
+// is no fade, the compressor is simply on.
+void BuzzRigProcessor::processInputComp(juce::AudioBuffer<float>& buffer, int channels, int numSamples, bool on) noexcept {
+    if (!on && compRunSamples_ <= 0) {
+        uiCompGrDb_.store(0.0f, std::memory_order_relaxed);
+        return;
+    }
+    InputComp::Parameters cp;
+    cp.mode = std::lround(getRaw(param::kCompMode)) == 1 ? InputComp::Mode::Opt : InputComp::Mode::VCA;
+    cp.thresholdDb = getRaw(param::kCompThresh);
+    cp.ratio = getRaw(param::kCompRatio);
+    cp.attackMs = getRaw(param::kCompAttack);
+    cp.releaseMs = getRaw(param::kCompRelease);
+    cp.mixPercent = getRaw(param::kCompMix);
+    cp.makeupDb = getRaw(param::kCompMakeup);
+    if (compRunSamples_ <= 0) {
+        cp.bypass = !rampSnap_;
+        inputComp_.setParameters(cp);
+        inputComp_.reset();
+    }
+    cp.bypass = !on;
+    inputComp_.setParameters(cp);
+    compRunSamples_ = on ? static_cast<int>(0.02 * sampleRate_) // longer than the fade of the core
+                         : compRunSamples_ - numSamples;
+
+    if (on)
+        for (int c = 0; c < channels; ++c)
+            if (buffer.getMagnitude(c, 0, numSamples) > 1.0f)
+                uiCompOver_.store(true, std::memory_order_relaxed);
+
+    // Short chunks only to catch the largest reduction for the meter; the core is sample by sample.
+    float reduction = 0.0f;
+    for (int pos = 0; pos < numSamples; pos += 32) {
+        float* io[2] = {buffer.getWritePointer(0) + pos, buffer.getWritePointer(std::min(1, channels - 1)) + pos};
+        inputComp_.process(io, channels, std::min(32, numSamples - pos));
+        reduction = std::max(reduction, inputComp_.currentReductionDb());
+    }
+    uiCompGrDb_.store(on ? reduction : 0.0f, std::memory_order_relaxed);
+}
+
 // 16-tabs: CPU readout. Two monotonic clock reads and two relaxed atomics per block.
 struct BuzzRigProcessor::ScopedCpuMeter {
     ScopedCpuMeter(BuzzRigProcessor& o, int n) noexcept : owner(o), samples(n), start(juce::Time::getHighResolutionTicks()) {}
@@ -978,6 +1045,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     if (getBool(param::kTunerMute)) {
         buffer.clear();
         uiOutDb_.store(-96.0f, std::memory_order_relaxed);
+        uiCompGrDb_.store(0.0f, std::memory_order_relaxed);
         return;
     }
 
@@ -1099,10 +1167,14 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         }
     }
 
+    const bool pitchSec = getBool(param::kPitchSecOn);
+    // 4c. Input compressor (10-comp-connect): zero latency, one linked detector. The Trance Gate (23-trance-gate, R12)
+    //     goes right after this call, before the WOW.
+    processInputComp(buffer, procCh, numSamples, pitchSec && getBool(param::kCompOn));
+
     // 5. Pitch FX Pedals (WOW Pitch Pedal + OCT Polyphonic Sub-Octaver)
     //    WOW: while switched on the engine keeps running (also at heel / 0 st), so pedal sweeps never
     //    bypass the engine and the timing never jumps. OCT: dry voice delayed to match the octave voices.
-    const bool pitchSec = getBool(param::kPitchSecOn);
     {
         const bool wowOn = pitchSec && getBool(param::kWowOn);
         const int modeIdx = std::clamp(static_cast<int>(std::lround(getRaw(param::kWowMode))), 0, 4);
@@ -1925,6 +1997,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kChrOn, 0.0f);
     set(param::kTremOn, 0.0f);
     set(param::kRdlOn, 0.0f);
+    set(param::kCompOn, 0.0f);
     set(param::kDlyOn, 0.0f);
     set(param::kDlyDuck, 0.0f);
     set(param::kDlySync, 0.0f); // presets set DLY time in ms (Free)
@@ -2272,7 +2345,9 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
                            param::kTremOn, param::kTremMode, param::kTremShape, param::kTremSync, param::kTremRate,
                            param::kTremNote, param::kTremDepth, param::kTremPhase,
                            param::kRdlOn, param::kRdlTime, param::kRdlSync, param::kRdlNote, param::kRdlFb, param::kRdlMix,
-                           param::kRdlLowCut, param::kRdlHighCut}) {
+                           param::kRdlLowCut, param::kRdlHighCut,
+                           param::kCompOn, param::kCompMode, param::kCompThresh, param::kCompRatio, param::kCompAttack,
+                           param::kCompRelease, param::kCompMix, param::kCompMakeup}) {
         bool found = false;
         for (auto* e : xmlState->getChildIterator())
             if (e->hasTagName("PARAM") && e->getStringAttribute("id") == id) { found = true; break; }
@@ -2403,6 +2478,10 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             if (studio && runs(3, param::kFuzzOn)) parts.add("FUZZ 4x");
             break;
         }
+        case Area::PreFx:
+            if (!getBool(param::kPitchSecOn)) return "SECTION OFF";
+            if (getBool(param::kCompOn)) parts.add("COMP 1x");
+            break;
         case Area::Pitch:
             if (!getBool(param::kPitchSecOn)) return "SECTION OFF";
             if (getBool(param::kWowOn) || getBool(param::kOctOn)) parts.add("PITCH 1x");

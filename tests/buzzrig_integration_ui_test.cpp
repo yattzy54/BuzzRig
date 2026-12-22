@@ -275,14 +275,15 @@ int main(int argc, char** argv) {
         check(learnShown == 2 * Nav::kTabs && learnPanel != nullptr && !learnPanel->isVisible(),
               "T3b LEARN and its target are on all eleven tabs; the LEARN panel is hidden when idle", juce::String(learnShown));
         const int bare = controls[Nav::Synth];
-        check(controls[Nav::Creative] == bare && controls[Nav::PreFx] == bare + 1 && controls[Nav::Drive] > bare + 15,
-              "T4 SYNTH and CREATIVE add no controls; PRE-FX adds only its section switch; DRIVE has its pedals",
+        check(controls[Nav::Creative] == bare && controls[Nav::PreFx] == bare + 9 && controls[Nav::Drive] > bare + 15,
+              "T4 SYNTH and CREATIVE add no controls; PRE-FX adds its section switch and the compressor; DRIVE has its pedals",
               juce::String(bare) + " / " + juce::String(controls[Nav::PreFx]) + " / " + juce::String(controls[Nav::Creative])
                   + " / " + juce::String(controls[Nav::Drive]));
 
         // every effect's controls are on its own tab and on no other
         const std::vector<std::pair<int, std::vector<const char*>>> home = {
-            {Nav::PreFx, {"secPreFx"}},
+            {Nav::PreFx, {"secPreFx", P::kCompOn, P::kCompMode, P::kCompThresh, P::kCompRatio, P::kCompAttack,
+                          P::kCompRelease, P::kCompMix, P::kCompMakeup}},
             {Nav::Pitch, {"secPitch", P::kWowPedal, P::kWowMode, P::kWowMix, P::kWowOn, P::kOct1, P::kOct2, P::kOctDry, P::kOctOn}},
             {Nav::Drive, {"secDrive", P::kOdOn, P::kOdDrive, P::kDrtOn, P::kDrtDist, P::kGrindOn, P::kFuzzOn, "pedalNamOn", "pedalNamIn"}},
             {Nav::Mod, {"secMod", P::kPhsrOn, P::kPhsrRate, P::kPhsrDepth, P::kPhsrFb, P::kPhsrMix,
@@ -407,7 +408,7 @@ int main(int argc, char** argv) {
         check(wrong.isEmpty(), "B1 every button of the bar switches exactly its section and shows it", wrong.joinIntoString("; "));
 
         const struct { int tabA; const char* a; int tabB; const char* b; const char* id; const char* label; } pairs[] = {
-            {Nav::PreFx, "secPreFx", Nav::Pitch, "secPitch", P::kPitchSecOn, "WOW + OCT"},
+            {Nav::PreFx, "secPreFx", Nav::Pitch, "secPitch", P::kPitchSecOn, "COMP + WOW + OCT"},
             {Nav::Drive, "secDrive", Nav::Mod, "secMod", P::kPreFxSecOn, "DRIVE + MOD"}};
         for (const auto& pair : pairs) {
             auto* a = dynamic_cast<juce::Button*>(byId(*editor, pair.a));

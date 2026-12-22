@@ -4,6 +4,7 @@
 
 #include "dsp/DualCabIR.h"
 #include "dsp/BuzzRigEffects.h"
+#include "dsp/InputComp.h"
 #include "dsp/ChugShaper.h"
 #include "dsp/FuzzVintage.h"
 #include "dsp/GrindPedal.h"
@@ -238,6 +239,15 @@ inline constexpr const char* kTremRate  = "tremRate";   // 0.1..20 Hz
 inline constexpr const char* kTremNote  = "tremNote";   // same choices and order as dlyNote
 inline constexpr const char* kTremDepth = "tremDepth";  // 0..100 %
 inline constexpr const char* kTremPhase = "tremPhase";  // 0..180 deg, Stereo only
+// 10-comp-connect: after Chug, before WOW (the Trance Gate goes between them); section pitchSecOn.
+inline constexpr const char* kCompOn      = "compOn";
+inline constexpr const char* kCompMode    = "compMode";    // choice: VCA / Opt
+inline constexpr const char* kCompThresh  = "compThresh";  // -60..0 dBFS
+inline constexpr const char* kCompRatio   = "compRatio";   // 1..20
+inline constexpr const char* kCompAttack  = "compAttack";  // 0.1..100 ms
+inline constexpr const char* kCompRelease = "compRelease"; // 10..1000 ms
+inline constexpr const char* kCompMix     = "compMix";     // 0..100 %
+inline constexpr const char* kCompMakeup  = "compMakeup";  // -12..12 dB
 // 23-reverse-delay: right after the Delay, before the reverbs; section postFxSecOn.
 inline constexpr const char* kRdlOn      = "rdlOn";
 inline constexpr const char* kRdlTime    = "rdlTime";    // 100..2000 ms, one reversed fragment
@@ -410,6 +420,10 @@ public:
     bool isKeyBusConnected() const noexcept { return uiKeyBusConnected_.load(std::memory_order_relaxed); }
     float takeKeyPeak() noexcept { return uiKeyPeak_.exchange(0.0f, std::memory_order_relaxed); }
     float getChugActivity() const noexcept  { return uiChugActivity_.load(std::memory_order_relaxed); }
+    // 10-comp-connect: largest gain reduction in the last block, dB >= 0 (0 while the compressor is off).
+    float getCompReductionDb() const noexcept { return uiCompGrDb_.load(std::memory_order_relaxed); }
+    // True once after the sample peak at the compressor input went above 0 dBFS while it was on; clears the flag.
+    bool takeCompOverload() noexcept { return uiCompOver_.exchange(false, std::memory_order_relaxed); }
     ChromaticTuner::Reading getTunerReading() const noexcept { return tuner_.getReading(); }
     float getDelayEffectiveMs() const noexcept { return uiDlyTimeMs_.load(std::memory_order_relaxed); }
     // 23-reverse-delay: rdlNote at the last processed tempo, ms; not clamped to the 100..2000 ms of the line.
@@ -424,7 +438,7 @@ public:
     float getCpuLoad() const noexcept { return uiCpuLoad_.load(std::memory_order_relaxed); }
     float takeCpuPeak() noexcept { return uiCpuPeak_.exchange(0.0f, std::memory_order_relaxed); }
     // Actual internal oversampling of the running blocks of one area of the chain (message thread).
-    enum class Area { None, Pitch, Drive, Mod, Amp, Cab, PostFx, Eq };
+    enum class Area { None, PreFx, Pitch, Drive, Mod, Amp, Cab, PostFx, Eq };
     juce::String describeOversampling(Area area) const;
     // User presets: the whole rig (parameters and NAM/IR references) in one XML file. MIDI Learn and the window
     // scale belong to the project and are kept. Returns an empty string on success; a rejected file changes nothing.
@@ -529,6 +543,11 @@ private:
     DualCabIR cabEngine_;
     StereoDoubler doubler_;       // Legacy position: after Cab, before Delay/Reverb
     StereoDoubler doublerEnd_;    // Studio position (12-doubler): after Delay/Reverb; the layout switch crossfades the two (10 ms each)
+    InputComp inputComp_;         // 10-comp-connect: between Chug and WOW
+    int compRunSamples_ = 0;      // > 0 while the compressor runs: it is on, or its 15 ms bypass fade is still going
+    std::atomic<float> uiCompGrDb_{0.0f};
+    std::atomic<bool> uiCompOver_{false};
+    void processInputComp(juce::AudioBuffer<float>& buffer, int channels, int numSamples, bool on) noexcept;
     Tremolo tremolo_;             // 23-tremolo: between the Legacy Doubler and the Delay
     TapeDelayPedal delayPedal_;
     ReverseDelay reverseDelay_;   // 23-reverse-delay: between the Delay and the reverbs

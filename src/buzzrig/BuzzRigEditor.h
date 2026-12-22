@@ -78,6 +78,8 @@ private:
     void paintCanvas(juce::Graphics& g);
     void paintDriveStage(juce::Graphics& g);
     void paintPlaceholderStage(juce::Graphics& g);
+    void paintPreFxStage(juce::Graphics& g);
+    void updateCompMeter();
     void paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
                         juce::Colour ink, bool lit, const juce::String& state, float windowY, float windowH);
     void openValueEditor(KnobUnit& k);
@@ -226,7 +228,16 @@ private:
     // DRIVE Page controls (OD, DRT, GRIND, FUZZ) and MOD (PHSR, CHR)
     juce::ComboBox driveLayoutBox_, driveSelBox_, grindModeBox_, fuzzModeBox_;
     juce::TextButton driveSecBtn_{"DRIVE + MOD"}, modSecBtn_{"DRIVE + MOD"}; // preFxSecOn
-    juce::TextButton preFxSecBtn_{"WOW + OCT (PITCH)"}, pitchSecBtn_{"WOW + OCT"};   // pitchSecOn
+    juce::TextButton preFxSecBtn_{"COMP + WOW + OCT"}, pitchSecBtn_{"COMP + WOW + OCT"}; // pitchSecOn
+
+    // PRE-FX: compressor card (10-comp-connect)
+    static constexpr float kCompMeterDb = 20.0f;
+    juce::ComboBox compModeBox_;
+    juce::TextButton compOnBtn_;
+    KnobUnit *kCompThresh_ = nullptr, *kCompRatio_ = nullptr, *kCompMix_ = nullptr;
+    KnobUnit *kCompAttack_ = nullptr, *kCompRelease_ = nullptr, *kCompMakeup_ = nullptr;
+    float compGrShown_ = 0.0f;
+    int compOverTicks_ = 0;
     juce::TextButton grindOnBtn_, grindSatBtn_{"SATURATION"}, fuzzOnBtn_;
     KnobUnit *kGrindBoost_ = nullptr, *kGrindTrim_ = nullptr;
     KnobUnit *kFuzzAmount_ = nullptr, *kFuzzBass_ = nullptr, *kFuzzTreble_ = nullptr, *kFuzzLevel_ = nullptr;

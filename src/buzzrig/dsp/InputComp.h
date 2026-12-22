@@ -96,7 +96,8 @@ public:
             updateParameters();
             float peak = 0.0f;
             for (int c = 0; c < numCh; ++c) peak = std::max(peak, std::abs(ch[c][i]));
-            env_ = std::max(peak, env_ * detDecay_);
+            // An infinite sample would keep the envelope infinite and the output NaN until reset().
+            env_ = std::max(std::min(peak, 1.0e6f), env_ * detDecay_);
             if (env_ < 1.0e-12f) env_ = 0.0f;
             advanceGainReduction(computeTargetDb(env_));
 
