@@ -6,8 +6,10 @@
 #include "ui/BuzzRigLookAndFeel.h"
 #include "ui/BuzzOuterBranding.h"
 #include "ui/ChugAdvPanel.h"
+#include "ui/EffectCard.h"
 #include "ui/HardwareWidgets.h"
 #include "ui/IntegrationWidgets.h"
+#include "ui/PageSwitch.h"
 #include "ui/Tone3000BrowserPanel.h"
 #include "ui/TranceGateSteps.h"
 
@@ -51,6 +53,8 @@ public:
     void showPostFxPage(int page);
     // Text under the EQ curve: which EQ is shown (public for the headless test).
     static juce::String eqCurveStatus(int eqMode, bool sslIsG);
+    // The two "dB/OCT" texts of the SSL faceplate (0 = HPF, 1 = LPF), in canvas coordinates (public for the headless test).
+    static juce::Rectangle<int> sslSlopeCaption(int filter);
     static constexpr int kBaseWidth = 1140, kBaseHeight = 780;
 
 private:
@@ -78,7 +82,6 @@ private:
 
     void paintCanvas(juce::Graphics& g);
     void paintDriveStage(juce::Graphics& g);
-    void paintPlaceholderStage(juce::Graphics& g);
     void paintPreFxStage(juce::Graphics& g);
     void updateCompMeter();
     void paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
@@ -374,10 +377,19 @@ private:
     juce::TextButton shimmerOnBtn_, shimmerFreezeBtn_;
     KnobUnit *kShimDecay_ = nullptr, *kShimDamp_ = nullptr, *kShimDuck_ = nullptr, *kShimMix_ = nullptr;
 
-    // POST-FX page switch (window state only) and the Tremolo card (23-tremolo)
-    juce::Component postFxTimePage_, postFxModPage_;
-    juce::TextButton postFxTimeBtn_{"DELAY / REVERB / SHIMMER"}, postFxModBtn_{"TREMOLO / REVERSE"};
-    int postFxPageIndex_ = 0;
+    // 16-ui-shell: cards of modules that are planned but not connected (SYNTH, CREATIVE)
+    EffectCard synthCard_{{"card.synth", "GUITAR SYNTH", "SYNTH"}};
+    EffectCard glitchCard_{{"card.glitch", "GLITCH", "STUTTER"}};
+    EffectCard radioCard_{{"card.radio", "RADIO", "LO-FI"}};
+    EffectCard multivoicerCard_{{"card.multivoicer", "MULTIVOICER", "HARMONY"}};
+
+    // POST-FX pages (window state only) and the Tremolo card (23-tremolo)
+    PageSwitch postFxPages_{postFxPage_,
+        {{"postFxPageTime", "DELAY / REVERB / SHIMMER", "POST-FX page 1: Delay, Reverb, Shimmer", 220},
+         {"postFxPageMod", "TREMOLO / REVERSE", "POST-FX page 2: Tremolo (runs before the Delay), Reverse Delay (runs after it)", 170}},
+        2301};
+    juce::Component& postFxTimePage_ = postFxPages_.page(0);
+    juce::Component& postFxModPage_ = postFxPages_.page(1);
     juce::ComboBox tremModeBox_, tremShapeBox_, tremNoteBox_;
     juce::TextButton tremOnBtn_, tremSyncBtn_;
     KnobUnit *kTremRate_ = nullptr, *kTremDepth_ = nullptr, *kTremPhase_ = nullptr;

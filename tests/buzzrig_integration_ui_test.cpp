@@ -149,6 +149,65 @@ void click(juce::Component& c, juce::Point<float> at, bool right = false) {
                                  juce::ModifierKeys(right ? juce::ModifierKeys::rightButtonModifier : juce::ModifierKeys::leftButtonModifier),
                                  0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, at, now, 1, false));
 }
+using buzzrig::EffectCard;
+std::vector<float> parameterValues(BuzzRigProcessor& p) {
+    std::vector<float> v;
+    for (auto* prm : p.getParameters()) v.push_back(prm->getValue());
+    return v;
+}
+juce::MouseEvent mouseAt(juce::Component& c, juce::Point<float> at, int clicks = 1) {
+    const auto now = juce::Time::getCurrentTime();
+    return {juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),
+            0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, at, now, clicks, false};
+}
+// What a user can do to whatever lies under `at` (editor coordinates): click, drag, double click, wheel.
+void poke(juce::Component& editor, juce::Point<int> at) {
+    auto* c = editor.getComponentAt(at);
+    if (c == nullptr) return;
+    const auto local = c->getLocalPoint(&editor, at).toFloat();
+    c->mouseDown(mouseAt(*c, local));
+    c->mouseDrag(mouseAt(*c, local.translated(0.0f, -40.0f)));
+    c->mouseUp(mouseAt(*c, local.translated(0.0f, -40.0f)));
+    c->mouseWheelMove(mouseAt(*c, local), {0.0f, 0.5f, false, false, false});
+    c->mouseDoubleClick(mouseAt(*c, local, 2));
+}
+const juce::KeyPress kPokeKeys[] = {juce::KeyPress(juce::KeyPress::upKey), juce::KeyPress(juce::KeyPress::downKey),
+                                    juce::KeyPress(juce::KeyPress::rightKey), juce::KeyPress(juce::KeyPress::returnKey),
+                                    juce::KeyPress(juce::KeyPress::spaceKey), juce::KeyPress(juce::KeyPress::pageUpKey),
+                                    juce::KeyPress(juce::KeyPress::endKey)};
+void collectAll(juce::Component& c, std::vector<juce::Component*>& out) {
+    for (auto* child : c.getChildren()) {
+        out.push_back(child);
+        collectAll(*child, out);
+    }
+}
+// Labels, knobs, buttons and combos on screen below the top bar, in editor coordinates. inked: a label as the area of its text.
+void collectBoxes(juce::Component& c, juce::Component& editor, std::vector<std::pair<juce::Rectangle<int>, juce::String>>& out, bool inked) {
+    for (auto* child : c.getChildren()) {
+        if (!child->isVisible()) continue;
+        auto* label = dynamic_cast<juce::Label*>(child);
+        if (label != nullptr || dynamic_cast<juce::Slider*>(child) || dynamic_cast<juce::Button*>(child)
+            || dynamic_cast<juce::ComboBox*>(child)) {
+            const auto a = editor.getLocalArea(child, child->getLocalBounds());
+            const auto name = label != nullptr ? label->getText() : child->getComponentID();
+            auto area = a;
+            if (label != nullptr && inked) { // what is printed, not the box around it
+                const auto font = label->getFont();
+                const int w = juce::jmin(a.getWidth(), juce::roundToInt(juce::GlyphArrangement::getStringWidth(font, label->getText())));
+                const int h = juce::jmin(a.getHeight(), juce::roundToInt(font.getHeight()));
+                const auto justify = label->getJustificationType();
+                area = {justify.testFlags(juce::Justification::left) ? a.getX() + 5 : a.getCentreX() - w / 2, a.getCentreY() - h / 2, w, h};
+            }
+            if (a.getCentreY() > 154) out.push_back({area, name});
+        } else
+            collectBoxes(*child, editor, out, inked);
+    }
+}
+struct Gestures : juce::AudioProcessorParameter::Listener {
+    int begun = 0, ended = 0;
+    void parameterValueChanged(int, float) override {}
+    void parameterGestureChanged(int, bool starting) override { starting ? ++begun : ++ended; }
+};
 } // namespace
 
 int main(int argc, char** argv) {
@@ -274,9 +333,9 @@ int main(int argc, char** argv) {
         auto* learnPanel = byId(*editor, "inputLearnPanel");
         check(learnShown == 2 * Nav::kTabs && learnPanel != nullptr && !learnPanel->isVisible(),
               "T3b LEARN and its target are on all eleven tabs; the LEARN panel is hidden when idle", juce::String(learnShown));
-        const int bare = controls[Nav::Synth];
+        const int bare = controls[Nav::Synth]; // 16-ui-shell: title-only cards add no controls
         check(controls[Nav::Creative] == bare && controls[Nav::PreFx] == bare + 18 && controls[Nav::Drive] > bare + 15,
-              "T4 SYNTH and CREATIVE add no controls; PRE-FX adds its section switch, the compressor and the Trance Gate; DRIVE has its pedals",
+              "T4 SYNTH and CREATIVE (module cards only) add no controls; PRE-FX adds its section switch, the compressor and the Trance Gate; DRIVE has its pedals",
               juce::String(bare) + " / " + juce::String(controls[Nav::PreFx]) + " / " + juce::String(controls[Nav::Creative])
                   + " / " + juce::String(controls[Nav::Drive]));
 
@@ -471,6 +530,282 @@ int main(int argc, char** argv) {
             check(a->getButtonText().startsWith(pair.label) && b->getButtonText() == pair.label, name + " name what is switched",
                   a->getButtonText() + " | " + b->getButtonText());
         }
+    }
+
+    // ---------------- 16-ui-shell: module cards of the modules that are not connected ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        const auto untouched = stateOf(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        auto* nav = firstOf<Nav>(*editor);
+        const std::pair<int, const char*> cards[] = {{Nav::Synth, "card.synth"}, {Nav::Creative, "card.glitch"},
+                                                     {Nav::Creative, "card.radio"}, {Nav::Creative, "card.multivoicer"}};
+        juce::StringArray wrong;
+        std::vector<juce::Rectangle<int>> boxes;
+        for (const auto& [tab, id] : cards) {
+            for (int other = 0; other < Nav::kTabs; ++other) {
+                nav->onSelectTab(other);
+                auto* found = byId(*editor, id);
+                if (found == nullptr || shownUnder(found, editor.get()) != (other == tab)) wrong.add(juce::String(id) + " @ " + Nav::tabLabel(other));
+            }
+            nav->onSelectTab(tab);
+            auto* card = dynamic_cast<EffectCard*>(byId(*editor, id));
+            if (card == nullptr) continue;
+            if (card->getState() != EffectCard::State::NotConnected || card->stateText() != "NOT CONNECTED")
+                wrong.add(juce::String(id) + " state " + card->stateText());
+            const auto box = editor->getLocalArea(card->getParentComponent(), card->getBox());
+            if (!juce::Rectangle<int>(0, 154, 1140, 524).contains(box)) wrong.add(juce::String(id) + " outside " + box.toString());
+            for (const auto& other : boxes)
+                if (tab == Nav::Creative && other.intersects(box)) wrong.add(juce::String(id) + " overlaps " + other.toString());
+            if (tab == Nav::Creative) boxes.push_back(box);
+        }
+        check(wrong.isEmpty() && juce::String(EffectCard::kCaption) == "NOT CONNECTED YET",
+              "C1 SYNTH and CREATIVE show their cards, not connected, inside the stage", wrong.joinIntoString("; "));
+
+        const auto values = parameterValues(proc);
+        juce::StringArray learnable;
+        auto* learn = dynamic_cast<juce::Button*>(byId(*editor, "midiLearn"));
+        auto* layer = firstOf<MidiLearnLayer>(*editor);
+        for (const auto& [tab, id] : cards) {
+            nav->onSelectTab(tab);
+            auto* card = dynamic_cast<EffectCard*>(byId(*editor, id));
+            if (card == nullptr) continue;
+            const auto box = editor->getLocalArea(card->getParentComponent(), card->getBox());
+            for (int x = box.getX() + 20; x < box.getRight(); x += 60)
+                for (int y = box.getY() + 20; y < box.getBottom(); y += 50)
+                    poke(*editor, {x, y});
+            std::vector<juce::Component*> all {card};
+            collectAll(*card, all);
+            for (auto* c : all)
+                for (const auto& key : kPokeKeys) c->keyPressed(key);
+            learn->setToggleState(true, juce::sendNotificationSync);
+            for (const auto& t : layer->targets())
+                if (editor->getLocalArea(layer, t.area).intersects(box)) learnable.add(t.paramId);
+            learn->setToggleState(false, juce::sendNotificationSync);
+        }
+        proc.performHousekeeping();
+        check(parameterValues(proc) == values && stateOf(proc) == untouched && proc.getMidiLearn().armedParam().isEmpty(),
+              "C2 mouse, wheel and keys on the cards change neither parameters nor state");
+        check(learnable.isEmpty(), "C3 no card is a MIDI Learn target", learnable.joinIntoString(" "));
+
+        // the component with every kind of control, as the next tasks will describe their cards
+        using K = EffectCard::Kind;
+        juce::Component host;
+        host.setSize(400, 440);
+        host.setVisible(true);
+        EffectCard card({"card.test", "TEST", "PLATE",
+                         {{"knob", K::Knob, "RATE", {20, 128, 56, 56}},
+                          {"choice", K::Choice, "MODE", {100, 128, 120, 24}, {"One", "Two"}},
+                          {"button", K::Button, "SYNC", {240, 128, 80, 24}},
+                          {"steps", K::Steps, "STEPS", {20, 220, 320, 24}, {}, 16},
+                          {"group", K::Label, "ENVELOPE", {20, 260, 320, 14}},
+                          {"foot", K::Footswitch, "ENGAGE", {143, 290, 74, 60}}}});
+        card.setBox({20, 10, 360, 420});
+        host.addAndMakeVisible(card);
+        buzzrig::BuzzRigLookAndFeel look; // only for the snapshots
+        auto snapshot = [&](const char* name) {
+            if (shots == juce::File()) return;
+            host.setLookAndFeel(&look);
+            writePng(host, shots.getChildFile(name));
+            host.setLookAndFeel(nullptr);
+        };
+        snapshot("card-not-connected.png");
+        auto* knob = dynamic_cast<juce::Slider*>(card.control("knob"));
+        auto* choice = dynamic_cast<juce::ComboBox*>(card.control("choice"));
+        auto* button = dynamic_cast<juce::Button*>(card.control("button"));
+        auto* foot = dynamic_cast<juce::Button*>(card.control("foot"));
+        check(knob && choice && button && foot && card.control("steps") && card.control("group") && !card.control("none"),
+              "C4 a card makes one component per entry of its description");
+        if (knob && choice && button && foot) {
+            auto hit = [&](juce::Component* c) { return host.getComponentAt(host.getLocalArea(c, c->getLocalBounds()).getCentre()); };
+            auto touch = [&] {
+                for (auto* c : std::initializer_list<juce::Component*>{knob, choice, button, foot}) {
+                    poke(host, host.getLocalArea(c, c->getLocalBounds()).getCentre());
+                    for (const auto& key : kPokeKeys) c->keyPressed(key);
+                }
+            };
+            const double at = knob->getValue();
+            bool inert = true;
+            for (auto* c : std::initializer_list<juce::Component*>{knob, choice, button, foot})
+                inert = inert && hit(c) == &host && !c->isEnabled() && !c->getWantsKeyboardFocus() && c->getAlpha() < 0.6f;
+            touch();
+            check(inert && knob->getValue() == at && choice->getSelectedId() == 1 && !button->getToggleState() && !foot->getToggleState(),
+                  "C5 not connected: controls are greyed and deaf to mouse, wheel and keys");
+            bool live = true;
+            for (const auto state : {EffectCard::State::Off, EffectCard::State::Working}) {
+                card.setState(state);
+                for (auto* c : std::initializer_list<juce::Component*>{knob, choice, button, foot}) {
+                    auto* under = hit(c);
+                    live = live && under != nullptr && (under == c || c->isParentOf(under)) && c->isEnabled() && c->getWantsKeyboardFocus()
+                           && c->getAlpha() > 0.99f;
+                }
+                live = live && card.stateText() == (state == EffectCard::State::Off ? "OFF" : "ON");
+            }
+            snapshot("card-working.png");
+            card.setState(EffectCard::State::Off);
+            snapshot("card-off.png");
+            card.setState(EffectCard::State::Working);
+            knob->keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+            choice->keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+            check(live && knob->getValue() > at && choice->getSelectedId() == 2, "C6 off and working: the same controls answer");
+        }
+    }
+
+    // ---------------- 16-ui-shell: page switch ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        auto* nav = firstOf<Nav>(*editor);
+        auto button = [&](const char* id) { return dynamic_cast<juce::Button*>(byId(*editor, id)); };
+        juce::StringArray withPages;
+        for (int tab = 0; tab < Nav::kTabs; ++tab) {
+            nav->onSelectTab(tab);
+            juce::StringArray shown;
+            shownIds(*editor, shown);
+            for (auto& id : shown)
+                if (id.contains("Page")) { withPages.addIfNotAlreadyThere(Nav::tabLabel(tab)); }
+        }
+        check(withPages.joinIntoString(" ") == "POST-FX", "P1 only POST-FX has a second page; no tab shows an empty one",
+              withPages.joinIntoString(" "));
+        nav->onSelectTab(Nav::PostFx);
+        auto* first = button("postFxPageTime");
+        auto* second = button("postFxPageMod");
+        check(first && second && first->getBounds() == juce::Rectangle<int>(720, 18, 220, 26)
+                  && second->getBounds() == juce::Rectangle<int>(946, 18, 170, 26),
+              "P2 the POST-FX page buttons stand where they stood");
+        if (first && second) {
+            auto shows = [&](const char* id) { auto* c = byId(*editor, id); return c != nullptr && shownUnder(c, editor.get()); };
+            const auto before = stateOf(proc);
+            bool ok = first->getToggleState() && shows(P::kDlyOn) && !shows(P::kTremOn);
+            second->onClick();
+            ok = ok && second->getToggleState() && !first->getToggleState() && !shows(P::kDlyOn) && shows(P::kTremOn) && shows(P::kRdlOn);
+            nav->onSelectTab(Nav::Amp);
+            nav->onSelectTab(Nav::PostFx);
+            ok = ok && shows(P::kTremOn); // the page stays while the window is open
+            check(ok && stateOf(proc) == before, "P3 the buttons change the page and nothing in the project");
+            editor = std::make_unique<BuzzRigEditor>(proc);
+            nav = firstOf<Nav>(*editor);
+            nav->onSelectTab(Nav::PostFx);
+            check(shows(P::kDlyOn) && !shows(P::kTremOn), "P4 a new window starts on page 1: the page is not saved");
+        }
+        nav->onSelectTab(Nav::PreFx);
+        tick(*editor);
+        auto* steps = dynamic_cast<buzzrig::TranceGateSteps*>(byId(*editor, "tgStepEditor"));
+        Gestures gestures;
+        for (int i = 0; i < 32; ++i) proc.getAPVTS().getParameter(P::kTgStep[i])->addListener(&gestures);
+        if (steps != nullptr) {
+            const auto track = steps->trackBounds(2);
+            steps->mouseDown(mouseAt(*steps, {track.getCentreX(), track.getCentreY()}));
+            const bool open = gestures.begun == 1 && gestures.ended == 0;
+            editor->showPostFxPage(1);
+            check(open && gestures.ended == 1, "P5 a page switch ends a running step drag",
+                  juce::String(gestures.begun) + " / " + juce::String(gestures.ended));
+        }
+        for (int i = 0; i < 32; ++i) proc.getAPVTS().getParameter(P::kTgStep[i])->removeListener(&gestures);
+
+        juce::Component host;
+        buzzrig::PageSwitch three(host, {{"a", "A", "", 100}, {"b", "B", "", 100}, {"c", "C", "", 100}}, 7);
+        three.layout({0, 0, 1140, 524});
+        std::vector<int> seen;
+        three.onChange = [&](int page) { seen.push_back(page); };
+        three.show(2);
+        three.show(9);
+        three.show(-1);
+        check(seen == std::vector<int>{2, 2, 0} && three.page(0).isVisible() && !three.page(2).isVisible()
+                  && byId(host, "c")->getRight() == buzzrig::PageSwitch::kRight && byId(host, "a")->getX() == 804,
+              "P6 three pages: one shown, out-of-range clamped, buttons right-aligned");
+    }
+
+    // ---------------- 16-ui-shell: nothing on top of anything, on every tab and page ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        auto* nav = firstOf<Nav>(*editor);
+        juce::StringArray clash;
+        auto scan = [&](const juce::String& name) {
+            tick(*editor);
+            std::vector<std::pair<juce::Rectangle<int>, juce::String>> boxes;
+            collectBoxes(*editor, *editor, boxes, true);
+            for (size_t i = 0; i < boxes.size(); ++i)
+                for (size_t j = i + 1; j < boxes.size(); ++j) {
+                    const auto x = boxes[i].first.getIntersection(boxes[j].first);
+                    if (x.getWidth() > 3 && x.getHeight() > 0 && !(boxes[i].second.isEmpty() && boxes[j].second.isEmpty()))
+                        clash.add(name + " " + boxes[i].second + " " + boxes[i].first.toString() + " / "
+                                  + boxes[j].second + " " + boxes[j].first.toString());
+                }
+        };
+        for (int tab = 0; tab < Nav::Tone3000; ++tab) {
+            nav->onSelectTab(tab);
+            scan(Nav::tabLabel(tab));
+        }
+        nav->onSelectTab(Nav::PostFx);
+        editor->showPostFxPage(1);
+        scan("POST-FX 2");
+        editor->showPostFxPage(0);
+        nav->onSelectTab(Nav::Eq);
+        for (int mode = 0; mode < 4; ++mode) {
+            set(proc, P::kEqMode, static_cast<float>(mode));
+            scan("EQ mode " + juce::String(mode));
+        }
+        check(clash.isEmpty(), "T3d every tab and page: printed texts and controls do not lie on each other", clash.joinIntoString("; "));
+
+        // the two overlaps that were seen on screen
+        auto boxOf = [&](juce::Component* c) { return editor->getLocalArea(c, c->getLocalBounds()); };
+        std::vector<std::pair<juce::Rectangle<int>, juce::String>> boxes;
+        nav->onSelectTab(Nav::Drive);
+        tick(*editor);
+        collectBoxes(*editor, *editor, boxes, false);
+        juce::Rectangle<int> fuzzValue, bassTitle;
+        auto* fuzz = byId(*editor, P::kFuzzOn);
+        for (const auto& [area, name] : boxes) {
+            if (fuzz != nullptr && area.getCentreX() > boxOf(fuzz).getX() - 126) {
+                if (name == "BASS") bassTitle = area;
+                if (name.endsWith("%")) fuzzValue = area;
+            }
+        }
+        check(!fuzzValue.isEmpty() && !bassTitle.isEmpty() && bassTitle.getY() >= fuzzValue.getBottom(),
+              "T3e DRIVE: the FUZZ readout ends above the caption BASS", fuzzValue.toString() + " / " + bassTitle.toString());
+        set(proc, P::kEqMode, 2.0f);
+        nav->onSelectTab(Nav::Eq);
+        tick(*editor);
+        boxes.clear();
+        collectBoxes(*editor, *editor, boxes, false);
+        juce::StringArray onCaption;
+        for (int filter = 0; filter < 2; ++filter)
+            for (const auto& [area, name] : boxes)
+                if (area.intersects(BuzzRigEditor::sslSlopeCaption(filter)))
+                    onCaption.add(juce::String(filter) + " " + name + " " + area.toString());
+        check(onCaption.isEmpty(), "T3f EQ SSL: the two dB/OCT texts are clear of every label and control",
+              onCaption.joinIntoString("; "));
+
+        juce::String ids;
+        for (auto* prm : proc.getParameters())
+            if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm)) ids << withId->paramID << ";";
+        check(proc.getParameters().size() == 247 && ids.hashCode64() == 5070856232615173383LL,
+              "T10 number and order of the parameters are those from before the card components",
+              juce::String(proc.getParameters().size()) + " / " + juce::String(ids.hashCode64()));
+
+        if (argc > 1)
+            for (int pct : {150, 200}) { // the tabs this card changed, at the other scales
+                editor->setUiScale(pct);
+                const std::pair<int, const char*> changed[] = {{Nav::Synth, "synth"}, {Nav::Drive, "drive"}, {Nav::Eq, "eq-ssl"},
+                                                               {Nav::Creative, "creative"}, {Nav::PostFx, "postfx"}};
+                for (const auto& [tab, name] : changed) {
+                    nav->onSelectTab(tab);
+                    tick(*editor);
+                    writePng(*editor, shots.getChildFile(juce::String(name) + "-" + juce::String(pct) + ".png"));
+                }
+                editor->showPostFxPage(1);
+                tick(*editor);
+                writePng(*editor, shots.getChildFile("postfx2-" + juce::String(pct) + ".png"));
+                editor->showPostFxPage(0);
+                editor->setUiScale(100);
+            }
     }
 
     // ---------------- EQ tab: first frame, texts ----------------

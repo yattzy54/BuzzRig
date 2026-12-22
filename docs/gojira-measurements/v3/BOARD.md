@@ -12,15 +12,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 158** · ✅ 45 · 🟡 66 · 🔄 1 · ➡️ 0 · ⬜ 46 · ⛔ 0
+**Всего 158** · ✅ 45 · 🟡 67 · 🔄 0 · ➡️ 0 · ⬜ 46 · ⛔ 0
 
-## Сейчас в работе (1)
+## Сейчас в работе (0)
 
-| ID | Задача |
-|---|---|
-| 🔄 [`16-ui-shell`](TASKS.md) | общая карточка модуля и карта вкладок |
+Пусто.
 
-## Можно брать (22)
+## Можно брать (25)
 
 | ID | Задача |
 |---|---|
@@ -28,6 +26,9 @@
 | ⬜ [`11-conv-race`](TASKS.md) | гонка при загрузке IR во время игры |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
+| ⬜ [`16-ui-creative`](TASKS.md) | Glitch, Radio и Multivoicer на CREATIVE |
+| ⬜ [`16-ui-synth`](TASKS.md) | Guitar Synth на SYNTH |
+| ⬜ [`16-ui-tract`](TASKS.md) | будущие модули на вкладках тракта |
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 | ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
@@ -61,14 +62,11 @@
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 | ⬜ [`22-host-final`](TASKS.md) | повторная проверка в хосте и на слух | 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 
-## Ждут зависимости или решения (17)
+## Ждут зависимости или решения (14)
 
 | ID | Задача | Ждёт |
 |---|---|---|
 | ⬜ [`05-amp-start`](TASKS.md) | первые 15 мс усилителя | 05-nam-start |
-| ⬜ [`16-ui-creative`](TASKS.md) | Glitch, Radio и Multivoicer на CREATIVE | 16-ui-shell |
-| ⬜ [`16-ui-synth`](TASKS.md) | Guitar Synth на SYNTH | 16-ui-shell |
-| ⬜ [`16-ui-tract`](TASKS.md) | будущие модули на вкладках тракта | 16-ui-shell |
 | ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch, 16-ui-tract |
 | ⬜ [`07-nam-capture`](TASKS.md) | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | цепочка из нескольких Pedal NAM | 11-nam-amp |
@@ -293,13 +291,13 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 2/12 готово, 4 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 2/12 готово, 5 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
 - 🟡 `16-sat-pdc` — уведомление о задержке в сателлитах; осталось: хост: PDC после открытия проекта ([отчёт](iterations/16-sat-pdc.md))
 - 🟡 `16-tabs-order` — новый порядок вкладок по R12, 117/117, старый звук побитно; осталось: живое окно и хост ([отчёт](iterations/16-tabs-order.md))
-- 🔄 `16-ui-shell` — общая карточка модуля и карта вкладок
+- 🟡 `16-ui-shell` — карточка EffectCard, страницы PageSwitch, карта вкладок; осталось: живое окно ([отчёт](iterations/16-ui-shell.md))
 - ⬜ `16-ui-creative` — Glitch, Radio и Multivoicer видны на CREATIVE
 - ⬜ `16-ui-synth` — Guitar Synth виден на SYNTH
 - ⬜ `16-ui-tract` — будущие модули видны на вкладках тракта

@@ -232,6 +232,10 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addChildComponent(postFxPage_);
     canvas_.addChildComponent(t3kPage_);
 
+    synthPage_.addAndMakeVisible(synthCard_);
+    for (auto* card : {&glitchCard_, &radioCard_, &multivoicerCard_})
+        creativePage_.addAndMakeVisible(*card);
+
     // 1. PITCH PAGE (WOW + OCT)
     pitchPage_.addAndMakeVisible(wowTreadle_);
     wowTreadle_.onValueChanged = [this](float v01) {
@@ -882,26 +886,14 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kShimDuck_  = &addKnob(postFxTimePage_, param::kShimmerDuck,    "DUCK",    palette::kViolet, false, "%",   0, false, false, "miniTrim");
     kShimMix_   = &addKnob(postFxTimePage_, param::kShimmerMix,     "MIX",     palette::kViolet, false, "%",   0, false, false, "miniTrim");
 
-    // ---- POST-FX page switch and Tremolo (23-tremolo) ----
-    for (auto* page : {&postFxTimePage_, &postFxModPage_})
-        page->setInterceptsMouseClicks(false, true);
-    postFxPage_.addAndMakeVisible(postFxTimePage_);
-    postFxPage_.addChildComponent(postFxModPage_);
-    postFxTimeBtn_.setComponentID("postFxPageTime");
-    postFxTimeBtn_.setTooltip("POST-FX page 1: Delay, Reverb, Shimmer");
-    postFxModBtn_.setComponentID("postFxPageMod");
-    postFxModBtn_.setTooltip("POST-FX page 2: Tremolo (runs before the Delay), Reverse Delay (runs after it)");
-    for (auto* btn : {&postFxTimeBtn_, &postFxModBtn_}) {
-        btn->setClickingTogglesState(true);
-        btn->setRadioGroupId(2301);
-        btn->setColour(juce::TextButton::textColourOffId, palette::kTextMuted);
-        btn->setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
-        btn->setHasFocusOutline(true);
-        postFxPage_.addAndMakeVisible(*btn);
-    }
-    postFxTimeBtn_.setToggleState(true, juce::dontSendNotification);
-    postFxTimeBtn_.onClick = [this] { showPostFxPage(0); };
-    postFxModBtn_.onClick = [this] { showPostFxPage(1); };
+    // ---- POST-FX pages (PageSwitch) and Tremolo (23-tremolo) ----
+    postFxPages_.onChange = [this](int) {
+        tgSteps_.endGestures(); // a page switch ends a step drag, nothing else is closed
+        refreshTremoloUI();
+        refreshReverseUI();
+        refreshLearnLayer();
+        canvas_.repaint();
+    };
 
     bindCombo(postFxModPage_, tremModeBox_, param::kTremMode);
     tremModeBox_.setTooltip("TREM MODE: Standard = volume, Harmonic = lows and highs in turns (700 Hz), Stereo = L / R offset");
@@ -1193,17 +1185,7 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     canvas_.repaint();
 }
 
-void BuzzRigEditor::showPostFxPage(int page) {
-    postFxPageIndex_ = page == 1 ? 1 : 0;
-    postFxTimePage_.setVisible(postFxPageIndex_ == 0);
-    postFxModPage_.setVisible(postFxPageIndex_ == 1);
-    postFxTimeBtn_.setToggleState(postFxPageIndex_ == 0, juce::dontSendNotification);
-    postFxModBtn_.setToggleState(postFxPageIndex_ == 1, juce::dontSendNotification);
-    refreshTremoloUI();
-    refreshReverseUI();
-    refreshLearnLayer();
-    canvas_.repaint();
-}
+void BuzzRigEditor::showPostFxPage(int page) { postFxPages_.show(page); }
 
 // RATE works only in Free, NOTE only in Host, PHASE only in Stereo mode.
 void BuzzRigEditor::refreshTremoloUI() {
@@ -1767,7 +1749,7 @@ void BuzzRigEditor::timerCallback() {
             values[8] = read(param::kTremOn);
             values[9] = read(param::kTremSync);
             values[10] = read(param::kTremMode);
-            values[11] = static_cast<float>(postFxPageIndex_);
+            values[11] = static_cast<float>(postFxPages_.getShownPage());
             values[12] = read(param::kRdlOn);
             values[13] = read(param::kRdlSync);
             values[14] = reverseShownMs();
@@ -2411,22 +2393,6 @@ void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
                                                       gate.getBottom() - 32.0f, 84.0f, 20.0f), "ENGAGE", tgOn && sec);
 }
 
-// SYNTH and CREATIVE have no effects yet: say so instead of drawing controls that do nothing.
-void BuzzRigEditor::paintPlaceholderStage(juce::Graphics& g) {
-    const bool synth = activeTab_ == ActiveTab::Synth;
-    const auto box = juce::Rectangle<float>(270.f, static_cast<float>(kStageY) + 150.f, 600.f, 190.f);
-    drawInsetPanel(g, box, 8.f, tokens::surface::bgPanel, tokens::border::strong, false);
-    g.setColour(tokens::text::primary);
-    g.setFont(tokens::typography::displayFont(34.f, true, .08f));
-    g.drawText(SignalChainNavBar::tabLabel(activeTab_), box.withTrimmedTop(24.f).withHeight(44.f), juce::Justification::centred);
-    g.setColour(tokens::text::secondary);
-    g.setFont(tokens::typography::monoFont(12.f, true));
-    g.drawText(synth ? "Guitar Synth is not available in this version."
-                     : "Glitch, Radio and Multivoicer are not available in this version.",
-               box.withTrimmedTop(88.f).withHeight(22.f), juce::Justification::centred);
-    g.drawText("This tab does not process audio.", box.withTrimmedTop(116.f).withHeight(22.f), juce::Justification::centred);
-}
-
 void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
     const float sy = static_cast<float>(kStageY);
     const int ampCh = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
@@ -2741,6 +2707,11 @@ void BuzzRigEditor::paintEqApiFaceplate(juce::Graphics& g, juce::Rectangle<float
                juce::Justification::centred);
 }
 
+// Between the HPF readout and the LPF title, and below the LPF readout.
+juce::Rectangle<int> BuzzRigEditor::sslSlopeCaption(int filter) {
+    return {132, kStageY + (filter == 0 ? 292 : 399), 120, 12};
+}
+
 void BuzzRigEditor::paintEqSslFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox) {
     const bool sslIsG = *processor_.getAPVTS().getRawParameterValue(param::kSslType) >= 0.5f;
 
@@ -2785,8 +2756,8 @@ void BuzzRigEditor::paintEqSslFaceplate(juce::Graphics& g, juce::Rectangle<float
     // Small slope captions in FILTERS section
     g.setColour(juce::Colour{0xffb9c2ce}.withAlpha(0.75f));
     g.setFont(tokens::typography::monoFont(8.0f, true));
-    g.drawText("18 dB/OCT", static_cast<int>(secs[0].x + 28.0f), static_cast<int>(eqBox.getY() + 180.0f), 120, 12, juce::Justification::centred);
-    g.drawText("12 dB/OCT", static_cast<int>(secs[0].x + 28.0f), static_cast<int>(eqBox.getY() + 278.0f), 120, 12, juce::Justification::centred);
+    g.drawText("18 dB/OCT", sslSlopeCaption(0), juce::Justification::centred);
+    g.drawText("12 dB/OCT", sslSlopeCaption(1), juce::Justification::centred);
 }
 
 void BuzzRigEditor::paintEqNeveFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox) {
@@ -2958,7 +2929,7 @@ void BuzzRigEditor::paintReverseCard(juce::Graphics& g) {
 }
 
 void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
-    if (postFxPageIndex_ == 1) {
+    if (postFxPages_.getShownPage() == 1) {
         paintTremoloCard(g);
         paintReverseCard(g);
         return;
@@ -3081,8 +3052,8 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
     // Include the cabinet and pedal shadows beyond the stage bounds.
     if (g.clipRegionIntersects(stageRect_.getSmallestIntegerContainer().expanded(20))) {
         switch (activeTab_) {
-            case ActiveTab::Synth:
-            case ActiveTab::Creative: paintPlaceholderStage(g); break;
+            case ActiveTab::Synth:     // module cards paint themselves
+            case ActiveTab::Creative: break;
             case ActiveTab::PreFx:  paintPreFxStage(g);  break;
             case ActiveTab::Pitch:  paintPitchStage(g);  break;
             case ActiveTab::Drive:  paintDriveStage(g);  break;
@@ -3220,6 +3191,12 @@ void BuzzRigEditor::resized() {
     postFxPage_.setBounds(stageBounds);
     t3kPage_.setBounds(stageBounds.reduced(24, 10));
 
+    // SYNTH and CREATIVE: cards of the modules that are not connected yet
+    synthCard_.setBox({160, 52, 820, 420});
+    glitchCard_.setBox({24, 52, 352, 420});
+    radioCard_.setBox({394, 52, 352, 420});
+    multivoicerCard_.setBox({764, 52, 352, 420});
+
     // PRE-FX page: section switch, the compressor card {20, 52, 400, 420} and the Trance Gate card {440, 52, 680, 420}
     {
         preFxSecBtn_.setBounds(20, 14, 220, 26);
@@ -3297,9 +3274,9 @@ void BuzzRigEditor::resized() {
 
         placeKnob(*kFuzzAmount_, px(3) + 36,  y0 + 44,  56, 56);
         placeKnob(*kFuzzLevel_,  px(3) + 160, y0 + 44,  56, 56);
-        placeKnob(*kFuzzBass_,   px(3) + 36,  y0 + 130, 56, 56);
-        placeKnob(*kFuzzTreble_, px(3) + 160, y0 + 130, 56, 56);
-        fuzzModeBox_.setBounds(px(3) + 66, y0 + 204, 120, 22);
+        placeKnob(*kFuzzBass_,   px(3) + 36,  y0 + 134, 56, 56); // titles below the FUZZ / LEVEL readouts
+        placeKnob(*kFuzzTreble_, px(3) + 160, y0 + 134, 56, 56);
+        fuzzModeBox_.setBounds(px(3) + 66, y0 + 209, 120, 21);
 
         juce::TextButton* switches[4] = {&odOnBtn_, &drtOnBtn_, &grindOnBtn_, &fuzzOnBtn_};
         for (int i = 0; i < 4; ++i)
@@ -3453,7 +3430,7 @@ void BuzzRigEditor::resized() {
         // 5c. SSL 4000 E/G 4-Band Console EQ
         // FILTERS
         placeKnob(*kSslHpf_, 162, 214, 60, 60, true, true);
-        placeKnob(*kSslLpf_, 162, 312, 60, 60, true, true);
+        placeKnob(*kSslLpf_, 162, 322, 60, 60, true, true); // row of LF GAIN, clear of "18 dB/OCT"
         sslTypeBtn_.setBounds(118, 412, 68, 28);
         sslInBtn_.setBounds(  196, 412, 68, 28);
 
@@ -3493,10 +3470,7 @@ void BuzzRigEditor::resized() {
 
     // 6. Post-FX Page: page switch, then page 1 (DLY + REV + SHIMMER) and page 2 (TREMOLO + REVERSE DELAY)
     {
-        postFxTimeBtn_.setBounds(720, 18, 220, 26);
-        postFxModBtn_.setBounds(946, 18, 170, 26);
-        postFxTimePage_.setBounds(postFxPage_.getLocalBounds());
-        postFxModPage_.setBounds(postFxPage_.getLocalBounds());
+        postFxPages_.layout(postFxPage_.getLocalBounds());
 
         // TREMOLO
         tremModeBox_.setBounds(66, 174, 170, 26);

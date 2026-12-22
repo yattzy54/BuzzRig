@@ -16,6 +16,7 @@ set(BUZZRIG_MACOS_TESTS
 set(BUZZRIG_DEFAULT_TIMEOUT 120)
 set(BUZZRIG_TIMEOUT_buzzrig_doubler_layout_test 600)      # 109 s
 set(BUZZRIG_TIMEOUT_buzzrig_multivoicer_test 400)         # 55 s
+set(BUZZRIG_TIMEOUT_buzzrig_trance_gate_connect_test 600) # 110 s
 set(BUZZRIG_TIMEOUT_buzzrig_transpose_parity_test 400)    # 47 s
 set(BUZZRIG_TIMEOUT_buzzrig_transpose_parity_test_di 600)
 

@@ -1,0 +1,83 @@
+// PageSwitch — pages inside one tab whose modules do not fit at 1140 x 780 (16-ui-shell). Page buttons sit right-aligned at
+// the top of the tab; page 0 is shown first. The shown page is window state only: it is not saved with the project.
+#pragma once
+
+#include <juce_gui_extra/juce_gui_extra.h>
+
+#include <algorithm>
+#include <functional>
+#include <memory>
+#include <vector>
+
+#include "buzzrig/ui/BuzzRigLookAndFeel.h"
+
+namespace buzzrig {
+
+class PageSwitch {
+public:
+    static constexpr int kRight = 1116, kTop = 18, kHeight = 26, kGap = 6; // of the buttons, in the tab's coordinates
+
+    struct Entry {
+        juce::String buttonId, label, tooltip;
+        int width;
+    };
+
+    std::function<void(int)> onChange; // after every show(), also of the page that is already shown
+
+    PageSwitch(juce::Component& tab, const std::vector<Entry>& entries, int radioGroup) {
+        for (size_t i = 0; i < entries.size(); ++i) { // pages first: the buttons stay on top
+            pages_.push_back(std::make_unique<juce::Component>());
+            pages_.back()->setInterceptsMouseClicks(false, true);
+            tab.addChildComponent(*pages_.back());
+        }
+        for (size_t i = 0; i < entries.size(); ++i) {
+            auto b = std::make_unique<juce::TextButton>(entries[i].label);
+            b->setComponentID(entries[i].buttonId);
+            b->setTooltip(entries[i].tooltip);
+            b->setClickingTogglesState(true);
+            b->setRadioGroupId(radioGroup);
+            b->setColour(juce::TextButton::textColourOffId, tokens::text::muted);
+            b->setColour(juce::TextButton::textColourOnId, tokens::text::primary);
+            b->setHasFocusOutline(true);
+            b->onClick = [this, i] { show(static_cast<int>(i)); };
+            tab.addAndMakeVisible(*b);
+            buttons_.push_back(std::move(b));
+            widths_.push_back(entries[i].width);
+        }
+        apply();
+    }
+
+    int getNumPages() const noexcept { return static_cast<int>(pages_.size()); }
+    int getShownPage() const noexcept { return shown_; }
+    juce::Component& page(int i) { return *pages_[static_cast<size_t>(i)]; }
+
+    void layout(juce::Rectangle<int> tabArea) {
+        for (auto& p : pages_) p->setBounds(tabArea);
+        int x = kRight + kGap;
+        for (int i = getNumPages() - 1; i >= 0; --i) {
+            x -= widths_[static_cast<size_t>(i)] + kGap;
+            buttons_[static_cast<size_t>(i)]->setBounds(x, kTop, widths_[static_cast<size_t>(i)], kHeight);
+        }
+    }
+
+    void show(int page) {
+        shown_ = std::clamp(page, 0, std::max(0, getNumPages() - 1));
+        apply();
+        if (onChange) onChange(shown_);
+    }
+
+private:
+    void apply() {
+        for (int i = 0; i < getNumPages(); ++i) {
+            pages_[static_cast<size_t>(i)]->setVisible(i == shown_);
+            buttons_[static_cast<size_t>(i)]->setToggleState(i == shown_, juce::dontSendNotification);
+        }
+    }
+
+    std::vector<std::unique_ptr<juce::Component>> pages_;
+    std::vector<std::unique_ptr<juce::TextButton>> buttons_;
+    std::vector<int> widths_;
+    int shown_ = 0;
+};
+
+} // namespace buzzrig
