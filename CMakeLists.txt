@@ -408,6 +408,17 @@ target_link_libraries(buzzrig_midi_rt_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Fast WOW pedal moves by parameter and CC in the real processBlock (v3 card 10-wow-fix).
+add_executable(buzzrig_wow_pedal_test tests/buzzrig_wow_pedal_test.cpp)
+target_include_directories(buzzrig_wow_pedal_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_wow_pedal_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_wow_pedal_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Tremolo in the real processor and editor, headless (v3 card 23-tremolo).
 add_executable(buzzrig_tremolo_connect_test tests/buzzrig_tremolo_connect_test.cpp)
 target_include_directories(buzzrig_tremolo_connect_test PRIVATE

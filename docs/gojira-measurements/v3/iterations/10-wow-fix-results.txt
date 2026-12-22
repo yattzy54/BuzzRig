@@ -1,0 +1,101 @@
+# 10-wow-fix-modes.py
+mode         block | sweep: violations, max slope, min RMS dB  base -> cand | end: violations, min RMS dB  base -> cand | sweep, end
+Blade +24       64 |    0 ->   0  x0.98 -> x0.97   -0.60 ->  -0.60 |   0 ->   0   -1.03 ->  -1.71  | PASS PASS
+Blade +24      512 |   48 ->   0  x2.78 -> x0.97   -0.60 ->  -0.60 |   0 ->   0   -0.24 ->  -0.27  | PASS PASS
+Blade +24     1024 |  106 ->   0  x4.36 -> x0.97   -0.61 ->  -0.60 |   0 ->   0   -0.56 ->  -0.65  | PASS PASS
+Blade +24     4096 |  111 ->   0  x6.11 -> x0.96   -3.47 ->  -0.60 |   0 ->   0   -6.71 ->  -2.42  | PASS PASS
+Blade +24     8192 |   69 ->   0  x5.90 -> x0.96   -2.61 ->  -0.60 |   0 ->   0   -6.65 ->  -0.62  | PASS PASS
+Octave +12      64 |    0 ->   0  x0.99 -> x0.99   -0.60 ->  -0.60 |   0 ->   0   -0.63 ->  -0.72  | PASS PASS
+Octave +12     512 |  169 ->   0  x3.19 -> x0.99   -0.60 ->  -0.60 |   0 ->   0   -0.54 ->  -0.22  | PASS PASS
+Octave +12    1024 |  235 ->   0  x5.65 -> x0.99   -0.60 ->  -0.60 |   0 ->   0   -5.49 ->  -0.35  | PASS PASS
+Octave +12    4096 |  117 ->   0  x8.14 -> x0.98   -6.61 ->  -0.60 |   0 ->   0   -0.07 ->  -1.10  | PASS PASS
+Octave +12    8192 |   75 ->   0  x9.05 -> x0.98   -2.11 ->  -0.60 |   0 ->   0   -6.20 ->  -0.60  | PASS PASS
+Fatso -12       64 |    0 ->   0  x1.00 -> x1.00   -1.06 ->  -1.06 |   0 ->   0   -4.21 ->  -4.13  | PASS FAIL
+Fatso -12      512 |    0 ->   0  x1.00 -> x1.00   -1.07 ->  -1.06 |   0 ->   0   -4.02 ->  -6.60  | PASS FAIL
+Fatso -12     1024 |    0 ->   0  x1.00 -> x1.00   -1.08 ->  -1.06 |   0 ->   0   -1.46 ->  -0.21  | PASS PASS
+Fatso -12     4096 |    0 ->   0  x1.12 -> x1.00   -1.30 ->  -1.06 |   0 ->   0   -0.60 ->  -1.05  | PASS PASS
+Fatso -12     8192 |    0 ->   0  x1.00 -> x1.00   -1.14 ->  -1.06 |   0 ->   0   -6.18 ->  -1.06  | PASS PASS
+Sub -24         64 |    0 ->   0  x1.00 -> x1.00   -1.07 ->  -1.07 |   0 ->   0   -0.49 ->  -0.41  | PASS PASS
+Sub -24        512 |    0 ->   0  x1.00 -> x1.00   -1.09 ->  -1.07 |   0 ->  35   -0.58 ->  -0.21  | PASS FAIL
+Sub -24       1024 |    0 ->   0  x1.00 -> x1.00   -1.13 ->  -1.07 |   0 ->   0   -2.96 ->  -2.62  | PASS PASS
+Sub -24       4096 |    0 ->   0  x1.01 -> x1.00   -2.15 ->  -1.07 |   0 ->   0   -0.11 ->  -2.20  | PASS PASS
+Sub -24       8192 |    0 ->   0  x1.00 -> x1.00   -1.06 ->  -1.06 |   0 ->   0   -2.56 ->  -3.03  | PASS FAIL
+Fifth +7        64 |    0 ->   0  x1.00 -> x1.00   -0.60 ->  -0.60 |   0 ->   0   -0.26 ->  -0.23  | PASS PASS
+Fifth +7       512 |  218 ->   0  x2.88 -> x1.00   -0.60 ->  -0.60 |   0 ->   0   -0.32 ->  -0.62  | PASS PASS
+Fifth +7      1024 |  248 ->   0  x5.55 -> x1.00   -0.60 ->  -0.60 |   0 ->   0   -0.14 ->  -6.30  | PASS FAIL
+Fifth +7      4096 |  143 ->   0  x10.79 -> x0.99   -0.66 ->  -0.60 |   0 ->   0   -3.14 ->  -6.58  | PASS FAIL
+Fifth +7      8192 |   98 ->   0  x11.81 -> x0.99   -0.61 ->  -0.60 |   0 ->   0   -6.29 ->  -6.03  | PASS FAIL
+candidate: sweep 25/25, end 18/25 PASS
+
+# 10-wow-fix-di.py
+DI DI_A01.wav 48000 Hz SHA-256 73c4506cd9b2585521473174e7871b0bd228a6bfced3a88b8c3de8861ee4c801
+static: 54/54 files identical []
+DI clicks: mode, then blocks 64 512 1024 4096 8192 as base/candidate
+  Blade   0/0  0/0  1/0  7/0  17/0
+  Octave  0/0  0/0  1/0  2/0  2/0
+  Fatso   0/0  0/0  0/0  0/0  0/0
+  Sub     0/0  0/0  0/0  0/0  3/0
+  Fifth   0/0  0/0  1/0  1/0  2/0
+heel: returns below -3 dB out of 24 (worst dB): base b64 | candidate b64 | candidate b512; 150 ms stroke, then 2 s stroke
+  Blade    8 ( -6.59) |  8 ( -7.41) |  7 ( -6.86)  ||  10 ( -7.19) |  6 ( -7.75) | 13 ( -7.51)
+  Octave   8 ( -6.96) |  7 ( -6.84) |  9 ( -6.76)  ||   9 ( -7.01) |  9 ( -7.11) |  8 ( -7.20)
+  Fatso    9 ( -6.23) |  5 ( -7.09) |  9 ( -6.49)  ||   7 ( -7.29) |  7 ( -7.13) |  8 ( -6.88)
+  Sub      2 ( -3.26) |  2 ( -3.34) |  2 ( -3.25)  ||   2 ( -3.33) |  3 ( -3.18) |  1 ( -3.27)
+  Fifth    7 ( -6.91) |  6 ( -7.32) |  9 ( -6.93)  ||   8 ( -7.66) |  8 ( -7.20) |  9 ( -7.46)
+pitch b64: median 2.0, p95 2.6 cents PASS
+pitch b512: median 2.0, p95 2.6 cents PASS
+pitch b1024: median 1.9, p95 2.5 cents PASS
+pitch b4096: median 1.4, p95 2.3 cents PASS
+pitch b8192: median 0.7, p95 1.6 cents PASS
+
+# buzzrig_wow_pedal_test, код до правки
+FAIL  pedal_tri150 Blade block 512  [steps 14, max slope x2.53, min level -0.60 dB]
+FAIL  pedal_tri150 Octave block 512  [steps 69, max slope x3.75, min level -0.60 dB]
+FAIL  pedal_tri150 Fifth block 512  [steps 98, max slope x2.81, min level -0.60 dB]
+FAIL  pedal_tri150 Blade block 1024  [steps 51, max slope x3.18, min level -0.61 dB]
+FAIL  pedal_tri150 Octave block 1024  [steps 85, max slope x6.13, min level -0.60 dB]
+FAIL  pedal_tri150 Fifth block 1024  [steps 86, max slope x5.64, min level -0.60 dB]
+FAIL  pedal_tri150 Blade block 4096  [steps 40, max slope x4.16, min level -2.20 dB]
+FAIL  pedal_tri150 Octave block 4096  [steps 60, max slope x9.00, min level -1.01 dB]
+FAIL  pedal_tri150 Fifth block 4096  [steps 61, max slope x13.82, min level -0.61 dB]
+FAIL  pedal_tri150 Blade block 8192  [steps 18, max slope x3.68, min level -2.45 dB]
+FAIL  pedal_tri150 Octave block 8192  [steps 26, max slope x10.30, min level -0.62 dB]
+FAIL  pedal_tri150 Fifth block 8192  [steps 29, max slope x10.91, min level -0.61 dB]
+FAIL  pedal_tri150 CC1 block 512  [steps 62, max slope x2.80, min level -0.60 dB]
+FAIL  pedal_tri150 CC11 block 512  [steps 62, max slope x2.80, min level -0.60 dB]
+FAIL  pedal_tri150 CC1 block 4096  [steps 57, max slope x9.69, min level -1.31 dB]
+FAIL  pedal_tri150 CC11 block 4096  [steps 57, max slope x9.69, min level -1.31 dB]
+FAIL  pedal_tri150 44100 Hz block 512  [steps 74, max slope x3.11, min level -0.60 dB]
+FAIL  pedal_tri150 96000 Hz block 512  [steps 166, max slope x3.74, min level -0.60 dB]
+FAIL  pedal_tri150 variable blocks  [steps 71, max slope x5.46, min level -0.60 dB]
+FAIL  pedal_tri150 mono  [steps 69, max slope x3.75, min level -0.60 dB]
+58 passed, 20 failed
+
+# 10-wow-offline.py, кандидат: только FAIL (B2 падает и на базе)
+FAIL  pedal_step B1 steps |d1| b64: max|d1| 0.01043 (bound 0.00758, x1.58 от макс. наклона) нарушений 2, на краях блоков 0, худший t=6.009 с
+FAIL  pedal_step B1 steps |d1| b512: max|d1| 0.01061 (bound 0.00758, x1.61 от макс. наклона) нарушений 4, на краях блоков 1, худший t=3.017 с
+FAIL  pedal_step B1 steps |d1| b1024: max|d1| 0.00879 (bound 0.00758, x1.33 от макс. наклона) нарушений 2, на краях блоков 0, худший t=3.017 с
+FAIL  pedal_step C dropouts b64: RMS окон 5 мс: min -3.51 dB (t=3.005) max 0.57 dB re A/sqrt2, окон < -3 dB: 29
+FAIL  pedal_step C dropouts b4096: RMS окон 5 мс: min -4.87 dB (t=6.200) max 0.52 dB re A/sqrt2, окон < -3 dB: 83
+FAIL  pedal_step C dropouts b8192: RMS окон 5 мс: min -7.22 dB (t=6.367) max 0.52 dB re A/sqrt2, окон < -3 dB: 239
+FAIL  pedal_ramp2s D pitch vs block-model b4096: |ошибка| медиана 0.1 p95 39.2 max 44 цент
+FAIL  pedal_ramp2s D pitch vs block-model b8192: |ошибка| медиана 0.0 p95 80.4 max 93 цент
+FAIL  pedal_tri150 D pitch vs block-model b512: |ошибка| медиана 37.4 p95 47.8 max 108 цент
+FAIL  pedal_tri150 D pitch vs block-model b1024: |ошибка| медиана 71.4 p95 108.9 max 138 цент
+FAIL  pedal_tri150 D pitch vs block-model b4096: |ошибка| медиана 153.6 p95 541.8 max 574 цент
+FAIL  pedal_tri150 D pitch vs block-model b8192: |ошибка| медиана 156.6 p95 742.8 max 916 цент
+FAIL  pedal_saw50 B1 steps |d1| b64: max|d1| 0.01067 (bound 0.00758, x1.62 от макс. наклона) нарушений 63, на краях блоков 2, худший t=1.858 с
+FAIL  pedal_saw50 B1 steps |d1| b512: max|d1| 0.01013 (bound 0.00758, x1.54 от макс. наклона) нарушений 31, на краях блоков 0, худший t=2.168 с
+FAIL  pedal_saw50 B1 steps |d1| b1024: max|d1| 0.00828 (bound 0.00758, x1.26 от макс. наклона) нарушений 4, на краях блоков 0, худший t=1.689 с
+FAIL  pedal_saw50 C dropouts b64: RMS окон 5 мс: min -7.16 dB (t=3.022) max 0.53 dB re A/sqrt2, окон < -3 dB: 232
+FAIL  pedal_saw50 C dropouts b512: RMS окон 5 мс: min -3.06 dB (t=3.033) max 0.52 dB re A/sqrt2, окон < -3 dB: 15
+FAIL  pedal_saw50 C dropouts b4096: RMS окон 5 мс: min -5.88 dB (t=3.111) max 0.52 dB re A/sqrt2, окон < -3 dB: 180
+FAIL  pedal_saw50 C dropouts b8192: RMS окон 5 мс: min -6.50 dB (t=3.277) max 0.57 dB re A/sqrt2, окон < -3 dB: 425
+FAIL  pedal_saw50 D pitch vs block-model b512: |ошибка| медиана 0.2 p95 143.7 max 715 цент
+FAIL  pedal_saw50 D pitch vs block-model b1024: |ошибка| медиана 0.3 p95 323.9 max 636 цент
+FAIL  pedal_saw50 D pitch vs block-model b4096: |ошибка| медиана 0.2 p95 273.6 max 977 цент
+FAIL  pedal_saw50 D pitch vs block-model b8192: |ошибка| медиана 0.3 p95 512.6 max 1169 цент
+FAIL  mix_step B1 steps |d1| b64: max|d1| 0.00771 (bound 0.00758, x1.17 от макс. наклона) нарушений 7, на краях блоков 0, худший t=3.015 с
+FAIL  mix_step B1 steps |d1| b512: max|d1| 0.00783 (bound 0.00758, x1.19 от макс. наклона) нарушений 10, на краях блоков 0, худший t=3.022 с
+FAIL  mix_step B1 steps |d1| b1024: max|d1| 0.00783 (bound 0.00758, x1.19 от макс. наклона) нарушений 10, на краях блоков 0, худший t=3.022 с
+ИТОГО: 161/214 PASS, 53 FAIL

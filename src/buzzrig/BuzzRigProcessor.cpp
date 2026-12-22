@@ -1253,11 +1253,34 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
             : getRaw(param::kWowPedal) * 0.01f;
         const float mix = getRaw(param::kWowMix) * 0.01f;
 
-        wowEngine_.setSemitones(kModeTargets[modeIdx] * pedalPos);
-        wowEngine_.setMix(mix, numSamples); // glide over the whole host block, even if PitchStage splits it
+        wowEngine_.setMix(mix, numSamples); // glide over the whole host block, even if it is split below
 
+        // 10-wow-fix: a new pedal position is reached over one block. Setting it at once makes the ratio jump after a
+        // long block, which the splice engine answers with spikes and level dips. With uneven blocks the glide is never
+        // shorter than the block before (the host moved the pedal by that much) or than what is left of the running
+        // glide. A pedal at rest, and an engine about to start from reset, use the position directly.
+        if (pedalPos != wowPedalTarget_) {
+            wowPedalTarget_ = pedalPos;
+            wowPedalLeft_ = std::max({numSamples, wowLastBlock_, wowPedalLeft_});
+        }
+        wowLastBlock_ = numSamples;
+        if (!wowStage_.isEngineRunning())
+            wowPedalLeft_ = 0;
         float* io[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
-        wowStage_.process(wowEngine_, io, procCh, numSamples, wowOn, mix > 0.01f);
+        for (int pos = 0; pos < numSamples;) {
+            int n = numSamples - pos;
+            if (wowPedalLeft_ > 0) {
+                n = std::min({n, wowPedalLeft_, kWowPedalStep});
+                wowPedalSm_ += (wowPedalTarget_ - wowPedalSm_) * static_cast<float>(n) / static_cast<float>(wowPedalLeft_);
+                wowPedalLeft_ -= n;
+            }
+            if (wowPedalLeft_ == 0)
+                wowPedalSm_ = wowPedalTarget_;
+            wowEngine_.setSemitones(kModeTargets[modeIdx] * wowPedalSm_);
+            float* part[2] = {io[0] + pos, io[1] + pos};
+            wowStage_.process(wowEngine_, part, procCh, n, wowOn, mix > 0.01f);
+            pos += n;
+        }
     }
 
     {

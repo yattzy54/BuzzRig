@@ -606,6 +606,9 @@ private:
     PitchStage<polypitch::SplicePitchEngine> transposeStage_;
     PitchStage<polypitch::PolyPitchEngine> transposeHqStage_;
     PitchStage<polypitch::SplicePitchEngine> wowStage_;
+    static constexpr int kWowPedalStep = 32; // samples between ratio updates while the WOW pedal moves
+    float wowPedalSm_ = 0.0f, wowPedalTarget_ = 0.0f; // audio thread: pedal position 0..1, gliding to the target
+    int wowPedalLeft_ = 0, wowLastBlock_ = 0;         // samples left of the glide; length of the previous host block
     PitchStage<polypitch::SplicePitchEngine> oct1Stage_;
     PitchStage<polypitch::SplicePitchEngine> oct2Stage_;
     FixedDelay octDryDelay_;          // OCT dry voice aligned with the octave voices

@@ -14,15 +14,14 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 186** · ✅ 48 · 🟡 84 · 🔄 13 · ➡️ 0 · ⬜ 41 · ⛔ 0
+**Всего 187** · ✅ 48 · 🟡 85 · 🔄 12 · ➡️ 0 · ⬜ 42 · ⛔ 0
 
-## Сейчас в работе (13)
+## Сейчас в работе (12)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`04-chug-switch`](TASKS.md) | MVP M3 | щелчок при смене движка Chug |
 | 🔄 [`06-modern-fit4`](TASKS.md) | MVP M4 | динамика Fuzz Modern |
-| 🔄 [`10-wow-fix`](TASKS.md) | MVP M3 | клики WOW при быстрой педали |
 | 🔄 [`10-eq-connect`](TASKS.md) | 1.0 R1 | Pre-EQ в тракт |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-cab-double`](TASKS.md) | MVP M4 | шум фильтров кабинета |
@@ -34,10 +33,11 @@
 | 🔄 [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
 | 🔄 [`25-freeze`](TASKS.md) | 1.5 E2 | Спектральный Freeze |
 
-## Можно брать по порядку волн (6)
+## Можно брать по порядку волн (7)
 
 | ID | Волна | Задача |
 |---|---|---|
+| ⬜ [`10-wow-heel`](TASKS.md) | MVP M3 | провал уровня при возврате педали WOW на 0 % |
 | ⬜ [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
 | ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
@@ -70,7 +70,7 @@
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-switch |
+| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 04-chug-switch |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
@@ -250,12 +250,13 @@
 </details>
 
 <details>
-<summary><b>10 · Pre-FX</b> — 0/6 готово, 4 частично</summary>
+<summary><b>10 · Pre-FX</b> — 0/7 готово, 5 частично</summary>
 
 - 🟡 `10-eq` — ядро Pre-EQ 38/38; осталось: параметры и подключение в процессор, хост ([отчёт](iterations/10-eq.md))
 - 🟡 `10-comp` — ядро VCA/Opt 77/77, статика на 100 Гц 0,364 dB > 0,3, эталона нет; осталось: подключение, хост ([отчёт](iterations/10-comp.md))
 - 🟡 `10-wow` — дефект: клики/провалы при быстром Pedal на блоках ≥512; осталось: `10-wow-fix`, живая запись ([отчёт](iterations/10-wow.md))
-- 🔄 `10-wow-fix` — клики WOW при быстрой педали на блоках ≥512
+- 🟡 `10-wow-fix` — клики и провалы при движении педали убраны; осталось: возврат на 0 % — `10-wow-heel`, хост, слух ([отчёт](iterations/10-wow-fix.md))
+- ⬜ `10-wow-heel` — провал уровня при возврате педали WOW на 0 %
 - 🟡 `10-comp-connect` — подключён на PRE-FX, старый звук побитно; осталось: хост и слух ([отчёт](iterations/10-comp-connect.md))
 - 🔄 `10-eq-connect` — Pre-EQ на MOD, проверка маршрута готова. Подключение ждёт освобождения Processor и CMake в MVP ([отчёт](iterations/10-eq-connect.md))
 </details>
