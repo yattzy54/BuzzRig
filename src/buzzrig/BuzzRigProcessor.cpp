@@ -1567,8 +1567,13 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
                                                std::function<void(const juce::String&)> onDone,
                                                bool applySideEffects) {
     setStatusMessage("Loading IR: " + (displayName.isNotEmpty() ? displayName : irFile.getFileName()) + "...");
-    loaderPool_.addJob([this, cabIndex, irFile, displayName, toneId, modelId, onDone, applySideEffects] {
-        auto err = cabEngine_.loadCustomIR(cabIndex, irFile, displayName, toneId, modelId);
+    // Registered here, not in the job: picks keep the order they were made in, and prepareToPlay() loads a pick the
+    // pool has not reached yet. A state restore (no side effects) also reports the pick at once.
+    const auto request = cabEngine_.requestCustomIR(cabIndex, irFile, displayName, toneId, modelId,
+                                                    /*announce*/ !applySideEffects);
+    loaderPool_.addJob([this, cabIndex, irFile, displayName, request, onDone, applySideEffects] {
+        bool superseded = false;
+        auto err = cabEngine_.completeRequest(request, &superseded);
         if (err.isEmpty() && applySideEffects) {
             // Apply side-effects atomically immediately so offline mode without MessageManager works.
             cabSecOnOverride_.store(1, std::memory_order_release);
@@ -1576,11 +1581,12 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
             cabAutoOff_.store(false, std::memory_order_relaxed);        // the user put a cabinet in: the Cab is wanted
             ampCabOfferPending_.store(false, std::memory_order_release); // and an open "switch the Cab off" offer is void
         }
-        auto finish = [this, cabIndex, displayName, irFile, err, onDone] {
+        auto finish = [this, cabIndex, displayName, irFile, err, superseded, onDone] {
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams(); // cabSecOn=1, cabA/BOn=1 (set as overrides by the worker)
                 const auto name = displayName.isNotEmpty() ? displayName : irFile.getFileNameWithoutExtension();
-                setStatusMessage("Loaded IR into Cab " + juce::String(cabIndex == 0 ? "A" : "B") + ": " + name);
+                if (! superseded) // a newer pick is in the slot: its own message stays
+                    setStatusMessage("Loaded IR into Cab " + juce::String(cabIndex == 0 ? "A" : "B") + ": " + name);
             } else {
                 setStatusMessage(err);
             }

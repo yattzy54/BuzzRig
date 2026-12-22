@@ -258,6 +258,20 @@ juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double 
 // DualCabIR
 // ============================================================================
 
+struct DualCabIR::IrRequest {
+    // Written once by requestCustomIR(), then read-only.
+    int cabIndex = 0;
+    juce::File file;
+    juce::String displayName;
+    int toneId = 0;
+    int modelId = 0;
+    juce::uint64 seq = 0;
+    // Guarded by the cab's loadMutex.
+    bool done = false;
+    bool superseded = false;
+    juce::String error;
+};
+
 DualCabIR::DualCabIR() {
     cabs_[0].info.builtinPreset = 2; // Default Cab A: Hot 4x12 Oversized
     cabs_[0].info.displayName = getBuiltinName(2);
@@ -266,6 +280,9 @@ DualCabIR::DualCabIR() {
 }
 
 void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
+    // Held throughout: no loader thread may feed a convolution (or read sampleRate_) while we re-prepare it.
+    const std::scoped_lock loadLock(cabs_[0].loadMutex, cabs_[1].loadMutex);
+
     sampleRate_ = std::max(8000.0, sampleRate);
     maxBlockSize_ = std::max(64, maxBlockSize);
     paramSmoothCoef_ = 1.0f - std::exp(-1.0f / static_cast<float>(sampleRate_ * 0.015));
@@ -284,8 +301,13 @@ void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
     int ringSize = 1;
     while (ringSize < needed) ringSize <<= 1;
 
+    prepared_ = true;
+
     for (int i = 0; i < kNumCabs; ++i) {
         auto& cab = cabs_[static_cast<size_t>(i)];
+        // Order matters: Convolution::prepare() builds its engine from the last IR loaded before it, so the first
+        // block already uses it. An IR loaded afterwards arrives from the background thread and cross-fades in.
+        loadActiveLocked(cab);
         cab.convolution.prepare(spec);
         cab.delayMask = ringSize - 1;
         cab.delayWritePos = 0;
@@ -301,17 +323,34 @@ void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
         cab.smoothInit = false;
         cab.filterGlideInit = false;
     }
+}
 
-    prepared_ = true;
-
-    // Reload active IRs for current sample rate
-    for (int i = 0; i < kNumCabs; ++i) {
-        CabSlotInfo info = getSlotInfo(i);
-        if (info.isCustomIr && info.filePath.isNotEmpty() && juce::File(info.filePath).existsAsFile()) {
-            loadCustomIR(i, juce::File(info.filePath), info.displayName, info.toneId, info.modelId);
-        } else {
-            loadBuiltinIR(i, info.builtinPreset);
+// The newest queued pick that can be read; otherwise the current choice again, for the new sample rate.
+void DualCabIR::loadActiveLocked(CabUnit& cab) {
+    while (!cab.pending.empty()) {
+        const auto request = cab.pending.back();
+        IrData data;
+        auto error = readIr(request->file, data);
+        bool overtaken = false; // a newer pick is already in: fall through and reload that one
+        if (applyRequestLocked(request, std::move(data), std::move(error), &overtaken).isEmpty() && !overtaken) {
+            for (auto& older : cab.pending)
+                older->done = older->superseded = true;
+            cab.pending.clear();
+            return;
         }
+    }
+
+    CabSlotInfo info;
+    {
+        std::lock_guard<std::mutex> lock(cab.infoMutex);
+        info = cab.info;
+    }
+    if (info.isCustomIr && info.filePath.isNotEmpty() && juce::File(info.filePath).existsAsFile()) {
+        IrData data;
+        if (readIr(juce::File(info.filePath), data).isEmpty())
+            pushIr(cab, std::move(data));
+    } else {
+        loadBuiltinLocked(cab, info.builtinPreset);
     }
 }
 
@@ -332,13 +371,7 @@ void DualCabIR::reset() {
     }
 }
 
-juce::String DualCabIR::loadCustomIR(int cabIndex,
-                                     const juce::File& irFile,
-                                     const juce::String& displayName,
-                                     int toneId,
-                                     int modelId) {
-    if (cabIndex < 0 || cabIndex >= kNumCabs)
-        return "Invalid cabinet slot index.";
+juce::String DualCabIR::readIr(const juce::File& irFile, IrData& out) {
     if (!irFile.existsAsFile())
         return "IR file does not exist: " + irFile.getFullPathName();
 
@@ -350,37 +383,155 @@ juce::String DualCabIR::loadCustomIR(int cabIndex,
 
     const int maxSamples = static_cast<int>(std::min<juce::int64>(reader->lengthInSamples, 65536));
     const int numCh = std::clamp(static_cast<int>(reader->numChannels), 1, 2);
-    juce::AudioBuffer<float> irBuf(numCh, maxSamples);
-    reader->read(&irBuf, 0, maxSamples, 0, true, numCh > 1);
+    out.buffer.setSize(numCh, maxSamples);
+    reader->read(&out.buffer, 0, maxSamples, 0, true, numCh > 1);
+    out.sampleRate = reader->sampleRate;
+    return {};
+}
 
-    auto& cab = cabs_[static_cast<size_t>(cabIndex)];
-    cab.convolution.loadImpulseResponse(std::move(irBuf),
-                                        reader->sampleRate,
-                                        numCh > 1 ? juce::dsp::Convolution::Stereo::yes
-                                                  : juce::dsp::Convolution::Stereo::no,
+void DualCabIR::pushIr(CabUnit& cab, IrData&& data) {
+    const auto stereo = data.buffer.getNumChannels() > 1 ? juce::dsp::Convolution::Stereo::yes
+                                                         : juce::dsp::Convolution::Stereo::no;
+    cab.convolution.loadImpulseResponse(std::move(data.buffer),
+                                        data.sampleRate,
+                                        stereo,
                                         juce::dsp::Convolution::Trim::yes,
                                         juce::dsp::Convolution::Normalise::yes);
+}
+
+CabSlotInfo DualCabIR::customInfo(CabSlotInfo info, const IrRequest& request) {
+    info.isCustomIr = true;
+    info.builtinPreset = 3; // Custom IRs are associated with the 4th BuzzOuter cab slot
+    info.toneId = request.toneId;
+    info.modelId = request.modelId;
+    info.displayName = request.displayName.isNotEmpty() ? request.displayName : request.file.getFileNameWithoutExtension();
+    info.filePath = request.file.getFullPathName();
+    info.lastCustomIrPath = info.filePath;
+    info.lastCustomIrName = info.displayName;
+    info.lastCustomToneId = request.toneId;
+    info.lastCustomModelId = request.modelId;
+    return info;
+}
+
+DualCabIR::IrTicket DualCabIR::requestCustomIR(int cabIndex,
+                                               const juce::File& irFile,
+                                               const juce::String& displayName,
+                                               int toneId,
+                                               int modelId,
+                                               bool announce) {
+    auto request = std::make_shared<IrRequest>();
+    request->cabIndex = cabIndex;
+    request->file = irFile;
+    request->displayName = displayName;
+    request->toneId = toneId;
+    request->modelId = modelId;
+
+    // A pick that cannot be loaded at all is not registered, so it cannot take anything over.
+    if (cabIndex < 0 || cabIndex >= kNumCabs)
+        request->error = "Invalid cabinet slot index.";
+    else if (!irFile.existsAsFile())
+        request->error = "IR file does not exist: " + irFile.getFullPathName();
+    if (request->error.isNotEmpty()) {
+        request->done = true;
+        return request;
+    }
+
+    auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+    std::lock_guard<std::mutex> loadLock(cab.loadMutex);
+    request->seq = ++cab.lastSeq;
+    cab.pending.push_back(request);
+    if (announce) {
+        std::lock_guard<std::mutex> lock(cab.infoMutex);
+        cab.announced = customInfo(cab.info, *request);
+        cab.announcedSeq = request->seq;
+    }
+    return request;
+}
+
+juce::String DualCabIR::completeRequest(const IrTicket& request, bool* superseded) {
+    if (superseded != nullptr)
+        *superseded = false;
+    if (request->cabIndex < 0 || request->cabIndex >= kNumCabs)
+        return request->error;
+
+    auto& cab = cabs_[static_cast<size_t>(request->cabIndex)];
+    IrData data;
+    juce::String error;
+    bool needRead = false;
+    {
+        std::lock_guard<std::mutex> loadLock(cab.loadMutex);
+        needRead = !request->done;
+    }
+    if (needRead)
+        error = readIr(request->file, data); // outside the lock: prepare() and picks do not wait for this read
+
+    std::lock_guard<std::mutex> loadLock(cab.loadMutex);
+    if (request->done) { // prepare() took it, or a built-in pick replaced it
+        if (superseded != nullptr)
+            *superseded = request->superseded;
+        return request->error;
+    }
+    return applyRequestLocked(request, std::move(data), std::move(error), superseded);
+}
+
+juce::String DualCabIR::applyRequestLocked(const IrTicket& request, IrData&& data, juce::String error, bool* superseded) {
+    auto& cab = cabs_[static_cast<size_t>(request->cabIndex)];
+    request->done = true;
+    cab.pending.erase(std::remove(cab.pending.begin(), cab.pending.end(), request), cab.pending.end());
+
+    const bool overtaken = request->seq < cab.appliedSeq;
+    if (overtaken) {
+        request->superseded = true;
+        error.clear();
+    } else if (error.isEmpty()) {
+        cab.appliedSeq = request->seq;
+        pushIr(cab, std::move(data));
+    }
+    request->error = error;
+    if (superseded != nullptr)
+        *superseded = overtaken;
 
     std::lock_guard<std::mutex> lock(cab.infoMutex);
-    cab.info.isCustomIr = true;
-    cab.info.builtinPreset = 3; // Custom IRs are associated with the 4th BuzzOuter cab slot
-    cab.info.toneId = toneId;
-    cab.info.modelId = modelId;
-    cab.info.displayName = displayName.isNotEmpty() ? displayName : irFile.getFileNameWithoutExtension();
-    cab.info.filePath = irFile.getFullPathName();
-    cab.info.lastCustomIrPath = cab.info.filePath;
-    cab.info.lastCustomIrName = cab.info.displayName;
-    cab.info.lastCustomToneId = toneId;
-    cab.info.lastCustomModelId = modelId;
-    return {};
+    if (!overtaken && error.isEmpty())
+        cab.info = customInfo(cab.info, *request);
+    if (cab.announced && (cab.announcedSeq == request->seq || cab.announcedSeq <= cab.appliedSeq))
+        cab.announced.reset();
+    return error;
+}
+
+bool DualCabIR::isLoadPending(int cabIndex) const {
+    if (cabIndex < 0 || cabIndex >= kNumCabs)
+        return false;
+    const auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+    std::lock_guard<std::mutex> loadLock(cab.loadMutex);
+    return !cab.pending.empty();
+}
+
+juce::String DualCabIR::loadCustomIR(int cabIndex,
+                                     const juce::File& irFile,
+                                     const juce::String& displayName,
+                                     int toneId,
+                                     int modelId) {
+    return completeRequest(requestCustomIR(cabIndex, irFile, displayName, toneId, modelId, false));
 }
 
 void DualCabIR::loadBuiltinIR(int cabIndex, int builtinPresetIndex) {
     if (cabIndex < 0 || cabIndex >= kNumCabs)
         return;
 
-    const int clamped = std::clamp(builtinPresetIndex, 0, kNumBuiltinPresets - 1);
     auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+    std::lock_guard<std::mutex> loadLock(cab.loadMutex);
+    loadBuiltinLocked(cab, builtinPresetIndex);
+}
+
+void DualCabIR::loadBuiltinLocked(CabUnit& cab, int builtinPresetIndex) {
+    const int clamped = std::clamp(builtinPresetIndex, 0, kNumBuiltinPresets - 1);
+
+    // The newest pick: files still queued for this slot must not land on top of it.
+    cab.appliedSeq = ++cab.lastSeq;
+    for (auto& older : cab.pending)
+        older->done = older->superseded = true;
+    cab.pending.clear();
 
     if (prepared_) {
         auto irBuf = synthesizeCabinetIR(clamped, sampleRate_);
@@ -392,6 +543,7 @@ void DualCabIR::loadBuiltinIR(int cabIndex, int builtinPresetIndex) {
     }
 
     std::lock_guard<std::mutex> lock(cab.infoMutex);
+    cab.announced.reset();
     cab.info.isCustomIr = false;
     cab.info.builtinPreset = clamped;
     cab.info.toneId = 0;
@@ -436,7 +588,7 @@ CabSlotInfo DualCabIR::getSlotInfo(int cabIndex) const {
         return {};
     const auto& cab = cabs_[static_cast<size_t>(cabIndex)];
     std::lock_guard<std::mutex> lock(cab.infoMutex);
-    return cab.info;
+    return cab.announced ? *cab.announced : cab.info;
 }
 
 void DualCabIR::updateCabFilters(CabUnit& cab, float hpfHz, float lpfHz, float pos, float dist) {

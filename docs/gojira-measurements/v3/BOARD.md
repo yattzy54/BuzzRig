@@ -12,32 +12,45 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 136** · ✅ 42 · 🟡 51 · 🔄 0 · ➡️ 3 · ⬜ 40 · ⛔ 0
+**Всего 137** · ✅ 42 · 🟡 52 · 🔄 0 · ➡️ 2 · ⬜ 41 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать (16)
+## Можно брать (29)
 
 | ID | Задача |
 |---|---|
-| ➡️ [`11-ir-start`](TASKS.md) | IR кабинета готов с первого отсчёта |
 | ➡️ [`16-sat-pdc`](TASKS.md) | уведомление о задержке в сателлитах |
 | ➡️ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
+| ⬜ [`05-nam-start`](TASKS.md) | модель NAM готова с первого отсчёта |
+| ⬜ [`16-test-debt`](TASKS.md) | три известных падения тестов |
 | ⬜ [`04-sub-limit`](TASKS.md) | Sub Mix не выше 50 % |
 | ⬜ [`05-amp-cab-global`](TASKS.md) | значение Amp+Cab для новых проектов |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
+| ⬜ [`10-comp-connect`](TASKS.md) | компрессор в тракт |
+| ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
+| ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 | ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
+| ⬜ [`23-autogain`](TASKS.md) | автокалибровка входа |
+| ⬜ [`23-tremolo`](TASKS.md) | Tremolo |
+| ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate |
+| ⬜ [`23-reverse-delay`](TASKS.md) | Reverse Delay |
 | ⬜ [`11-mir-cpu`](TASKS.md) | замер CPU мульти-IR |
+| ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
 | ⬜ [`11-rust`](TASKS.md) | середина и верх Rust |
+| ⬜ [`11-piezo`](TASKS.md) | Piezo отдельным путём |
+| ⬜ [`15-radio-int`](TASKS.md) | Radio в BuzzRig |
+| ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
 | ⬜ [`18-tracker-latency`](TASKS.md) | быстрее определять начало ноты |
 | ⬜ [`10-wow-fix`](TASKS.md) | клики WOW при быстрой педали |
 | ⬜ [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
 | ⬜ [`09-live`](TASKS.md) | двойные атаки Live |
 | 🟡 [`00d-tc09-full`](TASKS.md) | остаток TC-09 |
+| ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 |
 
 ## Нужен человек (6)
 
@@ -50,32 +63,19 @@
 | ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 
-## Ждут зависимости или решения (23)
+## Ждут зависимости или решения (10)
 
 | ID | Задача | Ждёт |
 |---|---|---|
-| ⬜ [`16-test-debt`](TASKS.md) | три известных падения тестов | 11-ir-start |
 | ⬜ [`16-test-runner`](TASKS.md) | единый прогон тестов и CI | 16-test-debt |
-| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 11-ir-start, 16-sat-pdc, 04-sub-limit, 10-wow-fix, 04-chug-96k, 04-chug-switch |
-| ⬜ [`10-comp-connect`](TASKS.md) | компрессор в тракт | 11-ir-start |
-| ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт | 11-ir-start |
-| ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ | 11-ir-start |
-| ⬜ [`23-autogain`](TASKS.md) | автокалибровка входа | 11-ir-start |
-| ⬜ [`23-tremolo`](TASKS.md) | Tremolo | 11-ir-start |
-| ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate | 11-ir-start |
-| ⬜ [`23-reverse-delay`](TASKS.md) | Reverse Delay | 11-ir-start |
-| ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu, 11-ir-start |
+| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 16-sat-pdc, 04-sub-limit, 10-wow-fix, 04-chug-96k, 04-chug-switch |
+| ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
-| ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR | 11-ir-start |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
-| ⬜ [`11-piezo`](TASKS.md) | Piezo отдельным путём | 11-ir-start |
-| ⬜ [`15-radio-int`](TASKS.md) | Radio в BuzzRig | 11-ir-start |
-| ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig | 11-ir-start |
-| ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker!, 11-ir-start |
-| ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker!, 11-ir-start |
+| ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker! |
+| ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
 | ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB | 04-sub-limit |
 | ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
-| ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 | 11-ir-start |
 | ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 22-listen, 16-test-runner |
 
 <!-- overview:end -->
@@ -160,7 +160,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/7 готово, 4 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/8 готово, 4 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -168,6 +168,7 @@
 - 🟡 `05-routing-ux` — типы `pedal`/`amp`/`amp+cab`/`IR` и диалог Cab, 104/104; осталось: сеть TONE3000, живое окно, хост ([отчёт](iterations/05-routing-ux.md))
 - 🟡 `05-pedal-ui` — полоса Pedal NAM и меню LOAD FILE, 34/34; осталось: живое окно, хост ([отчёт](iterations/05-pedal-ui.md))
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
+- ⬜ `05-nam-start` — модель NAM готова с первого отсчёта
 - ⬜ `05-amp-cab-global` — значение Amp+Cab для новых проектов
 </details>
 
@@ -233,14 +234,14 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 0/9 готово</summary>
+<summary><b>11 · Amp / Cab</b> — 0/9 готово, 1 частично</summary>
 
 - ⬜ `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
 - ⬜ `11-rust` — проверить середину и верх Rust на A04 и новом DI
 - ⬜ `11-piezo` — Piezo отдельным путём
 - ⬜ `11-cab-align` — авто-выравнивание IR: Delay и полярность
 - ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B
-- ➡️ `11-ir-start` — IR кабинета готов с первого отсчёта
+- 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
 - ⬜ `11-mir-cpu` — замер CPU на 2–8 свёртках
 - ⬜ `11-mir-dsp` — IR-слоты C–F, Mute/Solo и состояние
 - ⬜ `11-mir-ui` — микшер слотов и drag and drop

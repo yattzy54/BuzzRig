@@ -6,7 +6,10 @@
 #include <juce_dsp/juce_dsp.h>
 
 #include <array>
+#include <atomic>
+#include <memory>
 #include <mutex>
+#include <optional>
 #include <vector>
 
 namespace buzzrig {
@@ -56,8 +59,23 @@ public:
     DualCabIR();
     ~DualCabIR() = default;
 
+    // Returns with the chosen IRs installed: the first process() already sounds through them. Reads IR files on
+    // the calling thread (also the ones still queued on a loader thread) and never waits for that thread.
     void prepare(double sampleRate, int maxBlockSize);
     void reset();
+
+    // An IR file the user (or a restored state) picked that is not in the convolution yet.
+    struct IrRequest;
+    using IrTicket = std::shared_ptr<IrRequest>;
+
+    // Two-step load for a worker thread. requestCustomIR() registers the pick on the caller's thread, which fixes
+    // its order against every other pick; completeRequest() then reads the file anywhere (not the audio thread).
+    // announce: getSlotInfo() reports the pick from now on (state restore), not only once the file is in.
+    // A pick overtaken by a newer one that is already in does nothing and sets *superseded.
+    IrTicket requestCustomIR(int cabIndex, const juce::File& irFile, const juce::String& displayName,
+                             int toneId, int modelId, bool announce);
+    juce::String completeRequest(const IrTicket& request, bool* superseded = nullptr);
+    bool isLoadPending(int cabIndex) const;
 
     // Load a custom .wav/.aif/.flac IR into slot 0 (Cab A) or 1 (Cab B)
     // Returns empty string on success, error message on failure.
@@ -135,9 +153,27 @@ private:
         float smoothedDelaySamples = 0.0f;
         bool smoothInit = false;
 
+        // loadMutex serialises everything that feeds the convolution (Convolution::load...() takes one producer
+        // at a time) and guards the request bookkeeping. The audio thread never takes it. Order: load, then info.
+        mutable std::mutex loadMutex;
+        std::vector<IrTicket> pending; // oldest first
+        juce::uint64 lastSeq = 0, appliedSeq = 0, announcedSeq = 0;
+
         mutable std::mutex infoMutex;
-        CabSlotInfo info;
+        CabSlotInfo info;                     // what the convolution holds
+        std::optional<CabSlotInfo> announced; // restored pick that is still being read
     };
+
+    struct IrData {
+        juce::AudioBuffer<float> buffer;
+        double sampleRate = 0.0;
+    };
+    static juce::String readIr(const juce::File& irFile, IrData& out);
+    static void pushIr(CabUnit& cab, IrData&& data);
+    static CabSlotInfo customInfo(CabSlotInfo info, const IrRequest& request);
+    juce::String applyRequestLocked(const IrTicket& request, IrData&& data, juce::String error, bool* superseded);
+    void loadBuiltinLocked(CabUnit& cab, int builtinPresetIndex);
+    void loadActiveLocked(CabUnit& cab);
 
     static juce::AudioBuffer<float> synthesizeCabinetIR(int presetIndex, double sampleRate);
     void updateCabFilters(CabUnit& cab, float hpfHz, float lpfHz, float pos, float dist);
@@ -151,7 +187,7 @@ private:
     int maxBlockSize_ = 512;
     float paramSmoothCoef_ = 0.002f;
     float filterGlideCoef_ = 0.04f; // per kFilterUpdateInterval samples, ~15 ms
-    bool prepared_ = false;
+    std::atomic<bool> prepared_{false};
 };
 
 } // namespace buzzrig
