@@ -14,24 +14,21 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 183** · ✅ 47 · 🟡 70 · 🔄 0 · ➡️ 0 · ⬜ 66 · ⛔ 0
+**Всего 183** · ✅ 47 · 🟡 76 · 🔄 0 · ➡️ 0 · ⬜ 60 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать по порядку волн (30)
+## Можно брать по порядку волн (27)
 
 | ID | Волна | Задача |
 |---|---|---|
-| ⬜ [`05-nam-start`](TASKS.md) | MVP M1 | модель NAM готова с первого отсчёта |
-| ⬜ [`11-conv-race`](TASKS.md) | MVP M1 | гонка при загрузке IR во время игры |
+| ⬜ [`05-pedal-block`](TASKS.md) | MVP M1 | Pedal NAM при блоке больше подготовленного |
 | ⬜ [`24-midi-rt`](TASKS.md) | MVP M1 | Длинные MIDI-сообщения в аудиопотоке |
 | ⬜ [`04-chug-96k`](TASKS.md) | MVP M2 | пики CPU Chug Advanced на 96 кГц |
-| ⬜ [`09-hq-cpu`](TASKS.md) | MVP M2 | пики CPU цепочки с HQ на блоке 64 |
 | ⬜ [`10-wow-fix`](TASKS.md) | MVP M3 | клики WOW при быстрой педали |
 | ⬜ [`04-chug-switch`](TASKS.md) | MVP M3 | щелчок при смене движка Chug |
-| ⬜ [`09-live`](TASKS.md) | MVP M3 | двойные атаки Live |
 | ⬜ [`09-hq-retouch`](TASKS.md) | MVP M3 | HQ размазывает касание струны после затухания |
 | ⬜ [`11-cab-double`](TASKS.md) | MVP M4 | шум фильтров кабинета |
 | ⬜ [`11-cln`](TASKS.md) | MVP M4 | Clean против Gojira |
@@ -43,11 +40,11 @@
 | ⬜ [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
 | ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
 | ⬜ [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
-| ⬜ [`12-palm-eq-detect`](TASKS.md) | 1.0 R1 | детектор Palm EQ |
 | ⬜ [`24-rights`](TASKS.md) | 1.0 R1 | Реестр прав и готовность поставки |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | ⬜ [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | ⬜ [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
+| ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
 | ⬜ [`21-hm2`](TASKS.md) | 1.5 E1 | профиль Drive HM-2 |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 | ⬜ [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
@@ -76,17 +73,15 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (26)
+## Ждут зависимости или решения (23)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`05-amp-start`](TASKS.md) | MVP M1 | первые 15 мс усилителя | 05-nam-start |
-| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 05-amp-start, 05-pedal-block, 11-conv-race, 24-midi-rt, 09-hq-cpu, 09-live, 09-hq-retouch, 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-96k, 04-chug-switch |
+| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 05-pedal-block, 24-midi-rt, 09-hq-retouch, 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B | 11-cab-align |
-| ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 | 05-nam-start |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig | 18-tracker! |
 | ⬜ [`20-multi-int`](TASKS.md) | 1.0 R2 | Multivoicer в BuzzRig | 18-tracker! |
@@ -94,11 +89,10 @@
 | ⬜ [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB | 21-sub-block |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 22-host-final!, 22-ab! |
-| ⬜ [`05-pedal-block`](TASKS.md) | MVP M1 | Pedal NAM при блоке больше подготовленного | 05-nam-start |
 | ⬜ [`24-rig-ab`](TASKS.md) | MVP M5 | Сравнение A/B всего рига | 24-sections, 24-limiter |
 | ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости | 11-cln, 11-rust, 24-limiter |
-| ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect, 15-radio-int, 12-eq-position |
-| ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR | 05-nam-start, 11-conv-race, 24-rig-ab |
+| ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect!, 15-radio-int, 12-eq-position |
+| ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR | 24-rig-ab |
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced | 24-sections |
 | ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead | 24-rig-ab, 24-limiter |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-presets, 24-lead, 21-sub-block, 17-glitch-int, 19-synth-int, 20-multi-int |
@@ -191,7 +185,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/11 готово, 5 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/11 готово, 7 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -199,8 +193,8 @@
 - 🟡 `05-routing-ux` — типы `pedal`/`amp`/`amp+cab`/`IR` и диалог Cab, 104/104; осталось: сеть TONE3000, живое окно, хост ([отчёт](iterations/05-routing-ux.md))
 - 🟡 `05-pedal-ui` — полоса Pedal NAM и меню LOAD FILE, 34/34; осталось: живое окно, хост ([отчёт](iterations/05-pedal-ui.md))
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
-- ⬜ `05-nam-start` — модель NAM готова с первого отсчёта
-- ⬜ `05-amp-start` — первые 15 мс усилителя
+- 🟡 `05-nam-start` — модель NAM готова с первого отсчёта; осталось: хост, слух ([отчёт](iterations/05-nam-start.md))
+- 🟡 `05-amp-start` — первые 15 мс усилителя; осталось: хост, слух ([отчёт](iterations/05-amp-start.md))
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 - ⬜ `05-pedal-block` — Pedal NAM при блоке больше подготовленного
@@ -246,7 +240,7 @@
 </details>
 
 <details open>
-<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/9 готово, 4 частично</summary>
+<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/9 готово, 6 частично</summary>
 
 - `09-hq-stop` · хвост после жёсткого стопа
   - 🟡 `09-hq-stop` — покадровый гейт опоры; осталось: 82,4 Гц −12 st (−25,9 при цели −30 дБ), слух, хост ([отчёт](iterations/09-hq-stop.md))
@@ -255,8 +249,8 @@
   - 🟡 `09-hq-stop-ultra` — опережение защиты атаки 15 мс, +7 st PASS при 48 кГц; остаются tier A и 44,1 кГц ([отчёт](iterations/09-hq-stop-ultra.md))
 - ✅ `09-hq-attack` — тихие атаки HQ: систематического опоздания нет, 213 атак разобраны ([отчёт](iterations/09-hq-attack.md))
 - ⬜ `09-hq-retouch` — HQ размазывает касание струны после затухания
-- ⬜ `09-hq-cpu` — пики CPU цепочки с HQ на блоке 64
-- ⬜ `09-live` — двойные атаки `v1_dyn_+12`, `tr_p07_A06` и синтетика −12 st
+- 🟡 `09-hq-cpu` — кадр HQ ускорен побитно; остались REAPER и R19 ([отчёт](iterations/09-hq-cpu.md))
+- 🟡 `09-live` — двойные атаки `v1_dyn_+12`, `tr_p07_A06` и синтетика −12 st: не дефект движка; осталось слепое A/B ([отчёт](iterations/09-live.md))
 - 🟡 `09-sat` — плагин `BuzzRig Transpose`: 76/76, паритет с BuzzRig 200/200; без `tonality`, хост и слух не проверены ([отчёт](iterations/09-transpose-satellite.md))
 </details>
 
@@ -272,7 +266,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 1/12 готово, 1 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 1/12 готово, 2 частично</summary>
 
 - ⬜ `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
 - ⬜ `11-rust` — проверить середину и верх Rust на A04 и новом DI
@@ -280,7 +274,7 @@
 - ⬜ `11-cab-align` — авто-выравнивание IR: Delay и полярность
 - ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
-- ⬜ `11-conv-race` — гонка при загрузке IR во время игры
+- 🟡 `11-conv-race` — гонка при загрузке IR во время игры; осталось: хост, слух ([отчёт](iterations/11-conv-race.md))
 - ⬜ `11-cab-double` — шум фильтров кабинета
 - ✅ `11-mir-cpu` — шесть слотов до 500 мс проходят, узкое место — цепочка с HQ ([отчёт](iterations/11-mir-cpu.md))
 - ⬜ `11-mir-dsp` — IR-слоты C–F, Mute/Solo и состояние
@@ -289,12 +283,12 @@
 </details>
 
 <details>
-<summary><b>12 · EQ и Palm EQ</b> — 0/5 готово, 2 частично</summary>
+<summary><b>12 · EQ и Palm EQ</b> — 0/5 готово, 3 частично</summary>
 
 - 🟡 `12-palm-eq` — ядро и тест 44/44; критерий не выполнен — `12-palm-eq-detect` ([отчёт](iterations/12-palm-eq.md))
 - 🟡 `12-doubler` — `doublerLayout` Legacy/Studio, 18/19; осталось: D6 в `16-test-debt`, слух, хост ([отчёт](iterations/12-doubler.md))
 - ⬜ `12-eq-position` — выбор позиции EQ: перед Cab / в конце тракта
-- ⬜ `12-palm-eq-detect` — разделить palm mute и открытый аккорд
+- 🟡 `12-palm-eq-detect` — спад и ручная чувствительность классы не разделяют, критерий FAIL; ждёт решения владельца ([отчёт](iterations/12-palm-eq-detect.md))
 - ⬜ `12-palm-eq-connect` — Подключение Palm EQ
 
 </details>

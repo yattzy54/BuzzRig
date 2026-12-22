@@ -44,8 +44,9 @@ struct CabChannelParams {
 /**
  * Dual Cabinet / Impulse Response Module (Cab A + Cab B)
  *
- * Uses JUCE partitioned FFT Convolution (real-time safe background IR swapping)
- * with built-in studio-voiced guitar cabinet IRs + custom .wav IR loading from
+ * Uses JUCE partitioned FFT Convolution. A convolution the audio thread runs is never loaded again: every pick
+ * builds a new one on the calling thread, which process() takes over with a 50 ms crossfade (see CabUnit).
+ * With built-in studio-voiced guitar cabinet IRs + custom .wav IR loading from
  * TONE3000 or disk + BuzzRig style Mic Position / Distance / Phase / Delay / EQ controls.
  */
 class DualCabIR {
@@ -57,12 +58,16 @@ public:
     static constexpr float kBuiltinLevelTrimDb = -2.5f;
 
     DualCabIR();
-    ~DualCabIR() = default;
+    ~DualCabIR();
 
     // Returns with the chosen IRs installed: the first process() already sounds through them. Reads IR files on
     // the calling thread (also the ones still queued on a loader thread) and never waits for that thread.
     void prepare(double sampleRate, int maxBlockSize);
-    void reset();
+    void reset(); // not while process() runs
+
+    // Frees the convolutions process() has replaced. Any thread but the audio thread.
+    void collectGarbage();
+    int liveConvolutions() const { return live_.load(); }
 
     // An IR file the user (or a restored state) picked that is not in the convolution yet.
     struct IrRequest;
@@ -124,8 +129,23 @@ private:
         }
     };
 
+    // What a convolution is built from, kept so that prepare() can build it again at another rate.
+    struct IrData {
+        juce::AudioBuffer<float> buffer;
+        double sampleRate = 0.0;
+        bool fromFile = false; // files are trimmed and normalised by JUCE, the built-in IRs already are
+    };
+
     struct CabUnit {
-        juce::dsp::Convolution convolution;
+        // A loader publishes into `incoming` (a newer pick replaces an untaken one). process() takes it, crossfades
+        // and hands the old one to `retired` for collectGarbage(); it never frees and never waits. `active` and
+        // `fading` belong to the audio thread. Two retired slots: after any load has collected, only the running
+        // fade and that load can still retire one, so the last pick arrives without further housekeeping.
+        std::unique_ptr<juce::dsp::Convolution> active, fading;
+        std::atomic<juce::dsp::Convolution*> incoming{nullptr};
+        std::array<std::atomic<juce::dsp::Convolution*>, 2> retired{};
+        juce::LinearSmoothedValue<float> fade; // gain of `fading`, 1 -> 0
+
         std::array<Biquad, 2> hpf, lpf, micAxisShelf, micConeDip, micProxShelf;
         std::array<std::vector<float>, 2> delayLine;
         int delayWritePos = 0;
@@ -153,9 +173,10 @@ private:
         float smoothedDelaySamples = 0.0f;
         bool smoothInit = false;
 
-        // loadMutex serialises everything that feeds the convolution (Convolution::load...() takes one producer
-        // at a time) and guards the request bookkeeping. The audio thread never takes it. Order: load, then info.
+        // loadMutex orders the picks of the slot and guards the request bookkeeping and `source`. The audio thread
+        // never takes it. Order: load, then info.
         mutable std::mutex loadMutex;
+        IrData source;
         std::vector<IrTicket> pending; // oldest first
         juce::uint64 lastSeq = 0, appliedSeq = 0, announcedSeq = 0;
 
@@ -164,12 +185,13 @@ private:
         std::optional<CabSlotInfo> announced; // restored pick that is still being read
     };
 
-    struct IrData {
-        juce::AudioBuffer<float> buffer;
-        double sampleRate = 0.0;
-    };
     static juce::String readIr(const juce::File& irFile, IrData& out);
-    static void pushIr(CabUnit& cab, IrData&& data);
+    IrData builtinIr(int builtinPresetIndex) const;
+    void publishLocked(CabUnit& cab, IrData&& data);
+    std::unique_ptr<juce::dsp::Convolution> build(const IrData& ir);
+    void destroy(juce::dsp::Convolution* convolution);
+    void takeIncoming(CabUnit& cab) noexcept;
+    static void retireFading(CabUnit& cab) noexcept;
     static CabSlotInfo customInfo(CabSlotInfo info, const IrRequest& request);
     juce::String applyRequestLocked(const IrTicket& request, IrData&& data, juce::String error, bool* superseded);
     void loadBuiltinLocked(CabUnit& cab, int builtinPresetIndex);
@@ -180,7 +202,14 @@ private:
 
     static constexpr int kFilterUpdateInterval = 32;
 
+    // One loader thread for every convolution built here (each would start its own). Declared before cabs_: it
+    // outlives them. It takes one producer at a time, hence queueLock_ around whatever pushes into it.
+    juce::dsp::ConvolutionMessageQueue queue_;
+    juce::SpinLock queueLock_;
+    std::atomic<int> live_{0};
+
     std::array<CabUnit, kNumCabs> cabs_;
+    juce::AudioBuffer<float> fadeScratch_;
     juce::AudioBuffer<float> scratchA_;
     juce::AudioBuffer<float> scratchB_;
     double sampleRate_ = 48000.0;

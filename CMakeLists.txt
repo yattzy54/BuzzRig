@@ -373,6 +373,19 @@ target_link_libraries(buzzrig_ir_start_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# NAM models ready from sample 0 (v3 card 05-nam-start): real processor, one WaveNet capture from the NAM Core examples.
+add_executable(buzzrig_nam_start_test tests/buzzrig_nam_start_test.cpp)
+target_include_directories(buzzrig_nam_start_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_nam_start_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>
+    BUZZRIG_NAM_EXAMPLE_MODEL="${CMAKE_CURRENT_SOURCE_DIR}/third_party/NeuralAmpModelerCore/example_models/wavenet_a1_standard.nam")
+target_link_libraries(buzzrig_nam_start_test PRIVATE
+    BuzzRig
+    juce::juce_audio_formats
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # LEARN input trim calibration in the real processor and editor, headless (v3 card 23-autogain).
 add_executable(buzzrig_input_learn_test tests/buzzrig_input_learn_test.cpp)
 target_include_directories(buzzrig_input_learn_test PRIVATE

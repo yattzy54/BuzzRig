@@ -1,7 +1,8 @@
+import os
 import numpy as np, scipy.signal as sg
 from scipy.io import wavfile
 sr=48000
-DI='/Users/mamontov/Nextcloud/BuzzOuter/ReaperProjects/Pitch/docs/archive/v2/ab-verification/work/in/DI_%s.wav'
+DI=os.environ.get('PALM_DI_ROOT','docs/archive')+'/v2/ab-verification/work/in/DI_%s.wav'
 def ld(p):
     s,x=wavfile.read(p); return x[:,0].astype(np.float64)
 def bp(x,fc,q):

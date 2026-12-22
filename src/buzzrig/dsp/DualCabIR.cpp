@@ -279,8 +279,17 @@ DualCabIR::DualCabIR() {
     cabs_[1].info.displayName = getBuiltinName(1);
 }
 
+DualCabIR::~DualCabIR() {
+    for (auto& cab : cabs_) {
+        destroy(cab.incoming.exchange(nullptr));
+        destroy(cab.active.release());
+        destroy(cab.fading.release());
+    }
+    collectGarbage();
+}
+
 void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
-    // Held throughout: no loader thread may feed a convolution (or read sampleRate_) while we re-prepare it.
+    // Held throughout: no loader thread may publish a convolution (or read sampleRate_) while we re-prepare.
     const std::scoped_lock loadLock(cabs_[0].loadMutex, cabs_[1].loadMutex);
 
     sampleRate_ = std::max(8000.0, sampleRate);
@@ -288,11 +297,7 @@ void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
     paramSmoothCoef_ = 1.0f - std::exp(-1.0f / static_cast<float>(sampleRate_ * 0.015));
     filterGlideCoef_ = 1.0f - std::exp(-static_cast<float>(kFilterUpdateInterval) / static_cast<float>(sampleRate_ * 0.015));
 
-    juce::dsp::ProcessSpec spec{};
-    spec.sampleRate = sampleRate_;
-    spec.maximumBlockSize = static_cast<juce::uint32>(maxBlockSize_);
-    spec.numChannels = 2;
-
+    fadeScratch_.setSize(2, maxBlockSize_, false, true, true);
     scratchA_.setSize(2, maxBlockSize_, false, true, true);
     scratchB_.setSize(2, maxBlockSize_, false, true, true);
 
@@ -301,14 +306,18 @@ void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
     int ringSize = 1;
     while (ringSize < needed) ringSize <<= 1;
 
-    prepared_ = true;
+    // Until the convolutions below are built, a load only records its IR.
+    prepared_ = false;
 
     for (int i = 0; i < kNumCabs; ++i) {
         auto& cab = cabs_[static_cast<size_t>(i)];
-        // Order matters: Convolution::prepare() builds its engine from the last IR loaded before it, so the first
-        // block already uses it. An IR loaded afterwards arrives from the background thread and cross-fades in.
+        // process() is not running: the convolution goes straight in, without a fade.
         loadActiveLocked(cab);
-        cab.convolution.prepare(spec);
+        destroy(cab.incoming.exchange(nullptr));
+        destroy(cab.fading.release());
+        destroy(cab.active.release());
+        cab.active = build(cab.source);
+        cab.fade.reset(sampleRate_, 0.05);
         cab.delayMask = ringSize - 1;
         cab.delayWritePos = 0;
         for (int c = 0; c < 2; ++c) {
@@ -323,6 +332,8 @@ void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
         cab.smoothInit = false;
         cab.filterGlideInit = false;
     }
+    collectGarbage();
+    prepared_ = true;
 }
 
 // The newest queued pick that can be read; otherwise the current choice again, for the new sample rate.
@@ -348,15 +359,24 @@ void DualCabIR::loadActiveLocked(CabUnit& cab) {
     if (info.isCustomIr && info.filePath.isNotEmpty() && juce::File(info.filePath).existsAsFile()) {
         IrData data;
         if (readIr(juce::File(info.filePath), data).isEmpty())
-            pushIr(cab, std::move(data));
+            publishLocked(cab, std::move(data)); // unreadable: the IR read before stays
     } else {
         loadBuiltinLocked(cab, info.builtinPreset);
+        publishLocked(cab, builtinIr(info.builtinPreset)); // at the new rate
     }
 }
 
 void DualCabIR::reset() {
     for (auto& cab : cabs_) {
-        cab.convolution.reset();
+        if (cab.fading != nullptr) {
+            cab.fade.setCurrentAndTargetValue(0.0f);
+            retireFading(cab);
+        }
+        if (cab.active != nullptr) {
+            // Convolution::reset() pushes into the shared queue.
+            const juce::SpinLock::ScopedLockType queueLock(queueLock_);
+            cab.active->reset();
+        }
         for (int c = 0; c < 2; ++c) {
             std::fill(cab.delayLine[static_cast<size_t>(c)].begin(),
                       cab.delayLine[static_cast<size_t>(c)].end(), 0.0f);
@@ -386,17 +406,79 @@ juce::String DualCabIR::readIr(const juce::File& irFile, IrData& out) {
     out.buffer.setSize(numCh, maxSamples);
     reader->read(&out.buffer, 0, maxSamples, 0, true, numCh > 1);
     out.sampleRate = reader->sampleRate;
+    out.fromFile = true;
     return {};
 }
 
-void DualCabIR::pushIr(CabUnit& cab, IrData&& data) {
-    const auto stereo = data.buffer.getNumChannels() > 1 ? juce::dsp::Convolution::Stereo::yes
-                                                         : juce::dsp::Convolution::Stereo::no;
-    cab.convolution.loadImpulseResponse(std::move(data.buffer),
-                                        data.sampleRate,
-                                        stereo,
-                                        juce::dsp::Convolution::Trim::yes,
-                                        juce::dsp::Convolution::Normalise::yes);
+DualCabIR::IrData DualCabIR::builtinIr(int builtinPresetIndex) const {
+    return {synthesizeCabinetIR(builtinPresetIndex, sampleRate_), sampleRate_, false};
+}
+
+// A new convolution with its engine already in: Convolution::prepare() builds it from the IR loaded just before,
+// so it never needs the queue again and pushes nothing from process().
+std::unique_ptr<juce::dsp::Convolution> DualCabIR::build(const IrData& ir) {
+    auto convolution = std::make_unique<juce::dsp::Convolution>(queue_);
+    live_.fetch_add(1);
+
+    juce::AudioBuffer<float> copy(ir.buffer);
+    const auto stereo = copy.getNumChannels() > 1 ? juce::dsp::Convolution::Stereo::yes
+                                                  : juce::dsp::Convolution::Stereo::no;
+    {
+        const juce::SpinLock::ScopedLockType queueLock(queueLock_);
+        convolution->loadImpulseResponse(std::move(copy),
+                                         ir.sampleRate,
+                                         stereo,
+                                         ir.fromFile ? juce::dsp::Convolution::Trim::yes : juce::dsp::Convolution::Trim::no,
+                                         ir.fromFile ? juce::dsp::Convolution::Normalise::yes : juce::dsp::Convolution::Normalise::no);
+    }
+    convolution->prepare({sampleRate_, static_cast<juce::uint32>(maxBlockSize_), 2});
+    return convolution;
+}
+
+void DualCabIR::publishLocked(CabUnit& cab, IrData&& data) {
+    cab.source = std::move(data);
+    if (!prepared_)
+        return; // prepare() builds it
+    collectGarbage(); // hosts without a message loop have no housekeeping
+    auto next = build(cab.source);
+    destroy(cab.incoming.exchange(next.release(), std::memory_order_acq_rel)); // process() never saw that one
+}
+
+void DualCabIR::destroy(juce::dsp::Convolution* convolution) {
+    if (convolution != nullptr) {
+        delete convolution;
+        live_.fetch_sub(1);
+    }
+}
+
+void DualCabIR::collectGarbage() {
+    for (auto& cab : cabs_)
+        for (auto& slot : cab.retired)
+            destroy(slot.exchange(nullptr, std::memory_order_acq_rel));
+}
+
+// Audio thread: starts the crossfade to a published convolution, once the previous fade is over and there is room
+// to retire the one it replaces (only this thread fills the slots, so the room stays).
+void DualCabIR::takeIncoming(CabUnit& cab) noexcept {
+    if (cab.fading != nullptr || cab.incoming.load(std::memory_order_relaxed) == nullptr)
+        return;
+    if (std::none_of(cab.retired.begin(), cab.retired.end(),
+                     [](const auto& slot) { return slot.load(std::memory_order_relaxed) == nullptr; }))
+        return;
+    if (auto* next = cab.incoming.exchange(nullptr, std::memory_order_acq_rel)) {
+        cab.fading = std::move(cab.active);
+        cab.active.reset(next);
+        cab.fade.setCurrentAndTargetValue(1.0f);
+        cab.fade.setTargetValue(0.0f);
+    }
+}
+
+void DualCabIR::retireFading(CabUnit& cab) noexcept {
+    for (auto& slot : cab.retired)
+        if (slot.load(std::memory_order_relaxed) == nullptr) {
+            slot.store(cab.fading.release(), std::memory_order_release);
+            return;
+        }
 }
 
 CabSlotInfo DualCabIR::customInfo(CabSlotInfo info, const IrRequest& request) {
@@ -485,7 +567,7 @@ juce::String DualCabIR::applyRequestLocked(const IrTicket& request, IrData&& dat
         error.clear();
     } else if (error.isEmpty()) {
         cab.appliedSeq = request->seq;
-        pushIr(cab, std::move(data));
+        publishLocked(cab, std::move(data));
     }
     request->error = error;
     if (superseded != nullptr)
@@ -533,14 +615,8 @@ void DualCabIR::loadBuiltinLocked(CabUnit& cab, int builtinPresetIndex) {
         older->done = older->superseded = true;
     cab.pending.clear();
 
-    if (prepared_) {
-        auto irBuf = synthesizeCabinetIR(clamped, sampleRate_);
-        cab.convolution.loadImpulseResponse(std::move(irBuf),
-                                            sampleRate_,
-                                            juce::dsp::Convolution::Stereo::no,
-                                            juce::dsp::Convolution::Trim::no,
-                                            juce::dsp::Convolution::Normalise::no);
-    }
+    if (prepared_)
+        publishLocked(cab, builtinIr(clamped));
 
     std::lock_guard<std::mutex> lock(cab.infoMutex);
     cab.announced.reset();
@@ -648,9 +724,31 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer,
             dst.copyFrom(c, 0, buffer, std::min(c, numCh - 1), offset, count);
 
         auto& cab = cabs_[static_cast<size_t>(idx)];
+        takeIncoming(cab);
+        const bool fading = cab.fading != nullptr;
+        if (fading)
+            for (int c = 0; c < 2; ++c)
+                fadeScratch_.copyFrom(c, 0, dst, c, 0, count);
+
         juce::dsp::AudioBlock<float> block(dst.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
         juce::dsp::ProcessContextReplacing<float> ctx(block);
-        cab.convolution.process(ctx);
+        cab.active->process(ctx);
+
+        if (fading) {
+            // The linear crossfade of juce::dsp::Convolution's own IR change, over both engines' outputs.
+            juce::dsp::AudioBlock<float> old(fadeScratch_.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
+            juce::dsp::ProcessContextReplacing<float> oldCtx(old);
+            cab.fading->process(oldCtx);
+            float* out[2] = {dst.getWritePointer(0), dst.getWritePointer(1)};
+            const float* prev[2] = {fadeScratch_.getReadPointer(0), fadeScratch_.getReadPointer(1)};
+            for (int i = 0; i < count; ++i) {
+                const float g = cab.fade.getNextValue();
+                for (int c = 0; c < 2; ++c)
+                    out[c][i] = out[c][i] * (1.0f - g) + prev[c][i] * g;
+            }
+            if (!cab.fade.isSmoothing())
+                retireFading(cab);
+        }
 
         // Filter / mic-EQ targets (glided below, anti-zipper)
         const float tgtLog2Hpf = std::log2(std::clamp(p.hpfHz, 15.0f, 24000.0f));

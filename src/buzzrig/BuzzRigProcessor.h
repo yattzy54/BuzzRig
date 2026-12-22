@@ -372,6 +372,9 @@ public:
     void clearPedalNam();
     NamSlotInfo getPedalNamInfo() const { return ampEngine_.getPedalInfo(); }
     NamSlotInfo getNamSlotInfo(int ampChannel) const { return ampEngine_.getSlotInfo(ampChannel); }
+    // A picked or restored model that is not in its slot yet (the info above may already name it).
+    bool isNamLoadPending(int ampChannel) const { return ampEngine_.isLoadPending(ampChannel); }
+    bool isPedalNamLoadPending() const { return ampEngine_.isPedalLoadPending(); }
 
     void loadCabIrFileAsync(int cabIndex,
                             const juce::File& irFile,
@@ -411,6 +414,7 @@ public:
     void clearCustomCabIr(int cabIndex);
     CabSlotInfo getCabSlotInfo(int cabIndex) const { return cabEngine_.getSlotInfo(cabIndex); }
     bool isCabIrLoadPending(int cabIndex) const { return cabEngine_.isLoadPending(cabIndex); }
+    int getNumCabConvolutions() const { return cabEngine_.liveConvolutions(); }
 
     // Download a TONE3000 model and load it directly into an Amp slot (0..3) or Cab slot (0..1)
     void downloadAndLoadT3KModel(const t3k::Tone& tone,
@@ -509,6 +513,13 @@ private:
     std::atomic<int> uiScalePct_{100};
     struct ScopedCpuMeter;
     t3k::Client t3kClient_;
+    // Loader completions are posted to the message loop and may arrive after the processor is gone: they hold this,
+    // check `alive` under the mutex and keep it locked while they use the processor.
+    struct LoaderGuard {
+        std::recursive_mutex mutex; // recursive: onDone may destroy the processor from inside a completion
+        bool alive = true;
+    };
+    std::shared_ptr<LoaderGuard> loaderGuard_ = std::make_shared<LoaderGuard>();
     juce::ThreadPool loaderPool_{2};
 
     // DSP Chain
