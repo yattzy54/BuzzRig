@@ -34,6 +34,9 @@ public:
     // 05-amp-cab-choice: set the remembered Amp+Cab behaviour (Ask / Switch Cab off / Keep Cab) from the Amp page.
     // Changes only the policy for later Amp+Cab loads; the Cab section and an open offer dialog are not touched.
     void applyAmpCabChoice(AmpCabChoice choice);
+    // Menu of the Amp+Cab control and the handler of its result (public for the headless test).
+    juce::PopupMenu buildAmpCabChoiceMenu() const;
+    void handleAmpCabChoiceMenu(int result);
 
     // 16-tabs. File choosers and menus call these; a rejected value or preset file changes nothing.
     void saveUserPresetFile(const juce::File& file);

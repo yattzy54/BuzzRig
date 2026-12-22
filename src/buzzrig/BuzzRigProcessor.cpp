@@ -367,17 +367,47 @@ juce::StringArray BuzzRigProcessor::getFactoryPresetNames() {
     };
 }
 
+// A small JSON object next to the TONE3000 config; it holds no secrets. Never touched from the audio thread.
+namespace {
+constexpr int kMaxSettingsBytes = 4096; // a larger file is not ours: ignored (and replaced by the next save)
+constexpr const char* kAmpCabChoiceKey = "ampCabChoice";
+
+juce::var readSettings(const juce::File& file) {
+    if (file == juce::File() || !file.existsAsFile())
+        return {};
+    // One read from one open file. File::loadFileAsString takes the length by path, so it cuts the text short when
+    // another instance replaces the file in between.
+    juce::FileInputStream in(file);
+    char text[kMaxSettingsBytes + 1];
+    const int size = in.openedOk() ? in.read(text, static_cast<int>(sizeof(text))) : 0;
+    if (size <= 0 || size > kMaxSettingsBytes)
+        return {};
+    return juce::JSON::parse(juce::String::fromUTF8(text, size));
+}
+
+// The same words in the saved state (ROUTING) and in the settings file; anything else means Ask.
+const char* ampCabChoiceName(AmpCabChoice c) noexcept {
+    return c == AmpCabChoice::DisableCab ? "disable" : c == AmpCabChoice::KeepCab ? "keep" : "ask";
+}
+AmpCabChoice ampCabChoiceFromName(const juce::String& s) noexcept {
+    return s == "disable" ? AmpCabChoice::DisableCab : s == "keep" ? AmpCabChoice::KeepCab : AmpCabChoice::Ask;
+}
+} // namespace
+
 // ============================================================================
 // Lifecycle
 // ============================================================================
 
-BuzzRigProcessor::BuzzRigProcessor()
+BuzzRigProcessor::BuzzRigProcessor(juce::File userSettingsFile)
     : AudioProcessor(BusesProperties()
                          .withInput("Input", juce::AudioChannelSet::stereo(), true)
                          // Optional External Key for the Studio Gate (08-key-host): disabled until the host connects it.
                          .withInput("Key", juce::AudioChannelSet::stereo(), false)
                          .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts_(*this, nullptr, "BUZZRIG_STATE", createParameterLayout()) {
+      apvts_(*this, nullptr, "BUZZRIG_STATE", createParameterLayout()),
+      userSettingsFile_(std::move(userSettingsFile)) {
+    // 05-amp-cab-global: a new instance starts with the user's value; setStateInformation replaces it with the project's.
+    setAmpCabChoice(getAmpCabChoiceForNewProjects());
     // D1 (19.12.2026): housekeeping used to run only from the editor's timer, so with the window closed the
     // host never learned the new PDC after a pitchHq change (58 vs 1023 smp). Offline tools without a
     // MessageManager (buzzrig_smoke_test) get no timer; they read getLatencySamples() after prepareToPlay.
@@ -1820,6 +1850,37 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
 }
 
 // ============================================================================
+// Per-user settings (05-amp-cab-global)
+// ============================================================================
+
+juce::File BuzzRigProcessor::defaultUserSettingsFile() {
+    return t3k::Client::appDataDirectory().getChildFile("settings.json");
+}
+
+AmpCabChoice BuzzRigProcessor::getAmpCabChoiceForNewProjects() const {
+    return ampCabChoiceFromName(readSettings(userSettingsFile_).getProperty(kAmpCabChoiceKey, {}).toString());
+}
+
+bool BuzzRigProcessor::saveAmpCabChoiceForNewProjects() {
+    const bool saved = writeAmpCabChoiceSetting();
+    setStatusMessage(saved ? "Amp + Cab choice saved for new projects" : "Could not save the choice for new projects");
+    return saved;
+}
+
+bool BuzzRigProcessor::writeAmpCabChoiceSetting() const {
+    if (!hasUserSettings() || userSettingsFile_.getParentDirectory().createDirectory().failed())
+        return false;
+    auto settings = readSettings(userSettingsFile_);
+    if (settings.getDynamicObject() == nullptr)
+        settings = juce::var(new juce::DynamicObject());
+    settings.getDynamicObject()->setProperty(kAmpCabChoiceKey, ampCabChoiceName(getAmpCabChoice()));
+    // Temporary file + rename: another instance or process never reads a half-written file.
+    const juce::TemporaryFile temp(userSettingsFile_);
+    return temp.getFile().appendText(juce::JSON::toString(settings), false, false, "\n")
+        && temp.overwriteTargetFileWithTemporary();
+}
+
+// ============================================================================
 // State Persistence (Parameters + Loaded NAM & IR Paths/Metadata)
 // ============================================================================
 
@@ -1860,13 +1921,13 @@ void BuzzRigProcessor::getStateInformation(juce::MemoryBlock& destData) {
         }
     }
 
-    {   // 05-routing-ux: remembered Amp+Cab answer and "Cab was switched off by an Amp+Cab load". Written only when
-        // it differs from a new instance, so states of users who never met the offer stay byte-identical to before.
+    {   // 05-routing-ux: remembered Amp+Cab answer and "Cab was switched off by an Amp+Cab load". Absent = Ask / false,
+        // so states of users who never met the offer stay byte-identical to before.
         const auto choice = getAmpCabChoice();
         const bool autoOff = cabAutoOff_.load(std::memory_order_relaxed);
         if (choice != AmpCabChoice::Ask || autoOff) {
             auto* re = xml->createNewChildElement("ROUTING");
-            re->setAttribute("ampCabChoice", choice == AmpCabChoice::DisableCab ? "disable" : choice == AmpCabChoice::KeepCab ? "keep" : "ask");
+            re->setAttribute("ampCabChoice", ampCabChoiceName(choice));
             re->setAttribute("cabAutoOff", autoOff);
         }
     }
@@ -1954,11 +2015,10 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
         ampEngine_.clearPedalModel(); // a state without a pedal model must not keep the previous one
     }
 
-    AmpCabChoice restoredChoice = AmpCabChoice::Ask; // a state without ROUTING: new-instance behaviour (offer)
+    AmpCabChoice restoredChoice = AmpCabChoice::Ask; // a state without ROUTING is Ask, never the value for new projects
     bool restoredAutoOff = false;
     if (auto* re = xmlState->getChildByName("ROUTING")) {
-        const auto c = re->getStringAttribute("ampCabChoice");
-        restoredChoice = c == "disable" ? AmpCabChoice::DisableCab : c == "keep" ? AmpCabChoice::KeepCab : AmpCabChoice::Ask;
+        restoredChoice = ampCabChoiceFromName(re->getStringAttribute("ampCabChoice"));
         restoredAutoOff = re->getBoolAttribute("cabAutoOff", false);
         xmlState->removeChildElement(re, true);
     }
@@ -2177,5 +2237,5 @@ juce::AudioProcessorEditor* BuzzRigProcessor::createEditor() {
 } // namespace buzzrig
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
-    return new buzzrig::BuzzRigProcessor();
+    return new buzzrig::BuzzRigProcessor(buzzrig::BuzzRigProcessor::defaultUserSettingsFile());
 }

@@ -1256,20 +1256,35 @@ void BuzzRigEditor::refreshAmpCabChoiceUI() {
     lastShownAmpCabChoice_ = c;
 }
 
-void BuzzRigEditor::showAmpCabChoiceMenu() {
+juce::PopupMenu BuzzRigEditor::buildAmpCabChoiceMenu() const {
     const auto cur = processor_.getAmpCabChoice();
     juce::PopupMenu m;
     m.addSectionHeader("Amp + Cab capture loaded");
     m.addItem(1, "Ask every time",        true, cur == AmpCabChoice::Ask);
     m.addItem(2, "Always switch Cab off", true, cur == AmpCabChoice::DisableCab);
     m.addItem(3, "Always keep Cab on",    true, cur == AmpCabChoice::KeepCab);
+    // The stored value is read again here: another instance may have changed it since this one was created.
+    const bool canStore = processor_.hasUserSettings();
+    const auto stored = processor_.getAmpCabChoiceForNewProjects();
+    const juce::String now = stored == AmpCabChoice::DisableCab ? "Cab off" : stored == AmpCabChoice::KeepCab ? "Keep Cab" : "Ask";
+    m.addSeparator();
+    m.addItem(4, "Use this choice for new projects" + (canStore ? " (now: " + now + ")" : juce::String()), canStore);
+    return m;
+}
+
+void BuzzRigEditor::handleAmpCabChoiceMenu(int result) {
+    if (result == 1) applyAmpCabChoice(AmpCabChoice::Ask);
+    else if (result == 2) applyAmpCabChoice(AmpCabChoice::DisableCab);
+    else if (result == 3) applyAmpCabChoice(AmpCabChoice::KeepCab);
+    else if (result == 4) processor_.saveAmpCabChoiceForNewProjects();
+}
+
+void BuzzRigEditor::showAmpCabChoiceMenu() {
     juce::Component::SafePointer<BuzzRigEditor> self(this);
-    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&ampCabChoiceBtn_),
+    buildAmpCabChoiceMenu().showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&ampCabChoiceBtn_),
         [self](int r) {
             if (self == nullptr || self->editorClosing_) return;
-            if (r == 1) self->applyAmpCabChoice(AmpCabChoice::Ask);
-            else if (r == 2) self->applyAmpCabChoice(AmpCabChoice::DisableCab);
-            else if (r == 3) self->applyAmpCabChoice(AmpCabChoice::KeepCab);
+            self->handleAmpCabChoiceMenu(r);
         });
 }
 

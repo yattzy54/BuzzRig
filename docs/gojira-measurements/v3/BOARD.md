@@ -12,21 +12,20 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 137** · ✅ 42 · 🟡 54 · 🔄 1 · ➡️ 1 · ⬜ 39 · ⛔ 0
+**Всего 137** · ✅ 42 · 🟡 55 · 🔄 1 · ➡️ 1 · ⬜ 38 · ⛔ 0
 
 ## Сейчас в работе (1)
 
 | ID | Задача |
 |---|---|
-| 🔄 [`05-amp-cab-global`](TASKS.md) | значение Amp+Cab для новых проектов |
+| 🔄 [`16-test-debt`](TASKS.md) | три известных падения тестов |
 
-## Можно брать (27)
+## Можно брать (26)
 
 | ID | Задача |
 |---|---|
 | ➡️ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
 | ⬜ [`05-nam-start`](TASKS.md) | модель NAM готова с первого отсчёта |
-| ⬜ [`16-test-debt`](TASKS.md) | три известных падения тестов |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
 | ⬜ [`10-comp-connect`](TASKS.md) | компрессор в тракт |
@@ -159,7 +158,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/8 готово, 4 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/8 готово, 5 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -168,7 +167,7 @@
 - 🟡 `05-pedal-ui` — полоса Pedal NAM и меню LOAD FILE, 34/34; осталось: живое окно, хост ([отчёт](iterations/05-pedal-ui.md))
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
 - ⬜ `05-nam-start` — модель NAM готова с первого отсчёта
-- 🔄 `05-amp-cab-global` — значение Amp+Cab для новых проектов
+- 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 </details>
 
 <details open>
@@ -285,7 +284,7 @@
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
 - 🟡 `16-sat-pdc` — уведомление о задержке в сателлитах; осталось: хост: PDC после открытия проекта ([отчёт](iterations/16-sat-pdc.md))
-- ⬜ `16-test-debt` — три известных падения тестов
+- 🔄 `16-test-debt` — три известных падения тестов
 - ⬜ `16-test-runner` — единый прогон тестов и CI
 </details>
 
