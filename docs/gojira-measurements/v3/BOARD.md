@@ -12,21 +12,21 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 137** · ✅ 42 · 🟡 52 · 🔄 0 · ➡️ 2 · ⬜ 41 · ⛔ 0
+**Всего 137** · ✅ 42 · 🟡 53 · 🔄 1 · ➡️ 1 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (0)
-
-Пусто.
-
-## Можно брать (29)
+## Сейчас в работе (1)
 
 | ID | Задача |
 |---|---|
-| ➡️ [`16-sat-pdc`](TASKS.md) | уведомление о задержке в сателлитах |
+| 🔄 [`04-sub-limit`](TASKS.md) | Sub Mix не выше 50 % |
+
+## Можно брать (27)
+
+| ID | Задача |
+|---|---|
 | ➡️ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
 | ⬜ [`05-nam-start`](TASKS.md) | модель NAM готова с первого отсчёта |
 | ⬜ [`16-test-debt`](TASKS.md) | три известных падения тестов |
-| ⬜ [`04-sub-limit`](TASKS.md) | Sub Mix не выше 50 % |
 | ⬜ [`05-amp-cab-global`](TASKS.md) | значение Amp+Cab для новых проектов |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
@@ -68,7 +68,7 @@
 | ID | Задача | Ждёт |
 |---|---|---|
 | ⬜ [`16-test-runner`](TASKS.md) | единый прогон тестов и CI | 16-test-debt |
-| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 16-sat-pdc, 04-sub-limit, 10-wow-fix, 04-chug-96k, 04-chug-switch |
+| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 04-sub-limit, 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
@@ -154,7 +154,7 @@
 - ✅ `04-sub-b` — сумма, 53/58/115 отсчётов, bypass, автоматизация 0→100→0 ([отчёт](iterations/04-sub-b.md))
 - 🟡 `04-sub-c` — `chugAdv_*`, сателлит и оверлей на одном DSP; осталось: слух, realtime, G3, `04-chug-switch`, `04-chug-96k` ([хост](iterations/04-sub-c-host.md), [хвосты](iterations/04-sub-c-tails.md), [G3](iterations/04-sub-c-g3.md), [UI](iterations/04-sub-c-ui.md), [сателлит](iterations/04-sub-c-satellite.md), [ручные проверки](iterations/04-sub-c-manual.md)) ([отчёт](iterations/04-sub-c.md))
 - 🟡 `04-sat-fix` — три дефекта сателлита Chug исправлены офлайн; осталось: повтор в REAPER ([отчёт](iterations/04-sub-c-satellite-fix.md))
-- ⬜ `04-sub-limit` — Sub Mix не выше 50 %
+- 🔄 `04-sub-limit` — Sub Mix не выше 50 %
 - ⬜ `04-chug-switch` — щелчок при смене движка Chug
 - ⬜ `04-chug-96k` — пики CPU Chug Advanced на 96 кГц
 </details>
@@ -281,11 +281,11 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 0/5 готово, 1 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 0/5 готово, 2 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
-- ➡️ `16-sat-pdc` — уведомление о задержке в сателлитах
+- 🟡 `16-sat-pdc` — уведомление о задержке в сателлитах; осталось: хост: PDC после открытия проекта ([отчёт](iterations/16-sat-pdc.md))
 - ⬜ `16-test-debt` — три известных падения тестов
 - ⬜ `16-test-runner` — единый прогон тестов и CI
 </details>

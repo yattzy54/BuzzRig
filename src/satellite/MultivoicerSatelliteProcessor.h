@@ -109,8 +109,15 @@ public:
     }
     void setStateInformation(const void* data, int size) override {
         if (auto xml = getXmlFromBinary(data, size))
-            if (xml->hasTagName(apvts_.state.getType()))
+            if (xml->hasTagName(apvts_.state.getType())) {
                 apvts_.replaceState(juce::ValueTree::fromXml(*xml));
+                // setLatencySamples() announces only a change. The PDC does not depend on the state, so an unchanged
+                // value is announced here: AU hosts register their latency listener after construction (as Chug).
+                const int before = getLatencySamples();
+                setLatencySamples(core_->getLatencySamples());
+                if (getLatencySamples() == before)
+                    updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withLatencyChanged(true));
+            }
     }
 
 private:
