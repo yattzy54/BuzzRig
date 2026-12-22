@@ -16,6 +16,7 @@
 #include "dsp/PolyPitchEngine.h"
 #include "dsp/ReverseDelay.h"
 #include "dsp/SplicePitchEngine.h"
+#include "dsp/TranceGate.h"
 #include "dsp/Tremolo.h"
 #include "MidiLearn.h"
 #include "t3k/T3KClient.h"
@@ -248,6 +249,22 @@ inline constexpr const char* kCompAttack  = "compAttack";  // 0.1..100 ms
 inline constexpr const char* kCompRelease = "compRelease"; // 10..1000 ms
 inline constexpr const char* kCompMix     = "compMix";     // 0..100 %
 inline constexpr const char* kCompMakeup  = "compMakeup";  // -12..12 dB
+
+// Trance Gate (23-trance-gate): after the Compressor, before the WOW. Part of the PITCH / PRE-FX section.
+inline constexpr const char* kTgOn      = "tgOn";
+inline constexpr const char* kTgSteps   = "tgSteps";   // 16, 32
+inline constexpr const char* kTgRate    = "tgRate";    // 1/8, 1/16, 1/16T, 1/32
+inline constexpr const char* kTgAttack  = "tgAttack";  // 1..200 ms
+inline constexpr const char* kTgRelease = "tgRelease"; // 1..200 ms
+inline constexpr const char* kTgSwing   = "tgSwing";   // 0..75 %
+inline constexpr const char* kTgMix     = "tgMix";     // 0..100 %
+inline constexpr const char* kTgTrigger = "tgTrigger"; // Host, Input
+inline constexpr const char* kTgThresh  = "tgThresh";  // -60..0 dB
+inline constexpr const char* kTgStep[32] = { // step levels 0..1
+    "tgStep01", "tgStep02", "tgStep03", "tgStep04", "tgStep05", "tgStep06", "tgStep07", "tgStep08",
+    "tgStep09", "tgStep10", "tgStep11", "tgStep12", "tgStep13", "tgStep14", "tgStep15", "tgStep16",
+    "tgStep17", "tgStep18", "tgStep19", "tgStep20", "tgStep21", "tgStep22", "tgStep23", "tgStep24",
+    "tgStep25", "tgStep26", "tgStep27", "tgStep28", "tgStep29", "tgStep30", "tgStep31", "tgStep32"};
 // 23-reverse-delay: right after the Delay, before the reverbs; section postFxSecOn.
 inline constexpr const char* kRdlOn      = "rdlOn";
 inline constexpr const char* kRdlTime    = "rdlTime";    // 100..2000 ms, one reversed fragment
@@ -427,6 +444,7 @@ public:
     ChromaticTuner::Reading getTunerReading() const noexcept { return tuner_.getReading(); }
     float getDelayEffectiveMs() const noexcept { return uiDlyTimeMs_.load(std::memory_order_relaxed); }
     // 23-reverse-delay: rdlNote at the last processed tempo, ms; not clamped to the 100..2000 ms of the line.
+    int getTranceGateStep() const noexcept { return tranceGate_.uiStep(); } // -1: off or waiting
     float getReverseNoteMs() const noexcept { return uiRdlNoteMs_.load(std::memory_order_relaxed); }
     float getDelayHostBpm() const noexcept     { return uiDlyBpm_.load(std::memory_order_relaxed); }
     juce::String getLastStatusMessage() const;
@@ -548,6 +566,11 @@ private:
     std::atomic<float> uiCompGrDb_{0.0f};
     std::atomic<bool> uiCompOver_{false};
     void processInputComp(juce::AudioBuffer<float>& buffer, int channels, int numSamples, bool on) noexcept;
+    // 23-trance-gate: between the Compressor and the WOW. Each tempo-synced effect behind latent stages has its own
+    // delayed copy of the host transport.
+    TranceGate tranceGate_;
+    TransportDelay gateTransport_, tremTransport_;
+    std::array<std::atomic<float>*, TranceGate::kMaxSteps> tgStepRaw_{};
     Tremolo tremolo_;             // 23-tremolo: between the Legacy Doubler and the Delay
     TapeDelayPedal delayPedal_;
     ReverseDelay reverseDelay_;   // 23-reverse-delay: between the Delay and the reverbs
@@ -593,6 +616,8 @@ private:
     std::atomic<bool> pendingPostFxReset_{false};
     // Audio thread only, once per block: the play head at the first sample (tempo-synced post-FX).
     HostTransport readHostTransport() const noexcept;
+    void processTranceGate(juce::AudioBuffer<float>& buffer, int channels, int numSamples, bool on,
+                           const HostTransport& transport, int latencySamples) noexcept;
     void timerCallback() override { performHousekeeping(); }
     static constexpr int kHousekeepingHz = 20; // PDC follows pitchHq within <= 50 ms
 

@@ -47,6 +47,29 @@ public:
         running_ = false;
     }
 
+    // apply() for one host block, in parts of one tempo each: fn(transport, position, length). The core gets one
+    // tempo per call, so after a tempo change at a block edge the block is split where the delayed audio reaches
+    // the new tempo. In a steady tempo (and when the transport is not running) there is one part, the whole block.
+    template <typename Fn>
+    void forEachPart(const HostTransport& t, int latencySamples, int numSamples, Fn&& fn) noexcept {
+        const bool clock = t.playing && t.hasPpq && t.hasBpm && std::isfinite(t.bpm) && t.bpm > 0.0;
+        const double inc = clock ? std::clamp(t.bpm, 30.0, 300.0) / (60.0 * sr_) : 0.0;
+        const double len = t.loopEnd - t.loopStart;
+        const bool loop = clock && t.looping && std::isfinite(len) && len > 1.0e-6 && t.ppq < t.loopEnd;
+        for (int pos = 0; pos < numSamples;) {
+            HostTransport part = t;
+            if (pos > 0 && clock) {
+                part.ppq = t.ppq + pos * inc;
+                if (loop && part.ppq >= t.loopEnd - 1.0e-9)
+                    part.ppq = t.loopStart + std::fmod(std::max(0.0, part.ppq - t.loopEnd), len);
+            }
+            const int n = steadySamples(part, latencySamples, numSamples - pos);
+            const HostTransport delayed = apply(part, latencySamples, n);
+            fn(delayed, pos, n);
+            pos += n;
+        }
+    }
+
     // `t` is the host transport at the first sample of a block of numSamples samples.
     HostTransport apply(const HostTransport& t, int latencySamples, int numSamples) noexcept {
         if (! (t.playing && t.hasPpq && t.hasBpm && std::isfinite(t.ppq) && std::abs(t.ppq) < 1.0e12
@@ -114,6 +137,21 @@ private:
         int samples = 0;
         double inc = 0.0, bpm = 120.0;
     };
+
+    // How many of the next numSamples samples of the delayed audio have one tempo (at least 1).
+    int steadySamples(const HostTransport& t, int latencySamples, int numSamples) const noexcept {
+        int left = std::clamp(latencySamples, 0, kMaxLatency);
+        if (! running_ || left == 0 || size_ == 0 || ! (t.playing && t.hasPpq && t.hasBpm)) return numSamples;
+        const double inc = std::clamp(t.bpm, 30.0, 300.0) / (60.0 * sr_);
+        for (int k = 0; k < size_; ++k) { // newest first
+            const Segment& s = history_[static_cast<size_t>((head_ - k + kSegments) % kSegments)];
+            // The sample L back is in this segment (before the history: taken as the oldest one).
+            if (left <= s.samples || k == size_ - 1)
+                return k == 0 && s.inc == inc ? numSamples : std::min(numSamples, left);
+            left -= s.samples;
+        }
+        return numSamples;
+    }
 
     void clearHistory() noexcept {
         size_ = 0;

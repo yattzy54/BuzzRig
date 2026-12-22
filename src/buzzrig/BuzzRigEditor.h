@@ -9,6 +9,7 @@
 #include "ui/HardwareWidgets.h"
 #include "ui/IntegrationWidgets.h"
 #include "ui/Tone3000BrowserPanel.h"
+#include "ui/TranceGateSteps.h"
 
 #include <array>
 #include <memory>
@@ -84,6 +85,10 @@ private:
                         juce::Colour ink, bool lit, const juce::String& state, float windowY, float windowH);
     void openValueEditor(KnobUnit& k);
     void showKnobMenu(KnobUnit& k);
+    // Type value (knobs only) / MIDI Learn / Forget for one parameter; `area` in screen coordinates.
+    void showParamMenu(const juce::String& paramId, juce::Component& target, juce::Rectangle<int> area, KnobUnit* knob);
+    void setupTranceGate();
+    void refreshTranceGateUI(); // levels, playhead, active state and THRESHOLD; PRE-FX only
     juce::String formatKnob(const KnobUnit& k, float v) const;
     void bindCombo(juce::Component& parent, juce::ComboBox& box, const char* paramId);
     void registerLearnable(juce::Component& c, const juce::String& paramId) {
@@ -204,7 +209,7 @@ private:
     // ---- Zone 3: Stage Containers ----
     juce::Component synthPage_;
     juce::Component drivePage_;
-    juce::Component preFxPage_; // Compressor and Trance Gate will go here; only the section switch for now
+    juce::Component preFxPage_; // Compressor and Trance Gate
     juce::Component pitchPage_;
     juce::Component modPage_;
     juce::Component creativePage_;
@@ -228,7 +233,7 @@ private:
     // DRIVE Page controls (OD, DRT, GRIND, FUZZ) and MOD (PHSR, CHR)
     juce::ComboBox driveLayoutBox_, driveSelBox_, grindModeBox_, fuzzModeBox_;
     juce::TextButton driveSecBtn_{"DRIVE + MOD"}, modSecBtn_{"DRIVE + MOD"}; // preFxSecOn
-    juce::TextButton preFxSecBtn_{"COMP + WOW + OCT"}, pitchSecBtn_{"COMP + WOW + OCT"}; // pitchSecOn
+    juce::TextButton preFxSecBtn_{"PRE-FX + PITCH"}, pitchSecBtn_{"PRE-FX + PITCH"}; // pitchSecOn
 
     // PRE-FX: compressor card (10-comp-connect)
     static constexpr float kCompMeterDb = 20.0f;
@@ -238,6 +243,12 @@ private:
     KnobUnit *kCompAttack_ = nullptr, *kCompRelease_ = nullptr, *kCompMakeup_ = nullptr;
     float compGrShown_ = 0.0f;
     int compOverTicks_ = 0;
+    // PRE-FX: Trance Gate card (23-trance-gate)
+    TranceGateSteps tgSteps_;
+    juce::ComboBox tgStepsBox_, tgRateBox_, tgTriggerBox_;
+    juce::TextButton tgOnBtn_;
+    KnobUnit *kTgAttack_ = nullptr, *kTgRelease_ = nullptr, *kTgSwing_ = nullptr, *kTgMix_ = nullptr, *kTgThresh_ = nullptr;
+
     juce::TextButton grindOnBtn_, grindSatBtn_{"SATURATION"}, fuzzOnBtn_;
     KnobUnit *kGrindBoost_ = nullptr, *kGrindTrim_ = nullptr;
     KnobUnit *kFuzzAmount_ = nullptr, *kFuzzBass_ = nullptr, *kFuzzTreble_ = nullptr, *kFuzzLevel_ = nullptr;

@@ -6,6 +6,8 @@
 // Acceptance bounds, fixed before the first run:
 //   * off, depth 0 and section off: bit-identical to the instance with the Tremolo off;
 //   * chain = core(off output) bit for bit at block start transport values;
+//   * host sync (23-trance-gate): output sample n is modulated at the position of input sample n - L, where L is the
+//     reported latency (the host compensates it), so the LFO is on the grid of the song;
 //   * free rate within 0.1 %; sine depth within 0.2 dB; gain against the formula within 1e-4 (10 ms after a
 //     transport jump or a change of clock are not judged);
 //   * switching: largest step between neighbouring output samples <= 1.25 x the largest step of the two steady
@@ -403,8 +405,9 @@ int main(int argc, char** argv) {
             t.hostSync = true;
             apply(on.p, t, note);
             off.render(96000, 512); on.render(96000, 512);
+            const double lat = on.p.getLatencySamples(); // the audio at the tremolo is this late
             worst = std::max(worst, gainError(on, off, 0, [&](size_t i) {
-                return 1.0 - 0.8 * lfoAt(0, (1.3 + i * 137.3 / (60.0 * 48000.0)) / kBeats[note], 0.0); }));
+                return 1.0 - 0.8 * lfoAt(0, (1.3 + (static_cast<double>(i) - lat) * 137.3 / (60.0 * 48000.0)) / kBeats[note], 0.0); }));
         }
         check(worst < 1.0e-4, "H1 host: phase = ppq / note for all eight notes, 137.3 BPM, start off the bar", "gain err " + sci(worst));
     }
@@ -416,13 +419,14 @@ int main(int argc, char** argv) {
         apply(on.p, t, 4);
         off.render(96000, 512); on.render(96000, 512);
         const double bps = 120.0 / (60.0 * 48000.0);
+        const double lat = on.p.getLatencySamples();
         std::vector<size_t> jumps;
         auto ppqAt = [&](size_t i) {
-            const double p = 4.0 + i * bps;
-            return offline ? p : 4.0 + std::fmod(i * bps, 1.3);
+            const double at = (static_cast<double>(i) - lat) * bps; // song position of the input sample heard now
+            return offline || at < 0.0 ? 4.0 + at : 4.0 + std::fmod(at, 1.3);
         };
         if (!offline)
-            for (int k = 1; k * 1.3 / bps < 96000.0; ++k) jumps.push_back(static_cast<size_t>(k * 1.3 / bps) - 1);
+            for (int k = 1; k * 1.3 / bps < 96000.0; ++k) jumps.push_back(static_cast<size_t>(k * 1.3 / bps + lat) - 1);
         const double err = gainError(on, off, 0, [&](size_t i) { return 1.0 - 0.8 * lfoAt(0, ppqAt(i) / 0.75, 0.0); }, jumps);
         check(err < 1.0e-4, offline ? "H3 offline render with Repeat on plays straight through the loop" : "H2 transport loop is followed inside a block",
               "gain err " + sci(err));
@@ -432,8 +436,10 @@ int main(int argc, char** argv) {
         auto t = trem(0, 0, 80.0f);
         t.hostSync = true;
         apply(on.p, t, 4);
-        std::vector<std::pair<double, double>> clock; // per block: phase at start, cycles per sample
-        double free = 0.0;
+        struct Block { double phase, inc, before; }; // phase of sample 0; `before`: increment of the first `lat` samples
+        std::vector<Block> clock;
+        const double lat = on.p.getLatencySamples();
+        double free = 0.0, lastInc = 0.0;
         for (int b = 0; b < 300; ++b) {
             for (Rig* r : {&off, &on}) {
                 if (b == 60) r->head.ppq = 17.37;           // seek
@@ -442,14 +448,20 @@ int main(int argc, char** argv) {
                 if (b == 240) { r->head.playing = true; r->head.ppq = 2.0; }
             }
             const double inc = on.head.bpm / (60.0 * 48000.0 * 0.75);
-            const double phase = on.head.playing ? on.head.ppq / 0.75 : free;
-            clock.push_back({phase, inc});
-            free = phase + 512 * inc;
+            // Playing: the song position of the input heard now (the old tempo for the first `lat` samples after a
+            // tempo change). Stopped: the LFO goes on from where it was.
+            const double before = b == 120 ? lastInc : inc;
+            const double phase = on.head.playing ? on.head.ppq / 0.75 - lat * before : free;
+            clock.push_back({phase, inc, before});
+            free = on.head.playing ? on.head.ppq / 0.75 + (512 - lat) * inc : free + 512 * inc;
+            lastInc = inc;
             off.run(512); on.run(512);
         }
         const double err = gainError(on, off, 0, [&](size_t i) {
             const auto& c = clock[i / 512];
-            return 1.0 - 0.8 * lfoAt(0, c.first + static_cast<double>(i % 512) * c.second, 0.0); },
+            const double j = static_cast<double>(i % 512);
+            const double phase = j < lat ? c.phase + j * c.before : c.phase + lat * c.before + (j - lat) * c.inc;
+            return 1.0 - 0.8 * lfoAt(0, phase, 0.0); },
             {60 * 512, 240 * 512});
         check(err < 1.0e-4, "H4 seek, tempo change, stop and restart", "gain err " + sci(err));
     }

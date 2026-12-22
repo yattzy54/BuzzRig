@@ -408,6 +408,24 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     compFloat(param::kCompRelease, "COMP Release", 10.0f, 1000.0f, 1.0f, 100.0f, 100.0f, "ms");
     compFloat(param::kCompMix, "COMP Mix", 0.0f, 100.0f, 1.0f, 0.0f, 50.0f, "%");
     compFloat(param::kCompMakeup, "COMP Makeup", -12.0f, 12.0f, 0.1f, -12.0f, 0.0f, "dB");
+
+    // 23-trance-gate: appended after comp* with the same version hint 6. Off by default.
+    const TranceGate::Params tg; // the defaults of the core
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kTgOn, 6}, "GATE SEQ On", false));
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{param::kTgSteps, 6}, "GATE SEQ Steps",
+        juce::StringArray{"16", "32"}, 0));
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{param::kTgRate, 6}, "GATE SEQ Rate",
+        juce::StringArray{"1/8", "1/16", "1/16T", "1/32"}, tg.rate));
+    compFloat(param::kTgAttack, "GATE SEQ Attack", 1.0f, 200.0f, 0.1f, 20.0f, tg.attackMs, "ms");
+    compFloat(param::kTgRelease, "GATE SEQ Release", 1.0f, 200.0f, 0.1f, 20.0f, tg.releaseMs, "ms");
+    compFloat(param::kTgSwing, "GATE SEQ Swing", 0.0f, 75.0f, 1.0f, 0.0f, tg.swing, "%");
+    compFloat(param::kTgMix, "GATE SEQ Mix", 0.0f, 100.0f, 1.0f, 0.0f, tg.mix, "%");
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{param::kTgTrigger, 6}, "GATE SEQ Trigger",
+        juce::StringArray{"Host", "Input"}, 0));
+    compFloat(param::kTgThresh, "GATE SEQ Threshold", -60.0f, 0.0f, 0.1f, -60.0f, tg.thresholdDb, "dB");
+    for (int i = 0; i < TranceGate::kMaxSteps; ++i)
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{param::kTgStep[i], 6},
+            "GATE SEQ Step " + juce::String(i + 1), juce::NormalisableRange<float>(0.0f, 1.0f), tg.level[i]));
     return {p.begin(), p.end()};
 }
 
@@ -478,6 +496,8 @@ BuzzRigProcessor::BuzzRigProcessor(juce::File userSettingsFile)
     chugAdvanced_.prepare(48000.0, ChugShaper::Topology::Advanced);
     updateReportedLatency();
     midiLearn_.attach(apvts_);
+    for (int i = 0; i < TranceGate::kMaxSteps; ++i)
+        tgStepRaw_[static_cast<size_t>(i)] = apvts_.getRawParameterValue(param::kTgStep[i]);
     apvts_.addParameterListener(param::kCabSecOn, &cabSecListener_);
     if (juce::MessageManager::getInstanceWithoutCreating() != nullptr)
         startTimerHz(kHousekeepingHz);
@@ -730,6 +750,9 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     doubler_.prepare(sampleRate_);
     doublerEnd_.prepare(sampleRate_);
     tremolo_.prepare(sampleRate_);
+    tranceGate_.prepare(sampleRate_);
+    gateTransport_.prepare(sampleRate_);
+    tremTransport_.prepare(sampleRate_);
     delayPedal_.prepare(sampleRate_);
     reverseDelay_.prepare(sampleRate_);
     reverbPedal_.prepare(sampleRate_, maxBlockSize_);
@@ -804,6 +827,9 @@ void BuzzRigProcessor::releaseResources() {
     doubler_.reset();
     doublerEnd_.reset();
     tremolo_.reset();
+    tranceGate_.reset();
+    gateTransport_.reset();
+    tremTransport_.reset();
     delayPedal_.reset();
     reverseDelay_.reset();
     reverbPedal_.reset();
@@ -960,6 +986,28 @@ void BuzzRigProcessor::processInputComp(juce::AudioBuffer<float>& buffer, int ch
     uiCompGrDb_.store(on ? reduction : 0.0f, std::memory_order_relaxed);
 }
 
+void BuzzRigProcessor::processTranceGate(juce::AudioBuffer<float>& buffer, int channels, int numSamples, bool on,
+                                         const HostTransport& transport, int latencySamples) noexcept {
+    TranceGate::Params p;
+    p.on = on;
+    p.steps = std::lround(getRaw(param::kTgSteps)) == 1 ? 32 : 16;
+    p.rate = static_cast<int>(std::lround(getRaw(param::kTgRate)));
+    p.attackMs = getRaw(param::kTgAttack);
+    p.releaseMs = getRaw(param::kTgRelease);
+    p.swing = getRaw(param::kTgSwing);
+    p.mix = getRaw(param::kTgMix);
+    p.trigger = static_cast<int>(std::lround(getRaw(param::kTgTrigger)));
+    p.thresholdDb = getRaw(param::kTgThresh);
+    for (size_t i = 0; i < tgStepRaw_.size(); ++i) // resolved once: no lookup by name here
+        p.level[i] = midiLearn_.value(tgStepRaw_[i], tgStepRaw_[i]->load(std::memory_order_relaxed));
+
+    float* l = buffer.getWritePointer(0);
+    float* r = channels > 1 ? buffer.getWritePointer(1) : nullptr;
+    gateTransport_.forEachPart(transport, latencySamples, numSamples, [&](const HostTransport& t, int pos, int n) {
+        tranceGate_.process(l + pos, r != nullptr ? r + pos : nullptr, nullptr, n, p, t);
+    });
+}
+
 // 16-tabs: CPU readout. Two monotonic clock reads and two relaxed atomics per block.
 struct BuzzRigProcessor::ScopedCpuMeter {
     ScopedCpuMeter(BuzzRigProcessor& o, int n) noexcept : owner(o), samples(n), start(juce::Time::getHighResolutionTicks()) {}
@@ -1040,12 +1088,24 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     inGainSm_ = inGain;
     uiInDb_.store(computePeakDb(buffer), std::memory_order_relaxed);
 
+    // Host transport, read once. An effect behind latent stages gets it delayed by what is in front of it
+    // (23-trance-gate): the Trance Gate by Transpose and Chug Advanced, the Tremolo by everything, i.e. the PDC.
+    const HostTransport transport = readHostTransport();
+    const bool pitchHq = getBool(param::kPitchHq);
+    const bool chugAdvancedOn = getBool(param::kChugAdvEngine);
+    const int gateLatency = (pitchHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples())
+                            + (chugAdvancedOn ? chugAdvanced_.latencySamples() : 0);
+    const int tremLatency = lastReportedLatency_.load(std::memory_order_relaxed); // nothing latent after the Tremolo
+
     // 2. Feed Live Chromatic Tuner directly from clean DI input
     tuner_.pushSamples(buffer.getReadPointer(0), numSamples);
     if (getBool(param::kTunerMute)) {
         buffer.clear();
         uiOutDb_.store(-96.0f, std::memory_order_relaxed);
         uiCompGrDb_.store(0.0f, std::memory_order_relaxed);
+        auto noProcessing = [](const HostTransport&, int, int) {}; // the tempo history must not get holes
+        gateTransport_.forEachPart(transport, gateLatency, numSamples, noProcessing);
+        tremTransport_.forEachPart(transport, tremLatency, numSamples, noProcessing);
         return;
     }
 
@@ -1072,7 +1132,6 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     //    When pitchHq is true, routes through PolyPitchEngine (Ultra) with mild formant preservation (0.35).
     //    Transitions between live and HQ crossfade smoothly over pitchFadeSamples_ (10 ms).
     const float transposeSt = std::round(getRaw(param::kTranspose));
-    const bool pitchHq = getBool(param::kPitchHq);
     const float hqTarget = pitchHq ? 1.0f : 0.0f;
     const int procCh = std::min(buffer.getNumChannels(), 2);
     {
@@ -1145,7 +1204,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     // 04-sub-c: Legacy law (default) or the shared Advanced module. The engine entered is reset so it never plays
     // stale tails; its latency is part of the PDC published from the message thread (updateReportedLatency).
     {
-        const bool advanced = getBool(param::kChugAdvEngine);
+        const bool advanced = chugAdvancedOn;
         if (advanced != chugAdvancedActive_) {
             chugAdvancedActive_ = advanced;
             (advanced ? chugAdvanced_ : chugShaper_).reset();
@@ -1168,9 +1227,12 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     }
 
     const bool pitchSec = getBool(param::kPitchSecOn);
-    // 4c. Input compressor (10-comp-connect): zero latency, one linked detector. The Trance Gate (23-trance-gate, R13)
-    //     goes right after this call, before the WOW.
+    // 4c. Input compressor (10-comp-connect): zero latency, one linked detector.
     processInputComp(buffer, procCh, numSamples, pitchSec && getBool(param::kCompOn));
+
+    // 4d. Trance Gate (23-trance-gate, R13): zero latency, before the WOW and the distortion. Run also while off (it
+    //     then leaves the samples alone and keeps the pattern going). Input trigger listens to the audio right here.
+    processTranceGate(buffer, procCh, numSamples, pitchSec && getBool(param::kTgOn), transport, gateLatency);
 
     // 5. Pitch FX Pedals (WOW Pitch Pedal + OCT Polyphonic Sub-Octaver)
     //    WOW: while switched on the engine keeps running (also at heel / 0 st), so pedal sweeps never
@@ -1456,8 +1518,6 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         reverbPedal_.reset();
         shimmerPedal_.reset();
     }
-    const HostTransport transport = readHostTransport();
-
     // 10b. Tremolo (23-tremolo): no latency, no tail; off = buffer untouched.
     {
         Tremolo::Params tp;
@@ -1467,11 +1527,15 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         tp.hostSync = std::lround(getRaw(param::kTremSync)) == 1;
         tp.rateHz = getRaw(param::kTremRate);
         // Quarter notes per note value: the DLY table read at 60 BPM, where one quarter note is 1000 ms.
-        tp.noteBeats = TapeDelayPedal::noteToMs(static_cast<int>(std::lround(getRaw(param::kTremNote))), 60.0) * 0.001f;
+        tp.noteBeats = TapeDelayPedal::noteToMs(static_cast<int>(std::lround(getRaw(param::kTremNote))), 60.0) / 1000.0f;
+        // (/ 1000 gives the nearest float; * 0.001f was one step off and drifted the LFO against the grid late in a song)
         tp.depth = getRaw(param::kTremDepth);
         tp.phaseDeg = getRaw(param::kTremPhase);
-        tremolo_.process(buffer.getWritePointer(0), procCh > 1 ? buffer.getWritePointer(1) : nullptr,
-                         numSamples, tp, transport);
+        float* l = buffer.getWritePointer(0);
+        float* r = procCh > 1 ? buffer.getWritePointer(1) : nullptr;
+        tremTransport_.forEachPart(transport, tremLatency, numSamples, [&](const HostTransport& t, int pos, int n) {
+            tremolo_.process(l + pos, r != nullptr ? r + pos : nullptr, n, tp, t);
+        });
     }
 
     // 11. Post-FX Time Pedals (Tape DLY -> Shimmer REV)
@@ -1998,6 +2062,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kTremOn, 0.0f);
     set(param::kRdlOn, 0.0f);
     set(param::kCompOn, 0.0f);
+    set(param::kTgOn, 0.0f); // the pattern and its settings stay, as the values of the other new effects do
     set(param::kDlyOn, 0.0f);
     set(param::kDlyDuck, 0.0f);
     set(param::kDlySync, 0.0f); // presets set DLY time in ms (Free)
@@ -2336,7 +2401,7 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
 
     // Grind (07-grind): sessions saved before these parameters carry no PARAM for them. APVTS::replaceState() leaves a missing
     // parameter at its current value, so add the defaults explicitly (Grind off) - an old session must not inherit a live Grind.
-    for (const char* id : {param::kGrindOn, param::kGrindMode, param::kGrindBoost, param::kGrindSat, param::kGrindTrim,
+    std::vector<const char*> added{param::kGrindOn, param::kGrindMode, param::kGrindBoost, param::kGrindSat, param::kGrindTrim,
                            param::kDriveLayout, param::kDriveSel, param::kFuzzOn, param::kFuzzMode, param::kFuzzAmount,
                            param::kFuzzBass, param::kFuzzTreble, param::kFuzzLevel, param::kDlyDuck, param::kRevMode, param::kRevDuck,
                            param::kPedalNamOn, param::kPedalNamIn, param::kPedalNamOut, param::kDoublerLayout,
@@ -2347,7 +2412,11 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
                            param::kRdlOn, param::kRdlTime, param::kRdlSync, param::kRdlNote, param::kRdlFb, param::kRdlMix,
                            param::kRdlLowCut, param::kRdlHighCut,
                            param::kCompOn, param::kCompMode, param::kCompThresh, param::kCompRatio, param::kCompAttack,
-                           param::kCompRelease, param::kCompMix, param::kCompMakeup}) {
+                           param::kCompRelease, param::kCompMix, param::kCompMakeup,
+                           param::kTgOn, param::kTgSteps, param::kTgRate, param::kTgAttack, param::kTgRelease,
+                           param::kTgSwing, param::kTgMix, param::kTgTrigger, param::kTgThresh};
+    added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
+    for (const char* id : added) {
         bool found = false;
         for (auto* e : xmlState->getChildIterator())
             if (e->hasTagName("PARAM") && e->getStringAttribute("id") == id) { found = true; break; }
@@ -2481,6 +2550,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
         case Area::PreFx:
             if (!getBool(param::kPitchSecOn)) return "SECTION OFF";
             if (getBool(param::kCompOn)) parts.add("COMP 1x");
+            if (getBool(param::kTgOn)) parts.add("GATE 1x");
             break;
         case Area::Pitch:
             if (!getBool(param::kPitchSecOn)) return "SECTION OFF";

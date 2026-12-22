@@ -275,15 +275,16 @@ int main(int argc, char** argv) {
         check(learnShown == 2 * Nav::kTabs && learnPanel != nullptr && !learnPanel->isVisible(),
               "T3b LEARN and its target are on all eleven tabs; the LEARN panel is hidden when idle", juce::String(learnShown));
         const int bare = controls[Nav::Synth];
-        check(controls[Nav::Creative] == bare && controls[Nav::PreFx] == bare + 9 && controls[Nav::Drive] > bare + 15,
-              "T4 SYNTH and CREATIVE add no controls; PRE-FX adds its section switch and the compressor; DRIVE has its pedals",
+        check(controls[Nav::Creative] == bare && controls[Nav::PreFx] == bare + 18 && controls[Nav::Drive] > bare + 15,
+              "T4 SYNTH and CREATIVE add no controls; PRE-FX adds its section switch, the compressor and the Trance Gate; DRIVE has its pedals",
               juce::String(bare) + " / " + juce::String(controls[Nav::PreFx]) + " / " + juce::String(controls[Nav::Creative])
                   + " / " + juce::String(controls[Nav::Drive]));
 
         // every effect's controls are on its own tab and on no other
         const std::vector<std::pair<int, std::vector<const char*>>> home = {
             {Nav::PreFx, {"secPreFx", P::kCompOn, P::kCompMode, P::kCompThresh, P::kCompRatio, P::kCompAttack,
-                          P::kCompRelease, P::kCompMix, P::kCompMakeup}},
+                          P::kCompRelease, P::kCompMix, P::kCompMakeup, "tgStepEditor", P::kTgOn, P::kTgSteps, P::kTgRate,
+                          P::kTgTrigger, P::kTgAttack, P::kTgRelease, P::kTgSwing, P::kTgMix, P::kTgThresh}},
             {Nav::Pitch, {"secPitch", P::kWowPedal, P::kWowMode, P::kWowMix, P::kWowOn, P::kOct1, P::kOct2, P::kOctDry, P::kOctOn}},
             {Nav::Drive, {"secDrive", P::kOdOn, P::kOdDrive, P::kDrtOn, P::kDrtDist, P::kGrindOn, P::kFuzzOn, "pedalNamOn", "pedalNamIn"}},
             {Nav::Mod, {"secMod", P::kPhsrOn, P::kPhsrRate, P::kPhsrDepth, P::kPhsrFb, P::kPhsrMix,
@@ -339,6 +340,50 @@ int main(int argc, char** argv) {
         nav->onSelectTab(Nav::Amp);
         tick(*editor);
         shownIds(*editor, everywhere);
+        // The 32 step levels are drawn by one component. A step counts as having a control only if painting that step
+        // on PRE-FX changes exactly its own parameter.
+        {
+            nav->onSelectTab(Nav::PreFx);
+            auto* steps = dynamic_cast<buzzrig::TranceGateSteps*>(byId(*editor, "tgStepEditor"));
+            const auto untouched = stateOf(proc);
+            juce::StringArray wrong;
+            auto values = [&] {
+                std::vector<float> v;
+                for (auto* prm : proc.getParameters()) v.push_back(prm->getValue());
+                return v;
+            };
+            const float length = proc.getAPVTS().getParameter(P::kTgSteps)->getValue();
+            for (int pattern : {16, 32}) {
+                set(proc, P::kTgSteps, pattern == 32 ? 1.0f : 0.0f);
+                tick(*editor);
+                for (int i = 0; steps != nullptr && i < pattern; ++i) {
+                    auto* own = proc.getAPVTS().getParameter(P::kTgStep[i]);
+                    const float was = own->getValue();
+                    const auto track = steps->trackBounds(i);
+                    const float to = was > 0.5f ? 0.1f : 0.9f;
+                    const auto before2 = values();
+                    click(*steps, {track.getCentreX(), track.getBottom() - to * track.getHeight()});
+                    steps->mouseUp(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), track.getCentre(), {},
+                                                    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, steps, steps, juce::Time::getCurrentTime(),
+                                                    track.getCentre(), juce::Time::getCurrentTime(), 1, false));
+                    const auto after = values();
+                    int changed = 0;
+                    bool onlyOwn = true;
+                    for (int k = 0; k < static_cast<int>(after.size()); ++k)
+                        if (after[static_cast<size_t>(k)] != before2[static_cast<size_t>(k)]) {
+                            ++changed;
+                            onlyOwn = onlyOwn && proc.getParameters()[k] == own;
+                        }
+                    if (changed == 1 && onlyOwn && std::abs(own->getValue() - to) < 0.1f) everywhere.addIfNotAlreadyThere(P::kTgStep[i]);
+                    else wrong.add(juce::String(pattern) + "/" + juce::String(i + 1));
+                    own->setValueNotifyingHost(was);
+                }
+            }
+            proc.getAPVTS().getParameter(P::kTgSteps)->setValueNotifyingHost(length);
+            tick(*editor);
+            check(steps != nullptr && wrong.isEmpty() && stateOf(proc) == untouched,
+                  "T6c painting step N of the Trance Gate changes exactly tgStepNN (16 and 32 steps)", wrong.joinIntoString(" "));
+        }
         // switched without a control of their own ID: sections by the bar (B1), Amp/Cab link by the bottom rig switcher
         everywhere.addArray(juce::StringArray{P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kAmpCabLink});
         juce::StringArray orphan;
@@ -408,7 +453,7 @@ int main(int argc, char** argv) {
         check(wrong.isEmpty(), "B1 every button of the bar switches exactly its section and shows it", wrong.joinIntoString("; "));
 
         const struct { int tabA; const char* a; int tabB; const char* b; const char* id; const char* label; } pairs[] = {
-            {Nav::PreFx, "secPreFx", Nav::Pitch, "secPitch", P::kPitchSecOn, "COMP + WOW + OCT"},
+            {Nav::PreFx, "secPreFx", Nav::Pitch, "secPitch", P::kPitchSecOn, "PRE-FX + PITCH"},
             {Nav::Drive, "secDrive", Nav::Mod, "secMod", P::kPreFxSecOn, "DRIVE + MOD"}};
         for (const auto& pair : pairs) {
             auto* a = dynamic_cast<juce::Button*>(byId(*editor, pair.a));

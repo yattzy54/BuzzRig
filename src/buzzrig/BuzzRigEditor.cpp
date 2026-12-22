@@ -38,8 +38,8 @@ void drawBreakPrint(juce::Graphics& g, juce::Rectangle<float> area, juce::Colour
     }
 }
 
-// The section switch behind each tab (nullptr: none). What the flags gate, see processBlock: pitchSecOn = Compressor, WOW and OCT
-// (PRE-FX effects will join them); preFxSecOn = Pedal NAM, the drive pedals, Phaser and Chorus.
+// The section switch behind each tab (nullptr: none). What the flags gate, see processBlock: pitchSecOn = Compressor, WOW, OCT
+// (and the Trance Gate); preFxSecOn = Pedal NAM, the drive pedals, Phaser and Chorus.
 const char* sectionParamOfTab(int tab) {
     using Nav = SignalChainNavBar;
     switch (tab) {
@@ -844,7 +844,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     driveSecBtn_.setComponentID("secDrive");
     modSecBtn_.setComponentID("secMod");
     for (auto* b : {&preFxSecBtn_, &pitchSecBtn_})
-        b->setTooltip("Section switch for the Compressor (PRE-FX tab), WOW and OCT (PITCH tab)");
+        b->setTooltip("Section switch for the Compressor and Trance Gate (PRE-FX tab), WOW and OCT (PITCH tab)");
     for (auto* b : {&driveSecBtn_, &modSecBtn_})
         b->setTooltip("Section switch for DRIVE (Pedal NAM, Grind, OD, DRT, Fuzz) and MOD (Phaser, Chorus)");
 
@@ -869,6 +869,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kCompMakeup_->slider->setTooltip("COMP MAKEUP: gain of the compressed signal only");
     for (auto* k : {kCompThresh_, kCompRatio_, kCompMix_, kCompAttack_, kCompRelease_, kCompMakeup_})
         k->slider->setComponentID(k->paramId);
+    setupTranceGate();
 
     // ---- POST-FX: Shimmer & Freeze ----
     bindCombo(postFxTimePage_, shimmerPitchBox_, param::kShimmerPitch);
@@ -1040,6 +1041,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
 BuzzRigEditor::~BuzzRigEditor() {
     stopTimer();
+    tgSteps_.endGestures(); // a drag may still be running
     processor_.cancelInputLearn(); // 23-autogain: closing the window cancels the measurement
     processor_.setInputLearnHold(false);
     processor_.getMidiLearn().disarm();
@@ -1171,6 +1173,10 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     synthPage_.setVisible(tab == ActiveTab::Synth);
     drivePage_.setVisible(tab == ActiveTab::Drive);
     preFxPage_.setVisible(tab == ActiveTab::PreFx);
+    if (tab != ActiveTab::PreFx)
+        tgSteps_.endGestures(); // hiding the page does not tell the component
+    else
+        refreshTranceGateUI();
     pitchPage_.setVisible(tab == ActiveTab::Pitch);
     modPage_.setVisible(tab == ActiveTab::Mod);
     creativePage_.setVisible(tab == ActiveTab::Creative);
@@ -1558,6 +1564,8 @@ void BuzzRigEditor::timerCallback() {
     gateOpen_     = processor_.getGateOpen();
     chugActivity_ = processor_.getChugActivity();
     updateCompMeter();
+    if (activeTab_ == ActiveTab::PreFx)
+        refreshTranceGateUI();
     tunerReading_ = processor_.getTunerReading();
 
     const auto& apvts = processor_.getAPVTS();
@@ -1687,6 +1695,8 @@ void BuzzRigEditor::timerCallback() {
             values[0] = read(param::kCompOn);
             values[1] = read(param::kCompMode);
             values[2] = read(param::kPitchSecOn);
+            values[3] = read(param::kTgOn);
+            values[4] = read(param::kTgTrigger);
             break;
         case ActiveTab::Mod:
             values[0] = read(param::kPhsrOn);
@@ -2268,7 +2278,64 @@ void BuzzRigEditor::updateCompMeter() {
         canvas_.repaint(juce::Rectangle<int>(36, kStageY + 126, 372, 46));
 }
 
-// PRE-FX: the compressor card on the left; the right area waits for the Trance Gate.
+void BuzzRigEditor::setupTranceGate() {
+    tgSteps_.setComponentID("tgStepEditor");
+    preFxPage_.addAndMakeVisible(tgSteps_);
+    auto step = [this](int i) { return processor_.getAPVTS().getParameter(param::kTgStep[i]); };
+    tgSteps_.onGestureStart = [step](int i) { step(i)->beginChangeGesture(); };
+    tgSteps_.onLevel = [step](int i, float v) { step(i)->setValueNotifyingHost(step(i)->convertTo0to1(v)); };
+    tgSteps_.onGestureEnd = [step](int i) { step(i)->endChangeGesture(); };
+    tgSteps_.onContextMenu = [this](int i) {
+        showParamMenu(param::kTgStep[i], tgSteps_,
+                      tgSteps_.localAreaToGlobal(tgSteps_.cellBounds(i).getSmallestIntegerContainer()), nullptr);
+    };
+
+    bindCombo(preFxPage_, tgStepsBox_, param::kTgSteps);
+    tgStepsBox_.setTooltip("STEPS: length of the pattern");
+    bindCombo(preFxPage_, tgRateBox_, param::kTgRate);
+    tgRateBox_.setTooltip("RATE: note value of one step, at the host tempo");
+    bindCombo(preFxPage_, tgTriggerBox_, param::kTgTrigger);
+    tgTriggerBox_.setTooltip("TRIGGER: Host = the pattern follows the song position; Input = it restarts on each attack of the guitar");
+    setupToggle(preFxPage_, tgOnBtn_, param::kTgOn, palette::kGold, "footswitch");
+    tgOnBtn_.setComponentID(param::kTgOn);
+    tgOnBtn_.getProperties().set("ledPos", "top");
+    tgOnBtn_.setTooltip("TRANCE GATE on / off");
+    kTgAttack_  = &addKnob(preFxPage_, param::kTgAttack,  "ATTACK",    palette::kGold, false, " ms", 1, false, true);
+    kTgRelease_ = &addKnob(preFxPage_, param::kTgRelease, "RELEASE",   palette::kGold, false, " ms", 1, false, true);
+    kTgSwing_   = &addKnob(preFxPage_, param::kTgSwing,   "SWING",     palette::kGold, false, "%",   0, false, true);
+    kTgMix_     = &addKnob(preFxPage_, param::kTgMix,     "MIX",       palette::kGold, false, "%",   0, false, true);
+    kTgThresh_  = &addKnob(preFxPage_, param::kTgThresh,  "THRESHOLD", palette::kGold, false, " dB", 1, false, true);
+    kTgAttack_->slider->setTooltip("GATE ATTACK: how fast a step opens (never longer than the step)");
+    kTgRelease_->slider->setTooltip("GATE RELEASE: how fast a step closes (never longer than the step)");
+    kTgSwing_->slider->setTooltip("GATE SWING: delays every second step");
+    kTgMix_->slider->setTooltip("GATE MIX: 0 % = no gating, 100 % = the step levels as drawn");
+    kTgThresh_->slider->setTooltip("GATE THRESHOLD: level of an attack that restarts the pattern (Trigger = Input)");
+    for (auto* k : {kTgAttack_, kTgRelease_, kTgSwing_, kTgMix_, kTgThresh_})
+        k->slider->setComponentID(k->paramId);
+}
+
+// The editor component is only a view: everything it shows comes from the parameters and the processor.
+void BuzzRigEditor::refreshTranceGateUI() {
+    const auto& apvts = processor_.getAPVTS();
+    auto read = [&](const char* id) { return apvts.getRawParameterValue(id)->load(); };
+    tgSteps_.setSteps(std::lround(read(param::kTgSteps)) == 1 ? 32 : 16);
+    for (int i = 0; i < TranceGateSteps::kSteps; ++i)
+        tgSteps_.setLevel(i, read(param::kTgStep[i])); // repaints only what changed
+    const bool active = read(param::kTgOn) >= 0.5f && read(param::kPitchSecOn) >= 0.5f;
+    tgSteps_.setActive(active);
+    tgSteps_.setPlayhead(active ? processor_.getTranceGateStep() : -1);
+
+    const bool input = read(param::kTgTrigger) >= 0.5f;
+    if (kTgThresh_->slider->isEnabled() != input || kTgThresh_->slider->getProperties()["dimmed"].isVoid()) {
+        kTgThresh_->slider->setEnabled(input);
+        kTgThresh_->slider->getProperties().set("dimmed", !input);
+        kTgThresh_->slider->repaint();
+        kTgThresh_->title->setAlpha(input ? 1.0f : 0.4f);
+        kTgThresh_->value->setAlpha(input ? 1.0f : 0.4f);
+    }
+}
+
+// PRE-FX: the compressor card on the left, the Trance Gate card on the right.
 void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
     const float sy = static_cast<float>(kStageY);
     const auto box = juce::Rectangle<float>(20.0f, sy + 52.0f, 400.0f, 420.0f);
@@ -2316,15 +2383,28 @@ void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
     drawIndustrialNameplate(g, juce::Rectangle<float>(box.getCentreX() - 55.0f, box.getBottom() - 32.0f, 110.0f, 20.0f),
                             "ENGAGE", on && sec);
 
+    // Trance Gate card: window, selector captions and the footswitch plate; the controls are children of the page.
     const auto gate = juce::Rectangle<float>(440.0f, sy + 52.0f, 680.0f, 420.0f);
-    drawInsetPanel(g, gate, 8.f, tokens::surface::bgPanel, tokens::border::strong, false);
-    g.setColour(tokens::text::primary);
-    g.setFont(tokens::typography::displayFont(30.f, true, .08f));
-    g.drawText("TRANCE GATE", gate.withTrimmedTop(150.f).withHeight(40.f), juce::Justification::centred);
-    g.setColour(tokens::text::secondary);
-    g.setFont(tokens::typography::monoFont(12.f, true));
-    g.drawText("Trance Gate is not available in this version.", gate.withTrimmedTop(206.f).withHeight(22.f),
-               juce::Justification::centred);
+    const bool tgOn = *apvts.getRawParameterValue(param::kTgOn) >= 0.5f;
+    const bool input = *apvts.getRawParameterValue(param::kTgTrigger) >= 0.5f;
+    drawStompboxChassis(g, gate, juce::Colour{0xff2e3238}, juce::Colour{0xff14161a}, 10.0f, false, true);
+    const auto gateWin = gate.reduced(22.0f, 0.0f).withHeight(44.0f).translated(0.0f, 20.0f);
+    drawInsetPanel(g, gateWin, 4.0f, tokens::surface::bgBase, tokens::accent::neonCyan.withAlpha(tgOn && sec ? .95f : .35f),
+                   tgOn && sec);
+    g.setColour(tokens::accent::neonCyanBright);
+    g.setFont(tokens::typography::displayFont(22.f, true, .05f));
+    g.drawText("TRANCE GATE", gateWin.reduced(12.f, 0.f), juce::Justification::centredLeft);
+    g.setFont(tokens::typography::monoFont(11.f, true));
+    g.drawText(juce::String(!sec ? "SECTION OFF" : tgOn ? "ON" : "OFF") + "  |  " + (input ? "INPUT" : "HOST"),
+               gateWin.reduced(12.f, 0.f), juce::Justification::centredRight);
+    g.setColour(tokens::text::muted);
+    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
+    for (const auto& [caption, box] : {std::pair<const char*, juce::ComboBox*>{"STEPS", &tgStepsBox_},
+                                       {"RATE", &tgRateBox_}, {"TRIGGER", &tgTriggerBox_}})
+        g.drawText(caption, juce::Rectangle<float>(static_cast<float>(box->getX()), static_cast<float>(kStageY + box->getY() - 14),
+                                                   static_cast<float>(box->getWidth()), 12.0f), juce::Justification::centred);
+    drawIndustrialNameplate(g, juce::Rectangle<float>(static_cast<float>(tgOnBtn_.getBounds().getCentreX()) - 42.0f,
+                                                      gate.getBottom() - 32.0f, 84.0f, 20.0f), "ENGAGE", tgOn && sec);
 }
 
 // SYNTH and CREATIVE have no effects yet: say so instead of drawing controls that do nothing.
@@ -3136,7 +3216,7 @@ void BuzzRigEditor::resized() {
     postFxPage_.setBounds(stageBounds);
     t3kPage_.setBounds(stageBounds.reduced(24, 10));
 
-    // PRE-FX page: section switch and the compressor card. Free for 23-trance-gate: {440, 52, 680, 420}
+    // PRE-FX page: section switch, the compressor card {20, 52, 400, 420} and the Trance Gate card {440, 52, 680, 420}
     {
         preFxSecBtn_.setBounds(20, 14, 220, 26);
         placeKnob(*kCompThresh_,   60, 196, 64, 64);
@@ -3147,6 +3227,17 @@ void BuzzRigEditor::resized() {
         placeKnob(*kCompMakeup_,  316, 294, 64, 64);
         compModeBox_.setBounds(37, 394, 110, 24);
         compOnBtn_.setBounds(183, 376, 74, 60);
+
+        tgStepsBox_.setBounds(460, 138, 180, 24);
+        tgRateBox_.setBounds(690, 138, 180, 24);
+        tgTriggerBox_.setBounds(920, 138, 180, 24);
+        tgSteps_.setBounds(460, 172, 640, 166);
+        placeKnob(*kTgAttack_,  478, 372, 64, 64);
+        placeKnob(*kTgRelease_, 584, 372, 64, 64);
+        placeKnob(*kTgSwing_,   690, 372, 64, 64);
+        placeKnob(*kTgMix_,     796, 372, 64, 64);
+        placeKnob(*kTgThresh_,  902, 372, 64, 64);
+        tgOnBtn_.setBounds(1016, 376, 74, 60);
     }
 
     // PITCH page: WOW + OCT
@@ -3546,19 +3637,23 @@ void BuzzRigEditor::openValueEditor(KnobUnit& k) {
 }
 
 void BuzzRigEditor::showKnobMenu(KnobUnit& k) {
+    showParamMenu(k.paramId, *k.slider, k.slider->getScreenBounds(), &k);
+}
+
+void BuzzRigEditor::showParamMenu(const juce::String& paramId, juce::Component& target, juce::Rectangle<int> area,
+                                  KnobUnit* knob) {
     auto& learn = processor_.getMidiLearn();
-    const int cc = learn.ccFor(k.paramId);
+    const int cc = learn.ccFor(paramId);
     juce::PopupMenu menu;
-    menu.addItem(1, "Type value...");
+    if (knob != nullptr) menu.addItem(1, "Type value...");
     menu.addItem(2, "MIDI Learn");
     if (cc >= 0) menu.addItem(3, "Forget CC " + juce::String(cc));
-    KnobUnit* unit = &k;
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(k.slider.get()),
-                       [safe = juce::Component::SafePointer<BuzzRigEditor>(this), unit](int result) {
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&target).withTargetScreenArea(area),
+                       [safe = juce::Component::SafePointer<BuzzRigEditor>(this), knob, paramId](int result) {
                            if (safe == nullptr) return;
-                           if (result == 1) safe->openValueEditor(*unit);
-                           if (result == 2) { safe->setMidiLearnActive(true); safe->processor_.getMidiLearn().arm(unit->paramId); safe->refreshLearnLayer(); }
-                           if (result == 3) safe->processor_.getMidiLearn().forget(unit->paramId);
+                           if (result == 1 && knob != nullptr) safe->openValueEditor(*knob);
+                           if (result == 2) { safe->setMidiLearnActive(true); safe->processor_.getMidiLearn().arm(paramId); safe->refreshLearnLayer(); }
+                           if (result == 3) safe->processor_.getMidiLearn().forget(paramId);
                        });
 }
 
@@ -3586,6 +3681,13 @@ void BuzzRigEditor::refreshLearnLayer() {
         if (top == nullptr || (top != component && !component->isParentOf(top))) continue;
         targets.push_back({learnLayer_.getLocalArea(&canvas_, area), id, learn.ccFor(id), id == armed});
     }
+    if (activeTab_ == ActiveTab::PreFx && canvas_.getComponentAt(canvas_.getLocalPoint(&tgSteps_, tgSteps_.getLocalBounds().getCentre()))
+                                              == &tgSteps_) // one target per shown step of the Trance Gate
+        for (int i = 0; i < tgSteps_.getSteps(); ++i) {
+            const juce::String id = param::kTgStep[i];
+            const auto area = canvas_.getLocalArea(&tgSteps_, tgSteps_.cellBounds(i).getSmallestIntegerContainer());
+            targets.push_back({learnLayer_.getLocalArea(&canvas_, area), id, learn.ccFor(id), id == armed});
+        }
     learnLayer_.setInterceptsMouseClicks(true, true);
     learnLayer_.setTargets(std::move(targets));
 }

@@ -400,6 +400,17 @@ target_link_libraries(buzzrig_comp_connect_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Trance Gate inside BuzzRig: processor, delayed transport, editor (v3 23-trance-gate).
+add_executable(buzzrig_trance_gate_connect_test tests/buzzrig_trance_gate_connect_test.cpp)
+target_include_directories(buzzrig_trance_gate_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_trance_gate_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_trance_gate_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Studio Gate strip of the editor, headless (v3 stage 08-gate-ui).
 add_executable(buzzrig_gate_ui_test tests/buzzrig_gate_ui_test.cpp)
 target_include_directories(buzzrig_gate_ui_test PRIVATE
@@ -648,7 +659,7 @@ target_include_directories(buzzrig_trance_gate_test PRIVATE src)
 add_executable(buzzrig_transport_delay_test tests/buzzrig_transport_delay_test.cpp)
 target_include_directories(buzzrig_transport_delay_test PRIVATE src)
 
-# Trance Gate step editor component (v3 23-trance-gate); not yet part of the BuzzRig editor.
+# Trance Gate step editor component (v3 23-trance-gate).
 add_executable(buzzrig_trance_steps_ui_test tests/buzzrig_trance_steps_ui_test.cpp)
 target_include_directories(buzzrig_trance_steps_ui_test PRIVATE src src/buzzrig)
 target_compile_definitions(buzzrig_trance_steps_ui_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
