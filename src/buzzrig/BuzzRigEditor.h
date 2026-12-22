@@ -42,6 +42,8 @@ public:
     void setUiScale(int percent);
     // 23-autogain: brings the LEARN button and panel up to date (30 Hz timer; public for headless tests).
     void refreshInputLearnUI();
+    // 23-tremolo: the two pages inside the POST-FX tab (0 = DELAY / REVERB / SHIMMER, 1 = TREMOLO / REVERSE).
+    void showPostFxPage(int page);
     static constexpr int kBaseWidth = 1140, kBaseHeight = 780;
 
 private:
@@ -119,6 +121,8 @@ private:
     void syncEqModeUI(int eqMode, bool sslIsG);
     void invalidateEqCurve();
     void paintPostFxStage(juce::Graphics& g);
+    void paintTremoloCard(juce::Graphics& g);
+    void refreshTremoloUI();
 
     BuzzRigProcessor& processor_;
     BuzzRigLookAndFeel lnf_;
@@ -325,6 +329,14 @@ private:
     juce::ComboBox shimmerPitchBox_, doublerLayoutBox_;
     juce::TextButton shimmerOnBtn_, shimmerFreezeBtn_;
     KnobUnit *kShimDecay_ = nullptr, *kShimDamp_ = nullptr, *kShimDuck_ = nullptr, *kShimMix_ = nullptr;
+
+    // POST-FX page switch (window state only) and the Tremolo card (23-tremolo)
+    juce::Component postFxTimePage_, postFxModPage_;
+    juce::TextButton postFxTimeBtn_{"DELAY / REVERB / SHIMMER"}, postFxModBtn_{"TREMOLO / REVERSE"};
+    int postFxPageIndex_ = 0;
+    juce::ComboBox tremModeBox_, tremShapeBox_, tremNoteBox_;
+    juce::TextButton tremOnBtn_, tremSyncBtn_;
+    KnobUnit *kTremRate_ = nullptr, *kTremDepth_ = nullptr, *kTremPhase_ = nullptr;
 
     // Studio Gate overlay
     juce::TextButton gateAdvOpenBtn_{"ADV"}, gateAdvBypassBtn_{"BYPASS"}, gateAdvCloseBtn_{"X"};

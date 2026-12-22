@@ -153,6 +153,21 @@ int main(int argc, char** argv) {
         juce::StringArray overlaps, outside;
         std::vector<int> controls;
         int learnShown = 0; // 23-autogain: LEARN and its target are top-bar controls, on every tab
+        auto inspect = [&](int tab, const juce::String& name, const std::vector<juce::Component*>& list) {
+            if (tab != 8) // TONE3000 page is the unchanged browser panel
+                for (size_t i = 0; i < list.size(); ++i) {
+                    const auto a = editor->getLocalArea(list[i], list[i]->getLocalBounds());
+                    if (!editor->getLocalBounds().contains(a)) outside.add(name + " " + a.toString());
+                    for (size_t j = i + 1; j < list.size(); ++j) {
+                        const auto b = editor->getLocalArea(list[j], list[j]->getLocalBounds());
+                        const auto x = a.getIntersection(b);
+                        // EQ: the three "IN" switches of a console share the section parameter but never the pane
+                        if (x.getWidth() > 3 && x.getHeight() > 3)
+                            overlaps.addIfNotAlreadyThere(name + " " + a.toString() + " / " + b.toString());
+                    }
+                }
+            if (argc > 1) writePng(*editor, shots.getChildFile(juce::String(tab) + "-" + name + ".png"));
+        };
         for (int tab = 0; tab < 9; ++tab) {
             nav->onSelectTab(tab);
             std::vector<juce::Component*> list;
@@ -161,19 +176,18 @@ int main(int argc, char** argv) {
             for (auto* id : {"inputLearn", "inputLearnTarget"})
                 for (auto* c : list)
                     if (c->getComponentID() == id) ++learnShown;
-            if (tab != 8) // TONE3000 page is the unchanged browser panel
-                for (size_t i = 0; i < list.size(); ++i) {
-                    const auto a = editor->getLocalArea(list[i], list[i]->getLocalBounds());
-                    if (!editor->getLocalBounds().contains(a)) outside.add(juce::String(kNames[tab]) + " " + a.toString());
-                    for (size_t j = i + 1; j < list.size(); ++j) {
-                        const auto b = editor->getLocalArea(list[j], list[j]->getLocalBounds());
-                        const auto x = a.getIntersection(b);
-                        // EQ: the three "IN" switches of a console share the section parameter but never the pane
-                        if (x.getWidth() > 3 && x.getHeight() > 3)
-                            overlaps.addIfNotAlreadyThere(juce::String(kNames[tab]) + " " + a.toString() + " / " + b.toString());
-                    }
-                }
-            if (argc > 1) writePng(*editor, shots.getChildFile(juce::String(tab) + "-" + kNames[tab] + ".png"));
+            inspect(tab, kNames[tab], list);
+            if (tab == 5) { // 23-tremolo: second page inside POST-FX
+                auto* second = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageMod"));
+                auto* first = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageTime"));
+                check(first != nullptr && second != nullptr, "T1b POST-FX page buttons");
+                if (first == nullptr || second == nullptr) continue;
+                second->onClick();
+                std::vector<juce::Component*> page2;
+                collectControls(*editor, *editor, page2);
+                inspect(tab, "postfx2", page2);
+                first->onClick();
+            }
         }
         check(outside.isEmpty(), "T2 every visible control is inside the window", outside.joinIntoString("; "));
         check(overlaps.isEmpty(), "T3 visible controls do not overlap", overlaps.joinIntoString("; "));

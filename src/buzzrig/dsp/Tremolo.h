@@ -122,7 +122,8 @@ public:
                 }
             }
 
-            if (!hostClock) phase_ = wrap(phase_ + inc);
+            // Also with the host clock (overwritten on the next sample): after a stop the LFO goes on without a stall.
+            phase_ = wrap(phase_ + inc);
 
             if (!p.on && quiet) {
                 clearSignalState();

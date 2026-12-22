@@ -669,44 +669,44 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
                  *apvts.getRawParameterValue(param::kSslType) >= 0.5f);
 
     // 6. POST-FX PAGE (DLY + REV)
-    setupToggle(postFxPage_, dlyPingPongBtn_, param::kDlyPingPong, palette::kTextPrimary, "metalToggle");
-    setupToggle(postFxPage_, dlySyncBtn_, param::kDlySync, palette::kAmber, "metalToggle");
+    setupToggle(postFxTimePage_, dlyPingPongBtn_, param::kDlyPingPong, palette::kTextPrimary, "metalToggle");
+    setupToggle(postFxTimePage_, dlySyncBtn_, param::kDlySync, palette::kAmber, "metalToggle");
     dlySyncBtn_.setTooltip("DLY SYNC: off = Free (TIME knob / TAP TEMPO), on = host tempo x note value");
     if (auto* noteP = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kDlyNote)))
         dlyNoteBox_.addItemList(noteP->choices, 1);
     dlyNoteBox_.setTooltip("DLY NOTE: note value used when SYNC = host tempo");
-    postFxPage_.addAndMakeVisible(dlyNoteBox_);
+    postFxTimePage_.addAndMakeVisible(dlyNoteBox_);
     comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
         processor_.getAPVTS(), param::kDlyNote, dlyNoteBox_));
-    kDlyMix_   = &addKnob(postFxPage_, param::kDlyMix,   "MIX",      palette::kTextPrimary, false, "%",   0, false, true);
-    kDlyDuck_  = &addKnob(postFxPage_, param::kDlyDuck,  "DUCK",     palette::kTextPrimary, false, "%",   0, false, true);
-    kDlyFb_    = &addKnob(postFxPage_, param::kDlyFb,    "FEEDBACK", palette::kTextPrimary, false, "%",   0, false, true);
-    kDlyTone_  = &addKnob(postFxPage_, param::kDlyTone,  "TONE",     palette::kTextPrimary, false, "",    1, false, true);
-    kDlyTime_  = &addKnob(postFxPage_, param::kDlyTime,  "TIME",     palette::kTextPrimary, false, " ms", 0, false, true);
-    kDlyDrive_ = &addKnob(postFxPage_, param::kDlyDrive, "TAPE SAT", palette::kTextPrimary, false, "",    1, false, true);
-    setupToggle(postFxPage_, dlyOnBtn_, param::kDlyOn, palette::kTeal, "footswitch");
+    kDlyMix_   = &addKnob(postFxTimePage_, param::kDlyMix,   "MIX",      palette::kTextPrimary, false, "%",   0, false, true);
+    kDlyDuck_  = &addKnob(postFxTimePage_, param::kDlyDuck,  "DUCK",     palette::kTextPrimary, false, "%",   0, false, true);
+    kDlyFb_    = &addKnob(postFxTimePage_, param::kDlyFb,    "FEEDBACK", palette::kTextPrimary, false, "%",   0, false, true);
+    kDlyTone_  = &addKnob(postFxTimePage_, param::kDlyTone,  "TONE",     palette::kTextPrimary, false, "",    1, false, true);
+    kDlyTime_  = &addKnob(postFxTimePage_, param::kDlyTime,  "TIME",     palette::kTextPrimary, false, " ms", 0, false, true);
+    kDlyDrive_ = &addKnob(postFxTimePage_, param::kDlyDrive, "TAPE SAT", palette::kTextPrimary, false, "",    1, false, true);
+    setupToggle(postFxTimePage_, dlyOnBtn_, param::kDlyOn, palette::kTeal, "footswitch");
     dlyOnBtn_.getProperties().set("ledPos", "top");
 
     dlyTapBtn_.getProperties().set("btnStyle", "footswitch");
     dlyTapBtn_.getProperties().set("ledPos", "top");
     dlyTapBtn_.getProperties().set("accent", palette::kAmber.toString());
     dlyTapBtn_.onClick = [this] { handleTapTempo(); };
-    postFxPage_.addAndMakeVisible(dlyTapBtn_);
+    postFxTimePage_.addAndMakeVisible(dlyTapBtn_);
 
     if (auto* mode = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kRevMode)))
         revModeBox_.addItemList(mode->choices, 1);
     revModeBox_.setTooltip("REV algorithm: Legacy includes Shimmer; Room, Hall and Plate are base reverbs");
-    postFxPage_.addAndMakeVisible(revModeBox_);
+    postFxTimePage_.addAndMakeVisible(revModeBox_);
     comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
         processor_.getAPVTS(), param::kRevMode, revModeBox_));
-    kRevDuck_ = &addKnob(postFxPage_, param::kRevDuck, "DUCK", palette::kTextPrimary, false, "%", 0, false, false, "miniTrim");
-    kRevMix_     = &addKnob(postFxPage_, param::kRevMix,     "MIX",     palette::kTextPrimary, false, "%",   0, false, false, "miniTrim");
-    kRevDecay_   = &addKnob(postFxPage_, param::kRevDecay,   "DECAY",   palette::kTextPrimary, false, "",    1, false, false, "miniTrim");
-    kRevLowCut_  = &addKnob(postFxPage_, param::kRevLowCut,  "LO CUT",  palette::kTextPrimary, false, " Hz", 0, false, false, "miniTrim");
-    kRevHighCut_ = &addKnob(postFxPage_, param::kRevHighCut, "HI CUT",  palette::kTextPrimary, false, " Hz", 0, false, false, "miniTrim");
-    kRevShimmer_ = &addKnob(postFxPage_, param::kRevShimmer, "SHIMMER", palette::kViolet,      false, "%",   0, false, true,  "hexBezel");
-    setupToggle(postFxPage_, revDarkBtn_, param::kRevDark, palette::kViolet, "metalToggle");
-    setupToggle(postFxPage_, revOnBtn_, param::kRevOn, palette::kViolet, "footswitch");
+    kRevDuck_ = &addKnob(postFxTimePage_, param::kRevDuck, "DUCK", palette::kTextPrimary, false, "%", 0, false, false, "miniTrim");
+    kRevMix_     = &addKnob(postFxTimePage_, param::kRevMix,     "MIX",     palette::kTextPrimary, false, "%",   0, false, false, "miniTrim");
+    kRevDecay_   = &addKnob(postFxTimePage_, param::kRevDecay,   "DECAY",   palette::kTextPrimary, false, "",    1, false, false, "miniTrim");
+    kRevLowCut_  = &addKnob(postFxTimePage_, param::kRevLowCut,  "LO CUT",  palette::kTextPrimary, false, " Hz", 0, false, false, "miniTrim");
+    kRevHighCut_ = &addKnob(postFxTimePage_, param::kRevHighCut, "HI CUT",  palette::kTextPrimary, false, " Hz", 0, false, false, "miniTrim");
+    kRevShimmer_ = &addKnob(postFxTimePage_, param::kRevShimmer, "SHIMMER", palette::kViolet,      false, "%",   0, false, true,  "hexBezel");
+    setupToggle(postFxTimePage_, revDarkBtn_, param::kRevDark, palette::kViolet, "metalToggle");
+    setupToggle(postFxTimePage_, revOnBtn_, param::kRevOn, palette::kViolet, "footswitch");
     revOnBtn_.getProperties().set("ledPos", "right");
 
     // ---- Zone 4: Floating Bottom Rig Quick-Switcher ----
@@ -818,15 +818,60 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setupToggle(preFxPage_, modSecBtn_, param::kPreFxSecOn, palette::kTeal);
 
     // ---- POST-FX: Shimmer & Freeze ----
-    bindCombo(postFxPage_, shimmerPitchBox_, param::kShimmerPitch);
-    setupToggle(postFxPage_, shimmerOnBtn_, param::kShimmerOn, palette::kViolet, "footswitch");
-    setupToggle(postFxPage_, shimmerFreezeBtn_, param::kShimmerFreeze, palette::kCyan, "footswitch");
+    bindCombo(postFxTimePage_, shimmerPitchBox_, param::kShimmerPitch);
+    setupToggle(postFxTimePage_, shimmerOnBtn_, param::kShimmerOn, palette::kViolet, "footswitch");
+    setupToggle(postFxTimePage_, shimmerFreezeBtn_, param::kShimmerFreeze, palette::kCyan, "footswitch");
     shimmerOnBtn_.getProperties().set("ledPos", "top");
     shimmerFreezeBtn_.getProperties().set("ledPos", "top");
-    kShimDecay_ = &addKnob(postFxPage_, param::kShimmerDecay,   "DECAY",   palette::kViolet, false, " s",  1, false, false, "miniTrim");
-    kShimDamp_  = &addKnob(postFxPage_, param::kShimmerDamping, "DAMPING", palette::kViolet, false, " Hz", 0, false, false, "miniTrim");
-    kShimDuck_  = &addKnob(postFxPage_, param::kShimmerDuck,    "DUCK",    palette::kViolet, false, "%",   0, false, false, "miniTrim");
-    kShimMix_   = &addKnob(postFxPage_, param::kShimmerMix,     "MIX",     palette::kViolet, false, "%",   0, false, false, "miniTrim");
+    kShimDecay_ = &addKnob(postFxTimePage_, param::kShimmerDecay,   "DECAY",   palette::kViolet, false, " s",  1, false, false, "miniTrim");
+    kShimDamp_  = &addKnob(postFxTimePage_, param::kShimmerDamping, "DAMPING", palette::kViolet, false, " Hz", 0, false, false, "miniTrim");
+    kShimDuck_  = &addKnob(postFxTimePage_, param::kShimmerDuck,    "DUCK",    palette::kViolet, false, "%",   0, false, false, "miniTrim");
+    kShimMix_   = &addKnob(postFxTimePage_, param::kShimmerMix,     "MIX",     palette::kViolet, false, "%",   0, false, false, "miniTrim");
+
+    // ---- POST-FX page switch and Tremolo (23-tremolo) ----
+    for (auto* page : {&postFxTimePage_, &postFxModPage_})
+        page->setInterceptsMouseClicks(false, true);
+    postFxPage_.addAndMakeVisible(postFxTimePage_);
+    postFxPage_.addChildComponent(postFxModPage_);
+    postFxTimeBtn_.setComponentID("postFxPageTime");
+    postFxTimeBtn_.setTooltip("POST-FX page 1: Delay, Reverb, Shimmer");
+    postFxModBtn_.setComponentID("postFxPageMod");
+    postFxModBtn_.setTooltip("POST-FX page 2: Tremolo (runs before the Delay)");
+    for (auto* btn : {&postFxTimeBtn_, &postFxModBtn_}) {
+        btn->setClickingTogglesState(true);
+        btn->setRadioGroupId(2301);
+        btn->setColour(juce::TextButton::textColourOffId, palette::kTextMuted);
+        btn->setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+        btn->setHasFocusOutline(true);
+        postFxPage_.addAndMakeVisible(*btn);
+    }
+    postFxTimeBtn_.setToggleState(true, juce::dontSendNotification);
+    postFxTimeBtn_.onClick = [this] { showPostFxPage(0); };
+    postFxModBtn_.onClick = [this] { showPostFxPage(1); };
+
+    bindCombo(postFxModPage_, tremModeBox_, param::kTremMode);
+    tremModeBox_.setTooltip("TREM MODE: Standard = volume, Harmonic = lows and highs in turns (700 Hz), Stereo = L / R offset");
+    bindCombo(postFxModPage_, tremShapeBox_, param::kTremShape);
+    tremShapeBox_.setTooltip("TREM SHAPE: LFO waveform");
+    bindCombo(postFxModPage_, tremNoteBox_, param::kTremNote);
+    tremNoteBox_.setTooltip("TREM NOTE: LFO period when SYNC = host tempo");
+    setupToggle(postFxModPage_, tremSyncBtn_, param::kTremSync, palette::kAmber, "metalToggle");
+    tremSyncBtn_.setComponentID(param::kTremSync);
+    tremSyncBtn_.setTooltip("TREM SYNC: off = Free (RATE knob), on = host tempo x note value");
+    setupToggle(postFxModPage_, tremOnBtn_, param::kTremOn, palette::kTeal, "footswitch");
+    tremOnBtn_.setComponentID(param::kTremOn);
+    tremOnBtn_.getProperties().set("ledPos", "top");
+    tremOnBtn_.setTooltip("TREMOLO on / off");
+    kTremRate_  = &addKnob(postFxModPage_, param::kTremRate,  "RATE",  palette::kTeal, false, " Hz", 2, false, true);
+    kTremDepth_ = &addKnob(postFxModPage_, param::kTremDepth, "DEPTH", palette::kTeal, false, "%",   0, false, true);
+    kTremPhase_ = &addKnob(postFxModPage_, param::kTremPhase, "PHASE", palette::kTeal, false,
+                           juce::String::fromUTF8("\xc2\xb0"), 0, false, true);
+    kTremRate_->slider->setTooltip("TREM RATE: LFO frequency when SYNC = Free");
+    kTremDepth_->slider->setTooltip("TREM DEPTH: 0 % = dry, 100 % = down to silence");
+    kTremPhase_->slider->setTooltip("TREM PHASE: how far the right channel runs ahead (Stereo mode)");
+    for (auto* k : {kTremRate_, kTremDepth_, kTremPhase_})
+        k->slider->setComponentID(k->paramId);
+    refreshTremoloUI();
 
     // ---- EQ: Doubler position ----
     bindCombo(eqPage_, doublerLayoutBox_, param::kDoublerLayout);
@@ -1058,6 +1103,34 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     refreshStatusStrip();
     refreshLearnLayer();
     canvas_.repaint();
+}
+
+void BuzzRigEditor::showPostFxPage(int page) {
+    postFxPageIndex_ = page == 1 ? 1 : 0;
+    postFxTimePage_.setVisible(postFxPageIndex_ == 0);
+    postFxModPage_.setVisible(postFxPageIndex_ == 1);
+    postFxTimeBtn_.setToggleState(postFxPageIndex_ == 0, juce::dontSendNotification);
+    postFxModBtn_.setToggleState(postFxPageIndex_ == 1, juce::dontSendNotification);
+    refreshTremoloUI();
+    refreshLearnLayer();
+    canvas_.repaint();
+}
+
+// RATE works only in Free, NOTE only in Host, PHASE only in Stereo mode.
+void BuzzRigEditor::refreshTremoloUI() {
+    const auto& apvts = processor_.getAPVTS();
+    const bool host = apvts.getRawParameterValue(param::kTremSync)->load() >= 0.5f;
+    const bool stereo = std::lround(apvts.getRawParameterValue(param::kTremMode)->load()) == Tremolo::Stereo;
+    auto enable = [](KnobUnit& k, bool on) {
+        k.slider->setEnabled(on);
+        k.slider->getProperties().set("dimmed", !on);
+        k.slider->repaint();
+        k.title->setAlpha(on ? 1.0f : 0.4f);
+        k.value->setAlpha(on ? 1.0f : 0.4f);
+    };
+    enable(*kTremRate_, !host);
+    enable(*kTremPhase_, stereo);
+    tremNoteBox_.setEnabled(host);
 }
 
 void BuzzRigEditor::changeListenerCallback(juce::ChangeBroadcaster*) {
@@ -1446,6 +1519,7 @@ void BuzzRigEditor::timerCallback() {
     // Sync live BPM in footer from DLY Time
     const bool dlyHost = apvts.getRawParameterValue(param::kDlySync)->load() >= 0.5f;
     dlyNoteBox_.setEnabled(dlyHost);
+    refreshTremoloUI();
     kRevShimmer_->slider->setEnabled(apvts.getRawParameterValue(param::kRevMode)->load() < 0.5f);
     const float dlyMs = std::max(60.0f, processor_.getDelayEffectiveMs());
     const float bpm = dlyHost ? processor_.getDelayHostBpm() : 60000.0f / dlyMs;
@@ -1537,6 +1611,10 @@ void BuzzRigEditor::timerCallback() {
             values[5] = bpm;
             values[6] = read(param::kShimmerOn);
             values[7] = read(param::kShimmerFreeze);
+            values[8] = read(param::kTremOn);
+            values[9] = read(param::kTremSync);
+            values[10] = read(param::kTremMode);
+            values[11] = static_cast<float>(postFxPageIndex_);
             break;
         case ActiveTab::Synth:
         case ActiveTab::Creative:
@@ -2522,7 +2600,34 @@ void BuzzRigEditor::paintEqStage(juce::Graphics& g) {
     }
 }
 
+// Left half of page 2; the right half (x 582..1116) is left for the Reverse Delay card.
+void BuzzRigEditor::paintTremoloCard(juce::Graphics& g) {
+    const float sy = static_cast<float>(kStageY);
+    const auto box = juce::Rectangle<float>(24.0f, sy + 62.0f, 534.0f, 404.0f);
+    const bool on = *processor_.getAPVTS().getRawParameterValue(param::kTremOn) >= 0.5f;
+    drawStompboxChassis(g, box, juce::Colour{0xff2b2f35}, juce::Colour{0xff14161a}, 10.0f, false, true);
+    const auto win = box.reduced(22.0f, 0.0f).withHeight(52.0f).translated(0.0f, 22.0f);
+    drawInsetPanel(g, win, 4.0f, tokens::surface::bgBase, tokens::accent::neonCyan.withAlpha(on ? .95f : .35f), on);
+    g.setColour(tokens::accent::neonCyanBright);
+    g.setFont(tokens::typography::displayFont(24.f, true, .05f));
+    g.drawText("TREMOLO", win.reduced(12.f, 0.f), juce::Justification::centredLeft);
+    g.setFont(tokens::typography::monoFont(11.f, true));
+    g.drawText(on ? "ON" : "OFF", win.reduced(12.f, 0.f), juce::Justification::centredRight);
+    g.setColour(tokens::text::muted);
+    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
+    auto label = [&](const char* text, int x, int y, int w) { g.drawText(text, x, kStageY + y, w, 12, juce::Justification::centred); };
+    label("MODE", 66, 158, 170);
+    label("SHAPE", 256, 158, 170);
+    label("SYNC", 450, 152, 60);
+    label("NOTE", 81, 332, 100);
+    drawIndustrialNameplate(g, juce::Rectangle<float>(box.getCentreX() - 55.0f, box.getBottom() - 32.0f, 110.0f, 20.0f), "ENGAGE", on);
+}
+
 void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
+    if (postFxPageIndex_ == 1) {
+        paintTremoloCard(g);
+        return;
+    }
     const float sy = static_cast<float>(kStageY);
     const auto dlyBox = juce::Rectangle<float>(160.0f + kDlyShift, sy + 96.0f, 424.0f, 342.0f);
     const auto revBox = juce::Rectangle<float>(716.0f + kRevShift, sy + 62.0f, 248.0f, 404.0f);
@@ -3022,8 +3127,23 @@ void BuzzRigEditor::resized() {
         placeKnob(*kNeveOut_,     950 - 40, 258, 80, 80, true, false);
     }
 
-    // 6. Post-FX Page (DLY + REV)
+    // 6. Post-FX Page: page switch, then page 1 (DLY + REV + SHIMMER) and page 2 (TREMOLO)
     {
+        postFxTimeBtn_.setBounds(720, 18, 220, 26);
+        postFxModBtn_.setBounds(946, 18, 170, 26);
+        postFxTimePage_.setBounds(postFxPage_.getLocalBounds());
+        postFxModPage_.setBounds(postFxPage_.getLocalBounds());
+
+        // TREMOLO
+        tremModeBox_.setBounds(66, 174, 170, 26);
+        tremShapeBox_.setBounds(256, 174, 170, 26);
+        tremSyncBtn_.setBounds(462, 169, 36, 36);
+        placeKnob(*kTremRate_,   96, 244, 70, 70);
+        placeKnob(*kTremDepth_, 256, 244, 70, 70);
+        placeKnob(*kTremPhase_, 416, 244, 70, 70);
+        tremNoteBox_.setBounds(81, 348, 100, 24);
+        tremOnBtn_.setBounds(254, 356, 74, 64);
+
         // DLY
         dlyPingPongBtn_.setBounds(354 + kDlyShift, 128, 36, 36);
         dlySyncBtn_.setBounds(426 + kDlyShift, 128, 36, 36);

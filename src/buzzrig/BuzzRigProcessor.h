@@ -14,6 +14,7 @@
 #include "dsp/PitchStage.h"
 #include "dsp/PolyPitchEngine.h"
 #include "dsp/SplicePitchEngine.h"
+#include "dsp/Tremolo.h"
 #include "MidiLearn.h"
 #include "t3k/T3KClient.h"
 
@@ -227,6 +228,15 @@ inline constexpr const char* kShimmerDamping = "shimmerDamping";
 inline constexpr const char* kShimmerDuck = "shimmerDuck";
 inline constexpr const char* kShimmerMix = "shimmerMix";
 inline constexpr const char* kShimmerFreeze = "shimmerFreeze";
+// 23-tremolo: after the Doubler (Legacy position), before Delay; section postFxSecOn.
+inline constexpr const char* kTremOn    = "tremOn";
+inline constexpr const char* kTremMode  = "tremMode";   // choice: Standard, Harmonic, Stereo (= Tremolo::Mode)
+inline constexpr const char* kTremShape = "tremShape";  // choice: Sine, Square, Saw (= Tremolo::Shape)
+inline constexpr const char* kTremSync  = "tremSync";   // choice: Free (tremRate Hz) / Host (tremNote @ host tempo)
+inline constexpr const char* kTremRate  = "tremRate";   // 0.1..20 Hz
+inline constexpr const char* kTremNote  = "tremNote";   // same choices and order as dlyNote
+inline constexpr const char* kTremDepth = "tremDepth";  // 0..100 %
+inline constexpr const char* kTremPhase = "tremPhase";  // 0..180 deg, Stereo only
 inline constexpr const char* kRevMode      = "revMode";
 inline constexpr const char* kRevDuck      = "revDuck";
 inline constexpr const char* kRevOn        = "revOn";
@@ -498,6 +508,7 @@ private:
     DualCabIR cabEngine_;
     StereoDoubler doubler_;       // Legacy position: after Cab, before Delay/Reverb
     StereoDoubler doublerEnd_;    // Studio position (12-doubler): after Delay/Reverb; the layout switch crossfades the two (10 ms each)
+    Tremolo tremolo_;             // 23-tremolo: between the Legacy Doubler and the Delay
     TapeDelayPedal delayPedal_;
     std::atomic<float> uiDlyTimeMs_{380.0f}; // effective DLY time (Free ms or Host note @ tempo)
     std::atomic<float> uiDlyBpm_{120.0f};    // host tempo seen by the DLY (120 when the host gives none)
@@ -538,6 +549,8 @@ private:
     bool rampSnap_ = true;
     std::atomic<int>  lastReportedLatency_{0};
     std::atomic<bool> pendingPostFxReset_{false};
+    // Audio thread only, once per block: the play head at the first sample (tempo-synced post-FX).
+    HostTransport readHostTransport() const noexcept;
     void timerCallback() override { performHousekeeping(); }
     static constexpr int kHousekeepingHz = 20; // PDC follows pitchHq within <= 50 ms
 

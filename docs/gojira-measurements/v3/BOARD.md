@@ -12,16 +12,16 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 141** · ✅ 43 · 🟡 57 · 🔄 2 · ➡️ 1 · ⬜ 38 · ⛔ 0
+**Всего 141** · ✅ 43 · 🟡 58 · 🔄 2 · ➡️ 1 · ⬜ 37 · ⛔ 0
 
 ## Сейчас в работе (2)
 
 | ID | Задача |
 |---|---|
 | 🔄 [`04-sub-limit`](TASKS.md) | Sub Mix не выше 50 % |
-| 🔄 [`23-tremolo`](TASKS.md) | Tremolo |
+| 🔄 [`23-reverse-delay`](TASKS.md) | Reverse Delay |
 
-## Можно брать (25)
+## Можно брать (24)
 
 | ID | Задача |
 |---|---|
@@ -36,7 +36,6 @@
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 | ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
 | ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate |
-| ⬜ [`23-reverse-delay`](TASKS.md) | Reverse Delay |
 | ⬜ [`11-mir-cpu`](TASKS.md) | замер CPU мульти-IR |
 | ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
@@ -343,15 +342,15 @@
 </details>
 
 <details open>
-<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 1/8 готово, 4 частично</summary>
+<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 1/8 готово, 5 частично</summary>
 
 - ✅ `23-autogain-core` — ядро LEARN 1670/1670, TSan чисто; подключение — `23-autogain` ([отчёт](iterations/23-autogain-core.md))
 - 🟡 `23-autogain` — LEARN в верхней панели, 75/75, старый звук побитно; осталось: живое окно и хост ([отчёт](iterations/23-autogain.md))
 - 🟡 `23-tremolo-core` — ядро 7100/7100; осталось: подключение, хост, слух ([отчёт](iterations/23-tremolo-core.md))
-- 🔄 `23-tremolo` — Standard / Harmonic / Stereo
+- 🟡 `23-tremolo` — подключён, страница 2 в POST-FX, 57/57, старый звук побитно; осталось: хост и слух ([отчёт](iterations/23-tremolo.md))
 - 🟡 `23-trance-gate-core` — ядро 1026/1026; осталось: подключение, хост, слух ([отчёт](iterations/23-trance-gate-core.md))
 - ⬜ `23-trance-gate` — шаговый гейт с синком
 - 🟡 `23-reverse-delay-core` — ядро 349/349; осталось: подключение, хвост в хосте, слух ([отчёт](iterations/23-reverse-delay-core.md))
-- ⬜ `23-reverse-delay` — две головки с кроссфейдом
+- 🔄 `23-reverse-delay` — две головки с кроссфейдом
 
 </details>
