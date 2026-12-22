@@ -50,6 +50,7 @@ def read_cards(text):
         cards[m.group(1)] = {
             "title": m.group(2).strip(),
             "body": block.strip(),
+            "fields": set(re.findall(r"(?m)^- ([А-Яа-яЁё ]+?)(?: \d+)?:", block)),
             "who": who.group(1).strip() if who else "",
             "deps": [] if dep_text == "—" else [d.strip() for d in dep_text.split(",")],
         }
@@ -149,8 +150,12 @@ def check(lines):
         elif rows[ident][1] == "✅":
             errors.append(f"готовая задача ещё описана в TASKS.md, убери: {ident}")
     for ident, card in cards.items():
-        if not card["who"]:
-            errors.append(f"нет поля «Исполнитель»: {ident}")
+        need = ["Исполнитель", "Зависит", "Сделать", "Приёмка"]
+        if card["who"] != "человек":
+            need += ["Файлы", "Проверка"]
+        for field in need:
+            if field not in card["fields"]:
+                errors.append(f"нет поля «{field}»: {ident}")
         for dep in card["deps"]:
             if dep.rstrip("!") not in rows:
                 errors.append(f"{ident}: неизвестная зависимость {dep}")

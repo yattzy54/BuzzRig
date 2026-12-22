@@ -21,7 +21,7 @@ Advanced C++ Audio DSP and Plugins built with [JUCE](https://juce.com/) and CMak
 
 ## Building
 ```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake -B build -DCMAKE_BUILD_TYPE=Release   # an existing build/ may be configured for another path: check CMAKE_HOME_DIRECTORY in its CMakeCache.txt
 cmake --build build --config Release
 ```
 
