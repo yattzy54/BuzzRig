@@ -10,6 +10,8 @@
 //   * a repeated prepareToPlay() / a sample-rate change: cab only, the same samples as a fresh instance; full
 //     chain, no dependence on what was played before;
 //   * a newer choice is never overwritten by an older load from the pool; a load during playback still crossfades;
+//   * cab IR picks under sound (11-conv-race): a linear 50 ms crossfade without a step, the last pick wins, no
+//     new/delete inside process(), replaced convolutions are freed;
 //   * the amp has no fade-in on the first block after creation / prepareToPlay() (nor after reset() on the same
 //     channel), and keeps its 15 ms fade for a channel change or a model swap during playback.
 // Exit code 0 = all PASS, 1 = one or more FAIL.
@@ -490,6 +492,210 @@ void ampEngineCases(const juce::File& dir, double sr, int block) {
     check(released > 0, at + "re-prepare installs the model itself", std::to_string(released) + " blocks released");
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// 11-conv-race: cabinet IR picks while the audio runs
+// ---------------------------------------------------------------------------------------------------------------------
+
+using buzzrig::DualCabIR;
+constexpr double kCabSr = 48000.0;
+constexpr int kCabFade = 2400; // 50 ms, the length and linear shape of juce::dsp::Convolution's own crossfade
+constexpr double kStepMargin = 1.2; // largest sample step across a swap vs the settled signals, as for the amp
+
+juce::File writeTapIr(const juce::File& dir, const juce::String& name, float gain) {
+    juce::AudioBuffer<float> b(1, 16);
+    b.clear();
+    b.setSample(0, 0, gain); // memoryless once loaded: a new engine is settled from its first sample
+    const auto f = dir.getChildFile(name);
+    juce::WavAudioFormat wav;
+    std::unique_ptr<juce::OutputStream> os(f.createOutputStream());
+    std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(os.get(), kCabSr, 1, 24, {}, 0));
+    if (w) { os.release(); w->writeFromAudioSampleBuffer(b, 0, b.getNumSamples()); }
+    return f;
+}
+
+// Cab A alone on a 110 Hz sine; `heap` adds up operator new / delete inside process().
+struct CabRig {
+    DualCabIR cab;
+    buzzrig::CabChannelParams a, b;
+    int block, heap = 0;
+    juce::int64 pos = 0;
+    explicit CabRig(int blockSize, const juce::File& ir = {}) : block(blockSize) {
+        b.enabled = false;
+        if (ir != juce::File()) cab.loadCustomIR(0, ir); // before the first prepare()
+        cab.prepare(kCabSr, block);
+    }
+    std::vector<float> run(int n, const std::function<float(int)>& weight = {}) {
+        std::vector<float> out(static_cast<size_t>(n));
+        juce::AudioBuffer<float> buf(2, block);
+        for (int off = 0; off < n; off += block) {
+            const int m = std::min(block, n - off);
+            juce::AudioBuffer<float> view(buf.getArrayOfWritePointers(), 2, m);
+            for (int i = 0; i < m; ++i) {
+                float v = static_cast<float>(0.2 * std::sin(6.283185307179586 * 110.0 * double(pos++) / kCabSr));
+                if (weight) v *= weight(off + i);
+                view.setSample(0, i, v);
+                view.setSample(1, i, v);
+            }
+            {
+                const Count count;
+                cab.process(view, a, b, true);
+                heap += g_news + g_deletes;
+            }
+            std::copy(view.getReadPointer(0), view.getReadPointer(0) + m, out.begin() + off);
+        }
+        return out;
+    }
+};
+
+double maxDiffFrom(const std::vector<float>& a, const std::vector<float>& b, size_t from = 0) {
+    double m = 0;
+    for (size_t i = from; i < a.size(); ++i) m = std::max(m, std::abs(double(a[i]) - double(b[i])));
+    return m;
+}
+
+void cabSwapCases(const juce::File& dir, const Files& f) {
+    const auto plus = writeTapIr(dir, "plus.wav", 1.0f), minus = writeTapIr(dir, "minus.wav", -1.0f);
+    constexpr int settle = 24000, n = 12000;
+
+    for (int block : {64, 512}) {
+        const auto at = "cab " + std::to_string(block) + " ";
+        {
+            // Exact shape: with one-sample IRs +g and -g the expected mix g*x*s - g*x*(1-s) is what the +g cab
+            // makes of x*(2s-1), filters included.
+            CabRig live(block, plus), ref(block, plus);
+            live.run(settle);
+            ref.run(settle);
+            live.cab.loadCustomIR(0, minus);
+            sleepMs(200); // (the previous path delivered the IR from JUCE's own thread)
+            const auto got = live.run(n);
+            const auto want = ref.run(n, [](int i) {
+                return i < kCabFade ? 1.0f - 2.0f * float(i + 1) / float(kCabFade) : -1.0f;
+            });
+            const double err = maxDiffFrom(got, want);
+            check(err <= 1.0e-5, at + "swap during playback is a linear 50 ms crossfade", "max error " + fmt(err));
+            check(live.heap == 0, at + "swap: no new/delete on the audio thread", std::to_string(live.heap));
+        }
+        {
+            CabRig live(block, f.irA), a(block, f.irA), b(block, f.irB);
+            live.run(settle);
+            const auto stillA = a.run(settle + n), stillB = b.run(settle + n);
+            const double still = std::max(maxStep(stillA, settle, settle + n), maxStep(stillB, settle, settle + n));
+            auto joined = live.run(block);
+            live.cab.loadCustomIR(0, f.irB);
+            sleepMs(200);
+            const auto got = live.run(n);
+            joined.insert(joined.end(), got.begin(), got.end());
+            const double step = maxStep(joined, 0, joined.size());
+            check(still > 0.0 && step <= kStepMargin * still, at + "swap on a sine makes no step",
+                  fmt(step) + " vs stationary " + fmt(still));
+        }
+        {
+            // Picks faster than the fade, and nobody collects in between: the last one still arrives.
+            CabRig live(block, f.irA), last(block);
+            live.run(settle);
+            auto joined = live.run(block);
+            const auto pick = [&](int k) {
+                if (k % 2 == 0) live.cab.loadCustomIR(0, k % 4 == 0 ? f.irB : f.irA);
+                else            live.cab.loadBuiltinIR(0, k % 4);
+                const auto part = live.run(480);
+                joined.insert(joined.end(), part.begin(), part.end());
+            };
+            for (int k = 0; k < 9; ++k) pick(k);
+            live.cab.loadBuiltinIR(0, 0);
+            const auto tail = live.run(settle);
+            joined.insert(joined.end(), tail.begin(), tail.end());
+            last.cab.loadBuiltinIR(0, 0);
+            last.run(settle);
+            last.pos = live.pos - n;
+            last.run(n / 2);
+            const auto want = last.run(n / 2);
+            const std::vector<float> end(tail.end() - n / 2, tail.end());
+            const double d = maxDiffFrom(end, want);
+            check(d <= 1.0e-4, at + "quick picks during a fade: the last one wins", fmt(d));
+            double still = 0;
+            for (int k = 0; k < 6; ++k) {
+                CabRig s(block, k == 0 ? f.irA : k == 1 ? f.irB : juce::File());
+                if (k >= 2) s.cab.loadBuiltinIR(0, k - 2);
+                s.run(settle);
+                const auto o = s.run(n);
+                still = std::max(still, maxStep(o, 0, o.size()));
+            }
+            const double step = maxStep(joined, 0, joined.size());
+            check(step <= kStepMargin * still, at + "quick picks make no step", fmt(step) + " vs stationary " + fmt(still));
+            check(live.heap == 0, at + "quick picks: no new/delete on the audio thread", std::to_string(live.heap));
+            live.cab.collectGarbage();
+            check(live.cab.liveConvolutions() == 2, at + "replaced convolutions are freed",
+                  std::to_string(live.cab.liveConvolutions()) + " alive");
+        }
+        {
+            CabRig live(block, f.irA), ref(block, f.irB);
+            live.run(settle);
+            live.cab.loadCustomIR(0, f.irB);
+            sleepMs(200);
+            live.run(480); // in the middle of the fade
+            ref.run(settle + 480);
+            live.cab.reset();
+            ref.cab.reset();
+            const double d = maxDiffFrom(live.run(n), ref.run(n));
+            check(d <= 1.0e-6, at + "reset() ends a running fade on the new IR", fmt(d));
+        }
+        {
+            // 1000 picks under sound from another thread, file and built-in, on both cabs.
+            CabRig live(block);
+            live.b.enabled = true;
+            std::atomic<bool> stop{false}, finite{true};
+            int most = 0;
+            std::thread audio([&] {
+                while (!stop.load()) {
+                    for (float v : live.run(4 * block))
+                        if (!std::isfinite(v)) finite = false;
+                }
+            });
+            for (int k = 0; k < 1000; ++k) {
+                const int slot = k & 1;
+                if (k % 4 < 2) live.cab.loadCustomIR(slot, (k & 4) != 0 ? f.irA : f.irB);
+                else           live.cab.loadBuiltinIR(slot, (k / 4) % 4);
+                most = std::max(most, live.cab.liveConvolutions());
+            }
+            live.cab.loadCustomIR(0, f.irA);
+            live.cab.loadBuiltinIR(1, 0);
+            sleepMs(200);
+            stop = true;
+            audio.join();
+            live.run(settle);
+            CabRig want(block, f.irA);
+            want.b.enabled = true;
+            want.cab.loadBuiltinIR(1, 0);
+            want.run(settle);
+            want.pos = live.pos - n;
+            want.run(n / 2);
+            const auto x = want.run(n / 2);
+            const auto y = live.run(n);
+            want.pos = live.pos - n;
+            const double d = maxDiffFrom(want.run(n), y);
+            check(finite.load() && live.heap == 0, at + "1000 picks under sound: finite, no new/delete on the audio thread",
+                  std::to_string(live.heap));
+            check(d <= 1.0e-4, at + "1000 picks under sound: the last pick wins", fmt(d));
+            // Two slots, each: the one in play, one fading, one waiting, and what waits for collection.
+            check(most <= 8, at + "1000 picks under sound: replaced convolutions do not pile up", std::to_string(most));
+        }
+    }
+    {
+        // The plugin's housekeeping frees what the audio thread retired.
+        auto p = makeProc();
+        prepare(*p, kCabSr, 512);
+        p->loadCabIrFileAsync(0, f.irA);
+        waitForIr(*p, 0, f.irA);
+        sleepMs(100);
+        render(*p, kCabSr, 512, settle);
+        const int before = p->getNumCabConvolutions();
+        p->performHousekeeping();
+        const int after = p->getNumCabConvolutions();
+        check(before == 3 && after == 2, "housekeeping frees the replaced cab convolution",
+              std::to_string(before) + " -> " + std::to_string(after));
+    }
+}
+
 } // namespace
 
 int main() {
@@ -666,6 +872,9 @@ int main() {
     for (double sr : {44100.0, 48000.0, 96000.0})
         for (int block : {64, 512})
             ampEngineCases(dir, sr, block);
+
+    std::cout << "== G. Cab: IR picks while the audio runs\n";
+    cabSwapCases(dir, f);
 
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;

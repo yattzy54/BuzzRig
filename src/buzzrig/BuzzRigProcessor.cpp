@@ -1653,6 +1653,7 @@ void BuzzRigProcessor::performHousekeeping() {
     pollInputLearn(); // after publish(): a CC value still pending must not overwrite the result
     applyLoaderOverridesToParams();
     ampEngine_.collectGarbage();
+    cabEngine_.collectGarbage();
     updateReportedLatency(); // engines are valid from the constructor on (provisional 48 kHz)
 }
 

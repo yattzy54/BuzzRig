@@ -414,6 +414,7 @@ public:
     void clearCustomCabIr(int cabIndex);
     CabSlotInfo getCabSlotInfo(int cabIndex) const { return cabEngine_.getSlotInfo(cabIndex); }
     bool isCabIrLoadPending(int cabIndex) const { return cabEngine_.isLoadPending(cabIndex); }
+    int getNumCabConvolutions() const { return cabEngine_.liveConvolutions(); }
 
     // Download a TONE3000 model and load it directly into an Amp slot (0..3) or Cab slot (0..1)
     void downloadAndLoadT3KModel(const t3k::Tone& tone,
