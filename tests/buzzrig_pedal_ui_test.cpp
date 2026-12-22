@@ -15,6 +15,8 @@
 #include "buzzrig/ui/HardwareWidgets.h"
 
 #include <CoreFoundation/CoreFoundation.h>
+#include <objc/message.h>
+#include <objc/runtime.h>
 
 #include <cmath>
 #include <functional>
@@ -103,10 +105,23 @@ void writePng(juce::Component& c, const char* path) {
     juce::PNGImageFormat().writeImageToStream(img, out);
     std::cout << "snapshot " << f.getFullPathName() << "\n";
 }
+// This test puts real windows on screen. AppKit animates their appearance / closing on a background thread, and one such
+// animation still running when main() returns crashed the exiting routing test (SIGSEGV in _NSWindowTransformAnimation).
+// Switch the animations off for this process only (registration domain: in memory, nothing is written to disk).
+void disableWindowAnimations() {
+    const id defaults = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSUserDefaults"), sel_registerName("standardUserDefaults"));
+    const void* keys[] = {CFSTR("NSAutomaticWindowAnimationsEnabled")};
+    const void* values[] = {kCFBooleanFalse};
+    const auto dict = CFDictionaryCreate(nullptr, keys, values, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    reinterpret_cast<void (*)(id, SEL, CFDictionaryRef)>(objc_msgSend)(defaults, sel_registerName("registerDefaults:"), dict);
+    CFRelease(dict);
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI init;
+    disableWindowAnimations();
     // Unique per process: parallel runs must not share (and delete) each other's fixtures.
     const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory)
                          .getChildFile("buzzrig_pedal_ui_test-" + juce::Uuid().toString());

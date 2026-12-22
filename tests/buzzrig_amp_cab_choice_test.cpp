@@ -15,6 +15,10 @@
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <cstdlib>
+#include <objc/message.h>
+#include <objc/runtime.h>
+#include <pwd.h>
+#include <unistd.h>
 
 #include <cmath>
 #include <functional>
@@ -130,6 +134,74 @@ int runWriter(const juce::File& f, Choice c) {
     return failed == 0 ? 0 : 1;
 }
 
+// ---- R1: the user's real settings file. The test only reads it. -------------------------------------------------------------
+// CTest redirects HOME and CFFIXED_USER_HOME and JUCE follows them, so the home directory comes from the password database.
+constexpr const char* kSettingsInHome = "Library/BuzzOuter/BuzzRig/settings.json"; // F1b keeps it equal to the product path
+
+// BUZZRIG_R1_FILE points R1 at another file (a temporary copy), to show that R1 fails when the watched file changes.
+juce::File watchedSettingsFile() {
+    if (const char* other = std::getenv("BUZZRIG_R1_FILE"); other != nullptr && *other != 0)
+        return juce::File(juce::String::fromUTF8(other));
+    const auto* pw = getpwuid(getuid());
+    if (pw == nullptr || pw->pw_dir == nullptr) return {};
+    return juce::File(juce::String::fromUTF8(pw->pw_dir)).getChildFile(kSettingsInHome);
+}
+
+struct FileSnapshot {
+    bool exists = false, readable = false;
+    juce::int64 size = 0, mtime = 0;
+    uint64_t hash = 0; // FNV-1a of the contents
+    bool operator==(const FileSnapshot& o) const {
+        return exists == o.exists && readable == o.readable && size == o.size && mtime == o.mtime && hash == o.hash;
+    }
+    juce::String text() const {
+        if (!exists) return "absent";
+        return juce::String(size) + " bytes, mtime " + juce::String(mtime) + ", hash "
+             + (readable ? juce::String::toHexString(static_cast<juce::int64>(hash)) : juce::String("unreadable"));
+    }
+};
+FileSnapshot snapshot(const juce::File& f) {
+    FileSnapshot s;
+    s.exists = f.exists();
+    if (!s.exists) return s;
+    s.size = f.getSize();
+    s.mtime = f.getLastModificationTime().toMilliseconds();
+    juce::MemoryBlock data;
+    s.readable = f.loadFileAsData(data);
+    s.hash = 14695981039346656037ull;
+    for (size_t i = 0; i < data.getSize(); ++i) s.hash = (s.hash ^ static_cast<uint8_t>(data[i])) * 1099511628211ull;
+    return s;
+}
+
+// R0: R1 is only as good as the snapshot. Checked on a file of our own in the test's temporary directory.
+void watchCheck(const juce::File& dir) {
+    const auto f = dir.getChildFile("watched.json");
+    const auto absent = snapshot(f);
+    f.replaceWithText("{\"ampCabChoice\": \"keep\"}");
+    const auto first = snapshot(f);
+    const bool stable = snapshot(f) == first;
+    f.replaceWithText("{\"ampCabChoice\": \"kee_\"}"); // same size, time put back: only the hash differs
+    f.setLastModificationTime(juce::Time(first.mtime));
+    const auto edited = snapshot(f);
+    f.setLastModificationTime(juce::Time(first.mtime - 60000));
+    const auto retimed = snapshot(f);
+    f.deleteFile();
+    check(!(absent == first) && stable && first.size == edited.size && !(edited == first) && !(retimed == edited) && snapshot(f) == absent,
+          "R0 the watch sees creation, an edit, a new time and deletion (temporary file)");
+}
+
+// This test puts real windows on screen. AppKit animates their appearance / closing on a background thread, and one such
+// animation still running when main() returns crashed the exiting routing test (SIGSEGV in _NSWindowTransformAnimation).
+// Switch the animations off for this process only (registration domain: in memory, nothing is written to disk).
+void disableWindowAnimations() {
+    const id defaults = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSUserDefaults"), sel_registerName("standardUserDefaults"));
+    const void* keys[] = {CFSTR("NSAutomaticWindowAnimationsEnabled")};
+    const void* values[] = {kCFBooleanFalse};
+    const auto dict = CFDictionaryCreate(nullptr, keys, values, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    reinterpret_cast<void (*)(id, SEL, CFDictionaryRef)>(objc_msgSend)(defaults, sel_registerName("registerDefaults:"), dict);
+    CFRelease(dict);
+}
+
 // Child process with a redirected home (CFFIXED_USER_HOME): the only place that runs createPluginFilter, so that the
 // owner's real settings file is never read or written. Exit code 0 = all checks of this mode passed.
 int runFactoryProbe(const juce::File& home) {
@@ -137,6 +209,8 @@ int runFactoryProbe(const juce::File& home) {
     if (!f.isAChildOf(home)) { std::cout << "FAIL  F0 settings path is not inside the redirected home\n"; return 1; }
     check(f.getFileName() == "settings.json" && f.getParentDirectory() == t3k::Client::appDataDirectory(),
           "F1 settings.json sits next to the TONE3000 config, not in the token file", f.getFullPathName());
+    check(f == home.getChildFile(kSettingsInHome), "F1b R1 watches the path the product uses, relative to the home directory",
+          f.getRelativePathFrom(home));
     f.replaceWithText("{\"ampCabChoice\": \"keep\"}");
     {
         std::unique_ptr<juce::AudioProcessor> p(createPluginFilter());
@@ -309,9 +383,10 @@ int main(int argc, char** argv) {
     if (argc == 4 && juce::String(argv[1]) == "--writer")
         return runWriter(juce::File(argv[2]), juce::String(argv[3]) == "off" ? Choice::DisableCab : Choice::KeepCab);
     if (argc == 3 && juce::String(argv[1]) == "--factory") return runFactoryProbe(juce::File(argv[2]));
-    const auto realFile = BuzzRigProcessor::defaultUserSettingsFile();
-    const bool realExisted = realFile.exists();
-    const auto realTime = realFile.getLastModificationTime();
+    // Not defaultUserSettingsFile(): it follows a redirected home and creates the directory.
+    const auto realFile = watchedSettingsFile();
+    const auto realBefore = snapshot(realFile);
+    disableWindowAnimations();
 #endif
     // Unique per run: copies of this test may run in parallel.
     const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory)
@@ -451,8 +526,12 @@ int main(int argc, char** argv) {
         check(started && child.waitForProcessToFinish(20000) && child.getExitCode() == 0, "F createPluginFilter wiring");
         unsetenv("CFFIXED_USER_HOME");
     }
-    check(realFile.exists() == realExisted && realFile.getLastModificationTime() == realTime,
-          "R1 the user's real settings file was not created or touched");
+    watchCheck(dir);
+    // A plug-in running in a host may save this file during the run. That cannot be told apart from a leak of this test, so it
+    // fails too: compare the two snapshots and run again with the host closed.
+    const auto realAfter = snapshot(realFile);
+    check(realFile != juce::File() && realAfter == realBefore, "R1 the user's real settings file was not created or touched",
+          realFile.getFullPathName() + " | before: " + realBefore.text() + " | after: " + realAfter.text());
 #endif
     if (argc > 1) { nav->onSelectTab(buzzrig::SignalChainNavBar::Amp); settle(150); writePng(*editor, argv[1]); }
     closeDialogs();
