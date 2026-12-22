@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "Minimum macOS deployment target")
 
+enable_testing()
+
 # Add local JUCE 8
 add_subdirectory(third_party/JUCE)
 
@@ -624,3 +626,6 @@ target_include_directories(buzzrig_note_tracker_eval PRIVATE $<TARGET_PROPERTY:B
 target_compile_definitions(buzzrig_note_tracker_eval PRIVATE $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
 target_link_libraries(buzzrig_note_tracker_eval PRIVATE BuzzRig buzzrig_card_params)
 
+
+# CTest: registers every test target above (keep this last).
+include(cmake/Tests.cmake)
