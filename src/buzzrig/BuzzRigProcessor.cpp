@@ -435,6 +435,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     sectionSwitch(param::kSecPitchOn, "PITCH Tab On");
     sectionSwitch(param::kSecDriveOn, "DRIVE Tab On");
     sectionSwitch(param::kSecModOn, "MOD Tab On");
+
+    // 24-limiter: same series, version hint 7. Off by default.
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kLimOn, 7}, "LIMITER On", false));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{param::kLimCeiling, 7}, "LIMITER Ceiling",
+        juce::NormalisableRange<float>(-24.0f, 0.0f, 0.1f), -1.0f, juce::AudioParameterFloatAttributes().withLabel("dBFS")));
     return {p.begin(), p.end()};
 }
 
@@ -847,6 +852,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     reverseDelay_.prepare(sampleRate_);
     reverbPedal_.prepare(sampleRate_, maxBlockSize_);
     shimmerPedal_.prepare(sampleRate_, maxBlockSize_);
+    outputLimiter_.prepare(sampleRate_);
     tuner_.prepare(sampleRate_);
     calibrator_.prepare(sampleRate_); // a running LEARN restarts only if the rate changed
     learnScratch_.assign(static_cast<size_t>(maxBlockSize_), 0.0f);
@@ -925,6 +931,7 @@ void BuzzRigProcessor::releaseResources() {
     reverseDelay_.reset();
     reverbPedal_.reset();
     shimmerPedal_.reset();
+    outputLimiter_.reset();
     tuner_.reset();
     transposeStage_.reset();
     transposeStage_.setEnabledImmediately(true);
@@ -1714,7 +1721,15 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     for (int c = 0; c < procCh; ++c) {
         float* ptr = buffer.getWritePointer(c);
         for (int i = 0; i < numSamples; ++i)
-            ptr[i] = softClip(ptr[i] * (outGainSm_ + outStep * static_cast<float>(i + 1)));
+            ptr[i] *= outGainSm_ + outStep * static_cast<float>(i + 1);
+    }
+    // 12b. Output limiter (24-limiter): latency 0. Called while off too: it then finishes its fade and leaves the buffer alone.
+    outputLimiter_.process(buffer.getWritePointer(0), procCh > 1 ? buffer.getWritePointer(1) : nullptr, numSamples,
+                           {getBool(param::kLimOn), getRaw(param::kLimCeiling)});
+    for (int c = 0; c < procCh; ++c) {
+        float* ptr = buffer.getWritePointer(c);
+        for (int i = 0; i < numSamples; ++i)
+            ptr[i] = softClip(ptr[i]);
     }
     outGainSm_ = outGain;
     rampSnap_ = false;
@@ -1815,6 +1830,21 @@ void BuzzRigProcessor::performHousekeeping() {
     ampEngine_.collectGarbage();
     cabEngine_.collectGarbage();
     updateReportedLatency(); // engines are valid from the constructor on (provisional 48 kHz)
+    pollLimiterMeter();
+}
+
+// By the clock: the processor's timer and every open editor call this, so the number of calls says nothing.
+void BuzzRigProcessor::pollLimiterMeter() {
+    constexpr int kHoldMs = 500;
+    constexpr float kFallDbPerMs = 0.03f; // 30 dB/s
+    const float now = outputLimiter_.takeMaxReductionDb(), shown = uiLimGrDb_.load(std::memory_order_relaxed);
+    const auto ms = juce::Time::getMillisecondCounter();
+    const int sinceHold = static_cast<int>(ms - limGrHeldAtMs_) - kHoldMs, sincePoll = static_cast<int>(ms - limGrPolledAtMs_);
+    limGrPolledAtMs_ = ms;
+    if (now >= shown)
+        limGrHeldAtMs_ = ms;
+    const float fall = now >= shown ? 0.0f : kFallDbPerMs * static_cast<float>(std::max(0, std::min(sinceHold, sincePoll)));
+    uiLimGrDb_.store(std::max(now, shown - fall), std::memory_order_relaxed);
 }
 
 // ============================================================================
@@ -2243,6 +2273,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kTremOn, 0.0f);
     set(param::kRdlOn, 0.0f);
     set(param::kCompOn, 0.0f);
+    set(param::kLimOn, 0.0f);
     set(param::kTgOn, 0.0f); // the pattern and its settings stay, as the values of the other new effects do
     set(param::kDlyOn, 0.0f);
     set(param::kDlyDuck, 0.0f);
@@ -2596,7 +2627,8 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
                            param::kCompRelease, param::kCompMix, param::kCompMakeup,
                            param::kTgOn, param::kTgSteps, param::kTgRate, param::kTgAttack, param::kTgRelease,
                            param::kTgSwing, param::kTgMix, param::kTgTrigger, param::kTgThresh,
-                           param::kSecPreFxOn, param::kSecPitchOn, param::kSecDriveOn, param::kSecModOn};
+                           param::kSecPreFxOn, param::kSecPitchOn, param::kSecDriveOn, param::kSecModOn,
+                           param::kLimOn, param::kLimCeiling};
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (const char* id : added) {
         bool found = false;

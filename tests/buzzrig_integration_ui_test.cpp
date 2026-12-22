@@ -1591,7 +1591,7 @@ int main(int argc, char** argv) {
         check(proc.getParameters().size() == position && ids.hashCode64() == 5070856232615173383LL,
               "T10 the 247 parameters of the installed version keep their number and order",
               juce::String(position) + " / " + juce::String(ids.hashCode64()));
-        check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;", "T10b new parameters only at the end", added);
+        check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;limOn;limCeiling;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales

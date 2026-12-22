@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 189** · ✅ 48 · 🟡 90 · 🔄 9 · ➡️ 0 · ⬜ 42 · ⛔ 0
+**Всего 189** · ✅ 48 · 🟡 91 · 🔄 8 · ➡️ 0 · ⬜ 42 · ⛔ 0
 
-## Сейчас в работе (9)
+## Сейчас в работе (8)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -27,13 +27,13 @@
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
 | 🔄 [`21-hm2`](TASKS.md) | 1.5 E1 | профиль Drive HM-2 |
-| 🔄 [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
 | 🔄 [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости |
 
-## Можно брать по порядку волн (8)
+## Можно брать по порядку волн (9)
 
 | ID | Волна | Задача |
 |---|---|---|
+| ⬜ [`24-rig-ab`](TASKS.md) | MVP M5 | Сравнение A/B всего рига |
 | ⬜ [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
 | ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
@@ -64,7 +64,7 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (24)
+## Ждут зависимости или решения (23)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -82,10 +82,9 @@
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`21-hm2-fit`](TASKS.md) | 1.5 E1 | доработка гармоник HM-2 | 21-hm2 |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
-| ⬜ [`24-rig-ab`](TASKS.md) | MVP M5 | Сравнение A/B всего рига | 24-limiter |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect!, 15-radio-int, 12-eq-position |
 | ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR | 24-rig-ab |
-| ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead | 24-rig-ab, 24-limiter |
+| ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead | 24-rig-ab |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-presets, 24-lead, 21-sub-block, 17-glitch-int, 19-synth-int, 20-multi-int |
 | ⬜ [`24-names`](TASKS.md) | 1.0 R4 | Замена чужих названий | после решения R21 |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
@@ -401,11 +400,11 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 1/13 готово, 3 частично</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 1/13 готово, 4 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
-- 🔄 `24-limiter` — Выходной лимитер с Ceiling и GR
+- 🟡 `24-limiter` — лимитер после OUTPUT с CEILING и GR, задержка 0, по умолчанию выключен; осталось: хост, слух ([отчёт](iterations/24-limiter.md))
 - ⬜ `24-rig-ab` — Сравнение A/B всего рига
 - 🔄 `24-presets` — Банк MVP и баланс громкости
 - ⬜ `24-mvp` — Приёмка кандидата MVP владельцем

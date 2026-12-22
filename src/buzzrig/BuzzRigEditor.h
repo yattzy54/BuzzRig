@@ -215,6 +215,10 @@ private:
     juce::TextButton doublerBtn_;
     KnobUnit* kDoublerSpread_ = nullptr;
     KnobUnit* kOutput_ = nullptr;
+    // 24-limiter
+    juce::TextButton limOnBtn_{"LIMIT"};
+    KnobUnit* kLimCeiling_ = nullptr;
+    LimiterMeter limMeter_;
 
     // ---- Zone 3: Stage Containers ----
     juce::Component synthPage_;

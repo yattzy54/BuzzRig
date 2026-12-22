@@ -475,6 +475,17 @@ target_link_libraries(buzzrig_sections_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Output limiter in the real processor and editor (v3 24-limiter).
+add_executable(buzzrig_limiter_connect_test tests/buzzrig_limiter_connect_test.cpp)
+target_include_directories(buzzrig_limiter_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_limiter_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_limiter_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Trance Gate inside BuzzRig: processor, delayed transport, editor (v3 23-trance-gate).
 add_executable(buzzrig_trance_gate_connect_test tests/buzzrig_trance_gate_connect_test.cpp)
 target_include_directories(buzzrig_trance_gate_connect_test PRIVATE
@@ -744,6 +755,10 @@ target_include_directories(buzzrig_auto_swell_test PRIVATE src)
 # HM-2 style drive core (v3 21-hm2) has no host or JUCE dependencies.
 add_executable(buzzrig_hm2_test tests/buzzrig_hm2_test.cpp)
 target_include_directories(buzzrig_hm2_test PRIVATE src)
+
+# Output limiter core (v3 24-limiter) has no host or JUCE dependencies.
+add_executable(buzzrig_limiter_test tests/buzzrig_limiter_test.cpp)
+target_include_directories(buzzrig_limiter_test PRIVATE src)
 
 # Input calibrator core (v3 23-autogain-core) has no host or JUCE dependencies.
 add_executable(buzzrig_input_calibrator_test tests/buzzrig_input_calibrator_test.cpp)

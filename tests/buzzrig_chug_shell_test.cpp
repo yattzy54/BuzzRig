@@ -135,7 +135,7 @@ static int bench(const std::string& path, int block, bool fullChain) {
     in.copyFrom(1, 0, raw, raw.getNumChannels() > 1 ? 1 : 0, 0, n);
     const double sr = r->sampleRate;
     struct Cfg { const char* name; int engine; float sub; };
-    const Cfg cfgs[] = {{"Legacy Chug 50 %", 0, 0}, {"Advanced Sub 0 %", 1, 0}, {"Advanced Sub 100 %", 1, 100}};
+    const Cfg cfgs[] = {{"Legacy Chug 50 %", 0, 0}, {"Legacy, Sub 100 %", 0, 100}, {"Advanced Sub 0 %", 1, 0}, {"Advanced Sub 100 %", 1, 100}};
     std::cout << "bench " << path << " sr=" << sr << " block=" << block << " chain=" << (fullChain ? "default presets (program 0)" : "all-off") << "\n";
     for (int rep = 0; rep < 2; ++rep)
     for (const auto& cfg : cfgs) {

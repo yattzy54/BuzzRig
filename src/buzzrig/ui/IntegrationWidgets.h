@@ -221,4 +221,34 @@ public:
     void mouseDown(const juce::MouseEvent&) override {}
 };
 
+// 24-limiter: gain reduction of the output limiter, a number over a bar (0..12 dB).
+class LimiterMeter : public juce::Component, public juce::SettableTooltipClient {
+public:
+    LimiterMeter() { setComponentID("limMeter"); }
+    void show(float reductionDb, bool on) {
+        if (reductionDb < 0.05f) reductionDb = 0.0f;
+        if (reductionDb == shown_ && on == on_) return;
+        shown_ = reductionDb;
+        on_ = on;
+        repaint();
+    }
+    float shownDb() const noexcept { return shown_; }
+
+    void paint(juce::Graphics& g) override {
+        auto area = getLocalBounds().toFloat();
+        const auto bar = area.removeFromBottom(4.0f);
+        g.setColour(shown_ > 0.0f ? palette::kAmber : on_ ? tokens::text::secondary : tokens::text::muted);
+        g.setFont(tokens::typography::monoFont(9.5f, true));
+        g.drawText("GR " + juce::String(shown_, 1), area, juce::Justification::centred, false);
+        g.setColour(tokens::surface::bgBase);
+        g.fillRect(bar);
+        g.setColour(palette::kAmber);
+        g.fillRect(bar.withWidth(bar.getWidth() * std::min(shown_, 12.0f) / 12.0f));
+    }
+
+private:
+    float shown_ = 0.0f;
+    bool on_ = false;
+};
+
 } // namespace buzzrig

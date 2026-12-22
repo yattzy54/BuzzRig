@@ -113,6 +113,14 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kDoublerSpread_->slider->setTooltip("DOUBLER SPREAD: R = delayed copy (3-20 ms), L stays dry. Mono input mode only");
     kOutput_        = &addKnob(canvas_, param::kOutputGain,  "OUTPUT",    palette::kTextPrimary, true,  " dB", 1);
 
+    // 24-limiter: switch, ceiling and gain reduction, left of OUTPUT
+    setupToggle(canvas_, limOnBtn_, param::kLimOn, palette::kAmber, "mini");
+    limOnBtn_.setTooltip("LIMITER on / off: after OUTPUT, no latency. It holds the sample peak at the ceiling; peaks between samples can be higher");
+    kLimCeiling_ = &addKnob(canvas_, param::kLimCeiling, "CEILING", palette::kTextPrimary, false, " dBFS", 1);
+    kLimCeiling_->slider->setTooltip("LIMITER CEILING: highest sample peak, dBFS. Above -1 dBFS the safety clipper behind it starts to round the peaks");
+    limMeter_.setTooltip("LIMITER gain reduction, dB (largest of the last half second)");
+    canvas_.addAndMakeVisible(limMeter_);
+
     // 23-autogain: LEARN next to the INPUT knob. Only this button starts a measurement.
     for (auto* b : {&learnBtn_, &learnTargetBtn_}) {
         b->getProperties().set("btnStyle", "mini");
@@ -1609,6 +1617,14 @@ void BuzzRigEditor::timerCallback() {
     gateOpen_     = processor_.getGateOpen();
     chugActivity_ = processor_.getChugActivity();
     updateCompMeter();
+    {
+        const bool limOn = processor_.getAPVTS().getRawParameterValue(param::kLimOn)->load() >= 0.5f;
+        limMeter_.show(processor_.getLimiterReductionDb(), limOn);
+        if (kLimCeiling_->slider->getProperties()["dimmed"] != juce::var(!limOn)) {
+            kLimCeiling_->slider->getProperties().set("dimmed", !limOn);
+            kLimCeiling_->slider->repaint();
+        }
+    }
     if (activeTab_ == ActiveTab::PreFx)
         refreshTranceGateUI();
     tunerReading_ = processor_.getTunerReading();
@@ -3093,7 +3109,7 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
 
     g.drawImage(backdrop_, canvas_.getLocalBounds().toFloat());
 
-    for (int dx : {126, 486, 872, 996}) {
+    for (int dx : {126, 486, 868, 966}) {
         g.setColour(juce::Colour{0xff08090c});
         g.drawVerticalLine(dx, static_cast<float>(kTopNavH + 14), static_cast<float>(kStageY - 14));
         g.setColour(juce::Colours::white.withAlpha(0.06f));
@@ -3241,8 +3257,11 @@ void BuzzRigEditor::resized() {
     gateAdvOpenBtn_.setBounds(830, 64, 26, 18);
 
     // Doubler + Output
-    placeKnob(*kDoublerSpread_, 908, 76, 54, 54);
-    doublerBtn_.setBounds(960, 59, 24, 14);
+    placeKnob(*kDoublerSpread_, 887, 76, 54, 54);
+    doublerBtn_.setBounds(938, 59, 24, 14);
+    limOnBtn_.setBounds(976, 59, 46, 14);
+    placeKnob(*kLimCeiling_, 981, 76, 36, 36, true, false);
+    limMeter_.setBounds(973, 131, 52, 17);
     placeKnob(*kOutput_, W - 102, 76, 54, 54);
 
     // ---- Zone 3: Stage Containers ----

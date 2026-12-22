@@ -12,6 +12,7 @@
 #include "dsp/KeyGate.h"
 #include "dsp/ReverbEngine.h"
 #include "dsp/NamAmpEngine.h"
+#include "dsp/OutputLimiter.h"
 #include "dsp/PitchStage.h"
 #include "dsp/PolyPitchEngine.h"
 #include "dsp/ReverseDelay.h"
@@ -296,6 +297,10 @@ inline constexpr const char* kRevHighCut   = "revHighCut";
 inline constexpr const char* kPedalNamOn   = "pedalNamOn";
 inline constexpr const char* kPedalNamIn   = "pedalNamIn";   // input calibration before the model, -24..+24 dB
 inline constexpr const char* kPedalNamOut  = "pedalNamOut";  // output trim after the model, -24..+24 dB
+
+// Output limiter (24-limiter): after the Output Gain, before the safety clipper. Off by default. Sample peak, not true peak.
+inline constexpr const char* kLimOn        = "limOn";
+inline constexpr const char* kLimCeiling   = "limCeiling";   // -24..0 dBFS; above -1 the clipper behind it adds its own curve
 } // namespace param
 
 // 05-routing-ux: where a loaded capture goes. Derived from the TONE3000 gear type (or chosen by the user for a local file).
@@ -450,6 +455,9 @@ public:
     float getChugActivity() const noexcept  { return uiChugActivity_.load(std::memory_order_relaxed); }
     // 10-comp-connect: largest gain reduction in the last block, dB >= 0 (0 while the compressor is off).
     float getCompReductionDb() const noexcept { return uiCompGrDb_.load(std::memory_order_relaxed); }
+    // 24-limiter: gain reduction to show, dB >= 0: the largest of the last half second, then falling. Any number of
+    // readers: performHousekeeping() is the only one that takes the maximum out of the limiter.
+    float getLimiterReductionDb() const noexcept { return uiLimGrDb_.load(std::memory_order_relaxed); }
     // True once after the sample peak at the compressor input went above 0 dBFS while it was on; clears the flag.
     bool takeCompOverload() noexcept { return uiCompOver_.exchange(false, std::memory_order_relaxed); }
     ChromaticTuner::Reading getTunerReading() const noexcept { return tuner_.getReading(); }
@@ -626,6 +634,10 @@ private:
     std::atomic<float> uiDlyBpm_{120.0f};    // host tempo seen by the DLY (120 when the host gives none)
     FdnShimmerReverb reverbPedal_;
     FdnShimmerReverb shimmerPedal_;
+    OutputLimiter outputLimiter_;  // 24-limiter
+    std::atomic<float> uiLimGrDb_{0.0f};
+    juce::uint32 limGrHeldAtMs_ = 0, limGrPolledAtMs_ = 0; // message thread
+    void pollLimiterMeter();
     ChromaticTuner tuner_;
 
     // 23-autogain. learnActive_ is all the audio thread looks at while nothing is being measured.
