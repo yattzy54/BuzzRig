@@ -1048,14 +1048,18 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         return;
 
     // Optional MIDI CC #1 / CC #11 expression control for WOW pedal (RT-safe: no APVTS/host call on audio thread)
+    // Read in place (24-midi-rt): MidiMessageMetadata::getMessage() allocates for anything above 8 bytes, i.e. SysEx.
+    // Controllers only; one cut short or with a status bit in its data bytes is ignored.
     for (const auto metadata : midiMessages) {
-        const auto msg = metadata.getMessage();
-        if (msg.isController() && (msg.getControllerNumber() == 1 || msg.getControllerNumber() == 11)) {
-            midiWowOverride_.store(static_cast<float>(msg.getControllerValue()) / 127.0f, std::memory_order_relaxed);
+        const auto* d = metadata.data;
+        if (metadata.numBytes < 3 || (d[0] & 0xf0) != 0xb0 || ((d[1] | d[2]) & 0x80) != 0)
+            continue;
+        const int number = d[1], value = d[2];
+        if (number == 1 || number == 11) {
+            midiWowOverride_.store(static_cast<float>(value) / 127.0f, std::memory_order_relaxed);
             midiWowDirty_.store(true, std::memory_order_release);
         }
-        if (msg.isController()) // MIDI Learn; CC1 / CC11 are protected there
-            midiLearn_.handleController(msg.getControllerNumber(), msg.getControllerValue());
+        midiLearn_.handleController(number, value); // MIDI Learn; CC1 / CC11 are protected there
     }
 
     const bool stereoIn = getBool(param::kStereoIn) && (totalIn >= 2);

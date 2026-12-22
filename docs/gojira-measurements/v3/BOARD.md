@@ -14,17 +14,16 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 183** · ✅ 47 · 🟡 77 · 🔄 0 · ➡️ 0 · ⬜ 59 · ⛔ 0
+**Всего 183** · ✅ 48 · 🟡 77 · 🔄 0 · ➡️ 0 · ⬜ 58 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать по порядку волн (26)
+## Можно брать по порядку волн (25)
 
 | ID | Волна | Задача |
 |---|---|---|
-| ⬜ [`24-midi-rt`](TASKS.md) | MVP M1 | Длинные MIDI-сообщения в аудиопотоке |
 | ⬜ [`04-chug-96k`](TASKS.md) | MVP M2 | пики CPU Chug Advanced на 96 кГц |
 | ⬜ [`10-wow-fix`](TASKS.md) | MVP M3 | клики WOW при быстрой педали |
 | ⬜ [`04-chug-switch`](TASKS.md) | MVP M3 | щелчок при смене движка Chug |
@@ -76,7 +75,7 @@
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 24-midi-rt, 09-hq-retouch, 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-96k, 04-chug-switch |
+| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 09-hq-retouch, 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
@@ -404,9 +403,9 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 0/11 готово</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 1/11 готово</summary>
 
-- ⬜ `24-midi-rt` — Длинные MIDI-сообщения в аудиопотоке
+- ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - ⬜ `24-sections` — Независимые выключатели четырёх секций
 - ⬜ `24-limiter` — Выходной лимитер с Ceiling и GR
 - ⬜ `24-rig-ab` — Сравнение A/B всего рига

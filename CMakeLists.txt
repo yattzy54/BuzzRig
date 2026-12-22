@@ -397,6 +397,17 @@ target_link_libraries(buzzrig_input_learn_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# MIDI in the real processBlock: no heap calls for SysEx, CC and Learn values (v3 card 24-midi-rt).
+add_executable(buzzrig_midi_rt_test tests/buzzrig_midi_rt_test.cpp)
+target_include_directories(buzzrig_midi_rt_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_midi_rt_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_midi_rt_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Tremolo in the real processor and editor, headless (v3 card 23-tremolo).
 add_executable(buzzrig_tremolo_connect_test tests/buzzrig_tremolo_connect_test.cpp)
 target_include_directories(buzzrig_tremolo_connect_test PRIVATE
