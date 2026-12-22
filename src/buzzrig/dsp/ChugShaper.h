@@ -56,6 +56,13 @@ public:
 
     // Select topology when preparing the graph, with transport stopped.
     void prepare(double sampleRate, Topology topology = Topology::Legacy);
+    // Advanced only (04-chug-switch). Off: the octave voice, nearly all of the CPU, is skipped and counts as silence, while
+    // filters, detector and delays keep running, so an engine kept ready for a switch costs little. On again: from reset.
+    void setSubVoiceEnabled(bool enabled) {
+        if (enabled && !subVoiceEnabled_)
+            subVoice_.reset();
+        subVoiceEnabled_ = enabled;
+    }
     // Audio-thread parameter snapshot; continuously smoothed in Advanced.
     void setAdvancedParameters(AdvancedParameters parameters) noexcept { advanced_ = parameters; }
     int latencySamples() const noexcept { return topology_ == Topology::Advanced ? subVoice_.getLatencySamples() : 0; }
@@ -130,6 +137,7 @@ private:
     AdvancedParameters advanced_;
     juce::SmoothedValue<float> lowCutG_, focusG_, focusK_, trimGain_, advancedWet_, subMix_;
     ChugSubVoice subVoice_;
+    bool subVoiceEnabled_ = true;
     FixedDelay mainDelay_, dryDelay_;
     static constexpr int kChunk = 256;
     std::array<std::array<float, kChunk>, 2> subBuffer_{}, dryBuffer_{};

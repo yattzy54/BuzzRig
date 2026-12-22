@@ -136,7 +136,11 @@ void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool 
         const int n = std::min(kChunk, buffer.getNumSamples() - pos);
         juce::AudioBuffer<float> chunk(buffer.getArrayOfWritePointers(), channels, pos, n);
         auto io = chunk.getArrayOfWritePointers();
-        subVoice_.process(io, sub, channels, n);
+        if (subVoiceEnabled_)
+            subVoice_.process(io, sub, channels, n);
+        else
+            for (int c = 0; c < channels; ++c)
+                std::fill(sub[c], sub[c] + n, 0.0f);
         dryDelay_.process(io, dry, channels, n);
         processMain(chunk, amount01, stereoLink);
         mainDelay_.process(io, io, channels, n);

@@ -1,0 +1,522 @@
+# 04-sub-c-tails.py, раздел d, база 8b96cf6
+
+===== D. Hot engine switch (chugAdv_engine toggled between blocks), 48 kHz, DI A01 first 40 s =====
+onsets detected 16, used 8 (spacing >= 0.8 s): [256740, 302893, 352114, 830820, 892946, 943593, 1406302, 1519469]
+params: all other sections off, Legacy Chug 50 %, Advanced Chug 50 % / Low Cut 85 / Focus 145 / Trim 0 / Tight, Sub as listed; toggle sequence Legacy->Advanced->Legacy...
+
+-- block 64, Sub 0 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0132 max 0.0309 (FS)
+   loud (+40 ms)    sample   258816 L->A  step 0.01241 ( -38.1 dBFS)  natural 0.00911  ratio   1.36 ( +2.7 dB)  gap   92.0 ms  err10ms   +0.0 dB  dropout 58 smp
+   loud (+40 ms)    sample   304960 A->L  step 0.00780 ( -42.2 dBFS)  natural 0.01920  ratio   0.41 ( -7.8 dB)  gap  104.2 ms  err10ms  -19.0 dB  dropout 0 smp
+   loud (+40 ms)    sample   354176 L->A  step 0.10993 ( -19.2 dBFS)  natural 0.01915  ratio   5.74 (+15.2 dB)  gap   90.7 ms  err10ms   -5.3 dB  dropout 58 smp
+   loud (+40 ms)    sample   832896 A->L  step 0.03180 ( -30.0 dBFS)  natural 0.02056  ratio   1.55 ( +3.8 dB)  gap  111.6 ms  err10ms  -23.2 dB  dropout 0 smp
+   loud (+40 ms)    sample   895040 L->A  step 0.14372 ( -16.8 dBFS)  natural 0.01144  ratio  12.56 (+22.0 dB)  gap   90.5 ms  err10ms   -0.1 dB  dropout 58 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.00170 ( -55.4 dBFS)  natural 0.01410  ratio   0.12 (-18.4 dB)  gap  101.2 ms  err10ms  -11.3 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408384 L->A  step 0.02420 ( -32.3 dBFS)  natural 0.01671  ratio   1.45 ( +3.2 dB)  gap   89.4 ms  err10ms   +0.0 dB  dropout 16 smp
+   loud (+40 ms)    sample  1521536 A->L  step 0.06002 ( -24.4 dBFS)  natural 0.00844  ratio   7.11 (+17.0 dB)  gap  103.8 ms  err10ms  -10.4 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 3.59 max 12.56  gap median 90.6 max 92.0 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), L->A  [max 12.56]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), L->A  [max 92.0 ms]
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), L->A  [max 58]
+   => loud (+40 ms) A->L: n 4  ratio median 0.98 max 7.11  gap median 104.0 max 111.6 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), A->L  [max 7.11]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), A->L  [max 111.6 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 0, loud (+40 ms)
+   decay (+350 ms)  sample   273664 L->A  step 0.04302 ( -27.3 dBFS)  natural 0.00615  ratio   6.99 (+16.9 dB)  gap   96.6 ms  err10ms   -5.1 dB  dropout 58 smp
+   decay (+350 ms)  sample   319872 A->L  step 0.06790 ( -23.4 dBFS)  natural 0.01210  ratio   5.61 (+15.0 dB)  gap  108.7 ms  err10ms   -5.7 dB  dropout 0 smp
+   decay (+350 ms)  sample   369088 L->A  step 0.01298 ( -37.7 dBFS)  natural 0.02409  ratio   0.54 ( -5.4 dB)  gap   89.7 ms  err10ms   -2.2 dB  dropout 58 smp
+   decay (+350 ms)  sample   847744 A->L  step 0.02642 ( -31.6 dBFS)  natural 0.00873  ratio   3.03 ( +9.6 dB)  gap  106.8 ms  err10ms   -9.4 dB  dropout 0 smp
+   decay (+350 ms)  sample   909888 L->A  step 0.01587 ( -36.0 dBFS)  natural 0.00952  ratio   1.67 ( +4.4 dB)  gap   89.3 ms  err10ms  -10.6 dB  dropout 58 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00076 ( -62.4 dBFS)  natural 0.00008  ratio  10.04 (+20.0 dB)  gap  132.0 ms  err10ms   -4.7 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423232 L->A  step 0.00932 ( -40.6 dBFS)  natural 0.01181  ratio   0.79 ( -2.1 dB)  gap   85.8 ms  err10ms   -0.5 dB  dropout 58 smp
+   decay (+350 ms)  sample  1536448 A->L  step 0.01040 ( -39.7 dBFS)  natural 0.00542  ratio   1.92 ( +5.7 dB)  gap  123.1 ms  err10ms   -5.1 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 1.23 max 6.99  gap median 89.5 max 96.6 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), L->A  [max 6.99]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), L->A  [max 96.6 ms]
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), L->A  [max 58]
+   => decay (+350 ms) A->L: n 4  ratio median 4.32 max 10.04  gap median 115.9 max 132.0 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), A->L  [max 10.04]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), A->L  [max 132.0 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 0, decay (+350 ms)
+
+-- block 64, Sub 100 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0132 max 0.0309 (FS)
+   loud (+40 ms)    sample   258816 L->A  step 0.01241 ( -38.1 dBFS)  natural 0.00911  ratio   1.36 ( +2.7 dB)  gap  500.0 ms  err10ms   +0.0 dB  dropout 58 smp
+   loud (+40 ms)    sample   304960 A->L  step 0.00562 ( -45.0 dBFS)  natural 0.01910  ratio   0.29 (-10.6 dB)  gap  104.2 ms  err10ms  -19.0 dB  dropout 0 smp
+   loud (+40 ms)    sample   354176 L->A  step 0.10993 ( -19.2 dBFS)  natural 0.01915  ratio   5.74 (+15.2 dB)  gap  500.0 ms  err10ms   -8.0 dB  dropout 58 smp
+   loud (+40 ms)    sample   832896 A->L  step 0.02487 ( -32.1 dBFS)  natural 0.02033  ratio   1.22 ( +1.7 dB)  gap  111.6 ms  err10ms  -23.2 dB  dropout 0 smp
+   loud (+40 ms)    sample   895040 L->A  step 0.14372 ( -16.8 dBFS)  natural 0.01144  ratio  12.56 (+22.0 dB)  gap  500.0 ms  err10ms   -0.1 dB  dropout 58 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.01166 ( -38.7 dBFS)  natural 0.01434  ratio   0.81 ( -1.8 dB)  gap  101.2 ms  err10ms  -11.3 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408384 L->A  step 0.02420 ( -32.3 dBFS)  natural 0.01671  ratio   1.45 ( +3.2 dB)  gap  500.0 ms  err10ms   -0.9 dB  dropout 58 smp
+   loud (+40 ms)    sample  1521536 A->L  step 0.06456 ( -23.8 dBFS)  natural 0.00853  ratio   7.57 (+17.6 dB)  gap  103.8 ms  err10ms  -10.4 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 3.59 max 12.56  gap median 500.0 max 500.0 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), L->A  [max 12.56]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), L->A  [max 500.0 ms]
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), L->A  [max 58]
+   => loud (+40 ms) A->L: n 4  ratio median 1.02 max 7.57  gap median 104.0 max 111.6 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), A->L  [max 7.57]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), A->L  [max 111.6 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 100, loud (+40 ms)
+   decay (+350 ms)  sample   273664 L->A  step 0.04302 ( -27.3 dBFS)  natural 0.00615  ratio   6.99 (+16.9 dB)  gap  350.2 ms  err10ms   -5.6 dB  dropout 58 smp
+   decay (+350 ms)  sample   319872 A->L  step 0.06836 ( -23.3 dBFS)  natural 0.01242  ratio   5.51 (+14.8 dB)  gap  108.7 ms  err10ms   -5.7 dB  dropout 0 smp
+   decay (+350 ms)  sample   369088 L->A  step 0.01298 ( -37.7 dBFS)  natural 0.02409  ratio   0.54 ( -5.4 dB)  gap  370.5 ms  err10ms   -1.6 dB  dropout 58 smp
+   decay (+350 ms)  sample   847744 A->L  step 0.02916 ( -30.7 dBFS)  natural 0.00878  ratio   3.32 (+10.4 dB)  gap  106.8 ms  err10ms   -9.4 dB  dropout 0 smp
+   decay (+350 ms)  sample   909888 L->A  step 0.01587 ( -36.0 dBFS)  natural 0.00952  ratio   1.67 ( +4.4 dB)  gap  500.0 ms  err10ms  -10.2 dB  dropout 43 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00194 ( -54.2 dBFS)  natural 0.00007  ratio  28.50 (+29.1 dB)  gap  132.0 ms  err10ms   -4.7 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423232 L->A  step 0.00932 ( -40.6 dBFS)  natural 0.01181  ratio   0.79 ( -2.1 dB)  gap  495.7 ms  err10ms   -0.2 dB  dropout 58 smp
+   decay (+350 ms)  sample  1536448 A->L  step 0.00661 ( -43.6 dBFS)  natural 0.00558  ratio   1.18 ( +1.5 dB)  gap  123.1 ms  err10ms   -5.1 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 1.23 max 6.99  gap median 433.1 max 500.0 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), L->A  [max 6.99]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), L->A  [max 500.0 ms]
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), L->A  [max 58]
+   => decay (+350 ms) A->L: n 4  ratio median 4.41 max 28.50  gap median 115.9 max 132.0 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), A->L  [max 28.50]
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), A->L  [max 132.0 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 100, decay (+350 ms)
+
+-- block 512, Sub 0 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0132 max 0.0309 (FS)
+   loud (+40 ms)    sample   259072 L->A  step 0.01696 ( -35.4 dBFS)  natural 0.00849  ratio   2.00 ( +6.0 dB)  gap   93.9 ms  err10ms   -0.9 dB  dropout 58 smp
+   loud (+40 ms)    sample   305152 A->L  step 0.00188 ( -54.5 dBFS)  natural 0.01920  ratio   0.10 (-20.2 dB)  gap  105.7 ms  err10ms  -19.2 dB  dropout 0 smp
+   loud (+40 ms)    sample   354304 L->A  step 0.03669 ( -28.7 dBFS)  natural 0.01972  ratio   1.86 ( +5.4 dB)  gap   88.2 ms  err10ms  -11.3 dB  dropout 58 smp
+   loud (+40 ms)    sample   833024 A->L  step 0.03455 ( -29.2 dBFS)  natural 0.02413  ratio   1.43 ( +3.1 dB)  gap  109.0 ms  err10ms  -23.1 dB  dropout 0 smp
+   loud (+40 ms)    sample   895488 L->A  step 0.02531 ( -31.9 dBFS)  natural 0.01110  ratio   2.28 ( +7.2 dB)  gap   85.8 ms  err10ms  -13.6 dB  dropout 58 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.00170 ( -55.4 dBFS)  natural 0.01410  ratio   0.12 (-18.4 dB)  gap  101.2 ms  err10ms  -11.3 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408512 L->A  step 0.04136 ( -27.7 dBFS)  natural 0.01552  ratio   2.67 ( +8.5 dB)  gap   93.8 ms  err10ms   -0.9 dB  dropout 58 smp
+   loud (+40 ms)    sample  1521664 A->L  step 0.00892 ( -41.0 dBFS)  natural 0.00873  ratio   1.02 ( +0.2 dB)  gap  103.1 ms  err10ms  -13.7 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 2.14 max 2.67  gap median 91.0 max 93.9 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), L->A  [max 2.67]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), L->A  [max 93.9 ms]
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), L->A  [max 58]
+   => loud (+40 ms) A->L: n 4  ratio median 0.57 max 1.43  gap median 104.4 max 109.0 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), A->L  [max 1.43]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), A->L  [max 109.0 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 0, loud (+40 ms)
+   decay (+350 ms)  sample   273920 L->A  step 0.02009 ( -33.9 dBFS)  natural 0.00642  ratio   3.13 ( +9.9 dB)  gap   91.7 ms  err10ms   -7.8 dB  dropout 24 smp
+   decay (+350 ms)  sample   320000 A->L  step 0.02801 ( -31.1 dBFS)  natural 0.01205  ratio   2.32 ( +7.3 dB)  gap  109.6 ms  err10ms  -13.9 dB  dropout 0 smp
+   decay (+350 ms)  sample   369152 L->A  step 0.03254 ( -29.8 dBFS)  natural 0.02234  ratio   1.46 ( +3.3 dB)  gap   88.4 ms  err10ms   -9.0 dB  dropout 58 smp
+   decay (+350 ms)  sample   847872 A->L  step 0.02711 ( -31.3 dBFS)  natural 0.00986  ratio   2.75 ( +8.8 dB)  gap  106.8 ms  err10ms  -10.2 dB  dropout 0 smp
+   decay (+350 ms)  sample   910336 L->A  step 0.05713 ( -24.9 dBFS)  natural 0.01058  ratio   5.40 (+14.6 dB)  gap   85.7 ms  err10ms   -7.0 dB  dropout 58 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00076 ( -62.4 dBFS)  natural 0.00008  ratio  10.04 (+20.0 dB)  gap  132.0 ms  err10ms   -4.7 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423360 L->A  step 0.07504 ( -22.5 dBFS)  natural 0.01181  ratio   6.35 (+16.1 dB)  gap   86.7 ms  err10ms   -3.4 dB  dropout 58 smp
+   decay (+350 ms)  sample  1536512 A->L  step 0.00553 ( -45.1 dBFS)  natural 0.00542  ratio   1.02 ( +0.2 dB)  gap  124.3 ms  err10ms   -4.1 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 4.26 max 6.35  gap median 87.6 max 91.7 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), L->A  [max 6.35]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), L->A  [max 91.7 ms]
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), L->A  [max 58]
+   => decay (+350 ms) A->L: n 4  ratio median 2.54 max 10.04  gap median 117.0 max 132.0 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), A->L  [max 10.04]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), A->L  [max 132.0 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 0, decay (+350 ms)
+
+-- block 512, Sub 100 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0132 max 0.0309 (FS)
+   loud (+40 ms)    sample   259072 L->A  step 0.01696 ( -35.4 dBFS)  natural 0.00849  ratio   2.00 ( +6.0 dB)  gap  500.0 ms  err10ms   -1.8 dB  dropout 58 smp
+   loud (+40 ms)    sample   305152 A->L  step 0.00213 ( -53.4 dBFS)  natural 0.01910  ratio   0.11 (-19.1 dB)  gap  105.7 ms  err10ms  -19.2 dB  dropout 0 smp
+   loud (+40 ms)    sample   354304 L->A  step 0.03669 ( -28.7 dBFS)  natural 0.01972  ratio   1.86 ( +5.4 dB)  gap  319.0 ms  err10ms  -11.8 dB  dropout 58 smp
+   loud (+40 ms)    sample   833024 A->L  step 0.03012 ( -30.4 dBFS)  natural 0.02406  ratio   1.25 ( +2.0 dB)  gap  109.0 ms  err10ms  -23.1 dB  dropout 0 smp
+   loud (+40 ms)    sample   895488 L->A  step 0.02531 ( -31.9 dBFS)  natural 0.01110  ratio   2.28 ( +7.2 dB)  gap  500.0 ms  err10ms  -16.0 dB  dropout 58 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.00102 ( -59.9 dBFS)  natural 0.01434  ratio   0.07 (-23.0 dB)  gap  101.2 ms  err10ms  -11.3 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408512 L->A  step 0.04136 ( -27.7 dBFS)  natural 0.01552  ratio   2.67 ( +8.5 dB)  gap  500.0 ms  err10ms   -0.8 dB  dropout 58 smp
+   loud (+40 ms)    sample  1521664 A->L  step 0.01066 ( -39.4 dBFS)  natural 0.00863  ratio   1.24 ( +1.8 dB)  gap  103.1 ms  err10ms  -13.7 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 2.14 max 2.67  gap median 500.0 max 500.0 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), L->A  [max 2.67]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), L->A  [max 500.0 ms]
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), L->A  [max 58]
+   => loud (+40 ms) A->L: n 4  ratio median 0.67 max 1.25  gap median 104.4 max 109.0 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), A->L  [max 1.25]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), A->L  [max 109.0 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 100, loud (+40 ms)
+   decay (+350 ms)  sample   273920 L->A  step 0.02184 ( -33.2 dBFS)  natural 0.00642  ratio   3.40 (+10.6 dB)  gap  442.8 ms  err10ms   -6.3 dB  dropout 58 smp
+   decay (+350 ms)  sample   320000 A->L  step 0.01936 ( -34.3 dBFS)  natural 0.01203  ratio   1.61 ( +4.1 dB)  gap  109.6 ms  err10ms  -13.9 dB  dropout 0 smp
+   decay (+350 ms)  sample   369152 L->A  step 0.03254 ( -29.8 dBFS)  natural 0.02234  ratio   1.46 ( +3.3 dB)  gap  375.7 ms  err10ms   -8.7 dB  dropout 32 smp
+   decay (+350 ms)  sample   847872 A->L  step 0.01594 ( -36.0 dBFS)  natural 0.01008  ratio   1.58 ( +4.0 dB)  gap  106.8 ms  err10ms  -10.2 dB  dropout 0 smp
+   decay (+350 ms)  sample   910336 L->A  step 0.05713 ( -24.9 dBFS)  natural 0.01058  ratio   5.40 (+14.6 dB)  gap  418.5 ms  err10ms   -8.2 dB  dropout 58 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00192 ( -54.3 dBFS)  natural 0.00007  ratio  28.14 (+29.0 dB)  gap  132.0 ms  err10ms   -4.7 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423360 L->A  step 0.07504 ( -22.5 dBFS)  natural 0.01181  ratio   6.35 (+16.1 dB)  gap  491.4 ms  err10ms   -4.2 dB  dropout 58 smp
+   decay (+350 ms)  sample  1536512 A->L  step 0.00464 ( -46.7 dBFS)  natural 0.00558  ratio   0.83 ( -1.6 dB)  gap  124.3 ms  err10ms   -4.1 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 4.40 max 6.35  gap median 430.6 max 491.4 ms  dropout max 58 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), L->A  [max 6.35]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), L->A  [max 491.4 ms]
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), L->A  [max 58]
+   => decay (+350 ms) A->L: n 4  ratio median 1.59 max 28.14  gap median 117.0 max 132.0 ms  dropout max 0 smp
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), A->L  [max 28.14]
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), A->L  [max 132.0 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 100, decay (+350 ms)
+
+Gate summary
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), A->L
+  PASS  D0 finite: block 64, Sub 0, loud (+40 ms)
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), A->L
+  PASS  D0 finite: block 64, Sub 0, decay (+350 ms)
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), A->L
+  PASS  D0 finite: block 64, Sub 100, loud (+40 ms)
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), A->L
+  PASS  D0 finite: block 64, Sub 100, decay (+350 ms)
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), L->A
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), A->L
+  PASS  D0 finite: block 512, Sub 0, loud (+40 ms)
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), A->L
+  PASS  D0 finite: block 512, Sub 0, decay (+350 ms)
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), L->A
+  PASS  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), A->L
+  PASS  D0 finite: block 512, Sub 100, loud (+40 ms)
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), L->A
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), L->A
+  FAIL  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), L->A
+  FAIL  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), A->L
+  FAIL  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), A->L
+  PASS  D0 finite: block 512, Sub 100, decay (+350 ms)
+18/56 PASS
+
+# то же, кандидат
+
+===== D. Hot engine switch (chugAdv_engine toggled between blocks), 48 kHz, DI A01 first 40 s =====
+onsets detected 16, used 8 (spacing >= 0.8 s): [256740, 302893, 352114, 830820, 892946, 943593, 1406302, 1519469]
+params: all other sections off, Legacy Chug 50 %, Advanced Chug 50 % / Low Cut 85 / Focus 145 / Trim 0 / Tight, Sub as listed; toggle sequence Legacy->Advanced->Legacy...
+
+-- block 64, Sub 0 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0132 max 0.0309 (FS)
+   loud (+40 ms)    sample   258816 L->A  step 0.00505 ( -45.9 dBFS)  natural 0.00911  ratio   0.55 ( -5.1 dB)  gap    9.8 ms  err10ms   +2.9 dB  dropout 0 smp
+   loud (+40 ms)    sample   304960 A->L  step 0.00422 ( -47.5 dBFS)  natural 0.01920  ratio   0.22 (-13.2 dB)  gap    9.6 ms  err10ms   -0.9 dB  dropout 0 smp
+   loud (+40 ms)    sample   354176 L->A  step 0.01008 ( -39.9 dBFS)  natural 0.01915  ratio   0.53 ( -5.6 dB)  gap    9.8 ms  err10ms   +2.8 dB  dropout 0 smp
+   loud (+40 ms)    sample   832896 A->L  step 0.00118 ( -58.6 dBFS)  natural 0.02056  ratio   0.06 (-24.8 dB)  gap    9.7 ms  err10ms   +0.8 dB  dropout 0 smp
+   loud (+40 ms)    sample   895040 L->A  step 0.00543 ( -45.3 dBFS)  natural 0.01144  ratio   0.47 ( -6.5 dB)  gap    9.5 ms  err10ms   -1.0 dB  dropout 0 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.00331 ( -49.6 dBFS)  natural 0.01410  ratio   0.23 (-12.6 dB)  gap    9.8 ms  err10ms   -0.1 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408384 L->A  step 0.00229 ( -52.8 dBFS)  natural 0.01671  ratio   0.14 (-17.3 dB)  gap    9.5 ms  err10ms   +3.7 dB  dropout 0 smp
+   loud (+40 ms)    sample  1521536 A->L  step 0.00653 ( -43.7 dBFS)  natural 0.00844  ratio   0.77 ( -2.2 dB)  gap    9.8 ms  err10ms   -1.2 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 0.50 max 0.55  gap median 9.7 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), L->A  [max 0.55]
+  PASS  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), L->A  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), L->A  [max 0]
+   => loud (+40 ms) A->L: n 4  ratio median 0.23 max 0.77  gap median 9.7 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), A->L  [max 0.77]
+  PASS  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), A->L  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 0, loud (+40 ms)
+   decay (+350 ms)  sample   273664 L->A  step 0.00302 ( -50.4 dBFS)  natural 0.00615  ratio   0.49 ( -6.2 dB)  gap    9.8 ms  err10ms   +0.6 dB  dropout 0 smp
+   decay (+350 ms)  sample   319872 A->L  step 0.00144 ( -56.8 dBFS)  natural 0.01210  ratio   0.12 (-18.5 dB)  gap    9.7 ms  err10ms   +0.1 dB  dropout 0 smp
+   decay (+350 ms)  sample   369088 L->A  step 0.00199 ( -54.0 dBFS)  natural 0.02409  ratio   0.08 (-21.6 dB)  gap    9.7 ms  err10ms   +3.7 dB  dropout 0 smp
+   decay (+350 ms)  sample   847744 A->L  step 0.00084 ( -61.5 dBFS)  natural 0.00873  ratio   0.10 (-20.3 dB)  gap    9.8 ms  err10ms   -0.4 dB  dropout 0 smp
+   decay (+350 ms)  sample   909888 L->A  step 0.00038 ( -68.3 dBFS)  natural 0.00952  ratio   0.04 (-27.9 dB)  gap    9.6 ms  err10ms   +1.5 dB  dropout 0 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00002 ( -93.6 dBFS)  natural 0.00008  ratio   0.28 (-11.2 dB)  gap    9.4 ms  err10ms   -7.3 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423232 L->A  step 0.00178 ( -55.0 dBFS)  natural 0.01181  ratio   0.15 (-16.4 dB)  gap    9.6 ms  err10ms   +1.0 dB  dropout 0 smp
+   decay (+350 ms)  sample  1536448 A->L  step 0.00077 ( -62.3 dBFS)  natural 0.00542  ratio   0.14 (-17.0 dB)  gap    9.8 ms  err10ms   +1.0 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 0.12 max 0.49  gap median 9.7 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), L->A  [max 0.49]
+  PASS  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), L->A  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), L->A  [max 0]
+   => decay (+350 ms) A->L: n 4  ratio median 0.13 max 0.28  gap median 9.8 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), A->L  [max 0.28]
+  PASS  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), A->L  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 0, decay (+350 ms)
+
+-- block 64, Sub 100 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0132 max 0.0309 (FS)
+   loud (+40 ms)    sample   258816 L->A  step 0.00505 ( -45.9 dBFS)  natural 0.00911  ratio   0.55 ( -5.1 dB)  gap    9.8 ms  err10ms   +2.3 dB  dropout 0 smp
+   loud (+40 ms)    sample   304960 A->L  step 0.00432 ( -47.3 dBFS)  natural 0.01910  ratio   0.23 (-12.9 dB)  gap    9.6 ms  err10ms   -0.4 dB  dropout 0 smp
+   loud (+40 ms)    sample   354176 L->A  step 0.01008 ( -39.9 dBFS)  natural 0.01915  ratio   0.53 ( -5.6 dB)  gap    9.8 ms  err10ms   +1.9 dB  dropout 0 smp
+   loud (+40 ms)    sample   832896 A->L  step 0.00113 ( -58.9 dBFS)  natural 0.02033  ratio   0.06 (-25.1 dB)  gap    9.7 ms  err10ms   +0.8 dB  dropout 0 smp
+   loud (+40 ms)    sample   895040 L->A  step 0.00543 ( -45.3 dBFS)  natural 0.01144  ratio   0.47 ( -6.5 dB)  gap    9.3 ms  err10ms   -2.2 dB  dropout 0 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.00282 ( -51.0 dBFS)  natural 0.01434  ratio   0.20 (-14.1 dB)  gap    9.8 ms  err10ms   +1.1 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408384 L->A  step 0.00229 ( -52.8 dBFS)  natural 0.01671  ratio   0.14 (-17.3 dB)  gap    9.5 ms  err10ms   +3.8 dB  dropout 0 smp
+   loud (+40 ms)    sample  1521536 A->L  step 0.00654 ( -43.7 dBFS)  natural 0.00853  ratio   0.77 ( -2.3 dB)  gap    9.8 ms  err10ms   -1.3 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 0.50 max 0.55  gap median 9.6 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), L->A  [max 0.55]
+  PASS  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), L->A  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), L->A  [max 0]
+   => loud (+40 ms) A->L: n 4  ratio median 0.21 max 0.77  gap median 9.7 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), A->L  [max 0.77]
+  PASS  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), A->L  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 100, loud (+40 ms)
+   decay (+350 ms)  sample   273664 L->A  step 0.00302 ( -50.4 dBFS)  natural 0.00615  ratio   0.49 ( -6.2 dB)  gap    9.8 ms  err10ms   +0.3 dB  dropout 0 smp
+   decay (+350 ms)  sample   319872 A->L  step 0.00159 ( -56.0 dBFS)  natural 0.01242  ratio   0.13 (-17.9 dB)  gap    9.7 ms  err10ms   +0.1 dB  dropout 0 smp
+   decay (+350 ms)  sample   369088 L->A  step 0.00199 ( -54.0 dBFS)  natural 0.02409  ratio   0.08 (-21.6 dB)  gap    9.7 ms  err10ms   +3.6 dB  dropout 0 smp
+   decay (+350 ms)  sample   847744 A->L  step 0.00080 ( -62.0 dBFS)  natural 0.00878  ratio   0.09 (-20.8 dB)  gap    9.8 ms  err10ms   -0.4 dB  dropout 0 smp
+   decay (+350 ms)  sample   909888 L->A  step 0.00038 ( -68.3 dBFS)  natural 0.00952  ratio   0.04 (-27.9 dB)  gap    9.6 ms  err10ms   +2.3 dB  dropout 0 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00002 ( -96.0 dBFS)  natural 0.00007  ratio   0.23 (-12.7 dB)  gap    9.4 ms  err10ms   -4.0 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423232 L->A  step 0.00178 ( -55.0 dBFS)  natural 0.01181  ratio   0.15 (-16.4 dB)  gap    9.7 ms  err10ms   +0.5 dB  dropout 0 smp
+   decay (+350 ms)  sample  1536448 A->L  step 0.00081 ( -61.9 dBFS)  natural 0.00558  ratio   0.14 (-16.8 dB)  gap    9.8 ms  err10ms   -2.1 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 0.12 max 0.49  gap median 9.7 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), L->A  [max 0.49]
+  PASS  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), L->A  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), L->A  [max 0]
+   => decay (+350 ms) A->L: n 4  ratio median 0.14 max 0.23  gap median 9.8 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), A->L  [max 0.23]
+  PASS  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), A->L  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 64, Sub 100, decay (+350 ms)
+
+-- block 512, Sub 0 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0132 max 0.0309 (FS)
+   loud (+40 ms)    sample   259072 L->A  step 0.00272 ( -51.3 dBFS)  natural 0.00849  ratio   0.32 ( -9.9 dB)  gap    9.8 ms  err10ms   +1.7 dB  dropout 0 smp
+   loud (+40 ms)    sample   305152 A->L  step 0.00069 ( -63.3 dBFS)  natural 0.01920  ratio   0.04 (-28.9 dB)  gap    9.8 ms  err10ms   +1.6 dB  dropout 0 smp
+   loud (+40 ms)    sample   354304 L->A  step 0.00107 ( -59.4 dBFS)  natural 0.01972  ratio   0.05 (-25.3 dB)  gap    9.7 ms  err10ms   +5.4 dB  dropout 0 smp
+   loud (+40 ms)    sample   833024 A->L  step 0.00145 ( -56.8 dBFS)  natural 0.02413  ratio   0.06 (-24.4 dB)  gap    9.8 ms  err10ms   -1.0 dB  dropout 0 smp
+   loud (+40 ms)    sample   895488 L->A  step 0.00157 ( -56.1 dBFS)  natural 0.01110  ratio   0.14 (-17.0 dB)  gap    9.8 ms  err10ms   +1.3 dB  dropout 0 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.00331 ( -49.6 dBFS)  natural 0.01410  ratio   0.23 (-12.6 dB)  gap    9.8 ms  err10ms   -0.1 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408512 L->A  step 0.00421 ( -47.5 dBFS)  natural 0.01552  ratio   0.27 (-11.3 dB)  gap    9.6 ms  err10ms   +5.3 dB  dropout 0 smp
+   loud (+40 ms)    sample  1521664 A->L  step 0.00280 ( -51.0 dBFS)  natural 0.00873  ratio   0.32 ( -9.9 dB)  gap    9.6 ms  err10ms   -1.1 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 0.21 max 0.32  gap median 9.8 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), L->A  [max 0.32]
+  PASS  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), L->A  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), L->A  [max 0]
+   => loud (+40 ms) A->L: n 4  ratio median 0.15 max 0.32  gap median 9.8 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), A->L  [max 0.32]
+  PASS  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), A->L  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 0, loud (+40 ms)
+   decay (+350 ms)  sample   273920 L->A  step 0.00240 ( -52.4 dBFS)  natural 0.00642  ratio   0.37 ( -8.5 dB)  gap    9.6 ms  err10ms   +5.3 dB  dropout 0 smp
+   decay (+350 ms)  sample   320000 A->L  step 0.00895 ( -41.0 dBFS)  natural 0.01205  ratio   0.74 ( -2.6 dB)  gap    9.6 ms  err10ms   +1.0 dB  dropout 0 smp
+   decay (+350 ms)  sample   369152 L->A  step 0.00200 ( -54.0 dBFS)  natural 0.02234  ratio   0.09 (-21.0 dB)  gap    9.9 ms  err10ms   +4.1 dB  dropout 0 smp
+   decay (+350 ms)  sample   847872 A->L  step 0.00392 ( -48.1 dBFS)  natural 0.00986  ratio   0.40 ( -8.0 dB)  gap    9.8 ms  err10ms   +0.3 dB  dropout 0 smp
+   decay (+350 ms)  sample   910336 L->A  step 0.00368 ( -48.7 dBFS)  natural 0.01058  ratio   0.35 ( -9.2 dB)  gap    9.8 ms  err10ms   +4.2 dB  dropout 0 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00002 ( -93.6 dBFS)  natural 0.00008  ratio   0.28 (-11.2 dB)  gap    9.4 ms  err10ms   -7.3 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423360 L->A  step 0.00614 ( -44.2 dBFS)  natural 0.01181  ratio   0.52 ( -5.7 dB)  gap    9.4 ms  err10ms   +3.9 dB  dropout 0 smp
+   decay (+350 ms)  sample  1536512 A->L  step 0.00009 ( -80.8 dBFS)  natural 0.00542  ratio   0.02 (-35.5 dB)  gap    9.5 ms  err10ms   -3.4 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 0.36 max 0.52  gap median 9.7 max 9.9 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), L->A  [max 0.52]
+  PASS  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), L->A  [max 9.9 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), L->A  [max 0]
+   => decay (+350 ms) A->L: n 4  ratio median 0.34 max 0.74  gap median 9.6 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), A->L  [max 0.74]
+  PASS  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), A->L  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 0, decay (+350 ms)
+
+-- block 512, Sub 100 %: natural |dy| of the steady engines: Legacy p99.9 0.0130 max 0.0266; Advanced p99.9 0.0132 max 0.0309 (FS)
+   loud (+40 ms)    sample   259072 L->A  step 0.00272 ( -51.3 dBFS)  natural 0.00849  ratio   0.32 ( -9.9 dB)  gap    9.8 ms  err10ms   +1.1 dB  dropout 0 smp
+   loud (+40 ms)    sample   305152 A->L  step 0.00046 ( -66.7 dBFS)  natural 0.01910  ratio   0.02 (-32.4 dB)  gap    9.8 ms  err10ms   +1.6 dB  dropout 0 smp
+   loud (+40 ms)    sample   354304 L->A  step 0.00107 ( -59.4 dBFS)  natural 0.01972  ratio   0.05 (-25.3 dB)  gap    9.7 ms  err10ms   +5.2 dB  dropout 0 smp
+   loud (+40 ms)    sample   833024 A->L  step 0.00168 ( -55.5 dBFS)  natural 0.02406  ratio   0.07 (-23.1 dB)  gap    9.8 ms  err10ms   -0.7 dB  dropout 0 smp
+   loud (+40 ms)    sample   895488 L->A  step 0.00157 ( -56.1 dBFS)  natural 0.01110  ratio   0.14 (-17.0 dB)  gap    9.8 ms  err10ms   +0.5 dB  dropout 0 smp
+   loud (+40 ms)    sample   945664 A->L  step 0.00282 ( -51.0 dBFS)  natural 0.01434  ratio   0.20 (-14.1 dB)  gap    9.8 ms  err10ms   +1.1 dB  dropout 0 smp
+   loud (+40 ms)    sample  1408512 L->A  step 0.00421 ( -47.5 dBFS)  natural 0.01552  ratio   0.27 (-11.3 dB)  gap    9.6 ms  err10ms   +4.8 dB  dropout 0 smp
+   loud (+40 ms)    sample  1521664 A->L  step 0.00290 ( -50.8 dBFS)  natural 0.00863  ratio   0.34 ( -9.5 dB)  gap    9.6 ms  err10ms   -1.2 dB  dropout 0 smp
+   => loud (+40 ms) L->A: n 4  ratio median 0.21 max 0.32  gap median 9.8 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), L->A  [max 0.32]
+  PASS  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), L->A  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), L->A  [max 0]
+   => loud (+40 ms) A->L: n 4  ratio median 0.13 max 0.34  gap median 9.8 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), A->L  [max 0.34]
+  PASS  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), A->L  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 100, loud (+40 ms)
+   decay (+350 ms)  sample   273920 L->A  step 0.00240 ( -52.4 dBFS)  natural 0.00642  ratio   0.37 ( -8.5 dB)  gap    9.8 ms  err10ms   +5.3 dB  dropout 0 smp
+   decay (+350 ms)  sample   320000 A->L  step 0.00894 ( -41.0 dBFS)  natural 0.01203  ratio   0.74 ( -2.6 dB)  gap    9.6 ms  err10ms   +0.7 dB  dropout 0 smp
+   decay (+350 ms)  sample   369152 L->A  step 0.00200 ( -54.0 dBFS)  natural 0.02234  ratio   0.09 (-21.0 dB)  gap    9.9 ms  err10ms   +4.4 dB  dropout 0 smp
+   decay (+350 ms)  sample   847872 A->L  step 0.00410 ( -47.7 dBFS)  natural 0.01008  ratio   0.41 ( -7.8 dB)  gap    9.8 ms  err10ms   +1.4 dB  dropout 0 smp
+   decay (+350 ms)  sample   910336 L->A  step 0.00368 ( -48.7 dBFS)  natural 0.01058  ratio   0.35 ( -9.2 dB)  gap    9.8 ms  err10ms   +4.3 dB  dropout 0 smp
+   decay (+350 ms)  sample   960512 A->L  step 0.00002 ( -96.0 dBFS)  natural 0.00007  ratio   0.23 (-12.7 dB)  gap    9.4 ms  err10ms   -4.0 dB  dropout 0 smp
+   decay (+350 ms)  sample  1423360 L->A  step 0.00614 ( -44.2 dBFS)  natural 0.01181  ratio   0.52 ( -5.7 dB)  gap    9.4 ms  err10ms   +4.2 dB  dropout 0 smp
+   decay (+350 ms)  sample  1536512 A->L  step 0.00014 ( -76.9 dBFS)  natural 0.00558  ratio   0.03 (-31.9 dB)  gap    9.5 ms  err10ms   -3.4 dB  dropout 0 smp
+   => decay (+350 ms) L->A: n 4  ratio median 0.36 max 0.52  gap median 9.8 max 9.9 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), L->A  [max 0.52]
+  PASS  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), L->A  [max 9.9 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), L->A  [max 0]
+   => decay (+350 ms) A->L: n 4  ratio median 0.32 max 0.74  gap median 9.6 max 9.8 ms  dropout max 0 smp
+  PASS  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), A->L  [max 0.74]
+  PASS  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), A->L  [max 9.8 ms]
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), A->L  [max 0]
+  PASS  D0 finite: block 512, Sub 100, decay (+350 ms)
+
+Gate summary
+  PASS  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), L->A
+  PASS  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), L->A
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), L->A
+  PASS  D1 click ratio <= 2.0: block 64, Sub 0, loud (+40 ms), A->L
+  PASS  D2 gap <= 10 ms: block 64, Sub 0, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, loud (+40 ms), A->L
+  PASS  D0 finite: block 64, Sub 0, loud (+40 ms)
+  PASS  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), L->A
+  PASS  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), L->A
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), L->A
+  PASS  D1 click ratio <= 2.0: block 64, Sub 0, decay (+350 ms), A->L
+  PASS  D2 gap <= 10 ms: block 64, Sub 0, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 0, decay (+350 ms), A->L
+  PASS  D0 finite: block 64, Sub 0, decay (+350 ms)
+  PASS  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), L->A
+  PASS  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), L->A
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), L->A
+  PASS  D1 click ratio <= 2.0: block 64, Sub 100, loud (+40 ms), A->L
+  PASS  D2 gap <= 10 ms: block 64, Sub 100, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, loud (+40 ms), A->L
+  PASS  D0 finite: block 64, Sub 100, loud (+40 ms)
+  PASS  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), L->A
+  PASS  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), L->A
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), L->A
+  PASS  D1 click ratio <= 2.0: block 64, Sub 100, decay (+350 ms), A->L
+  PASS  D2 gap <= 10 ms: block 64, Sub 100, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 64, Sub 100, decay (+350 ms), A->L
+  PASS  D0 finite: block 64, Sub 100, decay (+350 ms)
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), L->A
+  PASS  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), L->A
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), L->A
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, loud (+40 ms), A->L
+  PASS  D2 gap <= 10 ms: block 512, Sub 0, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, loud (+40 ms), A->L
+  PASS  D0 finite: block 512, Sub 0, loud (+40 ms)
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), L->A
+  PASS  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), L->A
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), L->A
+  PASS  D1 click ratio <= 2.0: block 512, Sub 0, decay (+350 ms), A->L
+  PASS  D2 gap <= 10 ms: block 512, Sub 0, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 0, decay (+350 ms), A->L
+  PASS  D0 finite: block 512, Sub 0, decay (+350 ms)
+  PASS  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), L->A
+  PASS  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), L->A
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), L->A
+  PASS  D1 click ratio <= 2.0: block 512, Sub 100, loud (+40 ms), A->L
+  PASS  D2 gap <= 10 ms: block 512, Sub 100, loud (+40 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, loud (+40 ms), A->L
+  PASS  D0 finite: block 512, Sub 100, loud (+40 ms)
+  PASS  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), L->A
+  PASS  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), L->A
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), L->A
+  PASS  D1 click ratio <= 2.0: block 512, Sub 100, decay (+350 ms), A->L
+  PASS  D2 gap <= 10 ms: block 512, Sub 100, decay (+350 ms), A->L
+  PASS  D3 dropout <= 8 samples: block 512, Sub 100, decay (+350 ms), A->L
+  PASS  D0 finite: block 512, Sub 100, decay (+350 ms)
+56/56 PASS
+
+# 04-chug-switch.py
+DI SHA-256 73c4506cd9b2585521473174e7871b0bd228a6bfced3a88b8c3de8861ee4c801 48000 Hz
+steady: 72/72 files identical []
+alloc, Sub 0: alloc_check_probe_active 1, alloc_check_new_calls 0, alloc_check_blocks_with_alloc 0, alloc_check_blocks_total 15000
+alloc, Sub 50: alloc_check_probe_active 1, alloc_check_new_calls 0, alloc_check_blocks_with_alloc 0, alloc_check_blocks_total 15000
+level, base: lowest against the quieter steady engine, median -1.18 dB, worst -6.83 dB
+level, candidate: lowest against the quieter steady engine, median -2.75 dB, worst -7.92 dB
+
+# buzzrig_chug_shell_test, код до правки
+FAIL  engine switch 44100 Hz, block 64, Sub 0: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 37.795817, zeros 53, differing samples 90451]
+FAIL  engine switch 44100 Hz, block 64, Sub 50: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 37.795817, zeros 53, differing samples 100448]
+FAIL  engine switch 44100 Hz, block 512, Sub 0: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 32.590481, zeros 53, differing samples 90440]
+FAIL  engine switch 44100 Hz, block 512, Sub 50: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 30.991294, zeros 53, differing samples 100363]
+FAIL  engine switch 44100 Hz, block 4096, Sub 0: no step, no hole, equal to the steady engine after 10 ms  [14 switches, step/natural 55.475600, zeros 53, differing samples 92448]
+FAIL  engine switch 44100 Hz, block 4096, Sub 50: no step, no hole, equal to the steady engine after 10 ms  [14 switches, step/natural 62.761205, zeros 53, differing samples 97351]
+FAIL  engine switch 44100 Hz, block 37 (variable), Sub 0: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 44.894648, zeros 53, differing samples 90368]
+FAIL  engine switch 44100 Hz, block 37 (variable), Sub 50: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 34.227765, zeros 53, differing samples 99531]
+FAIL  engine switch 48000 Hz, block 64, Sub 0: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 36.544251, zeros 209, differing samples 102580]
+FAIL  engine switch 48000 Hz, block 64, Sub 50: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 36.544251, zeros 209, differing samples 109266]
+FAIL  engine switch 48000 Hz, block 512, Sub 0: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 36.991433, zeros 58, differing samples 103402]
+FAIL  engine switch 48000 Hz, block 512, Sub 50: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 36.991433, zeros 58, differing samples 107946]
+FAIL  engine switch 48000 Hz, block 4096, Sub 0: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 36.991433, zeros 58, differing samples 103402]
+FAIL  engine switch 48000 Hz, block 4096, Sub 50: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 36.991433, zeros 58, differing samples 107946]
+FAIL  engine switch 48000 Hz, block 37 (variable), Sub 0: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 50.594152, zeros 207, differing samples 103047]
+FAIL  engine switch 48000 Hz, block 37 (variable), Sub 50: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 39.242837, zeros 207, differing samples 107307]
+FAIL  engine switch 96000 Hz, block 64, Sub 0: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 73.918018, zeros 115, differing samples 212147]
+FAIL  engine switch 96000 Hz, block 64, Sub 50: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 73.918018, zeros 115, differing samples 218571]
+FAIL  engine switch 96000 Hz, block 512, Sub 0: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 74.368370, zeros 419, differing samples 211867]
+FAIL  engine switch 96000 Hz, block 512, Sub 50: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 74.368370, zeros 419, differing samples 218572]
+FAIL  engine switch 96000 Hz, block 4096, Sub 0: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 74.368370, zeros 115, differing samples 211630]
+FAIL  engine switch 96000 Hz, block 4096, Sub 50: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 74.368370, zeros 115, differing samples 218338]
+FAIL  engine switch 96000 Hz, block 37 (variable), Sub 0: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 69.521107, zeros 414, differing samples 210576]
+FAIL  engine switch 96000 Hz, block 37 (variable), Sub 50: no step, no hole, equal to the steady engine after 10 ms  [15 switches, step/natural 69.521107, zeros 414, differing samples 215664]
+FAIL  engine switch: PDC is published after the crossfade  [58 / 116 -> 116]
+FAIL  engine switch: PDC stays when the switch is taken back halfway
+57 passed, 26 failed
+
+# --bench: base = 8b96cf6, build = кандидат
+19:34  up 10 days,  1:09, 1 user, load averages: 8.66 22.05 22.21
+== di48000.wav 64 base
+bench 04-chug-switch/r/di48000.wav sr=48000 block=64 chain=all-off
+rep1 Legacy Chug 50 %     mean 9.0 us  p50 6.4  p99 89.4  max 276.3 us  | block 1333.3 us  p99 6.7 %  mean 0.7 %
+rep1 Advanced Sub 0 %     mean 65.6 us  p50 37.6  p99 258.2  max 518.9 us  | block 1333.3 us  p99 19.4 %  mean 4.9 %
+rep1 Advanced Sub 100 %   mean 65.9 us  p50 38.1  p99 258.1  max 566.8 us  | block 1333.3 us  p99 19.4 %  mean 4.9 %
+rep2 Legacy Chug 50 %     mean 9.1 us  p50 6.8  p99 88.2  max 267.2 us  | block 1333.3 us  p99 6.6 %  mean 0.7 %
+rep2 Advanced Sub 0 %     mean 66.2 us  p50 38.1  p99 257.0  max 580.0 us  | block 1333.3 us  p99 19.3 %  mean 5.0 %
+rep2 Advanced Sub 100 %   mean 65.7 us  p50 37.9  p99 256.1  max 530.1 us  | block 1333.3 us  p99 19.2 %  mean 4.9 %
+== di48000.wav 64 build
+bench 04-chug-switch/r/di48000.wav sr=48000 block=64 chain=all-off
+rep1 Legacy Chug 50 %     mean 11.5 us  p50 9.2  p99 92.5  max 258.9 us  | block 1333.3 us  p99 6.9 %  mean 0.9 %
+rep1 Advanced Sub 0 %     mean 67.6 us  p50 39.5  p99 258.0  max 539.7 us  | block 1333.3 us  p99 19.4 %  mean 5.1 %
+rep1 Advanced Sub 100 %   mean 67.6 us  p50 39.3  p99 260.8  max 538.2 us  | block 1333.3 us  p99 19.6 %  mean 5.1 %
+rep2 Legacy Chug 50 %     mean 11.4 us  p50 9.2  p99 91.5  max 266.9 us  | block 1333.3 us  p99 6.9 %  mean 0.9 %
+rep2 Advanced Sub 0 %     mean 67.7 us  p50 39.5  p99 258.5  max 533.7 us  | block 1333.3 us  p99 19.4 %  mean 5.1 %
+rep2 Advanced Sub 100 %   mean 67.4 us  p50 39.4  p99 258.9  max 555.2 us  | block 1333.3 us  p99 19.4 %  mean 5.1 %
+== di48000.wav 64 base
+bench 04-chug-switch/r/di48000.wav sr=48000 block=64 chain=all-off
+rep1 Legacy Chug 50 %     mean 8.9 us  p50 6.8  p99 88.9  max 257.5 us  | block 1333.3 us  p99 6.7 %  mean 0.7 %
+rep1 Advanced Sub 0 %     mean 65.6 us  p50 37.7  p99 256.8  max 522.1 us  | block 1333.3 us  p99 19.3 %  mean 4.9 %
+rep1 Advanced Sub 100 %   mean 67.6 us  p50 38.2  p99 264.4  max 583.8 us  | block 1333.3 us  p99 19.8 %  mean 5.1 %
+rep2 Legacy Chug 50 %     mean 9.0 us  p50 6.7  p99 89.2  max 268.6 us  | block 1333.3 us  p99 6.7 %  mean 0.7 %
+rep2 Advanced Sub 0 %     mean 65.7 us  p50 37.8  p99 256.0  max 519.1 us  | block 1333.3 us  p99 19.2 %  mean 4.9 %
+rep2 Advanced Sub 100 %   mean 65.2 us  p50 37.7  p99 255.6  max 595.4 us  | block 1333.3 us  p99 19.2 %  mean 4.9 %
+== di48000.wav 64 build
+bench 04-chug-switch/r/di48000.wav sr=48000 block=64 chain=all-off
+rep1 Legacy Chug 50 %     mean 11.3 us  p50 9.2  p99 92.0  max 250.9 us  | block 1333.3 us  p99 6.9 %  mean 0.9 %
+rep1 Advanced Sub 0 %     mean 67.5 us  p50 39.5  p99 261.5  max 533.7 us  | block 1333.3 us  p99 19.6 %  mean 5.1 %
+rep1 Advanced Sub 100 %   mean 67.2 us  p50 39.5  p99 258.3  max 547.3 us  | block 1333.3 us  p99 19.4 %  mean 5.0 %
+rep2 Legacy Chug 50 %     mean 11.3 us  p50 8.7  p99 92.3  max 307.5 us  | block 1333.3 us  p99 6.9 %  mean 0.8 %
+rep2 Advanced Sub 0 %     mean 67.3 us  p50 39.4  p99 257.8  max 545.9 us  | block 1333.3 us  p99 19.3 %  mean 5.0 %
+rep2 Advanced Sub 100 %   mean 67.0 us  p50 39.4  p99 255.5  max 523.0 us  | block 1333.3 us  p99 19.2 %  mean 5.0 %
+== di96000.wav 512 base
+bench 04-chug-switch/r/di96000.wav sr=96000 block=512 chain=all-off
+rep1 Legacy Chug 50 %     mean 49.1 us  p50 26.5  p99 240.8  max 270.8 us  | block 5333.3 us  p99 4.5 %  mean 0.9 %
+rep1 Advanced Sub 0 %     mean 665.4 us  p50 351.3  p99 3310.8  max 5231.0 us  | block 5333.3 us  p99 62.1 %  mean 12.5 %
+rep1 Advanced Sub 100 %   mean 668.6 us  p50 352.4  p99 3323.8  max 5276.9 us  | block 5333.3 us  p99 62.3 %  mean 12.5 %
+rep2 Legacy Chug 50 %     mean 49.3 us  p50 26.5  p99 241.1  max 292.0 us  | block 5333.3 us  p99 4.5 %  mean 0.9 %
+rep2 Advanced Sub 0 %     mean 664.2 us  p50 349.5  p99 3308.4  max 5351.8 us  | block 5333.3 us  p99 62.0 %  mean 12.5 %
+rep2 Advanced Sub 100 %   mean 663.9 us  p50 354.1  p99 3293.5  max 5253.3 us  | block 5333.3 us  p99 61.8 %  mean 12.4 %
+== di96000.wav 512 build
+bench 04-chug-switch/r/di96000.wav sr=96000 block=512 chain=all-off
+rep1 Legacy Chug 50 %     mean 63.8 us  p50 41.0  p99 267.4  max 321.0 us  | block 5333.3 us  p99 5.0 %  mean 1.2 %
+rep1 Advanced Sub 0 %     mean 694.9 us  p50 373.2  p99 3426.1  max 5781.2 us  | block 5333.3 us  p99 64.2 %  mean 13.0 %
+rep1 Advanced Sub 100 %   mean 761.8 us  p50 403.8  p99 3702.8  max 5951.5 us  | block 5333.3 us  p99 69.4 %  mean 14.3 %
+rep2 Legacy Chug 50 %     mean 69.5 us  p50 42.7  p99 291.7  max 294.9 us  | block 5333.3 us  p99 5.5 %  mean 1.3 %
+rep2 Advanced Sub 0 %     mean 746.2 us  p50 387.1  p99 3668.3  max 5801.5 us  | block 5333.3 us  p99 68.8 %  mean 14.0 %
+rep2 Advanced Sub 100 %   mean 747.5 us  p50 388.4  p99 3647.9  max 5859.6 us  | block 5333.3 us  p99 68.4 %  mean 14.0 %
+== di96000.wav 512 base
+bench 04-chug-switch/r/di96000.wav sr=96000 block=512 chain=all-off
+rep1 Legacy Chug 50 %     mean 51.9 us  p50 26.1  p99 268.3  max 285.0 us  | block 5333.3 us  p99 5.0 %  mean 1.0 %
+rep1 Advanced Sub 0 %     mean 709.4 us  p50 367.4  p99 3507.2  max 5593.6 us  | block 5333.3 us  p99 65.8 %  mean 13.3 %
+rep1 Advanced Sub 100 %   mean 707.2 us  p50 368.7  p99 3499.7  max 5336.8 us  | block 5333.3 us  p99 65.6 %  mean 13.3 %
+rep2 Legacy Chug 50 %     mean 51.1 us  p50 26.0  p99 267.8  max 294.8 us  | block 5333.3 us  p99 5.0 %  mean 1.0 %
+rep2 Advanced Sub 0 %     mean 679.3 us  p50 354.0  p99 3333.4  max 5157.3 us  | block 5333.3 us  p99 62.5 %  mean 12.7 %
+rep2 Advanced Sub 100 %   mean 667.2 us  p50 352.8  p99 3329.4  max 5311.0 us  | block 5333.3 us  p99 62.4 %  mean 12.5 %
+== di96000.wav 512 build
+bench 04-chug-switch/r/di96000.wav sr=96000 block=512 chain=all-off
+rep1 Legacy Chug 50 %     mean 63.7 us  p50 41.0  p99 268.6  max 304.1 us  | block 5333.3 us  p99 5.0 %  mean 1.2 %
+rep1 Advanced Sub 0 %     mean 681.2 us  p50 362.8  p99 3323.9  max 5278.8 us  | block 5333.3 us  p99 62.3 %  mean 12.8 %
+rep1 Advanced Sub 100 %   mean 685.7 us  p50 367.8  p99 3353.4  max 5220.1 us  | block 5333.3 us  p99 62.9 %  mean 12.9 %
+rep2 Legacy Chug 50 %     mean 64.1 us  p50 41.6  p99 261.1  max 314.9 us  | block 5333.3 us  p99 4.9 %  mean 1.2 %
+rep2 Advanced Sub 0 %     mean 681.8 us  p50 366.7  p99 3321.5  max 5734.0 us  | block 5333.3 us  p99 62.3 %  mean 12.8 %
+rep2 Advanced Sub 100 %   mean 680.5 us  p50 365.3  p99 3323.6  max 5174.3 us  | block 5333.3 us  p99 62.3 %  mean 12.8 %
+19:35  up 10 days,  1:10, 1 user, load averages: 5.09 18.36 20.80

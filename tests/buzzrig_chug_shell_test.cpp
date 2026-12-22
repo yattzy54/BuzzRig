@@ -116,6 +116,9 @@ static double maxAbsDiff(const juce::AudioBuffer<float>& a, int offA, const juce
             m = std::max(m, std::abs(static_cast<double>(a.getSample(c, offA + i)) - b.getSample(c, offB + i)));
     return m;
 }
+// The state-variable filters stop decaying around 1e-36: smaller changes are flushed to zero. Both engines leave that on their
+// output after every note, so an engine that keeps running (04-chug-switch) is silent below this level, not at exactly 0.
+static constexpr float kRoundingTail = 1e-30f;
 static double toDb(double x) { return 20.0 * std::log10(std::max(x, 1e-12)); }
 
 
@@ -377,11 +380,11 @@ int main(int argc, char** argv) {
         juce::AudioBuffer<float> silence(2, static_cast<int>(sr * 0.3));
         silence.clear();
         run(bz, silence, block);
-        setPlain(bz.getAPVTS(), P::kChugAdvEngine, 1);          // re-enter: engine must be reset, not replay old audio
+        setPlain(bz.getAPVTS(), P::kChugAdvEngine, 1);          // re-enter: the engine ran on, it must not replay old audio
         const auto out = run(bz, silence, block);
         double peak = 0;
         for (int ch = 0; ch < 2; ++ch) peak = std::max<double>(peak, out.getMagnitude(ch, 0, out.getNumSamples()));
-        check(peak == 0.0, "engine re-enable: silence in -> exactly silence out (no old audio)", std::to_string(toDb(peak)) + " dBFS");
+        check(peak < kRoundingTail, "engine re-enable: silence in -> silence out (no old audio)", juce::String(peak, 40).toStdString());
         BuzzRigProcessor sw;
         prepare(sw, sr, block);
         allOff(sw.getAPVTS());
@@ -398,6 +401,113 @@ int main(int argc, char** argv) {
                 for (int i = 0; i < n; ++i) { const float v = w.getSample(ch, i); finite = finite && std::isfinite(v); mx = std::max<double>(mx, std::abs(v)); }
         }
         check(finite && mx < 1.0, "engine toggled every 40 blocks: finite and bounded", "peak " + std::to_string(toDb(mx)) + " dBFS");
+    }
+
+    // ---- 5b. Engine switch during a note (04-chug-switch): no dropout, no step, settled after 10 ms, PDC afterwards --------
+    for (const double sr : {44100.0, 48000.0, 96000.0}) {
+        for (const auto& blocks : std::vector<std::vector<int>>{{64}, {512}, {4096}, {37, 1, 700, 64, 333}}) {
+            for (const float sub : {0.0f, 50.0f}) {
+                const auto in = makeInput(sr, 2.6);
+                const int total = in.getNumSamples();
+                // engineAt: engine wanted at this position; marks: where it changes (block starts)
+                auto play = [&](auto engineAt, std::vector<int>* marks) {
+                    BuzzRigProcessor bz;
+                    prepare(bz, sr, 512); // 4096 and 700 are longer than prepared
+                    allOff(bz.getAPVTS());
+                    Card c; c.sub = sub; applyCardBuzz(bz.getAPVTS(), c);
+                    setPlain(bz.getAPVTS(), P::kChug, 50);
+                    juce::AudioBuffer<float> out(2, total);
+                    juce::MidiBuffer midi;
+                    int last = -1;
+                    size_t k = 0;
+                    for (int pos = 0; pos < total;) {
+                        const int n = std::min(blocks[k++ % blocks.size()], total - pos);
+                        const int engine = engineAt(pos);
+                        if (engine != last) {
+                            setPlain(bz.getAPVTS(), P::kChugAdvEngine, engine);
+                            if (last >= 0 && marks != nullptr) marks->push_back(pos);
+                            last = engine;
+                        }
+                        juce::AudioBuffer<float> w(2, n);
+                        for (int ch = 0; ch < 2; ++ch) w.copyFrom(ch, 0, in, ch, pos, n);
+                        bz.processBlock(w, midi);
+                        for (int ch = 0; ch < 2; ++ch) out.copyFrom(ch, pos, w, ch, 0, n);
+                        pos += n;
+                    }
+                    return out;
+                };
+                const juce::AudioBuffer<float> steady[2] = {play([](int) { return 0; }, nullptr), play([](int) { return 1; }, nullptr)};
+                std::vector<int> marks;
+                const auto sw = play([sr](int pos) { return static_cast<int>(pos / (0.17 * sr)) % 2; }, &marks);
+                const int w5 = static_cast<int>(0.005 * sr), fade = static_cast<int>(std::lround(0.010 * sr));
+                double ratio = 0; int zeros = 0, unsettled = 0;
+                for (size_t k = 0; k < marks.size(); ++k) {
+                    const int b = marks[k], to = k % 2 == 0 ? 1 : 0, end = k + 1 < marks.size() ? marks[k + 1] : total;
+                    double natural = 1e-6, step = 0;
+                    int run0 = 0;
+                    for (int i = b - w5; i < std::min(end, b + fade + w5); ++i) {
+                        for (const auto& r : steady) natural = std::max<double>(natural, std::abs(r.getSample(0, i) - r.getSample(0, i - 1)));
+                        if (i < b) continue;
+                        step = std::max<double>(step, std::abs(sw.getSample(0, i) - sw.getSample(0, i - 1)));
+                        const bool hole = sw.getSample(0, i) == 0.0f && std::abs(steady[to].getSample(0, i)) > 1e-4f;
+                        zeros = std::max(zeros, run0 = hole ? run0 + 1 : 0);
+                    }
+                    ratio = std::max(ratio, step / natural);
+                    for (int i = b + fade; i < end; ++i) unsettled += sw.getSample(0, i) != steady[to].getSample(0, i);
+                }
+                check(marks.size() >= 8 && ratio <= 2.0 && zeros <= 8 && unsettled == 0,
+                      "engine switch " + std::to_string(static_cast<int>(sr)) + " Hz, block " + std::to_string(blocks[0]) + (blocks.size() > 1 ? " (variable)" : "")
+                          + ", Sub " + std::to_string(static_cast<int>(sub)) + ": no step, no hole, equal to the steady engine after 10 ms",
+                      std::to_string(marks.size()) + " switches, step/natural " + std::to_string(ratio) + ", zeros " + std::to_string(zeros)
+                          + ", differing samples " + std::to_string(unsettled));
+            }
+        }
+    }
+    {
+        const double sr = 48000.0;
+        BuzzRigProcessor bz;
+        prepare(bz, sr, 64);
+        allOff(bz.getAPVTS());
+        bz.performHousekeeping();
+        const int legacy = bz.getLatencySamples();
+        const auto sig = makeInput(sr, 0.3);
+        juce::AudioBuffer<float> block64(2, 64);
+        auto feed = [&](int blocks) {
+            for (int k = 0; k < blocks; ++k) {
+                for (int ch = 0; ch < 2; ++ch) block64.copyFrom(ch, 0, sig, ch, 6000 + 64 * k, 64);
+                juce::MidiBuffer m;
+                bz.processBlock(block64, m);
+            }
+            bz.performHousekeeping();
+            return bz.getLatencySamples();
+        };
+        feed(20);
+        setPlain(bz.getAPVTS(), P::kChugAdvEngine, 1);
+        const int during = feed(7), after = feed(1); // 448 and 512 of 480 samples
+        check(during == legacy && after > legacy, "engine switch: PDC is published after the crossfade",
+              std::to_string(legacy) + " / " + std::to_string(during) + " -> " + std::to_string(after));
+        setPlain(bz.getAPVTS(), P::kChugAdvEngine, 0);
+        const int back = feed(3);
+        setPlain(bz.getAPVTS(), P::kChugAdvEngine, 1);
+        check(back == after && feed(3) == after, "engine switch: PDC stays when the switch is taken back halfway");
+        setPlain(bz.getAPVTS(), P::kChugAdvEngine, 0);
+        juce::Thread::sleep(1100);
+        bz.performHousekeeping();
+        check(bz.getLatencySamples() == legacy, "engine switch: without running audio the PDC follows the parameter");
+        // The octave voice is off while Legacy plays at Sub Mix 0: switched on later it must not replay what it held.
+        BuzzRigProcessor sub;
+        prepare(sub, sr, 64);
+        allOff(sub.getAPVTS());
+        Card c; c.sub = 50; applyCardBuzz(sub.getAPVTS(), c);
+        run(sub, makeInput(sr, 0.4), 64);
+        c.sub = 0; applyCardBuzz(sub.getAPVTS(), c);
+        setPlain(sub.getAPVTS(), P::kChugAdvEngine, 0);
+        juce::AudioBuffer<float> silence(2, static_cast<int>(0.5 * sr));
+        silence.clear();
+        run(sub, silence, 64);
+        c.sub = 50; applyCardBuzz(sub.getAPVTS(), c);
+        const auto out = run(sub, silence, 64);
+        check(out.getMagnitude(0, out.getNumSamples()) < kRoundingTail, "engine switch: a paused octave voice starts empty");
     }
 
     // ---- 6. Sub Mix automation 0->100->0 through the host parameter, block 64/511 ----------------------------------------

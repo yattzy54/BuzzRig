@@ -544,8 +544,18 @@ private:
     polypitch::SplicePitchEngine transposeEngine_;
     polypitch::PolyPitchEngine transposeHqEngine_;
     ChugShaper chugShaper_;
-    ChugShaper chugAdvanced_;            // Advanced topology (+58 smp @48k), processed only while chugAdv_engine = 1
-    bool chugAdvancedActive_ = false;    // audio thread only: engine last processed, to reset the one being entered
+    ChugShaper chugAdvanced_;            // Advanced topology (+58 smp @48k)
+    // 04-chug-switch: both engines always run, so the one switched to is in its settled state. The position moves
+    // over the whole length in 10 ms: 0 = Legacy, middle = Legacy delayed by the Advanced latency, end = Advanced. One half
+    // shifts the time, the other changes the engine between aligned signals. Audio thread only.
+    void processChug(juce::AudioBuffer<float>& buffer, int numSamples, bool advanced);
+    int chugPos_ = 0, chugLength_ = 480;
+    FixedDelay chugLegacyDelay_;
+    juce::AudioBuffer<float> chugAdvScratch_, chugLegacyScratch_;
+    // Engine whose latency the PDC contains, set by the audio thread when a switch has finished. -1 = follow the
+    // parameter: nothing processed yet, or a state was just restored.
+    std::atomic<int> chugSettled_{-1};
+    std::atomic<juce::uint32> lastBlockMs_{0};
     polypitch::SplicePitchEngine wowEngine_;
     polypitch::SplicePitchEngine oct1Engine_;
     polypitch::SplicePitchEngine oct2Engine_;
