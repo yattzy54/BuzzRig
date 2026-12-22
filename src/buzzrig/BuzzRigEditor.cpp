@@ -2268,7 +2268,11 @@ void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
 // Meter and overload LED of the compressor. Repaints only its own strip, and only when what it shows changes.
 void BuzzRigEditor::updateCompMeter() {
     constexpr int kOverHoldTicks = 30; // ~1 s at 30 Hz
-    const float db = std::round(processor_.getCompReductionDb() * 10.0f) * 0.1f;
+    // Off reads 0 here too: with the host stopped no block comes to clear the last value.
+    const auto& apvts = processor_.getAPVTS();
+    const bool running = apvts.getRawParameterValue(param::kCompOn)->load() >= 0.5f
+                         && apvts.getRawParameterValue(param::kPitchSecOn)->load() >= 0.5f;
+    const float db = running ? std::round(processor_.getCompReductionDb() * 10.0f) * 0.1f : 0.0f;
     const bool wasOver = compOverTicks_ > 0;
     if (processor_.takeCompOverload()) compOverTicks_ = kOverHoldTicks;
     else if (compOverTicks_ > 0) --compOverTicks_;
