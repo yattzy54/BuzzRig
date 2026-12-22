@@ -15,10 +15,10 @@
 #include <string>
 #include <vector>
 
-static std::atomic<bool> g_countAllocs{false};
+static thread_local bool g_countAllocs = false;  // the processBlock thread only: JUCE timer / loader threads may allocate meanwhile
 static std::atomic<long> g_allocs{0};
 void* operator new(std::size_t n) {
-    if (g_countAllocs.load()) ++g_allocs;
+    if (g_countAllocs) ++g_allocs;
     if (void* p = std::malloc(n ? n : 1)) return p;
     throw std::bad_alloc();
 }

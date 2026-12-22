@@ -12,7 +12,7 @@ using Mode = InputComp::Mode;
 
 // --- allocation counter (process() must not allocate) -----------------------
 static long gAllocs = 0;
-static bool gCount = false;
+static thread_local bool gCount = false;  // the processBlock thread only: JUCE timer / loader threads may allocate meanwhile
 void* operator new(std::size_t n) {
     if (gCount) ++gAllocs;
     if (void* p = std::malloc(n)) return p;

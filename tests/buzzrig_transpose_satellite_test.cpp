@@ -19,10 +19,10 @@ using buzzrig::satellite::TransposeSatelliteProcessor;
 using buzzrig::satellite::TransposeSatelliteEditor;
 
 // Allocation counter (armed around processBlock only).
-static std::atomic<bool> g_armed{false};
+static thread_local bool g_armed = false;  // the processBlock thread only: JUCE timer / loader threads may allocate meanwhile
 static std::atomic<int> g_allocs{0};
 void* operator new(std::size_t n) {
-    if (g_armed.load(std::memory_order_relaxed)) ++g_allocs;
+    if (g_armed) ++g_allocs;
     if (void* p = std::malloc(n ? n : 1)) return p;
     throw std::bad_alloc();
 }

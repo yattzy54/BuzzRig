@@ -10,10 +10,10 @@
 #include <vector>
 
 // Allocation counter for the audio-thread check.
-static std::atomic<bool> gCount{false};
+static thread_local bool gCount = false;  // the processBlock thread only: JUCE timer / loader threads may allocate meanwhile
 static std::atomic<long> gAllocs{0};
 static void* countedAlloc(std::size_t n) {
-    if (gCount.load(std::memory_order_relaxed))
+    if (gCount)
         ++gAllocs;
     if (void* p = std::malloc(n != 0 ? n : 1))
         return p;

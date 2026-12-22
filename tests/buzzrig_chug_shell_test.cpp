@@ -177,15 +177,25 @@ int main(int argc, char** argv) {
         auto& a = bz.getAPVTS();
         const auto& ps = bz.getParameters();
         const int n = ps.size();
-        const char* tail[] = {"chugAdv_chug", "chugAdv_low_cut", "chugAdv_focus_freq", "chugAdv_out_trim", "chugAdv_mode",
-                              "chugAdv_bypass", "chugAdv_sub_mix", "chugAdv_engine",
-                              "kgMode"};   // 08-gate-expander appended kgMode after the Chug Advanced block
-        bool order = n >= 9;
+        const char* block[] = {"chugAdv_chug", "chugAdv_low_cut", "chugAdv_focus_freq", "chugAdv_out_trim", "chugAdv_mode",
+                               "chugAdv_bypass", "chugAdv_sub_mix", "chugAdv_engine",
+                               "kgMode"};   // 08-gate-expander appended kgMode after the Chug Advanced block
+        auto param = [&](int i) { return dynamic_cast<juce::AudioProcessorParameterWithID*>(ps[i]); };
+        int first = -1;
+        for (int i = 0; i < n; ++i)
+            if (param(i)->getParameterID() == block[0]) first = i;
+        // Later cards append after kgMode, so the block is located by ID, not counted from the end of the list.
+        bool order = first > 0 && first + 9 <= n && param(first - 1)->getParameterID() == P::kKgBypass;
         for (int i = 0; i < 9 && order; ++i)
-            order = dynamic_cast<juce::AudioProcessorParameterWithID*>(ps[n - 9 + i])->getParameterID() == tail[i];
-        check(order, "BuzzRig: chugAdv_* + engine, then kgMode, are the last 9 parameters in descriptor order, Sub Mix last of the module");
-        auto* last = dynamic_cast<juce::AudioProcessorParameterWithID*>(ps[n - 1]);
-        check(last && last->getVersionHint() == 2, "BuzzRig: new parameters carry version hint 2");
+            order = param(first + i)->getParameterID() == block[i];
+        check(order, "BuzzRig: chugAdv_* + engine, then kgMode, are 9 consecutive parameters in descriptor order right after kgBypass, "
+                     "Sub Mix last of the module", "first idx " + std::to_string(first) + " of " + std::to_string(n));
+        std::string badHint;
+        for (const char* id : block) {
+            auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*>(a.getParameter(id));
+            if (w == nullptr || w->getVersionHint() != 2) badHint += std::string(id) + " ";
+        }
+        check(badHint.empty(), "BuzzRig: chugAdv_*, engine and kgMode carry version hint 2", badHint);
         check(getPlain(a, P::kChugAdvSubMix) == 0.0f, "BuzzRig: Sub Mix default 0 %");
         check(getPlain(a, P::kChugAdvEngine) == 0.0f, "BuzzRig: engine default Legacy");
         check(is(a, P::kChugAdvChug, 50) && is(a, P::kChugAdvLowCut, 85) && is(a, P::kChugAdvFocus, 145) && is(a, P::kChugAdvTrim, 0),

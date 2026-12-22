@@ -12,6 +12,8 @@
 #include "buzzrig/BuzzRigProcessor.h"
 
 #include <CoreFoundation/CoreFoundation.h>
+#include <objc/message.h>
+#include <objc/runtime.h>
 
 #include <algorithm>
 #include <atomic>
@@ -102,6 +104,18 @@ juce::File writeIr(const juce::File& dir, const juce::String& name, float decay,
     return f;
 }
 
+// Part F puts real AlertWindows on screen. AppKit animates their appearance / closing on a background thread, and one such
+// animation still running when main() returns crashed the exiting process (SIGSEGV in _NSWindowTransformAnimation).
+// Switch the animations off for this process only (registration domain: in memory, nothing is written to disk).
+void disableWindowAnimations() {
+    const id defaults = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSUserDefaults"), sel_registerName("standardUserDefaults"));
+    const void* keys[] = {CFSTR("NSAutomaticWindowAnimationsEnabled")};
+    const void* values[] = {kCFBooleanFalse};
+    const auto dict = CFDictionaryCreate(nullptr, keys, values, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    reinterpret_cast<void (*)(id, SEL, CFDictionaryRef)>(objc_msgSend)(defaults, sel_registerName("registerDefaults:"), dict);
+    CFRelease(dict);
+}
+
 // Loader jobs run on the pool; their completion is posted to the message loop.
 bool pump(const std::function<bool()>& done, int timeoutMs = 8000) {
     const auto t0 = juce::Time::getMillisecondCounter();
@@ -169,9 +183,13 @@ void resetAudio(BuzzRigProcessor& p) { p.prepareToPlay(kSr, kBlock); p.performHo
 int main(int argc, char** argv) {
     if (argc > 1) kSr = std::atof(argv[1]);
     juce::ScopedJuceInitialiser_GUI juceInit;
+    disableWindowAnimations();
 
-    const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig-routing-test");
-    dir.deleteRecursively(); dir.createDirectory();
+    // Unique per process: parallel runs must not share (and delete) each other's fixtures.
+    const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory)
+                         .getChildFile("buzzrig-routing-test-" + juce::Uuid().toString());
+    dir.createDirectory();
+    const juce::ScopeGuard removeDir { [&dir] { dir.deleteRecursively(); } };
     const auto namA = writeLinearModel(dir, "ampA.nam", 400, 0.20f, 11u);
     const auto namB = writeLinearModel(dir, "ampB.nam", 700, 0.12f, 22u);
     const auto irA = writeIr(dir, "irA.wav", 6.0f, 5u);

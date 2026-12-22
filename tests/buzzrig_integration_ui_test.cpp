@@ -139,9 +139,11 @@ int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI init;
     const juce::File shots = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
     if (argc > 1) shots.createDirectory();
-    auto temp = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig16tabs");
-    temp.deleteRecursively();
+    // Unique per process: parallel runs must not share (and delete) each other's fixtures.
+    auto temp = juce::File::getSpecialLocation(juce::File::tempDirectory)
+                    .getChildFile("buzzrig16tabs-" + juce::Uuid().toString());
     temp.createDirectory();
+    const juce::ScopeGuard removeTemp { [&temp] { temp.deleteRecursively(); } };
 
     // ---------------- tabs ----------------
     {
@@ -626,7 +628,6 @@ int main(int argc, char** argv) {
               strip ? strip->cell(3) : juce::String());
     }
 
-    temp.deleteRecursively();
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;
 }

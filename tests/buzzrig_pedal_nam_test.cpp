@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-static std::atomic<bool> gArmed{false};
+static thread_local bool gArmed = false;  // the processBlock thread only: JUCE timer / loader threads may allocate meanwhile
 static std::atomic<long> gAllocs{0};
 void* operator new(std::size_t n) { if (gArmed) ++gAllocs; if (void* p = std::malloc(n)) return p; throw std::bad_alloc(); }
 void* operator new[](std::size_t n) { if (gArmed) ++gAllocs; if (void* p = std::malloc(n)) return p; throw std::bad_alloc(); }
@@ -114,8 +114,11 @@ double maxDiff(const std::vector<float>& a, const std::vector<float>& b) {
 } // namespace
 
 int main() {
-    const auto dir = juce::File(juce::String(std::filesystem::temp_directory_path().string())).getChildFile("buzzrig-pedal-nam-test");
-    dir.deleteRecursively(); dir.createDirectory();
+    // Unique per process: parallel runs must not share (and delete) each other's fixtures.
+    const auto dir = juce::File(juce::String(std::filesystem::temp_directory_path().string()))
+                         .getChildFile("buzzrig-pedal-nam-test-" + juce::Uuid().toString());
+    dir.createDirectory();
+    const juce::ScopeGuard removeDir { [&dir] { dir.deleteRecursively(); } };
     const auto linA = writeLinearModel(dir, 600, 48000.0);
     const auto linB = writeLinearModel(dir, 3000, 48000.0);
     const auto lstm = writeLstmModel(dir, 8, 48000.0);
@@ -223,7 +226,6 @@ int main() {
         }
     }
 
-    dir.deleteRecursively();
     std::cout << (gRun - gFail) << "/" << gRun << " checks passed\n";
     return gFail == 0 ? 0 : 1;
 }
