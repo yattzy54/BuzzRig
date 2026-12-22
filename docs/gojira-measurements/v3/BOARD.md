@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 189** · ✅ 48 · 🟡 94 · 🔄 5 · ➡️ 0 · ⬜ 42 · ⛔ 0
+**Всего 190** · ✅ 48 · 🟡 94 · 🔄 4 · ➡️ 0 · ⬜ 44 · ⛔ 0
 
-## Сейчас в работе (5)
+## Сейчас в работе (4)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -24,13 +24,14 @@
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
 | 🔄 [`21-hm2`](TASKS.md) | 1.5 E1 | профиль Drive HM-2 |
-| 🔄 [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости |
 
-## Можно брать по порядку волн (9)
+## Можно брать по порядку волн (11)
 
 | ID | Волна | Задача |
 |---|---|---|
+| ⬜ [`05-amp-click`](TASKS.md) | MVP M1 | щелчок усилителя при старте на тишине |
 | ⬜ [`24-rig-ab`](TASKS.md) | MVP M5 | Сравнение A/B всего рига |
+| ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости |
 | ⬜ [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
 | ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
@@ -173,7 +174,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/11 готово, 8 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/12 готово, 8 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -183,6 +184,7 @@
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
 - 🟡 `05-nam-start` — модель NAM готова с первого отсчёта; осталось: хост, слух ([отчёт](iterations/05-nam-start.md))
 - 🟡 `05-amp-start` — первые 15 мс усилителя; осталось: хост, слух ([отчёт](iterations/05-amp-start.md))
+- ⬜ `05-amp-click` — щелчок усилителя при старте на тишине
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 - 🟡 `05-pedal-block` — Pedal NAM при блоке больше подготовленного; осталось: хост, слух ([отчёт](iterations/05-pedal-block.md))
@@ -403,7 +405,7 @@
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
 - 🟡 `24-limiter` — лимитер после OUTPUT с CEILING и GR, задержка 0, по умолчанию выключен; осталось: хост, слух ([отчёт](iterations/24-limiter.md))
 - ⬜ `24-rig-ab` — Сравнение A/B всего рига
-- 🔄 `24-presets` — Банк MVP и баланс громкости
+- ⬜ `24-presets` — стенд громкости готов, база девяти программ снята; осталось: независимость от прежней программы, решение R29, сам банк ([отчёт](iterations/24-presets.md))
 - ⬜ `24-mvp` — Приёмка кандидата MVP владельцем
 - ⬜ `24-relink` — Восстановление перемещённых моделей и IR
 - ⬜ `24-simple` — Простое управление и Advanced

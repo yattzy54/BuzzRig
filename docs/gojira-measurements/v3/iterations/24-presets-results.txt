@@ -1,0 +1,303 @@
+# 24-presets · measurement log
+DI A01, A04, B01, B02: 5..25 s, + 4 s tail; 48 kHz, block 512; clip knee 0.89
+buzzrig_render SHA-256 ced1f4590dfa05f25ee0f61c5d63f2988fb9c486e5b1c967968a260b810a4b45
+buzzrig_presets_probe SHA-256 c018d7bb8a92c854ed2fdce89eb48e141699518c328bc1cdbce3212595a8801a
+
+## M1 meter
+sine -23 dBFS, 20 s           44100 Hz   -22.991 LUFS  want -23
+sine -23 dBFS, 20 s           48000 Hz   -22.993 LUFS  want -23
+sine -23 dBFS, 20 s           96000 Hz   -23.011 LUFS  want -23
+sine -33 dBFS, 20 s           44100 Hz   -32.991 LUFS  want -33
+sine -33 dBFS, 20 s           48000 Hz   -32.993 LUFS  want -33
+sine -33 dBFS, 20 s           96000 Hz   -33.011 LUFS  want -33
+gate -36/-23/-36              44100 Hz   -23.011 LUFS  want -23
+gate -36/-23/-36              48000 Hz   -23.014 LUFS  want -23
+gate -36/-23/-36              96000 Hz   -23.031 LUFS  want -23
+gate -72/-36/-23/-36/-72      44100 Hz   -23.011 LUFS  want -23
+gate -72/-36/-23/-36/-72      48000 Hz   -23.014 LUFS  want -23
+gate -72/-36/-23/-36/-72      96000 Hz   -23.031 LUFS  want -23
+steps -26/-20/-26             44100 Hz   -22.976 LUFS  want -23
+steps -26/-20/-26             48000 Hz   -22.979 LUFS  want -23
+steps -26/-20/-26             96000 Hz   -22.996 LUFS  want -23
+true peak fs/4, phase   0.0   sample  -6.021  true  -6.021 dBTP  want -6.021
+true peak fs/4, phase  45.0   sample  -9.031  true  -6.021 dBTP  want -6.021
+true peak fs/4, phase  60.0   sample  -7.270  true  -6.039 dBTP  want -6.021
+true peak fs/4, phase  67.5   sample  -6.708  true  -6.020 dBTP  want -6.021
+DI A01: LUFS -27.77 (ffmpeg -27.8), RMS -35.71, peak -10.99, true peak -10.99 (ffmpeg -11.0), SHA-256 73c4506cd9b25855
+DI A04: LUFS -33.77 (ffmpeg -33.8), RMS -37.38, peak -16.45, true peak -16.44 (ffmpeg -16.4), SHA-256 18a4d1131bc31bab
+DI B01: LUFS -24.06 (ffmpeg -24.1), RMS -27.39, peak -7.39, true peak -7.39 (ffmpeg -7.4), SHA-256 ec0a8abe24f78975
+DI B02: LUFS -34.75 (ffmpeg -34.8), RMS -40.39, peak -20.78, true peak -20.78 (ffmpeg -20.8), SHA-256 d7de0ab123f793a5
+M1: PASS · worst LUFS error 0.031 LU, true peak -0.019..+0.000 dB, against ffmpeg 0.051 LU
+
+## Base table, M2 repeat, M7 offline, M9 cold
+programs in the source: 9
+count: PASS · 9 programs, 0..8
+program                                      DI    LUFS-I     RMS    peak    dBTP   >knee clip dB  SHA-256
+0 Modern Hot Rhythm (High-Gain)              A01   -23.97  -33.60  -14.96  -14.95       0    0.00  f41d7a5bd4cf
+0 Modern Hot Rhythm (High-Gain)              A04   -23.42  -28.11  -14.70  -14.67       0    0.00  bd138c3ef11f
+0 Modern Hot Rhythm (High-Gain)              B01   -24.01  -28.68  -14.62  -14.53       0    0.00  3ddae4b5f9f9
+0 Modern Hot Rhythm (High-Gain)              B02   -23.63  -30.74  -14.90  -14.90       0    0.00  975e03c81062
+1 Rust Crunch (Tight Rhythm)                 A01   -23.02  -32.43  -13.98  -13.96       0    0.00  80a88009bfe5
+1 Rust Crunch (Tight Rhythm)                 A04   -22.21  -26.82  -13.78  -13.77       0    0.00  77b7221445ac
+1 Rust Crunch (Tight Rhythm)                 B01   -22.60  -27.15  -11.17  -11.17       0    0.00  1ef5929f6ee7
+1 Rust Crunch (Tight Rhythm)                 B02   -22.27  -29.09  -13.22  -13.22       0    0.00  518f453ee8e2
+2 Frozen Shimmer (Ambient Clean)             A01   -34.67  -40.43  -19.36  -19.34       0    0.00  af1f601652aa
+2 Frozen Shimmer (Ambient Clean)             A04   -36.12  -41.04  -17.79  -17.67       0    0.00  12f2642b396c
+2 Frozen Shimmer (Ambient Clean)             B01   -29.05  -31.80  -16.12  -16.09       0    0.00  aa1f71d84a38
+2 Frozen Shimmer (Ambient Clean)             B02   -38.47  -44.51  -23.67  -23.67       0    0.00  6c1b1b80dad6
+3 Octave Dive (WOW +2 Oct)                   A01   -23.70  -34.17  -16.66  -16.60       0    0.00  f916180e21e1
+3 Octave Dive (WOW +2 Oct)                   A04   -23.61  -29.03  -16.32  -16.21       0    0.00  cc407897ef2b
+3 Octave Dive (WOW +2 Oct)                   B01   -22.84  -28.86  -15.98  -15.94       0    0.00  cee7a7c325a6
+3 Octave Dive (WOW +2 Oct)                   B02   -23.23  -31.19  -16.39  -16.30       0    0.00  490fa379a16f
+4 Drop C Chug (-4 st + Doubler)              A01   -22.94  -32.59  -13.93  -13.93       0    0.00  b7c43cfabcae
+4 Drop C Chug (-4 st + Doubler)              A04   -22.53  -27.07  -13.83  -13.80       0    0.00  fb8e467bad74
+4 Drop C Chug (-4 st + Doubler)              B01   -23.34  -28.17  -14.04  -14.04       0    0.00  48915483f24d
+4 Drop C Chug (-4 st + Doubler)              B02   -22.60  -29.73  -13.89  -13.88       0    0.00  fd7d88221f3c
+5 Octave Doom Wall (OCT Sub)                 A01   -23.34  -32.48  -13.72  -13.72       0    0.00  a169b6a2604a
+5 Octave Doom Wall (OCT Sub)                 A04   -22.37  -26.71  -13.49  -13.46       0    0.00  ba6cefede592
+5 Octave Doom Wall (OCT Sub)                 B01   -22.99  -27.34  -11.70  -11.69       0    0.00  93eda649d7f9
+5 Octave Doom Wall (OCT Sub)                 B02   -22.55  -29.27  -12.79  -12.73       0    0.00  c26b0abf5396
+6 Soaring Tape Lead (Hot + DLY/REV)          A01   -24.97  -33.06  -15.10  -15.09       0    0.00  4ccd5a4140c5
+6 Soaring Tape Lead (Hot + DLY/REV)          A04   -23.46  -27.82  -15.04  -14.99       0    0.00  30cde2a30331
+6 Soaring Tape Lead (Hot + DLY/REV)          B01   -23.74  -27.96  -12.97  -12.97       0    0.00  518c71d61c28
+6 Soaring Tape Lead (Hot + DLY/REV)          B02   -23.85  -30.42  -14.98  -14.95       0    0.00  4a27d4d1e69b
+7 TONE3000 Neutral Rig (Noon EQ)             A01   -26.79  -35.30  -17.75  -17.71       0    0.00  3c5a00b123dd
+7 TONE3000 Neutral Rig (Noon EQ)             A04   -26.98  -30.93  -18.53  -18.51       0    0.00  6a2fe22471ce
+7 TONE3000 Neutral Rig (Noon EQ)             B01   -26.10  -29.62  -15.66  -15.64       0    0.00  5a6099fae4cf
+7 TONE3000 Neutral Rig (Noon EQ)             B02   -26.67  -32.75  -17.54  -17.49       0    0.00  f7cf2f3631b0
+8 BuzzOuter Signature (T3K Amp + Custom IR)  A01   -25.75  -34.36  -17.11  -17.10       0    0.00  54cc16c95b46
+8 BuzzOuter Signature (T3K Amp + Custom IR)  A04   -26.35  -30.18  -18.45  -18.41       0    0.00  1ea91b68ec90
+8 BuzzOuter Signature (T3K Amp + Custom IR)  B01   -25.38  -28.89  -14.91  -14.91       0    0.00  0721bde9f1cf
+8 BuzzOuter Signature (T3K Amp + Custom IR)  B02   -25.74  -31.76  -17.61  -17.60       0    0.00  32857e315743
+same as previous build: PASS · 36 of 36 renders identical to 24-presets-results-69706c4.txt
+
+LUFS-I relative to the median program of the DI
+program                                          A01     A04     B01     B02    mean  category
+0 Modern Hot Rhythm (High-Gain)                +0.00   +0.04   -0.26   +0.00   -0.05  rhythm
+1 Rust Crunch (Tight Rhythm)                   +0.95   +1.26   +1.15   +1.36   +1.18  rhythm
+2 Frozen Shimmer (Ambient Clean)              -10.70  -12.66   -5.30  -14.84  -10.88  ambient/clean
+3 Octave Dive (WOW +2 Oct)                     +0.26   -0.14   +0.91   +0.40   +0.36  lead/effect
+4 Drop C Chug (-4 st + Doubler)                +1.03   +0.93   +0.40   +1.03   +0.85  breakdown
+5 Octave Doom Wall (OCT Sub)                   +0.63   +1.09   +0.75   +1.07   +0.89  breakdown/doom
+6 Soaring Tape Lead (Hot + DLY/REV)            -1.00   +0.00   +0.00   -0.22   -0.31  lead
+7 TONE3000 Neutral Rig (Noon EQ)               -2.82   -3.52   -2.36   -3.04   -2.93  rhythm
+8 BuzzOuter Signature (T3K Amp + Custom IR)    -1.79   -2.89   -1.64   -2.11   -2.11  rhythm
+spread max-min, LU                             11.73   13.91    6.45   16.20   12.05
+spread among rhythm (0, 1, 7, 8), LU            3.77    4.77    3.51    4.40
+median program, LUFS                          -23.97  -23.46  -23.74  -23.63
+M2: PASS · 36 of 36 pairs identical
+M7: PASS · 36 of 36 identical with the network denied
+M9: PASS · worst dLUFS +0.000 (program 0, DI A01), identical samples 36 of 36
+finite: PASS · 0 non-finite samples in 144 renders
+
+## M3 program P after program Q, at rest (DI A01, B01, 10 s)
+probe=render: PASS · program 2 in a new instance
+P->P control: PASS · differs: []
+P=0: dLUFS after Q, max of DI (A01, B01); '=' identical samples
+   Q1:=  Q2:=  Q3:=  Q4:=  Q5:=  Q6:=  Q7:=  Q8:+0.30
+P=1: dLUFS after Q, max of DI (A01, B01); '=' identical samples
+   Q0:=  Q2:=  Q3:=  Q4:=  Q5:=  Q6:=  Q7:=  Q8:+0.41
+P=2: dLUFS after Q, max of DI (A01, B01); '=' identical samples
+   Q0:=  Q1:=  Q3:=  Q4:=  Q5:=  Q6:+0.01  Q7:=  Q8:+0.60
+P=3: dLUFS after Q, max of DI (A01, B01); '=' identical samples
+   Q0:+0.14  Q1:+0.65  Q2:+2.25  Q4:+0.51  Q5:+0.00  Q6:+0.01  Q7:-1.98  Q8:-1.62
+P=4: dLUFS after Q, max of DI (A01, B01); '=' identical samples
+   Q0:+0.00  Q1:+0.84  Q2:+1.96  Q3:=  Q5:+0.01  Q6:=  Q7:-1.40  Q8:-1.13
+P=5: dLUFS after Q, max of DI (A01, B01); '=' identical samples
+   Q0:+0.20  Q1:+0.92  Q2:+2.12  Q3:+0.22  Q4:+0.60  Q6:+0.36  Q7:-2.24  Q8:-1.99
+P=6: dLUFS after Q, max of DI (A01, B01); '=' identical samples
+   Q0:+0.10  Q1:+0.74  Q2:+2.14  Q3:=  Q4:+0.35  Q5:+0.01  Q7:-1.79  Q8:-1.46
+P=7: dLUFS after Q, max of DI (A01, B01); '=' identical samples
+   Q0:=  Q1:=  Q2:=  Q3:=  Q4:=  Q5:=  Q6:=  Q8:+0.50
+P=8: dLUFS after Q, max of DI (A01, B01); '=' identical samples
+   Q0:=  Q1:=  Q2:=  Q3:=  Q4:=  Q5:=  Q6:=  Q7:=
+M3: FAIL · 38 of 72 pairs identical
+
+Culprits: one left-over value set on a new instance of P. dLUFS / max sample difference, A01 | B01
+P=0 slot:cabA: builtin 2 -> builtin 3  after [8]  +0.30 LU, 0.049 | +0.13 LU, 0.052
+P=1 slot:cabA: builtin 2 -> builtin 3  after [8]  +0.41 LU, 0.059 | +0.01 LU, 0.053
+P=2 dlyDrive: 4 -> 5.5  after [6]  +0.01 LU, 0.016 | +0.01 LU, 0.024
+P=2 slot:cabA: builtin 2 -> builtin 3  after [8]  +0.60 LU, 0.022 | +0.40 LU, 0.030
+P=3 ampBass: 5.2 -> 4.8  after [4]  -0.00 LU, 0.004 | -0.00 LU, 0.002
+P=3 ampBass: 5.2 -> 5  after [2, 7, 8]  -0.00 LU, 0.002 | -0.00 LU, 0.001
+P=3 ampBass: 5.2 -> 5.6  after [1]  +0.00 LU, 0.004 | +0.00 LU, 0.002
+P=3 ampDepth: 5.5 -> 4.8  after [2]  -0.00 LU, 0.005 | +0.00 LU, 0.003
+P=3 ampDepth: 5.5 -> 5  after [7, 8]  -0.00 LU, 0.003 | +0.00 LU, 0.002
+P=3 ampDepth: 5.5 -> 5.4  after [1]  -0.00 LU, 0.001 | +0.00 LU, 0.000
+P=3 ampDepth: 5.5 -> 5.6  after [0]  +0.00 LU, 0.001 | +0.00 LU, 0.000
+P=3 ampDepth: 5.5 -> 6.8  after [5]  +0.00 LU, 0.009 | -0.00 LU, 0.006
+P=3 ampMaster: 5.5 -> 5  after [7, 8]  -1.40 LU, 0.022 | -1.40 LU, 0.024
+P=3 ampMaster: 5.5 -> 5.8  after [1]  +0.84 LU, 0.015 | +0.84 LU, 0.016
+P=3 ampMaster: 5.5 -> 6.2  after [2]  +1.96 LU, 0.037 | +1.96 LU, 0.040
+P=3 ampPresence: 5.8 -> 5  after [7, 8]  -0.58 LU, 0.014 | -0.56 LU, 0.014
+P=3 ampPresence: 5.8 -> 5.5  after [1]  -0.22 LU, 0.005 | -0.21 LU, 0.005
+P=3 ampPresence: 5.8 -> 6  after [0]  +0.15 LU, 0.004 | +0.14 LU, 0.004
+P=3 ampPresence: 5.8 -> 6.2  after [2]  +0.30 LU, 0.007 | +0.29 LU, 0.007
+P=3 ampPresence: 5.8 -> 6.5  after [4]  +0.52 LU, 0.013 | +0.51 LU, 0.013
+P=3 odTone: 6.2 -> 5.8  after [1]  +0.02 LU, 0.024 | +0.02 LU, 0.023
+P=3 odTone: 6.2 -> 6  after [6]  +0.01 LU, 0.015 | +0.01 LU, 0.015
+P=3 odTone: 6.2 -> 6.4  after [0]  -0.00 LU, 0.015 | -0.00 LU, 0.017
+P=3 odTone: 6.2 -> 6.8  after [4]  -0.00 LU, 0.047 | -0.01 LU, 0.051
+P=3 slot:cabA: builtin 2 -> builtin 3  after [8]  +0.85 LU, 0.056 | +0.30 LU, 0.055
+P=4 ampDepth: 5.5 -> 4.8  after [2]  -0.00 LU, 0.007 | -0.00 LU, 0.006
+P=4 ampDepth: 5.5 -> 5  after [7, 8]  -0.00 LU, 0.005 | -0.00 LU, 0.005
+P=4 ampDepth: 5.5 -> 5.4  after [1]  -0.00 LU, 0.001 | -0.00 LU, 0.001
+P=4 ampDepth: 5.5 -> 5.6  after [0]  +0.00 LU, 0.001 | +0.00 LU, 0.001
+P=4 ampDepth: 5.5 -> 6.8  after [5]  +0.00 LU, 0.014 | +0.01 LU, 0.012
+P=4 ampMaster: 5.5 -> 5  after [7, 8]  -1.40 LU, 0.030 | -1.40 LU, 0.029
+P=4 ampMaster: 5.5 -> 5.8  after [1]  +0.84 LU, 0.020 | +0.84 LU, 0.020
+P=4 ampMaster: 5.5 -> 6.2  after [2]  +1.96 LU, 0.051 | +1.96 LU, 0.049
+P=4 slot:cabA: builtin 2 -> builtin 3  after [8]  +0.27 LU, 0.054 | +0.30 LU, 0.055
+P=5 ampBass: 5.2 -> 4.8  after [4]  -0.03 LU, 0.007 | -0.04 LU, 0.009
+P=5 ampBass: 5.2 -> 5  after [2, 7, 8]  -0.02 LU, 0.003 | -0.02 LU, 0.005
+P=5 ampBass: 5.2 -> 5.6  after [1]  +0.03 LU, 0.007 | +0.04 LU, 0.009
+P=5 ampMaster: 5.5 -> 5  after [7, 8]  -1.40 LU, 0.031 | -1.40 LU, 0.039
+P=5 ampMaster: 5.5 -> 5.8  after [1]  +0.84 LU, 0.021 | +0.84 LU, 0.026
+P=5 ampMaster: 5.5 -> 6.2  after [2]  +1.96 LU, 0.052 | +1.96 LU, 0.066
+P=5 ampMid: 5.4 -> 4.6  after [2]  -0.19 LU, 0.008 | -0.20 LU, 0.010
+P=5 ampMid: 5.4 -> 5  after [7, 8]  -0.10 LU, 0.004 | -0.10 LU, 0.005
+P=5 ampMid: 5.4 -> 5.5  after [0]  +0.02 LU, 0.001 | +0.03 LU, 0.001
+P=5 ampMid: 5.4 -> 5.8  after [4]  +0.10 LU, 0.004 | +0.11 LU, 0.005
+P=5 ampMid: 5.4 -> 6  after [3]  +0.15 LU, 0.006 | +0.16 LU, 0.007
+P=5 ampMid: 5.4 -> 6.2  after [1]  +0.21 LU, 0.008 | +0.22 LU, 0.010
+P=5 ampMid: 5.4 -> 6.5  after [6]  +0.29 LU, 0.012 | +0.30 LU, 0.014
+P=5 ampPresence: 5.8 -> 5  after [7, 8]  -0.40 LU, 0.013 | -0.34 LU, 0.014
+P=5 ampPresence: 5.8 -> 5.5  after [1]  -0.15 LU, 0.005 | -0.13 LU, 0.005
+P=5 ampPresence: 5.8 -> 6  after [0]  +0.11 LU, 0.004 | +0.09 LU, 0.004
+P=5 ampPresence: 5.8 -> 6.2  after [2]  +0.21 LU, 0.007 | +0.18 LU, 0.007
+P=5 ampPresence: 5.8 -> 6.5  after [4]  +0.38 LU, 0.013 | +0.32 LU, 0.013
+P=5 ampTreble: 6 -> 5  after [7, 8]  -0.34 LU, 0.018 | -0.28 LU, 0.019
+P=5 ampTreble: 6 -> 5.8  after [1]  -0.07 LU, 0.004 | -0.06 LU, 0.004
+P=5 ampTreble: 6 -> 6.2  after [0, 3, 6]  +0.07 LU, 0.004 | +0.06 LU, 0.004
+P=5 ampTreble: 6 -> 6.4  after [2, 4]  +0.14 LU, 0.007 | +0.12 LU, 0.008
+P=5 slot:cabA: builtin 2 -> builtin 3  after [8]  +0.31 LU, 0.053 | +0.08 LU, 0.052
+P=6 ampBass: 5.2 -> 4.8  after [4]  -0.01 LU, 0.006 | -0.02 LU, 0.007
+P=6 ampBass: 5.2 -> 5  after [2, 7, 8]  -0.01 LU, 0.003 | -0.01 LU, 0.003
+P=6 ampBass: 5.2 -> 5.6  after [1]  +0.01 LU, 0.006 | +0.02 LU, 0.007
+P=6 ampDepth: 5.5 -> 4.8  after [2]  -0.00 LU, 0.008 | -0.01 LU, 0.009
+P=6 ampDepth: 5.5 -> 5  after [7, 8]  -0.00 LU, 0.006 | -0.00 LU, 0.006
+P=6 ampDepth: 5.5 -> 5.4  after [1]  -0.00 LU, 0.001 | -0.00 LU, 0.001
+P=6 ampDepth: 5.5 -> 5.6  after [0]  +0.00 LU, 0.001 | +0.00 LU, 0.001
+P=6 ampDepth: 5.5 -> 6.8  after [5]  +0.01 LU, 0.015 | +0.01 LU, 0.017
+P=6 ampMaster: 5.5 -> 5  after [7, 8]  -1.39 LU, 0.025 | -1.39 LU, 0.032
+P=6 ampMaster: 5.5 -> 5.8  after [1]  +0.84 LU, 0.017 | +0.84 LU, 0.022
+P=6 ampMaster: 5.5 -> 6.2  after [2]  +1.95 LU, 0.042 | +1.95 LU, 0.054
+P=6 ampPresence: 5.8 -> 5  after [7, 8]  -0.39 LU, 0.013 | -0.31 LU, 0.011
+P=6 ampPresence: 5.8 -> 5.5  after [1]  -0.25 LU, 0.005 | -0.12 LU, 0.004
+P=6 ampPresence: 5.8 -> 6  after [0]  +0.10 LU, 0.003 | +0.08 LU, 0.003
+P=6 ampPresence: 5.8 -> 6.2  after [2]  +0.20 LU, 0.007 | +0.17 LU, 0.006
+P=6 ampPresence: 5.8 -> 6.5  after [4]  +0.36 LU, 0.012 | +0.30 LU, 0.011
+P=6 slot:cabA: builtin 2 -> builtin 3  after [8]  +0.33 LU, 0.053 | +0.23 LU, 0.051
+P=7 slot:cabA: builtin 2 -> builtin 3  after [8]  +0.50 LU, 0.032 | +0.39 LU, 0.030
+P=0 left over without effect on the sound: chrDepth=5, chrMix=4.20000029, chrRate=0.649999976, dlyDrive=5.5, dlyFb=58, dlyFb=62, dlyMix=22, dlyMix=24, dlyTime=410, dlyTime=440, doublerSpread=13.4000006, drtDist=5.80000019, drtLevel=6.20000029, oct1=51, oct2=23, octDry=95, revDecay=6, revDecay=6.20000029, revDecay=7.80000019, revMix=22, revMix=26, revMix=44, revShimmer=15, revShimmer=20, revShimmer=52, wowMode=0
+P=1 left over without effect on the sound: chrDepth=5, chrMix=4.20000029, chrRate=0.649999976, dlyDrive=5.5, dlyFb=58, dlyFb=62, dlyMix=22, dlyMix=24, dlyTime=410, dlyTime=440, doublerSpread=13.4000006, drtDist=5.80000019, drtLevel=6.20000029, oct1=51, oct2=23, octDry=95, revDecay=6, revDecay=6.20000029, revDecay=7.80000019, revMix=22, revMix=26, revMix=44, revShimmer=15, revShimmer=20, revShimmer=52, wowMode=0
+P=2 left over without effect on the sound: doublerSpread=13.4000006, drtDist=5.80000019, drtLevel=6.20000029, oct1=51, oct2=23, octDry=95, odDrive=1, odDrive=1.20000005, odDrive=2, odDrive=2.4000001, odLevel=7, odLevel=7.5999999, odLevel=7.80000019, odLevel=8, odLevel=8.19999981, odTone=5.80000019, odTone=6, odTone=6.4000001, odTone=6.80000019, wowMode=0
+P=3 left over without effect on the sound: chrDepth=5, chrMix=4.20000029, chrRate=0.649999976, dlyDrive=5.5, dlyFb=58, dlyFb=62, dlyMix=22, dlyMix=24, dlyTime=410, dlyTime=440, doublerSpread=13.4000006, drtDist=5.80000019, drtLevel=6.20000029, oct1=51, oct2=23, octDry=95, revDecay=6, revDecay=6.20000029, revDecay=7.80000019, revMix=22, revMix=26, revMix=44, revShimmer=15, revShimmer=20, revShimmer=52
+P=4 left over without effect on the sound: chrDepth=5, chrMix=4.20000029, chrRate=0.649999976, dlyDrive=5.5, dlyFb=58, dlyFb=62, dlyMix=22, dlyMix=24, dlyTime=410, dlyTime=440, drtDist=5.80000019, drtLevel=6.20000029, oct1=51, oct2=23, octDry=95, revDecay=6, revDecay=6.20000029, revDecay=7.80000019, revMix=22, revMix=26, revMix=44, revShimmer=15, revShimmer=20, revShimmer=52, wowMode=0
+P=5 left over without effect on the sound: chrDepth=5, chrMix=4.20000029, chrRate=0.649999976, dlyDrive=5.5, dlyFb=58, dlyFb=62, dlyMix=22, dlyMix=24, dlyTime=410, dlyTime=440, doublerSpread=13.4000006, odDrive=1, odDrive=1.20000005, odDrive=2, odDrive=2.4000001, odLevel=7, odLevel=7.5999999, odLevel=7.80000019, odLevel=8, odLevel=8.19999981, odTone=5.80000019, odTone=6, odTone=6.4000001, odTone=6.80000019, wowMode=0
+P=6 left over without effect on the sound: chrDepth=5, chrMix=4.20000029, chrRate=0.649999976, doublerSpread=13.4000006, drtDist=5.80000019, drtLevel=6.20000029, oct1=51, oct2=23, octDry=95, wowMode=0
+P=7 left over without effect on the sound: chrDepth=5, chrMix=4.20000029, chrRate=0.649999976, dlyDrive=5.5, dlyFb=58, dlyFb=62, dlyMix=22, dlyMix=24, dlyTime=410, dlyTime=440, doublerSpread=13.4000006, drtDist=5.80000019, drtLevel=6.20000029, oct1=51, oct2=23, octDry=95, odDrive=1, odDrive=1.20000005, odDrive=2, odDrive=2.4000001, odLevel=7, odLevel=7.5999999, odLevel=7.80000019, odLevel=8, odLevel=8.19999981, odTone=5.80000019, odTone=6, odTone=6.4000001, odTone=6.80000019, revDecay=6, revDecay=6.20000029, revDecay=7.80000019, revMix=22, revMix=26, revMix=44, revShimmer=15, revShimmer=20, revShimmer=52, wowMode=0
+P=8 left over without effect on the sound: chrDepth=5, chrMix=4.20000029, chrRate=0.649999976, dlyDrive=5.5, dlyFb=58, dlyFb=62, dlyMix=22, dlyMix=24, dlyTime=410, dlyTime=440, doublerSpread=13.4000006, drtDist=5.80000019, drtLevel=6.20000029, oct1=51, oct2=23, octDry=95, odDrive=1, odDrive=1.20000005, odDrive=2, odDrive=2.4000001, odLevel=7, odLevel=7.5999999, odLevel=7.80000019, odLevel=8, odLevel=8.19999981, odTone=5.80000019, odTone=6, odTone=6.4000001, odTone=6.80000019, revDecay=6, revDecay=6.20000029, revDecay=7.80000019, revMix=22, revMix=26, revMix=44, revShimmer=15, revShimmer=20, revShimmer=52, wowMode=0
+closure: PASS · 66 of 66 pairs with left-overs explained by them to the sample
+
+## M4 every parameter moved off its default, then the program (state of the user)
+P=0: 176 of 269 parameters not set by the program
+P=1: 176 of 269 parameters not set by the program
+P=2: 169 of 269 parameters not set by the program
+P=3: 178 of 269 parameters not set by the program
+P=4: 177 of 269 parameters not set by the program
+P=5: 175 of 269 parameters not set by the program
+P=6: 173 of 269 parameters not set by the program
+P=7: 177 of 269 parameters not set by the program
+P=8: 177 of 269 parameters not set by the program
+never set by any program (153): ampCabLink, ampSecOn, apiHfFreq, apiHmfFreq, apiLfFreq, apiLmfFreq, cabADelay, cabAHpf, cabALevel, cabALpf, cabAMicDist, cabAMicPos, cabAOn, cabAPan, cabAPhase, cabBDelay, cabBHpf, cabBLevel, cabBLpf, cabBMicDist, cabBMicPos, cabBOn, cabBPan, cabBPhase, chrFb, chugAdv_bypass, chugAdv_chug, chugAdv_focus_freq, chugAdv_low_cut, chugAdv_mode, chugAdv_out_trim, compAttack, compMakeup, compMix, compMode, compRatio, compRelease, compThresh, dlyNote, dlyPingPong, dlyTone, driveSel, eqHpf, eqLpf, eqSecOn, fuzzAmount, fuzzBass, fuzzLevel, fuzzMode, fuzzTreble, grindBoost, grindMode, grindSat, grindTrim, inputGain, kgBypass, kgDetector, kgHold, kgHpf, kgMode, kgRange, kgRelease, kgThresh, limCeiling, outputGain, pedalNamIn, pedalNamOut, phsrDepth, phsrFb, phsrMix, phsrRate, pitchHq, pitchSecOn, postFxSecOn, preEq1Freq, preEq1Gain, preEq1Q, preEq2Freq, preEq2Gain, preEq2Q, preEq3Freq, preEq3Gain, preEq3Q, preFxSecOn, rdlFb, rdlHighCut, rdlLowCut, rdlMix, rdlNote, rdlSync, rdlTime, revHighCut, revLowCut, secDriveOn, secModOn, secPitchOn, secPreFxOn, sslHfFreq, sslHmfFreq, sslHmfQ, sslLfFreq, sslLmfFreq, sslLmfQ, sslType, stereoIn, tgAttack, tgMix, tgRate, tgRelease, tgStep01, tgStep02, tgStep03, tgStep04, tgStep05, tgStep06, tgStep07, tgStep08, tgStep09, tgStep10, tgStep11, tgStep12, tgStep13, tgStep14, tgStep15, tgStep16, tgStep17, tgStep18, tgStep19, tgStep20, tgStep21, tgStep22, tgStep23, tgStep24, tgStep25, tgStep26, tgStep27, tgStep28, tgStep29, tgStep30, tgStep31, tgStep32, tgSteps, tgSwing, tgThresh, tgTrigger, tremDepth, tremMode, tremNote, tremPhase, tremRate, tremShape, tremSync, tunerMute
+P=0 sound changed by one left-over user value, DI A01 6 s: tunerMute=1 (-inf LU), outputGain=-19.2 (-19.2 LU), ampSecOn=0 (-7.6 LU), cabALevel=-21 (-6.0 LU), eqLpf=1410 (-4.7 LU), cabAMicPos=0.9 (-3.1 LU), cabAOn=0 (-3.0 LU), cabALpf=2110 (-2.7 LU), cabBOn=0 (+2.3 LU), cabAMicDist=0.9 (+0.9 LU), cabBPhase=1 (+0.8 LU), cabAPhase=1 (+0.8 LU), cabBLevel=-21 (-0.7 LU), eqHpf=423 (-0.7 LU), cabBDelay=18 (+0.7 LU), eqSecOn=0 (-0.7 LU), cabAHpf=400 (-0.7 LU), cabBMicPos=0.9 (-0.4 LU), cabBLpf=2110 (-0.3 LU), cabBMicDist=0.9 (+0.1 LU), cabADelay=18 (+0.1 LU), cabBHpf=400 (-0.0 LU), inputGain=-19.2 (-0.0 LU), cabAPan=0.8 (+0.0 LU), cabBPan=-0.8 (+0.0 LU), secDriveOn=0 (+0.0 LU), preFxSecOn=0 (+0.0 LU), pitchHq=1 (-0.0 LU)
+P=2 sound changed by one left-over user value, DI A01 6 s: tunerMute=1 (-inf LU), outputGain=-19.2 (-19.1 LU), inputGain=-19.2 (-18.6 LU), cabALevel=-21 (-4.5 LU), eqHpf=423 (-4.2 LU), cabAHpf=400 (-3.5 LU), cabBLevel=-21 (-2.1 LU), cabBHpf=400 (-1.8 LU), cabAOn=0 (-1.7 LU), ampSecOn=0 (-1.7 LU), cabAMicDist=0.9 (-1.0 LU), postFxSecOn=0 (+1.0 LU), cabBOn=0 (+0.9 LU), eqLpf=1410 (-0.8 LU), cabBMicDist=0.9 (-0.7 LU), cabADelay=18 (-0.5 LU), secModOn=0 (-0.4 LU), preFxSecOn=0 (-0.4 LU), cabAMicPos=0.9 (-0.4 LU), cabBPhase=1 (-0.4 LU), cabAPhase=1 (-0.4 LU), dlyPingPong=0 (+0.3 LU), chrFb=9 (+0.3 LU), cabALpf=2110 (-0.3 LU), revLowCut=904 (+0.2 LU), stereoIn=1 (+0.2 LU), cabBDelay=18 (+0.2 LU), eqSecOn=0 (+0.2 LU), cabBPan=-0.8 (+0.2 LU), dlyTone=1 (+0.1 LU), cabBLpf=2110 (+0.1 LU), cabBMicPos=0.9 (+0.1 LU), pitchHq=1 (-0.1 LU), cabAPan=0.8 (-0.0 LU), revHighCut=14550 (+0.0 LU)
+M4: FAIL · parameters that survive and change the sound: P=0 28, P=2 35
+
+## M5 tail, M6 level right after a hot switch (DI B01, 5.1 s of Q, no reset)
+DI, last 0.1 s before the switch: -24.5 dBFS RMS
+control, the same stop without a switch, 0.5-2.0 s, dBFS RMS: P0:-126 P1:-146 P2:-46 P3:-122 P4:-124 P5:-52 P6:-43 P7:-124 P8:-128
+silence in a new instance, 0.5-2.0 s, dBFS RMS: P0:-125 P1:-143 P2:-100 P3:-123 P4:-124 P5:-86 P6:-63 P7:-124 P8:-132
+P=0: Q1:-127  Q2:-125  Q3:-123  Q4:-140  Q5:-125  Q6:-128  Q7:-124  Q8:-124
+P=1: Q0:-148  Q2:-223  Q3:-213  Q4:-143  Q5:-143  Q6:-143  Q7:-147  Q8:-218
+P=2: Q0:-72  Q1:-69  Q3:-70  Q4:-68  Q5:-73  Q6:-72  Q7:-71  Q8:-70
+P=3: Q0:-124  Q1:-124  Q2:-122  Q4:-125  Q5:-125  Q6:-126  Q7:-125  Q8:-124
+P=4: Q0:-124  Q1:-122  Q2:-123  Q3:-124  Q5:-125  Q6:-123  Q7:-125  Q8:-125
+P=5: Q0:-78  Q1:-70  Q2:-80  Q3:-77  Q4:-73  Q6:-77  Q7:-79  Q8:-79
+P=6: Q0:-56  Q1:-57  Q2:-59  Q3:-58  Q4:-57  Q5:-59  Q7:-58  Q8:-61
+P=7: Q0:-124  Q1:-123  Q2:-129  Q3:-125  Q4:-125  Q5:-136  Q6:-132  Q8:-125
+P=8: Q0:-133  Q1:-128  Q2:-133  Q3:-128  Q4:-138  Q5:-133  Q6:-128  Q7:-135
+M5: FAIL · 11 of 72 above -70 dBFS, loudest Q0->P6 -56.1 dBFS
+P=0: Q1:-0.00  Q2:-0.00  Q3:-0.00  Q4:-0.00  Q5:-0.00  Q6:-0.00  Q7:-0.00  Q8:+0.13
+P=1: Q0:-0.00  Q2:+0.00  Q3:-0.00  Q4:-0.00  Q5:-0.00  Q6:-0.00  Q7:-0.00  Q8:+0.03
+P=2: Q0:-0.00  Q1:+0.00  Q3:-0.00  Q4:+0.00  Q5:-0.00  Q6:+0.00  Q7:-0.00  Q8:+0.55
+P=3: Q0:+0.14  Q1:+0.65  Q2:+2.25  Q4:+0.49  Q5:-0.00  Q6:+0.01  Q7:-1.97  Q8:-1.54
+P=4: Q0:+0.00  Q1:+0.84  Q2:+1.96  Q3:-0.22  Q5:+0.01  Q6:+0.00  Q7:-1.40  Q8:-1.13
+P=5: Q0:-0.07  Q1:+0.70  Q2:+2.04  Q3:-0.04  Q4:+0.23  Q6:+0.11  Q7:-2.34  Q8:-2.16
+P=6: Q0:-0.14  Q1:+0.51  Q2:+1.87  Q3:-0.22  Q4:+0.05  Q5:-0.22  Q7:-1.95  Q8:-1.68
+P=7: Q0:+0.00  Q1:+0.00  Q2:+0.00  Q3:+0.00  Q4:+0.00  Q5:+0.00  Q6:+0.00  Q8:+0.43
+P=8: Q0:+0.00  Q1:+0.00  Q2:+0.00  Q3:+0.00  Q4:+0.00  Q5:+0.00  Q6:+0.00  Q7:+0.00
+M6: FAIL · 23 of 72 above 0.2 LU, worst Q7->P5 -2.34 LU
+
+## M10 limiter: limOn=1, limCeiling=-1 (separate renders; the programs themselves keep it off)
+GR: largest getLimiterReductionDb() of the render, performHousekeeping() after every block.
+ratio: largest of 20 log10 |off / on| at the samples of the unlimited render above the ceiling.
+GR dB / sample peak dBFS without the limiter; 'hot': the DI normalised to -1 dBFS peak
+program           A01           A04           B01           B02        A01hot        A04hot        B01hot        B02hot   Output Gain left until the limiter works, dB
+P0       0.00/ -14.96  0.00/ -14.70  0.00/ -14.62  0.00/ -14.90  0.00/ -15.66  0.00/ -14.81  0.00/ -14.23  0.00/ -14.60   13.6 (hot DI 13.2)
+P1       0.00/ -13.98  0.00/ -13.78  0.00/ -11.17  0.00/ -13.22  0.00/ -14.02  0.00/ -13.69  0.00/ -10.23  0.00/ -13.14   10.2 (hot DI 9.2)
+P2       0.00/ -19.36  0.00/ -17.79  0.00/ -16.12  0.00/ -23.67  0.00/ -12.99  0.00/  -8.98  0.00/ -12.40  0.00/ -10.38   15.1 (hot DI 8.0)
+P3       0.00/ -16.66  0.00/ -16.32  0.00/ -15.98  0.00/ -16.39  0.00/ -16.73  0.00/ -16.00  0.00/ -16.20  0.00/ -16.32   15.0 (hot DI 15.0)
+P4       0.00/ -13.93  0.00/ -13.83  0.00/ -14.04  0.00/ -13.89  0.00/ -14.04  0.00/ -14.15  0.00/ -14.29  0.00/ -13.29   12.8 (hot DI 12.3)
+P5       0.00/ -13.72  0.00/ -13.49  0.00/ -11.70  0.00/ -12.79  0.00/ -13.72  0.00/ -12.28  0.00/ -12.68  0.00/ -13.14   10.7 (hot DI 10.7)
+P6       0.00/ -15.10  0.00/ -15.04  0.00/ -12.97  0.00/ -14.98  0.00/ -14.52  0.00/ -15.25  0.00/ -12.89  0.00/ -13.32   12.0 (hot DI 11.9)
+P7       0.00/ -17.75  0.00/ -18.53  0.00/ -15.66  0.00/ -17.54  0.00/ -17.53  0.00/ -18.56  0.00/ -16.13  0.00/ -17.69   14.7 (hot DI 14.7)
+P8       0.00/ -17.11  0.00/ -18.45  0.00/ -14.91  0.00/ -17.61  0.00/ -16.34  0.00/ -17.86  0.00/ -15.17  0.00/ -16.63   13.9 (hot DI 13.9)
+programs that reach the limiter: none
+identical samples with the limiter on and off: 72 of 72
+control, Output Gain +18 dB, B01: P0 GR 4.38 dB, ratio 4.38 dB, 4125 frames above the ceiling
+control, Output Gain +18 dB, B01: P1 GR 7.83 dB, ratio 7.83 dB, 24722 frames above the ceiling
+control, Output Gain +18 dB, B01: P2 GR 2.88 dB, ratio 2.88 dB, 696 frames above the ceiling
+control, Output Gain +18 dB, B01: P3 GR 3.02 dB, ratio 3.02 dB, 4709 frames above the ceiling
+control, Output Gain +18 dB, B01: P4 GR 4.96 dB, ratio 4.96 dB, 12191 frames above the ceiling
+control, Output Gain +18 dB, B01: P5 GR 7.30 dB, ratio 7.30 dB, 20815 frames above the ceiling
+control, Output Gain +18 dB, B01: P6 GR 6.03 dB, ratio 6.03 dB, 11871 frames above the ceiling
+control, Output Gain +18 dB, B01: P7 GR 3.34 dB, ratio 3.34 dB, 1536 frames above the ceiling
+control, Output Gain +18 dB, B01: P8 GR 4.09 dB, ratio 4.09 dB, 3401 frames above the ceiling
+M10: PASS · meter against the output ratio: worst 0.000 dB
+limOn=1 before the program, value after it: P0:0 P1:0 P2:0 P3:0 P4:0 P5:0 P6:0 P7:0 P8:0; limCeiling stays as the user left it: [-21.6000004]
+
+## Observation (no criterion was set): silence into a new instance, level of the start itself
+P=0: peak  -25.9 dBFS at  5.94 ms, after 100 ms -111.3; Amp section off: -300
+P=1: peak  -33.8 dBFS at  0.29 ms, after 100 ms -138.0; Amp section off: -300
+P=2: peak  -57.0 dBFS at  0.23 ms, after 100 ms  -69.0; Amp section off: -300
+P=3: peak  -24.4 dBFS at  5.96 ms, after 100 ms -110.6; Amp section off: -300
+P=4: peak  -25.1 dBFS at 19.33 ms, after 100 ms -111.3; Amp section off: -300
+P=5: peak  -34.1 dBFS at  0.29 ms, after 100 ms  -67.2; Amp section off: -300
+P=6: peak  -23.7 dBFS at  5.94 ms, after 100 ms  -37.2; Amp section off: -300
+P=7: peak  -28.8 dBFS at  6.08 ms, after 100 ms -112.9; Amp section off: -300
+P=8: peak  -28.3 dBFS at  6.00 ms, after 100 ms -120.3; Amp section off: -300
+
+## M8 user files in the slots before the program (DI A01, 6 s)
+NAM in all four amp slots: P0:+8.0  P1:+7.7  P2:+12.6  P3:+8.2  P4:+8.0  P5:+7.5  P6:+7.6  P7:+7.4  P8:+6.9  (dLUFS)
+IR in cab A and B: P0:-12.0  P1:-12.6  P2:-11.0  P3:-13.6  P4:-12.4  P5:-12.9  P6:-11.6  P7:-11.4  P8:-11.8  (dLUFS)
+M8: FAIL · 0 of 18 unchanged
+
+## Verdicts
+M1 · PASS · worst LUFS error 0.031 LU, true peak -0.019..+0.000 dB, against ffmpeg 0.051 LU
+count · PASS · 9 programs, 0..8
+same as previous build · PASS · 36 of 36 renders identical to 24-presets-results-69706c4.txt
+M2 · PASS · 36 of 36 pairs identical
+M7 · PASS · 36 of 36 identical with the network denied
+M9 · PASS · worst dLUFS +0.000 (program 0, DI A01), identical samples 36 of 36
+finite · PASS · 0 non-finite samples in 144 renders
+probe=render · PASS · program 2 in a new instance
+P->P control · PASS · differs: []
+M3 · FAIL · 38 of 72 pairs identical
+closure · PASS · 66 of 66 pairs with left-overs explained by them to the sample
+M4 · FAIL · parameters that survive and change the sound: P=0 28, P=2 35
+M5 · FAIL · 11 of 72 above -70 dBFS, loudest Q0->P6 -56.1 dBFS
+M6 · FAIL · 23 of 72 above 0.2 LU, worst Q7->P5 -2.34 LU
+M10 · PASS · meter against the output ratio: worst 0.000 dB
+M8 · FAIL · 0 of 18 unchanged

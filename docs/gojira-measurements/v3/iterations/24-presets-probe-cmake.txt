@@ -1,0 +1,13 @@
+# Adds the 24-presets probe to a measurement build; CMakeLists.txt stays as it is:
+#   cmake -S . -B <build> -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUZZRIG_COPY_PLUGINS=OFF \
+#         -DCMAKE_PROJECT_PolyShift_INCLUDE=$PWD/docs/gojira-measurements/v3/iterations/24-presets-probe-cmake.txt
+#   cmake --build <build> --target buzzrig_render buzzrig_presets_probe -j 2
+set(PRESETS_PROBE_SRC "${CMAKE_CURRENT_LIST_DIR}/24-presets-probe.cpp")
+function(buzzrig_add_presets_probe)
+    add_executable(buzzrig_presets_probe EXCLUDE_FROM_ALL "${PRESETS_PROBE_SRC}")
+    target_include_directories(buzzrig_presets_probe PRIVATE $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(buzzrig_presets_probe PRIVATE $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+    target_link_libraries(buzzrig_presets_probe PRIVATE BuzzRig)
+endfunction()
+# After the end of the root CMakeLists.txt: the target BuzzRig exists by then.
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL buzzrig_add_presets_probe)
