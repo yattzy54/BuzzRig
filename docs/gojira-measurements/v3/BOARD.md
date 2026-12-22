@@ -14,16 +14,15 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 187** · ✅ 48 · 🟡 87 · 🔄 10 · ➡️ 0 · ⬜ 42 · ⛔ 0
+**Всего 188** · ✅ 48 · 🟡 88 · 🔄 9 · ➡️ 0 · ⬜ 43 · ⛔ 0
 
-## Сейчас в работе (10)
+## Сейчас в работе (9)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`06-modern-fit4`](TASKS.md) | MVP M4 | динамика Fuzz Modern |
 | 🔄 [`10-eq-connect`](TASKS.md) | 1.0 R1 | Pre-EQ в тракт |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
-| 🔄 [`11-cab-double`](TASKS.md) | MVP M4 | шум фильтров кабинета |
 | 🔄 [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
 | 🔄 [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
 | 🔄 [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
@@ -64,16 +63,17 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (25)
+## Ждут зависимости или решения (26)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets |
+| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 06-modern-fit4, 24-rig-ab, 24-presets |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B | 11-cab-align |
-| ⬜ [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira | 11-cab-double |
+| ⬜ [`11-amp-double`](TASKS.md) | 1.0 R3 | шум фильтров усилителя, Delay и Reverb | после решения R24 |
+| ⬜ [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira | после решения R22 |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig | 18-tracker! |
 | ⬜ [`20-multi-int`](TASKS.md) | 1.0 R2 | Multivoicer в BuzzRig | 18-tracker! |
@@ -260,9 +260,10 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 1/13 готово, 4 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 1/14 готово, 5 частично</summary>
 
 - 🟡 `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; осталось: слух и решение R22 ([отчёт](iterations/11-cln.md))
+- ⬜ `11-amp-double` — шум фильтров усилителя, Delay и Reverb
 - ⬜ `11-cln-cab` — кабинет Clean ближе к Gojira
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
@@ -270,7 +271,7 @@
 - ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
 - 🟡 `11-conv-race` — гонка при загрузке IR во время игры; осталось: хост, слух ([отчёт](iterations/11-conv-race.md))
-- 🔄 `11-cab-double` — шум фильтров кабинета
+- 🟡 `11-cab-double` — шум фильтров −138 дБ и ниже, встроенные IR побитно прежние; осталось: хост, слух ([отчёт](iterations/11-cab-double.md))
 - ✅ `11-mir-cpu` — шесть слотов до 500 мс проходят, узкое место — цепочка с HQ ([отчёт](iterations/11-mir-cpu.md))
 - ⬜ `11-mir-dsp` — IR-слоты C–F, Mute/Solo и состояние
 - ⬜ `11-mir-ui` — микшер слотов и drag and drop

@@ -17,69 +17,74 @@ inline float dbToGain(float db) noexcept {
 // Biquad helpers
 // ============================================================================
 
-void DualCabIR::Biquad::setHPF(double sr, double freq, double q) {
+template <typename Sample>
+void DualCabIR::BiquadOf<Sample>::setHPF(double sr, double freq, double q) {
     const double w0 = 2.0 * kPi * std::clamp(freq, 15.0, sr * 0.45) / sr;
     const double cw = std::cos(w0), sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
     const double a0 = 1.0 + alpha;
-    b0 = static_cast<float>(((1.0 + cw) * 0.5) / a0);
-    b1 = static_cast<float>((-(1.0 + cw)) / a0);
-    b2 = static_cast<float>(((1.0 + cw) * 0.5) / a0);
-    a1 = static_cast<float>((-2.0 * cw) / a0);
-    a2 = static_cast<float>((1.0 - alpha) / a0);
+    b0 = static_cast<Sample>(((1.0 + cw) * 0.5) / a0);
+    b1 = static_cast<Sample>((-(1.0 + cw)) / a0);
+    b2 = static_cast<Sample>(((1.0 + cw) * 0.5) / a0);
+    a1 = static_cast<Sample>((-2.0 * cw) / a0);
+    a2 = static_cast<Sample>((1.0 - alpha) / a0);
 }
 
-void DualCabIR::Biquad::setLPF(double sr, double freq, double q) {
+template <typename Sample>
+void DualCabIR::BiquadOf<Sample>::setLPF(double sr, double freq, double q) {
     const double w0 = 2.0 * kPi * std::clamp(freq, 200.0, sr * 0.48) / sr;
     const double cw = std::cos(w0), sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
     const double a0 = 1.0 + alpha;
-    b0 = static_cast<float>(((1.0 - cw) * 0.5) / a0);
-    b1 = static_cast<float>((1.0 - cw) / a0);
-    b2 = static_cast<float>(((1.0 - cw) * 0.5) / a0);
-    a1 = static_cast<float>((-2.0 * cw) / a0);
-    a2 = static_cast<float>((1.0 - alpha) / a0);
+    b0 = static_cast<Sample>(((1.0 - cw) * 0.5) / a0);
+    b1 = static_cast<Sample>((1.0 - cw) / a0);
+    b2 = static_cast<Sample>(((1.0 - cw) * 0.5) / a0);
+    a1 = static_cast<Sample>((-2.0 * cw) / a0);
+    a2 = static_cast<Sample>((1.0 - alpha) / a0);
 }
 
-void DualCabIR::Biquad::setLowShelf(double sr, double freq, double q, double gainDb) {
+template <typename Sample>
+void DualCabIR::BiquadOf<Sample>::setLowShelf(double sr, double freq, double q, double gainDb) {
     const double A = std::pow(10.0, gainDb / 40.0);
     const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.45) / sr;
     const double cw = std::cos(w0), sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
     const double sA = 2.0 * std::sqrt(A) * alpha;
     const double a0 = (A + 1.0) + (A - 1.0) * cw + sA;
-    b0 = static_cast<float>((A * ((A + 1.0) - (A - 1.0) * cw + sA)) / a0);
-    b1 = static_cast<float>((2.0 * A * ((A - 1.0) - (A + 1.0) * cw)) / a0);
-    b2 = static_cast<float>((A * ((A + 1.0) - (A - 1.0) * cw - sA)) / a0);
-    a1 = static_cast<float>((-2.0 * ((A - 1.0) + (A + 1.0) * cw)) / a0);
-    a2 = static_cast<float>(((A + 1.0) + (A - 1.0) * cw - sA) / a0);
+    b0 = static_cast<Sample>((A * ((A + 1.0) - (A - 1.0) * cw + sA)) / a0);
+    b1 = static_cast<Sample>((2.0 * A * ((A - 1.0) - (A + 1.0) * cw)) / a0);
+    b2 = static_cast<Sample>((A * ((A + 1.0) - (A - 1.0) * cw - sA)) / a0);
+    a1 = static_cast<Sample>((-2.0 * ((A - 1.0) + (A + 1.0) * cw)) / a0);
+    a2 = static_cast<Sample>(((A + 1.0) + (A - 1.0) * cw - sA) / a0);
 }
 
-void DualCabIR::Biquad::setHighShelf(double sr, double freq, double q, double gainDb) {
+template <typename Sample>
+void DualCabIR::BiquadOf<Sample>::setHighShelf(double sr, double freq, double q, double gainDb) {
     const double A = std::pow(10.0, gainDb / 40.0);
     const double w0 = 2.0 * kPi * std::clamp(freq, 200.0, sr * 0.45) / sr;
     const double cw = std::cos(w0), sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
     const double sA = 2.0 * std::sqrt(A) * alpha;
     const double a0 = (A + 1.0) - (A - 1.0) * cw + sA;
-    b0 = static_cast<float>((A * ((A + 1.0) + (A - 1.0) * cw + sA)) / a0);
-    b1 = static_cast<float>((-2.0 * A * ((A - 1.0) + (A + 1.0) * cw)) / a0);
-    b2 = static_cast<float>((A * ((A + 1.0) + (A - 1.0) * cw - sA)) / a0);
-    a1 = static_cast<float>((2.0 * ((A - 1.0) - (A + 1.0) * cw)) / a0);
-    a2 = static_cast<float>(((A + 1.0) - (A - 1.0) * cw - sA) / a0);
+    b0 = static_cast<Sample>((A * ((A + 1.0) + (A - 1.0) * cw + sA)) / a0);
+    b1 = static_cast<Sample>((-2.0 * A * ((A - 1.0) + (A + 1.0) * cw)) / a0);
+    b2 = static_cast<Sample>((A * ((A + 1.0) + (A - 1.0) * cw - sA)) / a0);
+    a1 = static_cast<Sample>((2.0 * ((A - 1.0) - (A + 1.0) * cw)) / a0);
+    a2 = static_cast<Sample>(((A + 1.0) - (A - 1.0) * cw - sA) / a0);
 }
 
-void DualCabIR::Biquad::setPeak(double sr, double freq, double q, double gainDb) {
+template <typename Sample>
+void DualCabIR::BiquadOf<Sample>::setPeak(double sr, double freq, double q, double gainDb) {
     const double A = std::pow(10.0, gainDb / 40.0);
     const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.45) / sr;
     const double cw = std::cos(w0), sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
     const double a0 = 1.0 + alpha / A;
-    b0 = static_cast<float>((1.0 + alpha * A) / a0);
-    b1 = static_cast<float>((-2.0 * cw) / a0);
-    b2 = static_cast<float>((1.0 - alpha * A) / a0);
-    a1 = static_cast<float>((-2.0 * cw) / a0);
-    a2 = static_cast<float>((1.0 - alpha / A) / a0);
+    b0 = static_cast<Sample>((1.0 + alpha * A) / a0);
+    b1 = static_cast<Sample>((-2.0 * cw) / a0);
+    b2 = static_cast<Sample>((1.0 - alpha * A) / a0);
+    a1 = static_cast<Sample>((-2.0 * cw) / a0);
+    a2 = static_cast<Sample>((1.0 - alpha / A) / a0);
 }
 
 // ============================================================================
@@ -121,7 +126,7 @@ juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double 
         const double tailAmp = 0.01 * std::sqrt(48000.0 / sampleRate) * std::sqrt(3.0);
         const double tauSamples = sampleRate * 0.008;
         const int tailStart = static_cast<int>(std::ceil(sampleRate * 0.0003));
-        Biquad nh1, nh2;
+        IrBiquad nh1, nh2;
         nh1.setHPF(sampleRate, 300.0, 0.707);
         nh2.setHPF(sampleRate, 300.0, 0.707);
         juce::uint32 rng = 0x9E3779B9u + static_cast<juce::uint32>(presetIndex) * 7919u;
@@ -145,7 +150,7 @@ juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double 
     //  - British-style upper-mid bite (2.1-3.1 kHz)
     //  - Cone breakup notch (4.2-4.8 kHz)
     //  - 4th-order LPF (paper cone roll-off 5.2-6.8 kHz)
-    Biquad hpf1, hpf2, lpf1, lpf2, lowRes, midDip, bitePeak, notch1, airCut;
+    IrBiquad hpf1, hpf2, lpf1, lpf2, lowRes, midDip, bitePeak, notch1, airCut;
 
     if (presetIndex == 0) {
         // Clean 2x12 Open Back: airy, smooth mids, sparkling top
@@ -816,14 +821,14 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer,
                     const int dInt = static_cast<int>(curDelay);
                     const float dFrac = curDelay - static_cast<float>(dInt);
 
-                    float s = ptr[i];
+                    double s = static_cast<double>(ptr[i]);
                     s = cab.hpf[static_cast<size_t>(c)].process(s);
                     s = cab.lpf[static_cast<size_t>(c)].process(s);
                     s = cab.micAxisShelf[static_cast<size_t>(c)].process(s);
                     s = cab.micConeDip[static_cast<size_t>(c)].process(s);
                     s = cab.micProxShelf[static_cast<size_t>(c)].process(s);
 
-                    dl[static_cast<size_t>(wp)] = s;
+                    dl[static_cast<size_t>(wp)] = static_cast<float>(s);
                     const int r0 = (wp - dInt) & mask;
                     const int r1 = (wp - dInt - 1) & mask;
                     const float delayed = dl[static_cast<size_t>(r0)] * (1.0f - dFrac) + dl[static_cast<size_t>(r1)] * dFrac;

@@ -110,24 +110,29 @@ public:
                  bool cabSectionEnabled);
 
 private:
-    struct Biquad {
-        float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f;
-        float z1 = 0.0f, z2 = 0.0f;
+    // Coefficients and state in Sample. In float the low-frequency filters add roundoff noise that grows with the
+    // sample rate (up to -75 dB at 96 kHz, 11-cab-double).
+    template <typename Sample>
+    struct BiquadOf {
+        Sample b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
+        Sample z1 = 0, z2 = 0;
 
-        void reset() noexcept { z1 = z2 = 0.0f; }
+        void reset() noexcept { z1 = z2 = 0; }
         void setHPF(double sr, double freq, double q = 0.707);
         void setLPF(double sr, double freq, double q = 0.707);
         void setLowShelf(double sr, double freq, double q, double gainDb);
         void setHighShelf(double sr, double freq, double q, double gainDb);
         void setPeak(double sr, double freq, double q, double gainDb);
 
-        inline float process(float x) noexcept {
-            const float y = b0 * x + z1;
+        inline Sample process(Sample x) noexcept {
+            const Sample y = b0 * x + z1;
             z1 = b1 * x - a1 * y + z2;
             z2 = b2 * x - a2 * y;
             return y;
         }
     };
+    using Biquad = BiquadOf<double>;  // the signal path
+    using IrBiquad = BiquadOf<float>; // synthesizeCabinetIR(): keeps the built-in IRs bit-exact
 
     // What a convolution is built from, kept so that prepare() can build it again at another rate.
     struct IrData {

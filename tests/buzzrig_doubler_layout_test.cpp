@@ -2,6 +2,7 @@
 // Criteria D1..D10 are fixed in iterations/12-doubler.md before the measurements. Exit 0 = all PASS.
 #include "buzzrig/BuzzRigProcessor.h"
 #include "buzzrig/dsp/BuzzRigEffects.h"
+#include "buzzrig/dsp/DualCabIR.h"
 
 #include <juce_events/juce_events.h>
 
@@ -104,12 +105,13 @@ static bool identical(const Buf& a, const Buf& b) {
         && std::memcmp(a.getReadPointer(0), b.getReadPointer(0), sizeof(float) * static_cast<size_t>(a.getNumSamples())) == 0
         && std::memcmp(a.getReadPointer(1), b.getReadPointer(1), sizeof(float) * static_cast<size_t>(a.getNumSamples())) == 0;
 }
-// D6 tolerance (16-test-debt). With the Cab section on, the block size changes the rounding of the partitioned FFT convolution (about -135 dB),
-// and the float biquads after it (DualCabIR::Biquad) have a signal-dependent roundoff noise of their own that any 1-ulp input change
-// decorrelates. Worst measured difference of the full chain (4 EQ x 3 rates, 96 kHz is the worst): RMS -76.9 dB re. the signal,
-// max sample 2.6e-4 of the peak (-72 dB). Limits keep ~11 dB margin. Everything outside the Cab stays bit-exact (D6b, D6c).
-static constexpr double kD6MaxRmsDb = -66.0;
-static constexpr double kD6MaxSampleRel = 1.0e-3;   // of the reference peak
+// D6 tolerance (11-cab-double, after 16-test-debt). The block size changes the rounding of the partitioned FFT convolution of the Cab (about
+// -135 dB), and the float biquads after it, in the tone filters of the Delay and the Reverb, decorrelate their own roundoff noise from that.
+// Worst measured difference of the full chain (4 EQ x 3 rates): RMS -93.9 dB re. the signal, max sample 4.1e-5 of the peak. Limits keep ~10 dB margin;
+// with the Cab filters in float it was -76.9 dB. Without Delay and Reverb the chain is at -134 dB, without the Cab bit-exact (D6b, D6c).
+static constexpr double kD6MaxRmsDb = -84.0;
+static constexpr double kD6MaxSampleRel = 1.5e-4;   // of the reference peak
+static constexpr double kCabNoiseMaxDb = -120.0;    // D6d, criterion of the card 11-cab-double
 struct Diff { double rmsRelDb, maxRel, maxAbs; };
 static Diff diffOf(const Buf& a, const Buf& ref) {
     double e = 0.0, r = 0.0, m = 0.0, pk = 0.0;
@@ -155,6 +157,57 @@ static std::unique_ptr<juce::XmlElement> xmlOf(const juce::MemoryBlock& m) {
     return BuzzRigProcessor::getXmlFromBinary(m.getData(), static_cast<int>(m.getSize()));
 }
 
+// D6d (11-cab-double): noise of the Cab filters. A one-sample IR leaves only the filters and the rounding of the FFT convolution; the
+// reference is the same filter chain (RBJ, the formulas of DualCabIR.cpp) with coefficients and state in double.
+struct RefBiquad {
+    double b0, b1, b2, a1, a2, z1 = 0.0, z2 = 0.0;
+    enum Type { Hpf, Lpf, LowShelf, HighShelf, Peak };
+    RefBiquad(Type type, double sr, double freq, double q, double gainDb = 0.0) {
+        const double w = 2.0 * M_PI * freq / sr, c = std::cos(w), al = std::sin(w) / (2.0 * q);
+        const double A = std::pow(10.0, gainDb / 40.0), k = 2.0 * std::sqrt(A) * al;
+        double a0 = 1.0 + al; a1 = -2.0 * c; a2 = 1.0 - al;
+        if (type == Hpf) { b0 = b2 = (1.0 + c) / 2.0; b1 = -(1.0 + c); }
+        else if (type == Lpf) { b0 = b2 = (1.0 - c) / 2.0; b1 = 1.0 - c; }
+        else if (type == Peak) { b0 = 1.0 + al * A; b1 = -2.0 * c; b2 = 1.0 - al * A; a0 = 1.0 + al / A; a2 = 1.0 - al / A; }
+        else {
+            const double m = type == LowShelf ? 1.0 : -1.0;   // the high shelf mirrors the signs of the cosine
+            b0 = A * ((A + 1.0) - m * (A - 1.0) * c + k); b1 = m * 2.0 * A * ((A - 1.0) - m * (A + 1.0) * c); b2 = A * ((A + 1.0) - m * (A - 1.0) * c - k);
+            a0 = (A + 1.0) + m * (A - 1.0) * c + k; a1 = -m * 2.0 * ((A - 1.0) + m * (A + 1.0) * c); a2 = (A + 1.0) + m * (A - 1.0) * c - k;
+        }
+        b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
+    }
+    double process(double x) { const double y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; return y; }
+};
+static double cabNoiseDb(const juce::File& unitIr, const Buf& in, double sr, int block, double hpfHz) {
+    buzzrig::DualCabIR cab;
+    const auto error = cab.loadCustomIR(0, unitIr);
+    if (error.isNotEmpty()) { std::cout << "INFO  D6d " << error << "\n"; return 0.0; }
+    cab.prepare(sr, block);
+    buzzrig::CabChannelParams a, b;
+    a.hpfHz = static_cast<float>(hpfHz);
+    b.enabled = false;
+    const double pos = a.micPos, dist = a.micDist;
+    RefBiquad chain[] = {{RefBiquad::Hpf, sr, a.hpfHz, 0.707}, {RefBiquad::Lpf, sr, a.lpfHz, 0.707},
+                         {RefBiquad::HighShelf, sr, 2200.0, 0.70, (0.25 - pos) * 18.0 - pos * 4.0 + dist * 3.5},
+                         {RefBiquad::Peak, sr, 3500.0, 1.4, -pos * 7.5}, {RefBiquad::LowShelf, sr, 210.0, 0.70, (0.20 - dist) * 10.0}};
+    const double gain = 0.125 * static_cast<double>(std::cos(0.25f * 3.14159265f) * 1.41421356f);   // Normalise::yes, centre pan
+    double noise = 0.0, signal = 0.0;
+    for (int pos0 = 0; pos0 < in.getNumSamples(); pos0 += block) {
+        const int n = std::min(block, in.getNumSamples() - pos0);
+        Buf w(2, n);
+        for (int c = 0; c < 2; ++c) w.copyFrom(c, 0, in, c, pos0, n);
+        cab.process(w, a, b, true);
+        for (int i = 0; i < n; ++i) {
+            double y = static_cast<double>(in.getSample(0, pos0 + i));
+            for (auto& f : chain) y = f.process(y);
+            y *= gain;
+            const double d = static_cast<double>(w.getSample(0, i)) - y;
+            noise += d * d; signal += y * y;
+        }
+    }
+    return 10.0 * std::log10(noise / (signal + 1e-30) + 1e-30);
+}
+
 int main() {
     juce::ScopedJuceInitialiser_GUI juceInit;
     const double rates[] = {44100.0, 48000.0, 96000.0};
@@ -184,7 +237,7 @@ int main() {
     {
         int d2Total = 0, d2Ok = 0, d3Total = 0, d3Ok = 0, d3Moved = 0, d4Total = 0, d4Ok = 0, d5Total = 0, d5Ok = 0, d6Total = 0, d6Ok = 0, d3Lin = 0;
         const char* pairNames[] = {"64/512", "64/1024", "512/1024"};
-        double d6Max[3] = {0, 0, 0}, d6Rms[3] = {-300, -300, -300};
+        double d6Max[3] = {0, 0, 0}, d6Rel[3] = {0, 0, 0}, d6Rms[3] = {-300, -300, -300};
         std::string d3Fail;
         double maxPeak = 0.0;
         for (double sr : rates) {
@@ -218,7 +271,7 @@ int main() {
                 const std::pair<const Buf*, const Buf*> pairs[] = {{&s64, &studio}, {&s64, &s1024}, {&studio, &s1024}};
                 for (int k = 0; k < 3; ++k) {
                     const Diff d = diffOf(*pairs[k].first, *pairs[k].second);
-                    d6Max[k] = std::max(d6Max[k], d.maxAbs); d6Rms[k] = std::max(d6Rms[k], d.rmsRelDb);
+                    d6Max[k] = std::max(d6Max[k], d.maxAbs); d6Rel[k] = std::max(d6Rel[k], d.maxRel); d6Rms[k] = std::max(d6Rms[k], d.rmsRelDb);
                     ++d6Total; if (d.rmsRelDb <= kD6MaxRmsDb && d.maxRel <= kD6MaxSampleRel) ++d6Ok;
                 }
                 // D4: no Delay/Reverb -> position irrelevant
@@ -240,8 +293,8 @@ int main() {
         check(d4Ok == d4Total, "D4 Delay/Reverb off: Studio == Legacy (4 EQ x 3 rates)", std::to_string(d4Ok) + "/" + std::to_string(d4Total));
         check(d5Ok == d5Total, "D5 Stereo mode: doubler bypassed, Studio == Legacy (4 EQ x 3 rates)", std::to_string(d5Ok) + "/" + std::to_string(d5Total));
         for (int k = 0; k < 3; ++k)
-            std::cout << "INFO  D6 worst " << pairNames[k] << ": max |diff| " << d6Max[k] << ", RMS " << d6Rms[k] << " dB re. signal\n";
-        check(d6Ok == d6Total, "D6 Studio blocks 64/512/1024, full chain: difference within the Cab roundoff tolerance (RMS <= -66 dB, max <= 1e-3 of peak; 4 EQ x 3 rates)",
+            std::cout << "INFO  D6 worst " << pairNames[k] << ": max |diff| " << d6Max[k] << " (" << d6Rel[k] << " of peak), RMS " << d6Rms[k] << " dB re. signal\n";
+        check(d6Ok == d6Total, "D6 Studio blocks 64/512/1024, full chain: difference within the roundoff tolerance (RMS <= -84 dB, max <= 1.5e-4 of peak; 4 EQ x 3 rates)",
               std::to_string(d6Ok) + "/" + std::to_string(d6Total));
     }
 
@@ -276,6 +329,28 @@ int main() {
         check(aOk == aTotal, "D6b Amp+Cab off: Studio blocks 64/512/1024 bit-identical (4 EQ x 3 rates)", std::to_string(aOk) + "/" + std::to_string(aTotal));
         check(cOk == cTotal, "D6c Cab off, Amp on: Studio blocks 64/512/1024 bit-identical (4 EQ x 3 rates)", std::to_string(cOk) + "/" + std::to_string(cTotal));
         check(bOk == bTotal, "D6b full chain: Studio == offline StereoDoubler(Legacy doubler-off, same block), blocks 64 and 1024", std::to_string(bOk) + "/" + std::to_string(bTotal));
+    }
+
+    // D6d: noise of the Cab filters against the same filters in double
+    {
+        for (double sr : rates) {
+            const auto file = juce::File::createTempFile(".wav");
+            {
+                Buf one(1, 1); one.setSample(0, 0, 1.0f);
+                juce::WavAudioFormat wav;
+                auto os = std::make_unique<juce::FileOutputStream>(file);
+                std::unique_ptr<juce::AudioFormatWriter> writer(wav.createWriterFor(os.get(), sr, 1, 32, {}, 0));   // at the host rate: no resampling
+                if (writer != nullptr) { os.release(); writer->writeFromAudioSampleBuffer(one, 0, 1); }
+            }
+            const auto in = pluck(sr, false);
+            double worst = -300.0; std::string all;
+            for (double hpf : {75.0, 20.0}) for (int block : blocks) {
+                const double db = cabNoiseDb(file, in, sr, block, hpf);
+                worst = std::max(worst, db); all += " " + std::to_string(db);
+            }
+            check(worst <= kCabNoiseMaxDb, "D6d Cab filter noise <= -120 dB re. the signal @" + std::to_string(static_cast<int>(sr)) + " (HPF 75 and 20 Hz x blocks 64/512/1024)", "dB:" + all);
+            file.deleteFile();
+        }
     }
 
     // D7: switching the layout on a held note (doubler on, Delay + Reverb on)
