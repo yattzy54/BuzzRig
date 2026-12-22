@@ -793,6 +793,16 @@ target_link_libraries(buzzrig_trance_steps_ui_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Cabinet IR alignment (v3 11-cab-align): the core alone and on the IRs of the real DualCabIR.
+add_executable(buzzrig_ir_align_test tests/buzzrig_ir_align_test.cpp src/buzzrig/dsp/DualCabIR.cpp)
+target_include_directories(buzzrig_ir_align_test PRIVATE src)
+target_compile_definitions(buzzrig_ir_align_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_ir_align_test PRIVATE
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Tremolo core (v3 23-tremolo-core) has no host or JUCE dependencies.
 add_executable(buzzrig_tremolo_test tests/buzzrig_tremolo_test.cpp)
 target_include_directories(buzzrig_tremolo_test PRIVATE src)

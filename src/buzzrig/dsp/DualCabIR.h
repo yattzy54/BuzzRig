@@ -101,6 +101,12 @@ public:
                                int toneId,
                                int modelId);
 
+    // The IR of a slot exactly as its convolution holds it: a file trimmed and normalised by JUCE, everything at the
+    // host rate. One channel for a mono IR, otherwise two. For IrAlign: a shift measured on the file would be wrong.
+    // Not for the audio thread (runs an impulse through a convolution of its own). False before prepare(). While
+    // isLoadPending() this is still the previous IR.
+    bool getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, double& sampleRate);
+
     CabSlotInfo getSlotInfo(int cabIndex) const;
     static juce::String getBuiltinName(int builtinPresetIndex);
 
@@ -193,7 +199,7 @@ private:
     static juce::String readIr(const juce::File& irFile, IrData& out);
     IrData builtinIr(int builtinPresetIndex) const;
     void publishLocked(CabUnit& cab, IrData&& data);
-    std::unique_ptr<juce::dsp::Convolution> build(const IrData& ir);
+    std::unique_ptr<juce::dsp::Convolution> build(const IrData& ir, int blockSize);
     void destroy(juce::dsp::Convolution* convolution);
     void takeIncoming(CabUnit& cab) noexcept;
     static void retireFading(CabUnit& cab) noexcept;

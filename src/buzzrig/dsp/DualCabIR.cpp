@@ -321,7 +321,7 @@ void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
         destroy(cab.incoming.exchange(nullptr));
         destroy(cab.fading.release());
         destroy(cab.active.release());
-        cab.active = build(cab.source);
+        cab.active = build(cab.source, maxBlockSize_);
         cab.fade.reset(sampleRate_, 0.05);
         cab.delayMask = ringSize - 1;
         cab.delayWritePos = 0;
@@ -421,7 +421,7 @@ DualCabIR::IrData DualCabIR::builtinIr(int builtinPresetIndex) const {
 
 // A new convolution with its engine already in: Convolution::prepare() builds it from the IR loaded just before,
 // so it never needs the queue again and pushes nothing from process().
-std::unique_ptr<juce::dsp::Convolution> DualCabIR::build(const IrData& ir) {
+std::unique_ptr<juce::dsp::Convolution> DualCabIR::build(const IrData& ir, int blockSize) {
     auto convolution = std::make_unique<juce::dsp::Convolution>(queue_);
     live_.fetch_add(1);
 
@@ -436,7 +436,7 @@ std::unique_ptr<juce::dsp::Convolution> DualCabIR::build(const IrData& ir) {
                                          ir.fromFile ? juce::dsp::Convolution::Trim::yes : juce::dsp::Convolution::Trim::no,
                                          ir.fromFile ? juce::dsp::Convolution::Normalise::yes : juce::dsp::Convolution::Normalise::no);
     }
-    convolution->prepare({sampleRate_, static_cast<juce::uint32>(maxBlockSize_), 2});
+    convolution->prepare({sampleRate_, static_cast<juce::uint32>(blockSize), 2});
     return convolution;
 }
 
@@ -445,7 +445,7 @@ void DualCabIR::publishLocked(CabUnit& cab, IrData&& data) {
     if (!prepared_)
         return; // prepare() builds it
     collectGarbage(); // hosts without a message loop have no housekeeping
-    auto next = build(cab.source);
+    auto next = build(cab.source, maxBlockSize_);
     destroy(cab.incoming.exchange(next.release(), std::memory_order_acq_rel)); // process() never saw that one
 }
 
@@ -662,6 +662,41 @@ void DualCabIR::setRememberedCustomIR(int cabIndex,
     cab.info.lastCustomIrName = name;
     cab.info.lastCustomToneId = toneId;
     cab.info.lastCustomModelId = modelId;
+}
+
+bool DualCabIR::getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, double& sampleRate) {
+    if (cabIndex < 0 || cabIndex >= kNumCabs)
+        return false;
+
+    auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+    std::unique_ptr<juce::dsp::Convolution> convolution;
+    int numChannels = 0;
+    const int blockSize = 4096; // the IR does not depend on it, and long IRs are read out fast
+    {
+        std::lock_guard<std::mutex> loadLock(cab.loadMutex);
+        if (!prepared_ || cab.source.buffer.getNumSamples() == 0)
+            return false;
+        convolution = build(cab.source, blockSize);
+        numChannels = std::min(cab.source.buffer.getNumChannels(), 2);
+        sampleRate = sampleRate_;
+    }
+
+    const int length = convolution->getCurrentIRSize();
+    juce::AudioBuffer<float> response(2, length);
+    response.clear();
+    for (int c = 0; c < 2; ++c)
+        response.setSample(c, 0, 1.0f);
+    for (int pos = 0; pos < length; pos += blockSize) {
+        auto block = juce::dsp::AudioBlock<float>(response).getSubBlock(static_cast<size_t>(pos),
+                                                                       static_cast<size_t>(std::min(blockSize, length - pos)));
+        convolution->process(juce::dsp::ProcessContextReplacing<float>(block));
+    }
+    destroy(convolution.release());
+
+    ir.setSize(numChannels, length);
+    for (int c = 0; c < numChannels; ++c)
+        ir.copyFrom(c, 0, response, c, 0, length);
+    return true;
 }
 
 CabSlotInfo DualCabIR::getSlotInfo(int cabIndex) const {
