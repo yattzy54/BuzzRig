@@ -40,7 +40,7 @@
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
 | ⬜ [`11-rust`](TASKS.md) | середина и верх Rust |
 | ⬜ [`11-piezo`](TASKS.md) | Piezo отдельным путём |
-| ⬜ [`11-nam-amp`](TASKS.md) | отдельный NAM-усилитель с выбором модели |
+| ⬜ [`11-nam-amp`](TASKS.md) | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
 | ⬜ [`15-radio-int`](TASKS.md) | Radio в BuzzRig |
 | ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
 | ⬜ [`18-tracker-latency`](TASKS.md) | быстрее определять начало ноты |
@@ -245,7 +245,7 @@
 - ⬜ `11-mir-cpu` — замер CPU на 2–8 свёртках
 - ⬜ `11-mir-dsp` — IR-слоты C–F, Mute/Solo и состояние
 - ⬜ `11-mir-ui` — микшер слотов и drag and drop
-- ⬜ `11-nam-amp` — отдельный NAM-усилитель с выбором модели
+- ⬜ `11-nam-amp` — отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000
 </details>
 
 <details>
