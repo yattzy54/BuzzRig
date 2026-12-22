@@ -14,16 +14,15 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 186** · ✅ 48 · 🟡 83 · 🔄 7 · ➡️ 0 · ⬜ 48 · ⛔ 0
+**Всего 186** · ✅ 48 · 🟡 84 · 🔄 6 · ➡️ 0 · ⬜ 48 · ⛔ 0
 
-## Сейчас в работе (7)
+## Сейчас в работе (6)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`04-chug-switch`](TASKS.md) | MVP M3 | щелчок при смене движка Chug |
 | 🔄 [`06-modern-fit4`](TASKS.md) | MVP M4 | динамика Fuzz Modern |
 | 🔄 [`10-wow-fix`](TASKS.md) | MVP M3 | клики WOW при быстрой педали |
-| 🔄 [`11-rust`](TASKS.md) | MVP M4 | середина и верх Rust |
 | 🔄 [`11-cab-double`](TASKS.md) | MVP M4 | шум фильтров кабинета |
 | 🔄 [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
 | 🔄 [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
@@ -85,7 +84,7 @@
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`24-rig-ab`](TASKS.md) | MVP M5 | Сравнение A/B всего рига | 24-sections, 24-limiter |
-| ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости | 11-rust, 24-limiter |
+| ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости | 24-limiter |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect!, 15-radio-int, 12-eq-position |
 | ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR | 24-rig-ab |
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced | 24-sections |
@@ -262,11 +261,11 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 1/13 готово, 3 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 1/13 готово, 4 частично</summary>
 
 - 🟡 `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; осталось: слух и решение R22 ([отчёт](iterations/11-cln.md))
 - ⬜ `11-cln-cab` — кабинет Clean ближе к Gojira
-- 🔄 `11-rust` — проверить середину и верх Rust на A04 и новом DI
+- 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
 - ⬜ `11-cab-align` — авто-выравнивание IR: Delay и полярность
 - ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B
