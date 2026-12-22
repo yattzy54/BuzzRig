@@ -12,14 +12,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 140** · ✅ 43 · 🟡 51 · 🔄 3 · ➡️ 3 · ⬜ 40 · ⛔ 0
+**Всего 140** · ✅ 43 · 🟡 52 · 🔄 2 · ➡️ 3 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (3)
+## Сейчас в работе (2)
 
 | ID | Задача |
 |---|---|
 | 🔄 [`23-tremolo-core`](TASKS.md) | ядро Tremolo |
-| 🔄 [`23-trance-gate-core`](TASKS.md) | ядро Trance Gate |
 | 🔄 [`23-reverse-delay-core`](TASKS.md) | ядро Reverse Delay |
 
 ## Можно брать (16)
@@ -66,7 +65,7 @@
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ | 11-ir-start |
 | ⬜ [`23-autogain`](TASKS.md) | автокалибровка входа | 11-ir-start |
 | ⬜ [`23-tremolo`](TASKS.md) | Tremolo | 23-tremolo-core, 11-ir-start |
-| ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate | 23-trance-gate-core, 11-ir-start |
+| ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate | 11-ir-start |
 | ⬜ [`23-reverse-delay`](TASKS.md) | Reverse Delay | 23-reverse-delay-core, 11-ir-start |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu, 11-ir-start |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
@@ -347,13 +346,13 @@
 </details>
 
 <details open>
-<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 1/8 готово</summary>
+<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 1/8 готово, 1 частично</summary>
 
 - ✅ `23-autogain-core` — ядро LEARN 1670/1670, TSan чисто; подключение — `23-autogain` ([отчёт](iterations/23-autogain-core.md))
 - ⬜ `23-autogain` — LEARN: автокалибровка входного трима
 - 🔄 `23-tremolo-core` — ядро DSP и тест без процессора
 - ⬜ `23-tremolo` — Standard / Harmonic / Stereo
-- 🔄 `23-trance-gate-core` — ядро DSP и тест без процессора
+- 🟡 `23-trance-gate-core` — ядро 1026/1026; осталось: подключение, хост, слух ([отчёт](iterations/23-trance-gate-core.md))
 - ⬜ `23-trance-gate` — шаговый гейт с синком
 - 🔄 `23-reverse-delay-core` — ядро DSP и тест без процессора
 - ⬜ `23-reverse-delay` — две головки с кроссфейдом

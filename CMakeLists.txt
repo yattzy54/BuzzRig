@@ -582,6 +582,10 @@ target_include_directories(buzzrig_input_comp_test PRIVATE src)
 add_executable(buzzrig_input_calibrator_test tests/buzzrig_input_calibrator_test.cpp)
 target_include_directories(buzzrig_input_calibrator_test PRIVATE src)
 
+# Trance Gate core (v3 23-trance-gate-core) has no host or JUCE dependencies.
+add_executable(buzzrig_trance_gate_test tests/buzzrig_trance_gate_test.cpp)
+target_include_directories(buzzrig_trance_gate_test PRIVATE src)
+
 # Fuzz Vintage DSP core (stage 06) has no host or JUCE dependencies.
 add_executable(buzzrig_fuzz_vintage_test tests/buzzrig_fuzz_vintage_test.cpp)
 target_include_directories(buzzrig_fuzz_vintage_test PRIVATE src)
