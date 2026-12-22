@@ -12,19 +12,21 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 134** · ✅ 42 · 🟡 51 · 🔄 0 · ➡️ 3 · ⬜ 38 · ⛔ 0
+**Всего 136** · ✅ 42 · 🟡 51 · 🔄 0 · ➡️ 3 · ⬜ 40 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать (15)
+## Можно брать (17)
 
 | ID | Задача |
 |---|---|
 | ➡️ [`11-ir-start`](TASKS.md) | IR кабинета готов с первого отсчёта |
 | ➡️ [`16-sat-pdc`](TASKS.md) | уведомление о задержке в сателлитах |
 | ➡️ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
+| ⬜ [`04-sub-limit`](TASKS.md) | Sub Mix не выше 50 % |
+| ⬜ [`05-amp-cab-global`](TASKS.md) | значение Amp+Cab для новых проектов |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
 | ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
@@ -67,13 +69,13 @@
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR | 11-ir-start |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
-| ⬜ [`11-piezo`](TASKS.md) | Piezo отдельным путём | после решения R6 |
+| ⬜ [`11-piezo`](TASKS.md) | Piezo отдельным путём | 11-ir-start |
 | ⬜ [`15-radio-int`](TASKS.md) | Radio в BuzzRig | 11-ir-start |
 | ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig | 11-ir-start |
 | ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker!, 11-ir-start |
 | ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker!, 11-ir-start |
 | ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
-| ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 | после решения R7 |
+| ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 | 11-ir-start |
 | ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 22-listen, 16-test-runner |
 
 <!-- overview:end -->
@@ -139,7 +141,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 7/12 готово, 3 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 7/13 готово, 3 частично</summary>
 
 - `04-tc09` · диагностика детектора Thall (без правок DSP)
   - ✅ `04-tc09-c` — ошибка +6…+12 dB только на нотах −30 dBFS ([отчёт](iterations/04-tc09-c.md))
@@ -150,21 +152,23 @@
 - ✅ `04-core` — общее ядро Legacy/Advanced, Legacy побитно; M1 ведётся в `00d-tc09-full`, слух в `04-sub-c` ([отчёт](iterations/04-core.md))
 - 🟡 `04-sub-a` — голос −12 st с ФНЧ 125 Гц; осталось слепое сравнение срезов ([отчёт](iterations/04-sub-a.md))
 - ✅ `04-sub-b` — сумма, 53/58/115 отсчётов, bypass, автоматизация 0→100→0 ([отчёт](iterations/04-sub-b.md))
-- 🟡 `04-sub-c` — `chugAdv_*`, сателлит и оверлей на одном DSP; осталось: слух, realtime, R8, `04-chug-switch`, `04-chug-96k` ([хост](iterations/04-sub-c-host.md), [хвосты](iterations/04-sub-c-tails.md), [G3](iterations/04-sub-c-g3.md), [UI](iterations/04-sub-c-ui.md), [сателлит](iterations/04-sub-c-satellite.md), [ручные проверки](iterations/04-sub-c-manual.md)) ([отчёт](iterations/04-sub-c.md))
+- 🟡 `04-sub-c` — `chugAdv_*`, сателлит и оверлей на одном DSP; осталось: слух, realtime, G3, `04-chug-switch`, `04-chug-96k` ([хост](iterations/04-sub-c-host.md), [хвосты](iterations/04-sub-c-tails.md), [G3](iterations/04-sub-c-g3.md), [UI](iterations/04-sub-c-ui.md), [сателлит](iterations/04-sub-c-satellite.md), [ручные проверки](iterations/04-sub-c-manual.md)) ([отчёт](iterations/04-sub-c.md))
 - 🟡 `04-sat-fix` — три дефекта сателлита Chug исправлены офлайн; осталось: повтор в REAPER ([отчёт](iterations/04-sub-c-satellite-fix.md))
+- ⬜ `04-sub-limit` — Sub Mix не выше 50 %
 - ⬜ `04-chug-switch` — щелчок при смене движка Chug
 - ⬜ `04-chug-96k` — пики CPU Chug Advanced на 96 кГц
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/6 готово, 4 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/7 готово, 4 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
 - 🟡 `05-pedal-nam` — слот Pedal NAM, 204/204; осталось: слух, реальные модели, хост ([отчёт](iterations/05-pedal-nam.md))
 - 🟡 `05-routing-ux` — типы `pedal`/`amp`/`amp+cab`/`IR` и диалог Cab, 104/104; осталось: сеть TONE3000, живое окно, хост ([отчёт](iterations/05-routing-ux.md))
 - 🟡 `05-pedal-ui` — полоса Pedal NAM и меню LOAD FILE, 34/34; осталось: живое окно, хост ([отчёт](iterations/05-pedal-ui.md))
-- 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно, R9 ([отчёт](iterations/05-amp-cab-choice.md))
+- 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
+- ⬜ `05-amp-cab-global` — значение Amp+Cab для новых проектов
 </details>
 
 <details open>
@@ -233,9 +237,9 @@
 
 - ⬜ `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
 - ⬜ `11-rust` — проверить середину и верх Rust на A04 и новом DI
-- ⬜ `11-piezo` — Piezo отдельным путём, ждёт R6
+- ⬜ `11-piezo` — Piezo отдельным путём
 - ⬜ `11-cab-align` — авто-выравнивание IR: Delay и полярность
-- ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B, ждёт R5
+- ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B
 - ➡️ `11-ir-start` — IR кабинета готов с первого отсчёта
 - ⬜ `11-mir-cpu` — замер CPU на 2–8 свёртках
 - ⬜ `11-mir-dsp` — IR-слоты C–F, Mute/Solo и состояние
@@ -324,7 +328,7 @@
 
 - ⬜ `21-sub-oct` — совместная работа Sub Mix и OCT, затем Sag и NFB
 - ⬜ `21-dual-chain` — две независимые ветви Amp/Cab с выравниванием, панорамой, mute/solo
-- ⬜ `21-hm2` — дополнительный профиль Drive HM-2, ждёт R7
+- ⬜ `21-hm2` — дополнительный профиль Drive HM-2
 </details>
 
 <details>
