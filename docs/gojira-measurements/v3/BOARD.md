@@ -14,15 +14,14 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 185** · ✅ 48 · 🟡 81 · 🔄 9 · ➡️ 0 · ⬜ 47 · ⛔ 0
+**Всего 185** · ✅ 48 · 🟡 82 · 🔄 8 · ➡️ 0 · ⬜ 47 · ⛔ 0
 
-## Сейчас в работе (9)
+## Сейчас в работе (8)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`04-chug-switch`](TASKS.md) | MVP M3 | щелчок при смене движка Chug |
 | 🔄 [`06-modern-fit4`](TASKS.md) | MVP M4 | динамика Fuzz Modern |
-| 🔄 [`09-hq-retouch`](TASKS.md) | MVP M3 | HQ размазывает касание струны после затухания |
 | 🔄 [`10-wow-fix`](TASKS.md) | MVP M3 | клики WOW при быстрой педали |
 | 🔄 [`11-cln`](TASKS.md) | MVP M4 | Clean против Gojira |
 | 🔄 [`11-rust`](TASKS.md) | MVP M4 | середина и верх Rust |
@@ -73,7 +72,7 @@
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 09-hq-retouch, 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-switch |
+| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-switch |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
@@ -237,7 +236,7 @@
 </details>
 
 <details open>
-<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/9 готово, 6 частично</summary>
+<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/9 готово, 7 частично</summary>
 
 - `09-hq-stop` · хвост после жёсткого стопа
   - 🟡 `09-hq-stop` — покадровый гейт опоры; осталось: 82,4 Гц −12 st (−25,9 при цели −30 дБ), слух, хост ([отчёт](iterations/09-hq-stop.md))
@@ -245,7 +244,7 @@
   - 🟡 `09-hq-stop-di` — ограничитель хвоста, Ultra +7 FAIL ([отчёт](iterations/09-hq-stop-di.md))
   - 🟡 `09-hq-stop-ultra` — опережение защиты атаки 15 мс, +7 st PASS при 48 кГц; остаются tier A и 44,1 кГц ([отчёт](iterations/09-hq-stop-ultra.md))
 - ✅ `09-hq-attack` — тихие атаки HQ: систематического опоздания нет, 213 атак разобраны ([отчёт](iterations/09-hq-attack.md))
-- 🔄 `09-hq-retouch` — HQ размазывает касание струны после затухания
+- 🟡 `09-hq-retouch` — HQ размазывает касание струны после затухания; пары для слуха готовы, DSP не менялся; осталось: слух, затем решение о правке ([отчёт](iterations/09-hq-retouch.md))
 - 🟡 `09-hq-cpu` — кадр HQ ускорен побитно; остались REAPER и R19 ([отчёт](iterations/09-hq-cpu.md))
 - 🟡 `09-live` — двойные атаки `v1_dyn_+12`, `tr_p07_A06` и синтетика −12 st: не дефект движка; осталось слепое A/B ([отчёт](iterations/09-live.md))
 - 🟡 `09-sat` — плагин `BuzzRig Transpose`: 76/76, паритет с BuzzRig 200/200; без `tonality`, хост и слух не проверены ([отчёт](iterations/09-transpose-satellite.md))
