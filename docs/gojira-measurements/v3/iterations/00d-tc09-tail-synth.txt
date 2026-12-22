@@ -1,0 +1,36 @@
+(a) F0 change estimate - truth, dB
+  clean          N= 60 median   0.00 p95   0.00 max   0.00 signed med  -0.00
+  noise-55       N= 60 median   0.00 p95   0.04 max   0.05 signed med  -0.00
+  tail+fourth    N= 60 median   0.00 p95   0.00 max   0.00 signed med  +0.00
+  tail+semitone  N= 60 median   0.01 p95   0.10 max   0.84 signed med  -0.00
+  f0+1%          N= 60 median   0.00 p95   0.00 max   0.01 signed med  +0.00
+  window0.4s     N= 60 median   0.00 p95   0.00 max   0.00 signed med  -0.00
+  f0 estimator error, %: N= 12 median   0.00 p95   0.02 max   0.02 signed med  -0.00
+(b) thall: T1 estimate - truth, ms; gain method statuses {'ok': 108}
+  gain  clean     N= 36 median   1.62 p95   3.50 max   4.00 signed med  +1.08
+  gain  noise-60  N= 36 median   1.62 p95   3.50 max   4.00 signed med  +1.08
+  gain  overlap   N= 36 median   1.17 p95   4.00 max   4.00 signed med  +1.00
+  min G error at true -12 dB: median +0.3 dB
+  min G error at true -40 dB: median +1.0 dB
+  min G error at true -80 dB: median +2.0 dB
+  cross-check statuses {'ok': 108}
+  20-120 Hz clean     N= 36 median   4.00 p95   9.00 max   9.75 signed med  +3.75
+  20-120 Hz noise-60  N= 36 median   4.00 p95   9.00 max   9.75 signed med  +3.75
+  20-120 Hz overlap   N= 36 median   5.38 p95  11.50 max  21.50 signed med  +4.62
+(b) legacy: T1 estimate - truth, ms; gain method statuses {'ok': 108}
+  gain  clean     N= 36 median   1.50 p95   3.75 max   4.00 signed med  +1.50
+  gain  noise-60  N= 36 median   1.50 p95   3.75 max   4.00 signed med  +1.50
+  gain  overlap   N= 36 median   1.50 p95   4.00 max   4.50 signed med  +1.00
+  min G error at true -12 dB: median +0.3 dB
+  min G error at true -40 dB: median +1.0 dB
+  min G error at true -80 dB: median +1.9 dB
+  cross-check statuses {'ok': 108}
+  20-120 Hz clean     N= 36 median   4.25 p95   9.50 max  21.50 signed med  +3.75
+  20-120 Hz noise-60  N= 36 median   4.25 p95   9.50 max  21.50 signed med  +3.75
+  20-120 Hz overlap   N= 36 median   6.25 p95  21.50 max  21.50 signed med  +4.50
+(b) adv: T1 estimate - truth, ms; gain method statuses {'ok': 36}
+  gain  clean     N= 12 median   1.67 p95   3.83 max   3.83 signed med  +1.17
+  gain  noise-60  N= 12 median   1.50 p95   3.83 max   3.83 signed med  +0.67
+  gain  overlap   N= 12 median   1.33 p95   3.83 max   3.83 signed med  +1.00
+  min G error at true -12 dB: median +0.3 dB
+  cross-check statuses {'nocut': 36}

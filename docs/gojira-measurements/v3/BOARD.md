@@ -12,26 +12,25 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 158** · ✅ 45 · 🟡 73 · 🔄 1 · ➡️ 0 · ⬜ 39 · ⛔ 0
+**Всего 161** · ✅ 47 · 🟡 73 · 🔄 1 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
 ## Сейчас в работе (1)
 
 | ID | Задача |
 |---|---|
-| 🔄 [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
+| 🔄 [`05-amp-start`](TASKS.md) | первые 15 мс усилителя |
 
 ## Можно брать (20)
 
 | ID | Задача |
 |---|---|
-| ⬜ [`05-amp-start`](TASKS.md) | первые 15 мс усилителя |
 | ⬜ [`11-conv-race`](TASKS.md) | гонка при загрузке IR во время игры |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 | ⬜ [`11-cab-double`](TASKS.md) | шум фильтров кабинета |
-| ⬜ [`11-mir-cpu`](TASKS.md) | замер CPU мульти-IR |
+| ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние |
 | ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
 | ⬜ [`11-rust`](TASKS.md) | середина и верх Rust |
@@ -41,7 +40,8 @@
 | ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
 | ⬜ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
 | ⬜ [`10-wow-fix`](TASKS.md) | клики WOW при быстрой педали |
-| 🟡 [`00d-tc09-full`](TASKS.md) | остаток TC-09 |
+| ⬜ [`09-hq-cpu`](TASKS.md) | пики CPU цепочки с HQ на блоке 64 |
+| ⬜ [`09-hq-retouch`](TASKS.md) | HQ размазывает касание струны после затухания |
 | ⬜ [`21-sub-block`](TASKS.md) | отдельный блок SUB |
 | ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 |
 
@@ -66,12 +66,12 @@
 | ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`07-nam-capture`](TASKS.md) | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | цепочка из нескольких Pedal NAM | 11-nam-amp |
-| ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
 | ⬜ [`18-tracker-latency`](TASKS.md) | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker! |
 | ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
+| ⬜ [`00d-tc09-shape`](TASKS.md) | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB | 21-sub-block |
 | ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-final, 22-ab |
@@ -85,7 +85,7 @@
 ### P0 · сохранность сессий и первый комплект
 
 <details open>
-<summary><b>00 · База, фикстуры и замеры M0–M2</b> — 15/18 готово, 3 частично</summary>
+<summary><b>00 · База, фикстуры и замеры M0–M2</b> — 15/19 готово, 3 частично</summary>
 
 - ✅ `00a` — исходная сборка, 130 параметров, S1 побайтно ([отчёт](iterations/00a.md))
 - `00b` · фикстуры Legacy
@@ -101,7 +101,8 @@
 - 🟡 `00d` · Chug TC-09 / M1
   - ✅ `00d-tc09-a` — база на `6e2f246` ([отчёт](iterations/00d-tc09-a.md))
   - ✅ `00d-tc09-b` — повторяемость эталона Thall ([отчёт](iterations/00d-tc09-b.md))
-  - 🟡 `00d-tc09-full` — 24/84 M1 PASS; осталось: затухание F0, восстановление −1 dB, слух ([отчёт](iterations/00d-tc09-full.md))
+  - 🟡 `00d-tc09-full` — F0 и восстановление измерены, цели на низких нотах не выполнены, M1 24/84; осталось: слух ([отчёт](iterations/00d-tc09-full.md))
+  - ⬜ `00d-tc09-shape` — Chug Advanced: сила среза по атаке и удержание низких нот
 - `00e` · инвентаризация M2
   - ✅ `00e` — Rabea X / Colossus Fuzz ([отчёт](iterations/00e.md))
   - ✅ `00e-vintage` — 5 точек, 28 рендеров ([отчёт](iterations/00e-vintage.md))
@@ -168,7 +169,7 @@
 - 🟡 `05-pedal-ui` — полоса Pedal NAM и меню LOAD FILE, 34/34; осталось: живое окно, хост ([отчёт](iterations/05-pedal-ui.md))
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
 - 🟡 `05-nam-start` — модель NAM готова с первого отсчёта; осталось: хост, слух ([отчёт](iterations/05-nam-start.md))
-- ⬜ `05-amp-start` — первые 15 мс усилителя
+- 🔄 `05-amp-start` — первые 15 мс усилителя
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 </details>
@@ -212,14 +213,16 @@
 </details>
 
 <details open>
-<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 1/7 готово, 5 частично</summary>
+<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/9 готово, 5 частично</summary>
 
 - `09-hq-stop` · хвост после жёсткого стопа
   - 🟡 `09-hq-stop` — покадровый гейт опоры; осталось: 82,4 Гц −12 st (−25,9 при цели −30 дБ), слух, хост ([отчёт](iterations/09-hq-stop.md))
   - ✅ `09-hq-stop-ref` — сравнение с Gojira X ([отчёт](iterations/09-hq-stop-ref.md))
   - 🟡 `09-hq-stop-di` — ограничитель хвоста, Ultra +7 FAIL ([отчёт](iterations/09-hq-stop-di.md))
   - 🟡 `09-hq-stop-ultra` — опережение защиты атаки 15 мс, +7 st PASS при 48 кГц; остаются tier A и 44,1 кГц ([отчёт](iterations/09-hq-stop-ultra.md))
-- 🔄 `09-hq-attack` — тихие атаки легато `tr_m12_A01`
+- ✅ `09-hq-attack` — тихие атаки HQ: систематического опоздания нет, 213 атак разобраны ([отчёт](iterations/09-hq-attack.md))
+- ⬜ `09-hq-retouch` — HQ размазывает касание струны после затухания
+- ⬜ `09-hq-cpu` — пики CPU цепочки с HQ на блоке 64
 - 🟡 `09-live` — двойные атаки `v1_dyn_+12`, `tr_p07_A06` и синтетика −12 st: не дефект движка; осталось слепое A/B ([отчёт](iterations/09-live.md))
 - 🟡 `09-sat` — плагин `BuzzRig Transpose`: 76/76, паритет с BuzzRig 200/200; без `tonality`, хост и слух не проверены ([отчёт](iterations/09-transpose-satellite.md))
 </details>
@@ -236,7 +239,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 0/12 готово, 1 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 1/12 готово, 1 частично</summary>
 
 - ⬜ `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
 - ⬜ `11-rust` — проверить середину и верх Rust на A04 и новом DI
@@ -246,7 +249,7 @@
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
 - ⬜ `11-conv-race` — гонка при загрузке IR во время игры
 - ⬜ `11-cab-double` — шум фильтров кабинета
-- ⬜ `11-mir-cpu` — замер CPU на 2–8 свёртках
+- ✅ `11-mir-cpu` — шесть слотов до 500 мс проходят, узкое место — цепочка с HQ ([отчёт](iterations/11-mir-cpu.md))
 - ⬜ `11-mir-dsp` — IR-слоты C–F, Mute/Solo и состояние
 - ⬜ `11-mir-ui` — микшер слотов и drag and drop
 - ⬜ `11-nam-amp` — отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000
