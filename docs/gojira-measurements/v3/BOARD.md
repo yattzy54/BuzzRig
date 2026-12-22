@@ -14,14 +14,15 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 188** · ✅ 48 · 🟡 89 · 🔄 7 · ➡️ 0 · ⬜ 44 · ⛔ 0
+**Всего 188** · ✅ 48 · 🟡 89 · 🔄 8 · ➡️ 0 · ⬜ 43 · ⛔ 0
 
-## Сейчас в работе (7)
+## Сейчас в работе (8)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`10-wow-heel`](TASKS.md) | MVP M3 | провал уровня при возврате педали WOW на 0 % |
 | 🔄 [`10-eq-connect`](TASKS.md) | 1.0 R1 | Pre-EQ в тракт |
+| 🔄 [`11-amp-double`](TASKS.md) | 1.0 R3 | шум фильтров усилителя, Delay и Reverb |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`21-hm2`](TASKS.md) | 1.5 E1 | профиль Drive HM-2 |
@@ -62,7 +63,7 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (26)
+## Ждут зависимости или решения (25)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -71,7 +72,6 @@
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B | 11-cab-align |
-| ⬜ [`11-amp-double`](TASKS.md) | 1.0 R3 | шум фильтров усилителя, Delay и Reverb | после решения R24 |
 | ⬜ [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira | после решения R22 |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig | 18-tracker! |
@@ -262,7 +262,7 @@
 <summary><b>11 · Amp / Cab</b> — 1/14 готово, 5 частично</summary>
 
 - 🟡 `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; осталось: слух и решение R22 ([отчёт](iterations/11-cln.md))
-- ⬜ `11-amp-double` — шум фильтров усилителя, Delay и Reverb
+- 🔄 `11-amp-double` — шум фильтров усилителя, Delay и Reverb
 - ⬜ `11-cln-cab` — кабинет Clean ближе к Gojira
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
