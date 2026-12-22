@@ -27,12 +27,34 @@
   регистрируй в `BuzzRigAssets` в корневом `CMakeLists.txt`.
 - `src/t3k/` — клиент TONE3000 и локальный сервер авторизации. Не выводи
   токены в логи и отчёты.
-- Для задач v3 начни с [доски задач](docs/gojira-measurements/v3/BOARD.md)
-  и [порядка итераций](docs/gojira-measurements/v3/README.md).
-  Сверяйся с доступными `IMPLEMENTATION.md` и `MEASUREMENTS.md` там же.
-  При старте и завершении итерации обновляй статус, счётчик этапа и блок
-  «Сейчас в работе» на `BOARD.md` (по одной короткой строке на подзадачу).
-  Проверяй фактическое поведение по коду.
+
+## Задачи и мониторинг
+
+Задачи v3 ведутся в трёх местах, у каждого одна роль:
+
+| Что | Где |
+|---|---|
+| Статусы | [BOARD.md](docs/gojira-measurements/v3/BOARD.md) |
+| Описания открытых задач и решения владельца | [TASKS.md](docs/gojira-measurements/v3/TASKS.md) |
+| Отчёты с цифрами | `docs/gojira-measurements/v3/iterations/<ID>.md` |
+
+```sh
+python3 docs/gojira-measurements/v3/board.py                     # сводка и что можно брать
+python3 docs/gojira-measurements/v3/board.py show <ID>           # карточка задачи
+python3 docs/gojira-measurements/v3/board.py set <ID> progress   # done|partial|blocked|todo|next
+python3 docs/gojira-measurements/v3/board.py check               # перед коммитом
+```
+
+- Начинай со сводки и карточки. Правила итерации — в
+  [README.md](docs/gojira-measurements/v3/README.md), общее ТЗ и замеры —
+  в `IMPLEMENTATION.md` и `MEASUREMENTS.md` там же.
+- Взял задачу — поставь `progress`. Закончил — запиши отчёт, поставь статус,
+  выполни `check`. Для `done` убери описание задачи из `TASKS.md`.
+- Без проверки в хосте и на слух статус звуковой задачи `partial`. Задачи
+  с исполнителем «человек» не закрывай сам.
+- Новую задачу заведи строкой на доске и карточкой с тем же ID.
+- Предложения в таблице «Открытые решения владельца» не являются решениями.
+- Проверяй фактическое поведение по коду.
   Часть документов, скриптов и эталонов существует только локально.
 
 ## Аудиотракт и совместимость

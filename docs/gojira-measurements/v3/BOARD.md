@@ -1,53 +1,81 @@
 # BuzzRig v3 · Доска задач
 
-Единый обзор всех этапов `00–22`, подзадач и статусов. Подробные цифры, команды, допуски и выводы живут в `iterations/<ID>.md`, ТЗ и приёмка — в [IMPLEMENTATION.md](IMPLEMENTATION.md), открытые проверки прошлых версий — в [BACKLOG.md](BACKLOG.md).
+Единственное место, где хранятся **статусы**. Описания задач — в [TASKS.md](TASKS.md), цифры и выводы — в `iterations/<ID>.md`, общее ТЗ — в [IMPLEMENTATION.md](IMPLEMENTATION.md).
 
 **Статусы:** `✅ DONE` · `🟡 PARTIAL` · `🔄 IN_PROGRESS` · `➡️ NEXT` · `⬜ TODO` · `⛔ BLOCKED`
 
-**Правило для агентов:** одна подзадача — одна короткая строка. При старте задачи ставь `🔄 IN_PROGRESS` и добавляй её в блок «Сейчас в работе». После проверки и коммита обновляй статус, счётчик этапа в `<summary>`, ссылку на отчёт и блок «Следующие готовые к старту». Подробные метрики и историю пиши в `iterations/<ID>.md`, а не в ячейку доски.
+**Мониторинг** (из корня репозитория): `python3 docs/gojira-measurements/v3/board.py` — сводка, `show <ID>` — карточка, `set <ID> <статус>` — смена статуса, `check` — сверка с TASKS.md. Обзор ниже и счётчики этапов пересчитывает скрипт.
+
+**Правило для агентов:** одна подзадача — одна короткая строка. Метрики и историю пиши в `iterations/<ID>.md`, а не в доску.
 
 ---
 
+<!-- overview:begin (board.py sync, не править вручную) -->
+
+**Всего 128** · ✅ 51 · 🟡 42 · 🔄 0 · ➡️ 3 · ⬜ 31 · ⛔ 1
+
 ## Сейчас в работе (0)
 
-| ID | Этап | Задача | Статус | Что сейчас происходит |
-|---|---|---|---|---|
+Пусто.
 
-## Следующие готовые к старту
+## Можно брать (25)
 
-Зависимости выполнены, можно брать после или параллельно с текущими задачами:
+| ID | Задача |
+|---|---|
+| ➡️ [`11-ir-start`](TASKS.md) | IR кабинета готов с первого отсчёта |
+| ➡️ [`16-sat-pdc`](TASKS.md) | уведомление о задержке в сателлитах |
+| ➡️ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
+| ⬜ [`16-test-debt`](TASKS.md) | три известных падения тестов |
+| ⬜ [`10-comp-connect`](TASKS.md) | компрессор в тракт |
+| ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
+| ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
+| ⬜ [`23-autogain`](TASKS.md) | автокалибровка входа |
+| ⬜ [`23-tremolo`](TASKS.md) | Tremolo |
+| ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate |
+| ⬜ [`23-reverse-delay`](TASKS.md) | Reverse Delay |
+| ⬜ [`11-mir-cpu`](TASKS.md) | замер CPU мульти-IR |
+| ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
+| ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
+| ⬜ [`11-rust`](TASKS.md) | середина и верх Rust |
+| ⬜ [`11-piezo`](TASKS.md) | Piezo отдельным путём |
+| ⬜ [`15-radio-int`](TASKS.md) | Radio в BuzzRig |
+| ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
+| ⬜ [`18-tracker-latency`](TASKS.md) | быстрее определять начало ноты |
+| ⬜ [`10-wow-fix`](TASKS.md) | клики WOW при быстрой педали |
+| ⬜ [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
+| ⬜ [`09-live`](TASKS.md) | двойные атаки Live |
+| 🟡 [`00d-tc09-full`](TASKS.md) | остаток TC-09 |
+| ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB |
+| ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 |
 
-- ➡️ **`06-modern-fit4`** — динамика Modern: плуки и спад многогармонического сигнала у эталона (V8), форма колена/смещение клиппера и начало ограничения (V5.a), чётный состав низкоуровневого тракта; ВЧ Treble 0/100 в зоне −60…−42 dBFS (см. `iterations/06-modern-fit3.md`)
+## Нужен человек (5)
 
-## Ждёт ручной проверки, хоста или слуха
+| ID | Задача | Ждёт |
+|---|---|---|
+| ⬜ [`22-host-sats`](TASKS.md) | прогон сателлитов и BuzzRig в REAPER | 11-ir-start, 16-sat-pdc |
+| 🟡 [`00b-v4`](TASKS.md) | настоящий проект v4 | можно сейчас |
+| ⬜ [`16-output`](TASKS.md) | OUTPUT на BUZZ | можно сейчас |
+| ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
+| ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats |
 
-- `16-tabs` — AU/VST3 в REAPER, живое окно при 150/200%, диалоги пресетов, реальный MIDI-контроллер
-- `04-sub-c` — слух B1/A1/G♯1 и подмес с OCT, воспроизведение в реальном времени в REAPER, решения G1/G3 и по трём дефектам хоста, горячее переключение движка и CPU на 96 кГц; чек-лист — [04-sub-c-manual](iterations/04-sub-c-manual.md)
-- `04-sub-a` — слепое сравнение срезов 100/125/150 Гц; противофаза Sub исправлена в 04-sub-b, широкая стереопроверка открыта
-- `06-modern-fit3` — слух расширения усиления Modern (+1…+4 дБ в −60…−36 dBFS, хвосты нот), AU/VST3 в REAPER, CPU Modern 1,34 → 1,50 %
-- `06-modern-fit2` — слух Modern на живой игре (глубина Bass/Treble в хвостах нот, Fuzz 0–25 %), органы Fuzz в редакторе (их нет), AU/VST3 в REAPER, CPU Modern ×1,9 в хосте
-- `06-vintage` — слух и сравнение с Rabea X на живой игре; AU/VST3 в хосте после подключения (ядро пока без обёртки)
-- `00b-v4` — реальный проект v4 с внешними NAM/IR и историческим звуком (открытие в REAPER)
-- `00d-tc09` — затухание F0, восстановление до −1 dB, слух и REAPER
-- `09-hq-stop-ultra` — строгие tier A, 44,1 кГц, слепое A/B и AU/VST3 в хосте
-- `09-hq-attack`, `09-live` — разметка DI и слепое прослушивание
-- `08-gate-ui` — редактор BuzzRig с полосой Studio Gate в живом окне REAPER (100/150/200 %), Standalone без Key-шины
-- `07-studio-drive` — слух переключения OD/DRT/Grind/Fuzz на живой игре, AU/VST3 в REAPER (смена Legacy↔Studio, PDC +4), органы выбора и Fuzz в редакторе (их нет)
-- `05-routing-ux` — слух и живое окно диалога «Amp+Cab: отключить Cab?», загрузка TONE3000 по сети, AU/VST3 в REAPER
-- `05-pedal-nam` — слух, реальные модели M2 (Lite/Full), CPU M9, AU/VST3 в REAPER (смена PDC)
-- `05-amp-cab-choice` — живое окно REAPER (100/150/200 %), клик и меню `CAB:`, пометка проекта изменённым, AU/VST3, решение «в проекте или глобально»
-- `05-pedal-ui` — живое окно REAPER (100/150/200 %), нативный выбор файла и меню «LOAD FILE», загрузка pedal-тона из TONE3000 по сети, редактор в AU/VST3
-- `07-grind` — слух режимов Pre-EQ/Grind/Tight Mid против Fortin Grind, AU/VST3 в REAPER, UI (параметры `grind*` пока без органов в редакторе), независимая проверка формы Pre-EQ
-- `12-doubler` — слух Doubler в конце (ширина, ping-pong, хвосты), смена раскладки в REAPER AU/VST3, орган выбора в редакторе (его нет)
-- `13-fdn` — слух, коммерческие Room/Hall/Plate, UI и автоматизация в REAPER
-- `14-shimmer` — слух Gojira/Rabea, независимая калибровка RT60, хост и UI ([отчёт](iterations/14-shimmer.md))
-- `14-freeze` — AU/VST3 и offline bounce в REAPER (бесконечный tail), слух захвата и отпускания; кнопки в редакторе нет ([отчёт](iterations/14-freeze.md))
-- `10-wow`, `16-output` — автоматизация и UI в REAPER
-- `13-glide` — слух обычных и быстрых Time-переходов, живой UI, Gojira X, M9 ([отчёт](iterations/13-glide.md))
-- `04-sat-fix`, `07-sat`, `08-sat`, `09-sat`, `14-sat`, `15-sat` — установка и AU/VST3 в REAPER, `auval`, Standalone, слух, живое окно редактора
-- `17-sat`, `19-sat`, `20-sat` — установка и AU/VST3 в REAPER, `auval`, Standalone, слух, реальный DI, живое окно; подтвердить решения вне ТЗ из отчётов
-- `18-tracker` — ручная разметка и отложенный DI: p95 начала 228 мс при цели 60 мс
-- `22-loopback`, `22-ab` — аппаратный loopback и слепое A/B (M9)
+## Ждут зависимости или решения (6)
+
+| ID | Задача | Ждёт |
+|---|---|---|
+| ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–H и состояние | 11-mir-cpu, 11-ir-start |
+| ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp! |
+| ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker! |
+| ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
+| ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align! |
+| ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 16-sat-pdc, 11-ir-start |
+
+## Заблокированы (1)
+
+| ID | Задача |
+|---|---|
+| ⛔ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
+
+<!-- overview:end -->
 
 ---
 
@@ -56,7 +84,7 @@
 ### P0 · сохранность сессий и первый комплект
 
 <details open>
-<summary><b>00 · База, фикстуры и замеры M0–M2</b> — 15/17 готово</summary>
+<summary><b>00 · База, фикстуры и замеры M0–M2</b> — 15/18 готово, 3 частично</summary>
 
 - ✅ `00a` — исходная сборка, 130 параметров, S1 побайтно ([отчёт](iterations/00a.md))
 - `00b` · фикстуры Legacy
@@ -82,7 +110,7 @@
 </details>
 
 <details>
-<summary><b>01 · PDC и ресемплер NAM</b> — ✅ 6/6 готово</summary>
+<summary><b>01 · PDC и ресемплер NAM</b> — 6/6 готово</summary>
 
 - ✅ `01a` — сухой WOW в PDC ([отчёт](iterations/01a.md))
 - ✅ `01b` — OCT в PDC ([отчёт](iterations/01b.md))
@@ -93,14 +121,14 @@
 </details>
 
 <details>
-<summary><b>02 · Сброс и обход Post-FX</b> — ✅ 2/2 готово</summary>
+<summary><b>02 · Сброс и обход Post-FX</b> — 2/2 готово</summary>
 
 - ✅ `02a` — возврат старого Delay/Reverb при жёстком обходе ([отчёт](iterations/02a.md))
 - ✅ `02b` — сброс при restore/SR, рампа обхода Delay ([отчёт](iterations/02b.md))
 </details>
 
 <details>
-<summary><b>03 · Каркас модулей, миграции и restore</b> — ✅ 5/5 готово</summary>
+<summary><b>03 · Каркас модулей, миграции и restore</b> — 5/5 готово</summary>
 
 - ✅ `03a` — JSON-адаптер карточки модуля ([отчёт](iterations/03a.md))
 - ✅ `03b` — регистрация параметров из `ModuleDesc` ([отчёт](iterations/03b.md))
@@ -110,7 +138,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — исследования 5/5, реализация 2/5, 3 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 7/10 готово, 3 частично</summary>
 
 - `04-tc09` · диагностика детектора Thall (без правок DSP)
   - ✅ `04-tc09-c` — ошибка +6…+12 dB только на нотах −30 dBFS ([отчёт](iterations/04-tc09-c.md))
@@ -137,12 +165,13 @@
 </details>
 
 <details open>
-<summary><b>06 · Fuzz (Vintage / Modern)</b> — замеры 00e готовы, ядро 0/4 готово, 4 частично</summary>
+<summary><b>06 · Fuzz (Vintage / Modern)</b> — 0/5 готово, 4 частично</summary>
 
 - 🟡 `06-vintage` — ядро `FuzzVintage.h`, 59/65 критериев PASS vs Rabea X; осталось: НЧ 40–63 Гц в ограничении (6 FAIL, малое превышение), слух, хост ([отчёт](iterations/06-vintage.md))
 - 🟡 `06-modern` — режим Modern в `FuzzVintage.h` (кроссфейд режимов 15 мс, Vintage побитно прежний), 25/65 критериев PASS vs Rabea X Modern (база 3/65); осталось: Fuzz ≥ 75 %, Bass/Treble на малом сигнале и в зажатом состоянии, слух, хост ([отчёт](iterations/06-modern.md))
 - 🟡 `06-modern-fit2` — Modern: низкоуровневый тракт `out = clip(u) − r(u) + CORR(r)` (глубина Bass/Treble зависит от уровня), экспоненциальный закон Bass/Treble, якоря Fuzz 6,25/18,75 %, ФНЧ 16 кГц: 60/65 критериев PASS vs Rabea X Modern (база 25/65), на новых положениях ручек 29/30 (база 10/30), Vintage побитно прежний, studio-drive 34/34, CPU Modern 0,70 → 1,31 %; осталось: V5.a/V8/V7.c/V2.b, treble0 малый 1,60, нечётные искажения тракта на −60 dBFS, слух, хост ([отчёт](iterations/06-modern-fit2.md))
 - 🟡 `06-modern-fit3` — Modern: расширение усиления по огибающей в −60…−36 dBFS (нет при Fuzz ≤ 6 %), ошибка усиления зоны перехода на независимых частотах/положениях 1,57 → 1,01 дБ, V2.a 1,44 → 0,43, V8 3,48 → 3,05; 60/65 без изменений (V5.a, V8, V7.c, V2.b, treble0 малый FAIL), Vintage побитно прежний, CPU Modern 1,34 → 1,50 %; слух и хост не проверены ([отчёт](iterations/06-modern-fit3.md))
+- ➡️ `06-modern-fit4` — динамика Modern, открытые V5.a/V8/V7.c/V2.b
 </details>
 
 <details open>
@@ -175,7 +204,7 @@
 <details open>
 <summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/7 готово, 3 частично</summary>
 
-- 🟡 `09-hq-stop` · хвост после жёсткого стопа
+- `09-hq-stop` · хвост после жёсткого стопа
   - ✅ `09-hq-stop` — покадровый гейт опоры в `PolyPitchEngine` ([отчёт](iterations/09-hq-stop.md))
   - ✅ `09-hq-stop-ref` — сравнение с Gojira X ([отчёт](iterations/09-hq-stop-ref.md))
   - 🟡 `09-hq-stop-di` — ограничитель хвоста, Ultra +7 FAIL ([отчёт](iterations/09-hq-stop-di.md))
@@ -186,27 +215,36 @@
 </details>
 
 <details>
-<summary><b>10 · Pre-FX</b> — 0/3 готово, 3 частично</summary>
+<summary><b>10 · Pre-FX</b> — 0/6 готово, 3 частично</summary>
 
 - 🟡 `10-eq` — ядро Pre-EQ 38/38; осталось: параметры и подключение в процессор, хост ([отчёт](iterations/10-eq.md))
 - 🟡 `10-comp` — ядро VCA/Opt 77/77, статика на 100 Гц 0,364 dB > 0,3, эталона нет; осталось: подключение, хост ([отчёт](iterations/10-comp.md))
 - 🟡 `10-wow` — дефект: клики/провалы при быстром Pedal на блоках ≥512; осталось: `10-wow-fix`, живая запись ([отчёт](iterations/10-wow.md))
+- ⬜ `10-wow-fix` — клики WOW при быстрой педали на блоках ≥512
+- ⬜ `10-comp-connect` — компрессор в тракт и на PRE-FX
+- ⬜ `10-eq-connect` — Pre-EQ в тракт и на PRE-FX
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 0/4 готово</summary>
+<summary><b>11 · Amp / Cab</b> — 0/8 готово</summary>
 
 - ⬜ `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
 - ⬜ `11-rust` — проверить середину и верх Rust на A04 и новом DI
 - ⬜ `11-piezo` — Piezo отдельным путём и карта регуляторов Thall
 - ⬜ `11-cab-align` — A/B слоты по 6 микрофонов, кросс-корреляция и сдвиг IR (тест 37 отсч.)
+- ➡️ `11-ir-start` — IR кабинета готов с первого отсчёта
+- ⬜ `11-mir-cpu` — замер CPU на 6–8 свёртках
+- ⬜ `11-mir-dsp` — IR-слоты C–H и состояние
+- ⬜ `11-mir-ui` — микшер слотов и drag and drop
 </details>
 
 <details>
-<summary><b>12 · EQ и Palm EQ</b> — 0/2 готово, 2 частично</summary>
+<summary><b>12 · EQ и Palm EQ</b> — 0/4 готово, 2 частично</summary>
 
 - 🟡 `12-palm-eq` — ядро и тест 44/44 готовы, критерий palm −2…−4 dB / аккорд <1 dB не выполнен устойчиво (отношение полоса/ВЧ не отделяет аккорд при −12 st); следующая `12-palm-eq-detect` ([отчёт](iterations/12-palm-eq.md))
 - 🟡 `12-doubler` — `doublerLayout` Legacy/Studio, Doubler после Delay/Reverb, Legacy 24/24 побитно, D1–D12 PASS кроме D6 (блок-зависимость Amp/Cab, существующая); осталось: слух, REAPER AU/VST3, органы в редакторе ([отчёт](iterations/12-doubler.md))
+- ⛔ `12-eq-position` — выбор позиции EQ (ждёт решения R1)
+- ⬜ `12-palm-eq-detect` — разделить palm mute и открытый аккорд
 </details>
 
 <details>
@@ -226,47 +264,54 @@
 </details>
 
 <details>
-<summary><b>15 · Radio / Lo-Fi</b> — 1/2 готово, 1 частично</summary>
+<summary><b>15 · Radio / Lo-Fi</b> — 1/3 готово, 1 частично</summary>
 
 - ✅ `15-core` — ядро HPF → сатурация (ADAA 2×) → LPF → Mono → шум → Mix, A1–A9 PASS; Thall Lo-Fi — только фильтр, Δ 1,48 dB; слух, барабаны/вокал и хост открыты ([отчёт](iterations/15-core.md))
 - 🟡 `15-sat` — плагин `BuzzRig Radio`: 64/64; хост и слух не проверены ([отчёт](iterations/15-radio-satellite.md))
+- ⬜ `15-radio-int` — Radio в BuzzRig
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 0/2 готово, 1 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 0/4 готово, 1 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, CPU/PDC/OS, пресеты, MIDI Learn: 77/77, звук бит-в-бит; хост и живое окно не проверены ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
+- ➡️ `16-sat-pdc` — уведомление о задержке в сателлитах
+- ⬜ `16-test-debt` — три известных падения тестов
 </details>
 
 ### P2 · творческие функции, расширения и поставка
 
 <details>
-<summary><b>17 · Glitch / Stutter</b> — 0/2 готово, 2 частично</summary>
+<summary><b>17 · Glitch / Stutter</b> — 0/3 готово, 2 частично</summary>
 
 - 🟡 `17-stutter` — Stutter/Texture: сателлит `BuzzRig Glitch`, 79/79; в BuzzRig не подключён, хост и слух открыты ([отчёт](iterations/17-sat.md))
 - 🟡 `17-laser` — Laser по временной огибающей шага, pitch(t) ≤13 центов; слух открыт ([отчёт](iterations/17-sat.md))
+- ⬜ `17-glitch-int` — Glitch в BuzzRig
 </details>
 
 <details>
-<summary><b>18 · Анализ нот</b> — 0/1 готово, 1 частично</summary>
+<summary><b>18 · Анализ нот</b> — 0/2 готово, 1 частично</summary>
 
 - 🟡 `18-tracker` — `NoteTracker`: синтетика M8 PASS; на DI p95 начала 228 мс, нет ручной разметки ([отчёт](iterations/18-tracker.md))
+- ⬜ `18-tracker-latency` — p95 начала ноты ≤60 мс
 </details>
 
 <details>
-<summary><b>19 · Guitar Synth / Overlord</b> — 0/3 готово, 3 частично</summary>
+<summary><b>19 · Guitar Synth / Overlord</b> — 0/4 готово, 3 частично</summary>
 
 - 🟡 `19-mono` — Mono в сателлите `BuzzRig Synth`, 920/920; реальный DI и хост открыты ([отчёт](iterations/19-sat.md))
 - 🟡 `19-arp` — Arp по 1/8 от MIDI-нот; хост открыт ([отчёт](iterations/19-sat.md))
 - 🟡 `19-poly` — аудио Poly ≥99,4 % на синтетике, октавные двузвучия не распознаются; реальный DI открыт ([отчёт](iterations/19-sat.md))
+- ⬜ `19-synth-int` — Guitar Synth в BuzzRig
 </details>
 
 <details>
-<summary><b>20 · Multivoicer / Harmonizer</b> — 0/2 готово, 2 частично</summary>
+<summary><b>20 · Multivoicer / Harmonizer</b> — 0/3 готово, 2 частично</summary>
 
 - 🟡 `20-voices` — сателлит `BuzzRig Multivoicer`, M8 ≤0,066 цента, 84/84; слух, DI и хост открыты ([отчёт](iterations/20-sat.md))
 - 🟡 `20-release` — освобождение голосов проверено офлайн; хост открыт ([отчёт](iterations/20-sat.md))
+- ⬜ `20-multi-int` — Multivoicer в BuzzRig
 </details>
 
 <details>
@@ -278,9 +323,20 @@
 </details>
 
 <details>
-<summary><b>22 · Поставка и M9</b> — 0/3 готово</summary>
+<summary><b>22 · Поставка и M9</b> — 0/4 готово</summary>
 
 - ⬜ `22-loopback` — физический loopback интерфейса (Live / HQ / bypass)
 - ⬜ `22-ab` — слепое сравнение Gojira/BuzzRig в REAPER на DI A01–B02 и новых DI
 - ⬜ `22-release` — тест 9 пакетов, форматов, миграций, лицензий и CPU
+- ⬜ `22-host-sats` — прогон сателлитов и вкладок в REAPER
+</details>
+
+<details open>
+<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 0/4 готово</summary>
+
+- ⬜ `23-autogain` — LEARN: автокалибровка входного трима
+- ⬜ `23-tremolo` — Standard / Harmonic / Stereo
+- ⬜ `23-trance-gate` — шаговый гейт с синком
+- ⬜ `23-reverse-delay` — две головки с кроссфейдом
+
 </details>
