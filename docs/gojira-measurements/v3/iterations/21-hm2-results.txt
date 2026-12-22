@@ -1,0 +1,15 @@
+H1 response, training: PASS  max 0.360 (limit 1.0), over 0/36, median 0.346, worst {'drive': 0.6}
+H1 response, Bass x Treble training: PASS  max 0.347 (limit 1.0), over 0/8, median 0.346, worst {'bass': 0.25, 'treble': 0.9}
+H1 response, held-out w: PASS  max 0.761 (limit 1.5), over 0/8, median 0.362, worst {'drive': 0.38, 'bass': 0.15, 'treble': 0.17, 'level': 0.33}
+H2 fundamental dB: PASS  max 0.816 (limit 1.5), over 0/240, median 0.135, worst ({'drive': 0.38, 'bass': 0.15, 'treble': 0.17, 'level': 0.33}, 900, -6)
+H3 harmonics re fundamental: FAIL  max 0.274 (limit 0.06), over 37/240, median 0.013, worst ({'drive': 0.57, 'bass': 0.56, 'treble': 0.93, 'level': 0.62}, 180, -22)
+H4 THD dB: PASS  max 1.478 (limit 3), over 0/214, median 0.222, worst ({'drive': 0.88, 'bass': 0.85, 'treble': 0.12, 'level': 0.38}, 2600, -80)
+   diagnostic, not a criterion: component error re the strongest component, median 0.025, max 0.246
+H5 intermodulation: FAIL  max 0.246 (limit 0.06), over 22/96, median 0.019, worst ({'drive': 0.88, 'bass': 0.85, 'treble': 0.12, 'level': 0.38}, 440, 560, -40)
+repeats, max difference [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+H6 aliasing 44100: PASS -47.6 dBc
+H6 aliasing 48000: PASS -45.9 dBc (reference -8.4)
+H6 aliasing 96000: PASS -50.6 dBc
+H7 DI {}: PASS RMS -0.09 peak -0.04 dB
+H7 DI {'drive': 0.8, 'bass': 0.7, 'treble': 0.72, 'level': 0.5}: PASS RMS -0.25 peak -0.26 dB
+H8 44.1/96 vs 48 kHz: PASS 0.35 dB

@@ -730,6 +730,10 @@ endif()
 add_executable(buzzrig_auto_swell_test tests/buzzrig_auto_swell_test.cpp)
 target_include_directories(buzzrig_auto_swell_test PRIVATE src)
 
+# HM-2 style drive core (v3 21-hm2) has no host or JUCE dependencies.
+add_executable(buzzrig_hm2_test tests/buzzrig_hm2_test.cpp)
+target_include_directories(buzzrig_hm2_test PRIVATE src)
+
 # Input calibrator core (v3 23-autogain-core) has no host or JUCE dependencies.
 add_executable(buzzrig_input_calibrator_test tests/buzzrig_input_calibrator_test.cpp)
 target_include_directories(buzzrig_input_calibrator_test PRIVATE src)
