@@ -61,7 +61,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | 0Б · исправления | `10-wow-fix` → `04-chug-96k` → `04-chug-switch` | `09-hq-attack`, `00d-tc09-full` | Дефекты закрыты своими тестами; Transpose, OCT и PolyShift без регрессии |
 | 1 · хост и слух | `22-host-prep` → человек: `22-host-sats`, `22-listen`, `16-output`, `00b-v4`, `22-loopback` | — | Дефекты из хоста заведены задачами. Волну 2 держит только `22-host-prep`, проверки человека идут рядом |
 | 2 · Pre-FX и EQ | `10-comp-connect` → `10-eq-connect` → `12-eq-position` | `09-live`, `12-palm-eq-detect` | О1–О8 после каждой задачи |
-| 3 · новые функции | `23-autogain` → `23-tremolo` → `23-trance-gate` → `23-reverse-delay` | `23-tremolo-core`, `23-reverse-delay-core`, `06-modern-fit4`, `18-tracker-latency` | О1–О8; общий транспорт хоста сделан один раз в `23-trance-gate` |
+| 3 · новые функции | `23-autogain` → `23-tremolo` → `23-trance-gate` → `23-reverse-delay` | `23-reverse-delay-core`, `06-modern-fit4`, `18-tracker-latency` | О1–О8; общий транспорт хоста сделан один раз в `23-trance-gate` |
 | 4 · кабинет | `11-mir-cpu` → `11-mir-dsp` → `11-mir-ui` → `11-cab-align` → `11-cab-mics` | `11-cln`, `11-rust` | Старые сессии A/B побитно; p99 CPU в пределах цели; IR прослушаны владельцем |
 | 5 · творческие блоки | `15-radio-int` → `17-glitch-int` → `19-synth-int` → `20-multi-int` | — | Паритет с сателлитом. Последние две ждут `DONE` у `18-tracker`, для него нужна разметка DI человеком |
 | 5Б · расширения | `11-piezo` → `21-hm2` → `21-sub-oct` → `21-dual-chain` | — | О1–О8; выпуск эта волна не держит, если владелец решит отложить её |
@@ -273,21 +273,11 @@ R1–R9 приняты 22.12.2026. Открытых вопросов нет.
 - Приёмка: ошибка приведения ≤0,5 дБ в пределах ±24 дБ; если нужно больше, взять предел и сообщить; меньше 0,5 с полезного сигнала — значение не меняется и показана причина; `inputGain` записан одним жестом автоматизации; О1–О8.
 - Референс: Neural DSP Input Gain, Hornet AutoGain.
 
-### 23-tremolo-core · ядро Tremolo
-- Исполнитель: агент
-- Зависит: —
-- Файлы: новые `src/buzzrig/dsp/Tremolo.h` и `tests/buzzrig_tremolo_test.cpp`, цель в `CMakeLists.txt`.
-- Контекст: DSP-часть карточки `23-tremolo` без JUCE и процессора, поэтому `11-ir-start` ей не нужна. Диапазоны, законы и числа берутся из `23-tremolo`.
-- Сделать: LFO, три режима, формы, сглаживание фронтов, фаза L/R, привязка к `HostTransport`.
-- Не делать: менять `BuzzRigProcessor`, редактор и другие ядра.
-- Проверка: тест ядра (частота, глубина, фаза, форма, смена режима и темпа, цикл транспорта), 44,1/48/96 кГц.
-- Приёмка: числовые критерии `23-tremolo`, относящиеся к ядру; О2–О5 на уровне ядра. Параметры, состояние, UI и слух остаются в `23-tremolo`.
-
 ### 23-tremolo · Tremolo
 - Исполнитель: агент
 - Зависит: 23-tremolo-core, 11-ir-start
-- Файлы: новый `src/buzzrig/dsp/Tremolo.h`, `BuzzRigProcessor.*`, `BuzzRigEditor.*`, `CMakeLists.txt`, новый тест.
-- Контекст: место — после Doubler Legacy, перед Delay, секция `postFxSecOn`, вкладка POST-FX.
+- Файлы: готовое ядро `src/buzzrig/dsp/Tremolo.h`, `BuzzRigProcessor.*`, `BuzzRigEditor.*`, `CMakeLists.txt`, новый тест.
+- Контекст: ядро `Tremolo.h` готово, решения и границы — в [отчёте](iterations/23-tremolo-core.md). место — после Doubler Legacy, перед Delay, секция `postFxSecOn`, вкладка POST-FX.
 - Сделать: по [рецепту](#рецепт-подключить-эффект-в-buzzrig). `tremOn` (выкл), `tremMode` {Standard, Harmonic, Stereo}, `tremShape` {Sine, Square, Saw}, `tremSync` {Free, Host}, `tremRate` 0,1…20 (4 Гц), `tremNote` с тем же списком и порядком, что `dlyNote`, `tremDepth` 0…100 (50 %), `tremPhase` 0…180° (180, только Stereo). Harmonic: кроссовер 700 Гц, полосы в противофазе, при Depth 0 сухой сигнал без фильтров. Фронты Square и Saw сгладить 2 мс. Длительность ноты бери из `TapeDelayPedal::noteToMs`. В режиме Host при идущем транспорте фаза считается от `ppqPosition`.
 - Проверка: частота и глубина на синусе, фаза L/R 0/90/180°, форма волны, смена режима и темпа, цикл транспорта.
 - Приёмка: Depth 0 и выключенный побитно прозрачны; частота в пределах 0,1 %, фаза ±1°; глубина ±0,2 дБ на Sine; задержка 0; повторный офлайн-рендер одинаков; О1–О8.
@@ -606,6 +596,7 @@ R1–R9 приняты 22.12.2026. Открытых вопросов нет.
 | `10-comp` | **FAIL** 100 Гц 0,364 дБ; подключение — `10-comp-connect` | [отчёт](iterations/10-comp.md) |
 | `10-wow` | Дефект — `10-wow-fix`; живая запись автоматизации | [отчёт](iterations/10-wow.md) |
 | `23-trance-gate-core` | Ядро готово; подключение, хост и слух — `23-trance-gate` | [отчёт](iterations/23-trance-gate-core.md) |
+| `23-tremolo-core` | Ядро готово; подключение, хост и слух — `23-tremolo` | [отчёт](iterations/23-tremolo-core.md) |
 | `12-palm-eq` | Критерий не выполнен — `12-palm-eq-detect` | [отчёт](iterations/12-palm-eq.md) |
 | `12-doubler` | Слух, хост; D6 — `16-test-debt` | [отчёт](iterations/12-doubler.md) |
 | `13-duck` | Слух, хост | [отчёт](iterations/13-duck.md) |
