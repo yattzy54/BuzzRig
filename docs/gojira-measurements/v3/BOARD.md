@@ -12,15 +12,16 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 137** · ✅ 42 · 🟡 55 · 🔄 1 · ➡️ 1 · ⬜ 38 · ⛔ 0
+**Всего 139** · ✅ 42 · 🟡 55 · 🔄 2 · ➡️ 1 · ⬜ 39 · ⛔ 0
 
-## Сейчас в работе (1)
+## Сейчас в работе (2)
 
 | ID | Задача |
 |---|---|
+| 🔄 [`04-sub-remove`](TASKS.md) | убрать ручку Sub Mix из Chug |
 | 🔄 [`16-test-debt`](TASKS.md) | три известных падения тестов |
 
-## Можно брать (26)
+## Можно брать (25)
 
 | ID | Задача |
 |---|---|
@@ -48,7 +49,6 @@
 | ⬜ [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
 | ⬜ [`09-live`](TASKS.md) | двойные атаки Live |
 | 🟡 [`00d-tc09-full`](TASKS.md) | остаток TC-09 |
-| ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB |
 | ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 |
 
 ## Нужен человек (6)
@@ -62,7 +62,7 @@
 | ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 
-## Ждут зависимости или решения (9)
+## Ждут зависимости или решения (11)
 
 | ID | Задача | Ждёт |
 |---|---|---|
@@ -73,6 +73,8 @@
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
 | ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker! |
 | ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
+| ⬜ [`21-sub-block`](TASKS.md) | отдельный блок SUB | 04-sub-remove |
+| ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB | 21-sub-block |
 | ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 22-listen, 16-test-runner |
 
@@ -139,7 +141,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 7/13 готово, 4 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 7/14 готово, 4 частично</summary>
 
 - `04-tc09` · диагностика детектора Thall (без правок DSP)
   - ✅ `04-tc09-c` — ошибка +6…+12 dB только на нотах −30 dBFS ([отчёт](iterations/04-tc09-c.md))
@@ -153,6 +155,7 @@
 - 🟡 `04-sub-c` — `chugAdv_*`, сателлит и оверлей на одном DSP; осталось: слух, realtime, G3, `04-chug-switch`, `04-chug-96k` ([хост](iterations/04-sub-c-host.md), [хвосты](iterations/04-sub-c-tails.md), [G3](iterations/04-sub-c-g3.md), [UI](iterations/04-sub-c-ui.md), [сателлит](iterations/04-sub-c-satellite.md), [ручные проверки](iterations/04-sub-c-manual.md)) ([отчёт](iterations/04-sub-c.md))
 - 🟡 `04-sat-fix` — три дефекта сателлита Chug исправлены офлайн; осталось: повтор в REAPER ([отчёт](iterations/04-sub-c-satellite-fix.md))
 - 🟡 `04-sub-limit` — Sub Mix не выше 50 %; осталось: хост, слух ([отчёт](iterations/04-sub-limit.md))
+- 🔄 `04-sub-remove` — убрать ручку Sub Mix из Chug
 - ⬜ `04-chug-switch` — щелчок при смене движка Chug
 - ⬜ `04-chug-96k` — пики CPU Chug Advanced на 96 кГц
 </details>
@@ -323,8 +326,9 @@
 </details>
 
 <details>
-<summary><b>21 · Расширения</b> — 0/3 готово</summary>
+<summary><b>21 · Расширения</b> — 0/4 готово</summary>
 
+- ⬜ `21-sub-block` — отдельный блок SUB
 - ⬜ `21-sub-oct` — совместная работа Sub Mix и OCT, затем Sag и NFB
 - ⬜ `21-dual-chain` — две независимые ветви Amp/Cab с выравниванием, панорамой, mute/solo
 - ⬜ `21-hm2` — дополнительный профиль Drive HM-2
