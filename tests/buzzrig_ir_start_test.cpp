@@ -1,4 +1,5 @@
-// buzzrig_ir_start_test — v3 card 11-ir-start: the cabinet IR is in place from the very first sample.
+// buzzrig_ir_start_test — the render is right from the very first sample: the cabinet IR (v3 card 11-ir-start) and
+// the amp (05-amp-start).
 //
 // Full BuzzRigProcessor, offline, no warm-up: what a host renders right after prepareToPlay(). Criteria:
 //   * six fresh instances are bit-identical from sample 0 (44.1 / 48 / 96 kHz x 64 / 512, orders "setup -> prepare",
@@ -8,7 +9,9 @@
 //     chain are in another state than at a cold start, whatever the cabinet does;
 //   * a repeated prepareToPlay() / a sample-rate change: cab only, the same samples as a fresh instance; full
 //     chain, no dependence on what was played before;
-//   * a newer choice is never overwritten by an older load from the pool; a load during playback still crossfades.
+//   * a newer choice is never overwritten by an older load from the pool; a load during playback still crossfades;
+//   * the amp has no fade-in on the first block after creation / prepareToPlay() (nor after reset() on the same
+//     channel), and keeps its 15 ms fade for a channel change or a model swap during playback.
 // Exit code 0 = all PASS, 1 = one or more FAIL.
 
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -16,21 +19,48 @@
 #include <juce_events/juce_events.h>
 
 #include "buzzrig/BuzzRigProcessor.h"
+#include "buzzrig/dsp/NamAmpEngine.h"
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <new>
 #include <string>
 #include <thread>
 #include <vector>
 
+// Heap traffic of this thread while a Count is alive: what process() and collectGarbage() do.
+thread_local bool g_count = false;
+thread_local int g_news = 0, g_deletes = 0;
+
+void* operator new(std::size_t n) {
+    if (g_count) ++g_news;
+    if (void* p = std::malloc(n ? n : 1)) return p;
+    throw std::bad_alloc();
+}
+void* operator new[](std::size_t n) { return operator new(n); }
+void operator delete(void* p) noexcept {
+    if (g_count && p != nullptr) ++g_deletes;
+    std::free(p);
+}
+void operator delete[](void* p) noexcept { operator delete(p); }
+void operator delete(void* p, std::size_t) noexcept { operator delete(p); }
+void operator delete[](void* p, std::size_t) noexcept { operator delete(p); }
+
 namespace {
 
+struct Count {
+    Count() { g_news = g_deletes = 0; g_count = true; }
+    ~Count() { g_count = false; }
+};
+
 using buzzrig::BuzzRigProcessor;
+using buzzrig::NamAmpEngine;
 
 int g_fail = 0, g_pass = 0;
 void check(bool ok, const std::string& what, const std::string& detail = {}) {
@@ -170,6 +200,16 @@ juce::MemoryBlock withCabPath(const juce::MemoryBlock& state, const juce::File& 
 
 void restore(BuzzRigProcessor& p, const juce::MemoryBlock& s) { p.setStateInformation(s.getData(), static_cast<int>(s.getSize())); }
 
+// Silence through the chain without waiting for anything.
+void warmUpSilent(BuzzRigProcessor& p, int block, int blocks) {
+    juce::AudioBuffer<float> buf(2, block);
+    juce::MidiBuffer midi;
+    for (int i = 0; i < blocks; ++i) {
+        buf.clear();
+        p.processBlock(buf, midi);
+    }
+}
+
 // Everything but the cabinet out of the way (the gate threshold at its minimum).
 void isolateCab(BuzzRigProcessor& p) {
     for (const char* id : {"ampSecOn", "preFxSecOn", "pitchSecOn", "eqSecOn", "postFxSecOn", "gateThresh"})
@@ -218,6 +258,236 @@ Out matrixCase(const std::string& label, const std::function<std::unique_ptr<Buz
     const double toRef = maxDiff(first, render(*ref, sr, block));
     check(toRef <= kRefTol, label + " starts with the chosen cabinet", "vs warmed-up " + fmt(toRef));
     return first;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 05-amp-start
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Nothing but the amp section.
+void isolateAmp(BuzzRigProcessor& p) {
+    for (const char* id : {"cabSecOn", "preFxSecOn", "pitchSecOn", "eqSecOn", "postFxSecOn", "gateThresh"})
+        p.getAPVTS().getParameter(id)->setValueNotifyingHost(0.0f);
+}
+
+double energy(const Out& a, double sr, double ms) { // left channel, from sample 0
+    double e = 0;
+    for (size_t i = 0, n = static_cast<size_t>(sr * ms / 1000.0); i < n; ++i) e += double(a[i]) * a[i];
+    return e;
+}
+
+void ampColdStarts(double sr, int block) {
+    const auto at = juce::String(sr / 1000.0, 1).toStdString() + "k/" + std::to_string(block) + " built-in amp";
+    for (bool ampOnly : {false, true}) {
+        const std::string chain = ampOnly ? " [amp only]" : " [full chain]";
+        auto make = [&] {
+            auto p = makeProc();
+            if (ampOnly) isolateAmp(*p);
+            prepare(*p, sr, block);
+            return p;
+        };
+        const auto fresh = render(*make(), sr, block);
+        auto p = make();
+        prepare(*p, sr, block);
+        const double untouched = maxDiff(fresh, render(*p, sr, block));
+        check(untouched == 0.0, at + chain + " fresh == prepared twice, from sample 0", fmt(untouched));
+        prepare(*p, sr, block);
+        const double played = maxDiff(fresh, render(*p, sr, block));
+        check(played == 0.0, at + chain + " fresh == re-prepared after playing", fmt(played));
+
+        if (!ampOnly) continue; // the energy of the amp itself, without the gate and what follows
+
+        auto warm = make(); // as the offline renderer warms up: silence, then releaseResources()
+        warmUpSilent(*warm, block, 64);
+        warm->releaseResources();
+        const double ratio = energy(fresh, sr, 5.0) / energy(render(*warm, sr, block), sr, 5.0);
+        check(ratio > 0.8 && ratio < 1.25, at + chain + " first 5 ms are not attenuated", "energy vs warm " + fmt(ratio));
+
+        auto late = make(), always = make(); // the section is switched on for the first time while the host plays
+        auto* on = late->getAPVTS().getParameter("ampSecOn");
+        on->setValueNotifyingHost(0.0f);
+        render(*late, sr, block);
+        render(*always, sr, block);
+        on->setValueNotifyingHost(1.0f);
+        const double in = energy(render(*late, sr, block), sr, 5.0) / energy(render(*always, sr, block), sr, 5.0);
+        check(in < 0.2, at + chain + " first switch-on during playback fades in", "energy vs always on " + fmt(in));
+    }
+}
+
+// Memoryless one-tap capture (y = 0.5 x) at the host rate: whatever a channel change or a swap brings in has no state
+// of its own, so the output of an engine that did neither is the exact reference for the fade.
+juce::File writeTap(const juce::File& dir, double sr) {
+    const auto f = dir.getChildFile("tap" + juce::String(int(sr)) + ".nam");
+    f.replaceWithText("{\"version\":\"0.5.4\",\"architecture\":\"Linear\",\"config\":{\"receptive_field\":1,\"bias\":false},"
+                      "\"weights\":[0.5],\"sample_rate\":" + juce::String(int(sr)) + "}");
+    return f;
+}
+
+struct Eng {
+    NamAmpEngine e;
+    double sr;
+    int block;
+    juce::int64 pos = 0;
+    Eng(double s, int b) : sr(s), block(b) { e.prepare(sr, block); }
+    void load(int ch, const juce::File& f) { check(e.loadNamModel(ch, f).isEmpty(), "engine fixture loads"); }
+    // n samples of a 110 Hz sine through the amp, in blocks of at most `block`; `allocs` adds up operator new.
+    std::vector<float> run(int n, int ch, int* allocs = nullptr) {
+        std::vector<float> out(static_cast<size_t>(n));
+        juce::AudioBuffer<float> buf(2, block);
+        for (int off = 0; off < n; off += block) {
+            const int m = std::min(block, n - off);
+            juce::AudioBuffer<float> view(buf.getArrayOfWritePointers(), 2, m);
+            for (int i = 0; i < m; ++i) {
+                const float v = static_cast<float>(0.2 * std::sin(6.283185307179586 * 110.0 * double(pos++) / sr));
+                view.setSample(0, i, v);
+                view.setSample(1, i, v);
+            }
+            {
+                const Count count;
+                e.process(view, ch, buzzrig::AmpChannelParams{}, false);
+                if (allocs != nullptr) *allocs += g_news;
+            }
+            std::copy(view.getReadPointer(0), view.getReadPointer(0) + m, out.begin() + off);
+        }
+        return out;
+    }
+    std::vector<float> pedal(int n) {
+        std::vector<float> out(static_cast<size_t>(n));
+        juce::AudioBuffer<float> buf(2, n);
+        for (int i = 0; i < n; ++i)
+            for (int c = 0; c < 2; ++c)
+                buf.setSample(c, i, static_cast<float>(0.2 * std::cos(6.283185307179586 * 110.0 * i / sr)));
+        e.processPedal(buf, 0.0f, 0.0f, false, false);
+        std::copy(buf.getReadPointer(0), buf.getReadPointer(0) + n, out.begin());
+        return out;
+    }
+};
+
+double maxStep(const std::vector<float>& a, size_t from, size_t to) {
+    double m = 0;
+    for (size_t i = from + 1; i < to; ++i) m = std::max(m, std::abs(double(a[i]) - double(a[i - 1])));
+    return m;
+}
+
+void ampEngineCases(const juce::File& dir, double sr, int block) {
+    const auto at = juce::String(sr / 1000.0, 1).toStdString() + "k/" + std::to_string(block) + " engine ";
+    const auto tap = writeTap(dir, sr);
+    const int fade = static_cast<int>(sr * 0.015), n = 3 * fade, settle = static_cast<int>(sr * 0.2);
+
+    // The reference start: an engine that has already played and was reset().
+    auto warm = [&](bool nam) {
+        auto w = std::make_unique<Eng>(sr, block);
+        if (nam) w->load(0, tap);
+        w->run(block, 0);
+        w->e.reset();
+        w->pos = 0;
+        return w->run(n, 0);
+    };
+    for (bool nam : {false, true}) {
+        const std::string what = at + (nam ? "NAM" : "built-in");
+        const auto want = warm(nam);
+        Eng fresh(sr, block);
+        if (nam) fresh.load(0, tap); // published after prepare(): the model arrives between prepare and the first block
+        int allocs = 0;
+        const auto got = fresh.run(n, 0, &allocs);
+        check(got == want, what + " first block after prepare has no fade", "sample " + std::to_string(fade / 3) + ": "
+                                                                               + fmt(got[size_t(fade / 3)]) + " vs " + fmt(want[size_t(fade / 3)]));
+        check(allocs == 0, what + " first block allocates nothing", std::to_string(allocs));
+
+        Eng again(sr, block);
+        if (nam) again.load(0, tap);
+        again.run(settle, 0);
+        again.e.prepare(sr, block);
+        again.pos = 0;
+        check(again.run(n, 0) == want, what + " re-prepared after playing starts the same way");
+
+        Eng other(sr, block); // the channel is changed while the host is stopped
+        if (nam) { other.load(0, tap); other.load(1, tap); }
+        other.run(settle, 1);
+        other.e.prepare(sr, block);
+        other.pos = 0;
+        const auto switched = other.run(n, 0);
+        double d = 0;
+        for (size_t i = 0; i < switched.size(); ++i) d = std::max(d, std::abs(double(switched[i]) - double(want[i])));
+        check(d <= 1.0e-4, what + " channel changed before the re-prepare: no fade either", "max diff " + fmt(d));
+
+        Eng reset(sr, block); // releaseResources() / the renderer's warm-up, then playback without a prepare()
+        if (nam) reset.load(0, tap);
+        reset.run(settle, 0);
+        reset.e.reset();
+        reset.pos = 0;
+        check(reset.run(n, 0) == want, what + " after reset() on the same channel there is no fade");
+
+        Eng late(sr, block); // playback began with the section off
+        if (nam) late.load(0, tap);
+        late.e.skipped();
+        const auto faded = late.run(n, 0);
+        double err = 0;
+        for (int i = 0; i < n; ++i) {
+            const float alpha = i < fade ? 1.0f - static_cast<float>(fade - i) / static_cast<float>(fade) : 1.0f;
+            err = std::max(err, std::abs(double(faded[size_t(i)]) - double(want[size_t(i)] * alpha)));
+        }
+        check(err <= 1.0e-6, what + " switched on after skipped blocks: the 15 ms fade-in", "max error " + fmt(err));
+    }
+
+    // During playback: exactly the linear fade-in over 15 ms, at a zero crossing so that its own start is no step.
+    for (bool swap : {false, true}) {
+        const std::string what = at + (swap ? "model swap" : "channel change");
+        Eng ref(sr, block), live(sr, block);
+        for (Eng* x : {&ref, &live}) { x->load(0, tap); x->load(1, tap); x->run(settle, 0); }
+        const auto probe = ref.run(2 * static_cast<int>(sr / 110.0), 0);
+        int cut = 1;
+        while (cut < int(probe.size()) && !(probe[size_t(cut - 1)] < 0.0f && probe[size_t(cut)] >= 0.0f)) ++cut;
+        const auto before = live.run(cut, 0);
+        if (swap) live.load(0, tap);
+        int allocs = 0;
+        const auto got = live.run(n, swap ? 0 : 1, &allocs);
+        // Same history again, without the change.
+        Eng same(sr, block);
+        same.load(0, tap);
+        same.run(settle, 0);
+        same.run(cut, 0);
+        const auto want = same.run(n, 0);
+        double err = 0, after = 0; // after: what differs once the fade is over
+        for (int i = 0; i < n; ++i) {
+            const float alpha = i < fade ? 1.0f - static_cast<float>(fade - i) / static_cast<float>(fade) : 1.0f;
+            const double d = std::abs(double(got[size_t(i)]) - double(want[size_t(i)] * alpha));
+            err = std::max(err, d);
+            if (i >= fade) after = std::max(after, d);
+        }
+        // A swap is exact. The other channel's tone filters are flat too, but round differently in float.
+        check(err <= (swap ? 1.0e-6 : 1.0e-4), what + " during playback is a linear 15 ms fade-in",
+              "max error " + fmt(err) + ", after the fade " + fmt(after));
+        auto joined = before;
+        joined.insert(joined.end(), got.begin(), got.end());
+        const double step = maxStep(joined, 0, joined.size()), still = maxStep(want, 0, want.size());
+        check(still > 0.0 && step <= 1.2 * still, what + " makes no step", fmt(step) + " vs stationary " + fmt(still));
+        check(allocs == 0, what + " allocates nothing on the audio thread", std::to_string(allocs));
+    }
+
+    // Pedal NAM: the model installed by prepare() and the one that arrives after it sound the same, from the dry signal.
+    Eng early(sr, block), late(sr, block);
+    check(early.e.loadPedalModel(tap).isEmpty(), "engine fixture loads");
+    early.e.prepare(sr, block);
+    check(late.e.loadPedalModel(tap).isEmpty(), "engine fixture loads");
+    const auto a = early.pedal(block), b = late.pedal(block);
+    const double mix = 1.0 / fade, dry = 0.2;
+    check(a == b && std::abs(a[0] - dry * (1.0 - 0.5 * mix)) < 1.0e-6, at + "pedal still blends in from the dry signal",
+          fmt(a[0]));
+
+    // prepare() leaves nothing for the first block to swap: the replaced model is already with the housekeeping.
+    Eng held(sr, block);
+    held.load(0, tap);
+    held.run(block, 0);
+    held.e.collectGarbage();
+    held.e.prepare(sr, block);
+    int released = 0;
+    {
+        const Count count;
+        held.e.collectGarbage();
+        released = g_deletes;
+    }
+    check(released > 0, at + "re-prepare installs the model itself", std::to_string(released) + " blocks released");
 }
 
 } // namespace
@@ -386,6 +656,16 @@ int main() {
         }
         check(late > 0.01 && early < 0.2 * late, "new IR fades in", "first 1 ms " + fmt(early) + ", settled " + fmt(late));
     }
+
+    std::cout << "== E. Amp: cold start of the built-in amp\n";
+    for (double sr : {44100.0, 48000.0, 96000.0})
+        for (int block : {64, 512})
+            ampColdStarts(sr, block);
+
+    std::cout << "== F. Amp: no fade on the first block, the same fade during playback\n";
+    for (double sr : {44100.0, 48000.0, 96000.0})
+        for (int block : {64, 512})
+            ampEngineCases(dir, sr, block);
 
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;

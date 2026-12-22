@@ -73,10 +73,13 @@ public:
 
     // Returns with the picked models installed: the first process() already sounds through them. Reads .nam files on
     // the calling thread (also the ones still queued on a loader thread) and never waits for that thread.
+    // The first process() after it takes its channel without the fade-in of a change.
     void prepare(double sampleRate, int maxBlockSize);
     // Clears the tone stack, the built-in tube stages and the state of the loaded NAM cores and their resamplers, so the
     // next block sounds like a fresh engine. Not real-time safe (NAM Core Reset allocates): call from prepare/release or
     // another control path while process() is not running, never from process().
+    // No fade-in follows either: the channel last played is kept, so only a change from it (or a model published since)
+    // fades in.
     void reset();
 
     // A .nam file the user (or a restored state) picked that is not in its slot yet.
@@ -119,6 +122,12 @@ public:
     // Audio thread, zero allocations. inputDb is the calibration before the model, outputDb the trim after it.
     // With no model loaded the buffer is untouched. A model swap or clear crossfades with the dry signal (15 ms).
     void processPedal(juce::AudioBuffer<float>& buffer, float inputDb, float outputDb, bool normalize, bool stereoInput, bool enabled = true);
+
+    // Audio thread, instead of process() while the amp section is off: playback has begun without the amp, so switching
+    // it on later is a change and fades in, unlike the first block after prepare().
+    void skipped() noexcept {
+        if (lastAmpChannel_ < 0) lastAmpChannel_ = kNumChannels; // no real channel: the next one differs from it
+    }
 
     // Must be called periodically on message thread to free retired NAM instances
     void collectGarbage();
@@ -328,6 +337,7 @@ private:
                                     bool* superseded);
     void publishLocked(Slot& slot, std::unique_ptr<LoadedNam> model);
     void prepareSlotLocked(Slot& slot);
+    void installPublished(Slot& slot); // control thread only, while process() is not running
     void clearSlot(Slot& slot);
 
     static constexpr size_t kRetiredCap = 64;

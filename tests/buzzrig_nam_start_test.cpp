@@ -284,6 +284,34 @@ int main() {
                     coldStarts(at + " " + name(order), order, stateFor(k), want, sr, block);
             }
 
+    std::cout << "== A2. No amp fade-in at the start (05-amp-start)\n";
+    for (double sr : {44100.0, 48000.0, 96000.0})
+        for (int block : {64, 512}) {
+            const auto at = juce::String(sr / 1000.0, 1).toStdString() + "k/" + std::to_string(block) + " amp";
+            auto p = setUp(Order::statePrepare, ampState, sr, block);
+            const auto fresh = render(*p, sr, block);
+            prepare(*p, sr, block);
+            const double again = maxDiff(fresh, render(*p, sr, block));
+            check(again == 0.0, at + " fresh == re-prepared after playing", "max diff " + fmt(again));
+
+            auto warm = setUp(Order::statePrepare, ampState, sr, block); // silence, then releaseResources()
+            juce::AudioBuffer<float> silent(2, block);
+            juce::MidiBuffer midi;
+            for (int i = 0; i < 64; ++i) {
+                silent.clear();
+                warm->processBlock(silent, midi);
+            }
+            warm->releaseResources();
+            const auto want = render(*warm, sr, block);
+            auto energy = [sr](const Out& a) { // first 5 ms, left
+                double e = 0;
+                for (size_t i = 0, n = static_cast<size_t>(sr * 0.005); i < n; ++i) e += double(a[i]) * a[i];
+                return e;
+            };
+            const double ratio = energy(fresh) / energy(want);
+            check(ratio > 0.8 && ratio < 1.25, at + " first 5 ms are not attenuated", "energy vs warm " + fmt(ratio));
+        }
+
     std::cout << "== B. Missing and corrupt files\n";
     for (Kind k : {Kind::amp, Kind::pedal})
         for (const auto& bad : {f.missing, f.corrupt}) {

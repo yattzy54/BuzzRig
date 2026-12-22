@@ -12,13 +12,11 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 161** · ✅ 47 · 🟡 73 · 🔄 1 · ➡️ 0 · ⬜ 40 · ⛔ 0
+**Всего 161** · ✅ 47 · 🟡 74 · 🔄 0 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (1)
+## Сейчас в работе (0)
 
-| ID | Задача |
-|---|---|
-| 🔄 [`05-amp-start`](TASKS.md) | первые 15 мс усилителя |
+Пусто.
 
 ## Можно брать (20)
 
@@ -160,7 +158,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/10 готово, 6 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/10 готово, 7 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -169,7 +167,7 @@
 - 🟡 `05-pedal-ui` — полоса Pedal NAM и меню LOAD FILE, 34/34; осталось: живое окно, хост ([отчёт](iterations/05-pedal-ui.md))
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
 - 🟡 `05-nam-start` — модель NAM готова с первого отсчёта; осталось: хост, слух ([отчёт](iterations/05-nam-start.md))
-- 🔄 `05-amp-start` — первые 15 мс усилителя
+- 🟡 `05-amp-start` — первые 15 мс усилителя; осталось: хост, слух ([отчёт](iterations/05-amp-start.md))
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 </details>

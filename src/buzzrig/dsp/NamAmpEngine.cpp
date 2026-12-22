@@ -533,9 +533,27 @@ void NamAmpEngine::prepare(double sampleRate, int maxBlockSize) {
     pedalMix_ = 0.0f;
     pedalSmoothInit_ = false;
 
+    // Nothing is playing: the first block picks its channel as is, without the fade-in of a change.
+    lastAmpChannel_ = -1;
+    crossfadeSamplesRemaining_ = 0;
+
     prepareSlotLocked(pedalSlot_);
-    for (auto& slot : slots_)
+    installPublished(pedalSlot_);
+    for (auto& slot : slots_) {
         prepareSlotLocked(slot);
+        installPublished(slot);
+    }
+}
+
+// process() is not running, so the published model goes in here. The replaced one is freed by the housekeeping: the
+// fixed retired list is for the audio thread.
+void NamAmpEngine::installPublished(Slot& slot) {
+    if (LoadedNam* incoming = slot.pending.exchange(nullptr, std::memory_order_acq_rel)) {
+        if (LoadedNam* old = slot.active.exchange(incoming, std::memory_order_acq_rel)) {
+            std::lock_guard<std::mutex> lock(garbageMutex_);
+            garbage_.emplace_back(old);
+        }
+    }
 }
 
 // The newest queued pick that can be built; otherwise the model the slot holds, again for the new sample rate.
@@ -955,10 +973,11 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
         }
     }
 
-    if (activeAmpChannel != lastAmpChannel_ || justSwappedActive) {
-        lastAmpChannel_ = activeAmpChannel;
+    // The 15 ms fade-in is for changes during playback. The first block after prepare() has nothing to change from,
+    // even if its model was published after prepare().
+    if (lastAmpChannel_ >= 0 && (activeAmpChannel != lastAmpChannel_ || justSwappedActive))
         crossfadeSamplesRemaining_ = crossfadeTotalSamples_;
-    }
+    lastAmpChannel_ = activeAmpChannel;
 
     auto* activeNam = slots_[static_cast<size_t>(activeAmpChannel)].active.load(std::memory_order_acquire);
     const bool runNam = params.useNam && activeNam != nullptr && activeNam->dspL != nullptr;

@@ -1393,6 +1393,8 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         ap.normalizeNam = getBool(param::kAmpNormNam);
 
         ampEngine_.process(buffer, ampCh, ap, stereoIn);
+    } else {
+        ampEngine_.skipped();
     }
     if (keyGateActive_)
         applyKeyGateGain(buffer, procCh, numSamples);
