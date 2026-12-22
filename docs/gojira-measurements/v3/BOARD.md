@@ -12,7 +12,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 141** · ✅ 43 · 🟡 57 · 🔄 0 · ➡️ 1 · ⬜ 40 · ⛔ 0
+**Всего 142** · ✅ 43 · 🟡 57 · 🔄 0 · ➡️ 1 · ⬜ 41 · ⛔ 0
 
 ## Сейчас в работе (0)
 
@@ -62,11 +62,12 @@
 | ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 
-## Ждут зависимости или решения (9)
+## Ждут зависимости или решения (10)
 
 | ID | Задача | Ждёт |
 |---|---|---|
 | ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
+| ⬜ [`05-nam-pedal-chain`](TASKS.md) | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
@@ -159,7 +160,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/8 готово, 5 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/9 готово, 5 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -169,6 +170,7 @@
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
 - ⬜ `05-nam-start` — модель NAM готова с первого отсчёта
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
+- ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 </details>
 
 <details open>
