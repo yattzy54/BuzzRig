@@ -321,6 +321,19 @@ target_link_libraries(buzzrig_render PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# CPU bench for the multi-IR card (v3 11-mir-cpu). Not a test: run by iterations/11-mir-cpu.py, build Release.
+add_executable(buzzrig_mir_bench tests/buzzrig_mir_bench.cpp)
+target_include_directories(buzzrig_mir_bench PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_mir_bench PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>
+    BUZZRIG_BENCH_BUILD_TYPE="$<CONFIG>")
+target_link_libraries(buzzrig_mir_bench PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_lto_flags
+    juce::juce_recommended_warning_flags)
+
 # Studio Gate / External Key integration in the full processor (v3 stage 08-key-host).
 add_executable(buzzrig_key_host_test tests/buzzrig_key_host_test.cpp)
 target_include_directories(buzzrig_key_host_test PRIVATE
