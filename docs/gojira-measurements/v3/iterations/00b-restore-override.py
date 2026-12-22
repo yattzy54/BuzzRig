@@ -23,7 +23,7 @@ make_fixture = previous['previous']['make_fixture']
 # (id, explicit NAM gear, controlled parameter, restored value, override the explicit load leaves pending)
 SCENARIOS = [
     ('cab-off', 'amp', 'cabSecOn', '0', 'cabSecOn=1'),
-    ('cab-on', 'amp-cab', 'cabSecOn', '1', 'cabSecOn=0'),
+    # 'cab-on' (amp-cab load publishing cabSecOn=0) is gone: since 05-routing-ux such a load only offers to switch the Cab off.
     ('nam-off', 'amp', 'ampUseNam', '0', 'ampUseNam=1'),
 ]
 CASES = [('S1', S1, 512), ('DI', DI, 1024)]

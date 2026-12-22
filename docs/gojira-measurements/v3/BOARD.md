@@ -12,13 +12,11 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 140** · ✅ 42 · 🟡 56 · 🔄 1 · ➡️ 1 · ⬜ 40 · ⛔ 0
+**Всего 140** · ✅ 43 · 🟡 57 · 🔄 0 · ➡️ 1 · ⬜ 39 · ⛔ 0
 
-## Сейчас в работе (1)
+## Сейчас в работе (0)
 
-| ID | Задача |
-|---|---|
-| 🔄 [`16-test-debt`](TASKS.md) | три известных падения тестов |
+Пусто.
 
 ## Можно брать (27)
 
@@ -63,11 +61,10 @@
 | ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 
-## Ждут зависимости или решения (10)
+## Ждут зависимости или решения (9)
 
 | ID | Задача | Ждёт |
 |---|---|---|
-| ⬜ [`16-test-runner`](TASKS.md) | единый прогон тестов и CI | 16-test-debt |
 | ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
@@ -76,7 +73,7 @@
 | ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
 | ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB | 21-sub-block |
 | ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
-| ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 22-listen, 16-test-runner |
+| ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 22-listen |
 
 <!-- overview:end -->
 
@@ -283,13 +280,13 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 0/5 готово, 2 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 1/5 готово, 3 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
 - 🟡 `16-sat-pdc` — уведомление о задержке в сателлитах; осталось: хост: PDC после открытия проекта ([отчёт](iterations/16-sat-pdc.md))
-- 🔄 `16-test-debt` — три известных падения тестов
-- ⬜ `16-test-runner` — единый прогон тестов и CI
+- ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
+- 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))
 </details>
 
 ### P2 · творческие функции, расширения и поставка
