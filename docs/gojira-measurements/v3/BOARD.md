@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 189** · ✅ 48 · 🟡 89 · 🔄 11 · ➡️ 0 · ⬜ 41 · ⛔ 0
+**Всего 189** · ✅ 48 · 🟡 89 · 🔄 10 · ➡️ 0 · ⬜ 42 · ⛔ 0
 
-## Сейчас в работе (11)
+## Сейчас в работе (10)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -27,7 +27,6 @@
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
 | 🔄 [`21-hm2`](TASKS.md) | 1.5 E1 | профиль Drive HM-2 |
-| 🔄 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | 🔄 [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
 | 🔄 [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
 | 🔄 [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости |
@@ -65,10 +64,11 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (24)
+## Ждут зависимости или решения (25)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
+| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 24-rig-ab, 24-presets |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
@@ -382,7 +382,7 @@
 - ⬜ `22-ab` — слепое сравнение Gojira/BuzzRig в REAPER на DI A01–B02 и новых DI
 - ⬜ `22-release` — тест 9 пакетов, форматов, миграций, лицензий и CPU
 - ⬜ `22-host-sats` — сателлиты и вкладки в живом REAPER
-- 🔄 `22-host-prep` — сборка, проекты и чек-лист для хоста
+- ⬜ `22-host-prep` — офлайн-часть готова: проекты, auval 11/11, чек-листы; осталось: прогон в REAPER ([отчёт](iterations/22-host-prep.md))
 - ⬜ `22-listen` — прослушивание накопленных изменений
 - ⬜ `22-host-final` — повторная проверка в хосте и на слух после MVP
 </details>

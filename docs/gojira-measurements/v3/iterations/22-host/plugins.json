@@ -1,0 +1,2111 @@
+{
+"PShf": {
+"name": "PolyShift",
+"au_type": "aufx",
+"vst3_uid": 1810721213,
+"vst3_cid": "ABCDEF019182FAEB427A4F7450536866",
+"state": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <PARAMETERS><PARAM id=\"attack\" value=\"85.0\"/><PARAM id=\"chug\" value=\"0.0\"/><PARAM id=\"fine\" value=\"1.490116119384766e-6\"/><PARAM id=\"formant\" value=\"65.0\"/><PARAM id=\"inputGain\" value=\"2.682209014892578e-7\"/><PARAM id=\"mix\" value=\"100.0\"/><PARAM id=\"mode\" value=\"1.0\"/><PARAM id=\"outputGain\" value=\"2.682209014892578e-7\"/><PARAM id=\"snap\" value=\"1.0\"/><PARAM id=\"stereoLink\" value=\"1.0\"/><PARAM id=\"transpose\" value=\"-2.682209014892578e-7\"/></PARAMETERS>",
+"params": {
+"attack": {
+"hash": 740224584,
+"name": "Attack",
+"au_index": 6,
+"vst3_index": 4
+},
+"chug": {
+"hash": 3052983,
+"name": "Chug",
+"au_index": 1,
+"vst3_index": 8
+},
+"fine": {
+"hash": 3143098,
+"name": "Fine",
+"au_index": 2,
+"vst3_index": 1
+},
+"formant": {
+"hash": 1470039715,
+"name": "Formant",
+"au_index": 9,
+"vst3_index": 3
+},
+"inputGain": {
+"hash": 1706566249,
+"name": "Input Gain",
+"au_index": 10,
+"vst3_index": 9
+},
+"mix": {
+"hash": 108124,
+"name": "Mix",
+"au_index": 0,
+"vst3_index": 2
+},
+"mode": {
+"hash": 3357091,
+"name": "Tracking Mode",
+"au_index": 3,
+"vst3_index": 5
+},
+"outputGain": {
+"hash": 873230368,
+"name": "Output Gain",
+"au_index": 7,
+"vst3_index": 10
+},
+"snap": {
+"hash": 3534794,
+"name": "Snap Semitones",
+"au_index": 4,
+"vst3_index": 6
+},
+"stereoLink": {
+"hash": 687276050,
+"name": "Stereo Link",
+"au_index": 5,
+"vst3_index": 7
+},
+"transpose": {
+"hash": 1052964665,
+"name": "Transpose",
+"au_index": 8,
+"vst3_index": 0
+}
+}
+},
+"BzRg": {
+"name": "BuzzRig",
+"au_type": "aufx",
+"vst3_uid": 1193843741,
+"vst3_cid": "ABCDEF019182FAEB427A4F74427A5267",
+"state": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <BUZZRIG_STATE t3kStateVersion=\"7\" drtFilterLaw=\"rc\" odToneLaw=\"bank\" odClipLaw=\"feedback\"><PARAM id=\"ampBass\" value=\"5.200000286102295\"/><PARAM id=\"ampBright\" value=\"0.0\"/><PARAM id=\"ampCabLink\" value=\"1.0\"/><PARAM id=\"ampChannel\" value=\"2.0\"/><PARAM id=\"ampDepth\" value=\"5.5\"/><PARAM id=\"ampGain\" value=\"6.199999809265137\"/><PARAM id=\"ampMaster\" value=\"5.5\"/><PARAM id=\"ampMid\" value=\"5.400000095367432\"/><PARAM id=\"ampNormNam\" value=\"1.0\"/><PARAM id=\"ampOutput\" value=\"8.940696716308594e-7\"/><PARAM id=\"ampPresence\" value=\"5.800000190734863\"/><PARAM id=\"ampSecOn\" value=\"1.0\"/><PARAM id=\"ampTreble\" value=\"6.0\"/><PARAM id=\"ampUseNam\" value=\"1.0\"/><PARAM id=\"apiFilter\" value=\"0.0\"/><PARAM id=\"apiHfFreq\" value=\"3.0\"/><PARAM id=\"apiHfGain\" value=\"1.788139343261719e-7\"/><PARAM id=\"apiHfPeak\" value=\"0.0\"/><PARAM id=\"apiHmfFreq\" value=\"2.0\"/><PARAM id=\"apiHmfGain\" value=\"1.788139343261719e-7\"/><PARAM id=\"apiLfFreq\" value=\"3.0\"/><PARAM id=\"apiLfGain\" value=\"1.788139343261719e-7\"/><PARAM id=\"apiLfPeak\" value=\"0.0\"/><PARAM id=\"apiLmfFreq\" value=\"3.0\"/><PARAM id=\"apiLmfGain\" value=\"1.788139343261719e-7\"/><PARAM id=\"apiOut\" value=\"1.788139343261719e-7\"/><PARAM id=\"cabADelay\" value=\"0.0\"/><PARAM id=\"cabAHpf\" value=\"75.0\"/><PARAM id=\"cabALevel\" value=\"3.576278686523438e-7\"/><PARAM id=\"cabALpf\" value=\"11499.9990234375\"/><PARAM id=\"cabAMicDist\" value=\"0.1499999910593033\"/><PARAM id=\"cabAMicPos\" value=\"0.2199999988079071\"/><PARAM id=\"cabAOn\" value=\"1.0\"/><PARAM id=\"cabAPan\" value=\"-0.1800000071525574\"/><PARAM id=\"cabAPhase\" value=\"0.0\"/><PARAM id=\"cabBDelay\" value=\"0.3499999940395355\"/><PARAM id=\"cabBHpf\" value=\"85.0\"/><PARAM id=\"cabBLevel\" value=\"-2.499999761581421\"/><PARAM id=\"cabBLpf\" value=\"9800.0\"/><PARAM id=\"cabBMicDist\" value=\"0.25\"/><PARAM id=\"cabBMicPos\" value=\"0.449999988079071\"/><PARAM id=\"cabBOn\" value=\"1.0\"/><PARAM id=\"cabBPan\" value=\"0.179999977350235\"/><PARAM id=\"cabBPhase\" value=\"0.0\"/><PARAM id=\"cabSecOn\" value=\"1.0\"/><PARAM id=\"chrDepth\" value=\"5.5\"/><PARAM id=\"chrFb\" value=\"2.0\"/><PARAM id=\"chrMix\" value=\"4.5\"/><PARAM id=\"chrOn\" value=\"0.0\"/><PARAM id=\"chrRate\" value=\"0.8499999046325684\"/><PARAM id=\"chug\" value=\"0.0\"/><PARAM id=\"chugAdv_bypass\" value=\"0.0\"/><PARAM id=\"chugAdv_chug\" value=\"50.0\"/><PARAM id=\"chugAdv_engine\" value=\"0.0\"/><PARAM id=\"chugAdv_focus_freq\" value=\"145.0\"/><PARAM id=\"chugAdv_low_cut\" value=\"85.0\"/><PARAM id=\"chugAdv_mode\" value=\"0.0\"/><PARAM id=\"chugAdv_out_trim\" value=\"1.788139343261719e-7\"/><PARAM id=\"chugAdv_sub_mix\" value=\"0.0\"/><PARAM id=\"compAttack\" value=\"9.999999046325684\"/><PARAM id=\"compMakeup\" value=\"1.788139343261719e-7\"/><PARAM id=\"compMix\" value=\"50.0\"/><PARAM id=\"compMode\" value=\"0.0\"/><PARAM id=\"compOn\" value=\"0.0\"/><PARAM id=\"compRatio\" value=\"4.0\"/><PARAM id=\"compRelease\" value=\"99.99999237060547\"/><PARAM id=\"compThresh\" value=\"-23.99999809265137\"/><PARAM id=\"dlyDrive\" value=\"4.0\"/><PARAM id=\"dlyDuck\" value=\"0.0\"/><PARAM id=\"dlyFb\" value=\"34.0\"/><PARAM id=\"dlyMix\" value=\"25.0\"/><PARAM id=\"dlyNote\" value=\"4.0\"/><PARAM id=\"dlyOn\" value=\"0.0\"/><PARAM id=\"dlyPingPong\" value=\"1.0\"/><PARAM id=\"dlySync\" value=\"0.0\"/><PARAM id=\"dlyTime\" value=\"380.0\"/><PARAM id=\"dlyTone\" value=\"5.5\"/><PARAM id=\"doublerLayout\" value=\"0.0\"/><PARAM id=\"doublerOn\" value=\"0.0\"/><PARAM id=\"doublerSpread\" value=\"11.5\"/><PARAM id=\"driveLayout\" value=\"0.0\"/><PARAM id=\"driveSel\" value=\"0.0\"/><PARAM id=\"drtDist\" value=\"5.5\"/><PARAM id=\"drtFilter\" value=\"6.0\"/><PARAM id=\"drtLevel\" value=\"5.5\"/><PARAM id=\"drtOn\" value=\"0.0\"/><PARAM id=\"eq125\" value=\"1.788139343261719e-7\"/><PARAM id=\"eq16k\" value=\"1.788139343261719e-7\"/><PARAM id=\"eq1k\" value=\"1.788139343261719e-7\"/><PARAM id=\"eq250\" value=\"1.788139343261719e-7\"/><PARAM id=\"eq2k\" value=\"1.788139343261719e-7\"/><PARAM id=\"eq4k\" value=\"1.788139343261719e-7\"/><PARAM id=\"eq500\" value=\"1.788139343261719e-7\"/><PARAM id=\"eq65\" value=\"1.788139343261719e-7\"/><PARAM id=\"eq8k\" value=\"1.788139343261719e-7\"/><PARAM id=\"eqHpf\" value=\"65.0\"/><PARAM id=\"eqLpf\" value=\"14499.9990234375\"/><PARAM id=\"eqMode\" value=\"0.0\"/><PARAM id=\"eqSecOn\" value=\"1.0\"/><PARAM id=\"fuzzAmount\" value=\"50.0\"/><PARAM id=\"fuzzBass\" value=\"1.788139343261719e-7\"/><PARAM id=\"fuzzLevel\" value=\"2.682209014892578e-7\"/><PARAM id=\"fuzzMode\" value=\"0.0\"/><PARAM id=\"fuzzOn\" value=\"0.0\"/><PARAM id=\"fuzzTreble\" value=\"1.788139343261719e-7\"/><PARAM id=\"gateThresh\" value=\"-58.0\"/><PARAM id=\"grindBoost\" value=\"50.0\"/><PARAM id=\"grindMode\" value=\"0.0\"/><PARAM id=\"grindOn\" value=\"0.0\"/><PARAM id=\"grindSat\" value=\"1.0\"/><PARAM id=\"grindTrim\" value=\"3.576278686523438e-7\"/><PARAM id=\"inputGain\" value=\"3.576278686523438e-7\"/><PARAM id=\"kgBypass\" value=\"0.0\"/><PARAM id=\"kgDetector\" value=\"0.0\"/><PARAM id=\"kgHold\" value=\"12.0\"/><PARAM id=\"kgHpf\" value=\"119.9999923706055\"/><PARAM id=\"kgMode\" value=\"0.0\"/><PARAM id=\"kgOn\" value=\"0.0\"/><PARAM id=\"kgRange\" value=\"-60.0\"/><PARAM id=\"kgRelease\" value=\"24.99999809265137\"/><PARAM id=\"kgThresh\" value=\"-42.0\"/><PARAM id=\"neveHfGain\" value=\"0.0\"/><PARAM id=\"neveHpf\" value=\"0.0\"/><PARAM id=\"neveInput\" value=\"1.788139343261719e-7\"/><PARAM id=\"neveLfFreq\" value=\"1.0\"/><PARAM id=\"neveLfGain\" value=\"0.0\"/><PARAM id=\"neveMidFreq\" value=\"2.0\"/><PARAM id=\"neveMidGain\" value=\"0.0\"/><PARAM id=\"neveOut\" value=\"1.788139343261719e-7\"/><PARAM id=\"oct1\" value=\"41.0\"/><PARAM id=\"oct2\" value=\"20.0\"/><PARAM id=\"octDry\" value=\"100.0\"/><PARAM id=\"octOn\" value=\"0.0\"/><PARAM id=\"odDrive\" value=\"1.5\"/><PARAM id=\"odLevel\" value=\"7.5\"/><PARAM id=\"odOn\" value=\"1.0\"/><PARAM id=\"odTone\" value=\"6.199999809265137\"/><PARAM id=\"outputGain\" value=\"3.576278686523438e-7\"/><PARAM id=\"pedalNamIn\" value=\"3.576278686523438e-7\"/><PARAM id=\"pedalNamOn\" value=\"0.0\"/><PARAM id=\"pedalNamOut\" value=\"3.576278686523438e-7\"/><PARAM id=\"phsrDepth\" value=\"6.0\"/><PARAM id=\"phsrFb\" value=\"4.5\"/><PARAM id=\"phsrMix\" value=\"5.0\"/><PARAM id=\"phsrOn\" value=\"0.0\"/><PARAM id=\"phsrRate\" value=\"0.6499999165534973\"/><PARAM id=\"pitchHq\" value=\"0.0\"/><PARAM id=\"pitchSecOn\" value=\"1.0\"/><PARAM id=\"postFxSecOn\" value=\"1.0\"/><PARAM id=\"preFxSecOn\" value=\"1.0\"/><PARAM id=\"rdlFb\" value=\"29.99999809265137\"/><PARAM id=\"rdlHighCut\" value=\"6000.00048828125\"/><PARAM id=\"rdlLowCut\" value=\"99.99999237060547\"/><PARAM id=\"rdlMix\" value=\"35.0\"/><PARAM id=\"rdlNote\" value=\"4.0\"/><PARAM id=\"rdlOn\" value=\"0.0\"/><PARAM id=\"rdlSync\" value=\"0.0\"/><PARAM id=\"rdlTime\" value=\"499.9999694824219\"/><PARAM id=\"revDark\" value=\"1.0\"/><PARAM id=\"revDecay\" value=\"5.5\"/><PARAM id=\"revDuck\" value=\"0.0\"/><PARAM id=\"revHighCut\" value=\"5200.0\"/><PARAM id=\"revLowCut\" value=\"180.0\"/><PARAM id=\"revMix\" value=\"28.0\"/><PARAM id=\"revMode\" value=\"0.0\"/><PARAM id=\"revOn\" value=\"0.0\"/><PARAM id=\"revShimmer\" value=\"35.0\"/><PARAM id=\"shimmerDamping\" value=\"6500.0\"/><PARAM id=\"shimmerDecay\" value=\"4.5\"/><PARAM id=\"shimmerDuck\" value=\"35.0\"/><PARAM id=\"shimmerFreeze\" value=\"0.0\"/><PARAM id=\"shimmerMix\" value=\"30.00000190734863\"/><PARAM id=\"shimmerOn\" value=\"0.0\"/><PARAM id=\"shimmerPitch\" value=\"4.0\"/><PARAM id=\"sslHfBell\" value=\"0.0\"/><PARAM id=\"sslHfFreq\" value=\"7999.99951171875\"/><PARAM id=\"sslHfGain\" value=\"2.235174179077148e-7\"/><PARAM id=\"sslHmfFreq\" value=\"2200.0\"/><PARAM id=\"sslHmfGain\" value=\"2.235174179077148e-7\"/><PARAM id=\"sslHmfMul3\" value=\"0.0\"/><PARAM id=\"sslHmfQ\" value=\"1.199999928474426\"/><PARAM id=\"sslHpf\" value=\"16.0\"/><PARAM id=\"sslLfBell\" value=\"0.0\"/><PARAM id=\"sslLfFreq\" value=\"99.99999237060547\"/><PARAM id=\"sslLfGain\" value=\"2.235174179077148e-7\"/><PARAM id=\"sslLmfDiv3\" value=\"0.0\"/><PARAM id=\"sslLmfFreq\" value=\"600.0000610351562\"/><PARAM id=\"sslLmfGain\" value=\"2.235174179077148e-7\"/><PARAM id=\"sslLmfQ\" value=\"1.199999928474426\"/><PARAM id=\"sslLpf\" value=\"22000.0\"/><PARAM id=\"sslType\" value=\"0.0\"/><PARAM id=\"stereoIn\" value=\"0.0\"/><PARAM id=\"tgAttack\" value=\"1.99999988079071\"/><PARAM id=\"tgMix\" value=\"100.0\"/><PARAM id=\"tgOn\" value=\"0.0\"/><PARAM id=\"tgRate\" value=\"1.0\"/><PARAM id=\"tgRelease\" value=\"9.999999046325684\"/><PARAM id=\"tgStep01\" value=\"1.0\"/><PARAM id=\"tgStep02\" value=\"1.0\"/><PARAM id=\"tgStep03\" value=\"1.0\"/><PARAM id=\"tgStep04\" value=\"1.0\"/><PARAM id=\"tgStep05\" value=\"1.0\"/><PARAM id=\"tgStep06\" value=\"1.0\"/><PARAM id=\"tgStep07\" value=\"1.0\"/><PARAM id=\"tgStep08\" value=\"1.0\"/><PARAM id=\"tgStep09\" value=\"0.25\"/><PARAM id=\"tgStep10\" value=\"0.25\"/><PARAM id=\"tgStep11\" value=\"0.25\"/><PARAM id=\"tgStep12\" value=\"0.25\"/><PARAM id=\"tgStep13\" value=\"0.25\"/><PARAM id=\"tgStep14\" value=\"0.25\"/><PARAM id=\"tgStep15\" value=\"0.25\"/><PARAM id=\"tgStep16\" value=\"0.25\"/><PARAM id=\"tgStep17\" value=\"1.0\"/><PARAM id=\"tgStep18\" value=\"1.0\"/><PARAM id=\"tgStep19\" value=\"1.0\"/><PARAM id=\"tgStep20\" value=\"1.0\"/><PARAM id=\"tgStep21\" value=\"1.0\"/><PARAM id=\"tgStep22\" value=\"1.0\"/><PARAM id=\"tgStep23\" value=\"1.0\"/><PARAM id=\"tgStep24\" value=\"1.0\"/><PARAM id=\"tgStep25\" value=\"0.25\"/><PARAM id=\"tgStep26\" value=\"0.25\"/><PARAM id=\"tgStep27\" value=\"0.25\"/><PARAM id=\"tgStep28\" value=\"0.25\"/><PARAM id=\"tgStep29\" value=\"0.25\"/><PARAM id=\"tgStep30\" value=\"0.25\"/><PARAM id=\"tgStep31\" value=\"0.25\"/><PARAM id=\"tgStep32\" value=\"0.25\"/><PARAM id=\"tgSteps\" value=\"0.0\"/><PARAM id=\"tgSwing\" value=\"0.0\"/><PARAM id=\"tgThresh\" value=\"-30.0\"/><PARAM id=\"tgTrigger\" value=\"0.0\"/><PARAM id=\"transpose\" value=\"0.0\"/><PARAM id=\"tremDepth\" value=\"50.0\"/><PARAM id=\"tremMode\" value=\"0.0\"/><PARAM id=\"tremNote\" value=\"4.0\"/><PARAM id=\"tremOn\" value=\"0.0\"/><PARAM id=\"tremPhase\" value=\"180.0\"/><PARAM id=\"tremRate\" value=\"4.0\"/><PARAM id=\"tremShape\" value=\"0.0\"/><PARAM id=\"tremSync\" value=\"0.0\"/><PARAM id=\"tunerMute\" value=\"0.0\"/><PARAM id=\"wowMix\" value=\"100.0\"/><PARAM id=\"wowMode\" value=\"1.0\"/><PARAM id=\"wowOn\" value=\"0.0\"/><PARAM id=\"wowPedal\" value=\"100.0\"/><NAM_SLOTS><SLOT channel=\"0\" hasModel=\"0\" filePath=\"\" displayName=\"\" toneId=\"0\" modelId=\"0\" gear=\"\"/><SLOT channel=\"1\" hasModel=\"0\" filePath=\"\" displayName=\"\" toneId=\"0\" modelId=\"0\" gear=\"\"/><SLOT channel=\"2\" hasModel=\"0\" filePath=\"\" displayName=\"\" toneId=\"0\" modelId=\"0\" gear=\"\"/><SLOT channel=\"3\" hasModel=\"0\" filePath=\"\" displayName=\"\" toneId=\"0\" modelId=\"0\" gear=\"\"/></NAM_SLOTS><CAB_SLOTS><CAB index=\"0\" isCustomIr=\"0\" builtinPreset=\"2\" filePath=\"\" displayName=\"Built-in: Hot 4x12 Oversized (Modern 4x12)\" toneId=\"0\" modelId=\"0\" lastCustomIrPath=\"\" lastCustomIrName=\"\" lastCustomToneId=\"0\" lastCustomModelId=\"0\"/><CAB index=\"1\" isCustomIr=\"0\" builtinPreset=\"1\" filePath=\"\" displayName=\"Built-in: Rust 4x12 Modern (Dynamic 57 + 421)\" toneId=\"0\" modelId=\"0\" lastCustomIrPath=\"\" lastCustomIrName=\"\" lastCustomToneId=\"0\" lastCustomModelId=\"0\"/></CAB_SLOTS></BUZZRIG_STATE>",
+"params": {
+"ampBass": {
+"hash": 1267102403,
+"name": "Amp Bass",
+"au_index": 103,
+"vst3_index": 49
+},
+"ampBright": {
+"hash": 77574622,
+"name": "Amp Bright",
+"au_index": 12,
+"vst3_index": 56
+},
+"ampCabLink": {
+"hash": 650869626,
+"name": "Amp/Cab Link",
+"au_index": 65,
+"vst3_index": 59
+},
+"ampChannel": {
+"hash": 851367583,
+"name": "Amp Channel",
+"au_index": 78,
+"vst3_index": 47
+},
+"ampDepth": {
+"hash": 627432287,
+"name": "Amp Depth",
+"au_index": 63,
+"vst3_index": 53
+},
+"ampGain": {
+"hash": 1267251043,
+"name": "Amp Gain",
+"au_index": 104,
+"vst3_index": 48
+},
+"ampMaster": {
+"hash": 377105734,
+"name": "Amp Master",
+"au_index": 37,
+"vst3_index": 54
+},
+"ampMid": {
+"hash": 733621732,
+"name": "Amp Mid",
+"au_index": 70,
+"vst3_index": 50
+},
+"ampNormNam": {
+"hash": 92533082,
+"name": "NAM Loudness Norm",
+"au_index": 14,
+"vst3_index": 58
+},
+"ampOutput": {
+"hash": 452860901,
+"name": "Amp Output",
+"au_index": 43,
+"vst3_index": 55
+},
+"ampPresence": {
+"hash": 60782303,
+"name": "Amp Presence",
+"au_index": 10,
+"vst3_index": 52
+},
+"ampSecOn": {
+"hash": 641271468,
+"name": "Amp Section",
+"au_index": 64,
+"vst3_index": 12
+},
+"ampTreble": {
+"hash": 592775480,
+"name": "Amp Treble",
+"au_index": 60,
+"vst3_index": 51
+},
+"ampUseNam": {
+"hash": 622308599,
+"name": "Use NAM Model",
+"au_index": 62,
+"vst3_index": 57
+},
+"apiFilter": {
+"hash": 1347270194,
+"name": "API Filter",
+"au_index": 106,
+"vst3_index": 82
+},
+"apiHfFreq": {
+"hash": 1400623952,
+"name": "API HF Freq",
+"au_index": 112,
+"vst3_index": 79
+},
+"apiHfGain": {
+"hash": 1400637527,
+"name": "API HF Gain",
+"au_index": 113,
+"vst3_index": 80
+},
+"apiHfPeak": {
+"hash": 1400909239,
+"name": "API HF Peak",
+"au_index": 114,
+"vst3_index": 81
+},
+"apiHmfFreq": {
+"hash": 698327711,
+"name": "API HMF Freq",
+"au_index": 66,
+"vst3_index": 77
+},
+"apiHmfGain": {
+"hash": 698341286,
+"name": "API HMF Gain",
+"au_index": 67,
+"vst3_index": 78
+},
+"apiLfFreq": {
+"hash": 1515140556,
+"name": "API LF Freq",
+"au_index": 117,
+"vst3_index": 72
+},
+"apiLfGain": {
+"hash": 1515154131,
+"name": "API LF Gain",
+"au_index": 118,
+"vst3_index": 73
+},
+"apiLfPeak": {
+"hash": 1515425843,
+"name": "API LF Peak",
+"au_index": 119,
+"vst3_index": 74
+},
+"apiLmfFreq": {
+"hash": 2100858787,
+"name": "API LMF Freq",
+"au_index": 148,
+"vst3_index": 75
+},
+"apiLmfGain": {
+"hash": 2100872362,
+"name": "API LMF Gain",
+"au_index": 149,
+"vst3_index": 76
+},
+"apiOut": {
+"hash": 736186068,
+"name": "API Output",
+"au_index": 71,
+"vst3_index": 83
+},
+"cabADelay": {
+"hash": 1707370118,
+"name": "Cab A Delay",
+"au_index": 128,
+"vst3_index": 112
+},
+"cabAHpf": {
+"hash": 538093089,
+"name": "Cab A HPF",
+"au_index": 53,
+"vst3_index": 114
+},
+"cabALevel": {
+"hash": 1714768007,
+"name": "Cab A Level",
+"au_index": 129,
+"vst3_index": 110
+},
+"cabALpf": {
+"hash": 538096933,
+"name": "Cab A LPF",
+"au_index": 54,
+"vst3_index": 115
+},
+"cabAMicDist": {
+"hash": 1755587792,
+"name": "Cab A Mic Dist",
+"au_index": 135,
+"vst3_index": 117
+},
+"cabAMicPos": {
+"hash": 1649937898,
+"name": "Cab A Mic Pos",
+"au_index": 125,
+"vst3_index": 116
+},
+"cabAOn": {
+"hash": 779368380,
+"name": "Cab A On",
+"au_index": 73,
+"vst3_index": 109
+},
+"cabAPan": {
+"hash": 538100320,
+"name": "Cab A Pan",
+"au_index": 55,
+"vst3_index": 111
+},
+"cabAPhase": {
+"hash": 1718531710,
+"name": "Cab A Phase",
+"au_index": 130,
+"vst3_index": 113
+},
+"cabBDelay": {
+"hash": 1735999269,
+"name": "Cab B Delay",
+"au_index": 131,
+"vst3_index": 121
+},
+"cabBHpf": {
+"hash": 538122880,
+"name": "Cab B HPF",
+"au_index": 56,
+"vst3_index": 123
+},
+"cabBLevel": {
+"hash": 1743397158,
+"name": "Cab B Level",
+"au_index": 132,
+"vst3_index": 119
+},
+"cabBLpf": {
+"hash": 538126724,
+"name": "Cab B LPF",
+"au_index": 57,
+"vst3_index": 124
+},
+"cabBMicDist": {
+"hash": 1350914479,
+"name": "Cab B Mic Dist",
+"au_index": 107,
+"vst3_index": 126
+},
+"cabBMicPos": {
+"hash": 389957931,
+"name": "Cab B Mic Pos",
+"au_index": 42,
+"vst3_index": 125
+},
+"cabBOn": {
+"hash": 779369341,
+"name": "Cab B On",
+"au_index": 74,
+"vst3_index": 118
+},
+"cabBPan": {
+"hash": 538130111,
+"name": "Cab B Pan",
+"au_index": 58,
+"vst3_index": 120
+},
+"cabBPhase": {
+"hash": 1747160861,
+"name": "Cab B Phase",
+"au_index": 133,
+"vst3_index": 122
+},
+"cabSecOn": {
+"hash": 1665974444,
+"name": "Cab Section",
+"au_index": 126,
+"vst3_index": 14
+},
+"chrDepth": {
+"hash": 1880276502,
+"name": "CHR Depth",
+"au_index": 146,
+"vst3_index": 44
+},
+"chrFb": {
+"hash": 94638665,
+"name": "CHR Fb",
+"au_index": 15,
+"vst3_index": 45
+},
+"chrMix": {
+"hash": 786322031,
+"name": "CHR Mix",
+"au_index": 75,
+"vst3_index": 46
+},
+"chrOn": {
+"hash": 94638956,
+"name": "CHR On",
+"au_index": 16,
+"vst3_index": 42
+},
+"chrRate": {
+"hash": 753804077,
+"name": "CHR Rate",
+"au_index": 72,
+"vst3_index": 43
+},
+"chug": {
+"hash": 3052983,
+"name": "Chug",
+"au_index": 0,
+"vst3_index": 5
+},
+"chugAdv_bypass": {
+"hash": 1290291979,
+"name": "Bypass",
+"au_index": 165,
+"vst3_index": 156
+},
+"chugAdv_chug": {
+"hash": 479568026,
+"name": "Chug",
+"au_index": 154,
+"vst3_index": 151
+},
+"chugAdv_engine": {
+"hash": 1365760101,
+"name": "Chug Engine",
+"au_index": 167,
+"vst3_index": 158
+},
+"chugAdv_focus_freq": {
+"hash": 461559330,
+"name": "Focus Freq",
+"au_index": 153,
+"vst3_index": 153
+},
+"chugAdv_low_cut": {
+"hash": 1349546260,
+"name": "Low Cut",
+"au_index": 166,
+"vst3_index": 152
+},
+"chugAdv_mode": {
+"hash": 479872134,
+"name": "Mode",
+"au_index": 155,
+"vst3_index": 155
+},
+"chugAdv_out_trim": {
+"hash": 764395478,
+"name": "Out Trim",
+"au_index": 157,
+"vst3_index": 154
+},
+"chugAdv_sub_mix": {
+"hash": 1272011290,
+"name": "Sub Mix",
+"au_index": 164,
+"vst3_index": 157
+},
+"compAttack": {
+"hash": 389071415,
+"name": "COMP Attack",
+"au_index": 189,
+"vst3_index": 202
+},
+"compMakeup": {
+"hash": 714810616,
+"name": "COMP Makeup",
+"au_index": 193,
+"vst3_index": 205
+},
+"compMix": {
+"hash": 950464717,
+"name": "COMP Mix",
+"au_index": 200,
+"vst3_index": 204
+},
+"compMode": {
+"hash": 1547124050,
+"name": "COMP Mode",
+"au_index": 212,
+"vst3_index": 199
+},
+"compOn": {
+"hash": 792670542,
+"name": "COMP On",
+"au_index": 197,
+"vst3_index": 198
+},
+"compRatio": {
+"hash": 720421436,
+"name": "COMP Ratio",
+"au_index": 194,
+"vst3_index": 201
+},
+"compRelease": {
+"hash": 942264824,
+"name": "COMP Release",
+"au_index": 199,
+"vst3_index": 203
+},
+"compThresh": {
+"hash": 921887787,
+"name": "COMP Threshold",
+"au_index": 198,
+"vst3_index": 200
+},
+"dlyDrive": {
+"hash": 931435289,
+"name": "DLY Tape Drive",
+"au_index": 81,
+"vst3_index": 131
+},
+"dlyDuck": {
+"hash": 1761890634,
+"name": "DLY Duck",
+"au_index": 172,
+"vst3_index": 171
+},
+"dlyFb": {
+"hash": 95688077,
+"name": "DLY Feedback",
+"au_index": 17,
+"vst3_index": 129
+},
+"dlyMix": {
+"hash": 818853803,
+"name": "DLY Mix",
+"au_index": 76,
+"vst3_index": 132
+},
+"dlyNote": {
+"hash": 1762183299,
+"name": "DLY Note",
+"au_index": 136,
+"vst3_index": 135
+},
+"dlyOn": {
+"hash": 95688368,
+"name": "DLY On",
+"au_index": 18,
+"vst3_index": 127
+},
+"dlyPingPong": {
+"hash": 922545307,
+"name": "DLY Ping-Pong",
+"au_index": 80,
+"vst3_index": 133
+},
+"dlySync": {
+"hash": 1762341676,
+"name": "DLY Sync",
+"au_index": 137,
+"vst3_index": 134
+},
+"dlyTime": {
+"hash": 1762356062,
+"name": "DLY Time",
+"au_index": 138,
+"vst3_index": 128
+},
+"dlyTone": {
+"hash": 1762361859,
+"name": "DLY Tone",
+"au_index": 139,
+"vst3_index": 130
+},
+"doublerLayout": {
+"hash": 810815819,
+"name": "Doubler Layout",
+"au_index": 158,
+"vst3_index": 172
+},
+"doublerOn": {
+"hash": 1341348992,
+"name": "Doubler",
+"au_index": 105,
+"vst3_index": 7
+},
+"doublerSpread": {
+"hash": 1024853908,
+"name": "Doubler Spread",
+"au_index": 85,
+"vst3_index": 8
+},
+"driveLayout": {
+"hash": 167489876,
+"name": "Drive Layout",
+"au_index": 151,
+"vst3_index": 160
+},
+"driveSel": {
+"hash": 1549190768,
+"name": "Drive Select",
+"au_index": 168,
+"vst3_index": 161
+},
+"drtDist": {
+"hash": 1929036908,
+"name": "DRT Dist",
+"au_index": 147,
+"vst3_index": 34
+},
+"drtFilter": {
+"hash": 583133374,
+"name": "DRT Filter",
+"au_index": 59,
+"vst3_index": 35
+},
+"drtLevel": {
+"hash": 1825357182,
+"name": "DRT Level",
+"au_index": 141,
+"vst3_index": 36
+},
+"drtOn": {
+"hash": 95862309,
+"name": "DRT On",
+"au_index": 19,
+"vst3_index": 33
+},
+"eq125": {
+"hash": 96690696,
+"name": "EQ 125Hz",
+"au_index": 20,
+"vst3_index": 61
+},
+"eq16k": {
+"hash": 96690874,
+"name": "EQ 16kHz",
+"au_index": 21,
+"vst3_index": 68
+},
+"eq1k": {
+"hash": 3119110,
+"name": "EQ 1kHz",
+"au_index": 1,
+"vst3_index": 64
+},
+"eq250": {
+"hash": 96691745,
+"name": "EQ 250Hz",
+"au_index": 22,
+"vst3_index": 62
+},
+"eq2k": {
+"hash": 3119141,
+"name": "EQ 2kHz",
+"au_index": 2,
+"vst3_index": 65
+},
+"eq4k": {
+"hash": 3119203,
+"name": "EQ 4kHz",
+"au_index": 3,
+"vst3_index": 66
+},
+"eq500": {
+"hash": 96694473,
+"name": "EQ 500Hz",
+"au_index": 23,
+"vst3_index": 63
+},
+"eq65": {
+"hash": 3119211,
+"name": "EQ 65Hz",
+"au_index": 4,
+"vst3_index": 60
+},
+"eq8k": {
+"hash": 3119327,
+"name": "EQ 8kHz",
+"au_index": 5,
+"vst3_index": 67
+},
+"eqHpf": {
+"hash": 96714770,
+"name": "EQ HPF",
+"au_index": 24,
+"vst3_index": 69
+},
+"eqLpf": {
+"hash": 96718614,
+"name": "EQ LPF",
+"au_index": 25,
+"vst3_index": 70
+},
+"eqMode": {
+"hash": 850822255,
+"name": "EQ Mode",
+"au_index": 77,
+"vst3_index": 71
+},
+"eqSecOn": {
+"hash": 610927812,
+"name": "EQ Section",
+"au_index": 61,
+"vst3_index": 13
+},
+"fuzzAmount": {
+"hash": 1152428423,
+"name": "Fuzz Amount",
+"au_index": 163,
+"vst3_index": 164
+},
+"fuzzBass": {
+"hash": 1744232398,
+"name": "Fuzz Bass",
+"au_index": 170,
+"vst3_index": 165
+},
+"fuzzLevel": {
+"hash": 393470069,
+"name": "Fuzz Level",
+"au_index": 152,
+"vst3_index": 167
+},
+"fuzzMode": {
+"hash": 1744573074,
+"name": "Fuzz Mode",
+"au_index": 171,
+"vst3_index": 163
+},
+"fuzzOn": {
+"hash": 884496014,
+"name": "Fuzz On",
+"au_index": 159,
+"vst3_index": 162
+},
+"fuzzTreble": {
+"hash": 1700683651,
+"name": "Fuzz Treble",
+"au_index": 169,
+"vst3_index": 166
+},
+"gateThresh": {
+"hash": 2107524327,
+"name": "Noise Gate",
+"au_index": 150,
+"vst3_index": 2
+},
+"grindBoost": {
+"hash": 1422500079,
+"name": "Grind Boost",
+"au_index": 115,
+"vst3_index": 26
+},
+"grindMode": {
+"hash": 1570235095,
+"name": "Grind Mode",
+"au_index": 122,
+"vst3_index": 25
+},
+"grindOn": {
+"hash": 287667219,
+"name": "Grind On",
+"au_index": 35,
+"vst3_index": 24
+},
+"grindSat": {
+"hash": 327752754,
+"name": "Grind Saturation",
+"au_index": 36,
+"vst3_index": 27
+},
+"grindTrim": {
+"hash": 1570446678,
+"name": "Grind Trim",
+"au_index": 123,
+"vst3_index": 28
+},
+"inputGain": {
+"hash": 1706566249,
+"name": "Input Gain",
+"au_index": 127,
+"vst3_index": 0
+},
+"kgBypass": {
+"hash": 725414244,
+"name": "Gate Bypass",
+"au_index": 69,
+"vst3_index": 150
+},
+"kgDetector": {
+"hash": 76574018,
+"name": "Gate Detector",
+"au_index": 11,
+"vst3_index": 149
+},
+"kgHold": {
+"hash": 1013213243,
+"name": "Gate Hold",
+"au_index": 84,
+"vst3_index": 146
+},
+"kgHpf": {
+"hash": 101957986,
+"name": "Gate HPF",
+"au_index": 26,
+"vst3_index": 148
+},
+"kgMode": {
+"hash": 1013361951,
+"name": "Gate Mode",
+"au_index": 162,
+"vst3_index": 159
+},
+"kgOn": {
+"hash": 3289179,
+"name": "Studio Gate",
+"au_index": 6,
+"vst3_index": 143
+},
+"kgRange": {
+"hash": 1353659713,
+"name": "Gate Range",
+"au_index": 108,
+"vst3_index": 147
+},
+"kgRelease": {
+"hash": 1751986955,
+"name": "Gate Release",
+"au_index": 134,
+"vst3_index": 145
+},
+"kgThresh": {
+"hash": 1225102520,
+"name": "Gate Threshold",
+"au_index": 97,
+"vst3_index": 144
+},
+"neveHfGain": {
+"hash": 936017891,
+"name": "Neve HF Gain",
+"au_index": 82,
+"vst3_index": 89
+},
+"neveHpf": {
+"hash": 1844758488,
+"name": "Neve HPF",
+"au_index": 143,
+"vst3_index": 84
+},
+"neveInput": {
+"hash": 1139774660,
+"name": "Neve Input",
+"au_index": 93,
+"vst3_index": 90
+},
+"neveLfFreq": {
+"hash": 1050520920,
+"name": "Neve LF Freq",
+"au_index": 86,
+"vst3_index": 85
+},
+"neveLfGain": {
+"hash": 1050534495,
+"name": "Neve LF Gain",
+"au_index": 87,
+"vst3_index": 86
+},
+"neveMidFreq": {
+"hash": 1353691994,
+"name": "Neve Mid Freq",
+"au_index": 109,
+"vst3_index": 87
+},
+"neveMidGain": {
+"hash": 1353705569,
+"name": "Neve Mid Gain",
+"au_index": 110,
+"vst3_index": 88
+},
+"neveOut": {
+"hash": 1844765384,
+"name": "Neve Output",
+"au_index": 144,
+"vst3_index": 91
+},
+"oct1": {
+"hash": 3405585,
+"name": "OCT -1",
+"au_index": 8,
+"vst3_index": 22
+},
+"oct2": {
+"hash": 3405586,
+"name": "OCT -2",
+"au_index": 9,
+"vst3_index": 23
+},
+"octDry": {
+"hash": 1125305451,
+"name": "OCT Dry",
+"au_index": 90,
+"vst3_index": 21
+},
+"octOn": {
+"hash": 105574175,
+"name": "OCT On",
+"au_index": 27,
+"vst3_index": 20
+},
+"odDrive": {
+"hash": 510392501,
+"name": "OD Drive",
+"au_index": 48,
+"vst3_index": 30
+},
+"odLevel": {
+"hash": 517405359,
+"name": "OD Level",
+"au_index": 52,
+"vst3_index": 32
+},
+"odOn": {
+"hash": 3405460,
+"name": "OD On",
+"au_index": 7,
+"vst3_index": 29
+},
+"odTone": {
+"hash": 1125316839,
+"name": "OD Tone",
+"au_index": 91,
+"vst3_index": 31
+},
+"outputGain": {
+"hash": 873230368,
+"name": "Output Gain",
+"au_index": 79,
+"vst3_index": 1
+},
+"pedalNamIn": {
+"hash": 991398533,
+"name": "Pedal NAM Input",
+"au_index": 160,
+"vst3_index": 169
+},
+"pedalNamOn": {
+"hash": 991398719,
+"name": "Pedal NAM On",
+"au_index": 161,
+"vst3_index": 168
+},
+"pedalNamOut": {
+"hash": 668589550,
+"name": "Pedal NAM Output",
+"au_index": 156,
+"vst3_index": 170
+},
+"phsrDepth": {
+"hash": 458078892,
+"name": "PHSR Depth",
+"au_index": 44,
+"vst3_index": 39
+},
+"phsrFb": {
+"hash": 1158565235,
+"name": "PHSR Fb",
+"au_index": 94,
+"vst3_index": 40
+},
+"phsrMix": {
+"hash": 1555790981,
+"name": "PHSR Mix",
+"au_index": 121,
+"vst3_index": 41
+},
+"phsrOn": {
+"hash": 1158565526,
+"name": "PHSR On",
+"au_index": 95,
+"vst3_index": 37
+},
+"phsrRate": {
+"hash": 985021399,
+"name": "PHSR Rate",
+"au_index": 83,
+"vst3_index": 38
+},
+"pitchHq": {
+"hash": 1584921705,
+"name": "Pitch HQ (Ultra)",
+"au_index": 124,
+"vst3_index": 4
+},
+"pitchSecOn": {
+"hash": 1836927664,
+"name": "Pitch Section",
+"au_index": 142,
+"vst3_index": 10
+},
+"postFxSecOn": {
+"hash": 86456222,
+"name": "Post-FX Section",
+"au_index": 13,
+"vst3_index": 15
+},
+"preFxSecOn": {
+"hash": 720135227,
+"name": "Pre-FX Section",
+"au_index": 68,
+"vst3_index": 11
+},
+"rdlFb": {
+"hash": 108366550,
+"name": "REVERSE Feedback",
+"au_index": 183,
+"vst3_index": 194
+},
+"rdlHighCut": {
+"hash": 540537702,
+"name": "REVERSE High Cut",
+"au_index": 192,
+"vst3_index": 197
+},
+"rdlLowCut": {
+"hash": 1939052392,
+"name": "REVERSE Low Cut",
+"au_index": 246,
+"vst3_index": 196
+},
+"rdlMix": {
+"hash": 1211886466,
+"name": "REVERSE Mix",
+"au_index": 204,
+"vst3_index": 195
+},
+"rdlNote": {
+"hash": 1061293964,
+"name": "REVERSE Note",
+"au_index": 201,
+"vst3_index": 193
+},
+"rdlOn": {
+"hash": 108366841,
+"name": "REVERSE On",
+"au_index": 184,
+"vst3_index": 190
+},
+"rdlSync": {
+"hash": 1061452341,
+"name": "REVERSE Sync",
+"au_index": 202,
+"vst3_index": 192
+},
+"rdlTime": {
+"hash": 1061466727,
+"name": "REVERSE Time",
+"au_index": 203,
+"vst3_index": 191
+},
+"revDark": {
+"hash": 1098846905,
+"name": "REV Dark Mode",
+"au_index": 89,
+"vst3_index": 140
+},
+"revDecay": {
+"hash": 1852103895,
+"name": "REV Decay",
+"au_index": 145,
+"vst3_index": 137
+},
+"revDuck": {
+"hash": 1098865660,
+"name": "REV Duck",
+"au_index": 173,
+"vst3_index": 174
+},
+"revHighCut": {
+"hash": 1128801053,
+"name": "REV High Cut",
+"au_index": 92,
+"vst3_index": 142
+},
+"revLowCut": {
+"hash": 1819481297,
+"name": "REV Low Cut",
+"au_index": 140,
+"vst3_index": 141
+},
+"revMix": {
+"hash": 1213107897,
+"name": "REV Mix",
+"au_index": 96,
+"vst3_index": 138
+},
+"revMode": {
+"hash": 1099128038,
+"name": "REV Mode",
+"au_index": 174,
+"vst3_index": 173
+},
+"revOn": {
+"hash": 108406242,
+"name": "REV On",
+"au_index": 28,
+"vst3_index": 136
+},
+"revShimmer": {
+"hash": 127330014,
+"name": "REV Shimmer",
+"au_index": 30,
+"vst3_index": 139
+},
+"shimmerDamping": {
+"hash": 1720085697,
+"name": "Shimmer Damping",
+"au_index": 181,
+"vst3_index": 178
+},
+"shimmerDecay": {
+"hash": 623127353,
+"name": "Shimmer Decay",
+"au_index": 176,
+"vst3_index": 177
+},
+"shimmerDuck": {
+"hash": 1682684250,
+"name": "Shimmer Duck",
+"au_index": 180,
+"vst3_index": 179
+},
+"shimmerFreeze": {
+"hash": 58922744,
+"name": "Shimmer Freeze",
+"au_index": 175,
+"vst3_index": 181
+},
+"shimmerMix": {
+"hash": 1509035419,
+"name": "Shimmer Mix",
+"au_index": 179,
+"vst3_index": 180
+},
+"shimmerOn": {
+"hash": 1087783616,
+"name": "Shimmer On",
+"au_index": 178,
+"vst3_index": 175
+},
+"shimmerPitch": {
+"hash": 634345151,
+"name": "Shimmer Pitch",
+"au_index": 177,
+"vst3_index": 176
+},
+"sslHfBell": {
+"hash": 379574349,
+"name": "SSL HF Bell",
+"au_index": 39,
+"vst3_index": 108
+},
+"sslHfFreq": {
+"hash": 379705794,
+"name": "SSL Hf Freq",
+"au_index": 40,
+"vst3_index": 106
+},
+"sslHfGain": {
+"hash": 379719369,
+"name": "SSL HF Gain",
+"au_index": 41,
+"vst3_index": 107
+},
+"sslHmfFreq": {
+"hash": 1262119533,
+"name": "SSL HMF Freq",
+"au_index": 100,
+"vst3_index": 102
+},
+"sslHmfGain": {
+"hash": 1262133108,
+"name": "SSL HMF Gain",
+"au_index": 101,
+"vst3_index": 103
+},
+"sslHmfMul3": {
+"hash": 1262331108,
+"name": "SSL HMF x3",
+"au_index": 102,
+"vst3_index": 105
+},
+"sslHmfQ": {
+"hash": 230570140,
+"name": "SSL HMF Q",
+"au_index": 32,
+"vst3_index": 104
+},
+"sslHpf": {
+"hash": 1254363826,
+"name": "SSL HPF",
+"au_index": 98,
+"vst3_index": 93
+},
+"sslLfBell": {
+"hash": 494090953,
+"name": "SSL LF Bell",
+"au_index": 45,
+"vst3_index": 97
+},
+"sslLfFreq": {
+"hash": 494222398,
+"name": "SSL LF Freq",
+"au_index": 46,
+"vst3_index": 95
+},
+"sslLfGain": {
+"hash": 494235973,
+"name": "SSL LF Gain",
+"au_index": 47,
+"vst3_index": 96
+},
+"sslLmfDiv3": {
+"hash": 517099195,
+"name": "SSL LMF /3",
+"au_index": 49,
+"vst3_index": 101
+},
+"sslLmfFreq": {
+"hash": 517166961,
+"name": "SSL LMF Freq",
+"au_index": 50,
+"vst3_index": 98
+},
+"sslLmfGain": {
+"hash": 517180536,
+"name": "SSL LMF Gain",
+"au_index": 51,
+"vst3_index": 99
+},
+"sslLmfQ": {
+"hash": 230689304,
+"name": "SSL LMF Q",
+"au_index": 33,
+"vst3_index": 100
+},
+"sslLpf": {
+"hash": 1254367670,
+"name": "SSL LPF",
+"au_index": 99,
+"vst3_index": 94
+},
+"sslType": {
+"hash": 230939494,
+"name": "SSL Type",
+"au_index": 34,
+"vst3_index": 92
+},
+"stereoIn": {
+"hash": 1430881085,
+"name": "Stereo Input",
+"au_index": 116,
+"vst3_index": 6
+},
+"tgAttack": {
+"hash": 1345193627,
+"name": "GATE SEQ Attack",
+"au_index": 207,
+"vst3_index": 209
+},
+"tgMix": {
+"hash": 110274281,
+"name": "GATE SEQ Mix",
+"au_index": 185,
+"vst3_index": 212
+},
+"tgOn": {
+"hash": 3557298,
+"name": "GATE SEQ On",
+"au_index": 182,
+"vst3_index": 206
+},
+"tgRate": {
+"hash": 1271160307,
+"name": "GATE SEQ Rate",
+"au_index": 205,
+"vst3_index": 208
+},
+"tgRelease": {
+"hash": 517282324,
+"name": "GATE SEQ Release",
+"au_index": 191,
+"vst3_index": 210
+},
+"tgStep01": {
+"hash": 1860084256,
+"name": "GATE SEQ Step 1",
+"au_index": 213,
+"vst3_index": 215
+},
+"tgStep02": {
+"hash": 1860084257,
+"name": "GATE SEQ Step 2",
+"au_index": 214,
+"vst3_index": 216
+},
+"tgStep03": {
+"hash": 1860084258,
+"name": "GATE SEQ Step 3",
+"au_index": 215,
+"vst3_index": 217
+},
+"tgStep04": {
+"hash": 1860084259,
+"name": "GATE SEQ Step 4",
+"au_index": 216,
+"vst3_index": 218
+},
+"tgStep05": {
+"hash": 1860084260,
+"name": "GATE SEQ Step 5",
+"au_index": 217,
+"vst3_index": 219
+},
+"tgStep06": {
+"hash": 1860084261,
+"name": "GATE SEQ Step 6",
+"au_index": 218,
+"vst3_index": 220
+},
+"tgStep07": {
+"hash": 1860084262,
+"name": "GATE SEQ Step 7",
+"au_index": 219,
+"vst3_index": 221
+},
+"tgStep08": {
+"hash": 1860084263,
+"name": "GATE SEQ Step 8",
+"au_index": 220,
+"vst3_index": 222
+},
+"tgStep09": {
+"hash": 1860084264,
+"name": "GATE SEQ Step 9",
+"au_index": 221,
+"vst3_index": 223
+},
+"tgStep10": {
+"hash": 1860084286,
+"name": "GATE SEQ Step 10",
+"au_index": 222,
+"vst3_index": 224
+},
+"tgStep11": {
+"hash": 1860084287,
+"name": "GATE SEQ Step 11",
+"au_index": 223,
+"vst3_index": 225
+},
+"tgStep12": {
+"hash": 1860084288,
+"name": "GATE SEQ Step 12",
+"au_index": 224,
+"vst3_index": 226
+},
+"tgStep13": {
+"hash": 1860084289,
+"name": "GATE SEQ Step 13",
+"au_index": 225,
+"vst3_index": 227
+},
+"tgStep14": {
+"hash": 1860084290,
+"name": "GATE SEQ Step 14",
+"au_index": 226,
+"vst3_index": 228
+},
+"tgStep15": {
+"hash": 1860084291,
+"name": "GATE SEQ Step 15",
+"au_index": 227,
+"vst3_index": 229
+},
+"tgStep16": {
+"hash": 1860084292,
+"name": "GATE SEQ Step 16",
+"au_index": 228,
+"vst3_index": 230
+},
+"tgStep17": {
+"hash": 1860084293,
+"name": "GATE SEQ Step 17",
+"au_index": 229,
+"vst3_index": 231
+},
+"tgStep18": {
+"hash": 1860084294,
+"name": "GATE SEQ Step 18",
+"au_index": 230,
+"vst3_index": 232
+},
+"tgStep19": {
+"hash": 1860084295,
+"name": "GATE SEQ Step 19",
+"au_index": 231,
+"vst3_index": 233
+},
+"tgStep20": {
+"hash": 1860084317,
+"name": "GATE SEQ Step 20",
+"au_index": 232,
+"vst3_index": 234
+},
+"tgStep21": {
+"hash": 1860084318,
+"name": "GATE SEQ Step 21",
+"au_index": 233,
+"vst3_index": 235
+},
+"tgStep22": {
+"hash": 1860084319,
+"name": "GATE SEQ Step 22",
+"au_index": 234,
+"vst3_index": 236
+},
+"tgStep23": {
+"hash": 1860084320,
+"name": "GATE SEQ Step 23",
+"au_index": 235,
+"vst3_index": 237
+},
+"tgStep24": {
+"hash": 1860084321,
+"name": "GATE SEQ Step 24",
+"au_index": 236,
+"vst3_index": 238
+},
+"tgStep25": {
+"hash": 1860084322,
+"name": "GATE SEQ Step 25",
+"au_index": 237,
+"vst3_index": 239
+},
+"tgStep26": {
+"hash": 1860084323,
+"name": "GATE SEQ Step 26",
+"au_index": 238,
+"vst3_index": 240
+},
+"tgStep27": {
+"hash": 1860084324,
+"name": "GATE SEQ Step 27",
+"au_index": 239,
+"vst3_index": 241
+},
+"tgStep28": {
+"hash": 1860084325,
+"name": "GATE SEQ Step 28",
+"au_index": 240,
+"vst3_index": 242
+},
+"tgStep29": {
+"hash": 1860084326,
+"name": "GATE SEQ Step 29",
+"au_index": 241,
+"vst3_index": 243
+},
+"tgStep30": {
+"hash": 1860084348,
+"name": "GATE SEQ Step 30",
+"au_index": 242,
+"vst3_index": 244
+},
+"tgStep31": {
+"hash": 1860084349,
+"name": "GATE SEQ Step 31",
+"au_index": 243,
+"vst3_index": 245
+},
+"tgStep32": {
+"hash": 1860084350,
+"name": "GATE SEQ Step 32",
+"au_index": 244,
+"vst3_index": 246
+},
+"tgSteps": {
+"hash": 752739444,
+"name": "GATE SEQ Steps",
+"au_index": 195,
+"vst3_index": 207
+},
+"tgSwing": {
+"hash": 752832587,
+"name": "GATE SEQ Swing",
+"au_index": 196,
+"vst3_index": 211
+},
+"tgThresh": {
+"hash": 1878009999,
+"name": "GATE SEQ Threshold",
+"au_index": 245,
+"vst3_index": 214
+},
+"tgTrigger": {
+"hash": 514279365,
+"name": "GATE SEQ Trigger",
+"au_index": 190,
+"vst3_index": 213
+},
+"transpose": {
+"hash": 1052964665,
+"name": "Transpose",
+"au_index": 88,
+"vst3_index": 3
+},
+"tremDepth": {
+"hash": 235650749,
+"name": "TREM Depth",
+"au_index": 186,
+"vst3_index": 188
+},
+"tremMode": {
+"hash": 1393352297,
+"name": "TREM Mode",
+"au_index": 208,
+"vst3_index": 183
+},
+"tremNote": {
+"hash": 1393382584,
+"name": "TREM Note",
+"au_index": 209,
+"vst3_index": 187
+},
+"tremOn": {
+"hash": 1281895461,
+"name": "TREM On",
+"au_index": 206,
+"vst3_index": 182
+},
+"tremPhase": {
+"hash": 246807925,
+"name": "TREM Phase",
+"au_index": 187,
+"vst3_index": 189
+},
+"tremRate": {
+"hash": 1393488294,
+"name": "TREM Rate",
+"au_index": 210,
+"vst3_index": 186
+},
+"tremShape": {
+"hash": 249578395,
+"name": "TREM Shape",
+"au_index": 188,
+"vst3_index": 184
+},
+"tremSync": {
+"hash": 1393540961,
+"name": "TREM Sync",
+"au_index": 211,
+"vst3_index": 185
+},
+"tunerMute": {
+"hash": 379451571,
+"name": "Tuner Mute",
+"au_index": 38,
+"vst3_index": 9
+},
+"wowMix": {
+"hash": 1365518653,
+"name": "WOW Mix",
+"au_index": 111,
+"vst3_index": 19
+},
+"wowMode": {
+"hash": 1528894178,
+"name": "WOW Mode",
+"au_index": 120,
+"vst3_index": 17
+},
+"wowOn": {
+"hash": 113322718,
+"name": "WOW On",
+"au_index": 29,
+"vst3_index": 16
+},
+"wowPedal": {
+"hash": 153551899,
+"name": "WOW Pedal",
+"au_index": 31,
+"vst3_index": 18
+}
+}
+},
+"BzCh": {
+"name": "BuzzRig Chug",
+"au_type": "aufx",
+"vst3_uid": 1040432409,
+"vst3_cid": "ABCDEF019182FAEB427A4F74427A4368",
+"state": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <CHUG_SATELLITE><PARAM id=\"bypass\" value=\"0.0\"/><PARAM id=\"chug\" value=\"50.0\"/><PARAM id=\"focus_freq\" value=\"145.0\"/><PARAM id=\"low_cut\" value=\"85.0\"/><PARAM id=\"mode\" value=\"0.0\"/><PARAM id=\"out_trim\" value=\"1.788139343261719e-7\"/><PARAM id=\"sub_mix\" value=\"0.0\"/></CHUG_SATELLITE>",
+"params": {
+"bypass": {
+"hash": 773352680,
+"name": "Bypass",
+"au_index": 5,
+"vst3_index": 5
+},
+"chug": {
+"hash": 3052983,
+"name": "Chug",
+"au_index": 0,
+"vst3_index": 0
+},
+"focus_freq": {
+"hash": 1105510783,
+"name": "Focus Freq",
+"au_index": 6,
+"vst3_index": 2
+},
+"low_cut": {
+"hash": 356813527,
+"name": "Low Cut",
+"au_index": 4,
+"vst3_index": 1
+},
+"mode": {
+"hash": 3357091,
+"name": "Mode",
+"au_index": 1,
+"vst3_index": 4
+},
+"out_trim": {
+"hash": 54451827,
+"name": "Out Trim",
+"au_index": 2,
+"vst3_index": 3
+},
+"sub_mix": {
+"hash": 279278557,
+"name": "Sub Mix",
+"au_index": 3,
+"vst3_index": 6
+}
+}
+},
+"BzGl": {
+"name": "BuzzRig Glitch",
+"au_type": "aufx",
+"vst3_uid": 1645118241,
+"vst3_cid": "ABCDEF019182FAEB427A4F74427A476C",
+"state": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <GLITCH_SATELLITE><PARAM id=\"bypass\" value=\"0.0\"/><PARAM id=\"chaos\" value=\"30.00000190734863\"/><PARAM id=\"filter\" value=\"0.0\"/><PARAM id=\"free_bpm\" value=\"120.0\"/><PARAM id=\"grain_len\" value=\"44.99999618530273\"/><PARAM id=\"mix\" value=\"100.0\"/><PARAM id=\"mode\" value=\"0.0\"/><PARAM id=\"pitch_drop\" value=\"-12.0\"/><PARAM id=\"rate\" value=\"2.0\"/><PARAM id=\"seed\" value=\"1.0\"/><PARAM id=\"smooth\" value=\"3.0\"/><PARAM id=\"sync_daw\" value=\"1.0\"/></GLITCH_SATELLITE>",
+"params": {
+"bypass": {
+"hash": 773352680,
+"name": "Bypass",
+"au_index": 6,
+"vst3_index": 8
+},
+"chaos": {
+"hash": 94623616,
+"name": "Chaos",
+"au_index": 4,
+"vst3_index": 4
+},
+"filter": {
+"hash": 872991608,
+"name": "Filter",
+"au_index": 8,
+"vst3_index": 5
+},
+"free_bpm": {
+"hash": 609463692,
+"name": "Free BPM",
+"au_index": 5,
+"vst3_index": 9
+},
+"grain_len": {
+"hash": 779279441,
+"name": "Grain / Length",
+"au_index": 7,
+"vst3_index": 2
+},
+"mix": {
+"hash": 108124,
+"name": "Mix",
+"au_index": 0,
+"vst3_index": 6
+},
+"mode": {
+"hash": 3357091,
+"name": "Mode",
+"au_index": 1,
+"vst3_index": 0
+},
+"pitch_drop": {
+"hash": 1847995534,
+"name": "Pitch Drop",
+"au_index": 11,
+"vst3_index": 3
+},
+"rate": {
+"hash": 3493088,
+"name": "Rate",
+"au_index": 2,
+"vst3_index": 1
+},
+"seed": {
+"hash": 3526257,
+"name": "Seed",
+"au_index": 3,
+"vst3_index": 11
+},
+"smooth": {
+"hash": 1248949678,
+"name": "Smooth",
+"au_index": 9,
+"vst3_index": 10
+},
+"sync_daw": {
+"hash": 1817053174,
+"name": "DAW Sync",
+"au_index": 10,
+"vst3_index": 7
+}
+}
+},
+"BzMv": {
+"name": "BuzzRig Multivoicer",
+"au_type": "aumf",
+"vst3_uid": 1207914409,
+"vst3_cid": "ABCDEF019182FAEB427A4F74427A4D76",
+"state": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <MULTIVOICER_SATELLITE><PARAM id=\"bypass\" value=\"0.0\"/><PARAM id=\"detune\" value=\"15.00000095367432\"/><PARAM id=\"humanize\" value=\"1.0\"/><PARAM id=\"key\" value=\"8.0\"/><PARAM id=\"mix\" value=\"45.0\"/><PARAM id=\"mode\" value=\"0.0\"/><PARAM id=\"position\" value=\"1.0\"/><PARAM id=\"scale\" value=\"1.0\"/><PARAM id=\"voices\" value=\"3.0\"/></MULTIVOICER_SATELLITE>",
+"params": {
+"bypass": {
+"hash": 773352680,
+"name": "Bypass",
+"au_index": 6,
+"vst3_index": 7
+},
+"detune": {
+"hash": 812278777,
+"name": "Detune / Spread",
+"au_index": 7,
+"vst3_index": 3
+},
+"humanize": {
+"hash": 540937479,
+"name": "Humanize",
+"au_index": 4,
+"vst3_index": 6
+},
+"key": {
+"hash": 106079,
+"name": "Key",
+"au_index": 0,
+"vst3_index": 0
+},
+"mix": {
+"hash": 108124,
+"name": "Mix",
+"au_index": 1,
+"vst3_index": 4
+},
+"mode": {
+"hash": 3357091,
+"name": "Mode",
+"au_index": 2,
+"vst3_index": 5
+},
+"position": {
+"hash": 747804969,
+"name": "Position",
+"au_index": 5,
+"vst3_index": 8
+},
+"scale": {
+"hash": 109250890,
+"name": "Scale",
+"au_index": 3,
+"vst3_index": 1
+},
+"voices": {
+"hash": 1336493441,
+"name": "Voices",
+"au_index": 8,
+"vst3_index": 2
+}
+}
+},
+"BzSy": {
+"name": "BuzzRig Synth",
+"au_type": "aumf",
+"vst3_uid": 1294656550,
+"vst3_cid": "ABCDEF019182FAEB427A4F74427A5379",
+"state": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <SYNTH_SATELLITE><PARAM id=\"attack\" value=\"5.000000476837158\"/><PARAM id=\"bypass\" value=\"0.0\"/><PARAM id=\"cutoff\" value=\"1399.999877929688\"/><PARAM id=\"decay\" value=\"119.9999923706055\"/><PARAM id=\"env_mod\" value=\"60.00000381469727\"/><PARAM id=\"mix\" value=\"35.0\"/><PARAM id=\"mode\" value=\"0.0\"/><PARAM id=\"osc_wave\" value=\"4.0\"/><PARAM id=\"release\" value=\"200.0\"/><PARAM id=\"resonance\" value=\"45.0\"/><PARAM id=\"slope\" value=\"0.0\"/><PARAM id=\"source\" value=\"0.0\"/><PARAM id=\"sustain\" value=\"70.0\"/></SYNTH_SATELLITE>",
+"params": {
+"attack": {
+"hash": 740224584,
+"name": "Attack",
+"au_index": 7,
+"vst3_index": 4
+},
+"bypass": {
+"hash": 773352680,
+"name": "Bypass",
+"au_index": 8,
+"vst3_index": 10
+},
+"cutoff": {
+"hash": 798419949,
+"name": "Cutoff",
+"au_index": 9,
+"vst3_index": 1
+},
+"decay": {
+"hash": 95459258,
+"name": "Decay",
+"au_index": 2,
+"vst3_index": 5
+},
+"env_mod": {
+"hash": 557195440,
+"name": "Env Mod",
+"au_index": 6,
+"vst3_index": 3
+},
+"mix": {
+"hash": 108124,
+"name": "Mix",
+"au_index": 0,
+"vst3_index": 9
+},
+"mode": {
+"hash": 3357091,
+"name": "Mode",
+"au_index": 1,
+"vst3_index": 8
+},
+"osc_wave": {
+"hash": 2087789625,
+"name": "Oscillator",
+"au_index": 12,
+"vst3_index": 0
+},
+"release": {
+"hash": 1090594823,
+"name": "Release",
+"au_index": 10,
+"vst3_index": 7
+},
+"resonance": {
+"hash": 157452366,
+"name": "Resonance",
+"au_index": 4,
+"vst3_index": 2
+},
+"slope": {
+"hash": 109532587,
+"name": "Slope",
+"au_index": 3,
+"vst3_index": 11
+},
+"source": {
+"hash": 1250977819,
+"name": "Source",
+"au_index": 11,
+"vst3_index": 12
+},
+"sustain": {
+"hash": 295592483,
+"name": "Sustain",
+"au_index": 5,
+"vst3_index": 6
+}
+}
+},
+"BzGt": {
+"name": "BuzzRig Gate",
+"au_type": "aufx",
+"vst3_uid": 1242455385,
+"vst3_cid": "ABCDEF019182FAEB427A4F74427A4774",
+"state": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <GATE_SATELLITE><PARAM id=\"bypass\" value=\"0.0\"/><PARAM id=\"detector\" value=\"0.0\"/><PARAM id=\"hold\" value=\"12.0\"/><PARAM id=\"hpf_sc\" value=\"119.9999923706055\"/><PARAM id=\"mode\" value=\"0.0\"/><PARAM id=\"range\" value=\"-60.0\"/><PARAM id=\"release\" value=\"24.99999809265137\"/><PARAM id=\"threshold\" value=\"-42.0\"/></GATE_SATELLITE>",
+"params": {
+"bypass": {
+"hash": 773352680,
+"name": "Bypass",
+"au_index": 4,
+"vst3_index": 6
+},
+"detector": {
+"hash": 1048254406,
+"name": "Detector",
+"au_index": 6,
+"vst3_index": 5
+},
+"hold": {
+"hash": 3208383,
+"name": "Hold",
+"au_index": 0,
+"vst3_index": 2
+},
+"hpf_sc": {
+"hash": 936516049,
+"name": "HPF SC",
+"au_index": 5,
+"vst3_index": 4
+},
+"mode": {
+"hash": 3357091,
+"name": "Mode",
+"au_index": 1,
+"vst3_index": 7
+},
+"range": {
+"hash": 108280125,
+"name": "Range",
+"au_index": 2,
+"vst3_index": 3
+},
+"release": {
+"hash": 1090594823,
+"name": "Release",
+"au_index": 7,
+"vst3_index": 1
+},
+"threshold": {
+"hash": 602006635,
+"name": "Threshold",
+"au_index": 3,
+"vst3_index": 0
+}
+}
+},
+"BzGr": {
+"name": "BuzzRig Grind",
+"au_type": "aufx",
+"vst3_uid": 1276010623,
+"vst3_cid": "ABCDEF019182FAEB427A4F74427A4772",
+"state": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <GRIND_SATELLITE><PARAM id=\"bypass\" value=\"0.0\"/><PARAM id=\"clip\" value=\"1.0\"/><PARAM id=\"grind\" value=\"72.0\"/><PARAM id=\"low_cut\" value=\"110.0\"/><PARAM id=\"mid_boost\" value=\"4.499999523162842\"/><PARAM id=\"mode\" value=\"0.0\"/><PARAM id=\"out_trim\" value=\"-1.5\"/></GRIND_SATELLITE>",
+"params": {
+"bypass": {
+"hash": 773352680,
+"name": "Bypass",
+"au_index": 6,
+"vst3_index": 6
+},
+"clip": {
+"hash": 3056464,
+"name": "Clip",
+"au_index": 0,
+"vst3_index": 5
+},
+"grind": {
+"hash": 98623252,
+"name": "Grind",
+"au_index": 3,
+"vst3_index": 0
+},
+"low_cut": {
+"hash": 356813527,
+"name": "Low Cut",
+"au_index": 5,
+"vst3_index": 1
+},
+"mid_boost": {
+"hash": 237197036,
+"name": "Mid Boost",
+"au_index": 4,
+"vst3_index": 2
+},
+"mode": {
+"hash": 3357091,
+"name": "Mode",
+"au_index": 1,
+"vst3_index": 4
+},
+"out_trim": {
+"hash": 54451827,
+"name": "Out Trim",
+"au_index": 2,
+"vst3_index": 3
+}
+}
+},
+"BzRd": {
+"name": "BuzzRig Radio",
+"au_type": "aufx",
+"vst3_uid": 1143510884,
+"vst3_cid": "ABCDEF019182FAEB427A4F74427A5264",
+"state": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <RADIO_SATELLITE><PARAM id=\"bypass\" value=\"0.0\"/><PARAM id=\"drive\" value=\"38.0\"/><PARAM id=\"high_cut\" value=\"2800.000244140625\"/><PARAM id=\"low_cut\" value=\"419.9999694824219\"/><PARAM id=\"mix\" value=\"100.0\"/><PARAM id=\"mode\" value=\"2.0\"/><PARAM id=\"mono\" value=\"1.0\"/><PARAM id=\"noise\" value=\"0.0\"/></RADIO_SATELLITE>",
+"params": {
+"bypass": {
+"hash": 773352680,
+"name": "Bypass",
+"au_index": 7,
+"vst3_index": 7
+},
+"drive": {
+"hash": 95852938,
+"name": "Drive",
+"au_index": 3,
+"vst3_index": 2
+},
+"high_cut": {
+"hash": 462548517,
+"name": "High Cut",
+"au_index": 6,
+"vst3_index": 1
+},
+"low_cut": {
+"hash": 356813527,
+"name": "Low Cut",
+"au_index": 5,
+"vst3_index": 0
+},
+"mix": {
+"hash": 108124,
+"name": "Mix",
+"au_index": 0,
+"vst3_index": 6
+},
+"mode": {
+"hash": 3357091,
+"name": "Color Mode",
+"au_index": 1,
+"vst3_index": 3
+},
+"mono": {
+"hash": 3357411,
+"name": "Mono",
+"au_index": 2,
+"vst3_index": 4
+},
+"noise": {
+"hash": 104998682,
+"name": "Noise Crackle",
+"au_index": 4,
+"vst3_index": 5
+}
+}
+},
+"BzSh": {
+"name": "BuzzRig Shimmer",
+"au_type": "aufx",
+"vst3_uid": 1579876073,
+"vst3_cid": "ABCDEF019182FAEB427A4F74427A5368",
+"state": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <SHIMMER_SATELLITE><PARAM id=\"bypass\" value=\"0.0\"/><PARAM id=\"damping\" value=\"6500.0\"/><PARAM id=\"decay\" value=\"4.5\"/><PARAM id=\"duck\" value=\"35.0\"/><PARAM id=\"freeze\" value=\"0.0\"/><PARAM id=\"mix\" value=\"30.00000190734863\"/><PARAM id=\"pitch\" value=\"4.0\"/></SHIMMER_SATELLITE>",
+"params": {
+"bypass": {
+"hash": 773352680,
+"name": "Bypass",
+"au_index": 4,
+"vst3_index": 6
+},
+"damping": {
+"hash": 1437187330,
+"name": "Damping",
+"au_index": 6,
+"vst3_index": 2
+},
+"decay": {
+"hash": 95459258,
+"name": "Decay",
+"au_index": 2,
+"vst3_index": 1
+},
+"duck": {
+"hash": 3094713,
+"name": "Duck",
+"au_index": 1,
+"vst3_index": 3
+},
+"freeze": {
+"hash": 881080983,
+"name": "Freeze",
+"au_index": 5,
+"vst3_index": 5
+},
+"mix": {
+"hash": 108124,
+"name": "Mix",
+"au_index": 0,
+"vst3_index": 4
+},
+"pitch": {
+"hash": 106677056,
+"name": "Pitch",
+"au_index": 3,
+"vst3_index": 0
+}
+}
+},
+"BzTr": {
+"name": "BuzzRig Transpose",
+"au_type": "aufx",
+"vst3_uid": 1379383288,
+"vst3_cid": "ABCDEF019182FAEB427A4F74427A5472",
+"state": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <TRANSPOSE_SATELLITE><PARAM id=\"bypass\" value=\"0.0\"/><PARAM id=\"cents\" value=\"7.450580596923828e-7\"/><PARAM id=\"mix\" value=\"100.0\"/><PARAM id=\"mode\" value=\"0.0\"/><PARAM id=\"quality\" value=\"0.0\"/><PARAM id=\"semitones\" value=\"-2.682209014892578e-7\"/></TRANSPOSE_SATELLITE>",
+"params": {
+"bypass": {
+"hash": 773352680,
+"name": "Bypass",
+"au_index": 4,
+"vst3_index": 4
+},
+"cents": {
+"hash": 94546891,
+"name": "Cents",
+"au_index": 2,
+"vst3_index": 1
+},
+"mix": {
+"hash": 108124,
+"name": "Mix",
+"au_index": 0,
+"vst3_index": 2
+},
+"mode": {
+"hash": 3357091,
+"name": "Mode",
+"au_index": 1,
+"vst3_index": 3
+},
+"quality": {
+"hash": 651215103,
+"name": "Quality",
+"au_index": 3,
+"vst3_index": 5
+},
+"semitones": {
+"hash": 1449093779,
+"name": "Semitones",
+"au_index": 5,
+"vst3_index": 0
+}
+}
+}
+}
