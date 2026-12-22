@@ -16,7 +16,7 @@ namespace buzzrig {
 
 // ============================================================================
 // 1. SignalChainNavBar — Minimalist Icon Signal-Chain Strip (Zone 1)
-//    Order (R11): SYNTH | PRE-FX | PITCH | DRIVE | MOD | AMP | EQ | CAB | POST-FX | CREATIVE | divider | TONE3000.
+//    Order (R12): SYNTH | PRE-FX | PITCH | DRIVE | MOD | AMP | EQ | CAB | POST-FX | CREATIVE | divider | TONE3000.
 //    Navigation only: the signal chain does not follow the buttons.
 // ============================================================================
 class SignalChainNavBar : public juce::Component {

@@ -23,12 +23,21 @@ S2 = ARCHIVE / 'inputs/synthetic/S2_-36.wav'
 #   neve*      8 IDs, inserted in the middle of the list at 9dfec69 (before this contract; relative order of the old IDs
 #              is unchanged; hosts address parameters by hashed ID because versionHint >= 1);
 #   kg*        8 IDs (08-key-host) appended;
-#   chugAdv_*  8 IDs (04-sub-c) appended last (Sub Mix last of the card, engine selector very last).
+#   grind*     5 IDs, inserted mid-list like neve*;
+#   chugAdv_*  8 IDs (04-sub-c) appended after kg*;
+#   LATER_IDS  appended by stages 05-14, in this order (list taken from 91cba53 on 22.12.2026). Append new IDs here.
 OLD_IDS = [line.split('\t')[0] for line in (FIXTURES / '00a-params.tsv').read_text().splitlines()[1:]]
 NEVE_IDS = ['neveHpf', 'neveLfFreq', 'neveLfGain', 'neveMidFreq', 'neveMidGain', 'neveHfGain', 'neveInput', 'neveOut']
 KG_IDS = ['kgOn', 'kgThresh', 'kgRelease', 'kgHold', 'kgRange', 'kgHpf', 'kgDetector', 'kgBypass']
 CHUGADV_IDS = ['chugAdv_chug', 'chugAdv_low_cut', 'chugAdv_focus_freq', 'chugAdv_out_trim', 'chugAdv_mode',
                'chugAdv_bypass', 'chugAdv_sub_mix', 'chugAdv_engine']
+GRIND_IDS = ['grindOn', 'grindMode', 'grindBoost', 'grindSat', 'grindTrim']
+LATER_IDS = [
+    'kgMode', 'driveLayout', 'driveSel', 'fuzzOn', 'fuzzMode', 'fuzzAmount',
+    'fuzzBass', 'fuzzTreble', 'fuzzLevel', 'pedalNamOn', 'pedalNamIn', 'pedalNamOut',
+    'dlyDuck', 'doublerLayout', 'revMode', 'revDuck', 'shimmerOn', 'shimmerPitch',
+    'shimmerDecay', 'shimmerDamping', 'shimmerDuck', 'shimmerMix', 'shimmerFreeze',
+]
 REGISTRY = {'counts': {}, 'count': None}
 
 
@@ -55,28 +64,26 @@ def registry_check(exe):
         elif a != b:
             raise AssertionError(('previous parameter changed', a, b))
     extra = [i for i in ids if i not in set(OLD_IDS)]
-    allowed = set(NEVE_IDS + KG_IDS + CHUGADV_IDS)
+    allowed = set(NEVE_IDS + GRIND_IDS + KG_IDS + CHUGADV_IDS + LATER_IDS)
     if set(extra) - allowed:
         raise AssertionError(('unknown new parameters, extend the contract', sorted(set(extra) - allowed)))
-    appended = [i for i in extra if i not in NEVE_IDS]
+    appended = [i for i in extra if i not in NEVE_IDS + GRIND_IDS]
     if ids[len(ids) - len(appended):] != appended or any(i in appended for i in ids[:ids.index(OLD_IDS[-1]) + 1]):
-        raise AssertionError('kg*/chugAdv_* are not appended after the previous IDs')
-    if appended != [i for i in KG_IDS + CHUGADV_IDS if i in appended]:
+        raise AssertionError('later IDs are not appended after the previous IDs')
+    if appended != [i for i in KG_IDS + CHUGADV_IDS + LATER_IDS if i in appended]:
         raise AssertionError('appended IDs are out of order')
-    if 'chugAdv_engine' in ids and ids[-1] != 'chugAdv_engine':
-        raise AssertionError('chugAdv_engine is not the last ID')
     REGISTRY['counts'][key] = len(ids)
     REGISTRY['count'] = len(ids)
     print('registry', Path(key).name, len(ids), 'IDs: 130 previous unchanged and in order;',
-          sum(i in NEVE_IDS for i in extra), 'neve* inserted mid-list;', len(appended), 'appended at the end', flush=True)
+          sum(i in NEVE_IDS + GRIND_IDS for i in extra), 'neve*/grind* inserted mid-list;', len(appended), 'appended at the end', flush=True)
     return len(ids)
 
 
 # Sessions saved before 07-drt-filter / 07-od-tone carry no law markers and restore with the pre-07 DRT filter and OD Tone
 # laws (by design, "old sessions bit-identical"). The "direct" side of these scenarios is a fresh instance with the current
 # laws, so the equivalence "restore == direct" only holds for a fixture that carries the current markers
-# (BuzzRigProcessor.cpp: drtFilterLaw="rc", odToneLaw="bank"). The archived fixtures stay untouched; markers are added to a copy.
-LAW_MARKERS = ' drtFilterLaw="rc" odToneLaw="bank"'
+# (BuzzRigProcessor.cpp: drtFilterLaw="rc", odToneLaw="bank", odClipLaw="feedback"). The archived fixtures stay untouched; markers are added to a copy.
+LAW_MARKERS = ' drtFilterLaw="rc" odToneLaw="bank" odClipLaw="feedback"'
 
 
 def law_marked_bytes(xml):
@@ -94,8 +101,9 @@ def old_only(state):
 
 
 def render(exe, work, name, source, block, options):
+    # Warm-up: before 11-ir-start the first samples of a cold render were not repeatable, so such a base cannot be compared cold.
     cmd = [str(exe), '--in', str(source), '--out', str(work / (name + '.wav')),
-           '--block', str(block), '--warmup-sec', '0', '--print-state',
+           '--block', str(block), '--warmup-sec', '1', '--print-state',
            '--print-latency', '--alloc-check', '--sr-check', '--state-check', *options]
     with (work / (name + '.log')).open('w') as log:
         subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=True)

@@ -12,31 +12,34 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 144** · ✅ 43 · 🟡 64 · 🔄 2 · ➡️ 1 · ⬜ 34 · ⛔ 0
+**Всего 151** · ✅ 44 · 🟡 65 · 🔄 1 · ➡️ 1 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (2)
+## Сейчас в работе (1)
 
 | ID | Задача |
 |---|---|
-| 🔄 [`16-test-debt`](TASKS.md) | три известных падения тестов |
 | 🔄 [`23-trance-gate`](TASKS.md) | Trance Gate |
 
-## Можно брать (21)
+## Можно брать (25)
 
 | ID | Задача |
 |---|---|
 | ➡️ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
 | ⬜ [`05-nam-start`](TASKS.md) | модель NAM готова с первого отсчёта |
+| ⬜ [`11-conv-race`](TASKS.md) | гонка при загрузке IR во время игры |
+| ⬜ [`16-test-tails`](TASKS.md) | остатки тестовой оснастки |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 | ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
+| ⬜ [`07-nam-capture`](TASKS.md) | режим «NAM capture» для Fuzz, OD, DRT и Grind |
 | ⬜ [`11-mir-cpu`](TASKS.md) | замер CPU мульти-IR |
 | ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
 | ⬜ [`11-rust`](TASKS.md) | середина и верх Rust |
 | ⬜ [`11-piezo`](TASKS.md) | Piezo отдельным путём |
+| ⬜ [`11-nam-amp`](TASKS.md) | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
 | ⬜ [`15-radio-int`](TASKS.md) | Radio в BuzzRig |
 | ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
 | ⬜ [`18-tracker-latency`](TASKS.md) | быстрее определять начало ноты |
@@ -58,12 +61,14 @@
 | ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 
-## Ждут зависимости или решения (10)
+## Ждут зависимости или решения (12)
 
 | ID | Задача | Ждёт |
 |---|---|---|
-| ⬜ [`16-test-runner`](TASKS.md) | единый прогон тестов и CI | 16-test-debt |
+| ⬜ [`05-amp-start`](TASKS.md) | первые 15 мс усилителя | 05-nam-start |
 | ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
+| ⬜ [`05-nam-pedal-chain`](TASKS.md) | цепочка из нескольких Pedal NAM | 11-nam-amp |
+| ⬜ [`11-cab-double`](TASKS.md) | шум фильтров кабинета | после решения R12 |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
@@ -71,7 +76,7 @@
 | ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
 | ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB | 21-sub-block |
 | ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
-| ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 22-listen, 16-test-runner |
+| ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 22-listen |
 
 <!-- overview:end -->
 
@@ -156,7 +161,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/8 готово, 5 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/10 готово, 5 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -165,7 +170,9 @@
 - 🟡 `05-pedal-ui` — полоса Pedal NAM и меню LOAD FILE, 34/34; осталось: живое окно, хост ([отчёт](iterations/05-pedal-ui.md))
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
 - ⬜ `05-nam-start` — модель NAM готова с первого отсчёта
+- ⬜ `05-amp-start` — первые 15 мс усилителя
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
+- ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 </details>
 
 <details open>
@@ -179,7 +186,7 @@
 </details>
 
 <details open>
-<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/9 готово, 8 частично</summary>
+<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/10 готово, 8 частично</summary>
 
 - ✅ `07-s4` — сверка АЧХ S4 OD/DRT с Gojira X ([отчёт](iterations/07-s4.md))
 - 🟡 `07-drt-filter` — закон ручки Filter DRT; осталось: слух, хост ([отчёт](iterations/07-drt-filter.md))
@@ -190,6 +197,7 @@
 - 🟡 `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
 - 🟡 `07-studio-drive` — выбор OD/DRT/Grind/Fuzz с кроссфейдом 15 мс, 34/34; осталось: слух, хост ([отчёт](iterations/07-studio-drive.md))
 - 🟡 `07-sat` — плагин `BuzzRig Grind`: 57/57; хост и слух не проверены ([отчёт](iterations/07-grind-satellite.md))
+- ⬜ `07-nam-capture` — режим «NAM capture» для Fuzz, OD, DRT и Grind
 </details>
 
 ### P1 · гитарный тракт
@@ -230,7 +238,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 0/9 готово, 1 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 0/12 готово, 1 частично</summary>
 
 - ⬜ `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
 - ⬜ `11-rust` — проверить середину и верх Rust на A04 и новом DI
@@ -238,9 +246,12 @@
 - ⬜ `11-cab-align` — авто-выравнивание IR: Delay и полярность
 - ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
+- ⬜ `11-conv-race` — гонка при загрузке IR во время игры
+- ⬜ `11-cab-double` — шум фильтров кабинета
 - ⬜ `11-mir-cpu` — замер CPU на 2–8 свёртках
 - ⬜ `11-mir-dsp` — IR-слоты C–F, Mute/Solo и состояние
 - ⬜ `11-mir-ui` — микшер слотов и drag and drop
+- ⬜ `11-nam-amp` — отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000
 </details>
 
 <details>
@@ -277,14 +288,15 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 0/6 готово, 3 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 1/7 готово, 4 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
 - 🟡 `16-sat-pdc` — уведомление о задержке в сателлитах; осталось: хост: PDC после открытия проекта ([отчёт](iterations/16-sat-pdc.md))
-- 🟡 `16-tabs-order` — новый порядок вкладок по R11, 117/117, старый звук побитно; осталось: живое окно и хост ([отчёт](iterations/16-tabs-order.md))
-- 🔄 `16-test-debt` — три известных падения тестов
-- ⬜ `16-test-runner` — единый прогон тестов и CI
+- 🟡 `16-tabs-order` — новый порядок вкладок по R12, 117/117, старый звук побитно; осталось: живое окно и хост ([отчёт](iterations/16-tabs-order.md))
+- ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
+- 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))
+- ⬜ `16-test-tails` — остатки тестовой оснастки
 </details>
 
 ### P2 · творческие функции, расширения и поставка

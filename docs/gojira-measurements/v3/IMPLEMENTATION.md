@@ -4,7 +4,7 @@
 
 ## Результат и границы
 
-Один BuzzRig с вкладками SYNTH, PRE-FX, PITCH, DRIVE, MOD, AMP, EQ, CAB, POST-FX, CREATIVE (решение R11) и отдельной TONE3000. Девять отдельных эффектов — Transpose, Grind, Chug, Shimmer & Freeze, Gate, Glitch, Radio, Synth, Multivoicer. Fuzz входит в Drive, Laser входит в Glitch. Цели сателлитов — VST3, AU, Standalone и CLAP. Первая платформа — текущая macOS. Сначала валидировать AU/VST3 и Standalone, затем CLAP на той же реализации. Существующие PolyShift и BuzzRig остаются доступными со старыми идентификаторами.
+Один BuzzRig с вкладками SYNTH, PRE-FX, PITCH, DRIVE, MOD, AMP, EQ, CAB, POST-FX, CREATIVE (решение R12) и отдельной TONE3000. Девять отдельных эффектов — Transpose, Grind, Chug, Shimmer & Freeze, Gate, Glitch, Radio, Synth, Multivoicer. Fuzz входит в Drive, Laser входит в Glitch. Цели сателлитов — VST3, AU, Standalone и CLAP. Первая платформа — текущая macOS. Сначала валидировать AU/VST3 и Standalone, затем CLAP на той же реализации. Существующие PolyShift и BuzzRig остаются доступными со старыми идентификаторами.
 
 **Критический путь** — 00 → 01/02 → 03 → 04 → 05/06 → 07. Первая поставка P0 даёт исправленный тракт, Chug и Grind в двух формах, обязательный Fuzz и проверку NAM. Захваты Fuzz начинать с 00. P1 закрывает основной гитарный тракт и ещё четыре сателлита. P2 закрывает оставшиеся три и расширения. Внутри этапа порядок указан номерами. Оценивать сроки после 04 по фактической цене сборки, миграций и тестов.
 

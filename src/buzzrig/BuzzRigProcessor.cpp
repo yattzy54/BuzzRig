@@ -1168,7 +1168,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     }
 
     const bool pitchSec = getBool(param::kPitchSecOn);
-    // 4c. Input compressor (10-comp-connect): zero latency, one linked detector. The Trance Gate (23-trance-gate, R12)
+    // 4c. Input compressor (10-comp-connect): zero latency, one linked detector. The Trance Gate (23-trance-gate, R13)
     //     goes right after this call, before the WOW.
     processInputComp(buffer, procCh, numSamples, pitchSec && getBool(param::kCompOn));
 

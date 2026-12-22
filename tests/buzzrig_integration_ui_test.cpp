@@ -172,11 +172,11 @@ int main(int argc, char** argv) {
         if (nav == nullptr) return 1;
         check(nav->getActiveTab() == Nav::Amp, "T1a a new window opens on AMP");
 
-        // R11: the order and the names of the buttons, read from the bar itself
+        // R12: the order and the names of the buttons, read from the bar itself
         juce::StringArray labels;
         for (int i = 0; i < Nav::kTabs; ++i) labels.add(Nav::tabLabel(i));
         check(labels.joinIntoString(" ") == "SYNTH PRE-FX PITCH DRIVE MOD AMP EQ CAB POST-FX CREATIVE TONE3000",
-              "T1b order and labels of the buttons (R11)", labels.joinIntoString(" "));
+              "T1b order and labels of the buttons (R12)", labels.joinIntoString(" "));
         const float wordmarkRight = Nav::kWordmarkX + juce::GlyphArrangement::getStringWidth(Nav::wordmarkFont(), Nav::kWordmark);
         const float brandLeft = static_cast<float>(nav->getWidth() - Nav::kBrandRightMargin)
                                 - juce::GlyphArrangement::getStringWidth(Nav::brandFont(), Nav::kBrand);

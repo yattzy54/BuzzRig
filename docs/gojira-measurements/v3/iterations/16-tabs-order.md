@@ -4,7 +4,7 @@
 
 ## Что сделано
 
-* Одиннадцать кнопок по R11: SYNTH · PRE-FX · PITCH · DRIVE · MOD · AMP · EQ · CAB · POST-FX · CREATIVE, за разделителем TONE3000. Порядок задаёт `SignalChainNavBar::Tab`. Слот 68 px (было 74), надписи по краям панели сохранены. Новые значки PITCH и MOD.
+* Одиннадцать кнопок по R12: SYNTH · PRE-FX · PITCH · DRIVE · MOD · AMP · EQ · CAB · POST-FX · CREATIVE, за разделителем TONE3000. Порядок задаёт `SignalChainNavBar::Tab`. Слот 68 px (было 74), надписи по краям панели сохранены. Новые значки PITCH и MOD.
 * PITCH: WOW и OCT по центру. MOD: Phaser и Chorus по центру. PRE-FX: заглушка «Compressor and Trance Gate are not available in this version» и кнопка секции. SYNTH и CREATIVE без изменений.
 * Секции: `pitchSecOn` (WOW, OCT) — PRE-FX и PITCH; `preFxSecOn` (Pedal NAM, drive-педали, Phaser, Chorus) — DRIVE и MOD. Кнопки «WOW + OCT», «WOW + OCT (PITCH)», «DRIVE + MOD». Косая черта и точка в панели на тех же вкладках.
 * На PITCH и MOD разведены подписи и значения ручек (наезжали друг на друга).
