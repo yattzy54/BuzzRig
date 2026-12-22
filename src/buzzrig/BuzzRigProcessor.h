@@ -15,6 +15,7 @@
 #include "dsp/OutputLimiter.h"
 #include "dsp/PitchStage.h"
 #include "dsp/PolyPitchEngine.h"
+#include "dsp/PreEq.h"
 #include "dsp/ReverseDelay.h"
 #include "dsp/SplicePitchEngine.h"
 #include "dsp/TranceGate.h"
@@ -74,7 +75,7 @@ inline constexpr const char* kEqSecOn      = "eqSecOn";
 inline constexpr const char* kCabSecOn     = "cabSecOn";
 inline constexpr const char* kPostFxSecOn  = "postFxSecOn";
 // 24-sections: pitchSecOn covers PRE-FX (Compressor, Trance Gate) and PITCH (WOW, OCT); preFxSecOn covers DRIVE (Pedal NAM and
-// the drive pedals) and MOD (Phaser, Chorus). Both keep working for old projects and their automation. Each of the four
+// the drive pedals) and MOD (Phaser, Chorus, Pre-EQ). Both keep working for old projects and their automation. Each of the four
 // sections also has its own switch, on by default, and runs while both are on.
 inline constexpr const char* kSecPreFxOn   = "secPreFxOn";
 inline constexpr const char* kSecPitchOn   = "secPitchOn";
@@ -301,6 +302,12 @@ inline constexpr const char* kPedalNamOut  = "pedalNamOut";  // output trim afte
 // Output limiter (24-limiter): after the Output Gain, before the safety clipper. Off by default. Sample peak, not true peak.
 inline constexpr const char* kLimOn        = "limOn";
 inline constexpr const char* kLimCeiling   = "limCeiling";   // -24..0 dBFS; above -1 the clipper behind it adds its own curve
+
+// Pre-EQ (10-eq-connect): three bells after the Chorus, before the Amp; section MOD. Off by default.
+inline constexpr const char* kPreEqOn      = "preEqOn";
+inline constexpr const char* kPreEqFreq[PreEq::kBands] = {"preEq1Freq", "preEq2Freq", "preEq3Freq"}; // 40..16000 Hz
+inline constexpr const char* kPreEqQ[PreEq::kBands]    = {"preEq1Q", "preEq2Q", "preEq3Q"};          // 0.3..8
+inline constexpr const char* kPreEqGain[PreEq::kBands] = {"preEq1Gain", "preEq2Gain", "preEq3Gain"}; // -12..12 dB
 } // namespace param
 
 // 05-routing-ux: where a loaded capture goes. Derived from the TONE3000 gear type (or chosen by the user for a local file).
@@ -598,6 +605,9 @@ private:
     template <typename Run>
     void runSwitched(juce::AudioBuffer<float>& buffer, SectionFade& fade, bool on, float warmupMs, Run&& run);
     SectionFade driveFade_, modFade_;
+    PreEq preEq_;                 // 10-eq-connect
+    int preEqRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
+    void processPreEq(juce::AudioBuffer<float>& buffer, bool on) noexcept;
     juce::AudioBuffer<float> sectionDry_;
     std::array<float, 4> sdMix_ {};
     std::array<bool, 4> sdRunning_ {};

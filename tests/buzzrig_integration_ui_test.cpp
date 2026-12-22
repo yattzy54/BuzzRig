@@ -320,6 +320,7 @@ juce::String pageLayout(BuzzRigEditor& editor) {
         learn->setToggleState(true, juce::sendNotificationSync);
         for (const auto& t : layer->targets()) {
             const auto a = editor.getLocalArea(layer, t.area);
+            if (t.paramId.startsWith("preEq")) continue; // on a card added by 16-ui-tract, connected by 10-eq-connect
             if (a.getCentreY() > 154 && a.getCentreY() < 678) out.add("learn " + t.paramId + " " + a.toString());
         }
         learn->setToggleState(false, juce::sendNotificationSync);
@@ -352,6 +353,7 @@ struct TractCard {
     juce::String id;
     juce::Rectangle<int> box; // in the tab
     std::vector<std::pair<juce::String, juce::String>> controls; // id -> signature
+    bool connected = false;
 };
 // The map of 16-ui-shell, written out from the task cards and the DSP headers (not from ui/TractCards.h).
 std::vector<TractCard> tractCards() {
@@ -366,6 +368,7 @@ std::vector<TractCard> tractCards() {
         pre.controls.push_back({"preEq" + n + "Q", "knob 0.3..8 1"});
         pre.controls.push_back({"preEq" + n + "Gain", "knob -12..12 0 dB"});
     }
+    pre.connected = true;
     cards.push_back(pre);
     cards.push_back({Nav::Drive, "drivePageMore", "card.hm2", {24, 24, 300, 480}, // 21-hm2
                      {{"drive", "knob"}, {"level", "knob"}, {"bass", "knob"}, {"treble", "knob"}}});
@@ -581,7 +584,7 @@ int main(int argc, char** argv) {
             {Nav::Pitch, {"secPitch", P::kWowPedal, P::kWowMode, P::kWowMix, P::kWowOn, P::kOct1, P::kOct2, P::kOctDry, P::kOctOn}},
             {Nav::Drive, {"secDrive", P::kOdOn, P::kOdDrive, P::kDrtOn, P::kDrtDist, P::kGrindOn, P::kFuzzOn, "pedalNamOn", "pedalNamIn"}},
             {Nav::Mod, {"secMod", P::kPhsrOn, P::kPhsrRate, P::kPhsrDepth, P::kPhsrFb, P::kPhsrMix,
-                        P::kChrOn, P::kChrRate, P::kChrDepth, P::kChrFb, P::kChrMix}},
+                        P::kChrOn, P::kChrRate, P::kChrDepth, P::kChrFb, P::kChrMix, P::kPreEqOn, P::kPreEqFreq[0], P::kPreEqQ[1], P::kPreEqGain[2]}},
             {Nav::Amp, {P::kAmpGain, P::kAmpOutput, "ampLoadFile"}},
             {Nav::Eq, {P::kEqMode, P::kDoublerLayout}},
             {Nav::Cab, {P::kCabAOn, P::kCabBOn, P::kCabALevel}},
@@ -870,11 +873,11 @@ int main(int argc, char** argv) {
             if (seen != 1 || right != 1) wrong.add(c.id + " seen " + juce::String(seen));
             auto* card = dynamic_cast<EffectCard*>(byId(*editor, c.id));
             if (card == nullptr) { wrong.add(c.id + " missing"); continue; }
-            if (card->getState() != EffectCard::State::NotConnected) wrong.add(c.id + " state " + card->stateText());
+            if ((card->getState() == EffectCard::State::NotConnected) == c.connected) wrong.add(c.id + " state " + card->stateText());
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place, not connected",
+        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place; only PRE-EQ is connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -947,6 +950,7 @@ int main(int argc, char** argv) {
             open(c.tab, c.page);
             auto* card = dynamic_cast<EffectCard*>(byId(*editor, c.id));
             if (card == nullptr) continue;
+            if (c.connected) continue; // V11
             const auto box = editor->getLocalArea(card->getParentComponent(), card->getBox());
             std::vector<double> at;
             for (const auto& [id, expected] : c.controls) at.push_back(valueOf(card->control(id)));
@@ -971,6 +975,45 @@ int main(int argc, char** argv) {
         check(moved.isEmpty() && parameterValues(proc) == values && stateOf(proc) == before && proc.getMidiLearn().armedParam().isEmpty(),
               "V5 mouse, wheel and keys on the planned modules change no control, parameter or state", moved.joinIntoString(" "));
         check(learnable.isEmpty(), "V6 no planned module is a MIDI Learn target", learnable.joinIntoString("; "));
+
+        { // the connected card: every control moves its own parameter, is a MIDI Learn target and follows automation
+            close();
+            open(Nav::Mod, nullptr);
+            tick(*editor);
+            auto* card = dynamic_cast<EffectCard*>(byId(*editor, "card.preEq"));
+            learn->setToggleState(true, juce::sendNotificationSync);
+            juce::StringArray targets, faults;
+            for (const auto& t : layer->targets()) targets.add(t.paramId);
+            learn->setToggleState(false, juce::sendNotificationSync);
+            const juce::String off = card->stateText();
+            for (auto* prm : proc.getParameters()) {
+                auto* own = dynamic_cast<juce::RangedAudioParameter*>(prm);
+                if (own == nullptr || !own->paramID.startsWith("preEq")) continue;
+                const auto was = parameterValues(proc);
+                auto* k = card->control(own->paramID);
+                if (k == nullptr || !targets.contains(own->paramID)) { faults.add(own->paramID + " missing"); continue; }
+                if (auto* slider = dynamic_cast<juce::Slider*>(k)) slider->setValue(slider->proportionOfLengthToValue(0.8), juce::sendNotificationSync);
+                else if (auto* button2 = dynamic_cast<juce::Button*>(k)) button2->setToggleState(true, juce::sendNotificationSync);
+                const auto now = parameterValues(proc);
+                for (int i = 0; i < static_cast<int>(now.size()); ++i)
+                    if ((now[static_cast<size_t>(i)] != was[static_cast<size_t>(i)]) != (proc.getParameters()[i] == own)) faults.add(own->paramID + " moves " + juce::String(i));
+                own->setValueNotifyingHost(0.25f);
+                if (auto* slider = dynamic_cast<juce::Slider*>(k); slider && std::abs(slider->getValue() - own->convertFrom0to1(own->getValue())) > 1.0e-3)
+                    faults.add(own->paramID + " does not follow");
+            }
+            set(proc, P::kPreEqOn, 1.0f);
+            tick(*editor);
+            const juce::String on = card->stateText();
+            if (shots != juce::File()) writePng(*editor, shots.getChildFile("pre-eq-on.png"));
+            proc.setSectionOn(BuzzRigProcessor::Area::Mod, false);
+            tick(*editor);
+            check(faults.isEmpty() && off == "OFF" && on == "ON" && card->stateText() == "OFF",
+                  "V11 PRE-EQ: ten controls, ten parameters; ON only while the MOD section runs", faults.joinIntoString("; "));
+            proc.setSectionOn(BuzzRigProcessor::Area::Mod, true);
+            for (auto* prm : proc.getParameters())
+                if (auto* own = dynamic_cast<juce::RangedAudioParameter*>(prm); own && own->paramID.startsWith("preEq")) own->setValueNotifyingHost(own->getDefaultValue());
+            tick(*editor);
+        }
 
         // page buttons: one place on every tab with pages, only on their tab, labels whole, off the amp selector
         buzzrig::BuzzRigLookAndFeel look;
@@ -1591,7 +1634,8 @@ int main(int argc, char** argv) {
         check(proc.getParameters().size() == position && ids.hashCode64() == 5070856232615173383LL,
               "T10 the 247 parameters of the installed version keep their number and order",
               juce::String(position) + " / " + juce::String(ids.hashCode64()));
-        check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;limOn;limCeiling;", "T10b new parameters only at the end", added);
+        check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;limOn;limCeiling;preEqOn;"
+                       "preEq1Freq;preEq1Q;preEq1Gain;preEq2Freq;preEq2Q;preEq2Gain;preEq3Freq;preEq3Q;preEq3Gain;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales

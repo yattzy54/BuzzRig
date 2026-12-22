@@ -251,7 +251,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addChildComponent(postFxPage_);
     canvas_.addChildComponent(t3kPage_);
 
-    // 16-ui-tract: cards of the planned modules; PITCH and MOD have room on their only page
+    // 16-ui-tract: module cards; PITCH and MOD have room on their only page
     pitchPage_.addAndMakeVisible(subCard_);
     modPage_.addAndMakeVisible(preEqCard_);
     for (auto* card : {&hm2Card_, &namCaptureCard_, &pedalChainCard_}) drivePages_.page(1).addAndMakeVisible(*card);
@@ -874,6 +874,15 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setupSectionButton(pitchPage_, pitchSecBtn_, BuzzRigProcessor::Area::Pitch, palette::kGold);
     setupSectionButton(modPage_, modSecBtn_, BuzzRigProcessor::Area::Mod, palette::kTeal);
 
+    // ---- MOD: Pre-EQ (10-eq-connect) ----
+    connectControl(preEqCard_, param::kPreEqOn, param::kPreEqOn);
+    for (int i = 0; i < PreEq::kBands; ++i)
+        for (const char* id : {param::kPreEqFreq[i], param::kPreEqQ[i], param::kPreEqGain[i]})
+            connectControl(preEqCard_, id, id);
+    if (auto* b = dynamic_cast<juce::TextButton*>(preEqCard_.control(param::kPreEqOn)))
+        b->setTooltip("PRE-EQ on / off: three bell bands after the Chorus, before the Amp. At 0 dB a band changes nothing");
+    refreshPreEqCard();
+
     // ---- PRE-FX: input compressor (10-comp-connect) ----
     bindCombo(preFxPage_, compModeBox_, param::kCompMode);
     compModeBox_.setTooltip("COMP MODE: VCA = fixed release, Opt = release grows with the length of the compression");
@@ -1072,6 +1081,7 @@ BuzzRigEditor::~BuzzRigEditor() {
         ampCabOfferDialog_->exitModalState(0);
     processor_.removeChangeListener(this);
     processor_.getT3KClient().removeChangeListener(this);
+    cardSliderAttachments_.clear();
     sectionAttachments_.clear();
     btnAttachments_.clear();
     comboAttachments_.clear();
@@ -1175,7 +1185,7 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
     using Area = BuzzRigProcessor::Area;
     const juce::String name = area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
     const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "WOW, OCT"
-                               : area == Area::Drive ? "Pedal NAM, Grind, OD, DRT, Fuzz" : "Phaser, Chorus";
+                               : area == Area::Drive ? "Pedal NAM, Grind, OD, DRT, Fuzz" : "Phaser, Chorus, Pre-EQ";
     const bool first = area == Area::PreFx || area == Area::Pitch;
     const auto ids = BuzzRigProcessor::sectionIds(area);
     btn.setClickingTogglesState(true);
@@ -1204,6 +1214,30 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
     for (auto* prm : {own, shared})
         sectionAttachments_.push_back(std::make_unique<juce::ParameterAttachment>(*prm, refresh));
     refresh(0.0f);
+}
+
+void BuzzRigEditor::connectControl(EffectCard& card, const juce::String& controlId, const char* paramId) {
+    auto& apvts = processor_.getAPVTS();
+    auto* prm = apvts.getParameter(paramId);
+    auto* control = card.control(controlId);
+    jassert(prm != nullptr && control != nullptr);
+    if (auto* knob = dynamic_cast<RigSlider*>(control)) {
+        cardSliderAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, paramId, *knob));
+        knob->setDoubleClickReturnValue(true, prm->convertFrom0to1(prm->getDefaultValue()));
+        knob->onTypeValue = [knob] { knob->showTextBox(); };
+        knob->onContextMenu = [this, knob, id = juce::String(paramId)] { showParamMenu(id, *knob, knob->getScreenBounds(), nullptr); };
+    } else if (auto* button = dynamic_cast<juce::Button*>(control)) {
+        btnAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(apvts, paramId, *button));
+    }
+    control->setComponentID(paramId);
+    registerLearnable(*control, paramId);
+}
+
+void BuzzRigEditor::refreshPreEqCard() {
+    const bool on = processor_.getAPVTS().getRawParameterValue(param::kPreEqOn)->load() >= 0.5f
+                    && processor_.isSectionOn(BuzzRigProcessor::Area::Mod);
+    const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
+    if (preEqCard_.getState() != state) preEqCard_.setState(state);
 }
 
 void BuzzRigEditor::handleTapTempo() {
@@ -1764,6 +1798,7 @@ void BuzzRigEditor::timerCallback() {
             values[4] = read(param::kTgTrigger);
             break;
         case ActiveTab::Mod:
+            refreshPreEqCard();
             values[0] = read(param::kPhsrOn);
             values[1] = read(param::kChrOn);
             values[2] = processor_.isSectionOn(BuzzRigProcessor::Area::Mod) ? 1.0f : 0.0f;

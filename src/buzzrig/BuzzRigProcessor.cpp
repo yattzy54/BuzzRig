@@ -440,6 +440,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kLimOn, 7}, "LIMITER On", false));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{param::kLimCeiling, 7}, "LIMITER Ceiling",
         juce::NormalisableRange<float>(-24.0f, 0.0f, 0.1f), -1.0f, juce::AudioParameterFloatAttributes().withLabel("dBFS")));
+
+    // 10-eq-connect: same series, version hint 7. Off by default; ranges and defaults of the core.
+    const PreEq::Parameters preEq;
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kPreEqOn, 7}, "PRE-EQ On", false));
+    for (int i = 0; i < PreEq::kBands; ++i) {
+        const auto name = "PRE-EQ " + juce::String(i + 1);
+        auto add = [&](const char* id, const char* what, juce::NormalisableRange<float> range, float centre, float def, const char* unit) {
+            range.setSkewForCentre(centre); // the geometric mean of a frequency or Q range in the middle of the travel
+            p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id, 7}, name + what, range, def,
+                juce::AudioParameterFloatAttributes().withLabel(unit)));
+        };
+        add(param::kPreEqFreq[i], " Freq", {PreEq::kMinFreq, PreEq::kMaxFreq, 1.0f}, std::sqrt(PreEq::kMinFreq * PreEq::kMaxFreq), preEq.band[i].freqHz, "Hz");
+        add(param::kPreEqQ[i], " Q", {PreEq::kMinQ, PreEq::kMaxQ, 0.1f}, std::sqrt(PreEq::kMinQ * PreEq::kMaxQ), preEq.band[i].q, "");
+        add(param::kPreEqGain[i], " Gain", {-PreEq::kMaxGainDb, PreEq::kMaxGainDb, 0.1f}, 0.0f, preEq.band[i].gainDb, "dB");
+    }
     return {p.begin(), p.end()};
 }
 
@@ -836,6 +851,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     drtPedal_.prepare(sampleRate_);
     phsrPedal_.prepare(sampleRate_);
     chrPedal_.prepare(sampleRate_);
+    preEqRunSamples_ = 0;
     ampEngine_.prepare(sampleRate_, maxBlockSize_);
     eq9_.prepare(sampleRate_);
     eqApi_.prepare(sampleRate_);
@@ -914,6 +930,7 @@ void BuzzRigProcessor::releaseResources() {
     drtPedal_.reset();
     phsrPedal_.reset();
     chrPedal_.reset();
+    preEqRunSamples_ = 0;
     ampEngine_.reset();
     pedalWasOn_ = false;
     eq9_.reset();
@@ -1082,6 +1099,31 @@ void BuzzRigProcessor::processInputComp(juce::AudioBuffer<float>& buffer, int ch
         reduction = std::max(reduction, inputComp_.currentReductionDb());
     }
     uiCompGrDb_.store(on ? reduction : 0.0f, std::memory_order_relaxed);
+}
+
+// 10-eq-connect. As the compressor: off, it fades out over the 15 ms of the core and is then not run at all. The next
+// switch-on starts from cleared filters settled on the current settings and fades in; on the first block after prepare, or
+// after the hard bypass of the pair, nothing old is left either.
+void BuzzRigProcessor::processPreEq(juce::AudioBuffer<float>& buffer, bool on) noexcept {
+    if (!on && preEqRunSamples_ <= 0)
+        return;
+    PreEq::Parameters ep;
+    for (int i = 0; i < PreEq::kBands; ++i) {
+        const float gain = getRaw(param::kPreEqGain[i]);
+        // The 0.1 dB grid of the parameter puts "0 dB" at about 5e-7; the core passes a band through at exactly 0.
+        ep.band[i] = {getRaw(param::kPreEqFreq[i]), getRaw(param::kPreEqQ[i]), std::abs(gain) < 0.01f ? 0.0f : gain};
+    }
+    if (preEqRunSamples_ <= 0) {
+        ep.bypass = !rampSnap_;
+        preEq_.setParameters(ep);
+        preEq_.prepare(sampleRate_); // settles the bands and clears the filters; no allocation
+    }
+    ep.bypass = !on;
+    preEq_.setParameters(ep);
+    const int numSamples = buffer.getNumSamples();
+    preEqRunSamples_ = on ? static_cast<int>(0.02 * sampleRate_) // longer than the fade of the core
+                          : preEqRunSamples_ - numSamples;
+    preEq_.process(buffer.getArrayOfWritePointers(), std::min(buffer.getNumChannels(), 2), numSamples);
 }
 
 void BuzzRigProcessor::processTranceGate(juce::AudioBuffer<float>& buffer, int channels, int numSamples, bool on,
@@ -1420,7 +1462,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
             octLvlSm_[k] = lvlTarget[k];
     }
 
-    // 6. Pre-FX Stompboxes: OD -> DRT -> PHSR -> CHR
+    // 6. Pre-FX Stompboxes: OD -> DRT -> PHSR -> CHR -> Pre-EQ
     // 24-sections: preFxSecOn off skips the whole block, as ever. The own switches of DRIVE and MOD switch the pedals off.
     const bool driveOwn = getBool(param::kSecDriveOn), modOwn = getBool(param::kSecModOn);
     const bool drivePair = getBool(param::kPreFxSecOn);
@@ -1485,6 +1527,10 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                               getRaw(param::kChrFb) * 0.070f,
                               getRaw(param::kChrMix) * 0.1f);
         });
+
+        processPreEq(buffer, modOwn && getBool(param::kPreEqOn)); // 10-eq-connect: last before the Amp; it fades by itself
+    } else {
+        preEqRunSamples_ = 0;
     }
 
     // 7. 4-Channel Amplifier Section (CLEAN / RUST / HOT / BUZZ — Built-in or TONE3000 NAM!)
@@ -2274,6 +2320,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kRdlOn, 0.0f);
     set(param::kCompOn, 0.0f);
     set(param::kLimOn, 0.0f);
+    set(param::kPreEqOn, 0.0f);
     set(param::kTgOn, 0.0f); // the pattern and its settings stay, as the values of the other new effects do
     set(param::kDlyOn, 0.0f);
     set(param::kDlyDuck, 0.0f);
@@ -2628,7 +2675,8 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
                            param::kTgOn, param::kTgSteps, param::kTgRate, param::kTgAttack, param::kTgRelease,
                            param::kTgSwing, param::kTgMix, param::kTgTrigger, param::kTgThresh,
                            param::kSecPreFxOn, param::kSecPitchOn, param::kSecDriveOn, param::kSecModOn,
-                           param::kLimOn, param::kLimCeiling};
+                           param::kLimOn, param::kLimCeiling, param::kPreEqOn};
+    for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (const char* id : added) {
         bool found = false;
@@ -2773,7 +2821,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             break;
         case Area::Mod:
             if (!isSectionOn(area)) return "SECTION OFF";
-            if (getBool(param::kPhsrOn) || getBool(param::kChrOn)) parts.add("MOD 1x");
+            if (getBool(param::kPhsrOn) || getBool(param::kChrOn) || getBool(param::kPreEqOn)) parts.add("MOD 1x");
             break;
         case Area::Amp: {
             if (!getBool(param::kAmpSecOn)) return "SECTION OFF";

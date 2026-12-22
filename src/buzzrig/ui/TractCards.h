@@ -1,5 +1,5 @@
-// TractCards — the planned modules of the PITCH, DRIVE, MOD, AMP, EQ and CAB tabs as data (16-ui-tract). None of them is
-// connected: no parameter is registered and nothing here processes audio. The connecting tasks attach to control(id);
+// TractCards — the planned modules of the PITCH, DRIVE, MOD, AMP, EQ and CAB tabs as data (16-ui-tract). Only
+// PRE-EQ is connected (10-eq-connect, by the editor); nothing here processes audio. The connecting tasks attach to control(id);
 // card ids and control ids are stable. A control set holds only what the task card or the DSP header names; ranges and
 // defaults are shown only where one of them defines them.
 #pragma once
@@ -112,7 +112,7 @@ inline EffectCard::Spec preEqCardSpec() {
         spec.controls.push_back(tract::knob("preEq" + n + "Freq", "FREQ", {x + 10, 130, 72, 52},
             {PreEq::kMinFreq, PreEq::kMaxFreq, band.freqHz, 1.0, tract::logSkew(PreEq::kMinFreq, PreEq::kMaxFreq), "Hz"}));
         spec.controls.push_back(tract::knob("preEq" + n + "Q", "Q", {x + 10, 200, 72, 52},
-            {PreEq::kMinQ, PreEq::kMaxQ, band.q, 0.1, 1.0, {}}));
+            {PreEq::kMinQ, PreEq::kMaxQ, band.q, 0.1, tract::logSkew(PreEq::kMinQ, PreEq::kMaxQ), {}}));
         spec.controls.push_back(tract::knob("preEq" + n + "Gain", "GAIN", {x + 10, 270, 72, 52},
             {-PreEq::kMaxGainDb, PreEq::kMaxGainDb, band.gainDb, 0.1, 1.0, "dB"}));
     }

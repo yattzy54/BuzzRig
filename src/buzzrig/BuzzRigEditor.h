@@ -104,6 +104,9 @@ private:
     }
     // 24-sections: the button of PRE-FX, PITCH, DRIVE or MOD. Shows whether the section runs, switches this section only.
     void setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area, juce::Colour accent);
+    // Attaches one control of a module card (Knob or Button) to a parameter: value, default on double click, menu, MIDI Learn.
+    void connectControl(EffectCard& card, const juce::String& controlId, const char* paramId);
+    void refreshPreEqCard();
     void setMidiLearnActive(bool on);
     void refreshLearnLayer();
     void refreshStatusStrip();
@@ -161,6 +164,7 @@ private:
     std::vector<std::unique_ptr<KnobUnit>> knobs_;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> btnAttachments_;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> comboAttachments_;
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> cardSliderAttachments_;
     std::vector<std::unique_ptr<juce::ParameterAttachment>> sectionAttachments_;
 
     // ---- Zone 1: Top Icon Signal-Chain Bar ----
@@ -393,7 +397,7 @@ private:
     EffectCard radioCard_{radioCardSpec()};
     EffectCard multivoicerCard_{multivoicerCardSpec()};
 
-    // 16-ui-tract: planned modules of the sound path, not connected (ui/TractCards.h)
+    // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but PRE-EQ planned, not connected
     EffectCard subCard_{subCardSpec()}, preEqCard_{preEqCardSpec()};
     EffectCard hm2Card_{hm2CardSpec()}, namCaptureCard_{namCaptureCardSpec()}, pedalChainCard_{pedalChainCardSpec()};
     EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};

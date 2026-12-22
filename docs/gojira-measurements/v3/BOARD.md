@@ -14,14 +14,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 189** · ✅ 48 · 🟡 91 · 🔄 8 · ➡️ 0 · ⬜ 42 · ⛔ 0
+**Всего 189** · ✅ 48 · 🟡 92 · 🔄 7 · ➡️ 0 · ⬜ 42 · ⛔ 0
 
-## Сейчас в работе (8)
+## Сейчас в работе (7)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`10-wow-heel`](TASKS.md) | MVP M3 | провал уровня при возврате педали WOW на 0 % |
-| 🔄 [`10-eq-connect`](TASKS.md) | 1.0 R1 | Pre-EQ в тракт |
 | 🔄 [`11-amp-double`](TASKS.md) | 1.0 R3 | шум фильтров усилителя, Delay и Reverb |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
@@ -61,7 +60,7 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
 ## Ждут зависимости или решения (23)
@@ -246,7 +245,7 @@
 </details>
 
 <details>
-<summary><b>10 · Pre-FX</b> — 0/7 готово, 5 частично</summary>
+<summary><b>10 · Pre-FX</b> — 0/7 готово, 6 частично</summary>
 
 - 🟡 `10-eq` — ядро Pre-EQ 38/38; осталось: параметры и подключение в процессор, хост ([отчёт](iterations/10-eq.md))
 - 🟡 `10-comp` — ядро VCA/Opt 77/77, статика на 100 Гц 0,364 dB > 0,3, эталона нет; осталось: подключение, хост ([отчёт](iterations/10-comp.md))
@@ -254,7 +253,7 @@
 - 🟡 `10-wow-fix` — клики и провалы при движении педали убраны; осталось: возврат на 0 % — `10-wow-heel`, хост, слух ([отчёт](iterations/10-wow-fix.md))
 - 🔄 `10-wow-heel` — провал уровня при возврате педали WOW на 0 %
 - 🟡 `10-comp-connect` — подключён на PRE-FX, старый звук побитно; осталось: хост и слух ([отчёт](iterations/10-comp-connect.md))
-- 🔄 `10-eq-connect` — Pre-EQ на MOD, проверка маршрута готова. Подключение ждёт освобождения Processor и CMake в MVP ([отчёт](iterations/10-eq-connect.md))
+- 🟡 `10-eq-connect` — Pre-EQ подключён на MOD между Chorus и Amp, по умолчанию выключен; осталось: хост, слух, CPU ([отчёт](iterations/10-eq-connect.md))
 </details>
 
 <details>
