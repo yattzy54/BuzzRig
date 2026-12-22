@@ -12,15 +12,16 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 158** · ✅ 45 · 🟡 69 · 🔄 1 · ➡️ 0 · ⬜ 43 · ⛔ 0
+**Всего 158** · ✅ 45 · 🟡 69 · 🔄 2 · ➡️ 0 · ⬜ 42 · ⛔ 0
 
-## Сейчас в работе (1)
+## Сейчас в работе (2)
 
 | ID | Задача |
 |---|---|
+| 🔄 [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
 | 🔄 [`16-ui-tract`](TASKS.md) | будущие модули на вкладках тракта |
 
-## Можно брать (22)
+## Можно брать (21)
 
 | ID | Задача |
 |---|---|
@@ -41,7 +42,6 @@
 | ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
 | ⬜ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
 | ⬜ [`10-wow-fix`](TASKS.md) | клики WOW при быстрой педали |
-| ⬜ [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
 | ⬜ [`09-live`](TASKS.md) | двойные атаки Live |
 | 🟡 [`00d-tc09-full`](TASKS.md) | остаток TC-09 |
 | ⬜ [`21-sub-block`](TASKS.md) | отдельный блок SUB |
@@ -223,7 +223,7 @@
   - ✅ `09-hq-stop-ref` — сравнение с Gojira X ([отчёт](iterations/09-hq-stop-ref.md))
   - 🟡 `09-hq-stop-di` — ограничитель хвоста, Ultra +7 FAIL ([отчёт](iterations/09-hq-stop-di.md))
   - 🟡 `09-hq-stop-ultra` — опережение защиты атаки 15 мс, +7 st PASS при 48 кГц; остаются tier A и 44,1 кГц ([отчёт](iterations/09-hq-stop-ultra.md))
-- ⬜ `09-hq-attack` — тихие атаки легато `tr_m12_A01`
+- 🔄 `09-hq-attack` — тихие атаки легато `tr_m12_A01`
 - ⬜ `09-live` — двойные атаки `v1_dyn_+12`, `tr_p07_A06` и синтетика −12 st
 - 🟡 `09-sat` — плагин `BuzzRig Transpose`: 76/76, паритет с BuzzRig 200/200; без `tonality`, хост и слух не проверены ([отчёт](iterations/09-transpose-satellite.md))
 </details>
