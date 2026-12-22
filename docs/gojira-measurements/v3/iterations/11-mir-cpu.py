@@ -21,16 +21,17 @@ TARGET = 70.0
 def parts(combo_n="6"):
     """(name, mode, cells, assumed load for the time estimate, bench arguments)"""
     out = []
-    for sr, block, conv in itertools.product(RATES, BLOCKS, CONVS):
+    # Since 11-mir-dsp the bench runs the real DualCabIR: six slots, uniform. CONVS and N = 8 stay for older results.
+    for sr, block, conv in itertools.product(RATES, BLOCKS, ("uniform",)):
         load = (0.015 if sr == 48000 else 0.05) * (2 if block == 64 else 1)
-        out.append((f"slots-{sr}-{block}-{conv}", "slots", 12, load,
-                    ["--mode", "slots", "--sr", sr, "--block", block, "--conv", conv]))
+        out.append((f"slots-{sr}-{block}-{conv}", "slots", 9, load,
+                    ["--mode", "slots", "--sr", sr, "--block", block]))
     for sr, block in itertools.product(RATES, BLOCKS):
         out.append((f"chain-{sr}-{block}", "chain", 4, 0.2 if sr == 48000 else 0.45,
                     ["--mode", "chain", "--sr", sr, "--block", block, "--variant", "base,heavy,base-nocab,heavy-nocab"]))
-    for sr, block, conv, ir in itertools.product(RATES, BLOCKS, CONVS, IRS):
+    for sr, block, conv, ir in itertools.product(RATES, BLOCKS, ("uniform",), IRS):
         out.append((f"combo-{sr}-{block}-{conv}-{ir}", "combo", len(combo_n.split(",")), 0.15 if sr == 48000 else 0.3,
-                    ["--mode", "combo", "--sr", sr, "--block", block, "--conv", conv, "--ir", ir,
+                    ["--mode", "combo", "--sr", sr, "--block", block, "--ir", ir,
                      "--n", combo_n, "--variant", "base"]))
     for sr, block in itertools.product(RATES, BLOCKS):
         out.append((f"paced-chain-{sr}-{block}", "paced", 2, 1.0,
@@ -104,7 +105,7 @@ def measure(a, out):
             time.sleep(5)
             load = os.getloadavg()[0]
         cmd = [str(a.bench)] + [str(x) for x in args] + [
-            "--seconds", str(a.seconds), "--warmup", str(a.warmup), "--repeat", str(repeat), "--head", str(a.head),
+            "--seconds", str(a.seconds), "--warmup", str(a.warmup), "--repeat", str(repeat),
             "--nam", str(a.nam), "--di", str(a.di), "--out", str(tmp)]
         code, seen = run_part(cmd, not a.trial)
         if code != 0:
@@ -220,7 +221,6 @@ def main():
     p.add_argument("--repeats", type=int, default=3)
     p.add_argument("--seconds", type=float)
     p.add_argument("--warmup", type=float)
-    p.add_argument("--head", type=int, default=1024)
     p.add_argument("--max-load", type=float, default=3.0)
     p.add_argument("--only", help="slots,chain,combo,paced")
     p.add_argument("--combo-n", default="6", help="slot counts of the direct chain + slots cells")

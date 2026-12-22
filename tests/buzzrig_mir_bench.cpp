@@ -6,8 +6,9 @@
 // callback time in percent of the block duration.
 //
 // Modes:
-//   slots     N copies of one DualCabIR slot (convolution, HPF, LPF, 3 mic EQ biquads, delay, gain/pan), summed
-//   dualcab   the real buzzrig::DualCabIR with two custom IRs (check of the "slots" reconstruction at N = 2)
+//   slots     the real buzzrig::DualCabIR with N of its six slots on, a custom IR file in each (since 11-mir-dsp;
+//             the 11-mir-cpu numbers come from a copy of the slot with float filters and mic EQ in every slot)
+//   switch    six slots, all but the first one going off and on again every half second
 //   chain     the whole BuzzRigProcessor with a NAM model and Transpose HQ
 //   combo     chain with the Cab section off plus N slots, both inside the same timed callback
 //   engine    PolyPitchEngine alone, -5 st, set up as Transpose HQ; variants <ultra|balanced|tight>-<dual|stereo>
@@ -89,9 +90,8 @@ using buzzrig::CabChannelParams;
 
 struct Options {
     juce::String mode = "slots";
-    std::vector<int> slots{2, 4, 6, 8}, irMs{21, 200, 500}, rates{48000, 96000}, blocks{64, 512};
-    juce::StringArray convs{"uniform", "nonuniform"}, variants{"base"};
-    int head = 1024;
+    std::vector<int> slots{2, 4, 6}, irMs{21, 200, 500}, rates{48000, 96000}, blocks{64, 512};
+    juce::StringArray variants{"base"};
     double seconds = 20.0, warmup = 2.0;
     int repeat = 0;
     bool paced = false, noNam = false;
@@ -180,119 +180,7 @@ juce::AudioBuffer<float> makeIr(double sr, int irMs, int slot) {
     return ir;
 }
 
-// ---- One cabinet slot, the same work as DualCabIR::process() does per cab ------------------------------------------
-struct Biquad {
-    float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
-    void set(double B0, double B1, double B2, double A0, double A1, double A2) {
-        b0 = float(B0 / A0); b1 = float(B1 / A0); b2 = float(B2 / A0); a1 = float(A1 / A0); a2 = float(A2 / A0);
-    }
-    inline float process(float x) noexcept {
-        const float y = b0 * x + z1;
-        z1 = b1 * x - a1 * y + z2;
-        z2 = b2 * x - a2 * y;
-        return y;
-    }
-};
-
-struct RbjPoint {
-    double cw, alpha;
-    RbjPoint(double sr, double f, double q) {
-        const double w0 = 2.0 * juce::MathConstants<double>::pi * f / sr;
-        cw = std::cos(w0);
-        alpha = std::sin(w0) / (2.0 * q);
-    }
-};
-
-struct Slot {
-    static constexpr int kChunk = 32;
-    std::unique_ptr<juce::dsp::Convolution> conv;
-    Biquad hpf[2], lpf[2], axis[2], dip[2], prox[2];
-    std::vector<float> delay[2];
-    int writePos = 0, mask = 0;
-    CabChannelParams p;
-    double sr = 48000.0;
-    float coef = 0, gainL = 0, gainR = 0, delaySamples = 0;
-    float cachedHpf = -1, cachedLpf = -1;
-
-    void setFilters() {
-        const double pos = p.micPos, dist = p.micDist;
-        const double axisDb = (0.25 - pos) * 18.0 - pos * 4.0 + dist * 3.5, dipDb = -pos * 7.5,
-                     proxDb = (0.20 - dist) * 10.0;
-        for (int c = 0; c < 2; ++c) {
-            const RbjPoint h(sr, p.hpfHz, 0.707), l(sr, p.lpfHz, 0.707), s(sr, 2200, 0.7), d(sr, 3500, 1.4), x(sr, 210, 0.7);
-            hpf[c].set((1 + h.cw) / 2, -(1 + h.cw), (1 + h.cw) / 2, 1 + h.alpha, -2 * h.cw, 1 - h.alpha);
-            lpf[c].set((1 - l.cw) / 2, 1 - l.cw, (1 - l.cw) / 2, 1 + l.alpha, -2 * l.cw, 1 - l.alpha);
-            {
-                const double A = std::pow(10.0, axisDb / 40.0), k = 2 * std::sqrt(A) * s.alpha, cw = s.cw;
-                axis[c].set(A * ((A + 1) + (A - 1) * cw + k), -2 * A * ((A - 1) + (A + 1) * cw),
-                            A * ((A + 1) + (A - 1) * cw - k), (A + 1) - (A - 1) * cw + k,
-                            2 * ((A - 1) - (A + 1) * cw), (A + 1) - (A - 1) * cw - k);
-            }
-            {
-                const double A = std::pow(10.0, dipDb / 40.0);
-                dip[c].set(1 + d.alpha * A, -2 * d.cw, 1 - d.alpha * A, 1 + d.alpha / A, -2 * d.cw, 1 - d.alpha / A);
-            }
-            {
-                const double A = std::pow(10.0, proxDb / 40.0), k = 2 * std::sqrt(A) * x.alpha, cw = x.cw;
-                prox[c].set(A * ((A + 1) - (A - 1) * cw + k), 2 * A * ((A - 1) - (A + 1) * cw),
-                            A * ((A + 1) - (A - 1) * cw - k), (A + 1) + (A - 1) * cw + k,
-                            -2 * ((A - 1) + (A + 1) * cw), (A + 1) + (A - 1) * cw - k);
-            }
-        }
-    }
-
-    float targetGain(int channel) const {
-        const float gain = std::pow(10.0f, p.levelDb * 0.05f) * (p.phaseInvert ? -1.0f : 1.0f);
-        const float angle = (p.pan + 1.0f) * 0.25f * juce::MathConstants<float>::pi;
-        return gain * (channel == 0 ? std::cos(angle) : std::sin(angle)) * 1.41421356f;
-    }
-
-    void process(juce::AudioBuffer<float>& dst, int count) noexcept {
-        juce::dsp::AudioBlock<float> block(dst.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
-        juce::dsp::ProcessContextReplacing<float> ctx(block);
-        conv->process(ctx);
-
-        const float tgtDelay = p.delayMs * 0.001f * static_cast<float>(sr);
-        const float tgt[2] = {targetGain(0), targetGain(1)};
-        for (int start = 0; start < count; start += kChunk) {
-            const int len = std::min(kChunk, count - start);
-            if (!juce::exactlyEqual(p.hpfHz, cachedHpf) || !juce::exactlyEqual(p.lpfHz, cachedLpf)) {
-                setFilters();
-                cachedHpf = p.hpfHz;
-                cachedLpf = p.lpfHz;
-            }
-            const float startDelay = delaySamples;
-            const int startWp = writePos;
-            for (int c = 0; c < 2; ++c) {
-                float* ptr = dst.getWritePointer(c) + start;
-                auto& dl = delay[c];
-                int wp = startWp;
-                float gain = c == 0 ? gainL : gainR;
-                float d = startDelay;
-                for (int i = 0; i < len; ++i) {
-                    gain += coef * (tgt[c] - gain);
-                    d += coef * (tgtDelay - d);
-                    const int di = static_cast<int>(d);
-                    const float frac = d - static_cast<float>(di);
-                    float s = ptr[i];
-                    s = hpf[c].process(s);
-                    s = lpf[c].process(s);
-                    s = axis[c].process(s);
-                    s = dip[c].process(s);
-                    s = prox[c].process(s);
-                    dl[static_cast<size_t>(wp)] = s;
-                    const float delayed = dl[static_cast<size_t>((wp - di) & mask)] * (1.0f - frac)
-                                        + dl[static_cast<size_t>((wp - di - 1) & mask)] * frac;
-                    wp = (wp + 1) & mask;
-                    ptr[i] = delayed * gain;
-                }
-                if (c == 0) gainL = gain;
-                else { gainR = gain; delaySamples = d; writePos = wp; }
-            }
-        }
-    }
-};
-
+// ---- The cabinet slots --------------------------------------------------------------------------------------------
 CabChannelParams slotParams(int i) {
     CabChannelParams p;
     p.levelDb = 0.0f;
@@ -305,88 +193,63 @@ CabChannelParams slotParams(int i) {
     return p;
 }
 
-// Feeds an impulse through the convolution and compares the output with the IR (Normalise::yes scales it by one
-// factor). Returns the relative RMS error; proves the IR is installed at its full length before anything is timed.
-double checkInstalled(juce::dsp::Convolution& conv, const juce::AudioBuffer<float>& ir, int blockSize) {
-    if (conv.getCurrentIRSize() != ir.getNumSamples())
-        fail("IR not installed: size " + juce::String(conv.getCurrentIRSize()) + ", expected " + juce::String(ir.getNumSamples()));
-    const int total = ir.getNumSamples() + 2 * blockSize;
-    juce::AudioBuffer<float> io(2, total);
-    io.clear();
-    io.setSample(0, 0, 1.0f);
-    io.setSample(1, 0, 1.0f);
-    for (int pos = 0; pos < total; pos += blockSize) {
-        juce::dsp::AudioBlock<float> block(io.getArrayOfWritePointers(), 2, static_cast<size_t>(pos),
-                                           static_cast<size_t>(std::min(blockSize, total - pos)));
-        juce::dsp::ProcessContextReplacing<float> ctx(block);
-        conv.process(ctx);
-    }
+// Compares what the slot's convolution holds with the IR (JUCE trims the end below -80 dB and scales by one factor).
+// Returns the relative RMS error; proves the IR is installed at its full length before anything is timed.
+double checkInstalled(buzzrig::DualCabIR& cab, int slot, const juce::AudioBuffer<float>& ir) {
+    juce::AudioBuffer<float> y;
+    double sr = 0;
+    if (!cab.getConvolvedIr(slot, y, sr) || y.getNumChannels() != 2) fail("no IR in slot " + juce::String(slot));
+    const int n = y.getNumSamples();
+    if (n > ir.getNumSamples() || n < ir.getNumSamples() * 99 / 100)
+        fail("IR not installed: size " + juce::String(n) + ", expected " + juce::String(ir.getNumSamples()));
     double worst = 0.0;
     for (int c = 0; c < 2; ++c) {
-        const float* y = io.getReadPointer(c);
-        const float* h = ir.getReadPointer(c);
         double yh = 0, hh = 0, yy = 0, err = 0;
-        for (int i = 0; i < ir.getNumSamples(); ++i) { yh += double(y[i]) * h[i]; hh += double(h[i]) * h[i]; }
-        const double k = yh / hh;
-        for (int i = 0; i < total; ++i) {
-            const double e = y[i] - (i < ir.getNumSamples() ? k * h[i] : 0.0);
+        for (int i = 0; i < n; ++i) {
+            yh += double(y.getSample(c, i)) * ir.getSample(c, i);
+            hh += double(ir.getSample(c, i)) * ir.getSample(c, i);
+            yy += double(y.getSample(c, i)) * y.getSample(c, i);
+        }
+        for (int i = 0; i < n; ++i) {
+            const double e = y.getSample(c, i) - yh / hh * ir.getSample(c, i);
             err += e * e;
-            yy += double(y[i]) * y[i];
         }
         worst = std::max(worst, yy > 0 ? std::sqrt(err / yy) : 1.0);
     }
     if (worst > 1.0e-3)
-        fail("convolution output differs from the IR, relative error " + juce::String(worst));
-    conv.reset();
+        fail("the convolution holds another IR, relative error " + juce::String(worst));
     return worst;
 }
 
 struct SlotBank {
-    std::vector<std::unique_ptr<Slot>> slots;
-    juce::AudioBuffer<float> scratch, sum;
+    buzzrig::DualCabIR cab;
+    buzzrig::DualCabIR::SlotParams params;
 
     void prepare(Cell& cell) {
-        const double sr = cell.sr;
-        const int block = cell.block;
-        scratch.setSize(2, block);
-        sum.setSize(2, block);
-        int ring = 1;
-        while (ring < static_cast<int>(std::ceil(sr * 0.025)) + 16) ring <<= 1;
-        for (int i = 0; i < cell.slots; ++i) {
-            auto s = std::make_unique<Slot>();
-            s->conv = cell.conv == "nonuniform"
-                          ? std::make_unique<juce::dsp::Convolution>(juce::dsp::Convolution::NonUniform{cell.head})
-                          : std::make_unique<juce::dsp::Convolution>();
-            const auto ir = makeIr(sr, cell.irMs, i);
-            auto copy = ir;
-            // Loaded before prepare(): prepare() runs the queued load and builds the engine on this thread.
-            s->conv->loadImpulseResponse(std::move(copy), sr, juce::dsp::Convolution::Stereo::yes,
-                                         juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::yes);
-            s->conv->prepare({sr, static_cast<juce::uint32>(block), 2});
-            cell.irCheckError = std::max(cell.irCheckError, checkInstalled(*s->conv, ir, block));
-            s->sr = sr;
-            s->p = slotParams(i);
-            s->coef = 1.0f - std::exp(-1.0f / static_cast<float>(sr * 0.015));
-            s->mask = ring - 1;
-            for (auto& d : s->delay) d.assign(static_cast<size_t>(ring), 0.0f);
-            s->gainL = s->targetGain(0);
-            s->gainR = s->targetGain(1);
-            s->delaySamples = s->p.delayMs * 0.001f * static_cast<float>(sr);
-            slots.push_back(std::move(s));
+        if (cell.slots > buzzrig::DualCabIR::kNumSlots) fail("DualCabIR has 6 slots");
+        std::vector<std::unique_ptr<juce::TemporaryFile>> files; // prepare() reads them again
+        for (int i = 0; i < buzzrig::DualCabIR::kNumSlots; ++i) {
+            auto& p = params[static_cast<size_t>(i)];
+            p = slotParams(i);
+            p.enabled = i < cell.slots;
+            if (!p.enabled) continue;
+            const auto& file = *files.emplace_back(std::make_unique<juce::TemporaryFile>(".wav"));
+            const auto ir = makeIr(cell.sr, cell.irMs, i);
+            auto stream = std::make_unique<juce::FileOutputStream>(file.getFile());
+            juce::WavAudioFormat wav;
+            std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(stream.get(), cell.sr, 2, 32, {}, 0));
+            if (!w) fail("cannot write temporary IR");
+            stream.release();
+            w->writeFromAudioSampleBuffer(ir, 0, ir.getNumSamples());
+            w.reset();
+            if (const auto e = cab.loadCustomIR(i, file.getFile()); e.isNotEmpty()) fail(e);
         }
+        cab.prepare(cell.sr, cell.block);
+        for (int i = 0; i < cell.slots; ++i)
+            cell.irCheckError = std::max(cell.irCheckError, checkInstalled(cab, i, makeIr(cell.sr, cell.irMs, i)));
     }
 
-    void process(juce::AudioBuffer<float>& buffer) noexcept {
-        const int n = buffer.getNumSamples();
-        sum.clear(0, n);
-        const float scale = 1.0f / std::sqrt(static_cast<float>(slots.size()));
-        for (auto& s : slots) {
-            for (int c = 0; c < 2; ++c) scratch.copyFrom(c, 0, buffer, c, 0, n);
-            s->process(scratch, n);
-            for (int c = 0; c < 2; ++c) sum.addFrom(c, 0, scratch, c, 0, n, scale);
-        }
-        for (int c = 0; c < 2; ++c) buffer.copyFrom(c, 0, sum, c, 0, n);
-    }
+    void process(juce::AudioBuffer<float>& buffer) noexcept { cab.process(buffer, params, true); }
 };
 
 // ---- Whole chain ---------------------------------------------------------------------------------------------------
@@ -596,9 +459,7 @@ Options parse(int argc, char** argv) {
         else if (a == "--ir") o.irMs = ints(v);
         else if (a == "--sr") o.rates = ints(v);
         else if (a == "--block") o.blocks = ints(v);
-        else if (a == "--conv") o.convs = juce::StringArray::fromTokens(v, ",", "");
         else if (a == "--variant") o.variants = juce::StringArray::fromTokens(v, ",", "");
-        else if (a == "--head") o.head = v.getIntValue();
         else if (a == "--seconds") o.seconds = v.getDoubleValue();
         else if (a == "--warmup") o.warmup = v.getDoubleValue();
         else if (a == "--repeat") o.repeat = v.getIntValue();
@@ -607,7 +468,6 @@ Options parse(int argc, char** argv) {
         else if (a == "--di") o.di = file();
         else fail("unknown argument: " + a);
     }
-    if (o.head < 64 || !juce::isPowerOfTwo(o.head)) fail("--head must be a power of two >= 64");
     if (o.seconds <= 0) fail("--seconds must be > 0");
     return o;
 }
@@ -618,8 +478,8 @@ int main(int argc, char** argv) {
     const Options o = parse(argc, argv);
     const bool usesChain = o.mode == "chain" || o.mode == "combo";
     if (o.mode == "engine" && !o.di.existsAsFile()) fail("engine needs --di FILE.wav");
-    if (!(usesChain || o.mode == "engine" || o.mode == "slots" || o.mode == "dualcab" || o.mode == "selftest"))
-        fail("--mode slots|dualcab|chain|combo|engine|selftest");
+    if (!(usesChain || o.mode == "engine" || o.mode == "slots" || o.mode == "switch" || o.mode == "selftest"))
+        fail("--mode slots|switch|chain|combo|engine|selftest");
     if (usesChain && (!o.di.existsAsFile() || (!o.noNam && !o.nam.existsAsFile())))
         fail("chain/combo need --di FILE.wav and --nam FILE.nam");
 
@@ -694,55 +554,34 @@ int main(int argc, char** argv) {
                 }
             } else {
                 for (int irMs : o.irMs)
-                    for (const auto& conv : o.convs) {
-                        if (o.mode == "dualcab") {
-                            if (conv != "uniform") continue; // DualCabIR is uniform
-                            Cell cell = base;
-                            cell.slots = 2;
-                            cell.conv = conv;
-                            cell.irMs = irMs;
-                            buzzrig::DualCabIR cab;
-                            juce::TemporaryFile files[2]{juce::TemporaryFile(".wav"), juce::TemporaryFile(".wav")};
-                            for (int i = 0; i < 2; ++i) {
-                                const auto ir = makeIr(sr, irMs, i);
-                                auto stream = std::make_unique<juce::FileOutputStream>(files[i].getFile());
-                                juce::WavAudioFormat wav;
-                                std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(stream.get(), sr, 2, 32, {}, 0));
-                                if (!w) fail("cannot write temporary IR");
-                                stream.release();
-                                w->writeFromAudioSampleBuffer(ir, 0, ir.getNumSamples());
-                                w.reset();
-                                if (const auto e = cab.loadCustomIR(i, files[i].getFile()); e.isNotEmpty()) fail(e);
-                            }
-                            cab.prepare(sr, block);
-                            const auto a = slotParams(0), b = slotParams(1);
-                            report(cell, o, measure(cell, o, input, warm,
-                                                    [&](auto& buf) { cab.process(buf, a, b, true); }), qos);
+                    for (int n : o.mode == "switch" ? std::vector<int>{buzzrig::DualCabIR::kNumSlots} : o.slots) {
+                        Cell cell = base;
+                        cell.slots = n;
+                        cell.conv = "uniform";
+                        cell.irMs = irMs;
+                        SlotBank bank;
+                        bank.prepare(cell);
+                        if (o.mode != "combo") {
+                            int at = 0;
+                            report(cell, o, measure(cell, o, input, warm, [&](auto& b) {
+                                       if (o.mode == "switch")
+                                           for (int i = 1; i < n; ++i)
+                                               bank.params[static_cast<size_t>(i)].enabled = (at / (sr / 2)) % 2 == 0;
+                                       at += block;
+                                       bank.process(b);
+                                   }), qos);
                             continue;
                         }
-                        for (int n : o.slots) {
-                            Cell cell = base;
-                            cell.slots = n;
-                            cell.conv = conv;
-                            cell.irMs = irMs;
-                            cell.head = conv == "nonuniform" ? o.head : 0;
-                            SlotBank bank;
-                            bank.prepare(cell);
-                            if (o.mode == "slots") {
-                                report(cell, o, measure(cell, o, input, warm, [&](auto& b) { bank.process(b); }), qos);
-                                continue;
-                            }
-                            for (const auto& variant : o.variants) {
-                                Cell comboCell = cell;
-                                comboCell.variant = variant + "-nocab";
-                                Chain chain;
-                                chain.prepare(comboCell, o);
-                                for (auto& s : bank.slots) s->conv->reset();
-                                report(comboCell, o, measure(comboCell, o, input, warm, [&](auto& b) {
-                                           chain.process(b);
-                                           bank.process(b);
-                                       }), qos);
-                            }
+                        for (const auto& variant : o.variants) {
+                            Cell comboCell = cell;
+                            comboCell.variant = variant + "-nocab";
+                            Chain chain;
+                            chain.prepare(comboCell, o);
+                            bank.cab.reset();
+                            report(comboCell, o, measure(comboCell, o, input, warm, [&](auto& b) {
+                                       chain.process(b);
+                                       bank.process(b);
+                                   }), qos);
                         }
                     }
             }

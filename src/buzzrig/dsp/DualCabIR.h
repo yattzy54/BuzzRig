@@ -27,6 +27,11 @@ struct CabSlotInfo {
     juce::String lastCustomIrName;
     int lastCustomToneId = 0;
     int lastCustomModelId = 0;
+
+    // Slots C..F only (A and B always hold an IR). Empty: silent and counted as switched off, even when On.
+    bool isEmpty = false;
+    // Why a restored file is not in the slot. filePath and displayName still name it, so that saving keeps the link.
+    juce::String error;
 };
 
 struct CabChannelParams {
@@ -39,10 +44,14 @@ struct CabChannelParams {
     float lpfHz = 12000.0f;  // 2000..20000 Hz
     float micPos = 0.25f;    // 0.0 (cap center/bright) .. 1.0 (cone edge/dark)
     float micDist = 0.15f;   // 0.0 (close/proximity) .. 1.0 (far/airy)
+    bool mute = false;       // silent, sounds the same as !enabled
+    bool solo = false;       // while any enabled slot has it, only such slots sound. Mute wins over Solo
 };
 
 /**
- * Dual Cabinet / Impulse Response Module (Cab A + Cab B)
+ * Cabinet / Impulse Response Module: slots A..F, summed as 1/sqrt(N) over the N slots that sound (11-mir-dsp).
+ * A and B are the original pair: built-in IRs or a file, with Mic Position / Distance. C..F take an IR as it is
+ * (micPos and micDist are ignored) and are empty until one is loaded.
  *
  * Uses JUCE partitioned FFT Convolution. A convolution the audio thread runs is never loaded again: every pick
  * builds a new one on the calling thread, which process() takes over with a 50 ms crossfade (see CabUnit).
@@ -51,7 +60,10 @@ struct CabChannelParams {
  */
 class DualCabIR {
 public:
-    static constexpr int kNumCabs = 2; // Cab A, Cab B
+    static constexpr int kNumSlots = 6; // A..F (R3)
+    static constexpr int kNumCabs = 2;  // the original pair, Cab A and Cab B: old states and their migration know only these
+    static_assert(kNumSlots >= kNumCabs);
+    using SlotParams = std::array<CabChannelParams, kNumSlots>;
     static constexpr int kNumBuiltinPresets = 4; // 0=Clean 2x12, 1=Rust 4x12, 2=Hot 4x12, 3=BuzzOuter 4x12 Custom
     // Built-in IR level vs the pre-v5 normalisation (RMS 0.38): −2.5 dB matches the reference Dynamic 57 cabs
     // (V2 stage 3, S1 impulse, 80 Hz–8 kHz energy within ±0.2 dB). States < v5 get +2.5 dB on Cab A/B Level.
@@ -68,6 +80,8 @@ public:
     // Frees the convolutions process() has replaced. Any thread but the audio thread.
     void collectGarbage();
     int liveConvolutions() const { return live_.load(); }
+    // Convolution calls process() has made so far: a slot that is off makes none (diagnostics, tests).
+    juce::uint64 convolutionRuns() const { return runs_.load(std::memory_order_relaxed); }
 
     // An IR file the user (or a restored state) picked that is not in the convolution yet.
     struct IrRequest;
@@ -77,12 +91,14 @@ public:
     // its order against every other pick; completeRequest() then reads the file anywhere (not the audio thread).
     // announce: getSlotInfo() reports the pick from now on (state restore), not only once the file is in.
     // A pick overtaken by a newer one that is already in does nothing and sets *superseded.
+    // A file that cannot be loaded leaves the slot as it was. Except an announced one for C..F: that slot becomes
+    // empty and reports CabSlotInfo::error, instead of playing the IR of the previous project.
     IrTicket requestCustomIR(int cabIndex, const juce::File& irFile, const juce::String& displayName,
                              int toneId, int modelId, bool announce);
     juce::String completeRequest(const IrTicket& request, bool* superseded = nullptr);
     bool isLoadPending(int cabIndex) const;
 
-    // Load a custom .wav/.aif/.flac IR into slot 0 (Cab A) or 1 (Cab B)
+    // Load a custom .wav/.aif/.flac IR into a slot, 0 (Cab A) .. 5 (Cab F)
     // Returns empty string on success, error message on failure.
     juce::String loadCustomIR(int cabIndex,
                               const juce::File& irFile,
@@ -93,7 +109,7 @@ public:
     // Load one of the 4 built-in synthetic studio cabinet IRs (0=Clean 2x12, 1=Rust 4x12 Modern, 2=Hot 4x12 OS, 3=BuzzOuter 4x12 Custom)
     void loadBuiltinIR(int cabIndex, int builtinPresetIndex);
 
-    // Clear any remembered custom IR on a cab slot and revert to BuzzOuter 4x12 built-in
+    // Clear any remembered custom IR on a cab slot. A and B revert to BuzzOuter 4x12 built-in, C..F become empty
     void clearCustomIR(int cabIndex);
     void setRememberedCustomIR(int cabIndex,
                                const juce::String& path,
@@ -109,7 +125,14 @@ public:
 
     CabSlotInfo getSlotInfo(int cabIndex) const;
     static juce::String getBuiltinName(int builtinPresetIndex);
+    static juce::String getSlotName(int cabIndex); // "A".."F"
 
+    // On / Off, Mute, Solo and an IR arriving in an empty slot fade over kSwitchFadeSeconds. A slot that has faded
+    // out is fed silence for the length of its IR, then costs nothing until it sounds again. With no slot on, the
+    // input passes through; with every slot that is on muted, the output is silent.
+    void process(juce::AudioBuffer<float>& buffer, const SlotParams& slots, bool cabSectionEnabled);
+
+    // Cab A and Cab B alone, C..F off.
     void process(juce::AudioBuffer<float>& buffer,
                  const CabChannelParams& cabA,
                  const CabChannelParams& cabB,
@@ -156,6 +179,13 @@ private:
         std::atomic<juce::dsp::Convolution*> incoming{nullptr};
         std::array<std::atomic<juce::dsp::Convolution*>, 2> retired{};
         juce::LinearSmoothedValue<float> fade; // gain of `fading`, 1 -> 0
+        std::atomic<bool> hasIr{false};        // set after `incoming`; the slot counts as off without it
+
+        // Audio thread. A slot fades in at its input (then neither its delay nor its IR can start with a step) and
+        // out at its output. flushLeft > 0: faded out, being fed silence until nothing of the old signal is left.
+        bool running = false;
+        int flushLeft = 0;
+        juce::LinearSmoothedValue<float> inGain, outGain;
 
         std::array<Biquad, 2> hpf, lpf, micAxisShelf, micConeDip, micProxShelf;
         std::array<std::vector<float>, 2> delayLine;
@@ -202,6 +232,14 @@ private:
     std::unique_ptr<juce::dsp::Convolution> build(const IrData& ir, int blockSize);
     void destroy(juce::dsp::Convolution* convolution);
     void takeIncoming(CabUnit& cab) noexcept;
+    static void takeIncomingSilently(CabUnit& cab) noexcept;
+    static void clearSignal(CabUnit& cab) noexcept;
+    void runSlot(int index, const CabChannelParams& p, const juce::AudioBuffer<float>& input, int offset, int count);
+    void mix(const juce::AudioBuffer<float>& from, int offset, juce::LinearSmoothedValue<float>& gain, int numCh, int count);
+    static bool isOptional(int cabIndex) noexcept { return cabIndex >= kNumCabs; } // C..F: may be empty, no mic EQ
+    static void supersedeAllLocked(CabUnit& cab);
+    static void emptyLocked(CabUnit& cab);
+    static void missingLocked(CabUnit& cab, const IrRequest& request);
     static void retireFading(CabUnit& cab) noexcept;
     static CabSlotInfo customInfo(CabSlotInfo info, const IrRequest& request);
     juce::String applyRequestLocked(const IrTicket& request, IrData&& data, juce::String error, bool* superseded);
@@ -212,6 +250,7 @@ private:
     void updateCabFilters(CabUnit& cab, float hpfHz, float lpfHz, float pos, float dist);
 
     static constexpr int kFilterUpdateInterval = 32;
+    static constexpr double kSwitchFadeSeconds = 0.02;
 
     // One loader thread for every convolution built here (each would start its own). Declared before cabs_: it
     // outlives them. It takes one producer at a time, hence queueLock_ around whatever pushes into it.
@@ -219,10 +258,12 @@ private:
     juce::SpinLock queueLock_;
     std::atomic<int> live_{0};
 
-    std::array<CabUnit, kNumCabs> cabs_;
-    juce::AudioBuffer<float> fadeScratch_;
-    juce::AudioBuffer<float> scratchA_;
-    juce::AudioBuffer<float> scratchB_;
+    std::atomic<juce::uint64> runs_{0};
+
+    std::array<CabUnit, kNumSlots> cabs_;
+    juce::AudioBuffer<float> fadeScratch_, slotScratch_, sum_;
+    juce::LinearSmoothedValue<float> dryGain_; // the input, passed through while no slot is on
+    bool snap_ = true;                         // the first block after prepare() / reset() starts without fades
     double sampleRate_ = 48000.0;
     int maxBlockSize_ = 512;
     float paramSmoothCoef_ = 0.002f;

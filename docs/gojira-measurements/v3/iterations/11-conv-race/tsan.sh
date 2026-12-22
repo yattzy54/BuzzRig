@@ -1,6 +1,6 @@
 #!/bin/sh
 # ThreadSanitizer stress of DualCabIR (11-conv-race). macOS, from any directory:
-#   sh tsan.sh <build dir outside the sources> [loads per block size] [source root]
+#   sh tsan.sh <build dir outside the sources> [loads per block size] [source root] [stress source]
 set -e
 OUT=$1
 LOADS=${2:-1000}
@@ -17,7 +17,7 @@ for src in juce_core/juce_core.mm juce_core/juce_core_CompilationTime.cpp juce_a
     [ -f "$obj" ] || clang++ $FLAGS -c "$M/$src" -o "$obj" &
 done
 clang++ $FLAGS -c "$ROOT/src/buzzrig/dsp/DualCabIR.cpp" -o "$OUT/DualCabIR.o" &
-clang++ $FLAGS -c "$HERE/stress.cpp" -o "$OUT/stress.o" &
+clang++ $FLAGS -c "${4:-$HERE/stress.cpp}" -o "$OUT/stress.o" &
 wait
 clang++ -fsanitize=thread "$OUT"/*.o -o "$OUT/stress" -framework Cocoa -framework Foundation -framework IOKit \
     -framework Security -framework Accelerate -framework CoreAudio -framework CoreMIDI -framework AudioToolbox

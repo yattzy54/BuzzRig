@@ -803,6 +803,16 @@ target_link_libraries(buzzrig_ir_align_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Six cabinet slots (v3 11-mir-dsp): the sum, Mute / Solo, switching, files, blocks and rates of the real DualCabIR.
+add_executable(buzzrig_cab_slots_test tests/buzzrig_cab_slots_test.cpp src/buzzrig/dsp/DualCabIR.cpp)
+target_include_directories(buzzrig_cab_slots_test PRIVATE src)
+target_compile_definitions(buzzrig_cab_slots_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_cab_slots_test PRIVATE
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Tremolo core (v3 23-tremolo-core) has no host or JUCE dependencies.
 add_executable(buzzrig_tremolo_test tests/buzzrig_tremolo_test.cpp)
 target_include_directories(buzzrig_tremolo_test PRIVATE src)

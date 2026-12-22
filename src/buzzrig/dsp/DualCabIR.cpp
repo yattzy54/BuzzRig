@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace buzzrig {
 
@@ -10,6 +11,15 @@ constexpr double kPi = 3.14159265358979323846;
 
 inline float dbToGain(float db) noexcept {
     return std::pow(10.0f, db * 0.05f);
+}
+
+void applyRamp(juce::AudioBuffer<float>& stereo, juce::LinearSmoothedValue<float>& gain, int count) noexcept {
+    float* x[2] = {stereo.getWritePointer(0), stereo.getWritePointer(1)};
+    for (int i = 0; i < count; ++i) {
+        const float g = gain.getNextValue();
+        x[0][i] *= g;
+        x[1][i] *= g;
+    }
 }
 } // namespace
 
@@ -271,6 +281,7 @@ struct DualCabIR::IrRequest {
     int toneId = 0;
     int modelId = 0;
     juce::uint64 seq = 0;
+    bool restored = false; // announced, see requestCustomIR()
     // Guarded by the cab's loadMutex.
     bool done = false;
     bool superseded = false;
@@ -282,6 +293,14 @@ DualCabIR::DualCabIR() {
     cabs_[0].info.displayName = getBuiltinName(2);
     cabs_[1].info.builtinPreset = 1; // Default Cab B: Rust 4x12 Modern
     cabs_[1].info.displayName = getBuiltinName(1);
+    for (int i = 0; i < kNumSlots; ++i) {
+        cabs_[static_cast<size_t>(i)].hasIr = !isOptional(i);
+        cabs_[static_cast<size_t>(i)].info.isEmpty = isOptional(i);
+    }
+}
+
+juce::String DualCabIR::getSlotName(int cabIndex) {
+    return juce::String::charToString(static_cast<juce::juce_wchar>('A' + std::clamp(cabIndex, 0, kNumSlots - 1)));
 }
 
 DualCabIR::~DualCabIR() {
@@ -295,7 +314,10 @@ DualCabIR::~DualCabIR() {
 
 void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
     // Held throughout: no loader thread may publish a convolution (or read sampleRate_) while we re-prepare.
-    const std::scoped_lock loadLock(cabs_[0].loadMutex, cabs_[1].loadMutex);
+    // Nothing else holds two of them, so any order will do.
+    std::array<std::unique_lock<std::mutex>, kNumSlots> loadLocks;
+    for (size_t i = 0; i < loadLocks.size(); ++i)
+        loadLocks[i] = std::unique_lock<std::mutex>(cabs_[i].loadMutex);
 
     sampleRate_ = std::max(8000.0, sampleRate);
     maxBlockSize_ = std::max(64, maxBlockSize);
@@ -303,8 +325,10 @@ void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
     filterGlideCoef_ = 1.0f - std::exp(-static_cast<float>(kFilterUpdateInterval) / static_cast<float>(sampleRate_ * 0.015));
 
     fadeScratch_.setSize(2, maxBlockSize_, false, true, true);
-    scratchA_.setSize(2, maxBlockSize_, false, true, true);
-    scratchB_.setSize(2, maxBlockSize_, false, true, true);
+    slotScratch_.setSize(2, maxBlockSize_, false, true, true);
+    sum_.setSize(2, maxBlockSize_, false, true, true);
+    dryGain_.reset(sampleRate_, kSwitchFadeSeconds);
+    snap_ = true;
 
     // Delay line for up to 25 ms phase alignment (power-of-2 ring buffer)
     int needed = static_cast<int>(std::ceil(sampleRate_ * 0.025)) + 16;
@@ -314,28 +338,24 @@ void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
     // Until the convolutions below are built, a load only records its IR.
     prepared_ = false;
 
-    for (int i = 0; i < kNumCabs; ++i) {
-        auto& cab = cabs_[static_cast<size_t>(i)];
+    for (auto& cab : cabs_) {
         // process() is not running: the convolution goes straight in, without a fade.
         loadActiveLocked(cab);
         destroy(cab.incoming.exchange(nullptr));
         destroy(cab.fading.release());
         destroy(cab.active.release());
-        cab.active = build(cab.source, maxBlockSize_);
+        if (cab.hasIr)
+            cab.active = build(cab.source, maxBlockSize_);
         cab.fade.reset(sampleRate_, 0.05);
+        cab.inGain.reset(sampleRate_, kSwitchFadeSeconds);
+        cab.outGain.reset(sampleRate_, kSwitchFadeSeconds);
+        cab.running = false;
         cab.delayMask = ringSize - 1;
         cab.delayWritePos = 0;
-        for (int c = 0; c < 2; ++c) {
-            cab.delayLine[static_cast<size_t>(c)].assign(static_cast<size_t>(ringSize), 0.0f);
-            cab.hpf[static_cast<size_t>(c)].reset();
-            cab.lpf[static_cast<size_t>(c)].reset();
-            cab.micAxisShelf[static_cast<size_t>(c)].reset();
-            cab.micConeDip[static_cast<size_t>(c)].reset();
-            cab.micProxShelf[static_cast<size_t>(c)].reset();
-        }
+        for (auto& line : cab.delayLine)
+            line.resize(static_cast<size_t>(ringSize));
+        clearSignal(cab);
         cab.coeffsValid = false;
-        cab.smoothInit = false;
-        cab.filterGlideInit = false;
     }
     collectGarbage();
     prepared_ = true;
@@ -363,8 +383,14 @@ void DualCabIR::loadActiveLocked(CabUnit& cab) {
     }
     if (info.isCustomIr && info.filePath.isNotEmpty() && juce::File(info.filePath).existsAsFile()) {
         IrData data;
-        if (readIr(juce::File(info.filePath), data).isEmpty())
+        if (readIr(juce::File(info.filePath), data).isEmpty()) {
             publishLocked(cab, std::move(data)); // unreadable: the IR read before stays
+            std::lock_guard<std::mutex> lock(cab.infoMutex);
+            cab.info.isEmpty = false; // a file missing until now
+            cab.info.error.clear();
+        }
+    } else if (info.isEmpty || (info.isCustomIr && isOptional(static_cast<int>(&cab - cabs_.data())))) {
+        // C..F: nothing to play, or a file deleted since: the IR read before stays
     } else {
         loadBuiltinLocked(cab, info.builtinPreset);
         publishLocked(cab, builtinIr(info.builtinPreset)); // at the new rate
@@ -382,18 +408,25 @@ void DualCabIR::reset() {
             const juce::SpinLock::ScopedLockType queueLock(queueLock_);
             cab.active->reset();
         }
-        for (int c = 0; c < 2; ++c) {
-            std::fill(cab.delayLine[static_cast<size_t>(c)].begin(),
-                      cab.delayLine[static_cast<size_t>(c)].end(), 0.0f);
-            cab.hpf[static_cast<size_t>(c)].reset();
-            cab.lpf[static_cast<size_t>(c)].reset();
-            cab.micAxisShelf[static_cast<size_t>(c)].reset();
-            cab.micConeDip[static_cast<size_t>(c)].reset();
-            cab.micProxShelf[static_cast<size_t>(c)].reset();
-        }
-        cab.smoothInit = false;
-        cab.filterGlideInit = false;
+        clearSignal(cab);
+        cab.running = false;
     }
+    snap_ = true;
+}
+
+// Everything of a slot but its convolution, as before the first block. No allocation: also for the audio thread.
+void DualCabIR::clearSignal(CabUnit& cab) noexcept {
+    for (size_t c = 0; c < 2; ++c) {
+        std::fill(cab.delayLine[c].begin(), cab.delayLine[c].end(), 0.0f);
+        cab.hpf[c].reset();
+        cab.lpf[c].reset();
+        cab.micAxisShelf[c].reset();
+        cab.micConeDip[c].reset();
+        cab.micProxShelf[c].reset();
+    }
+    cab.delayWritePos = 0;
+    cab.smoothInit = false;
+    cab.filterGlideInit = false;
 }
 
 juce::String DualCabIR::readIr(const juce::File& irFile, IrData& out) {
@@ -442,11 +475,29 @@ std::unique_ptr<juce::dsp::Convolution> DualCabIR::build(const IrData& ir, int b
 
 void DualCabIR::publishLocked(CabUnit& cab, IrData&& data) {
     cab.source = std::move(data);
-    if (!prepared_)
+    if (!prepared_) {
+        cab.hasIr = true;
         return; // prepare() builds it
+    }
     collectGarbage(); // hosts without a message loop have no housekeeping
     auto next = build(cab.source, maxBlockSize_);
     destroy(cab.incoming.exchange(next.release(), std::memory_order_acq_rel)); // process() never saw that one
+    cab.hasIr.store(true, std::memory_order_release);
+}
+
+// C..F: process() fades the slot out. What it still holds goes with the next IR or prepare().
+void DualCabIR::emptyLocked(CabUnit& cab) {
+    cab.hasIr.store(false, std::memory_order_release);
+    cab.source = {};
+}
+
+// C..F: a restored file that is not there. The slot is silent and keeps the link to it.
+void DualCabIR::missingLocked(CabUnit& cab, const IrRequest& request) {
+    emptyLocked(cab);
+    std::lock_guard<std::mutex> lock(cab.infoMutex);
+    cab.info = customInfo(cab.info, request);
+    cab.info.isEmpty = true;
+    cab.info.error = request.error;
 }
 
 void DualCabIR::destroy(juce::dsp::Convolution* convolution) {
@@ -478,6 +529,21 @@ void DualCabIR::takeIncoming(CabUnit& cab) noexcept {
     }
 }
 
+// Audio thread, for a slot that is not running: no fade needed. Without room to retire the old one it waits.
+void DualCabIR::takeIncomingSilently(CabUnit& cab) noexcept {
+    if (cab.incoming.load(std::memory_order_relaxed) == nullptr)
+        return;
+    for (auto& slot : cab.retired)
+        if (cab.active == nullptr || slot.load(std::memory_order_relaxed) == nullptr) {
+            if (auto* next = cab.incoming.exchange(nullptr, std::memory_order_acq_rel)) {
+                if (cab.active != nullptr)
+                    slot.store(cab.active.release(), std::memory_order_release);
+                cab.active.reset(next);
+            }
+            return;
+        }
+}
+
 void DualCabIR::retireFading(CabUnit& cab) noexcept {
     for (auto& slot : cab.retired)
         if (slot.load(std::memory_order_relaxed) == nullptr) {
@@ -497,6 +563,8 @@ CabSlotInfo DualCabIR::customInfo(CabSlotInfo info, const IrRequest& request) {
     info.lastCustomIrName = info.displayName;
     info.lastCustomToneId = request.toneId;
     info.lastCustomModelId = request.modelId;
+    info.isEmpty = false;
+    info.error.clear();
     return info;
 }
 
@@ -514,14 +582,21 @@ DualCabIR::IrTicket DualCabIR::requestCustomIR(int cabIndex,
     request->modelId = modelId;
 
     // A pick that cannot be loaded at all is not registered, so it cannot take anything over.
-    if (cabIndex < 0 || cabIndex >= kNumCabs)
+    if (cabIndex < 0 || cabIndex >= kNumSlots)
         request->error = "Invalid cabinet slot index.";
     else if (!irFile.existsAsFile())
         request->error = "IR file does not exist: " + irFile.getFullPathName();
     if (request->error.isNotEmpty()) {
         request->done = true;
+        if (announce && isOptional(cabIndex) && cabIndex < kNumSlots) {
+            auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+            std::lock_guard<std::mutex> loadLock(cab.loadMutex);
+            supersedeAllLocked(cab);
+            missingLocked(cab, *request);
+        }
         return request;
     }
+    request->restored = announce;
 
     auto& cab = cabs_[static_cast<size_t>(cabIndex)];
     std::lock_guard<std::mutex> loadLock(cab.loadMutex);
@@ -538,7 +613,7 @@ DualCabIR::IrTicket DualCabIR::requestCustomIR(int cabIndex,
 juce::String DualCabIR::completeRequest(const IrTicket& request, bool* superseded) {
     if (superseded != nullptr)
         *superseded = false;
-    if (request->cabIndex < 0 || request->cabIndex >= kNumCabs)
+    if (request->cabIndex < 0 || request->cabIndex >= kNumSlots)
         return request->error;
 
     auto& cab = cabs_[static_cast<size_t>(request->cabIndex)];
@@ -577,6 +652,9 @@ juce::String DualCabIR::applyRequestLocked(const IrTicket& request, IrData&& dat
     request->error = error;
     if (superseded != nullptr)
         *superseded = overtaken;
+    if (!overtaken && error.isNotEmpty() && request->restored && isOptional(request->cabIndex)
+        && request->seq == cab.lastSeq)
+        missingLocked(cab, *request);
 
     std::lock_guard<std::mutex> lock(cab.infoMutex);
     if (!overtaken && error.isEmpty())
@@ -587,7 +665,7 @@ juce::String DualCabIR::applyRequestLocked(const IrTicket& request, IrData&& dat
 }
 
 bool DualCabIR::isLoadPending(int cabIndex) const {
-    if (cabIndex < 0 || cabIndex >= kNumCabs)
+    if (cabIndex < 0 || cabIndex >= kNumSlots)
         return false;
     const auto& cab = cabs_[static_cast<size_t>(cabIndex)];
     std::lock_guard<std::mutex> loadLock(cab.loadMutex);
@@ -603,7 +681,7 @@ juce::String DualCabIR::loadCustomIR(int cabIndex,
 }
 
 void DualCabIR::loadBuiltinIR(int cabIndex, int builtinPresetIndex) {
-    if (cabIndex < 0 || cabIndex >= kNumCabs)
+    if (cabIndex < 0 || cabIndex >= kNumSlots)
         return;
 
     auto& cab = cabs_[static_cast<size_t>(cabIndex)];
@@ -611,20 +689,28 @@ void DualCabIR::loadBuiltinIR(int cabIndex, int builtinPresetIndex) {
     loadBuiltinLocked(cab, builtinPresetIndex);
 }
 
-void DualCabIR::loadBuiltinLocked(CabUnit& cab, int builtinPresetIndex) {
-    const int clamped = std::clamp(builtinPresetIndex, 0, kNumBuiltinPresets - 1);
-
-    // The newest pick: files still queued for this slot must not land on top of it.
+// A pick without a file is the newest one: files still queued for this slot must not land on top of it.
+void DualCabIR::supersedeAllLocked(CabUnit& cab) {
     cab.appliedSeq = ++cab.lastSeq;
     for (auto& older : cab.pending)
         older->done = older->superseded = true;
     cab.pending.clear();
-
-    if (prepared_)
-        publishLocked(cab, builtinIr(clamped));
-
     std::lock_guard<std::mutex> lock(cab.infoMutex);
     cab.announced.reset();
+}
+
+void DualCabIR::loadBuiltinLocked(CabUnit& cab, int builtinPresetIndex) {
+    const int clamped = std::clamp(builtinPresetIndex, 0, kNumBuiltinPresets - 1);
+
+    supersedeAllLocked(cab);
+    if (prepared_)
+        publishLocked(cab, builtinIr(clamped));
+    else if (isOptional(static_cast<int>(&cab - cabs_.data())))
+        cab.hasIr = true; // prepare() makes it
+
+    std::lock_guard<std::mutex> lock(cab.infoMutex);
+    cab.info.isEmpty = false;
+    cab.info.error.clear();
     cab.info.isCustomIr = false;
     cab.info.builtinPreset = clamped;
     cab.info.toneId = 0;
@@ -635,7 +721,7 @@ void DualCabIR::loadBuiltinLocked(CabUnit& cab, int builtinPresetIndex) {
 }
 
 void DualCabIR::clearCustomIR(int cabIndex) {
-    if (cabIndex < 0 || cabIndex >= kNumCabs)
+    if (cabIndex < 0 || cabIndex >= kNumSlots)
         return;
 
     {
@@ -646,7 +732,17 @@ void DualCabIR::clearCustomIR(int cabIndex) {
         cab.info.lastCustomToneId = 0;
         cab.info.lastCustomModelId = 0;
     }
-    loadBuiltinIR(cabIndex, 3);
+    if (!isOptional(cabIndex)) {
+        loadBuiltinIR(cabIndex, 3);
+        return;
+    }
+    auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+    std::lock_guard<std::mutex> loadLock(cab.loadMutex);
+    supersedeAllLocked(cab);
+    emptyLocked(cab);
+    std::lock_guard<std::mutex> lock(cab.infoMutex);
+    cab.info = {};
+    cab.info.isEmpty = true;
 }
 
 void DualCabIR::setRememberedCustomIR(int cabIndex,
@@ -654,7 +750,7 @@ void DualCabIR::setRememberedCustomIR(int cabIndex,
                                       const juce::String& name,
                                       int toneId,
                                       int modelId) {
-    if (cabIndex < 0 || cabIndex >= kNumCabs)
+    if (cabIndex < 0 || cabIndex >= kNumSlots)
         return;
     auto& cab = cabs_[static_cast<size_t>(cabIndex)];
     std::lock_guard<std::mutex> lock(cab.infoMutex);
@@ -665,7 +761,7 @@ void DualCabIR::setRememberedCustomIR(int cabIndex,
 }
 
 bool DualCabIR::getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, double& sampleRate) {
-    if (cabIndex < 0 || cabIndex >= kNumCabs)
+    if (cabIndex < 0 || cabIndex >= kNumSlots)
         return false;
 
     auto& cab = cabs_[static_cast<size_t>(cabIndex)];
@@ -700,7 +796,7 @@ bool DualCabIR::getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, doubl
 }
 
 CabSlotInfo DualCabIR::getSlotInfo(int cabIndex) const {
-    if (cabIndex < 0 || cabIndex >= kNumCabs)
+    if (cabIndex < 0 || cabIndex >= kNumSlots)
         return {};
     const auto& cab = cabs_[static_cast<size_t>(cabIndex)];
     std::lock_guard<std::mutex> lock(cab.infoMutex);
@@ -740,168 +836,254 @@ void DualCabIR::updateCabFilters(CabUnit& cab, float hpfHz, float lpfHz, float p
     cab.lastMicDist = dist;
 }
 
+// Adds a signal to sum_. A steady gain goes through addFrom(): the pair A + B has to stay bit-exact.
+void DualCabIR::mix(const juce::AudioBuffer<float>& from, int offset, juce::LinearSmoothedValue<float>& gain, int numCh, int count) {
+    if (gain.isSmoothing()) {
+        for (int i = 0; i < count; ++i) {
+            const float g = gain.getNextValue();
+            for (int c = 0; c < numCh; ++c)
+                sum_.addSample(c, i, from.getSample(c, offset + i) * g);
+        }
+    } else if (const float g = gain.getTargetValue(); g > 0.0f) {
+        for (int c = 0; c < numCh; ++c)
+            sum_.addFrom(c, 0, from, c, offset, count, g);
+    }
+}
+
+// One slot into slotScratch_: input gate, convolution, filters, delay, gain and pan.
+void DualCabIR::runSlot(int index, const CabChannelParams& p, const juce::AudioBuffer<float>& input, int offset, int count) {
+    auto& cab = cabs_[static_cast<size_t>(index)];
+    auto& dst = slotScratch_;
+    const bool micEq = !isOptional(index);
+    if (cab.flushLeft > 0) {
+        dst.clear(0, count);
+    } else {
+        for (int c = 0; c < 2; ++c)
+            dst.copyFrom(c, 0, input, std::min(c, input.getNumChannels() - 1), offset, count);
+        if (cab.inGain.isSmoothing())
+            applyRamp(dst, cab.inGain, count);
+    }
+
+    takeIncoming(cab);
+    runs_.store(runs_.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
+    const bool fading = cab.fading != nullptr;
+    if (fading)
+        for (int c = 0; c < 2; ++c)
+            fadeScratch_.copyFrom(c, 0, dst, c, 0, count);
+
+    juce::dsp::AudioBlock<float> block(dst.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
+    juce::dsp::ProcessContextReplacing<float> ctx(block);
+    cab.active->process(ctx);
+
+    if (fading) {
+        // The linear crossfade of juce::dsp::Convolution's own IR change, over both engines' outputs.
+        juce::dsp::AudioBlock<float> old(fadeScratch_.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
+        juce::dsp::ProcessContextReplacing<float> oldCtx(old);
+        cab.fading->process(oldCtx);
+        float* out[2] = {dst.getWritePointer(0), dst.getWritePointer(1)};
+        const float* prev[2] = {fadeScratch_.getReadPointer(0), fadeScratch_.getReadPointer(1)};
+        for (int i = 0; i < count; ++i) {
+            const float g = cab.fade.getNextValue();
+            for (int c = 0; c < 2; ++c)
+                out[c][i] = out[c][i] * (1.0f - g) + prev[c][i] * g;
+        }
+        if (!cab.fade.isSmoothing())
+            retireFading(cab);
+    }
+
+    // Filter / mic-EQ targets (glided below, anti-zipper)
+    const float tgtLog2Hpf = std::log2(std::clamp(p.hpfHz, 15.0f, 24000.0f));
+    const float tgtLog2Lpf = std::log2(std::clamp(p.lpfHz, 200.0f, 24000.0f));
+    const float tgtPos = std::clamp(p.micPos, 0.0f, 1.0f);
+    const float tgtDist = std::clamp(p.micDist, 0.0f, 1.0f);
+    if (!cab.filterGlideInit) {
+        cab.curLog2Hpf = tgtLog2Hpf;
+        cab.curLog2Lpf = tgtLog2Lpf;
+        cab.curMicPos = tgtPos;
+        cab.curMicDist = tgtDist;
+        cab.filterGlideInit = true;
+    }
+
+    const float targetDelaySamples = std::clamp(p.delayMs, 0.0f, 20.0f) * 0.001f * static_cast<float>(sampleRate_);
+    const float gain = dbToGain(p.levelDb) * (p.phaseInvert ? -1.0f : 1.0f);
+    const float panAngle = (std::clamp(p.pan, -1.0f, 1.0f) + 1.0f) * 0.25f * static_cast<float>(kPi);
+    const float targetGainL = gain * std::cos(panAngle) * 1.41421356f;
+    const float targetGainR = gain * std::sin(panAngle) * 1.41421356f;
+
+    if (!cab.smoothInit) {
+        cab.smoothedGainL = targetGainL;
+        cab.smoothedGainR = targetGainR;
+        cab.smoothedDelaySamples = targetDelaySamples;
+        cab.smoothInit = true;
+    }
+
+    const float coef = paramSmoothCoef_;
+    const float gcoef = filterGlideCoef_;
+    // Snap a glided value once it is within eps of its target (then coefficients stop being recomputed)
+    auto glide = [gcoef](float& cur, float tgt, float eps) {
+        if (cur == tgt)
+            return;
+        cur += gcoef * (tgt - cur);
+        if (std::abs(tgt - cur) < eps)
+            cur = tgt;
+    };
+
+    for (int start = 0; start < count; start += kFilterUpdateInterval) {
+        const int len = std::min(kFilterUpdateInterval, count - start);
+
+        glide(cab.curLog2Hpf, tgtLog2Hpf, 1.0e-4f);   // ~0.007 % in frequency
+        glide(cab.curLog2Lpf, tgtLog2Lpf, 1.0e-4f);
+        glide(cab.curMicPos, tgtPos, 1.0e-5f);
+        glide(cab.curMicDist, tgtDist, 1.0e-5f);
+        const float hpfHz = (cab.curLog2Hpf == tgtLog2Hpf) ? p.hpfHz : std::exp2(cab.curLog2Hpf);
+        const float lpfHz = (cab.curLog2Lpf == tgtLog2Lpf) ? p.lpfHz : std::exp2(cab.curLog2Lpf);
+        updateCabFilters(cab, hpfHz, lpfHz, cab.curMicPos, cab.curMicDist);
+
+        const float startDelay = cab.smoothedDelaySamples;
+        const int startWp = cab.delayWritePos;
+
+        for (int c = 0; c < 2; ++c) {
+            float* ptr = dst.getWritePointer(c) + start;
+            auto& dl = cab.delayLine[static_cast<size_t>(c)];
+            const int mask = cab.delayMask;
+            int wp = startWp;
+            float curGain = (c == 0) ? cab.smoothedGainL : cab.smoothedGainR;
+            const float targetGain = (c == 0) ? targetGainL : targetGainR;
+            float curDelay = startDelay;
+
+            for (int i = 0; i < len; ++i) {
+                curGain += coef * (targetGain - curGain);
+                curDelay += coef * (targetDelaySamples - curDelay);
+                const int dInt = static_cast<int>(curDelay);
+                const float dFrac = curDelay - static_cast<float>(dInt);
+
+                double s = static_cast<double>(ptr[i]);
+                s = cab.hpf[static_cast<size_t>(c)].process(s);
+                s = cab.lpf[static_cast<size_t>(c)].process(s);
+                if (micEq) {
+                    s = cab.micAxisShelf[static_cast<size_t>(c)].process(s);
+                    s = cab.micConeDip[static_cast<size_t>(c)].process(s);
+                    s = cab.micProxShelf[static_cast<size_t>(c)].process(s);
+                }
+
+                dl[static_cast<size_t>(wp)] = static_cast<float>(s);
+                const int r0 = (wp - dInt) & mask;
+                const int r1 = (wp - dInt - 1) & mask;
+                const float delayed = dl[static_cast<size_t>(r0)] * (1.0f - dFrac) + dl[static_cast<size_t>(r1)] * dFrac;
+                wp = (wp + 1) & mask;
+
+                ptr[i] = delayed * curGain;
+            }
+            if (c == 0) {
+                cab.smoothedGainL = curGain;
+            } else {
+                cab.smoothedGainR = curGain;
+                cab.smoothedDelaySamples = curDelay;
+                cab.delayWritePos = wp;
+            }
+        }
+    }
+}
+
 void DualCabIR::process(juce::AudioBuffer<float>& buffer,
                         const CabChannelParams& cabA,
                         const CabChannelParams& cabB,
                         bool cabSectionEnabled) {
+    SlotParams slots;
+    for (auto& slot : slots)
+        slot.enabled = false;
+    slots[0] = cabA;
+    slots[1] = cabB;
+    process(buffer, slots, cabSectionEnabled);
+}
+
+void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slots, bool cabSectionEnabled) {
     if (!cabSectionEnabled || !prepared_)
         return;
 
     const int numSamples = buffer.getNumSamples();
     const int numCh = std::min(buffer.getNumChannels(), 2);
-    if (numSamples <= 0 || numCh <= 0)
+    const int maxScratch = slotScratch_.getNumSamples();
+    if (numSamples <= 0 || numCh <= 0 || maxScratch <= 0)
         return;
 
-    if (!cabA.enabled && !cabB.enabled)
-        return;
+    // Who sounds. An empty slot is off, whatever its switches say.
+    std::array<bool, kNumSlots> sounds{};
+    bool anyOn = false, anySolo = false;
+    for (size_t i = 0; i < slots.size(); ++i) {
+        sounds[i] = slots[i].enabled && cabs_[i].hasIr.load(std::memory_order_acquire);
+        anyOn = anyOn || sounds[i];
+        anySolo = anySolo || (sounds[i] && slots[i].solo);
+    }
+    int numSounding = 0;
+    for (size_t i = 0; i < slots.size(); ++i) {
+        sounds[i] = sounds[i] && !slots[i].mute && (!anySolo || slots[i].solo);
+        numSounding += sounds[i] ? 1 : 0;
+    }
+    // 1 and 0.70710678 are the law the pair A + B has always had.
+    const float scale = numSounding <= 1 ? 1.0f : numSounding == 2 ? 0.70710678f
+                                                                   : 1.0f / std::sqrt(static_cast<float>(numSounding));
 
-    const int maxScratch = scratchA_.getNumSamples();
-    if (maxScratch <= 0)
-        return;
-
-    auto runCabChunk = [&](int idx, const CabChannelParams& p, juce::AudioBuffer<float>& dst, int offset, int count) {
-        for (int c = 0; c < 2; ++c)
-            dst.copyFrom(c, 0, buffer, std::min(c, numCh - 1), offset, count);
-
-        auto& cab = cabs_[static_cast<size_t>(idx)];
-        takeIncoming(cab);
-        const bool fading = cab.fading != nullptr;
-        if (fading)
-            for (int c = 0; c < 2; ++c)
-                fadeScratch_.copyFrom(c, 0, dst, c, 0, count);
-
-        juce::dsp::AudioBlock<float> block(dst.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
-        juce::dsp::ProcessContextReplacing<float> ctx(block);
-        cab.active->process(ctx);
-
-        if (fading) {
-            // The linear crossfade of juce::dsp::Convolution's own IR change, over both engines' outputs.
-            juce::dsp::AudioBlock<float> old(fadeScratch_.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
-            juce::dsp::ProcessContextReplacing<float> oldCtx(old);
-            cab.fading->process(oldCtx);
-            float* out[2] = {dst.getWritePointer(0), dst.getWritePointer(1)};
-            const float* prev[2] = {fadeScratch_.getReadPointer(0), fadeScratch_.getReadPointer(1)};
-            for (int i = 0; i < count; ++i) {
-                const float g = cab.fade.getNextValue();
-                for (int c = 0; c < 2; ++c)
-                    out[c][i] = out[c][i] * (1.0f - g) + prev[c][i] * g;
-            }
-            if (!cab.fade.isSmoothing())
-                retireFading(cab);
-        }
-
-        // Filter / mic-EQ targets (glided below, anti-zipper)
-        const float tgtLog2Hpf = std::log2(std::clamp(p.hpfHz, 15.0f, 24000.0f));
-        const float tgtLog2Lpf = std::log2(std::clamp(p.lpfHz, 200.0f, 24000.0f));
-        const float tgtPos = std::clamp(p.micPos, 0.0f, 1.0f);
-        const float tgtDist = std::clamp(p.micDist, 0.0f, 1.0f);
-        if (!cab.filterGlideInit) {
-            cab.curLog2Hpf = tgtLog2Hpf;
-            cab.curLog2Lpf = tgtLog2Lpf;
-            cab.curMicPos = tgtPos;
-            cab.curMicDist = tgtDist;
-            cab.filterGlideInit = true;
-        }
-
-        const float targetDelaySamples = std::clamp(p.delayMs, 0.0f, 20.0f) * 0.001f * static_cast<float>(sampleRate_);
-        const float gain = dbToGain(p.levelDb) * (p.phaseInvert ? -1.0f : 1.0f);
-        const float panAngle = (std::clamp(p.pan, -1.0f, 1.0f) + 1.0f) * 0.25f * static_cast<float>(kPi);
-        const float targetGainL = gain * std::cos(panAngle) * 1.41421356f;
-        const float targetGainR = gain * std::sin(panAngle) * 1.41421356f;
-
-        if (!cab.smoothInit) {
-            cab.smoothedGainL = targetGainL;
-            cab.smoothedGainR = targetGainR;
-            cab.smoothedDelaySamples = targetDelaySamples;
-            cab.smoothInit = true;
-        }
-
-        const float coef = paramSmoothCoef_;
-        const float gcoef = filterGlideCoef_;
-        // Snap a glided value once it is within eps of its target (then coefficients stop being recomputed)
-        auto glide = [gcoef](float& cur, float tgt, float eps) {
-            if (cur == tgt)
-                return;
-            cur += gcoef * (tgt - cur);
-            if (std::abs(tgt - cur) < eps)
-                cur = tgt;
-        };
-
-        for (int start = 0; start < count; start += kFilterUpdateInterval) {
-            const int len = std::min(kFilterUpdateInterval, count - start);
-
-            glide(cab.curLog2Hpf, tgtLog2Hpf, 1.0e-4f);   // ~0.007 % in frequency
-            glide(cab.curLog2Lpf, tgtLog2Lpf, 1.0e-4f);
-            glide(cab.curMicPos, tgtPos, 1.0e-5f);
-            glide(cab.curMicDist, tgtDist, 1.0e-5f);
-            const float hpfHz = (cab.curLog2Hpf == tgtLog2Hpf) ? p.hpfHz : std::exp2(cab.curLog2Hpf);
-            const float lpfHz = (cab.curLog2Lpf == tgtLog2Lpf) ? p.lpfHz : std::exp2(cab.curLog2Lpf);
-            updateCabFilters(cab, hpfHz, lpfHz, cab.curMicPos, cab.curMicDist);
-
-            const float startDelay = cab.smoothedDelaySamples;
-            const int startWp = cab.delayWritePos;
-
-            for (int c = 0; c < 2; ++c) {
-                float* ptr = dst.getWritePointer(c) + start;
-                auto& dl = cab.delayLine[static_cast<size_t>(c)];
-                const int mask = cab.delayMask;
-                int wp = startWp;
-                float curGain = (c == 0) ? cab.smoothedGainL : cab.smoothedGainR;
-                const float targetGain = (c == 0) ? targetGainL : targetGainR;
-                float curDelay = startDelay;
-
-                for (int i = 0; i < len; ++i) {
-                    curGain += coef * (targetGain - curGain);
-                    curDelay += coef * (targetDelaySamples - curDelay);
-                    const int dInt = static_cast<int>(curDelay);
-                    const float dFrac = curDelay - static_cast<float>(dInt);
-
-                    double s = static_cast<double>(ptr[i]);
-                    s = cab.hpf[static_cast<size_t>(c)].process(s);
-                    s = cab.lpf[static_cast<size_t>(c)].process(s);
-                    s = cab.micAxisShelf[static_cast<size_t>(c)].process(s);
-                    s = cab.micConeDip[static_cast<size_t>(c)].process(s);
-                    s = cab.micProxShelf[static_cast<size_t>(c)].process(s);
-
-                    dl[static_cast<size_t>(wp)] = static_cast<float>(s);
-                    const int r0 = (wp - dInt) & mask;
-                    const int r1 = (wp - dInt - 1) & mask;
-                    const float delayed = dl[static_cast<size_t>(r0)] * (1.0f - dFrac) + dl[static_cast<size_t>(r1)] * dFrac;
-                    wp = (wp + 1) & mask;
-
-                    ptr[i] = delayed * curGain;
-                }
-                if (c == 0) {
-                    cab.smoothedGainL = curGain;
-                } else {
-                    cab.smoothedGainR = curGain;
-                    cab.smoothedDelaySamples = curDelay;
-                    cab.delayWritePos = wp;
-                }
-            }
-        }
+    const bool snap = std::exchange(snap_, false);
+    const auto aim = [snap](juce::LinearSmoothedValue<float>& gain, float target) {
+        if (snap) gain.setCurrentAndTargetValue(target);
+        else      gain.setTargetValue(target);
     };
 
-    const float sumScale = (cabA.enabled && cabB.enabled) ? 0.70710678f : 1.0f;
+    aim(dryGain_, anyOn ? 0.0f : 1.0f);
+    bool anyRunning = false;
+    for (size_t i = 0; i < slots.size(); ++i) {
+        auto& cab = cabs_[i];
+        if (!cab.running && (!snap || cab.active == nullptr))
+            takeIncomingSilently(cab);
+        if (sounds[i] && cab.active != nullptr) {
+            if (!cab.running || cab.flushLeft > 0)
+                cab.inGain.setCurrentAndTargetValue(0.0f);
+            if (!cab.running)
+                cab.outGain.setCurrentAndTargetValue(0.0f);
+            cab.running = true;
+            cab.flushLeft = 0;
+            aim(cab.inGain, 1.0f);
+            aim(cab.outGain, scale);
+        } else if (cab.running) {
+            aim(cab.outGain, 0.0f);
+        }
+        anyRunning = anyRunning || cab.running;
+    }
+
+    if (!anyRunning && !anyOn && !dryGain_.isSmoothing())
+        return; // passes through untouched
 
     // Process in chunks <= prepared scratch size (zero allocations on audio thread)
     for (int offset = 0; offset < numSamples; offset += maxScratch) {
         const int count = std::min(maxScratch, numSamples - offset);
 
-        if (cabA.enabled) runCabChunk(0, cabA, scratchA_, offset, count);
-        if (cabB.enabled) runCabChunk(1, cabB, scratchB_, offset, count);
+        for (int c = 0; c < numCh; ++c)
+            sum_.clear(c, 0, count);
+        mix(buffer, offset, dryGain_, numCh, count);
+
+        for (int i = 0; i < kNumSlots; ++i) {
+            auto& cab = cabs_[static_cast<size_t>(i)];
+            if (!cab.running)
+                continue;
+            runSlot(i, slots[static_cast<size_t>(i)], buffer, offset, count);
+            if (cab.flushLeft > 0) {
+                cab.flushLeft = std::max(1, cab.flushLeft - count);
+                if (cab.flushLeft == 1 && cab.fading == nullptr) {
+                    cab.running = false;
+                    cab.flushLeft = 0;
+                    clearSignal(cab);
+                }
+                continue;
+            }
+            mix(slotScratch_, 0, cab.outGain, numCh, count);
+            if (!cab.outGain.isSmoothing() && juce::exactlyEqual(cab.outGain.getTargetValue(), 0.0f))
+                // The convolution forgets an input after its IR plus the partitions the input is held in.
+                cab.flushLeft = cab.active->getCurrentIRSize() + std::max(1024, 4 * juce::nextPowerOfTwo(maxBlockSize_));
+        }
 
         for (int c = 0; c < numCh; ++c)
-            buffer.clear(c, offset, count);
-
-        if (cabA.enabled) {
-            for (int c = 0; c < numCh; ++c)
-                buffer.addFrom(c, offset, scratchA_, c, 0, count, sumScale);
-        }
-        if (cabB.enabled) {
-            for (int c = 0; c < numCh; ++c)
-                buffer.addFrom(c, offset, scratchB_, c, 0, count, sumScale);
-        }
+            buffer.copyFrom(c, offset, sum_, c, 0, count);
     }
 }
 
