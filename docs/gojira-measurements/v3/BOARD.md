@@ -12,13 +12,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 140** · ✅ 43 · 🟡 57 · 🔄 0 · ➡️ 1 · ⬜ 39 · ⛔ 0
+**Всего 141** · ✅ 43 · 🟡 57 · 🔄 0 · ➡️ 1 · ⬜ 40 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать (27)
+## Можно брать (28)
 
 | ID | Задача |
 |---|---|
@@ -40,6 +40,7 @@
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
 | ⬜ [`11-rust`](TASKS.md) | середина и верх Rust |
 | ⬜ [`11-piezo`](TASKS.md) | Piezo отдельным путём |
+| ⬜ [`11-nam-amp`](TASKS.md) | отдельный NAM-усилитель с выбором модели |
 | ⬜ [`15-radio-int`](TASKS.md) | Radio в BuzzRig |
 | ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
 | ⬜ [`18-tracker-latency`](TASKS.md) | быстрее определять начало ноты |
@@ -233,7 +234,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 0/9 готово, 1 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 0/10 готово, 1 частично</summary>
 
 - ⬜ `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
 - ⬜ `11-rust` — проверить середину и верх Rust на A04 и новом DI
@@ -244,6 +245,7 @@
 - ⬜ `11-mir-cpu` — замер CPU на 2–8 свёртках
 - ⬜ `11-mir-dsp` — IR-слоты C–F, Mute/Solo и состояние
 - ⬜ `11-mir-ui` — микшер слотов и drag and drop
+- ⬜ `11-nam-amp` — отдельный NAM-усилитель с выбором модели
 </details>
 
 <details>
