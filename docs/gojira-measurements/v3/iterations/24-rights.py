@@ -78,11 +78,8 @@ def text(tp, name, first=None, last=None):
 
 def build(tp):
     out = ["# Third-party notices", "",
-           "Built by `docs/gojira-measurements/v3/iterations/24-rights.py` from the license files of the pinned dependencies "
-           "(only trailing spaces and tabs are normalised). It covers the macOS packages BuzzRig, PolyShift and the nine BuzzRig "
-           "satellites (Chug, Gate, Glitch, Grind, Multivoicer, Radio, Shimmer, Synth, Transpose).", "",
-           "This file lists notices. It does not state that every package may be distributed: open questions are in "
-           "[24-rights.md](docs/gojira-measurements/v3/iterations/24-rights.md).", "",
+           "BuzzRig, PolyShift and the BuzzRig satellite plugins contain the third-party components listed below. "
+           "The license texts are taken from the files of each component.", "",
            "| Component | Version | Packages |", "|---|---|---|"]
     out += [f"| {t} | {v} | {p} |" for t, v, p, _, _ in PARTS]
     block = lambda cap, body: [f"**{cap}**", "", "```text", body, "```", ""]
@@ -112,7 +109,7 @@ def main():
     cmake = re.sub(r"#.*", "", cmake)
     # Every embedded resource has a registry row with the current SHA-256, and no row is left over.
     res = [f for b in re.findall(r"juce_add_binary_data\((.*?)\)", cmake, re.S) for f in b.split("SOURCES")[1].split()]
-    rows = dict(re.findall(r"^\| `(src/[^`]+)` \| `([0-9a-f]{12})`", report, re.M))
+    rows = dict(re.findall(r"^\| `(src/[^`]+|THIRD_PARTY_NOTICES\.md)` \| `([0-9a-f]{12})`", report, re.M))
     sha = lambda f: hashlib.sha256((ROOT / f).read_bytes()).hexdigest()[:12] if (ROOT / f).exists() else "missing"
     check("embedded resources", [f"{f}: not in the registry or another SHA" for f in res if rows.get(f) != sha(f)]
           + [f"{f}: not in CMake" for f in rows if f not in res] + ([] if res else ["no resources found"]), len(res))
@@ -124,6 +121,11 @@ def main():
     table = {n: set(f.split(", ")) for n, f in re.findall(r"^\| `(\w+)` \| ((?:AU|VST3|Standalone)[^|]*?) \|", report, re.M)}
     check("plugin targets and formats", [f"{n}: {f} against {sorted(table.get(n, []))}" for n, f in plugins.items() if table.get(n) != set(f)]
           + [f"{n}: not in CMake" for n in table if n not in plugins], len(plugins))
+    # 24-notices: the text goes into every bundle and interface after all plugin targets, tests are registered last.
+    steps = [cmake.find(x) for x in ("include(${satellite_file})", "include(cmake/Notices.cmake)", "include(cmake/Tests.cmake)")]
+    check("notices are bundled and linked for every plugin", [] if -1 not in steps and steps == sorted(steps)
+          and "juce_add_binary_data(BuzzRigNotices" in cmake and re.search(r"JUCE_ACTIVE_PLUGIN_TARGETS\).*buzzrig_bundle_notices\(", cmake, re.S)
+          else ["cmake/Notices.cmake is not included after the plugin targets"], len(plugins))
     # Pinned submodules.
     pins = re.findall(r"^160000 (\w{40}) 0\t(\S+)", subprocess.run(["git", "-C", ROOT, "ls-files", "-s"], capture_output=True, text=True, check=True).stdout, re.M)
     notices = NOTICES.read_text("utf-8")

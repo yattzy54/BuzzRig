@@ -7,6 +7,9 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "Minimum macOS deployment ta
 
 enable_testing()
 
+# OFF: BuzzRig and PolyShift bundles stay in the build directory, the installed plugins are not replaced.
+option(BUZZRIG_COPY_PLUGINS "Copy the BuzzRig and PolyShift AU/VST3 to the user's plug-in folders after each build" ON)
+
 # Add local JUCE 8
 add_subdirectory(third_party/JUCE)
 
@@ -34,7 +37,7 @@ juce_add_plugin(PolyShift
     NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
-    COPY_PLUGIN_AFTER_BUILD TRUE
+    COPY_PLUGIN_AFTER_BUILD ${BUZZRIG_COPY_PLUGINS}
     FORMATS VST3 AU
     PRODUCT_NAME "PolyShift"
     AU_MAIN_TYPE kAudioUnitType_Effect
@@ -139,6 +142,15 @@ juce_add_binary_data(BuzzRigAssets
 )
 set_target_properties(BuzzRigAssets PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 
+# Third-party notices shown by src/buzzrig/ui/NoticesPanel.h in every plugin (linked by cmake/Notices.cmake).
+juce_add_binary_data(BuzzRigNotices
+    NAMESPACE buzzrig_notices
+    HEADER_NAME BuzzRigNotices.h
+    SOURCES
+        THIRD_PARTY_NOTICES.md
+)
+set_target_properties(BuzzRigNotices PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+
 # ============================================================================
 # BuzzRig (BuzzOuter Guitar Rig + TONE3000 NAM/IR)
 # ============================================================================
@@ -152,7 +164,7 @@ juce_add_plugin(BuzzRig
     NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
-    COPY_PLUGIN_AFTER_BUILD TRUE
+    COPY_PLUGIN_AFTER_BUILD ${BUZZRIG_COPY_PLUGINS}
     FORMATS VST3 AU Standalone
     PRODUCT_NAME "BuzzRig"
     AU_MAIN_TYPE kAudioUnitType_Effect
@@ -763,6 +775,9 @@ target_include_directories(buzzrig_note_tracker_eval PRIVATE $<TARGET_PROPERTY:B
 target_compile_definitions(buzzrig_note_tracker_eval PRIVATE $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
 target_link_libraries(buzzrig_note_tracker_eval PRIVATE BuzzRig buzzrig_card_params)
 
+
+# Third-party notices: every plugin bundle and interface (after all plugin targets).
+include(cmake/Notices.cmake)
 
 # CTest: registers every test target above (keep this last).
 include(cmake/Tests.cmake)

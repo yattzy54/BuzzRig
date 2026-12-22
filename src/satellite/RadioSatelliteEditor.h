@@ -7,6 +7,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/RadioSatelliteProcessor.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -182,6 +183,7 @@ public:
     }
 
     void resized() override {
+        notices_.setBounds(24, 48, 58, 13);
         auto area = getLocalBounds().reduced(20);
         auto head = area.removeFromTop(34);
         bypass_.setBounds(head.removeFromRight(100).reduced(0, 2));
@@ -323,6 +325,7 @@ private:
     juce::TextButton exportBtn_, importBtn_;
     juce::Label noiseLabel_, pdcLabel_, statusLabel_, bandLabel_, limitLabel_;
     std::unique_ptr<juce::FileChooser> chooser_;
+    NoticesButton notices_{*this};
 };
 
 inline juce::AudioProcessorEditor* RadioSatelliteProcessor::createEditor() { return new RadioSatelliteEditor(*this); }

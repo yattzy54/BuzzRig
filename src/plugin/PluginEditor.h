@@ -2,6 +2,7 @@
 
 #include <juce_gui_extra/juce_gui_extra.h>
 #include "PluginProcessor.h"
+#include "buzzrig/ui/NoticesPanel.h"
 
 #include <array>
 
@@ -112,6 +113,8 @@ private:
     juce::Rectangle<float> outMeterRect_;
     juce::Rectangle<float> latencyBadgeRect_;
     juce::Rectangle<float> deckRect_;
+
+    buzzrig::NoticesButton notices_{*this};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PolyShiftAudioProcessorEditor)
 };

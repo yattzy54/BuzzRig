@@ -3157,6 +3157,8 @@ void BuzzRigEditor::resized() {
     chugAdvOpenBtn_.setBounds(380, 58, 26, 14);
     uiScaleBtn_.setBounds(59, 40, 58, 13);
     uiScaleBtn_.toFront(false);
+    noticesBtn_.setBounds(121, 40, 58, 13);
+    noticesBtn_.toFront(false);
 
     // Studio Gate overlay: same place as the Chug overlay.
     {

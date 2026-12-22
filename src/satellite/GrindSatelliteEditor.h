@@ -6,6 +6,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/GrindSatelliteProcessor.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -164,6 +165,7 @@ public:
     }
 
     void resized() override {
+        notices_.setBounds(482, 50, 58, 13);
         auto area = getLocalBounds().reduced(20);
         auto head = area.removeFromTop(44);
         auto top = head.removeFromTop(28);
@@ -256,6 +258,7 @@ private:
     std::unique_ptr<juce::ParameterAttachment> modeAttach_;
     std::unique_ptr<juce::ButtonParameterAttachment> clipAttach_, bypassAttach_;
     std::unique_ptr<juce::FileChooser> chooser_;
+    NoticesButton notices_{*this};
 };
 
 inline juce::AudioProcessorEditor* GrindSatelliteProcessor::createEditor() { return new GrindSatelliteEditor(*this); }

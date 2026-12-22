@@ -5,6 +5,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/SynthSatelliteProcessor.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -147,6 +148,7 @@ public:
     }
 
     void resized() override {
+        notices_.setBounds(170, kHeight - 27, 58, 13);
         preset_.setBounds(206, 16, 220, 28);
         int x = 440;
         const int widths[] = {60, 60, 104};
@@ -304,6 +306,7 @@ private:
     std::unique_ptr<juce::ButtonParameterAttachment> bypassAttach_;
     juce::ComboBox preset_;
     std::unique_ptr<juce::FileChooser> chooser_;
+    NoticesButton notices_{*this};
 };
 
 inline juce::AudioProcessorEditor* SynthSatelliteProcessor::createEditor() { return new SynthSatelliteEditor(*this); }

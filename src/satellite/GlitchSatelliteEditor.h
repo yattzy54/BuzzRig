@@ -7,6 +7,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/GlitchSatelliteProcessor.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -204,6 +205,7 @@ public:
     }
 
     void resized() override {
+        notices_.setBounds(20, 48, 58, 13);
         auto area = getLocalBounds().reduced(18);
         auto head = area.removeFromTop(32);
         head.removeFromLeft(220);
@@ -345,6 +347,7 @@ private:
     juce::Label status_;
     GlitchStepView steps_;
     std::unique_ptr<juce::FileChooser> chooser_;
+    NoticesButton notices_{*this};
 };
 
 inline juce::AudioProcessorEditor* GlitchSatelliteProcessor::createEditor() { return new GlitchSatelliteEditor(*this); }

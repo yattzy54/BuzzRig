@@ -600,6 +600,7 @@ void PolyShiftAudioProcessorEditor::paint(juce::Graphics& g) {
 
 void PolyShiftAudioProcessorEditor::resized() {
     const int W = getWidth();
+    notices_.setBounds(W - 84, getHeight() - 23, 62, 14);
 
     // Top bar layout
     presetBox_.setBounds(185, 13, 210, 30);

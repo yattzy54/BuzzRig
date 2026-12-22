@@ -4,6 +4,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/GateSatelliteProcessor.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -130,6 +131,7 @@ public:
     }
 
     void resized() override {
+        notices_.setBounds(180, 42, 58, 13);
         auto area = getLocalBounds().reduced(20);
         auto head = area.removeFromTop(44);
         grLabel_.setBounds(head.removeFromRight(150).removeFromTop(24));
@@ -254,6 +256,7 @@ private:
     juce::Label keyLabel_, grLabel_, statusLabel_;
     std::unique_ptr<juce::ButtonParameterAttachment> bypassAttach_;
     std::unique_ptr<juce::FileChooser> chooser_;
+    NoticesButton notices_{*this};
     std::uint32_t lastBlocks_ = 0;
     float keyPeak_ = 0.0f;
 };

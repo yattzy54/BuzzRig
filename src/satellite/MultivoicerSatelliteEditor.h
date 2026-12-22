@@ -5,6 +5,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/MultivoicerSatelliteProcessor.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -174,6 +175,7 @@ public:
     }
 
     void resized() override {
+        notices_.setBounds(140, 44, 58, 13);
         auto area = getLocalBounds().reduced(20);
         auto head = area.removeFromTop(44);
         head.removeFromLeft(230);
@@ -322,6 +324,7 @@ private:
     std::unique_ptr<juce::ButtonParameterAttachment> bypassAttach_;
     juce::Label pdcLabel_, statusLabel_;
     std::unique_ptr<juce::FileChooser> chooser_;
+    NoticesButton notices_{*this};
     juce::Rectangle<int> laneArea_, humanArea_;
     std::array<int, multivoice::kVoices> sung_{-1, -1, -1, -1};
     int mode_ = 0, scale_ = 1, voices_ = 3;

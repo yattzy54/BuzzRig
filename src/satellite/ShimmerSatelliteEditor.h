@@ -7,6 +7,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/ShimmerSatelliteProcessor.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -155,6 +156,7 @@ public:
     }
 
     void resized() override {
+        notices_.setBounds(180, 46, 58, 13);
         auto area = getLocalBounds().reduced(20);
         auto head = area.removeFromTop(48);
         bypass_.setBounds(head.removeFromRight(100).reduced(0, 7));
@@ -234,6 +236,7 @@ private:
     juce::Label tailLabel_, statusLabel_;
     std::unique_ptr<juce::ButtonParameterAttachment> freezeAttach_, bypassAttach_;
     std::unique_ptr<juce::FileChooser> chooser_;
+    NoticesButton notices_{*this};
 };
 
 inline juce::AudioProcessorEditor* ShimmerSatelliteProcessor::createEditor() { return new ShimmerSatelliteEditor(*this); }

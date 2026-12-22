@@ -5,6 +5,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/TransposeSatelliteProcessor.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -165,10 +166,11 @@ public:
     }
 
     void resized() override {
+        notices_.setBounds(180, 42, 58, 13);
         auto area = getLocalBounds().reduced(20);
         auto head = area.removeFromTop(44).removeFromRight(220);
         pdcLabel_.setBounds(head.removeFromTop(22));
-        shiftLabel_.setBounds(head);
+        shiftLabel_.setBounds(head.withTrimmedLeft(20)); // clear of LICENSES
         auto foot = area.removeFromBottom(30);
         statusLabel_.setBounds(foot.removeFromLeft(foot.getWidth() - 150));
         importBtn_.setBounds(foot.removeFromRight(72));
@@ -252,6 +254,7 @@ private:
     std::unique_ptr<juce::ParameterAttachment> modeAttach_, qualityAttach_;
     std::unique_ptr<juce::ButtonParameterAttachment> bypassAttach_;
     std::unique_ptr<juce::FileChooser> chooser_;
+    NoticesButton notices_{*this};
 };
 
 inline juce::AudioProcessorEditor* TransposeSatelliteProcessor::createEditor() { return new TransposeSatelliteEditor(*this); }

@@ -7,6 +7,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/ChugSatelliteProcessor.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -168,6 +169,7 @@ public:
     }
 
     void resized() override {
+        notices_.setBounds(180, 42, 58, 13);
         auto area = getLocalBounds().reduced(20);
         auto head = area.removeFromTop(44);
         pdcLabel_.setBounds(head.removeFromRight(240).removeFromTop(24));
@@ -294,6 +296,7 @@ private:
     ModeListener modeListener_;
     std::unique_ptr<juce::ButtonParameterAttachment> bypassAttach_;
     std::unique_ptr<juce::FileChooser> chooser_;
+    NoticesButton notices_{*this};
 };
 
 inline juce::AudioProcessorEditor* ChugSatelliteProcessor::createEditor() { return new ChugSatelliteEditor(*this); }

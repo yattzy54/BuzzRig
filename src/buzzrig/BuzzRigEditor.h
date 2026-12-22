@@ -9,6 +9,7 @@
 #include "ui/EffectCard.h"
 #include "ui/HardwareWidgets.h"
 #include "ui/IntegrationWidgets.h"
+#include "ui/NoticesPanel.h"
 #include "ui/CreativeCards.h"
 #include "ui/SynthCard.h"
 #include "ui/TractCards.h"
@@ -439,6 +440,7 @@ private:
 
     // Presets, MIDI Learn, readouts, scale
     juce::TextButton presetSaveBtn_{"SAVE"}, presetLoadBtn_{"LOAD"}, midiLearnBtn_{"MIDI"}, uiScaleBtn_{"UI 100%"};
+    NoticesButton noticesBtn_{canvas_}; // 24-notices
     std::unique_ptr<juce::FileChooser> presetChooser_;
     MidiLearnLayer learnLayer_;
     std::vector<std::pair<juce::Component*, juce::String>> learnables_;

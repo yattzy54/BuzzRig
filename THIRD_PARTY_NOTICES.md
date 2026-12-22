@@ -1,8 +1,6 @@
 # Third-party notices
 
-Built by `docs/gojira-measurements/v3/iterations/24-rights.py` from the license files of the pinned dependencies (only trailing spaces and tabs are normalised). It covers the macOS packages BuzzRig, PolyShift and the nine BuzzRig satellites (Chug, Gate, Glitch, Grind, Multivoicer, Radio, Shimmer, Synth, Transpose).
-
-This file lists notices. It does not state that every package may be distributed: open questions are in [24-rights.md](docs/gojira-measurements/v3/iterations/24-rights.md).
+BuzzRig, PolyShift and the BuzzRig satellite plugins contain the third-party components listed below. The license texts are taken from the files of each component.
 
 | Component | Version | Packages |
 |---|---|---|
