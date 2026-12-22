@@ -590,6 +590,10 @@ target_include_directories(buzzrig_trance_gate_test PRIVATE src)
 add_executable(buzzrig_tremolo_test tests/buzzrig_tremolo_test.cpp)
 target_include_directories(buzzrig_tremolo_test PRIVATE src)
 
+# Reverse Delay core (v3 23-reverse-delay-core) has no host or JUCE dependencies.
+add_executable(buzzrig_reverse_delay_test tests/buzzrig_reverse_delay_test.cpp)
+target_include_directories(buzzrig_reverse_delay_test PRIVATE src)
+
 # Fuzz Vintage DSP core (stage 06) has no host or JUCE dependencies.
 add_executable(buzzrig_fuzz_vintage_test tests/buzzrig_fuzz_vintage_test.cpp)
 target_include_directories(buzzrig_fuzz_vintage_test PRIVATE src)
