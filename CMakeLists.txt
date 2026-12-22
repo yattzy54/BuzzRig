@@ -726,6 +726,10 @@ if(APPLE)
     target_link_libraries(buzzrig_spectral_freeze_test PRIVATE "-framework Accelerate")
 endif()
 
+# Auto Swell core (v3 25-swell) has no host or JUCE dependencies.
+add_executable(buzzrig_auto_swell_test tests/buzzrig_auto_swell_test.cpp)
+target_include_directories(buzzrig_auto_swell_test PRIVATE src)
+
 # Input calibrator core (v3 23-autogain-core) has no host or JUCE dependencies.
 add_executable(buzzrig_input_calibrator_test tests/buzzrig_input_calibrator_test.cpp)
 target_include_directories(buzzrig_input_calibrator_test PRIVATE src)
