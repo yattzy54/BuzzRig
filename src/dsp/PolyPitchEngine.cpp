@@ -88,8 +88,8 @@ PolyPitchEngine::PolyPitchEngine() {
         outRe_[static_cast<size_t>(ch)].assign(kMaxBins, 0.0f);
         outIm_[static_cast<size_t>(ch)].assign(kMaxBins, 0.0f);
         mag_[static_cast<size_t>(ch)].assign(kMaxBins, 0.0f);
-        phase_[static_cast<size_t>(ch)].assign(kMaxBins, 0.0f);
-        prevPhase_[static_cast<size_t>(ch)].assign(kMaxBins, 0.0f);
+        prevSpecRe_[static_cast<size_t>(ch)].assign(kMaxBins, 0.0f);
+        prevSpecIm_[static_cast<size_t>(ch)].assign(kMaxBins, 0.0f);
         prevMag_[static_cast<size_t>(ch)].assign(kMaxBins, 0.0f);
     }
 
@@ -99,6 +99,8 @@ PolyPitchEngine::PolyPitchEngine() {
     quadRe_.assign(kMaxBins, 0.0f);
     quadIm_.assign(kMaxBins, 0.0f);
     quadTime_.assign(kMaxFFTSize, 0.0f);
+    for (auto& t : supportTerms_)
+        t.assign(kMaxFFTSize / 2, 0.0);
     for (int ch = 0; ch < kMaxChannels; ++ch) {
         timeRe_[static_cast<size_t>(ch)].assign(kMaxBins, 0.0f);
         timeIm_[static_cast<size_t>(ch)].assign(kMaxBins, 0.0f);
@@ -220,7 +222,8 @@ void PolyPitchEngine::reset() {
         std::fill(inRing_[static_cast<size_t>(ch)].begin(), inRing_[static_cast<size_t>(ch)].end(), 0.0f);
         std::fill(outRing_[static_cast<size_t>(ch)].begin(), outRing_[static_cast<size_t>(ch)].end(), 0.0f);
         std::fill(dryDelay_[static_cast<size_t>(ch)].begin(), dryDelay_[static_cast<size_t>(ch)].end(), 0.0f);
-        std::fill(prevPhase_[static_cast<size_t>(ch)].begin(), prevPhase_[static_cast<size_t>(ch)].end(), 0.0f);
+        std::fill(prevSpecRe_[static_cast<size_t>(ch)].begin(), prevSpecRe_[static_cast<size_t>(ch)].end(), 0.0f);
+        std::fill(prevSpecIm_[static_cast<size_t>(ch)].begin(), prevSpecIm_[static_cast<size_t>(ch)].end(), 0.0f);
         std::fill(prevMag_[static_cast<size_t>(ch)].begin(), prevMag_[static_cast<size_t>(ch)].end(), 0.0f);
         wetHpf_[static_cast<size_t>(ch)].reset();
         tailLim_[static_cast<size_t>(ch)].reset();
@@ -236,6 +239,7 @@ void PolyPitchEngine::reset() {
     outReadPos_ = 0;
     dryPos_ = 0;
     hopCounter_ = 0;
+    identicalRun_ = kRingSize; // both rings are all zero
     numPeaks_ = 0;
     numPrevPeaks_ = 0;
     hasPrevFrame_ = false;
@@ -357,6 +361,7 @@ void PolyPitchEngine::process(const float* const* inputs, float* const* outputs,
 
         float drySamples[kMaxChannels];
         float attackSamples[kMaxChannels];
+        float inSamples[kMaxChannels] = {0.0f, 0.0f};
 
         // 1. Push incoming samples into analysis ring buffer & exact-latency dry delay
         for (int ch = 0; ch < activeChannels; ++ch) {
@@ -372,10 +377,17 @@ void PolyPitchEngine::process(const float* const* inputs, float* const* outputs,
             }
 
             inRing_[static_cast<size_t>(ch)][static_cast<size_t>(inWritePos_)] = inVal;
+            inSamples[ch] = inVal;
 
             drySamples[ch] = dryDelay_[static_cast<size_t>(ch)][static_cast<size_t>(dryPos_)];
             dryDelay_[static_cast<size_t>(ch)][static_cast<size_t>(dryPos_)] = inVal;
         }
+
+        // Bit comparison: -0 and +0 count as different. A mono call leaves ring 1 stale.
+        if (activeChannels > 1 && std::memcmp(&inSamples[0], &inSamples[1], sizeof(float)) == 0)
+            identicalRun_ = std::min(identicalRun_ + 1, kRingSize);
+        else
+            identicalRun_ = 0;
 
         inWritePos_ = (inWritePos_ + 1) & kRingMask;
         dryPos_ = (dryPos_ + 1);
@@ -775,13 +787,18 @@ void PolyPitchEngine::detectAndTrackPeaks(int activeChannels, bool isTransient, 
             // Instantaneous frequency from phase difference
             const float parabolicOmega = exactBin * binToOmega;
             float instOmega = parabolicOmega;
+            float analysisPhase = 0.0f;
+            bool havePhase = false;
             bool steadyState = hasPrevFrame_ && !isTransient
                                && (prevMag_[static_cast<size_t>(domCh)][static_cast<size_t>(k)] > 0.30f * mag_[static_cast<size_t>(domCh)][static_cast<size_t>(k)]);
 
             if (steadyState) {
                 const float expected = binToOmega * static_cast<float>(k) * static_cast<float>(hopSize_);
-                const float dPhi = wrapPhase(phase_[static_cast<size_t>(domCh)][static_cast<size_t>(k)]
-                                             - prevPhase_[static_cast<size_t>(domCh)][static_cast<size_t>(k)]
+                const size_t dc = static_cast<size_t>(domCh);
+                analysisPhase = binPhase(specRe_[dc], specIm_[dc], k);
+                havePhase = true;
+                const float dPhi = wrapPhase(analysisPhase
+                                             - binPhase(prevSpecRe_[dc], prevSpecIm_[dc], k)
                                              - expected);
                 const float pvOmega = binToOmega * static_cast<float>(k) + dPhi * invHop;
                 const float pvBin = pvOmega / binToOmega;
@@ -816,6 +833,8 @@ void PolyPitchEngine::detectAndTrackPeaks(int activeChannels, bool isTransient, 
             pk.domChannel = domCh;
             pk.exactBin = exactBin;
             pk.omega = instOmega;
+            pk.analysisPhase = havePhase ? analysisPhase
+                                         : binPhase(specRe_[static_cast<size_t>(domCh)], specIm_[static_cast<size_t>(domCh)], k);
         }
     }
 
@@ -849,7 +868,7 @@ void PolyPitchEngine::detectAndTrackPeaks(int activeChannels, bool isTransient, 
         const float omegaShifted = pk.omega * pitchRatio;
         pk.prevOmegaShifted = omegaShifted;
 
-        const float analysisPhase = phase_[static_cast<size_t>(pk.domChannel)][static_cast<size_t>(pk.bin)];
+        const float analysisPhase = pk.analysisPhase;
 
         if (isTransient) {
             // Exact sample-accurate vertical phase alignment at the detected pick attack onset!
@@ -919,7 +938,10 @@ float PolyPitchEngine::peakOnsetOffset(const Peak& pk) const noexcept {
     return static_cast<float>(lo - n0);
 }
 
-void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchRatio) {
+void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchRatio, bool sharedMono) {
+    // Channels whose spectrum has to be built; on a shared hop channel 1 is a copy of channel 0.
+    const int builtChannels = sharedMono ? 1 : activeChannels;
+
     // Clear output spectrum & coverage map
     for (int ch = 0; ch < activeChannels; ++ch) {
         std::fill(outRe_[static_cast<size_t>(ch)].begin(), outRe_[static_cast<size_t>(ch)].begin() + numBins_, 0.0f);
@@ -938,7 +960,7 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
         // Keep peak synthesis phases locked to analysis phases so gliding away from 0 st is seamless
         for (int p = 0; p < numPeaks_; ++p) {
             Peak& pk = peaks_[static_cast<size_t>(p)];
-            pk.synthPhase = phase_[static_cast<size_t>(pk.domChannel)][static_cast<size_t>(pk.bin)];
+            pk.synthPhase = pk.analysisPhase;
         }
         return;
     }
@@ -962,10 +984,12 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
         const float dFrac = deltaExact - static_cast<float>(dInt);
 
         computeSincKernel11(dFrac, kernel);
+        bool allTaps = true; // false only for a shift of (almost) a whole number of bins
+        for (int t = 0; t < 11; ++t)
+            allTaps = allTaps && kernel[t] != 0.0f;
 
         // Dominant-channel phase rotation applied identically to L and R (preserves stereo image!)
-        const float analysisPhase = phase_[static_cast<size_t>(pk.domChannel)][static_cast<size_t>(pk.bin)];
-        const float dPhi = wrapPhase(pk.synthPhase - analysisPhase);
+        const float dPhi = wrapPhase(pk.synthPhase - pk.analysisPhase);
         const float cosR = std::cos(dPhi);
         const float sinR = std::sin(dPhi);
 
@@ -993,7 +1017,7 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
             if (centerDst < -5 || centerDst > maxValidBin + 5)
                 continue;
 
-            for (int ch = 0; ch < activeChannels; ++ch) {
+            for (int ch = 0; ch < builtChannels; ++ch) {
                 const float xRe = specRe_[static_cast<size_t>(ch)][static_cast<size_t>(k)];
                 const float xIm = specIm_[static_cast<size_t>(ch)][static_cast<size_t>(k)];
 
@@ -1003,6 +1027,18 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
 
                 float* dstReArr = outRe_[static_cast<size_t>(ch)].data();
                 float* dstImArr = outIm_[static_cast<size_t>(ch)].data();
+
+                // Away from DC and Nyquist no tap needs a test: the same additions, vectorisable.
+                const int first = centerDst - 5;
+                if (allTaps && first > 0 && centerDst + 5 <= maxValidBin) {
+                    float* re = dstReArr + first;
+                    float* im = dstImArr + first;
+                    for (int t = 0; t < 11; ++t)
+                        re[t] += rRe * kernel[t];
+                    for (int t = 0; t < 11; ++t)
+                        im[t] += rIm * kernel[t];
+                    continue;
+                }
 
                 for (int t = 0; t < 11; ++t) {
                     const float w = kernel[t];
@@ -1024,7 +1060,7 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
     }
 
     // Apply Nyquist anti-aliasing rolloff & zero DC / Nyquist imaginary
-    for (int ch = 0; ch < activeChannels; ++ch) {
+    for (int ch = 0; ch < builtChannels; ++ch) {
         float* re = outRe_[static_cast<size_t>(ch)].data();
         float* im = outIm_[static_cast<size_t>(ch)].data();
         re[0] = 0.0f;
@@ -1036,6 +1072,11 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
             re[k] *= tap;
             im[k] *= tap;
         }
+    }
+
+    if (sharedMono) {
+        std::memcpy(outRe_[1].data(), outRe_[0].data(), static_cast<size_t>(numBins_) * sizeof(float));
+        std::memcpy(outIm_[1].data(), outIm_[0].data(), static_cast<size_t>(numBins_) * sizeof(float));
     }
 
     // Time-smoothed per-frame energy normalization (compensates STFT/formant level shift)
@@ -1092,8 +1133,23 @@ void PolyPitchEngine::processHop(int activeChannels) {
     // previous frame exists (first frame: all peaks new, locked at n0 as before).
     reassignValid_ = hasPrevFrame_ && std::abs(smoothedPitchRatio_ - 1.0f) >= 1e-4f;
 
+    // Dual mono: the analysis frames of both channels are identical, so everything derived from them in this
+    // hop is too. No other per-channel state enters the hop (the previous frame is committed from the copies).
+    const bool sharedMono = dualMonoShortcut_ && activeChannels == 2 && identicalRun_ >= N;
+    if (sharedMono)
+        ++sharedHopCount_;
+    const auto copyBins = [this](std::array<std::vector<float>, kMaxChannels>& a) {
+        std::memcpy(a[1].data(), a[0].data(), static_cast<size_t>(numBins_) * sizeof(float));
+    };
+
     // 1. Window + circularly phase-center at n0 + Forward Real FFT for each active channel
     for (int ch = 0; ch < activeChannels; ++ch) {
+        if (ch == 1 && sharedMono) {
+            copyBins(specRe_);
+            copyBins(specIm_);
+            copyBins(mag_);
+            break;
+        }
         const float* ring = inRing_[static_cast<size_t>(ch)].data();
         const float* wa = window_.analysis.data();
 
@@ -1125,14 +1181,12 @@ void PolyPitchEngine::processHop(int activeChannels) {
                          timeIm_[static_cast<size_t>(ch)].data());
         }
 
-        // Compute magnitude & phase
+        // Compute magnitude (phase: binPhase(), where needed)
         const float* re = specRe_[static_cast<size_t>(ch)].data();
         const float* im = specIm_[static_cast<size_t>(ch)].data();
         float* mg = mag_[static_cast<size_t>(ch)].data();
-        float* ph = phase_[static_cast<size_t>(ch)].data();
         for (int k = 0; k < numBins_; ++k) {
             mg[k] = std::hypot(re[k], im[k]);
-            ph[k] = std::atan2(im[k], re[k]);
         }
     }
 
@@ -1158,7 +1212,7 @@ void PolyPitchEngine::processHop(int activeChannels) {
     detectAndTrackPeaks(activeChannels, isTransient, onsetOffset, smoothedPitchRatio_);
 
     // 6. Rigid fractional-bin peak translation & spectrum synthesis
-    synthesizeShiftedSpectrum(activeChannels, smoothedPitchRatio_);
+    synthesizeShiftedSpectrum(activeChannels, smoothedPitchRatio_, sharedMono);
 
     // 7. Inverse Real FFT + circular un-rotation + exact-COLA synthesis window + OLA
     const float* ws = window_.synthesis.data();
@@ -1180,6 +1234,18 @@ void PolyPitchEngine::processHop(int activeChannels) {
                 eSpecOut += static_cast<double>(oRe[k]) * oRe[k] + static_cast<double>(oIm[k]) * oIm[k];
             }
         }
+        if (ch == 1 && sharedMono) {
+            // Same frame as channel 0: replay its energy terms in the same order.
+            if (!identity) {
+                for (int i : {0, 2})
+                    for (int m = 0; m < M; ++m)
+                        eSupIn += supportTerms_[static_cast<size_t>(i)][static_cast<size_t>(m)];
+                for (int i : {1, 3})
+                    for (int m = 0; m < M; ++m)
+                        eSupOut += supportTerms_[static_cast<size_t>(i)][static_cast<size_t>(m)];
+            }
+            break;
+        }
         fft_.inverse(outRe_[static_cast<size_t>(ch)].data(),
                      outIm_[static_cast<size_t>(ch)].data(),
                      tb);
@@ -1187,7 +1253,7 @@ void PolyPitchEngine::processHop(int activeChannels) {
             // Analytic-signal energy inside the synthesis support: identity frame (x * w_a * w_s) vs
             // shifted frame (y * w_s). Support [N - M .. N - 1] lives at buf[N - M/2 .. N - 1] + buf[0 .. M/2 - 1].
             auto supportIdx = [N, halfM](int m) { return static_cast<size_t>(m < halfM ? (N - halfM + m) : (m - halfM)); };
-            auto addQuadratureEnergy = [&](const float* re, const float* im, double& acc) {
+            auto addQuadratureEnergy = [&](const float* re, const float* im, double& acc, std::vector<double>& terms) {
                 quadRe_[0] = quadIm_[0] = 0.0f;
                 quadRe_[static_cast<size_t>(numBins_ - 1)] = quadIm_[static_cast<size_t>(numBins_ - 1)] = 0.0f;
                 for (int k = 1; k < numBins_ - 1; ++k) {
@@ -1197,7 +1263,9 @@ void PolyPitchEngine::processHop(int activeChannels) {
                 fft_.inverse(quadRe_.data(), quadIm_.data(), quadTime_.data());
                 for (int m = 0; m < M; ++m) {
                     const float q = quadTime_[supportIdx(m)] * ws[m];
-                    acc += static_cast<double>(q) * q;
+                    const double sq = static_cast<double>(q) * q;
+                    terms[static_cast<size_t>(m)] = sq;
+                    acc += sq;
                 }
             };
             const float* ring = inRing_[static_cast<size_t>(ch)].data();
@@ -1207,11 +1275,15 @@ void PolyPitchEngine::processHop(int activeChannels) {
                 const int n = N - M + m;
                 const float xin = ring[(baseRingIdx + n) & kRingMask] * wa[n] * ws[m];
                 const float yout = tb[supportIdx(m)] * ws[m];
-                eSupIn += static_cast<double>(xin) * xin;
-                eSupOut += static_cast<double>(yout) * yout;
+                const double xinSq = static_cast<double>(xin) * xin;
+                const double youtSq = static_cast<double>(yout) * yout;
+                supportTerms_[0][static_cast<size_t>(m)] = xinSq;
+                supportTerms_[1][static_cast<size_t>(m)] = youtSq;
+                eSupIn += xinSq;
+                eSupOut += youtSq;
             }
-            addQuadratureEnergy(specRe_[static_cast<size_t>(ch)].data(), specIm_[static_cast<size_t>(ch)].data(), eSupIn);
-            addQuadratureEnergy(outRe_[static_cast<size_t>(ch)].data(), outIm_[static_cast<size_t>(ch)].data(), eSupOut);
+            addQuadratureEnergy(specRe_[static_cast<size_t>(ch)].data(), specIm_[static_cast<size_t>(ch)].data(), eSupIn, supportTerms_[2]);
+            addQuadratureEnergy(outRe_[static_cast<size_t>(ch)].data(), outIm_[static_cast<size_t>(ch)].data(), eSupOut, supportTerms_[3]);
         }
     }
 
@@ -1264,7 +1336,7 @@ void PolyPitchEngine::processHop(int activeChannels) {
     }
 
     for (int ch = 0; ch < activeChannels; ++ch) {
-        const float* tb = synthTimeBuf_[static_cast<size_t>(ch)].data();
+        const float* tb = synthTimeBuf_[static_cast<size_t>(sharedMono ? 0 : ch)].data();
         float* outR = outRing_[static_cast<size_t>(ch)].data();
 
         // First half of synthesis window [N - M .. n0 - 1] lives at tb[N - M/2 .. N - 1]
@@ -1301,7 +1373,9 @@ void PolyPitchEngine::processHop(int activeChannels) {
 
     // 9. Commit current frame state as previous frame
     for (int ch = 0; ch < activeChannels; ++ch) {
-        std::memcpy(prevPhase_[static_cast<size_t>(ch)].data(), phase_[static_cast<size_t>(ch)].data(),
+        std::memcpy(prevSpecRe_[static_cast<size_t>(ch)].data(), specRe_[static_cast<size_t>(ch)].data(),
+                    static_cast<size_t>(numBins_) * sizeof(float));
+        std::memcpy(prevSpecIm_[static_cast<size_t>(ch)].data(), specIm_[static_cast<size_t>(ch)].data(),
                     static_cast<size_t>(numBins_) * sizeof(float));
         std::memcpy(prevMag_[static_cast<size_t>(ch)].data(), mag_[static_cast<size_t>(ch)].data(),
                     static_cast<size_t>(numBins_) * sizeof(float));

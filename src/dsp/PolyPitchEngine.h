@@ -70,6 +70,14 @@ public:
      */
     void process(const float* const* inputs, float* const* outputs, int numChannels, int numSamples);
 
+    /**
+     * Dual-mono shortcut (on by default): while both inputs have been bit-identical over the whole analysis
+     * frame, each hop computes channel 0 once and reuses it for channel 1. The output is bit-identical to
+     * processing both channels; switching it off exists for the test that proves that.
+     */
+    void setDualMonoShortcut(bool enabled) noexcept { dualMonoShortcut_ = enabled; }
+    uint64_t getSharedHopCount() const noexcept { return sharedHopCount_; }
+
     // Lightweight telemetry for GUI visualization (lock-free friendly snapshot)
     float getLastTransientActivity() const noexcept { return lastTransientActivity_; }
     float getLastChugActivity() const noexcept { return lastChugActivity_; }
@@ -88,6 +96,7 @@ private:
         int roiHi = 0;          // region of influence upper bound (inclusive)
         float synthPhase = 0.0f;// accumulated synthesis phase for dominant channel
         float prevOmegaShifted = 0.0f;
+        float analysisPhase = 0.0f; // phase of the dominant channel at `bin` in this frame
     };
 
     struct BiquadHPF {
@@ -186,7 +195,7 @@ private:
     bool detectTransient(int activeChannels, float& onsetOffsetSamples);
     void estimateSpectralEnvelope();
     void detectAndTrackPeaks(int activeChannels, bool isTransient, float onsetOffset, float pitchRatio);
-    void synthesizeShiftedSpectrum(int activeChannels, float pitchRatio);
+    void synthesizeShiftedSpectrum(int activeChannels, float pitchRatio, bool sharedMono);
 
     static inline float wrapPhase(float angle) noexcept;
     static void computeSincKernel11(float dFrac, float kernel[11]) noexcept;
@@ -222,6 +231,11 @@ private:
     int dryPos_ = 0;
     int hopCounter_ = 0;
 
+    // Trailing samples (saturated at kRingSize) over which both input rings hold the same bits.
+    int identicalRun_ = kRingSize;
+    bool dualMonoShortcut_ = true;
+    uint64_t sharedHopCount_ = 0;
+
     // Per-hop working buffers (pre-allocated)
     std::vector<float> fftTimeBuf_;
     std::array<std::vector<float>, kMaxChannels> specRe_;
@@ -229,8 +243,8 @@ private:
     std::array<std::vector<float>, kMaxChannels> outRe_;
     std::array<std::vector<float>, kMaxChannels> outIm_;
     std::array<std::vector<float>, kMaxChannels> mag_;
-    std::array<std::vector<float>, kMaxChannels> phase_;
-    std::array<std::vector<float>, kMaxChannels> prevPhase_;
+    std::array<std::vector<float>, kMaxChannels> prevSpecRe_; // previous frame, for its phase at peak bins
+    std::array<std::vector<float>, kMaxChannels> prevSpecIm_;
     std::array<std::vector<float>, kMaxChannels> prevMag_;
 
     std::vector<float> linkedMag_;
@@ -268,6 +282,9 @@ private:
     std::vector<float> quadRe_;   // 90-degree rotated spectrum (quadrature / Hilbert part) scratch
     std::vector<float> quadIm_;
     std::vector<float> quadTime_;
+    // Channel 0 support-energy terms (input, output, their quadratures), replayed for channel 1 on shared hops
+    // so that the energy sums accumulate in the same order as with two computed channels.
+    std::array<std::vector<double>, 4> supportTerms_;
     double supportTargetEma_ = 0.0;
     double supportActualEma_ = 0.0;
     float supportGain_ = 1.0f;
@@ -287,6 +304,11 @@ private:
     std::vector<double> onsetCentroid_;
     bool reassignValid_ = false;
     float peakOnsetOffset(const Peak& pk) const noexcept;
+
+    // Phase is only ever read at peak bins (a few hundred of thousands), so it is computed on demand.
+    static float binPhase(const std::vector<float>& re, const std::vector<float>& im, int bin) noexcept {
+        return std::atan2(im[static_cast<size_t>(bin)], re[static_cast<size_t>(bin)]);
+    }
 
     // Post-processing DC / sub-rumble filter on wet path
     std::array<BiquadHPF, kMaxChannels> wetHpf_;

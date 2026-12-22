@@ -321,6 +321,10 @@ target_link_libraries(buzzrig_render PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Dual-mono shortcut of the HQ pitch engine against the full stereo path (v3 09-hq-cpu).
+add_executable(polypitch_dualmono_test tests/polypitch_dualmono_test.cpp)
+target_link_libraries(polypitch_dualmono_test PRIVATE polypitch_dsp juce::juce_recommended_config_flags)
+
 # CPU bench for the multi-IR card (v3 11-mir-cpu). Not a test: run by iterations/11-mir-cpu.py, build Release.
 add_executable(buzzrig_mir_bench tests/buzzrig_mir_bench.cpp)
 target_include_directories(buzzrig_mir_bench PRIVATE

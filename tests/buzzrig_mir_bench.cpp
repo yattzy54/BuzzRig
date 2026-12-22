@@ -10,6 +10,8 @@
 //   dualcab   the real buzzrig::DualCabIR with two custom IRs (check of the "slots" reconstruction at N = 2)
 //   chain     the whole BuzzRigProcessor with a NAM model and Transpose HQ
 //   combo     chain with the Cab section off plus N slots, both inside the same timed callback
+//   engine    PolyPitchEngine alone, -5 st, set up as Transpose HQ; variants <ultra|balanced|tight>-<dual|stereo>
+//             (dual = the same signal in both channels, stereo = the right channel is the DI 1 s later)
 //   selftest  busy wait of a known length (check of the timing itself)
 
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -18,6 +20,7 @@
 #include <juce_events/juce_events.h>
 
 #include "buzzrig/BuzzRigProcessor.h"
+#include "dsp/PolyPitchEngine.h"
 
 #include <algorithm>
 #include <chrono>
@@ -398,11 +401,14 @@ struct Chain {
     std::unique_ptr<buzzrig::BuzzRigProcessor> proc;
     juce::MidiBuffer midi;
 
-    // Variants: <base|heavy>[-nocab]. base = default state + NAM amp + Transpose HQ -5 st. heavy = base with every
+    // Variants: <base|heavy>[-nocab][-nohq][-nonam]; -nohq = live Transpose instead of HQ, -nonam = as --no-nam.
+    // base = default state + NAM amp + Transpose HQ -5 st. heavy = base with every
     // effect block on and a second NAM model in the Pedal slot.
     void prepare(Cell& cell, const Options& o) {
         const bool heavy = cell.variant.startsWith("heavy");
-        const bool cabOff = cell.variant.endsWith("-nocab");
+        const bool cabOff = cell.variant.contains("-nocab");
+        const bool hqOff = cell.variant.contains("-nohq");
+        const bool namOff = o.noNam || cell.variant.contains("-nonam");
         proc = std::make_unique<buzzrig::BuzzRigProcessor>();
         auto& apvts = proc->getAPVTS();
         auto waitFor = [](auto pred) {
@@ -415,10 +421,10 @@ struct Chain {
         const auto path = o.nam.getFullPathName();
         auto applyParams = [&] {
             setParam(apvts, "pitchSecOn", 1);
-            setParam(apvts, "pitchHq", 1);
+            setParam(apvts, "pitchHq", hqOff ? 0.0f : 1.0f);
             setParam(apvts, "transpose", -5);
             setParam(apvts, "ampChannel", 2);
-            setParam(apvts, "ampUseNam", o.noNam ? 0.0f : 1.0f);
+            setParam(apvts, "ampUseNam", namOff ? 0.0f : 1.0f);
             setParam(apvts, "cabSecOn", cabOff ? 0.0f : 1.0f);
             if (heavy)
                 for (const char* id : {"wowOn", "octOn", "compOn", "kgOn", "odOn", "drtOn", "phsrOn", "chrOn", "dlyOn",
@@ -428,7 +434,7 @@ struct Chain {
         applyParams();
         proc->setPlayConfigDetails(2, 2, cell.sr, cell.block);
         proc->prepareToPlay(cell.sr, cell.block);
-        if (!o.noNam) {
+        if (!namOff) {
             proc->loadNamFileAsync(2, o.nam, {}, 0, 0, "amp");
             waitFor([&] { const auto i = proc->getNamSlotInfo(2); return i.hasModel && i.filePath == path; });
             if (heavy) {
@@ -611,8 +617,9 @@ Options parse(int argc, char** argv) {
 int main(int argc, char** argv) {
     const Options o = parse(argc, argv);
     const bool usesChain = o.mode == "chain" || o.mode == "combo";
-    if (!(usesChain || o.mode == "slots" || o.mode == "dualcab" || o.mode == "selftest"))
-        fail("--mode slots|dualcab|chain|combo|selftest");
+    if (o.mode == "engine" && !o.di.existsAsFile()) fail("engine needs --di FILE.wav");
+    if (!(usesChain || o.mode == "engine" || o.mode == "slots" || o.mode == "dualcab" || o.mode == "selftest"))
+        fail("--mode slots|dualcab|chain|combo|engine|selftest");
     if (usesChain && (!o.di.existsAsFile() || (!o.noNam && !o.nam.existsAsFile())))
         fail("chain/combo need --di FILE.wav and --nam FILE.nam");
 
@@ -626,7 +633,7 @@ int main(int argc, char** argv) {
         for (int block : o.blocks) {
             const int warm = static_cast<int>(o.warmup * sr) / block * block;
             const int length = warm + static_cast<int>(std::ceil(o.seconds * sr / block)) * block;
-            const auto input = usesChain ? loadDi(o.di, sr, length) : makeRiff(sr, length);
+            const auto input = usesChain || o.mode == "engine" ? loadDi(o.di, sr, length) : makeRiff(sr, length);
             Cell base;
             base.mode = o.mode;
             base.sr = sr;
@@ -652,6 +659,30 @@ int main(int argc, char** argv) {
                     };
 #endif
                     report(cell, o, measure(cell, o, input, warm, busy), qos);
+                }
+            } else if (o.mode == "engine") {
+                auto stereo = input;
+                for (int i = 0; i < length; ++i)
+                    stereo.setSample(1, i, input.getSample(0, (i + sr) % length));
+                for (const auto& variant : o.variants) {
+                    Cell cell = base;
+                    cell.variant = variant;
+                    polypitch::EngineParams p;
+                    p.semitones = -5.0f;
+                    p.formantPreserve = 0.35f;
+                    p.transientPreserve = 0.88f;
+                    p.mode = variant.startsWith("tight") ? polypitch::QualityMode::Tight
+                             : variant.startsWith("balanced") ? polypitch::QualityMode::Balanced
+                                                               : polypitch::QualityMode::Ultra;
+                    auto engine = std::make_unique<polypitch::PolyPitchEngine>();
+                    engine->prepare(sr, 2, p.mode);
+                    engine->setParams(p);
+                    engine->reset();
+                    cell.latency = engine->getLatencySamples();
+                    report(cell, o, measure(cell, o, variant.endsWith("-stereo") ? stereo : input, warm, [&](auto& b) {
+                               engine->process(b.getArrayOfReadPointers(), b.getArrayOfWritePointers(), 2,
+                                               b.getNumSamples());
+                           }), qos);
                 }
             } else if (o.mode == "chain") {
                 for (const auto& variant : o.variants) {
