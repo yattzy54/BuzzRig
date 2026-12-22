@@ -62,8 +62,10 @@ static std::vector<float> render(ChugSatelliteProcessor& p, const std::vector<fl
     return out;
 }
 
-int main() {
+int main(int argc, char** argv) { // optional argv[1]: directory for PNG snapshots of the editor
     juce::ScopedJuceInitialiser_GUI init;
+    const juce::File shots = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
+    if (argc > 1) shots.createDirectory();
 
     // ---- 1. Plugin shape -----------------------------------------------------------------------------------------
     {
@@ -282,6 +284,81 @@ int main() {
         check(getPlain(a, "sub_mix") == 0.0f, "double click resets Sub Mix to 0 %", std::to_string(getPlain(a, "sub_mix")));
         ed.reset();
         p.removeListener(&writes);
+    }
+
+    // ---- 9. Sub Mix knob only for projects that use it (04-sub-remove, R10) -----------------------------------------
+    {
+        ChugSatelliteProcessor p;
+        auto& a = p.getValueTreeState();
+        std::unique_ptr<juce::AudioProcessorEditor> ed;
+        buzzrig::satellite::ChugSatelliteEditor* editor = nullptr;
+        auto pump = [] { CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.6, false); };
+        auto open = [&] {
+            ed.reset();
+            ed.reset(p.createEditor());
+            editor = dynamic_cast<buzzrig::satellite::ChugSatelliteEditor*>(ed.get());
+            pump();
+        };
+        // `n` knobs shown, evenly spread over the knob row, no overlaps, the SUB MIX title follows its knob.
+        auto layout = [&](int n) {
+            std::vector<juce::Component*> parts;
+            std::vector<juce::Slider*> knobs;
+            int subTitles = 0;
+            for (auto* child : editor->getChildren()) {
+                if (!child->isVisible()) continue;
+                parts.push_back(child);
+                if (auto* k = dynamic_cast<juce::Slider*>(child)) knobs.push_back(k);
+                if (auto* l = dynamic_cast<juce::Label*>(child))
+                    if (l->getText() == "SUB MIX") ++subTitles;
+            }
+            bool ok = static_cast<int>(knobs.size()) == n && subTitles == (n == 5 ? 1 : 0);
+            const int cell = (editor->getWidth() - 40) / n;
+            for (size_t i = 0; ok && i < knobs.size(); ++i)
+                ok = knobs[i]->getX() == 20 + static_cast<int>(i) * cell && knobs[i]->getWidth() == cell;
+            for (size_t i = 0; ok && i < parts.size(); ++i)
+                for (size_t j = i + 1; ok && j < parts.size(); ++j)
+                    ok = !parts[i]->getBounds().intersects(parts[j]->getBounds());
+            return ok;
+        };
+        auto state = [&] { juce::MemoryBlock b; p.getStateInformation(b); return b; };
+        auto load = [&](float subValue) {
+            ChugSatelliteProcessor other;
+            setPlain(other.getValueTreeState(), "sub_mix", subValue);
+            juce::MemoryBlock b;
+            other.getStateInformation(b);
+            p.setStateInformation(b.getData(), static_cast<int>(b.getSize()));
+            pump();
+        };
+        auto shot = [&](const char* name) {
+            if (shots == juce::File()) return;
+            const auto f = shots.getChildFile(name);
+            f.deleteFile();
+            juce::FileOutputStream out(f);
+            juce::PNGImageFormat().writeImageToStream(editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f), out);
+        };
+
+        auto before = state();
+        open();
+        auto& s = editor->slider(4);
+        check(!s.isVisible() && layout(4), "Sub 0 %: no knob, four knobs spread evenly");
+        check(state() == before, "opening the editor at 0 % changes nothing");
+        shot("chug-satellite-sub0.png");
+        setPlain(a, "sub_mix", 30);
+        pump();
+        check(editor->slider(4).isVisible() && layout(5), "automation above 0 shows the knob");
+        before = state();
+        open();
+        check(editor->slider(4).isVisible() && layout(5) && state() == before, "Sub 30 %: knob shown at open, nothing changes");
+        shot("chug-satellite-sub30.png");
+        setPlain(a, "sub_mix", 0);
+        pump();
+        check(editor->slider(4).isVisible() && layout(5), "turned down to 0 % the knob stays until the window closes");
+        open();
+        check(!editor->slider(4).isVisible() && layout(4), "reopened at 0 % the knob is gone");
+        load(30);
+        check(editor->slider(4).isVisible() && layout(5), "state with 30 % loaded into the open window shows the knob");
+        load(0);
+        check(!editor->slider(4).isVisible() && layout(4), "state with 0 % loaded into the open window hides it");
     }
 
     std::cout << "\n" << g_pass << " passed, " << g_fail << " failed\n";

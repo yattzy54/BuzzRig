@@ -730,7 +730,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     chugAdvOpenBtn_.setColour(juce::TextButton::textColourOffId, palette::kTextMuted);
     chugAdvOpenBtn_.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
     chugAdvOpenBtn_.getProperties().set("accent", palette::kChug.toString());
-    chugAdvOpenBtn_.setTooltip("CHUG ADVANCED: Chug / Low Cut / Focus Freq / Out Trim / Tight-Wide / Sub Mix, engine select and PDC");
+    chugAdvOpenBtn_.setTooltip("CHUG ADVANCED: Chug / Low Cut / Focus Freq / Out Trim / Tight-Wide, engine select and PDC");
     chugAdvOpenBtn_.onClick = [this] {
         chugAdvPanel_.setVisible(chugAdvOpenBtn_.getToggleState());
         if (chugAdvPanel_.isVisible()) chugAdvPanel_.toFront(false);
@@ -745,7 +745,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kAdvSubMix_  = &addKnob(chugAdvPanel_, param::kChugAdvSubMix, "SUB MIX",    palette::kChug, false, "%",   0, false, true, "hexGain");
     for (auto* k : { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ })
         k->slider->getProperties().set("glowArc", true);
-    kAdvSubMix_->slider->setTooltip("SUB MIX: adds a lower-octave voice (0 % = off). Takes effect with the Advanced engine");
+    kAdvSubMix_->slider->setTooltip("SUB MIX: lower-octave voice used by this project (0 % = off). Takes effect with the Advanced engine");
     // R8: the knob covers 0..50 % while the parameter keeps 0..100. The attachment is already in place, and narrowing
     // the slider afterwards does not notify, so a stored value above 50 % stays untouched until the user moves the knob.
     kAdvSubMix_->slider->setNormalisableRange({0.0, kChugSubMixMaxPct, 1.0});
@@ -762,6 +762,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         chugAdvPanel_.setVisible(false);
     };
     chugAdvPanel_.addAndMakeVisible(chugAdvCloseBtn_);
+    chugSubProgram_ = processor_.getCurrentProgram();
+    processor_.getAPVTS().state.addListener(this);
     syncChugAdvUI();
 
     // ---- 16-tabs: DRIVE (Grind, Fuzz, Studio layout) ----
@@ -884,6 +886,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 BuzzRigEditor::~BuzzRigEditor() {
     stopTimer();
     processor_.getMidiLearn().disarm();
+    processor_.getAPVTS().state.removeListener(this);
     editorClosing_ = true; // a still-open offer dialog is dismissed without answering (the offer stays pending)
     if (ampCabOfferDialog_ != nullptr)
         ampCabOfferDialog_->exitModalState(0);
@@ -1126,6 +1129,18 @@ void BuzzRigEditor::refreshRigLabels() {
 }
 
 // Message thread only: mirrors engine/mode/bypass parameters and the reported PDC into the overlay.
+// Four or five knobs, evenly spread over the width of the overlay.
+void BuzzRigEditor::layoutChugAdvKnobs() {
+    KnobUnit* adv[5] = { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ };
+    const int n = chugSubShown_ ? 5 : 4;
+    const int step = chugAdvPanel_.getWidth() / n, ky = 120, ks = 86;
+    for (int i = 0; i < n; ++i)
+        placeKnob(*adv[i], step / 2 + i * step - ks / 2, ky, ks, ks);
+    kAdvSubMix_->slider->setVisible(chugSubShown_);
+    kAdvSubMix_->title->setVisible(chugSubShown_);
+    kAdvSubMix_->value->setVisible(chugSubShown_);
+}
+
 void BuzzRigEditor::syncChugAdvUI() {
     const auto& apvts = processor_.getAPVTS();
     const bool adv    = *apvts.getRawParameterValue(param::kChugAdvEngine) >= 0.5f;
@@ -1133,6 +1148,15 @@ void BuzzRigEditor::syncChugAdvUI() {
     const bool byp    = *apvts.getRawParameterValue(param::kChugAdvBypass) >= 0.5f;
     const int  pdc    = processor_.getLatencySamples();
     const double sr   = processor_.getSampleRate();
+
+    const bool otherState = chugStateReplaced_.exchange(false) || processor_.getCurrentProgram() != chugSubProgram_;
+    chugSubProgram_ = processor_.getCurrentProgram();
+    const bool subShown = *apvts.getRawParameterValue(param::kChugAdvSubMix) > 0.0f || (chugSubShown_ && !otherState);
+    if (subShown != chugSubShown_) {
+        chugSubShown_ = subShown;
+        layoutChugAdvKnobs();
+        refreshLearnLayer();
+    }
 
     if (adv != chugAdvPanel_.advancedActive || wide != chugAdvPanel_.wide || byp != chugAdvPanel_.bypassed
         || pdc != chugAdvPanel_.pdcSamples || sr != chugAdvPanel_.sampleRate) {
@@ -2718,10 +2742,7 @@ void BuzzRigEditor::resized() {
         chugAdvModeBtn_.setBounds(452, 25, 44, 18);
         chugAdvBypassBtn_.setBounds(600, 18, 90, 28);
         chugAdvCloseBtn_.setBounds(pw - 54, 18, 40, 28);
-        const int cx0 = 76, step = 152, ky = 120, ks = 86;
-        KnobUnit* adv[5] = { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ };
-        for (int i = 0; i < 5; ++i)
-            placeKnob(*adv[i], cx0 + i * step - ks / 2, ky, ks, ks);
+        layoutChugAdvKnobs();
     }
 
     // Center preset cluster (x = 504..856)
