@@ -93,6 +93,57 @@ private:
     std::array<juce::String, kCells> values_;
 };
 
+// 23-autogain: progress, hint and outcome of LEARN. Shown only while it has something to say; a click on a
+// finished message dismisses it.
+class InputLearnPanel : public juce::Component, public juce::SettableTooltipClient {
+public:
+    std::function<void()> onDismiss;
+
+    void setContent(const juce::String& title, const juce::String& detail, float progress, bool warning) {
+        if (title == title_ && detail == detail_ && juce::exactlyEqual(progress, progress_) && warning == warning_)
+            return;
+        title_ = title;
+        detail_ = detail;
+        progress_ = progress;
+        warning_ = warning;
+        setTitle(title);
+        setDescription(detail);
+        repaint();
+    }
+    const juce::String& title() const { return title_; }
+    const juce::String& detail() const { return detail_; }
+    float progress() const { return progress_; } // < 0: no bar
+
+    void mouseUp(const juce::MouseEvent&) override { if (onDismiss) onDismiss(); }
+
+    void paint(juce::Graphics& g) override {
+        const auto r = getLocalBounds().toFloat().reduced(0.5f);
+        g.setColour(tokens::surface::bgPanelElevated);
+        g.fillRoundedRectangle(r, tokens::radii::md);
+        g.setColour(warning_ ? tokens::status::clipRed : tokens::border::active);
+        g.drawRoundedRectangle(r, tokens::radii::md, 1.0f);
+        auto area = getLocalBounds().reduced(10, 5);
+        g.setFont(tokens::typography::displayFont(13.0f, true, 0.04f));
+        g.setColour(tokens::text::primary);
+        g.drawFittedText(title_, area.removeFromTop(18), juce::Justification::centredLeft, 1);
+        g.setFont(tokens::typography::monoFont(10.0f, false));
+        g.setColour(warning_ ? tokens::status::clipRed : tokens::text::secondary);
+        g.drawFittedText(detail_, area.removeFromTop(16), juce::Justification::centredLeft, 1, 0.8f);
+        if (progress_ >= 0.0f) {
+            auto bar = area.removeFromBottom(5).toFloat();
+            g.setColour(tokens::surface::bgBase);
+            g.fillRoundedRectangle(bar, tokens::radii::sm);
+            g.setColour(tokens::accent::neonCyan);
+            g.fillRoundedRectangle(bar.withWidth(bar.getWidth() * juce::jlimit(0.0f, 1.0f, progress_)), tokens::radii::sm);
+        }
+    }
+
+private:
+    juce::String title_, detail_;
+    float progress_ = -1.0f;
+    bool warning_ = false;
+};
+
 // MIDI Learn layer: while visible it takes the clicks over the controls, so nothing changes by accident.
 // Click a framed control to arm it, move a controller to assign; right-click removes the assignment.
 class MidiLearnLayer : public juce::Component {

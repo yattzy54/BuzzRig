@@ -40,6 +40,8 @@ public:
     void loadUserPresetFile(const juce::File& file);
     bool typeKnobValue(const juce::String& paramId, const juce::String& text);
     void setUiScale(int percent);
+    // 23-autogain: brings the LEARN button and panel up to date (30 Hz timer; public for headless tests).
+    void refreshInputLearnUI();
     static constexpr int kBaseWidth = 1140, kBaseHeight = 780;
 
 private:
@@ -133,6 +135,13 @@ private:
 
     // ---- Zone 2: Global Control Bar ----
     KnobUnit* kInput_ = nullptr;
+    // 23-autogain: LEARN (also cancels), its target and the progress / outcome panel
+    juce::TextButton learnBtn_{"LEARN"}, learnTargetBtn_;
+    InputLearnPanel learnPanel_;
+    std::uint32_t learnSerial_ = 0;       // last outcome already taken from the processor
+    int learnMessageTicks_ = 0;           // > 0: a finished message is on screen
+    int learnStallTicks_ = 0;
+    float learnLastProgress_ = -1.0f;
     KnobUnit* kGate_ = nullptr;
     juce::TextButton gateToggleBtn_;
     float lastActiveGateDb_ = -58.0f;

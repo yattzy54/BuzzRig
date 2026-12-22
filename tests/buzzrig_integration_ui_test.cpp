@@ -152,11 +152,15 @@ int main(int argc, char** argv) {
         static const char* kNames[9] = {"synth", "drive", "prefx", "amp", "cab", "postfx", "creative", "eq", "t3k"};
         juce::StringArray overlaps, outside;
         std::vector<int> controls;
+        int learnShown = 0; // 23-autogain: LEARN and its target are top-bar controls, on every tab
         for (int tab = 0; tab < 9; ++tab) {
             nav->onSelectTab(tab);
             std::vector<juce::Component*> list;
             collectControls(*editor, *editor, list);
             controls.push_back(static_cast<int>(list.size()));
+            for (auto* id : {"inputLearn", "inputLearnTarget"})
+                for (auto* c : list)
+                    if (c->getComponentID() == id) ++learnShown;
             if (tab != 8) // TONE3000 page is the unchanged browser panel
                 for (size_t i = 0; i < list.size(); ++i) {
                     const auto a = editor->getLocalArea(list[i], list[i]->getLocalBounds());
@@ -173,6 +177,9 @@ int main(int argc, char** argv) {
         }
         check(outside.isEmpty(), "T2 every visible control is inside the window", outside.joinIntoString("; "));
         check(overlaps.isEmpty(), "T3 visible controls do not overlap", overlaps.joinIntoString("; "));
+        auto* learnPanel = byId(*editor, "inputLearnPanel");
+        check(learnShown == 18 && learnPanel != nullptr && !learnPanel->isVisible(),
+              "T3b LEARN and its target are on all nine tabs; the LEARN panel is hidden when idle", juce::String(learnShown));
         check(controls[0] == controls[6] && controls[1] > controls[0] + 15,
               "T4 SYNTH and CREATIVE add no controls of their own; DRIVE does",
               juce::String(controls[0]) + " / " + juce::String(controls[6]) + " / " + juce::String(controls[1]));

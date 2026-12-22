@@ -90,6 +90,42 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kDoublerSpread_->slider->setTooltip("DOUBLER SPREAD: R = delayed copy (3-20 ms), L stays dry. Mono input mode only");
     kOutput_        = &addKnob(canvas_, param::kOutputGain,  "OUTPUT",    palette::kTextPrimary, true,  " dB", 1);
 
+    // 23-autogain: LEARN next to the INPUT knob. Only this button starts a measurement.
+    for (auto* b : {&learnBtn_, &learnTargetBtn_}) {
+        b->getProperties().set("btnStyle", "mini");
+        b->setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
+        b->setColour(juce::TextButton::textColourOnId, palette::kCyan);
+        b->setHasFocusOutline(true);
+        canvas_.addAndMakeVisible(*b);
+    }
+    learnBtn_.setComponentID("inputLearn");
+    learnBtn_.setTitle("Learn input level");
+    learnBtn_.setTooltip("LEARN: play palm mutes and chords for 4 s, then INPUT is set to the target peak level. "
+                         "Click again to cancel");
+    learnBtn_.onClick = [this] {
+        if (processor_.isInputLearning()) processor_.cancelInputLearn();
+        else processor_.startInputLearn();
+        learnStallTicks_ = 0;
+        learnLastProgress_ = -1.0f;
+        refreshInputLearnUI();
+    };
+    learnTargetBtn_.setComponentID("inputLearnTarget");
+    learnTargetBtn_.setTitle("Learn target level");
+    learnTargetBtn_.onClick = [this] {
+        const int cur = processor_.getInputLearnTarget();
+        processor_.setInputLearnTarget(cur == -18 ? -12 : cur == -12 ? -6 : -18);
+        processor_.updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+        refreshInputLearnUI();
+    };
+    kInput_->slider->onDragStart = [this] { processor_.setInputLearnHold(true); };
+    kInput_->slider->onDragEnd = [this] { processor_.setInputLearnHold(false); };
+    learnPanel_.setComponentID("inputLearnPanel");
+    learnPanel_.onDismiss = [this] {
+        if (!processor_.isInputLearning()) { learnMessageTicks_ = 0; learnPanel_.setVisible(false); }
+    };
+    canvas_.addChildComponent(learnPanel_);
+    learnSerial_ = processor_.getInputLearnOutcome().serial; // nothing from before this window
+
     // Gate pill toggle (turns gate off by setting threshold to -96 dB (≤ -95.5 = off), restores last active value)
     gateToggleBtn_.setClickingTogglesState(true);
     gateToggleBtn_.getProperties().set("btnStyle", "pill");
@@ -870,6 +906,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         b->setHasFocusOutline(true);
 
     switchTab(ActiveTab::Amp);
+    refreshInputLearnUI();
     refreshRigLabels();
     setUiScale(processor_.getUiScalePercent());
     refreshStatusStrip();
@@ -879,6 +916,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
 BuzzRigEditor::~BuzzRigEditor() {
     stopTimer();
+    processor_.cancelInputLearn(); // 23-autogain: closing the window cancels the measurement
+    processor_.setInputLearnHold(false);
     processor_.getMidiLearn().disarm();
     editorClosing_ = true; // a still-open offer dialog is dismissed without answering (the offer stays pending)
     if (ampCabOfferDialog_ != nullptr)
@@ -1293,6 +1332,7 @@ void BuzzRigEditor::showAmpCabOffer() {
 
 void BuzzRigEditor::timerCallback() {
     processor_.performHousekeeping();
+    refreshInputLearnUI();
 
     if (getWidth() != kBaseW * processor_.getUiScalePercent() / 100)
         setUiScale(processor_.getUiScalePercent()); // restored state while the window is open
@@ -2668,6 +2708,9 @@ void BuzzRigEditor::resized() {
     outMeterRect_ = juce::Rectangle<float>(static_cast<float>(W - 26), 68.0f, 8.0f, 74.0f);
 
     placeKnob(*kInput_, 50, 76, 54, 54);
+    learnTargetBtn_.setBounds(29, 59, 27, 14); // left and right of the INPUT title
+    learnBtn_.setBounds(92, 59, 33, 14);
+    learnPanel_.setBounds(18, kStageY + 2, 360, 48);
     placeKnob(*kGate_, 146, 76, 54, 54);
     gateToggleBtn_.setBounds(196, 59, 24, 14);
     placeKnob(*kTranspose_, 236, 76, 54, 54);
@@ -3166,6 +3209,75 @@ void BuzzRigEditor::refreshStatusStrip() {
     input << "  KEY " << (processor_.isKeyBusConnected() ? db(juce::Decibels::gainToDecibels(keyPeakHold_, -100.0f)) : juce::String("--"));
     statusStrip_.setCells({percent(processor_.getCpuLoad()) + " pk " + percent(cpuPeakHold_), latency,
                            processor_.describeOversampling(kAreas[static_cast<int>(activeTab_)]), input});
+}
+
+void BuzzRigEditor::refreshInputLearnUI() {
+    constexpr int kMessageTicks = 300; // ~10 s at 30 Hz
+    constexpr int kStallTicks = 45;    // ~1.5 s without progress: the host is not sending audio
+
+    const bool learning = processor_.isInputLearning();
+    learnBtn_.setButtonText(learning ? "CANCEL" : "LEARN");
+    learnBtn_.setToggleState(learning, juce::dontSendNotification);
+    const int target = processor_.getInputLearnTarget();
+    learnTargetBtn_.setButtonText(juce::String(target));
+    learnTargetBtn_.setTooltip("LEARN target: peaks at " + juce::String(target) + " dBFS. Click: -18 / -12 / -6");
+    learnTargetBtn_.setEnabled(!learning);
+
+    auto show = [this] {
+        if (!learnPanel_.isVisible()) {
+            learnPanel_.setVisible(true);
+            learnPanel_.toFront(false);
+        }
+    };
+    auto signedDb = [](float v) { return (v > 0.05f ? "+" : "") + juce::String(v, 1) + " dB"; };
+
+    if (learning) {
+        const float progress = processor_.getInputLearnProgress();
+        learnStallTicks_ = juce::exactlyEqual(progress, learnLastProgress_) ? learnStallTicks_ + 1 : 0;
+        learnLastProgress_ = progress;
+        const bool stalled = progress < 1.0f && learnStallTicks_ > kStallTicks;
+        learnPanel_.setContent("Play palm mutes and chords",
+                               progress >= 1.0f ? juce::String("Done - release the INPUT knob")
+                               : stalled ? juce::String("Waiting for audio - is the track being processed?")
+                                         : "Measuring " + juce::String(juce::roundToInt(progress * 100.0f)) + "%",
+                               progress, stalled);
+        learnMessageTicks_ = 0;
+        show();
+        return;
+    }
+
+    const auto& out = processor_.getInputLearnOutcome();
+    if (out.serial != learnSerial_) {
+        learnSerial_ = out.serial;
+        using Kind = BuzzRigProcessor::InputLearnOutcome::Kind;
+        juce::String title, detail;
+        bool warning = false;
+        if (out.kind == Kind::Applied) {
+            title = "INPUT set to " + signedDb(out.gainDb);
+            detail = "Peaks " + juce::String(out.measuredDb, 1) + " dBFS, target " + juce::String(out.targetDb) + " dBFS";
+            if (out.limited) {
+                detail = juce::String("Limit of 24 dB reached: peaks stay ") + (out.gainDb > 0.0f ? "below" : "above") + " the target";
+                warning = true;
+            }
+            if (out.clipped) { detail = "Input clipped: lower the interface gain and LEARN again"; warning = true; }
+            else if (out.nonFinite) { detail = "Invalid samples in the input were ignored"; warning = true; }
+            if (out.limited && out.clipped) title << " (limit)";
+        } else if (out.kind == Kind::TooQuiet) {
+            title = "Too quiet: INPUT unchanged";
+            detail = "Less than 0.5 s above -50 dBFS. Play louder and LEARN again";
+            warning = true;
+        } else {
+            title = "LEARN cancelled";
+            detail = "INPUT unchanged";
+        }
+        learnPanel_.setContent(title, detail, -1.0f, warning);
+        learnMessageTicks_ = kMessageTicks;
+        show();
+        return;
+    }
+
+    if (learnMessageTicks_ > 0 && --learnMessageTicks_ > 0) return;
+    learnPanel_.setVisible(false);
 }
 
 void BuzzRigEditor::setUiScale(int percent) {

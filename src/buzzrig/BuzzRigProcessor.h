@@ -7,6 +7,7 @@
 #include "dsp/ChugShaper.h"
 #include "dsp/FuzzVintage.h"
 #include "dsp/GrindPedal.h"
+#include "dsp/InputCalibrator.h"
 #include "dsp/KeyGate.h"
 #include "dsp/ReverbEngine.h"
 #include "dsp/NamAmpEngine.h"
@@ -403,6 +404,30 @@ public:
     int getUiScalePercent() const noexcept { return uiScalePct_.load(std::memory_order_relaxed); }
     void setUiScalePercent(int pct) noexcept { uiScalePct_.store(pct >= 175 ? 200 : pct >= 125 ? 150 : 100, std::memory_order_relaxed); }
 
+    // ---- 23-autogain: LEARN, input trim calibration ----
+    // Everything here belongs to the message thread. Nothing but startInputLearn() (the editor's button) starts a
+    // measurement: no parameter, no MIDI, no state restore. The result is the ABSOLUTE inputGain, written by
+    // performHousekeeping() as one automation gesture, so a knob turned during the measurement is overwritten.
+    // setStateInformation() / setCurrentProgram() (any thread) and cancelInputLearn() discard the measurement.
+    struct InputLearnOutcome {
+        enum class Kind { None, Applied, TooQuiet, Cancelled };
+        Kind kind = Kind::None;
+        float gainDb = 0.0f, measuredDb = 0.0f; // Applied only
+        int targetDb = -12;                     // Applied only
+        bool limited = false, clipped = false, nonFinite = false;
+        std::uint32_t serial = 0;               // +1 for every finished or cancelled measurement
+    };
+    void startInputLearn();
+    void cancelInputLearn();
+    bool isInputLearning() const noexcept { return learnPending_ && learnEpoch_.load() == learnStartEpoch_; }
+    float getInputLearnProgress() const noexcept { return calibrator_.progress(); }
+    const InputLearnOutcome& getInputLearnOutcome() const noexcept { return learnOutcome_; }
+    // The editor holds the result back while the user drags the INPUT knob (no nested gesture, no fight).
+    void setInputLearnHold(bool hold) noexcept { learnHold_ = hold; }
+    // Target peak level: -18, -12 (default) or -6 dBFS. Editor data saved with the project, not a parameter.
+    int getInputLearnTarget() const noexcept { return learnTargetDb_.load(std::memory_order_relaxed); }
+    void setInputLearnTarget(int db) noexcept { learnTargetDb_.store(db <= -15 ? -18 : db >= -9 ? -6 : -12, std::memory_order_relaxed); }
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     static juce::StringArray getFactoryPresetNames();
 
@@ -411,6 +436,8 @@ private:
     bool getBool(const char* paramId) const noexcept { return getRaw(paramId) >= 0.5f; }
     void setStatusMessage(const juce::String& msg);
     void updateReportedLatency();
+    void feedInputLearn(const juce::AudioBuffer<float>& di, bool stereoIn, int numSamples) noexcept; // audio thread
+    void pollInputLearn(); // message thread
 
     juce::AudioProcessorValueTreeState apvts_;
     MidiLearn midiLearn_;
@@ -477,6 +504,16 @@ private:
     FdnShimmerReverb reverbPedal_;
     FdnShimmerReverb shimmerPedal_;
     ChromaticTuner tuner_;
+
+    // 23-autogain. learnActive_ is all the audio thread looks at while nothing is being measured.
+    InputCalibrator calibrator_;
+    std::atomic<bool> learnActive_{false};
+    std::vector<float> learnScratch_;            // Stereo In: max(|L|,|R|), sized in prepareToPlay
+    std::atomic<std::uint32_t> learnEpoch_{0};   // +1 on every state / preset load
+    std::uint32_t learnStartEpoch_ = 0;          // the rest: message thread only
+    bool learnPending_ = false, learnHold_ = false;
+    InputLearnOutcome learnOutcome_;
+    std::atomic<int> learnTargetDb_{-12};
 
     // Latency-aligned pitch stages (constant reported latency, no time jumps when intervals change)
     PitchStage<polypitch::SplicePitchEngine> transposeStage_;

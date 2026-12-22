@@ -625,6 +625,8 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     reverbPedal_.prepare(sampleRate_, maxBlockSize_);
     shimmerPedal_.prepare(sampleRate_, maxBlockSize_);
     tuner_.prepare(sampleRate_);
+    calibrator_.prepare(sampleRate_); // a running LEARN restarts only if the rate changed
+    learnScratch_.assign(static_cast<size_t>(maxBlockSize_), 0.0f);
 
     transposeXfadeScratch_.setSize(2, maxBlockSize_, false, true, true);
     octDryScratch_.setSize(2, maxBlockSize_, false, true, true);
@@ -865,6 +867,10 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
             buffer.copyFrom(1, 0, buffer, 0, 0, numSamples);
         }
     }
+
+    // 23-autogain: LEARN reads the DI before inputGain and writes nothing.
+    if (learnActive_.load(std::memory_order_acquire))
+        feedInputLearn(buffer, stereoIn, numSamples);
 
     // 1. Input Gain (Stage 9: linear ramp over the block instead of a per-block step -> no zipper noise)
     const float inGain = dbToGain(getRaw(param::kInputGain));
@@ -1364,9 +1370,84 @@ void BuzzRigProcessor::performHousekeeping() {
     midiLearn_.publish();
     if (midiLearn_.takeMapChanged())
         updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+    pollInputLearn(); // after publish(): a CC value still pending must not overwrite the result
     applyLoaderOverridesToParams();
     ampEngine_.collectGarbage();
     updateReportedLatency(); // engines are valid from the constructor on (provisional 48 kHz)
+}
+
+// ============================================================================
+// 23-autogain: LEARN
+// ============================================================================
+
+void BuzzRigProcessor::feedInputLearn(const juce::AudioBuffer<float>& di, bool stereoIn, int numSamples) noexcept {
+    if (!stereoIn || learnScratch_.empty()) { // mono mode: channel 0 already holds the folded DI
+        calibrator_.process(di.getReadPointer(0), numSamples);
+        return;
+    }
+    const float* l = di.getReadPointer(0);
+    const float* r = di.getReadPointer(1);
+    const int chunk = static_cast<int>(learnScratch_.size());
+    for (int pos = 0; pos < numSamples; pos += chunk) {
+        const int n = std::min(chunk, numSamples - pos);
+        for (int i = 0; i < n; ++i)
+            learnScratch_[static_cast<size_t>(i)] = std::max(std::abs(l[pos + i]), std::abs(r[pos + i]));
+        calibrator_.process(learnScratch_.data(), n);
+    }
+}
+
+void BuzzRigProcessor::startInputLearn() {
+    learnStartEpoch_ = learnEpoch_.load();
+    learnPending_ = true;
+    calibrator_.start();
+    learnActive_.store(true, std::memory_order_release); // after start(): the audio thread sees the new command
+}
+
+void BuzzRigProcessor::cancelInputLearn() {
+    if (!learnPending_)
+        return;
+    learnPending_ = false;
+    learnActive_.store(false, std::memory_order_release);
+    calibrator_.cancel();
+    const auto serial = learnOutcome_.serial + 1;
+    learnOutcome_ = {};
+    learnOutcome_.kind = InputLearnOutcome::Kind::Cancelled;
+    learnOutcome_.serial = serial;
+}
+
+void BuzzRigProcessor::pollInputLearn() {
+    if (!learnPending_ || !juce::MessageManager::existsAndIsCurrentThread())
+        return;
+    if (learnEpoch_.load() != learnStartEpoch_) { // a state or preset was loaded
+        cancelInputLearn();
+        return;
+    }
+    if (learnHold_ || calibrator_.state() != InputCalibrator::State::Ready)
+        return;
+
+    const int target = getInputLearnTarget();
+    const auto result = calibrator_.result(static_cast<float>(target));
+    learnPending_ = false;
+    learnActive_.store(false, std::memory_order_release);
+
+    InputLearnOutcome out;
+    out.kind = result.status == InputCalibrator::Status::Ok ? InputLearnOutcome::Kind::Applied
+                                                            : InputLearnOutcome::Kind::TooQuiet;
+    out.gainDb = result.gainDb;
+    out.measuredDb = result.measuredDb;
+    out.targetDb = target;
+    out.limited = result.limited;
+    out.clipped = result.clipped;
+    out.nonFinite = result.nonFinite;
+    out.serial = learnOutcome_.serial + 1;
+    learnOutcome_ = out;
+
+    if (out.kind == InputLearnOutcome::Kind::Applied)
+        if (auto* prm = apvts_.getParameter(param::kInputGain)) {
+            prm->beginChangeGesture();
+            prm->setValueNotifyingHost(prm->convertTo0to1(result.gainDb));
+            prm->endChangeGesture();
+        }
 }
 
 // Stage 9 (19.12.2026): NAM/IR loader side-effects no longer depend on MessageManager::callAsync.
@@ -1675,6 +1756,7 @@ const juce::String BuzzRigProcessor::getProgramName(int index) {
 void BuzzRigProcessor::setCurrentProgram(int index) {
     if (index < 0 || index >= getNumPrograms())
         return;
+    ++learnEpoch_; // 23-autogain: a preset discards a running LEARN
     currentProgram_ = index;
     midiLearn_.dropPendingValues(); // the preset wins over CC values not published yet
 
@@ -1872,6 +1954,8 @@ void BuzzRigProcessor::getStateInformation(juce::MemoryBlock& destData) {
     }
 
     // 16-tabs: project-level editor data, written only when used (states of other users stay as before).
+    if (const int target = getInputLearnTarget(); target != -12)
+        xml->setAttribute("inputLearnTarget", target);
     if (const int scale = getUiScalePercent(); scale != 100)
         xml->setAttribute("uiScale", scale);
     if (const auto maps = midiLearn_.mappings(); !maps.empty()) {
@@ -1909,6 +1993,9 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     if (!xmlState || !xmlState->hasTagName(apvts_.state.getType()))
         return;
 
+    ++learnEpoch_; // 23-autogain: a restored state discards a running LEARN
+    setInputLearnTarget(xmlState->getIntAttribute("inputLearnTarget", -12));
+    xmlState->removeAttribute("inputLearnTarget");
     midiLearn_.clear(); // a state without MIDI_LEARN must not keep the previous map
     if (auto* ml = xmlState->getChildByName("MIDI_LEARN")) {
         for (auto* e : ml->getChildIterator())
@@ -2066,6 +2153,7 @@ juce::String BuzzRigProcessor::saveUserPreset(const juce::File& file) {
     if (!xml) return "Could not serialise the preset";
     xml->deleteAllChildElementsWithTagName("MIDI_LEARN");
     xml->removeAttribute("uiScale");
+    xml->removeAttribute("inputLearnTarget");
     if (!xml->writeTo(file)) return "Could not write " + file.getFileName();
     setStatusMessage("Preset saved: " + file.getFileNameWithoutExtension());
     return {};
@@ -2106,9 +2194,10 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
     for (int ch = 0; ch < NamAmpEngine::kNumChannels; ++ch)
         if (!hasNam[static_cast<size_t>(ch)]) ampEngine_.clearNamModel(ch);
 
-    // MIDI map and window scale stay those of the project.
+    // MIDI map, window scale and LEARN target stay those of the project.
     const auto maps = midiLearn_.mappings();
     const int scale = getUiScalePercent();
+    const int learnTarget = getInputLearnTarget();
     xml->deleteAllChildElementsWithTagName("MIDI_LEARN");
     juce::MemoryBlock block;
     copyXmlToBinary(*xml, block);
@@ -2116,6 +2205,7 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
     for (const auto& [cc, id] : maps) midiLearn_.set(cc, id);
     midiLearn_.takeMapChanged();
     setUiScalePercent(scale);
+    setInputLearnTarget(learnTarget);
     updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
     setStatusMessage("Preset loaded: " + file.getFileNameWithoutExtension());
     return {};

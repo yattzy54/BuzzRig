@@ -1162,6 +1162,12 @@ public:
             : button.findColour(toggled ? juce::TextButton::textColourOnId
                                         : juce::TextButton::textColourOffId);
         g.setColour(textCol.withMultipliedAlpha(button.isEnabled() ? 1.0f : 0.45f));
+        if (style == "mini") { // 14 px buttons of the top bar whose word must stay readable
+            g.setFont(tokens::typography::displayFont(10.0f, true, 0.02f));
+            g.drawFittedText(button.getButtonText(), button.getLocalBounds().reduced(1, 0),
+                             juce::Justification::centred, 1, 0.8f);
+            return;
+        }
         g.setFont(tokens::typography::displayFont(
             (style == "apiPush" || style == "sslPush") ? 10.0f : (style == "ghost" ? 11.5f : 12.0f),
             true, 0.08f));
