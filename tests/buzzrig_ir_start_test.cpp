@@ -225,9 +225,11 @@ Out matrixCase(const std::string& label, const std::function<std::unique_ptr<Buz
 int main() {
     juce::ScopedJuceInitialiser_GUI juceInit;
 
-    const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig-ir-start-test");
-    dir.deleteRecursively();
+    // Unique per process: parallel runs must not share (and delete) each other's fixtures.
+    const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory)
+                         .getChildFile("buzzrig-ir-start-test-" + juce::Uuid().toString());
     dir.createDirectory();
+    const juce::ScopeGuard removeDir { [&dir] { dir.deleteRecursively(); } };
     Files f;
     f.irA = writeIr(dir, "irA.wav", 6.0f, 5u);
     f.irB = writeIr(dir, "irB.wav", 9.0f, 77u);
@@ -385,7 +387,6 @@ int main() {
         check(late > 0.01 && early < 0.2 * late, "new IR fades in", "first 1 ms " + fmt(early) + ", settled " + fmt(late));
     }
 
-    dir.deleteRecursively();
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;
 }

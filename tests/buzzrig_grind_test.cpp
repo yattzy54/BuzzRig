@@ -15,7 +15,7 @@
 using buzzrig::GrindPedal;
 
 static std::atomic<long> g_allocs{0};
-static std::atomic<bool> g_count{false};
+static thread_local bool g_count = false;  // the processBlock thread only: JUCE timer / loader threads may allocate meanwhile
 void* operator new(std::size_t n) { if (g_count) ++g_allocs; if (void* p = std::malloc(n)) return p; throw std::bad_alloc(); }
 void operator delete(void* p) noexcept { std::free(p); }
 void operator delete(void* p, std::size_t) noexcept { std::free(p); }

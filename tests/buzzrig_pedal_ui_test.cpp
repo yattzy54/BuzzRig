@@ -107,9 +107,11 @@ void writePng(juce::Component& c, const char* path) {
 
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI init;
-    const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig_pedal_ui_test");
-    dir.deleteRecursively();
+    // Unique per process: parallel runs must not share (and delete) each other's fixtures.
+    const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory)
+                         .getChildFile("buzzrig_pedal_ui_test-" + juce::Uuid().toString());
     dir.createDirectory();
+    const juce::ScopeGuard removeDir { [&dir] { dir.deleteRecursively(); } };
     const auto namP = writeLinearModel(dir, "Pedal One.nam", 300, 0.6f, 11);
     const auto namA = writeLinearModel(dir, "Amp One.nam", 400, 0.5f, 22);
     const auto namC = writeLinearModel(dir, "Amp Cab One.nam", 500, 0.5f, 33);

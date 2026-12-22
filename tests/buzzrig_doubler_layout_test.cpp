@@ -104,6 +104,21 @@ static bool identical(const Buf& a, const Buf& b) {
         && std::memcmp(a.getReadPointer(0), b.getReadPointer(0), sizeof(float) * static_cast<size_t>(a.getNumSamples())) == 0
         && std::memcmp(a.getReadPointer(1), b.getReadPointer(1), sizeof(float) * static_cast<size_t>(a.getNumSamples())) == 0;
 }
+// D6 tolerance (16-test-debt). With the Cab section on, the block size changes the rounding of the partitioned FFT convolution (about -135 dB),
+// and the float biquads after it (DualCabIR::Biquad) have a signal-dependent roundoff noise of their own that any 1-ulp input change
+// decorrelates. Worst measured difference of the full chain (4 EQ x 3 rates, 96 kHz is the worst): RMS -76.9 dB re. the signal,
+// max sample 2.6e-4 of the peak (-72 dB). Limits keep ~11 dB margin. Everything outside the Cab stays bit-exact (D6b, D6c).
+static constexpr double kD6MaxRmsDb = -66.0;
+static constexpr double kD6MaxSampleRel = 1.0e-3;   // of the reference peak
+struct Diff { double rmsRelDb, maxRel, maxAbs; };
+static Diff diffOf(const Buf& a, const Buf& ref) {
+    double e = 0.0, r = 0.0, m = 0.0, pk = 0.0;
+    for (int c = 0; c < 2; ++c) for (int i = 0; i < ref.getNumSamples(); ++i) {
+        const double x = ref.getSample(c, i), d = std::abs(static_cast<double>(a.getSample(c, i)) - x);
+        m = std::max(m, d); pk = std::max(pk, std::abs(x)); e += d * d; r += x * x;
+    }
+    return {10.0 * std::log10(e / (r + 1e-30) + 1e-30), m / (pk + 1e-30), m};
+}
 static double maxStep(const Buf& b, int ch, int from, int to) {
     double m = 0.0;
     from = std::max(from, 1);
@@ -168,6 +183,8 @@ int main() {
     // D2 / D3 / D4 / D5 / D6
     {
         int d2Total = 0, d2Ok = 0, d3Total = 0, d3Ok = 0, d3Moved = 0, d4Total = 0, d4Ok = 0, d5Total = 0, d5Ok = 0, d6Total = 0, d6Ok = 0, d3Lin = 0;
+        const char* pairNames[] = {"64/512", "64/1024", "512/1024"};
+        double d6Max[3] = {0, 0, 0}, d6Rms[3] = {-300, -300, -300};
         std::string d3Fail;
         double maxPeak = 0.0;
         for (double sr : rates) {
@@ -194,9 +211,15 @@ int main() {
                 const Buf legacyOn = renderPlain(Lon, in, sr, 512);
                 if (!identical(legacyOn, studio) && !identical(legacyOn, legOff)) ++d3Moved;   // the position really changes the sound
                 // D6: block independence in Studio
-                for (int bi : {0, 2}) {
-                    BuzzRigProcessor q; setup(q.getAPVTS(), eq, true, true, false, true);
-                    ++d6Total; if (identical(renderPlain(q, in, sr, blocks[bi]), studio)) ++d6Ok;
+                BuzzRigProcessor q64; setup(q64.getAPVTS(), eq, true, true, false, true);
+                const Buf s64 = renderPlain(q64, in, sr, 64);
+                BuzzRigProcessor q1024; setup(q1024.getAPVTS(), eq, true, true, false, true);
+                const Buf s1024 = renderPlain(q1024, in, sr, 1024);
+                const std::pair<const Buf*, const Buf*> pairs[] = {{&s64, &studio}, {&s64, &s1024}, {&studio, &s1024}};
+                for (int k = 0; k < 3; ++k) {
+                    const Diff d = diffOf(*pairs[k].first, *pairs[k].second);
+                    d6Max[k] = std::max(d6Max[k], d.maxAbs); d6Rms[k] = std::max(d6Rms[k], d.rmsRelDb);
+                    ++d6Total; if (d.rmsRelDb <= kD6MaxRmsDb && d.maxRel <= kD6MaxSampleRel) ++d6Ok;
                 }
                 // D4: no Delay/Reverb -> position irrelevant
                 { BuzzRigProcessor L; setup(L.getAPVTS(), eq, true, false, false, false);
@@ -216,14 +239,17 @@ int main() {
         check(d3Moved == d3Total, "D3 control: the position changes the sound (Legacy-on differs from Studio-on and from doubler-off)", std::to_string(d3Moved) + "/" + std::to_string(d3Total));
         check(d4Ok == d4Total, "D4 Delay/Reverb off: Studio == Legacy (4 EQ x 3 rates)", std::to_string(d4Ok) + "/" + std::to_string(d4Total));
         check(d5Ok == d5Total, "D5 Stereo mode: doubler bypassed, Studio == Legacy (4 EQ x 3 rates)", std::to_string(d5Ok) + "/" + std::to_string(d5Total));
-        check(d6Ok == d6Total, "D6 Studio blocks 64/512/1024 bit-identical (4 EQ x 3 rates)", std::to_string(d6Ok) + "/" + std::to_string(d6Total));
+        for (int k = 0; k < 3; ++k)
+            std::cout << "INFO  D6 worst " << pairNames[k] << ": max |diff| " << d6Max[k] << ", RMS " << d6Rms[k] << " dB re. signal\n";
+        check(d6Ok == d6Total, "D6 Studio blocks 64/512/1024, full chain: difference within the Cab roundoff tolerance (RMS <= -66 dB, max <= 1e-3 of peak; 4 EQ x 3 rates)",
+              std::to_string(d6Ok) + "/" + std::to_string(d6Total));
     }
 
-    // D6b (added after the D6 result, see the report): D6 fails in Legacy as well because the Amp/Cab convolution is block dependent.
-    // Isolate the Doubler position: (a) Amp+Cab off -> Studio is bit-identical for blocks 64/512/1024; (b) full chain -> at every block
-    // Studio == offline StereoDoubler(Legacy doubler-off output of the same block).
+    // D6b (added after the D6 result, see the report): the Cab is not bit-exact across block sizes (see kD6MaxRmsDb), so isolate the
+    // Doubler position: (a) Amp+Cab off -> Studio is bit-identical for blocks 64/512/1024; (b) full chain -> at every block
+    // Studio == offline StereoDoubler(Legacy doubler-off output of the same block). D6c: with only the Cab off (Amp on) still bit-identical.
     {
-        int aTotal = 0, aOk = 0, bTotal = 0, bOk = 0;
+        int aTotal = 0, aOk = 0, bTotal = 0, bOk = 0, cTotal = 0, cOk = 0;
         for (double sr : rates) {
             const auto in = pluck(sr, false);
             for (int eq = 0; eq < 4; ++eq) {
@@ -234,6 +260,12 @@ int main() {
                     const auto o = renderPlain(q, in, sr, blocks[bi]);
                     if (bi == 0) first = o; else { ++aTotal; if (identical(first, o)) ++aOk; }
                 }
+                for (int bi = 0; bi < 3; ++bi) {
+                    BuzzRigProcessor q; setup(q.getAPVTS(), eq, true, true, false, true);
+                    setPlain(q.getAPVTS(), P::kCabSecOn, 0);
+                    const auto o = renderPlain(q, in, sr, blocks[bi]);
+                    if (bi == 0) first = o; else { ++cTotal; if (identical(first, o)) ++cOk; }
+                }
                 for (int bi : {0, 2}) {
                     BuzzRigProcessor L; setup(L.getAPVTS(), eq, false, true, false, false);
                     BuzzRigProcessor S; setup(S.getAPVTS(), eq, true, true, false, true);
@@ -242,6 +274,7 @@ int main() {
             }
         }
         check(aOk == aTotal, "D6b Amp+Cab off: Studio blocks 64/512/1024 bit-identical (4 EQ x 3 rates)", std::to_string(aOk) + "/" + std::to_string(aTotal));
+        check(cOk == cTotal, "D6c Cab off, Amp on: Studio blocks 64/512/1024 bit-identical (4 EQ x 3 rates)", std::to_string(cOk) + "/" + std::to_string(cTotal));
         check(bOk == bTotal, "D6b full chain: Studio == offline StereoDoubler(Legacy doubler-off, same block), blocks 64 and 1024", std::to_string(bOk) + "/" + std::to_string(bTotal));
     }
 

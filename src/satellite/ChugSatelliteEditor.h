@@ -1,7 +1,7 @@
 // ChugSatelliteEditor — compact UI of the Chug satellite (v3 stage 04-sub-c, item "satellite as plugin").
 //
-// Layout follows docs/gojira-measurements/v3/chug.jpeg: five rotary knobs (Chug, Low Cut, Focus Freq, Out Trim,
-// Sub Mix next to Out Trim), a Tight/Wide switch, Bypass and a PDC read-out. Colours/fonts come only from
+// Layout follows docs/gojira-measurements/v3/chug.jpeg: four rotary knobs (Chug, Low Cut, Focus Freq, Out Trim),
+// a fifth one (Sub Mix) only for projects that use it (R10, 04-sub-remove), a Tight/Wide switch, Bypass and a PDC read-out. Colours/fonts come only from
 // buzzrig/ui/DesignTokens.h; BuzzRig's LookAndFeel and its embedded assets are deliberately NOT pulled in, so the
 // satellite does not depend on the full BuzzRig editor. Header-only, included by ChugSatelliteProcessor users.
 #pragma once
@@ -75,7 +75,9 @@ public:
     juce::Font getTextButtonFont(juce::TextButton&, int) override { return tokens::typography::displayFont(13.0f, true, 0.08f); }
 };
 
-class ChugSatelliteEditor : public juce::AudioProcessorEditor, private juce::Timer {
+class ChugSatelliteEditor : public juce::AudioProcessorEditor,
+                            private juce::Timer,
+                            private juce::ValueTree::Listener {
 public:
     explicit ChugSatelliteEditor(ChugSatelliteProcessor& p) : AudioProcessorEditor(p), proc_(p) {
         setLookAndFeel(&laf_);
@@ -134,6 +136,8 @@ public:
         pdcLabel_.setJustificationType(juce::Justification::centredRight);
         modeParam_->addListener(&modeListener_);
         modeListener_.owner = this;
+        apvts.state.addListener(this);
+        refreshSubKnob();
         refreshMode();
         refreshPdc();
         setSize(560, 320);
@@ -141,6 +145,7 @@ public:
     }
     ~ChugSatelliteEditor() override {
         stopTimer();
+        proc_.getValueTreeState().state.removeListener(this);
         modeParam_->removeListener(&modeListener_);
         setLookAndFeel(nullptr);
     }
@@ -178,9 +183,10 @@ public:
         sw.removeFromLeft(4);
         wide_.setBounds(sw.removeFromLeft(90));
         bypass_.setBounds(sw.removeFromRight(100));
-        // Knob row: Chug, Low Cut, Focus Freq, Out Trim, Sub Mix (Sub Mix next to Out Trim).
-        const int cellW = area.getWidth() / static_cast<int>(kKnobs);
-        for (size_t i = 0; i < kKnobs; ++i) {
+        // Knob row: Chug, Low Cut, Focus Freq, Out Trim and, when the project uses it, Sub Mix next to Out Trim.
+        const size_t shown = subShown_ ? kKnobs : kKnobs - 1; // Sub Mix is the last knob
+        const int cellW = area.getWidth() / static_cast<int>(shown);
+        for (size_t i = 0; i < shown; ++i) {
             auto cell = area.removeFromLeft(cellW);
             labels_[i].setBounds(cell.removeFromTop(20));
             sliders_[i].setBounds(cell);
@@ -222,7 +228,23 @@ private:
         pdcLabel_.setText("PDC " + juce::String(n) + " smp  (" + juce::String(1000.0 * n / sr, 2) + " ms)",
                           juce::dontSendNotification);
     }
-    void timerCallback() override { refreshPdc(); }
+    // R10: once shown the Sub Mix knob stays until the window closes or another state / preset is loaded, so it
+    // does not vanish while being turned to 0.
+    void refreshSubKnob() {
+        const bool otherState = stateReplaced_.exchange(false);
+        const bool inUse = proc_.getValueTreeState().getRawParameterValue("sub_mix")->load() > 0.0f;
+        const bool shown = inUse || (subShown_ && ! otherState);
+        subShown_ = shown;
+        sliders_[kKnobs - 1].setVisible(shown);
+        labels_[kKnobs - 1].setVisible(shown);
+    }
+    void valueTreeRedirected(juce::ValueTree&) override { stateReplaced_.store(true); } // setStateInformation
+    void timerCallback() override {
+        refreshPdc();
+        const bool before = subShown_;
+        refreshSubKnob();
+        if (subShown_ != before) resized();
+    }
 
     void doExport() {
         chooser_ = std::make_unique<juce::FileChooser>("Export Chug preset",
@@ -245,10 +267,12 @@ private:
                                   const auto f = fc.getResult();
                                   if (! f.existsAsFile()) return;
                                   std::string err;
-                                  if (proc_.importPresetJson(f.loadFileAsString(), err))
+                                  if (proc_.importPresetJson(f.loadFileAsString(), err)) {
+                                      stateReplaced_.store(true);
                                       setStatus("Imported " + f.getFileName(), false);
-                                  else
+                                  } else {
                                       setStatus("Rejected: " + juce::String(err), true);
+                                  }
                               });
     }
     void setStatus(const juce::String& t, bool error) {
@@ -256,6 +280,8 @@ private:
         statusLabel_.setText(t, juce::dontSendNotification);
     }
 
+    bool subShown_ = false;
+    std::atomic<bool> stateReplaced_{false};
     ChugSatelliteProcessor& proc_;
     ChugSatelliteLookAndFeel laf_;
     std::array<juce::Slider, kKnobs> sliders_;

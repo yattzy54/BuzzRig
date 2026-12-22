@@ -155,9 +155,11 @@ int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI init;
     const juce::File shots = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
     if (argc > 1) shots.createDirectory();
-    auto temp = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig16tabs");
-    temp.deleteRecursively();
+    // Unique per process: parallel runs must not share (and delete) each other's fixtures.
+    auto temp = juce::File::getSpecialLocation(juce::File::tempDirectory)
+                    .getChildFile("buzzrig16tabs-" + juce::Uuid().toString());
     temp.createDirectory();
+    const juce::ScopeGuard removeTemp { [&temp] { temp.deleteRecursively(); } };
 
     // ---------------- tabs ----------------
     {
@@ -342,7 +344,9 @@ int main(int argc, char** argv) {
         for (auto* prm : proc.getParameters())
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
                 if (!everywhere.contains(withId->paramID)) orphan.add(withId->paramID);
-        check(orphan.isEmpty(), "T6b every parameter has a control", orphan.joinIntoString(" "));
+        // Sub Mix has no knob at 0 % on purpose (R10, 04-sub-remove); SV3 and SV4 check that it appears when used.
+        check(orphan == juce::StringArray{P::kChugAdvSubMix}, "T6b every parameter but the unused Sub Mix has a control",
+              orphan.joinIntoString(" "));
 
         set(proc, P::kKgOn, 1.0f);
         nav->onSelectTab(Nav::Drive);
@@ -688,6 +692,92 @@ int main(int argc, char** argv) {
         }
     }
 
+    // ---------------- Chug Sub Mix knob only for projects that use it (04-sub-remove, R10) ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        std::unique_ptr<BuzzRigEditor> editor;
+        juce::Slider* sub = nullptr;
+        auto pump = [] { CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false); };
+        auto open = [&] {
+            editor.reset();
+            editor = std::make_unique<BuzzRigEditor>(proc);
+            auto* adv = dynamic_cast<juce::Button*>(byId(*editor, "chugAdv"));
+            if (adv) { adv->setToggleState(true, juce::dontSendNotification); adv->onClick(); }
+            sub = nullptr;
+            std::function<void(juce::Component&)> find = [&](juce::Component& c) {
+                for (auto* child : c.getChildren()) {
+                    if (auto* k = dynamic_cast<juce::Slider*>(child))
+                        if (k->getTooltip().startsWith("SUB MIX")) sub = k;
+                    find(*child);
+                }
+            };
+            find(*editor);
+            pump();
+        };
+        // Knobs of the overlay: `n` shown, evenly spread over the panel, nothing overlapping, titles follow the knobs.
+        auto layout = [&](int n) {
+            auto* panel = sub->getParentComponent();
+            std::vector<juce::Slider*> knobs;
+            std::vector<juce::Component*> parts;
+            int subTitles = 0;
+            for (auto* child : panel->getChildren()) {
+                if (!child->isVisible()) continue;
+                parts.push_back(child);
+                if (auto* k = dynamic_cast<juce::Slider*>(child)) knobs.push_back(k);
+                if (auto* l = dynamic_cast<juce::Label*>(child))
+                    if (l->getText() == "SUB MIX") ++subTitles;
+            }
+            bool ok = static_cast<int>(knobs.size()) == n && subTitles == (n == 5 ? 1 : 0);
+            for (size_t i = 0; ok && i < knobs.size(); ++i)
+                ok = std::abs(knobs[i]->getBounds().getCentreX() - (2 * static_cast<int>(i) + 1) * panel->getWidth() / (2 * n)) <= 1;
+            for (size_t i = 0; ok && i < parts.size(); ++i)
+                for (size_t j = i + 1; ok && j < parts.size(); ++j)
+                    ok = !parts[i]->getBounds().intersects(parts[j]->getBounds());
+            return ok;
+        };
+        auto load = [&](float subValue) {
+            BuzzRigProcessor other;
+            set(other, P::kChugAdvSubMix, subValue);
+            juce::MemoryBlock block;
+            other.getStateInformation(block);
+            proc.setStateInformation(block.getData(), static_cast<int>(block.getSize()));
+            pump();
+        };
+        auto shot = [&](const char* name) {
+            if (shots != juce::File()) writePng(*editor, shots.getChildFile(name));
+        };
+
+        auto before = stateOf(proc);
+        open();
+        check(sub != nullptr && !sub->isVisible() && layout(4), "SV1 Sub 0 %: no knob, four knobs spread evenly");
+        check(stateOf(proc) == before, "SV2 opening the editor at 0 % changes nothing");
+        shot("chugadv-buzzrig-sub0.png");
+        if (sub) {
+            set(proc, P::kChugAdvSubMix, 30.0f);
+            pump();
+            check(sub->isVisible() && layout(5), "SV3 automation above 0 shows the knob");
+            before = stateOf(proc);
+            open();
+            check(sub->isVisible() && layout(5) && stateOf(proc) == before, "SV4 Sub 30 %: knob shown at open, nothing changes");
+            shot("chugadv-buzzrig-sub30.png");
+            set(proc, P::kChugAdvSubMix, 0.0f);
+            pump();
+            check(sub->isVisible() && layout(5), "SV5 turned down to 0 % the knob stays until the window closes");
+            open();
+            check(!sub->isVisible() && layout(4), "SV6 reopened at 0 % the knob is gone");
+            load(30.0f);
+            check(sub->isVisible() && layout(5), "SV7 state with 30 % loaded into the open window shows the knob");
+            load(0.0f);
+            check(!sub->isVisible() && layout(4), "SV8 state with 0 % loaded into the open window hides it");
+            set(proc, P::kChugAdvSubMix, 30.0f);
+            pump();
+            proc.setCurrentProgram((proc.getCurrentProgram() + 1) % proc.getNumPrograms());
+            pump();
+            check(!sub->isVisible() && layout(4), "SV9 factory preset (Sub 0 %) hides the knob");
+        }
+    }
+
     // ---------------- window scale ----------------
     {
         BuzzRigProcessor proc;
@@ -799,7 +889,6 @@ int main(int argc, char** argv) {
               strip ? strip->cell(3) : juce::String());
     }
 
-    temp.deleteRecursively();
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;
 }

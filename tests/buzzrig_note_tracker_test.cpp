@@ -8,7 +8,7 @@
 #include <new>
 #include <string>
 
-static long long gAllocations = 0;
+static thread_local long long gAllocations = 0;  // per thread: only the calling (audio path) thread is compared
 void* operator new(std::size_t n) { ++gAllocations; if (void* p = std::malloc(n ? n : 1)) return p; throw std::bad_alloc(); }
 void operator delete(void* p) noexcept { std::free(p); }
 void operator delete(void* p, std::size_t) noexcept { std::free(p); }

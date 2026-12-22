@@ -114,8 +114,9 @@ double maxDiff(const std::vector<std::vector<float>>& a, const std::vector<std::
 
 int main() {
     const auto dir = juce::File(std::filesystem::temp_directory_path().string())
-                         .getNonexistentChildFile("buzzrig_nam_reset_test", "");
+                         .getChildFile("buzzrig_nam_reset_test-" + juce::Uuid().toString());   // unique per process
     if (dir.createDirectory().failed()) return 2;
+    const juce::ScopeGuard removeDir { [&dir] { dir.deleteRecursively(); } };
 
     for (const double hostSr : {48000.0, 44100.0, 96000.0}) {
         // taps > 0: Linear (600 direct, 3000 FFT convolution); taps < 0: LSTM with -taps hidden units
@@ -223,7 +224,6 @@ int main() {
             }
         }
     }
-    dir.deleteRecursively();
     std::cout << (gRun - gFail) << "/" << gRun << " PASS\n";
     return gFail == 0 ? 0 : 1;
 }

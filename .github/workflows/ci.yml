@@ -24,10 +24,15 @@ jobs:
       if: runner.os == 'Linux'
       run: |
         sudo apt-get update
-        sudo apt-get install -y libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev libfontconfig1-dev
+        sudo apt-get install -y libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev libfontconfig1-dev libfreetype-dev libxcomposite-dev libxrender-dev libxext-dev xvfb
 
     - name: Configure CMake
       run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
-    - name: Build Project
-      run: cmake --build build --config Release --parallel 4
+    # Test targets, the offline renderer and the plugins' shared code only: no plugin formats.
+    - name: Build Tests
+      run: cmake --build build --config Release --target buzzrig_tests buzzrig_render BuzzRig PolyShift --parallel 4
+
+    # Tests labelled `di` need local DI recordings and are reported as skipped here.
+    - name: Run Tests
+      run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} ctest --test-dir build -C Release -j 4 --output-on-failure

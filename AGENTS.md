@@ -82,7 +82,7 @@ python3 docs/gojira-measurements/v3/board.py check               # перед к
 
 Запускай из корня проекта. Нужны C++20, CMake и локальные исходники JUCE
 и NeuralAmpModelerCore с зависимостями. Проверь их наличие в `third_party/`
-перед первой конфигурацией. В текущем дереве нет `.gitmodules`.
+перед первой конфигурацией. Свежий клон получает их командой `git submodule update --init --recursive`.
 Не перезаписывай локальные зависимости при настройке сборки.
 
 Каталоги `build*` локальные, и часть их настроена на другой путь проекта, в том числе
@@ -125,23 +125,24 @@ cmake --build build --target PolyShift dsp_benchmark pitch_cli splice_cli
 
 ### Полный прогон тестов
 
-CTest в проекте пока нет (`16-test-runner`). Собери все тесты и запусти их
-параллельно, каждый в своём временном каталоге. Прогон идёт около двух минут.
+Все тесты зарегистрированы в CTest ([cmake/Tests.cmake](cmake/Tests.cmake)). Цель
+`buzzrig_tests` собирает их без форматов плагинов. Прогон идёт две-три минуты.
 
 ```sh
-B=build-main; OUT=$(mktemp -d)
-grep -hoE 'add_executable\([a-z0-9_]+' CMakeLists.txt cmake/satellites/*.cmake |
-  sed 's/add_executable(//' | xargs cmake --build $B --target BuzzRig PolyShift
-ls $PWD/$B/buzzrig_*_test $PWD/$B/dsp_benchmark | xargs -n 1 -P 6 sh -c \
-  'n=${1##*/}; mkdir -p $0/$n; cd $0/$n; TMPDIR=$PWD/ $1 >log 2>&1; echo "$n rc=$?"' $OUT | sort
+cmake --build build-main --target buzzrig_tests
+ctest --test-dir build-main -j 6 --output-on-failure
 ```
 
+- Новый тест называй `*_test` (или `dsp_benchmark`): он регистрируется сам. Другой
+  исполняемый файл добавь в `BUZZRIG_NON_TESTS`, иначе конфигурация остановится.
+- Каждый тест запускается в своём `test-work/<имя>` с отдельными домашним и
+  временным каталогами.
 - Известные падения и их причины перечислены в срезе `TASKS.md`. Новое падение
   разбирай, а не добавляй в список.
-- `buzzrig_shimmer_satellite_test` и `buzzrig_transpose_parity_test` с DI первым
-  аргументом выполняют больше проверок. DI лежат в
-  `docs/archive/v2/ab-verification/work/in/`, это локальные файлы. Перед сравнением
-  с цифрами старого отчёта сверь SHA-256.
+- Тесты `*_di` (метка `di`) выполняют больше проверок на DI из
+  `docs/archive/v2/ab-verification/work/in/`, это локальные файлы. Без файла они
+  помечаются пропущенными. Другой файл задаётся `-DBUZZRIG_TEST_DI=...`. Перед
+  сравнением с цифрами старого отчёта сверь SHA-256.
 - Не запускай замеры CPU одновременно со сборкой или тестами.
 
 ### Обновление установленных плагинов

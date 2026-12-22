@@ -48,4 +48,5 @@ Media/
 # Python
 __pycache__/
 *.pyc
+!cmake/*.cmake
 !cmake/satellites/*.cmake
