@@ -10,7 +10,7 @@
 #include <array>
 #include <cmath>
 
-#include "buzzrig/ui/EffectCard.h"
+#include "buzzrig/ui/CardBuilder.h"
 #include "card/GlitchCard.h"
 #include "card/MultivoicerCard.h"
 #include "card/modules/RadioDesc.h"
@@ -106,56 +106,19 @@ inline constexpr int kRow1 = 128, kRow2 = 184, kRow3 = 278, kRow4 = 372, kRow5 =
 inline constexpr int kLeft = 18, kWidth = 316, kKnobW = 64, kKnobH = 66;
 inline constexpr int knobX(int column) { return 25 + 79 * column; } // four knobs across the card
 
-struct Builder {
-    card::ModuleDesc desc;
-    card::RegisterOptions options;
-
-    size_t index(const char* id) const {
-        for (size_t i = 0; i < desc.params.size(); ++i)
-            if (desc.params[i].id == id) return i;
-        jassertfalse; // not a parameter of this module
-        return 0;
-    }
-    EffectCard::Control make(const char* id, EffectCard::Kind kind, const char* label, juce::Rectangle<int> bounds) const {
-        const auto i = index(id);
-        const auto& p = desc.params[i];
-        const auto& info = options.info[i];
-        EffectCard::Control c{id, kind, label, bounds};
-        for (const auto& key : p.enumKeys)
-            c.options.add(kind == EffectCard::Kind::Switch ? juce::String(key).toUpperCase() : juce::String(key));
-        c.range.value = p.def;
-        if (p.kind == card::ParamKind::Float || p.kind == card::ParamKind::Int) {
-            c.range.min = p.min;
-            c.range.max = p.max;
-            c.range.interval = p.kind == card::ParamKind::Int ? 1.0 : info.step;
-            c.range.skew = info.skew;
-            c.range.unit = info.unit;
-        }
-        return c;
-    }
+struct Builder : ModuleBuilder {
     EffectCard::Control knob(const char* id, const char* label, int x, int y, int w = kKnobW) const {
         return make(id, EffectCard::Kind::Knob, label, {x, y, w, kKnobH});
     }
     EffectCard::Control bypass() const { return make("bypass", EffectCard::Kind::Button, "BYPASS", {116, kRow5, 120, 26}); }
 };
 
-template <class View>
-EffectCard::Control readout(const char* id, const char* label, juce::Rectangle<int> bounds, std::function<void(View&)> init) {
-    EffectCard::Control c{id, EffectCard::Kind::Readout, label, bounds};
-    c.make = [init] {
-        auto view = std::make_unique<View>();
-        init(*view);
-        return std::unique_ptr<juce::Component>(std::move(view));
-    };
-    return c;
-}
-
 } // namespace creative
 
 inline EffectCard::Spec glitchCardSpec() {
     using namespace creative;
     using K = EffectCard::Kind;
-    const Builder m{card::glitchModuleDesc(), card::glitchRegisterOptions("", 1)};
+    const Builder m{{card::glitchModuleDesc(), card::glitchRegisterOptions("", 1)}};
     EffectCard::Control steps{"steps", K::Steps, "STEPS", {kLeft, kRow4, 228, 26}};
     steps.steps = 16;
     return {"card.glitch", "GLITCH", "STUTTER",
@@ -174,7 +137,7 @@ inline EffectCard::Spec glitchCardSpec() {
 inline EffectCard::Spec radioCardSpec() {
     using namespace creative;
     using K = EffectCard::Kind;
-    const Builder m{card::radioModuleDesc(), card::radioRegisterOptions("", 1)};
+    const Builder m{{card::radioModuleDesc(), card::radioRegisterOptions("", 1)}};
     const float low = static_cast<float>(m.desc.params[m.index("low_cut")].def);
     const float high = static_cast<float>(m.desc.params[m.index("high_cut")].def);
     return {"card.radio", "RADIO", "LO-FI",
@@ -191,7 +154,7 @@ inline EffectCard::Spec radioCardSpec() {
 inline EffectCard::Spec multivoicerCardSpec() {
     using namespace creative;
     using K = EffectCard::Kind;
-    const Builder m{card::multivoicerModuleDesc(), card::multivoicerRegisterOptions("", 1)};
+    const Builder m{{card::multivoicerModuleDesc(), card::multivoicerRegisterOptions("", 1)}};
     // the intervals of the default mode (Diatonic) and the default number of voices
     const int count = juce::roundToInt(m.desc.params[m.index("voices")].def);
     return {"card.multivoicer", "MULTIVOICER", "HARMONY",

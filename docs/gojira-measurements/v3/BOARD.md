@@ -12,13 +12,11 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 158** · ✅ 45 · 🟡 68 · 🔄 1 · ➡️ 0 · ⬜ 44 · ⛔ 0
+**Всего 158** · ✅ 45 · 🟡 69 · 🔄 0 · ➡️ 0 · ⬜ 44 · ⛔ 0
 
-## Сейчас в работе (1)
+## Сейчас в работе (0)
 
-| ID | Задача |
-|---|---|
-| 🔄 [`16-ui-synth`](TASKS.md) | Guitar Synth на SYNTH |
+Пусто.
 
 ## Можно брать (23)
 
@@ -52,7 +50,7 @@
 
 | ID | Задача | Ждёт |
 |---|---|---|
-| ⬜ [`16-ui-look`](TASKS.md) | просмотр каркаса | 16-ui-synth, 16-ui-tract |
+| ⬜ [`16-ui-look`](TASKS.md) | просмотр каркаса | 16-ui-tract |
 | ⬜ [`22-host-sats`](TASKS.md) | сателлиты и вкладки BuzzRig в живом REAPER | 22-host-prep |
 | ⬜ [`22-listen`](TASKS.md) | прослушивание накопленных изменений BuzzRig | 22-host-prep |
 | ⬜ [`18-di-labels`](TASKS.md) | разметка нот на DI | можно сейчас |
@@ -291,7 +289,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 2/12 готово, 6 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 2/12 готово, 7 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -299,7 +297,7 @@
 - 🟡 `16-tabs-order` — новый порядок вкладок по R12, 117/117, старый звук побитно; осталось: живое окно и хост ([отчёт](iterations/16-tabs-order.md))
 - 🟡 `16-ui-shell` — карточка EffectCard, страницы PageSwitch, карта вкладок; осталось: живое окно ([отчёт](iterations/16-ui-shell.md))
 - 🟡 `16-ui-creative` — полные карточки Glitch, Radio, Multivoicer, не подключены; осталось: живое окно ([отчёт](iterations/16-ui-creative.md))
-- 🔄 `16-ui-synth` — Guitar Synth виден на SYNTH
+- 🟡 `16-ui-synth` — полная карточка Guitar Synth, не подключена; осталось: живое окно ([отчёт](iterations/16-ui-synth.md))
 - ⬜ `16-ui-tract` — будущие модули видны на вкладках тракта
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))

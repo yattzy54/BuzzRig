@@ -10,6 +10,7 @@
 #include "ui/HardwareWidgets.h"
 #include "ui/IntegrationWidgets.h"
 #include "ui/CreativeCards.h"
+#include "ui/SynthCard.h"
 #include "ui/PageSwitch.h"
 #include "ui/Tone3000BrowserPanel.h"
 #include "ui/TranceGateSteps.h"
@@ -379,7 +380,7 @@ private:
     KnobUnit *kShimDecay_ = nullptr, *kShimDamp_ = nullptr, *kShimDuck_ = nullptr, *kShimMix_ = nullptr;
 
     // 16-ui-shell: cards of modules that are planned but not connected (SYNTH, CREATIVE)
-    EffectCard synthCard_{{"card.synth", "GUITAR SYNTH", "SYNTH"}};
+    EffectCard synthCard_{synthCardSpec()}; // 16-ui-synth: ui/SynthCard.h
     EffectCard glitchCard_{glitchCardSpec()}; // 16-ui-creative: ui/CreativeCards.h
     EffectCard radioCard_{radioCardSpec()};
     EffectCard multivoicerCard_{multivoicerCardSpec()};

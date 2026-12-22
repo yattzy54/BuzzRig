@@ -171,7 +171,7 @@ public:
         setInterceptsMouseClicks(false, live);
         for (auto& p : parts_) {
             p.main->setWantsKeyboardFocus(live && p.takesKeys);
-            p.main->setAlpha(live ? 1.0f : kGhost);
+            p.main->setAlpha(live ? 1.0f : p.caption ? kGhostText : kGhost);
             p.main->setComponentEffect(live ? nullptr : &grey_);
             if (p.title) p.title->setAlpha(live ? 1.0f : kGhostText);
         }
@@ -228,6 +228,19 @@ public:
             }
         }
 
+        // a hairline on both sides of a group caption, over the width of its group
+        g.setColour(tokens::border::strong.withAlpha(live ? 1.0f : kGhostText));
+        for (const auto& c : spec_.controls) {
+            if (c.kind != Kind::Label) continue;
+            const auto area = c.bounds.translated(kMargin, kMargin).toFloat();
+            const float text = juce::GlyphArrangement::getStringWidth(tokens::typography::displayFont(
+                                   10.0f, true, tokens::typography::labelTracking), c.label);
+            const float side = (area.getWidth() - text) * 0.5f - 10.0f;
+            if (side <= 0.0f) continue;
+            g.fillRect(area.getX(), area.getCentreY(), side, 1.0f);
+            g.fillRect(area.getRight() - side, area.getCentreY(), side, 1.0f);
+        }
+
         if (spec_.plate.isNotEmpty())
             drawIndustrialNameplate(g, {box.getX() + 28.0f, box.getBottom() - 34.0f, box.getWidth() - 56.0f, 22.0f},
                                     spec_.title, on, spec_.plate);
@@ -257,7 +270,7 @@ private:
         juce::String id;
         std::unique_ptr<juce::Component> main;
         std::unique_ptr<juce::Label> title;
-        bool takesKeys = false;
+        bool takesKeys = false, caption = false; // caption: the text of a control group (Label)
     };
 
     static void setRange(juce::Slider& s, const Range& r) {
@@ -349,6 +362,7 @@ private:
                 break;
             case Kind::Label:
                 p.main = makeText(c.label);
+                p.caption = true;
                 break;
         }
         p.main->setComponentID(spec_.id + "." + c.id);

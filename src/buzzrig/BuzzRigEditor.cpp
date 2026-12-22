@@ -3192,7 +3192,7 @@ void BuzzRigEditor::resized() {
     t3kPage_.setBounds(stageBounds.reduced(24, 10));
 
     // SYNTH and CREATIVE: cards of the modules that are not connected yet
-    synthCard_.setBox({160, 52, 820, 420});
+    synthCard_.setBox({24, 24, 1092, 480}); // the span and height of the three CREATIVE cards
     glitchCard_.setBox({24, 24, 352, 480}); // 480: the full control sets (16-ui-creative) keep 44 px knobs
     radioCard_.setBox({394, 24, 352, 480});
     multivoicerCard_.setBox({764, 24, 352, 480});

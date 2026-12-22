@@ -7,6 +7,7 @@
 
 #include "buzzrig/BuzzRigEditor.h"
 #include "buzzrig/BuzzRigProcessor.h"
+#include "satellite/SynthSatelliteProcessor.h" // the real parameters the SYNTH card must match
 
 #include <atomic>
 #include <CoreFoundation/CoreFoundation.h>
@@ -203,6 +204,76 @@ void collectBoxes(juce::Component& c, juce::Component& editor, std::vector<std::
             collectBoxes(*child, editor, out, inked);
     }
 }
+// Everything a user can set on a control of a card, as one number.
+double valueOf(juce::Component* c) {
+    if (auto* s = dynamic_cast<juce::Slider*>(c)) return s->getValue();
+    if (auto* b = dynamic_cast<juce::ComboBox*>(c)) return b->getSelectedId();
+    if (auto* b = dynamic_cast<juce::Button*>(c)) return b->getToggleState() ? 1.0 : 0.0;
+    if (auto* w = dynamic_cast<EffectCard::Segments*>(c)) return w->getSelectedIndex();
+    return 0.0;
+}
+// Controls, read-outs and captions: inside the card, above the plate, clear of each other, captions whole.
+void layoutFaults(EffectCard& c, const juce::String& card, juce::StringArray& out) {
+    std::vector<std::pair<juce::Rectangle<int>, juce::String>> boxes;
+    for (auto* child : c.getChildren()) {
+        auto area = child->getBounds();
+        auto name = child->getComponentID();
+        if (auto* l = dynamic_cast<juce::Label*>(child)) {
+            name = l->getText();
+            const int w = juce::roundToInt(std::ceil(juce::GlyphArrangement::getStringWidth(l->getFont(), l->getText())));
+            if (w > l->getWidth() - 8) out.add(card + " cut caption " + name);
+            area = area.withSizeKeepingCentre(w, area.getHeight());
+        }
+        const auto inner = c.getLocalBounds().reduced(EffectCard::kMargin);
+        if (!inner.withTrimmedBottom(36).withTrimmedTop(96).contains(area)) out.add(card + " outside " + name + " " + area.toString());
+        for (const auto& [other, otherName] : boxes)
+            if (other.intersects(area)) out.add(card + " " + name + " on " + otherName);
+        boxes.emplace_back(area, name);
+    }
+}
+// Pixels with a hue in one control of a card, as painted on screen.
+int huedPixels(juce::Component& card, juce::Component& control) {
+    const auto img = card.createComponentSnapshot(control.getBounds(), true, 1.0f);
+    int hued = 0;
+    for (int y = 0; y < img.getHeight(); ++y)
+        for (int x = 0; x < img.getWidth(); ++x) {
+            const auto px = img.getPixelAt(x, y);
+            const int hi = juce::jmax(px.getRed(), px.getGreen(), px.getBlue()), lo = juce::jmin(px.getRed(), px.getGreen(), px.getBlue());
+            hued += hi - lo > 60 ? 1 : 0;
+        }
+    return hued;
+}
+// Mouse, wheel and keys on a control and everything inside it.
+void operate(juce::Component& editor, juce::Component& c) {
+    poke(editor, editor.getLocalArea(&c, c.getLocalBounds()).getCentre());
+    std::vector<juce::Component*> all {&c};
+    collectAll(c, all);
+    for (auto* child : all) {
+        poke(editor, editor.getLocalArea(child, child->getLocalBounds()).getCentre());
+        for (const auto& key : kPokeKeys) child->keyPressed(key);
+        child->keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
+        if (dynamic_cast<juce::Slider*>(child) != nullptr || dynamic_cast<juce::ComboBox*>(child) != nullptr)
+            child->mouseWheelMove(mouseAt(*child, child->getLocalBounds().getCentre().toFloat()), {0.0f, -0.5f, false, false, false});
+    }
+}
+// The shown tab at 100, 150 and 200 %: printed texts and controls that lie on each other. Leaves 100 %.
+juce::StringArray scaleFaults(BuzzRigEditor& editor, const juce::File& shots, const juce::String& shot) {
+    juce::StringArray faults;
+    for (int pct : {100, 150, 200}) {
+        editor.setUiScale(pct);
+        std::vector<std::pair<juce::Rectangle<int>, juce::String>> boxes;
+        collectBoxes(editor, editor, boxes, true);
+        for (size_t i = 0; i < boxes.size(); ++i)
+            for (size_t j = i + 1; j < boxes.size(); ++j) {
+                const auto x = boxes[i].first.getIntersection(boxes[j].first);
+                if (x.getWidth() > 3 && x.getHeight() > 0 && !(boxes[i].second.isEmpty() && boxes[j].second.isEmpty()))
+                    faults.add(juce::String(pct) + " " + boxes[i].second + " / " + boxes[j].second);
+            }
+        if (shots != juce::File()) writePng(editor, shots.getChildFile(shot + juce::String(pct) + ".png"));
+    }
+    editor.setUiScale(100);
+    return faults;
+}
 struct Gestures : juce::AudioProcessorParameter::Listener {
     int begun = 0, ended = 0;
     void parameterValueChanged(int, float) override {}
@@ -333,11 +404,15 @@ int main(int argc, char** argv) {
         auto* learnPanel = byId(*editor, "inputLearnPanel");
         check(learnShown == 2 * Nav::kTabs && learnPanel != nullptr && !learnPanel->isVisible(),
               "T3b LEARN and its target are on all eleven tabs; the LEARN panel is hidden when idle", juce::String(learnShown));
-        const int bare = controls[Nav::Synth]; // 16-ui-shell: title-only cards add no controls
+        // SYNTH (16-ui-synth): 8 knobs; 5 + 3 + 2 + 2 switch buttons and BYPASS. What is left is on every tab.
+        nav->onSelectTab(Nav::Synth);
+        std::vector<juce::Component*> onSynthCard;
+        if (auto* synth = byId(*editor, "card.synth")) collectControls(*synth, *synth, onSynthCard);
+        const int bare = controls[Nav::Synth] - static_cast<int>(onSynthCard.size());
         // CREATIVE (16-ui-creative): Glitch 8 knobs and fields, 1 list, 5 buttons; Radio 4 knobs, 8 buttons;
         // Multivoicer 3 knobs, 2 lists, 9 buttons
-        check(controls[Nav::Creative] == bare + 14 + 12 + 14 && controls[Nav::PreFx] == bare + 18 && controls[Nav::Drive] > bare + 15,
-              "T4 SYNTH (title-only card) adds no controls; CREATIVE adds the 40 of its three cards; PRE-FX adds its section switch, the compressor and the Trance Gate; DRIVE has its pedals",
+        check(onSynthCard.size() == 21 && controls[Nav::Creative] == bare + 14 + 12 + 14 && controls[Nav::PreFx] == bare + 18 && controls[Nav::Drive] > bare + 15,
+              "T4 SYNTH adds the 21 of its card; CREATIVE adds the 40 of its three cards; PRE-FX adds its section switch, the compressor and the Trance Gate; DRIVE has its pedals",
               juce::String(bare) + " / " + juce::String(controls[Nav::PreFx]) + " / " + juce::String(controls[Nav::Creative])
                   + " / " + juce::String(controls[Nav::Drive]));
 
@@ -669,14 +744,6 @@ int main(int argc, char** argv) {
             {"card.glitch", card::glitchModuleDesc(), "steps", 12},
             {"card.radio", card::radioModuleDesc(), "band", 8},
             {"card.multivoicer", card::multivoicerModuleDesc(), "lanes", 9}};
-        // everything a user can set on a control, as one number
-        auto valueOf = [](juce::Component* c) -> double {
-            if (auto* s = dynamic_cast<juce::Slider*>(c)) return s->getValue();
-            if (auto* b = dynamic_cast<juce::ComboBox*>(c)) return b->getSelectedId();
-            if (auto* b = dynamic_cast<juce::Button*>(c)) return b->getToggleState() ? 1.0 : 0.0;
-            if (auto* w = dynamic_cast<EffectCard::Segments*>(c)) return w->getSelectedIndex();
-            return 0.0;
-        };
         juce::StringArray set_, data, layout, moved, coloured;
         std::vector<std::pair<juce::Component*, double>> values;
         for (const auto& m : modules) {
@@ -731,37 +798,13 @@ int main(int argc, char** argv) {
                         layout.add(name + " knob under 44 px");
                 }
             }
-            // controls, read-outs and captions: inside the card, above the plate, clear of each other, captions whole
-            std::vector<std::pair<juce::Rectangle<int>, juce::String>> boxes;
-            for (auto* child : c->getChildren()) {
-                auto area = child->getBounds();
-                auto name = child->getComponentID();
-                if (auto* l = dynamic_cast<juce::Label*>(child)) {
-                    name = l->getText();
-                    const int w = juce::roundToInt(std::ceil(juce::GlyphArrangement::getStringWidth(l->getFont(), l->getText())));
-                    if (w > l->getWidth() - 8) layout.add(juce::String(m.id) + " cut caption " + name);
-                    area = area.withSizeKeepingCentre(w, area.getHeight());
-                }
-                const auto inner = c->getLocalBounds().reduced(EffectCard::kMargin);
-                if (!inner.withTrimmedBottom(36).withTrimmedTop(96).contains(area)) layout.add(juce::String(m.id) + " outside " + name + " " + area.toString());
-                for (const auto& [other, otherName] : boxes)
-                    if (other.intersects(area)) layout.add(juce::String(m.id) + " " + name + " on " + otherName);
-                boxes.emplace_back(area, name);
-            }
+            layoutFaults(*c, m.id, layout);
             for (const auto& k : c->spec().controls) {
                 auto* made = c->control(k.id);
                 if (made == nullptr) continue;
                 values.emplace_back(made, valueOf(made));
                 // colourless while not connected: no pixel of the control as painted on screen has a hue
-                const auto img = c->createComponentSnapshot(made->getBounds(), true, 1.0f);
-                int hued = 0;
-                for (int y = 0; y < img.getHeight(); ++y)
-                    for (int x = 0; x < img.getWidth(); ++x) {
-                        const auto px = img.getPixelAt(x, y);
-                        const int hi = juce::jmax(px.getRed(), px.getGreen(), px.getBlue()), lo = juce::jmin(px.getRed(), px.getGreen(), px.getBlue());
-                        hued += hi - lo > 60 ? 1 : 0;
-                    }
-                if (hued > 0) coloured.add(juce::String(m.id) + "." + k.id + " " + juce::String(hued));
+                if (const int hued = huedPixels(*c, *made); hued > 0) coloured.add(juce::String(m.id) + "." + k.id + " " + juce::String(hued));
             }
         }
         check(set_.isEmpty() && values.size() == 32, "D1 every parameter of the three descriptions has exactly one control; the only others are steps, band, lanes",
@@ -771,38 +814,14 @@ int main(int argc, char** argv) {
         check(coloured.isEmpty(), "D4 not connected: the controls have no accent colour", coloured.joinIntoString("; "));
 
         const auto parameters = parameterValues(proc);
-        for (const auto& [c, was] : values) {
-            poke(*editor, editor->getLocalArea(c, c->getLocalBounds()).getCentre());
-            std::vector<juce::Component*> all {c};
-            collectAll(*c, all);
-            for (auto* child : all) {
-                poke(*editor, editor->getLocalArea(child, child->getLocalBounds()).getCentre());
-                for (const auto& key : kPokeKeys) child->keyPressed(key);
-                child->keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
-                if (dynamic_cast<juce::Slider*>(child) != nullptr || dynamic_cast<juce::ComboBox*>(child) != nullptr)
-                    child->mouseWheelMove(mouseAt(*child, child->getLocalBounds().getCentre().toFloat()), {0.0f, -0.5f, false, false, false});
-            }
-        }
+        for (const auto& [c, was] : values) operate(*editor, *c);
         for (const auto& [c, was] : values)
             if (valueOf(c) != was || c->isEnabled() || c->getWantsKeyboardFocus()) moved.add(c->getComponentID());
         proc.performHousekeeping();
         check(moved.isEmpty() && parameterValues(proc) == parameters && stateOf(proc) == untouched,
               "D5 mouse, wheel and keys move no control, parameter or state", moved.joinIntoString(" "));
 
-        juce::StringArray scaled;
-        for (int pct : {100, 150, 200}) {
-            editor->setUiScale(pct);
-            std::vector<std::pair<juce::Rectangle<int>, juce::String>> boxes;
-            collectBoxes(*editor, *editor, boxes, true);
-            for (size_t i = 0; i < boxes.size(); ++i)
-                for (size_t j = i + 1; j < boxes.size(); ++j) {
-                    const auto x = boxes[i].first.getIntersection(boxes[j].first);
-                    if (x.getWidth() > 3 && x.getHeight() > 0 && !(boxes[i].second.isEmpty() && boxes[j].second.isEmpty()))
-                        scaled.add(juce::String(pct) + " " + boxes[i].second + " / " + boxes[j].second);
-                }
-            if (shots != juce::File()) writePng(*editor, shots.getChildFile("creative-" + juce::String(pct) + ".png"));
-        }
-        editor->setUiScale(100);
+        juce::StringArray scaled = scaleFaults(*editor, shots, "creative-");
         check(scaled.isEmpty(), "D6 CREATIVE at 100, 150 and 200 %: nothing lies on anything", scaled.joinIntoString("; "));
 
         // what the connecting tasks will use: the switches and read-outs answer once the card works
@@ -832,6 +851,132 @@ int main(int argc, char** argv) {
             steps->set(pattern, 5);
             check(band->limitText() == "HIGH CUT LIMITED (set 1.00 kHz)", "D10 the High Cut read-out says when it is held up", band->limitText());
             if (shots != juce::File()) writePng(*editor, shots.getChildFile("creative-working.png"));
+        }
+    }
+
+    // ---------------- 16-ui-synth: the control set of the Guitar Synth, against the satellite's own parameters ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        const auto untouched = stateOf(proc);
+        buzzrig::satellite::SynthSatelliteProcessor satellite;
+        buzzrig::BuzzRigLookAndFeel look; // the font of the switch segments
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        firstOf<Nav>(*editor)->onSelectTab(Nav::Synth);
+        auto* c = dynamic_cast<EffectCard*>(byId(*editor, "card.synth"));
+        check(c != nullptr, "E0 the SYNTH card exists");
+        if (c == nullptr) return 1;
+
+        juce::StringArray expected, listed, set_, data, layout, coloured, moved;
+        for (auto* prm : satellite.getParameters()) expected.add(dynamic_cast<juce::AudioProcessorParameterWithID*>(prm)->paramID);
+        const int parameterCount = expected.size();
+        expected.addArray({"envelope", "voices", "status"});
+        for (const auto& k : c->spec().controls)
+            if (k.kind != EffectCard::Kind::Label) listed.add(k.id);
+        expected.sort(false);
+        listed.sort(false);
+        std::vector<juce::Component*> all;
+        collectAll(*c, all);
+        for (const auto& id : expected) {
+            int n = 0;
+            for (auto* child : all) n += child->getComponentID() == "card.synth." + id ? 1 : 0;
+            if (n != 1 || c->control(id) == nullptr) set_.add(id + " x" + juce::String(n));
+        }
+        std::vector<juce::Component*> inputs; // nothing to press or turn that is not a parameter
+        collectControls(*c, *c, inputs);
+        for (auto* in : inputs) {
+            bool owned = false;
+            for (auto* prm : satellite.getParameters())
+                if (auto* own = c->control(dynamic_cast<juce::AudioProcessorParameterWithID*>(prm)->paramID))
+                    owned = owned || own == in || own->isParentOf(in);
+            if (!owned) set_.add("stray " + in->getComponentID());
+        }
+        check(parameterCount == 13 && listed == expected && set_.isEmpty(),
+              "E1 every parameter of the satellite has exactly one control; the only others are envelope, voices, status",
+              juce::String(parameterCount) + " parameters; " + listed.joinIntoString(",") + " " + set_.joinIntoString("; "));
+
+        for (auto* prm : satellite.getParameters()) {
+            auto* real = dynamic_cast<juce::RangedAudioParameter*>(prm);
+            auto* k = c->control(real->paramID);
+            if (k == nullptr) continue;
+            const auto name = real->paramID;
+            const auto& range = real->getNormalisableRange();
+            const float def = real->convertFrom0to1(real->getDefaultValue());
+            if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(real)) {
+                auto* sw = dynamic_cast<EffectCard::Segments*>(k);
+                if (sw == nullptr || sw->items().size() != choice->choices.size()
+                    || sw->items().joinIntoString("|").compareIgnoreCase(choice->choices.joinIntoString("|")) != 0
+                    || sw->getSelectedIndex() != juce::roundToInt(def))
+                    data.add(name + " choices or default");
+                else
+                    for (auto* b : sw->getChildren()) // a segment keeps its whole word
+                        if (auto* t = dynamic_cast<juce::TextButton*>(b))
+                            if (juce::GlyphArrangement::getStringWidth(look.getTextButtonFont(*t, t->getHeight()), t->getButtonText())
+                                > static_cast<float>(t->getWidth() - 4))
+                                layout.add(name + " cut " + t->getButtonText());
+            } else if (dynamic_cast<juce::AudioParameterBool*>(real) != nullptr) {
+                if (dynamic_cast<juce::Button*>(k) == nullptr || valueOf(k) != static_cast<double>(def)) data.add(name + " is not a button at its default");
+            } else {
+                auto* s = dynamic_cast<juce::Slider*>(k);
+                const auto unit = real->getLabel();
+                if (s == nullptr) { data.add(name + " is not a knob"); continue; }
+                if (static_cast<float>(s->getMinimum()) != range.start || static_cast<float>(s->getMaximum()) != range.end) data.add(name + " range");
+                if (std::abs(s->getValue() - static_cast<double>(def)) > 1e-3) data.add(name + " default " + juce::String(s->getValue()) + " / " + juce::String(def));
+                if (static_cast<float>(s->getInterval()) != range.interval) data.add(name + " step");
+                if (static_cast<float>(s->getSkewFactor()) != range.skew
+                    || std::abs(s->proportionOfLengthToValue(0.5) - static_cast<double>(range.convertFrom0to1(0.5f))) > 1.0)
+                    data.add(name + " skew");
+                if (s->getTextValueSuffix() != (unit.isEmpty() ? juce::String() : " " + unit)) data.add(name + " unit '" + s->getTextValueSuffix() + "'");
+                if (juce::jmin(s->getWidth(), s->getHeight() - s->getTextBoxHeight()) < 44) layout.add(name + " knob under 44 px");
+            }
+        }
+        check(data.isEmpty(), "E2 ids, ranges, defaults, steps, skews, units and choices are those of the satellite", data.joinIntoString("; "));
+        layoutFaults(*c, "card.synth", layout);
+        check(layout.isEmpty(), "E3 knobs of 44 px or more, captions whole, nothing overlaps or leaves its card", layout.joinIntoString("; "));
+        check(editor->getLocalArea(c->getParentComponent(), c->getBox()) == juce::Rectangle<int>(24, 178, 1092, 480),
+              "E3b the card spans the three CREATIVE cards, same height and line",
+              editor->getLocalArea(c->getParentComponent(), c->getBox()).toString());
+
+        std::vector<std::pair<juce::Component*, double>> values;
+        for (const auto& k : c->spec().controls) {
+            if (k.kind == EffectCard::Kind::Label) continue;
+            auto* made = c->control(k.id);
+            if (made == nullptr) continue;
+            values.emplace_back(made, valueOf(made));
+            if (const int hued = huedPixels(*c, *made); hued > 0) coloured.add(k.id + " " + juce::String(hued));
+        }
+        check(values.size() == 16 && coloured.isEmpty(), "E4 not connected: controls and read-outs have no accent colour",
+              juce::String(static_cast<int>(values.size())) + " " + coloured.joinIntoString("; "));
+
+        const auto parameters = parameterValues(proc);
+        for (const auto& [control, was] : values) operate(*editor, *control);
+        for (const auto& [control, was] : values)
+            if (valueOf(control) != was || control->isEnabled() || control->getWantsKeyboardFocus()) moved.add(control->getComponentID());
+        proc.performHousekeeping();
+        check(moved.isEmpty() && parameterValues(proc) == parameters && stateOf(proc) == untouched,
+              "E5 mouse, wheel and keys move no control, parameter or state", moved.joinIntoString(" "));
+
+        const auto scaled = scaleFaults(*editor, shots, "synth-");
+        check(scaled.isEmpty(), "E6 SYNTH at 100, 150 and 200 %: nothing lies on anything", scaled.joinIntoString("; "));
+
+        // what 19-synth-int will feed
+        auto* status = dynamic_cast<buzzrig::SynthStatus*>(c->control("status"));
+        auto* voices = dynamic_cast<buzzrig::VoiceNotes*>(c->control("voices"));
+        auto* envelope = dynamic_cast<buzzrig::EnvelopeReadout*>(c->control("envelope"));
+        check(status && voices && envelope, "E7 envelope, voices and status read-outs exist");
+        if (status && voices && envelope) {
+            check(status->sourceText() == "AUDIO MONO: note tracking of input" && status->subText() == "SUB OCTAVE: -12st (ON)"
+                      && voices->text(0) == "--",
+                  "E8 the read-outs start from the defaults", status->sourceText() + " | " + status->subText());
+            c->setState(EffectCard::State::Working);
+            status->setStatus(1, 1, 2);
+            voices->setNotes({40, 47, 52, 0, 0, 0, 0, 0});
+            envelope->setEnvelope(180.0f, 400.0f, 60.0f, 700.0f);
+            check(status->sourceText() == "MIDI POLY: up to 8 keys" && status->subText() == "SUB OCTAVE: OFF"
+                      && voices->text(0) == "E2" && voices->text(3) == "--",
+                  "E9 the read-outs show what they are given", status->sourceText() + " | " + voices->text(0));
+            if (shots != juce::File()) writePng(*editor, shots.getChildFile("synth-working.png"));
         }
     }
 
