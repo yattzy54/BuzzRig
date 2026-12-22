@@ -5,7 +5,7 @@
   board.py show ID            card and board row
   board.py set ID STATUS      done | partial | progress | next | todo | blocked
   board.py sync               regenerate the overview block and stage counters
-  board.py check              verify BOARD.md and TASKS.md agree (exit 1 on errors)
+  board.py check              verify BOARD.md, TASKS.md cards and the wave table agree (exit 1 on errors)
 """
 import re
 import sys
@@ -159,6 +159,15 @@ def check(lines):
         for dep in card["deps"]:
             if dep.rstrip("!") not in rows:
                 errors.append(f"{ident}: неизвестная зависимость {dep}")
+    plan = re.search(r"(?ms)^## План работ$(.*?)^## ", TASKS.read_text(encoding="utf-8"))
+    planned = re.findall(r"`([0-9a-z-]+)`", "\n".join(
+        # columns with tasks only: wave | main | parallel | gate
+        "|".join(row.split("|")[2:4]) for row in (plan.group(1) if plan else "").split("\n") if row.startswith("|")))
+    for ident in cards:
+        if planned.count(ident) != 1:
+            errors.append(f"в таблице волн должна быть ровно один раз: {ident} (сейчас {planned.count(ident)})")
+    for ident in sorted(set(planned) - set(cards)):
+        errors.append(f"в таблице волн нет открытой карточки: {ident}")
     if not errors and render(lines) != lines:
         errors.append("обзор на доске устарел: выполни board.py sync")
     return errors
@@ -195,7 +204,7 @@ def main(argv):
         BOARD.write_text("\n".join(render(lines)), encoding="utf-8")
         print(f"{ident}: {argv[2]}")
         if argv[2] == "done":
-            print("Убери описание задачи из TASKS.md, затем выполни check.")
+            print("Убери карточку и ID в таблице волн из TASKS.md, затем выполни check.")
     elif cmd == "sync":
         BOARD.write_text("\n".join(render(lines)), encoding="utf-8")
     elif cmd == "check":

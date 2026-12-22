@@ -51,7 +51,7 @@ python3 docs/gojira-measurements/v3/board.py check               # перед к
   [README.md](docs/gojira-measurements/v3/README.md), общее ТЗ и замеры —
   в `IMPLEMENTATION.md` и `MEASUREMENTS.md` там же.
 - Взял задачу — поставь `progress`. Закончил — запиши отчёт, поставь статус,
-  выполни `check`. Для `done` убери описание задачи из `TASKS.md`.
+  выполни `check`. Для `done` убери карточку и ID в таблице волн из `TASKS.md`.
 - Бери задачи по волнам из раздела «План работ». Задачи, которые правят
   `BuzzRigProcessor` или `BuzzRigEditor`, веди по одной.
 - Без проверки в хосте и на слух статус звуковой задачи `partial`. Задачи

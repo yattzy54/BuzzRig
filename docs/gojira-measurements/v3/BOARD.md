@@ -18,7 +18,7 @@
 
 Пусто.
 
-## Можно брать (17)
+## Можно брать (16)
 
 | ID | Задача |
 |---|---|
@@ -38,7 +38,6 @@
 | ⬜ [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
 | ⬜ [`09-live`](TASKS.md) | двойные атаки Live |
 | 🟡 [`00d-tc09-full`](TASKS.md) | остаток TC-09 |
-| ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB |
 
 ## Нужен человек (6)
 
@@ -51,13 +50,13 @@
 | ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 
-## Ждут зависимости или решения (22)
+## Ждут зависимости или решения (23)
 
 | ID | Задача | Ждёт |
 |---|---|---|
 | ⬜ [`16-test-debt`](TASKS.md) | три известных падения тестов | 11-ir-start |
 | ⬜ [`16-test-runner`](TASKS.md) | единый прогон тестов и CI | 16-test-debt |
-| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 11-ir-start, 16-sat-pdc |
+| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 11-ir-start, 16-sat-pdc, 04-sub-limit, 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`10-comp-connect`](TASKS.md) | компрессор в тракт | 11-ir-start |
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт | 11-ir-start |
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ | 11-ir-start |
@@ -74,6 +73,7 @@
 | ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig | 11-ir-start |
 | ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker!, 11-ir-start |
 | ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker!, 11-ir-start |
+| ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB | 04-sub-limit |
 | ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 | 11-ir-start |
 | ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 22-listen, 16-test-runner |
