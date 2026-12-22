@@ -279,6 +279,151 @@ struct Gestures : juce::AudioProcessorParameter::Listener {
     void parameterValueChanged(int, float) override {}
     void parameterGestureChanged(int, bool starting) override { starting ? ++begun : ++ended; }
 };
+// 16-ui-tract: the working controls of one page: tree order with bounds and whether the pointer reaches them, the
+// keyboard focus order and the MIDI Learn targets. What 16-ui-tract added (cards, the EQ position stub, page buttons) is
+// left out, so the text compares with the build before it.
+bool addedByTract(const juce::Component& c) {
+    const auto id = c.getComponentID();
+    return id.startsWith("card.") || id.startsWith("eqPosition") || id.contains("Page");
+}
+juce::String describe(juce::Component& editor, juce::Component& c) {
+    const auto a = editor.getLocalArea(&c, c.getLocalBounds());
+    auto* label = dynamic_cast<juce::Label*>(&c);
+    return (label != nullptr && c.getComponentID().isEmpty() ? label->getText() : c.getComponentID()) + " " + a.toString();
+}
+void workingControls(juce::Component& editor, juce::Component& c, juce::StringArray& out) {
+    for (auto* child : c.getChildren()) {
+        if (!child->isVisible() || addedByTract(*child)) continue;
+        if (dynamic_cast<juce::Label*>(child) || dynamic_cast<juce::Slider*>(child) || dynamic_cast<juce::Button*>(child)
+            || dynamic_cast<juce::ComboBox*>(child)) {
+            const auto a = editor.getLocalArea(child, child->getLocalBounds());
+            if (a.getCentreY() <= 154 || a.getCentreY() >= 678) continue; // the stage only
+            auto* top = editor.getComponentAt(a.getCentre());
+            const bool hit = top != nullptr && (top == child || child->isParentOf(top));
+            out.add(describe(editor, *child) + (hit ? " hit" : " -") + (child->isEnabled() ? "" : " disabled"));
+        } else
+            workingControls(editor, *child, out);
+    }
+}
+juce::String pageLayout(BuzzRigEditor& editor) {
+    juce::StringArray out;
+    workingControls(editor, editor, out);
+    auto& canvas = *editor.getChildComponent(0);
+    for (auto* c : juce::KeyboardFocusTraverser().getAllComponents(&canvas)) {
+        bool added = false;
+        for (auto* p = c; p != nullptr && p != &canvas; p = p->getParentComponent()) added = added || addedByTract(*p);
+        const auto a = editor.getLocalArea(c, c->getLocalBounds());
+        if (!added && a.getCentreY() > 154 && a.getCentreY() < 678) out.add("focus " + describe(editor, *c));
+    }
+    if (auto* learn = dynamic_cast<juce::Button*>(byId(editor, "midiLearn"))) {
+        auto* layer = firstOf<MidiLearnLayer>(editor);
+        learn->setToggleState(true, juce::sendNotificationSync);
+        for (const auto& t : layer->targets()) {
+            const auto a = editor.getLocalArea(layer, t.area);
+            if (a.getCentreY() > 154 && a.getCentreY() < 678) out.add("learn " + t.paramId + " " + a.toString());
+        }
+        learn->setToggleState(false, juce::sendNotificationSync);
+    }
+    return out.joinIntoString("\n");
+}
+// 16-ui-tract: the second pages beside the one of POST-FX (16-ui-shell).
+struct MorePages { int tab; const char* first; const char* second; };
+const MorePages kMorePages[] = {{Nav::Drive, "drivePageMain", "drivePageMore"}, {Nav::Amp, "ampPageMain", "ampPageMore"},
+                                {Nav::Cab, "cabPageMain", "cabPageMore"}, {Nav::Eq, "eqPageMain", "eqPageMore"}};
+// What a control of a card is and what it shows before anything is connected.
+juce::String signature(juce::Component* c) {
+    if (auto* s = dynamic_cast<juce::Slider*>(c)) {
+        if (s->getTextBoxPosition() == juce::Slider::NoTextBox) return "knob";
+        auto n = [](double v) { return juce::String(std::round(v * 1000.0) / 1000.0 + 0.0); };
+        return "knob " + n(s->getMinimum()) + ".." + n(s->getMaximum()) + " " + n(s->getValue()) + s->getTextValueSuffix();
+    }
+    if (auto* w = dynamic_cast<EffectCard::Segments*>(c)) return "switch " + w->items().joinIntoString("|") + " " + juce::String(w->getSelectedIndex());
+    if (auto* b = dynamic_cast<juce::Button*>(c)) {
+        const bool foot = b->getProperties()["btnStyle"].toString() == "footswitch";
+        return (foot ? juce::String("foot") : "button " + b->getButtonText()) + (b->getToggleState() ? " on" : "");
+    }
+    if (auto* l = dynamic_cast<juce::Label*>(c)) return "caption " + l->getText();
+    if (dynamic_cast<buzzrig::TextReadout*>(c) != nullptr) return "readout";
+    return "?";
+}
+struct TractCard {
+    int tab;
+    const char* page;    // button of its page; nullptr: the tab has one page
+    juce::String id;
+    juce::Rectangle<int> box; // in the tab
+    std::vector<std::pair<juce::String, juce::String>> controls; // id -> signature
+};
+// The map of 16-ui-shell, written out from the task cards and the DSP headers (not from ui/TractCards.h).
+std::vector<TractCard> tractCards() {
+    std::vector<TractCard> cards;
+    cards.push_back({Nav::Pitch, nullptr, "card.sub", {928, 78, 188, 368}, {{"sub", "knob"}}}); // 21-sub-block, R17
+    TractCard pre{Nav::Mod, nullptr, "card.preEq", {797, 52, 319, 396}, {{"preEqOn", "button PRE-EQ ON"}}}; // 10-eq-connect
+    const char* centre[] = {"200", "1500", "4500"};
+    for (int i = 0; i < 3; ++i) {
+        const juce::String n(i + 1);
+        pre.controls.push_back({"band" + n, "caption BAND " + n});
+        pre.controls.push_back({"preEq" + n + "Freq", juce::String("knob 40..16000 ") + centre[i] + " Hz"});
+        pre.controls.push_back({"preEq" + n + "Q", "knob 0.3..8 1"});
+        pre.controls.push_back({"preEq" + n + "Gain", "knob -12..12 0 dB"});
+    }
+    cards.push_back(pre);
+    cards.push_back({Nav::Drive, "drivePageMore", "card.hm2", {24, 24, 300, 480}, // 21-hm2
+                     {{"drive", "knob"}, {"level", "knob"}, {"bass", "knob"}, {"treble", "knob"}}});
+    TractCard capture{Nav::Drive, "drivePageMore", "card.namCapture", {340, 24, 368, 480}, {}}; // 07-nam-capture
+    for (auto* pedal : {"od", "drt", "grind", "fuzz"}) {
+        const juce::String id(pedal);
+        capture.controls.insert(capture.controls.end(),
+            {{id + "Name", "caption " + id.toUpperCase()}, {id + "Mode", "switch DSP|NAM 0"}, {id + "Model", "readout"},
+             {id + "Load", "button LOAD"}, {id + "Clear", "button CLEAR"}, {id + "In", "knob"}, {id + "Out", "knob"}});
+    }
+    cards.push_back(capture);
+    TractCard chain{Nav::Drive, "drivePageMore", "card.pedalChain", {724, 24, 392, 480}, // 05-nam-pedal-chain
+                    {{"slotOne", "caption SLOT 1: PEDAL NAM ON PAGE 1"}}};
+    for (int i = 2; i <= 4; ++i) {
+        const juce::String id = "slot" + juce::String(i);
+        chain.controls.insert(chain.controls.end(),
+            {{id + "Name", "caption SLOT " + juce::String(i)}, {id + "On", "button ON"}, {id + "Model", "readout"},
+             {id + "Select", "button SELECT"}, {id + "Clear", "button CLEAR"}, {id + "In", "knob"}, {id + "Out", "knob"},
+             {id + "Left", "button <"}, {id + "Right", "button >"}});
+    }
+    cards.push_back(chain);
+    cards.push_back({Nav::Amp, "ampPageMore", "card.namAmp", {24, 24, 420, 480}, // 11-nam-amp
+                     {{"model", "readout"}, {"select", "button SELECT MODEL"}, {"slot", "switch A|B 0"},
+                      {"shared", "caption GAIN, TONE, OUTPUT, NORM: AMP CONTROLS"}, {"namAmpOn", "foot"}}});
+    cards.push_back({Nav::Amp, "ampPageMore", "card.piezo", {460, 24, 300, 480}, // 11-piezo
+                     {{"path", "caption A PATH OF ITS OWN"}, {"open", "caption TONE CONTROLS: NOT DECIDED"}, {"on", "foot"}}});
+    cards.push_back({Nav::Amp, "ampPageMore", "card.secondAmp", {776, 24, 340, 480}, // 21-dual-chain
+                     {{"open", "caption CHANNEL SOURCE: NOT DECIDED"}, {"level", "knob"}, {"pan", "knob"},
+                      {"mute", "button MUTE"}, {"solo", "button SOLO"}}});
+    cards.push_back({Nav::Eq, "eqPageMore", "card.palmEq", {310, 24, 520, 480}, // 12-palm-eq, dsp/PalmEq.h
+                     {{"freq", "knob 80..250 145 Hz"}, {"q", "knob 0.5..4 1"}, {"maxGr", "knob 0..12 3 dB"},
+                      {"attack", "knob 1..50 5 ms"}, {"release", "knob 20..1000 100 ms"}, {"on", "foot"}}});
+    TractCard slots{Nav::Cab, "cabPageMore", "card.irSlots", {24, 24, 740, 480}, {}}; // 11-mir-dsp, 11-mir-ui
+    for (auto* slot : {"c", "d", "e", "f"}) {
+        const juce::String id(slot);
+        slots.controls.insert(slots.controls.end(),
+            {{id + "Name", "caption SLOT " + id.toUpperCase()}, {id + "File", "readout"}, {id + "Load", "button LOAD IR"},
+             {id + "On", "button ON"}, {id + "Phase", "button PHASE"}, {id + "Mute", "button MUTE"}, {id + "Solo", "button SOLO"},
+             {id + "Level", "knob -24..6 0 dB"}, {id + "Pan", "knob -1..1 0"}, {id + "Delay", "knob 0..10 0 ms"},
+             {id + "Hpf", "knob 20..500 65 Hz"}, {id + "Lpf", "knob 2000..20000 12000 Hz"}});
+    }
+    cards.push_back(slots);
+    cards.push_back({Nav::Cab, "cabPageMore", "card.align", {780, 24, 336, 236}, // 11-cab-align
+                     {{"align", "button ALIGN"}, {"apply", "button APPLY"}, {"undo", "button UNDO"}, {"result", "readout"}}});
+    cards.push_back({Nav::Cab, "cabPageMore", "card.secondCab", {780, 268, 336, 236}, // 21-dual-chain
+                     {{"open", "caption IR SOURCE: NOT DECIDED"}}});
+    return cards;
+}
+// Stage pixels of the window, and where the components of the shown page's cards are.
+juce::RectangleList<int> cardAreas(juce::Component& editor, const std::vector<TractCard>& cards) {
+    juce::RectangleList<int> areas;
+    for (const auto& c : cards)
+        if (auto* card = byId(editor, c.id))
+            if (shownUnder(card, &editor)) areas.add(editor.getLocalArea(card, card->getLocalBounds()));
+    if (auto* synth = byId(editor, "card.synth"))
+        if (shownUnder(synth, &editor)) areas.add(editor.getLocalArea(synth, synth->getLocalBounds()));
+    return areas;
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -374,6 +519,18 @@ int main(int argc, char** argv) {
                 collectControls(*editor, *editor, page2);
                 shownIds(*editor, everywhere);
                 inspect(tab, "postfx2", page2);
+                first->onClick();
+            }
+            for (const auto& more : kMorePages) { // 16-ui-tract: second pages of DRIVE, AMP, CAB and EQ
+                if (more.tab != tab) continue;
+                auto* second = dynamic_cast<juce::Button*>(byId(*editor, more.second));
+                auto* first = dynamic_cast<juce::Button*>(byId(*editor, more.first));
+                check(first != nullptr && second != nullptr, juce::String("T1h page buttons of ") + Nav::tabLabel(tab));
+                if (first == nullptr || second == nullptr) continue;
+                second->onClick();
+                std::vector<juce::Component*> page2;
+                collectControls(*editor, *editor, page2);
+                inspect(tab, juce::String(kNames[tab]) + "2", page2);
                 first->onClick();
             }
         }
@@ -607,6 +764,294 @@ int main(int argc, char** argv) {
             check(a->getButtonText().startsWith(pair.label) && b->getButtonText() == pair.label, name + " name what is switched",
                   a->getButtonText() + " | " + b->getButtonText());
         }
+    }
+
+    // ---------------- 16-ui-tract: the working controls stay where they were ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        auto* nav = firstOf<Nav>(*editor);
+        // Hashes of pageLayout() printed by the build before 16-ui-tract.
+        struct Page { const char* name; int tab; const char* param; float value; int count; juce::int64 hash; };
+        const Page pages[] = {
+            {"prefx", Nav::PreFx, nullptr, 0.0f, 103, -8320798690850056430LL},
+            {"pitch", Nav::Pitch, nullptr, 0.0f, 35, -8823250318627841317LL},
+            {"drive", Nav::Drive, nullptr, 0.0f, 121, -4550446347095250216LL},
+            {"mod", Nav::Mod, nullptr, 0.0f, 57, 3204438262519946742LL},
+            {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 50, -4730984631400293812LL},
+            {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 47, -2987078461664721451LL},
+            {"eq0", Nav::Eq, P::kEqMode, 0.0f, 71, 7370288726898742156LL},
+            {"eq1", Nav::Eq, P::kEqMode, 1.0f, 63, 5433173866746369898LL},
+            {"eq2", Nav::Eq, P::kEqMode, 2.0f, 94, 4311886726427925985LL},
+            {"eq3", Nav::Eq, P::kEqMode, 3.0f, 49, -2629272748081339215LL},
+            {"cab", Nav::Cab, nullptr, 0.0f, 114, 1144144588681322910LL},
+            {"postfx", Nav::PostFx, nullptr, 0.0f, 125, -5278019203575593184LL},
+            {"postfx2", Nav::PostFx, nullptr, 0.0f, 69, 7751309589892131170LL},
+        };
+        juce::StringArray moved;
+        for (const auto& page : pages) {
+            if (page.param != nullptr) set(proc, page.param, page.value);
+            nav->onSelectTab(page.tab);
+            if (juce::String(page.name) == "postfx2") editor->showPostFxPage(1);
+            tick(*editor);
+            const auto text = pageLayout(*editor);
+            const int count = juce::StringArray::fromLines(text).size();
+            if (count != page.count || text.hashCode64() != page.hash)
+                moved.add(juce::String(page.name) + " " + juce::String(count) + " " + juce::String(text.hashCode64()));
+            if (shots != juce::File()) {
+                shots.getChildFile(juce::String("layout-") + page.name + ".txt").replaceWithText(text);
+                writePng(*editor, shots.getChildFile(juce::String("p1-") + page.name + ".png"));
+            }
+            editor->showPostFxPage(0);
+        }
+        check(moved.isEmpty(), "U1 page 1: working controls keep bounds, hit test, focus order and MIDI Learn targets",
+              moved.joinIntoString("; "));
+    }
+
+    // ---------------- 16-ui-tract: planned modules of the sound path ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        const auto untouched = stateOf(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        auto* nav = firstOf<Nav>(*editor);
+        const auto cards = tractCards();
+        auto button = [&](const char* id) { return dynamic_cast<juce::Button*>(byId(*editor, id)); };
+        auto open = [&](int tab, const char* page) {
+            nav->onSelectTab(tab);
+            if (page != nullptr)
+                if (auto* b = button(page)) b->onClick();
+        };
+        auto close = [&] {
+            for (const auto& more : kMorePages)
+                if (auto* b = button(more.first)) b->onClick();
+            if (auto* b = button("postFxPageTime")) b->onClick();
+        };
+
+        // every place a user can look at: each tab, and the second page where there is one
+        std::vector<std::pair<int, const char*>> places;
+        for (int tab = 0; tab < Nav::kTabs; ++tab) places.push_back({tab, nullptr});
+        for (const auto& more : kMorePages) places.push_back({more.tab, more.second});
+        places.push_back({Nav::PostFx, "postFxPageMod"});
+
+        juce::StringArray wrong;
+        for (const auto& c : cards) {
+            int seen = 0, right = 0;
+            for (const auto& [tab, page] : places) {
+                close();
+                open(tab, page);
+                auto* card = byId(*editor, c.id);
+                if (card == nullptr || !shownUnder(card, editor.get())) continue;
+                ++seen;
+                // a tab without pages is its only place; with pages, nullptr is page 1
+                if (tab == c.tab && juce::String(page) == juce::String(c.page)) ++right;
+            }
+            if (seen != 1 || right != 1) wrong.add(c.id + " seen " + juce::String(seen));
+            auto* card = dynamic_cast<EffectCard*>(byId(*editor, c.id));
+            if (card == nullptr) { wrong.add(c.id + " missing"); continue; }
+            if (card->getState() != EffectCard::State::NotConnected) wrong.add(c.id + " state " + card->stateText());
+            const auto box = card->getBox();
+            if (box != c.box) wrong.add(c.id + " box " + box.toString());
+        }
+        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place, not connected",
+              wrong.joinIntoString("; "));
+
+        juce::StringArray data, layout;
+        int total = 0;
+        for (const auto& c : cards) {
+            close();
+            open(c.tab, c.page);
+            auto* card = dynamic_cast<EffectCard*>(byId(*editor, c.id));
+            if (card == nullptr) continue;
+            total += static_cast<int>(c.controls.size());
+            if (card->spec().controls.size() != c.controls.size())
+                data.add(c.id + " has " + juce::String(static_cast<int>(card->spec().controls.size())));
+            for (const auto& [id, expected] : c.controls) {
+                auto* k = card->control(id);
+                if (k == nullptr) { data.add(c.id + "." + id + " missing"); continue; }
+                if (signature(k) != expected) data.add(c.id + "." + id + " is " + signature(k));
+            }
+            layoutFaults(*card, c.id, layout);
+        }
+        check(data.isEmpty(), "V2 ids, kinds, texts, ranges and defaults are those of the task cards and DSP headers",
+              juce::String(total) + " controls " + data.joinIntoString("; "));
+        check(layout.isEmpty(), "V3 captions whole, nothing overlaps or leaves its card", layout.joinIntoString("; "));
+
+        // the EQ position selector: page 1 of EQ, under all four consoles
+        auto* stub = byId(*editor, "eqPositionStub");
+        auto* where = dynamic_cast<EffectCard::Segments*>(byId(*editor, "eqPosition"));
+        juce::StringArray position;
+        close();
+        if (stub == nullptr || where == nullptr) position.add("missing");
+        else {
+            for (const auto& [tab, page] : places) {
+                close();
+                open(tab, page);
+                if (shownUnder(where, editor.get()) != (tab == Nav::Eq && page == nullptr))
+                    position.add(juce::String("shown on ") + Nav::tabLabel(tab));
+            }
+            close();
+            open(Nav::Eq, nullptr);
+            for (int mode = 0; mode < 4; ++mode) {
+                set(proc, P::kEqMode, static_cast<float>(mode));
+                tick(*editor);
+                if (!shownUnder(where, editor.get())) position.add("hidden in mode " + juce::String(mode));
+            }
+            set(proc, P::kEqMode, 0.0f);
+            tick(*editor);
+            if (where->isEnabled() || where->getSelectedIndex() != 0 || where->items().joinIntoString("|") != "PRE-CAB|END")
+                position.add("not the inert PRE-CAB default");
+            for (auto* child : stub->getChildren())
+                if (auto* l = dynamic_cast<juce::Label*>(child))
+                    if (juce::GlyphArrangement::getStringWidth(l->getFont(), l->getText()) > static_cast<float>(l->getWidth() - 8))
+                        position.add("cut caption");
+        }
+        check(position.isEmpty(), "V4 the EQ position selector stands on EQ page 1 only, disabled at PRE-CAB",
+              position.joinIntoString("; "));
+
+        close();
+        const auto values = parameterValues(proc);
+        const auto before = stateOf(proc);
+        juce::StringArray moved, learnable;
+        auto* learn = dynamic_cast<juce::Button*>(byId(*editor, "midiLearn"));
+        auto* layer = firstOf<MidiLearnLayer>(*editor);
+        auto learnOn = [&](juce::Rectangle<int> box, const juce::String& name) {
+            learn->setToggleState(true, juce::sendNotificationSync);
+            for (const auto& t : layer->targets())
+                if (editor->getLocalArea(layer, t.area).intersects(box)) learnable.add(name + " " + t.paramId);
+            learn->setToggleState(false, juce::sendNotificationSync);
+        };
+        for (const auto& c : cards) {
+            close();
+            open(c.tab, c.page);
+            auto* card = dynamic_cast<EffectCard*>(byId(*editor, c.id));
+            if (card == nullptr) continue;
+            const auto box = editor->getLocalArea(card->getParentComponent(), card->getBox());
+            std::vector<double> at;
+            for (const auto& [id, expected] : c.controls) at.push_back(valueOf(card->control(id)));
+            for (int x = box.getX() + 20; x < box.getRight(); x += 40)
+                for (int y = box.getY() + 20; y < box.getBottom(); y += 40)
+                    poke(*editor, {x, y});
+            for (const auto& [id, expected] : c.controls)
+                if (auto* k = card->control(id)) operate(*editor, *k);
+            for (const auto& key : kPokeKeys) card->keyPressed(key);
+            for (size_t i = 0; i < c.controls.size(); ++i)
+                if (valueOf(card->control(c.controls[i].first)) != at[i]) moved.add(c.id + "." + c.controls[i].first);
+            learnOn(box, c.id);
+        }
+        close();
+        open(Nav::Eq, nullptr);
+        if (where != nullptr) {
+            operate(*editor, *where);
+            if (where->getSelectedIndex() != 0) moved.add("eqPosition");
+            learnOn(editor->getLocalArea(where, where->getLocalBounds()), "eqPosition");
+        }
+        proc.performHousekeeping();
+        check(moved.isEmpty() && parameterValues(proc) == values && stateOf(proc) == before && proc.getMidiLearn().armedParam().isEmpty(),
+              "V5 mouse, wheel and keys on the planned modules change no control, parameter or state", moved.joinIntoString(" "));
+        check(learnable.isEmpty(), "V6 no planned module is a MIDI Learn target", learnable.joinIntoString("; "));
+
+        // page buttons: one place on every tab with pages, only on their tab, labels whole, off the amp selector
+        buzzrig::BuzzRigLookAndFeel look;
+        std::vector<MorePages> paged(std::begin(kMorePages), std::end(kMorePages));
+        paged.push_back({Nav::PostFx, "postFxPageTime", "postFxPageMod"});
+        juce::Component* selector = firstOf<buzzrig::RigQuickSwitcher>(*editor);
+        juce::StringArray buttons;
+        for (int tab = 0; tab < Nav::kTabs; ++tab) {
+            close();
+            nav->onSelectTab(tab);
+            for (const auto& pg : paged)
+                for (auto* id : {pg.first, pg.second}) {
+                    auto* b = dynamic_cast<juce::TextButton*>(byId(*editor, id));
+                    if (b == nullptr) { buttons.add(juce::String(id) + " missing"); continue; }
+                    if (shownUnder(b, editor.get()) != (pg.tab == tab)) buttons.add(juce::String(id) + " @ " + Nav::tabLabel(tab));
+                    if (pg.tab != tab) continue;
+                    const auto a = editor->getLocalArea(b, b->getLocalBounds());
+                    const auto place = juce::Rectangle<int>(id == pg.first ? 756 : 942, 697, 180, 26);
+                    if (a != place) buttons.add(juce::String(id) + " at " + a.toString());
+                    if (selector != nullptr && a.intersects(editor->getLocalArea(selector, selector->getLocalBounds())))
+                        buttons.add(juce::String(id) + " on the amp selector");
+                    if (editor->getComponentAt(a.getCentre()) != b) buttons.add(juce::String(id) + " covered");
+                    if (juce::GlyphArrangement::getStringWidth(look.getTextButtonFont(*b, b->getHeight()), b->getButtonText())
+                        > static_cast<float>(b->getWidth() - 12))
+                        buttons.add(juce::String(id) + " cut label");
+                }
+        }
+        check(selector != nullptr && buttons.isEmpty(), "V7 page buttons: one place beside the amp selector, on their tab only, labels whole",
+              buttons.joinIntoString("; "));
+
+        // page 2: none of the page-1 controls, none of the page-1 canvas art; back on page 1 everything as it was
+        close();
+        nav->onSelectTab(Nav::Synth);
+        const auto plain = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
+        const auto plainCards = cardAreas(*editor, cards);
+        juce::StringArray leaks;
+        for (const auto& more : kMorePages) {
+            close();
+            nav->onSelectTab(more.tab);
+            tick(*editor);
+            const auto first = pageLayout(*editor);
+            juce::StringArray onFirst, onSecond;
+            shownIds(*editor, onFirst);
+            open(more.tab, more.second);
+            tick(*editor);
+            shownIds(*editor, onSecond);
+            std::vector<juce::Component*> list;
+            collectControls(*editor, *editor, list);
+            for (auto* control : list) {
+                const auto a = editor->getLocalArea(control, control->getLocalBounds());
+                if (a.getCentreY() <= 154 || a.getCentreY() >= 678) continue;
+                bool inCard = false;
+                for (auto* p = control; p != nullptr; p = p->getParentComponent()) inCard = inCard || p->getComponentID().startsWith("card.");
+                if (!inCard) leaks.add(juce::String(Nav::tabLabel(more.tab)) + " page 2 shows " + control->getComponentID() + " " + a.toString());
+            }
+            const auto shot = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
+            const auto here = cardAreas(*editor, cards);
+            int differ = 0;
+            for (int y = 160; y < 672; y += 3)
+                for (int x = 0; x < 1140; x += 3)
+                    if (!here.containsPoint(juce::Point<int>(x, y)) && !plainCards.containsPoint(juce::Point<int>(x, y))
+                        && shot.getPixelAt(x, y) != plain.getPixelAt(x, y))
+                        ++differ;
+            if (differ != 0) leaks.add(juce::String(Nav::tabLabel(more.tab)) + " art " + juce::String(differ));
+            open(more.tab, more.first);
+            tick(*editor);
+            if (pageLayout(*editor) != first) leaks.add(juce::String(Nav::tabLabel(more.tab)) + " page 1 changed after page 2");
+        }
+        check(leaks.isEmpty(), "V8 page 2 shows its cards only, without the art of page 1, and page 1 returns unchanged",
+              leaks.joinIntoString("; "));
+        proc.performHousekeeping();
+        check(stateOf(proc) == untouched || stateOf(proc) == before, "V9 nothing of this is saved in the project");
+
+        // the amp head on CAB leads to page 1 of AMP, where the head is
+        close();
+        open(Nav::Amp, "ampPageMore");
+        nav->onSelectTab(Nav::Cab);
+        if (auto* stack = firstOf<buzzrig::DualSpeakerStack>(*editor)) {
+            if (stack->onAmpHeadClicked) stack->onAmpHeadClicked();
+            auto* head = byId(*editor, "ampLoadFile");
+            check(nav->getActiveTab() == Nav::Amp && head != nullptr && shownUnder(head, editor.get()),
+                  "V10 the amp head on CAB opens the amp channels, not page 2");
+        }
+
+        if (shots != juce::File())
+            for (int pct : {150, 200}) {
+                editor->setUiScale(pct);
+                std::vector<std::pair<int, const char*>> changed = {{Nav::Pitch, nullptr}, {Nav::Mod, nullptr}, {Nav::Drive, nullptr},
+                    {Nav::Amp, nullptr}, {Nav::Eq, nullptr}, {Nav::Cab, nullptr}, {Nav::PostFx, nullptr}};
+                for (const auto& more : kMorePages) changed.push_back({more.tab, more.second});
+                for (const auto& [tab, page] : changed) {
+                    close();
+                    open(tab, page);
+                    tick(*editor);
+                    const juce::String name = page != nullptr ? juce::String(page) : "tab" + juce::String(tab);
+                    writePng(*editor, shots.getChildFile("tract-" + name + "-" + juce::String(pct) + ".png"));
+                }
+                editor->setUiScale(100);
+            }
     }
 
     // ---------------- 16-ui-shell: module cards of the modules that are not connected ----------------
@@ -996,14 +1441,14 @@ int main(int argc, char** argv) {
             for (auto& id : shown)
                 if (id.contains("Page")) { withPages.addIfNotAlreadyThere(Nav::tabLabel(tab)); }
         }
-        check(withPages.joinIntoString(" ") == "POST-FX", "P1 only POST-FX has a second page; no tab shows an empty one",
+        check(withPages.joinIntoString(" ") == "DRIVE AMP EQ CAB POST-FX", "P1 the tabs with a second page, and no other",
               withPages.joinIntoString(" "));
         nav->onSelectTab(Nav::PostFx);
         auto* first = button("postFxPageTime");
         auto* second = button("postFxPageMod");
-        check(first && second && first->getBounds() == juce::Rectangle<int>(720, 18, 220, 26)
-                  && second->getBounds() == juce::Rectangle<int>(946, 18, 170, 26),
-              "P2 the POST-FX page buttons stand where they stood");
+        check(first && second && editor->getLocalArea(first, first->getLocalBounds()) == juce::Rectangle<int>(756, 697, 180, 26)
+                  && editor->getLocalArea(second, second->getLocalBounds()) == juce::Rectangle<int>(942, 697, 180, 26),
+              "P2 the POST-FX page buttons stand in the common place beside the amp selector");
         if (first && second) {
             auto shows = [&](const char* id) { auto* c = byId(*editor, id); return c != nullptr && shownUnder(c, editor.get()); };
             const auto before = stateOf(proc);
@@ -1035,7 +1480,7 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 32; ++i) proc.getAPVTS().getParameter(P::kTgStep[i])->removeListener(&gestures);
 
         juce::Component host;
-        buzzrig::PageSwitch three(host, {{"a", "A", "", 100}, {"b", "B", "", 100}, {"c", "C", "", 100}}, 7);
+        buzzrig::PageSwitch three(host, host, {{"a", "A", ""}, {"b", "B", ""}, {"c", "C", ""}}, 7);
         three.layout({0, 0, 1140, 524});
         std::vector<int> seen;
         three.onChange = [&](int page) { seen.push_back(page); };
@@ -1043,7 +1488,7 @@ int main(int argc, char** argv) {
         three.show(9);
         three.show(-1);
         check(seen == std::vector<int>{2, 2, 0} && three.page(0).isVisible() && !three.page(2).isVisible()
-                  && byId(host, "c")->getRight() == buzzrig::PageSwitch::kRight && byId(host, "a")->getX() == 804,
+                  && byId(host, "c")->getRight() == buzzrig::PageSwitch::kRight && byId(host, "a")->getX() == 570,
               "P6 three pages: one shown, out-of-range clamped, buttons right-aligned");
     }
 
@@ -1079,6 +1524,16 @@ int main(int argc, char** argv) {
             set(proc, P::kEqMode, static_cast<float>(mode));
             scan("EQ mode " + juce::String(mode));
         }
+        for (const auto& more : kMorePages) { // 16-ui-tract
+            nav->onSelectTab(more.tab);
+            auto* first = dynamic_cast<juce::Button*>(byId(*editor, more.first));
+            auto* second = dynamic_cast<juce::Button*>(byId(*editor, more.second));
+            if (first == nullptr || second == nullptr) continue;
+            second->onClick();
+            scan(juce::String(Nav::tabLabel(more.tab)) + " 2");
+            first->onClick();
+        }
+        set(proc, P::kEqMode, 0.0f);
         check(clash.isEmpty(), "T3d every tab and page: printed texts and controls do not lie on each other", clash.joinIntoString("; "));
 
         // the two overlaps that were seen on screen

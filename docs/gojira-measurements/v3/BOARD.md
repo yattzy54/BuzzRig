@@ -12,14 +12,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 158** · ✅ 45 · 🟡 69 · 🔄 2 · ➡️ 0 · ⬜ 42 · ⛔ 0
+**Всего 158** · ✅ 45 · 🟡 70 · 🔄 1 · ➡️ 0 · ⬜ 42 · ⛔ 0
 
-## Сейчас в работе (2)
+## Сейчас в работе (1)
 
 | ID | Задача |
 |---|---|
 | 🔄 [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
-| 🔄 [`16-ui-tract`](TASKS.md) | будущие модули на вкладках тракта |
 
 ## Можно брать (21)
 
@@ -51,7 +50,7 @@
 
 | ID | Задача | Ждёт |
 |---|---|---|
-| ⬜ [`16-ui-look`](TASKS.md) | просмотр каркаса | 16-ui-tract |
+| ⬜ [`16-ui-look`](TASKS.md) | просмотр каркаса | можно сейчас |
 | ⬜ [`22-host-sats`](TASKS.md) | сателлиты и вкладки BuzzRig в живом REAPER | 22-host-prep |
 | ⬜ [`22-listen`](TASKS.md) | прослушивание накопленных изменений BuzzRig | 22-host-prep |
 | ⬜ [`18-di-labels`](TASKS.md) | разметка нот на DI | можно сейчас |
@@ -66,7 +65,7 @@
 | ID | Задача | Ждёт |
 |---|---|---|
 | ⬜ [`05-amp-start`](TASKS.md) | первые 15 мс усилителя | 05-nam-start |
-| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch, 16-ui-tract |
+| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`07-nam-capture`](TASKS.md) | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
@@ -290,7 +289,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 2/12 готово, 7 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 2/12 готово, 8 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -299,7 +298,7 @@
 - 🟡 `16-ui-shell` — карточка EffectCard, страницы PageSwitch, карта вкладок; осталось: живое окно ([отчёт](iterations/16-ui-shell.md))
 - 🟡 `16-ui-creative` — полные карточки Glitch, Radio, Multivoicer, не подключены; осталось: живое окно ([отчёт](iterations/16-ui-creative.md))
 - 🟡 `16-ui-synth` — полная карточка Guitar Synth, не подключена; осталось: живое окно ([отчёт](iterations/16-ui-synth.md))
-- 🔄 `16-ui-tract` — будущие модули видны на вкладках тракта
+- 🟡 `16-ui-tract` — 12 карточек на PITCH, DRIVE, MOD, AMP, EQ, CAB, вторые страницы; осталось: живое окно ([отчёт](iterations/16-ui-tract.md))
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
 - 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))

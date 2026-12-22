@@ -232,6 +232,15 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addChildComponent(postFxPage_);
     canvas_.addChildComponent(t3kPage_);
 
+    // 16-ui-tract: cards of the planned modules; PITCH and MOD have room on their only page
+    pitchPage_.addAndMakeVisible(subCard_);
+    modPage_.addAndMakeVisible(preEqCard_);
+    for (auto* card : {&hm2Card_, &namCaptureCard_, &pedalChainCard_}) drivePages_.page(1).addAndMakeVisible(*card);
+    for (auto* card : {&namAmpCard_, &piezoCard_, &secondAmpCard_}) ampPages_.page(1).addAndMakeVisible(*card);
+    eqPages_.page(1).addAndMakeVisible(palmEqCard_);
+    for (auto* card : {&irSlotsCard_, &alignCard_, &secondCabCard_}) cabPages_.page(1).addAndMakeVisible(*card);
+    eqMain_.addAndMakeVisible(eqPositionStub_);
+
     synthPage_.addAndMakeVisible(synthCard_);
     for (auto* card : {&glitchCard_, &radioCard_, &multivoicerCard_})
         creativePage_.addAndMakeVisible(*card);
@@ -258,15 +267,15 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     octOnBtn_.getProperties().set("ledPos", "right");
 
     // 2. PRE-FX PAGE (OD, DRT, PHSR, CHR)
-    kOdDrive_ = &addKnob(drivePage_, param::kOdDrive, "DRIVE", palette::kEmerald, false, "", 1, false, true, "apiStepped");
-    kOdLevel_ = &addKnob(drivePage_, param::kOdLevel, "LEVEL", palette::kEmerald, false, "", 1, false, true, "apiStepped");
-    kOdTone_  = &addKnob(drivePage_, param::kOdTone,  "TONE",  palette::kEmerald, false, "", 1, false, true, "apiStepped");
-    setupToggle(drivePage_, odOnBtn_, param::kOdOn, palette::kEmerald, "footswitch");
+    kOdDrive_ = &addKnob(driveMain_, param::kOdDrive, "DRIVE", palette::kEmerald, false, "", 1, false, true, "apiStepped");
+    kOdLevel_ = &addKnob(driveMain_, param::kOdLevel, "LEVEL", palette::kEmerald, false, "", 1, false, true, "apiStepped");
+    kOdTone_  = &addKnob(driveMain_, param::kOdTone,  "TONE",  palette::kEmerald, false, "", 1, false, true, "apiStepped");
+    setupToggle(driveMain_, odOnBtn_, param::kOdOn, palette::kEmerald, "footswitch");
 
-    kDrtDist_   = &addKnob(drivePage_, param::kDrtDist,   "DIST",   palette::kCrimson, false, "", 1, false, true, "hexGain");
-    kDrtLevel_  = &addKnob(drivePage_, param::kDrtLevel,  "VOL",    palette::kCrimson, false, "", 1, false, true, "hexGain");
-    kDrtFilter_ = &addKnob(drivePage_, param::kDrtFilter, "FILTER", palette::kCrimson, false, "", 1, false, true, "hexGain");
-    setupToggle(drivePage_, drtOnBtn_, param::kDrtOn, palette::kCrimson, "footswitch");
+    kDrtDist_   = &addKnob(driveMain_, param::kDrtDist,   "DIST",   palette::kCrimson, false, "", 1, false, true, "hexGain");
+    kDrtLevel_  = &addKnob(driveMain_, param::kDrtLevel,  "VOL",    palette::kCrimson, false, "", 1, false, true, "hexGain");
+    kDrtFilter_ = &addKnob(driveMain_, param::kDrtFilter, "FILTER", palette::kCrimson, false, "", 1, false, true, "hexGain");
+    setupToggle(driveMain_, drtOnBtn_, param::kDrtOn, palette::kCrimson, "footswitch");
 
     kPhsrRate_  = &addKnob(modPage_, param::kPhsrRate,  "RATE",     palette::kTeal, false, " Hz", 2, false, true, "apiStepped");
     kPhsrDepth_ = &addKnob(modPage_, param::kPhsrDepth, "DEPTH",    palette::kTeal, false, "",    1, false, true, "apiStepped");
@@ -281,18 +290,18 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setupToggle(modPage_, chrOnBtn_, param::kChrOn, palette::kCyan, "footswitch");
 
     // Pedal NAM strip (05-pedal-nam parameters, 05-pedal-ui controls)
-    setupToggle(drivePage_, pedalNamOnBtn_, param::kPedalNamOn, palette::kAmber);
+    setupToggle(driveMain_, pedalNamOnBtn_, param::kPedalNamOn, palette::kAmber);
     pedalNamOnBtn_.setComponentID("pedalNamOn");
     pedalNamLabel_.setComponentID("pedalNamStatus");
     pedalNamLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
     pedalNamLabel_.setMinimumHorizontalScale(1.0f);
-    drivePage_.addAndMakeVisible(pedalNamLabel_);
+    driveMain_.addAndMakeVisible(pedalNamLabel_);
     auto stylePedalAction = [&](juce::TextButton& b, const char* id, juce::Colour col) {
         b.setComponentID(id);
         b.setColour(juce::TextButton::textColourOffId, col);
         b.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
         b.getProperties().set("btnStyle", "ghost");
-        drivePage_.addAndMakeVisible(b);
+        driveMain_.addAndMakeVisible(b);
     };
     stylePedalAction(pedalNamLoadBtn_,  "pedalNamLoad",  palette::kTextPrimary);
     stylePedalAction(pedalNamT3kBtn_,   "pedalNamT3k",   palette::kCyan);
@@ -307,25 +316,25 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         pedalLoadError_.clear();
         refreshPedalNamUI();
     };
-    kPedalIn_  = &addKnob(drivePage_, param::kPedalNamIn,  "IN",  palette::kAmber, true, " dB", 1, false, true, "apiStepped");
-    kPedalOut_ = &addKnob(drivePage_, param::kPedalNamOut, "OUT", palette::kAmber, true, " dB", 1, false, true, "apiStepped");
+    kPedalIn_  = &addKnob(driveMain_, param::kPedalNamIn,  "IN",  palette::kAmber, true, " dB", 1, false, true, "apiStepped");
+    kPedalOut_ = &addKnob(driveMain_, param::kPedalNamOut, "OUT", palette::kAmber, true, " dB", 1, false, true, "apiStepped");
     kPedalIn_->slider->setComponentID("pedalNamIn");
     kPedalOut_->slider->setComponentID("pedalNamOut");
 
     // 3. AMP PAGE (NAM / TONE3000 strip + 7 Hardware Amp Knobs)
     ampSlotNameLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
     ampSlotNameLabel_.setColour(juce::Label::textColourId, palette::kTextSecondary);
-    ampPage_.addAndMakeVisible(ampSlotNameLabel_);
+    ampMain_.addAndMakeVisible(ampSlotNameLabel_);
 
-    setupToggle(ampPage_, ampUseNamBtn_,  param::kAmpUseNam,  palette::kCyan);
-    setupToggle(ampPage_, ampNormNamBtn_, param::kAmpNormNam, palette::kTeal);
-    setupToggle(ampPage_, ampBrightBtn_,  param::kAmpBright,  palette::kCyan, "metalToggle");
+    setupToggle(ampMain_, ampUseNamBtn_,  param::kAmpUseNam,  palette::kCyan);
+    setupToggle(ampMain_, ampNormNamBtn_, param::kAmpNormNam, palette::kTeal);
+    setupToggle(ampMain_, ampBrightBtn_,  param::kAmpBright,  palette::kCyan, "metalToggle");
 
     auto styleAmpAction = [&](juce::TextButton& b, juce::Colour col) {
         b.setColour(juce::TextButton::textColourOffId, col);
         b.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
         b.getProperties().set("btnStyle", "ghost");
-        ampPage_.addAndMakeVisible(b);
+        ampMain_.addAndMakeVisible(b);
     };
     styleAmpAction(ampWebPickBtn_,   palette::kTextPrimary);
     styleAmpAction(ampClearNamBtn_,  palette::kTextMuted);
@@ -354,7 +363,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         b.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
         b.getProperties().set("accent", accent.toString());
         b.setToggleState(false, juce::dontSendNotification);
-        ampPage_.addChildComponent(b);
+        ampMain_.addChildComponent(b);
     };
     styleBuzzDockBtn(buzzT3kBtn_, palette::kCyan);
     styleBuzzDockBtn(buzzWebPickBtn_, palette::kBuzzYellow);
@@ -364,17 +373,17 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
     buzzWebPickBtn_.onClick = [this] { t3kPage_.openWebPickerForSlot(3, false); };
 
-    kAmpGain_   = &addKnob(ampPage_, param::kAmpGain,     "GAIN",     palette::kTextPrimary, false, "", 1, false, true);
-    kAmpBass_   = &addKnob(ampPage_, param::kAmpBass,     "BASS",     palette::kTextPrimary, false, "", 1, false, true);
-    kAmpMid_    = &addKnob(ampPage_, param::kAmpMid,      "MID",      palette::kTextPrimary, false, "", 1, false, true);
-    kAmpTreble_ = &addKnob(ampPage_, param::kAmpTreble,   "TREBLE",   palette::kTextPrimary, false, "", 1, false, true);
-    kAmpMaster_ = &addKnob(ampPage_, param::kAmpMaster,   "MASTER",   palette::kTextPrimary, false, "", 1, false, true);
-    kAmpPres_   = &addKnob(ampPage_, param::kAmpPresence, "PRESENCE", palette::kTextPrimary, false, "", 1, false, true);
-    kAmpDepth_  = &addKnob(ampPage_, param::kAmpDepth,    "DEPTH",    palette::kTextPrimary, false, "", 1, false, true);
-    kAmpOutput_ = &addKnob(ampPage_, param::kAmpOutput,   "OUTPUT",   palette::kTextPrimary, false, " dB", 1, false, true);
+    kAmpGain_   = &addKnob(ampMain_, param::kAmpGain,     "GAIN",     palette::kTextPrimary, false, "", 1, false, true);
+    kAmpBass_   = &addKnob(ampMain_, param::kAmpBass,     "BASS",     palette::kTextPrimary, false, "", 1, false, true);
+    kAmpMid_    = &addKnob(ampMain_, param::kAmpMid,      "MID",      palette::kTextPrimary, false, "", 1, false, true);
+    kAmpTreble_ = &addKnob(ampMain_, param::kAmpTreble,   "TREBLE",   palette::kTextPrimary, false, "", 1, false, true);
+    kAmpMaster_ = &addKnob(ampMain_, param::kAmpMaster,   "MASTER",   palette::kTextPrimary, false, "", 1, false, true);
+    kAmpPres_   = &addKnob(ampMain_, param::kAmpPresence, "PRESENCE", palette::kTextPrimary, false, "", 1, false, true);
+    kAmpDepth_  = &addKnob(ampMain_, param::kAmpDepth,    "DEPTH",    palette::kTextPrimary, false, "", 1, false, true);
+    kAmpOutput_ = &addKnob(ampMain_, param::kAmpOutput,   "OUTPUT",   palette::kTextPrimary, false, " dB", 1, false, true);
 
     // 4. CAB PAGE (DualSpeakerStack + Flanking Side Columns)
-    cabPage_.addAndMakeVisible(speakerStack_);
+    cabMain_.addAndMakeVisible(speakerStack_);
     speakerStack_.onMicAChanged = [this](float pos, float dist) {
         if (auto* p1 = processor_.getAPVTS().getParameter(param::kCabAMicPos))  p1->setValueNotifyingHost(pos);
         if (auto* p2 = processor_.getAPVTS().getParameter(param::kCabAMicDist)) p2->setValueNotifyingHost(dist);
@@ -383,7 +392,10 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         if (auto* p1 = processor_.getAPVTS().getParameter(param::kCabBMicPos))  p1->setValueNotifyingHost(pos);
         if (auto* p2 = processor_.getAPVTS().getParameter(param::kCabBMicDist)) p2->setValueNotifyingHost(dist);
     };
-    speakerStack_.onAmpHeadClicked = [this] { switchTab(ActiveTab::Amp); };
+    speakerStack_.onAmpHeadClicked = [this] {
+        ampPages_.show(0); // the head is on page 1
+        switchTab(ActiveTab::Amp);
+    };
 
     auto setupCabSide = [&](int idx,
                             juce::TextButton& prevB, juce::TextButton& nextB,
@@ -395,8 +407,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         nextB.getProperties().set("btnStyle", "ghost");
         prevB.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
         nextB.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
-        cabPage_.addAndMakeVisible(prevB);
-        cabPage_.addAndMakeVisible(nextB);
+        cabMain_.addAndMakeVisible(prevB);
+        cabMain_.addAndMakeVisible(nextB);
 
         builtinBox.addItem("Clean 2x12 Open", 1);
         builtinBox.addItem("Rust 4x12 Modern", 2);
@@ -410,7 +422,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
                 refreshRigLabels();
             }
         };
-        cabPage_.addAndMakeVisible(builtinBox);
+        cabMain_.addAndMakeVisible(builtinBox);
 
         prevB.onClick = [&builtinBox] {
             const int n = builtinBox.getNumItems();
@@ -423,8 +435,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
             builtinBox.setSelectedId(((cur + 1) % n) + 1, juce::sendNotification);
         };
 
-        setupToggle(cabPage_, onB, onParam, palette::kTextPrimary, "iconPower");
-        setupToggle(cabPage_, phB, phParam, palette::kTextPrimary, "phase");
+        setupToggle(cabMain_, onB, onParam, palette::kTextPrimary, "iconPower");
+        setupToggle(cabMain_, phB, phParam, palette::kTextPrimary, "phase");
 
         // Prominent bordered studio buttons for TONE3000 IR & custom .WAV loading
         t3kB.setColour(juce::TextButton::textColourOffId, palette::kCyan);
@@ -434,11 +446,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
             t3kPage_.focusFilter(t3k::gear::kCab);
             switchTab(ActiveTab::Tone3000);
         };
-        cabPage_.addAndMakeVisible(t3kB);
+        cabMain_.addAndMakeVisible(t3kB);
 
         statusLbl.setFont(juce::FontOptions(9.5f, juce::Font::bold));
         statusLbl.setColour(juce::Label::textColourId, palette::kTextMuted);
-        cabPage_.addAndMakeVisible(statusLbl);
+        cabMain_.addAndMakeVisible(statusLbl);
 
         clearIrB.getProperties().set("btnStyle", "ghost");
         clearIrB.setColour(juce::TextButton::textColourOffId, palette::kCrimson);
@@ -446,38 +458,38 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
             processor_.clearCustomCabIr(idx);
             refreshRigLabels();
         };
-        cabPage_.addChildComponent(clearIrB);
+        cabMain_.addChildComponent(clearIrB);
     };
 
     setupCabSide(0, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_, param::kCabAOn,
                  cabAT3KBtn_, cabAIrStatusLabel_, cabAClearIrBtn_, cabAPhaseBtn_, param::kCabAPhase);
-    kCabAPos_  = &addKnob(cabPage_, param::kCabAMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
-    kCabADist_ = &addKnob(cabPage_, param::kCabAMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
-    kCabALvl_  = &addKnob(cabPage_, param::kCabALevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
-    kCabAPan_  = &addKnob(cabPage_, param::kCabAPan,     "PAN",       palette::kTextPrimary, true,  "",    2, false, false, "miniTrim");
-    kCabADly_  = &addKnob(cabPage_, param::kCabADelay,   "DELAY",     palette::kTeal,        false, " ms", 2, false, false, "miniTrim");
-    kCabAHpf_  = &addKnob(cabPage_, param::kCabAHpf,     "HPF",       palette::kTeal,        false, " Hz", 0, false, false, "miniTrim");
-    kCabALpf_  = &addKnob(cabPage_, param::kCabALpf,     "LPF",       palette::kTeal,        false, " Hz", 0, false, false, "miniTrim");
+    kCabAPos_  = &addKnob(cabMain_, param::kCabAMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
+    kCabADist_ = &addKnob(cabMain_, param::kCabAMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
+    kCabALvl_  = &addKnob(cabMain_, param::kCabALevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
+    kCabAPan_  = &addKnob(cabMain_, param::kCabAPan,     "PAN",       palette::kTextPrimary, true,  "",    2, false, false, "miniTrim");
+    kCabADly_  = &addKnob(cabMain_, param::kCabADelay,   "DELAY",     palette::kTeal,        false, " ms", 2, false, false, "miniTrim");
+    kCabAHpf_  = &addKnob(cabMain_, param::kCabAHpf,     "HPF",       palette::kTeal,        false, " Hz", 0, false, false, "miniTrim");
+    kCabALpf_  = &addKnob(cabMain_, param::kCabALpf,     "LPF",       palette::kTeal,        false, " Hz", 0, false, false, "miniTrim");
 
     setupCabSide(1, cabBPrevBtn_, cabBNextBtn_, cabBBuiltinBox_, cabBOnBtn_, param::kCabBOn,
                  cabBT3KBtn_, cabBIrStatusLabel_, cabBClearIrBtn_, cabBPhaseBtn_, param::kCabBPhase);
-    kCabBPos_  = &addKnob(cabPage_, param::kCabBMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
-    kCabBDist_ = &addKnob(cabPage_, param::kCabBMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
-    kCabBLvl_  = &addKnob(cabPage_, param::kCabBLevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
-    kCabBPan_  = &addKnob(cabPage_, param::kCabBPan,     "PAN",       palette::kTextPrimary, true,  "",    2, false, false, "miniTrim");
-    kCabBDly_  = &addKnob(cabPage_, param::kCabBDelay,   "DELAY",     palette::kAmber,       false, " ms", 2, false, false, "miniTrim");
-    kCabBHpf_  = &addKnob(cabPage_, param::kCabBHpf,     "HPF",       palette::kAmber,       false, " Hz", 0, false, false, "miniTrim");
-    kCabBLpf_  = &addKnob(cabPage_, param::kCabBLpf,     "LPF",       palette::kAmber,       false, " Hz", 0, false, false, "miniTrim");
+    kCabBPos_  = &addKnob(cabMain_, param::kCabBMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
+    kCabBDist_ = &addKnob(cabMain_, param::kCabBMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
+    kCabBLvl_  = &addKnob(cabMain_, param::kCabBLevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
+    kCabBPan_  = &addKnob(cabMain_, param::kCabBPan,     "PAN",       palette::kTextPrimary, true,  "",    2, false, false, "miniTrim");
+    kCabBDly_  = &addKnob(cabMain_, param::kCabBDelay,   "DELAY",     palette::kAmber,       false, " ms", 2, false, false, "miniTrim");
+    kCabBHpf_  = &addKnob(cabMain_, param::kCabBHpf,     "HPF",       palette::kAmber,       false, " Hz", 0, false, false, "miniTrim");
+    kCabBLpf_  = &addKnob(cabMain_, param::kCabBLpf,     "LPF",       palette::kAmber,       false, " Hz", 0, false, false, "miniTrim");
 
     // 5. EQ PAGE (Classic 9-Band / API 550B / SSL 4000 E/G / Neve 1073)
     eqClassicPane_.setInterceptsMouseClicks(false, true);
     eqApiPane_.setInterceptsMouseClicks(false, true);
     eqSslPane_.setInterceptsMouseClicks(false, true);
     eqNevePane_.setInterceptsMouseClicks(false, true);
-    eqPage_.addAndMakeVisible(eqClassicPane_);
-    eqPage_.addAndMakeVisible(eqApiPane_);
-    eqPage_.addAndMakeVisible(eqSslPane_);
-    eqPage_.addAndMakeVisible(eqNevePane_);
+    eqMain_.addAndMakeVisible(eqClassicPane_);
+    eqMain_.addAndMakeVisible(eqApiPane_);
+    eqMain_.addAndMakeVisible(eqSslPane_);
+    eqMain_.addAndMakeVisible(eqNevePane_);
 
     auto wireInstantEqKnob = [this](KnobUnit* k) {
         if (!k || !k->slider) return;
@@ -658,7 +670,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         }
         invalidateEqCurve();
     };
-    eqPage_.addAndMakeVisible(eqFlatBtn_);
+    eqMain_.addAndMakeVisible(eqFlatBtn_);
 
     // Precompute log-spaced EQ curve frequency grid once (20 Hz .. 20 kHz)
     {
@@ -679,7 +691,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         invalidateEqCurve();
         canvas_.repaint();
     };
-    eqPage_.addAndMakeVisible(eqModeSel_);
+    eqMain_.addAndMakeVisible(eqModeSel_);
     eqFlatBtn_.toFront(false);
     eqModeSel_.toFront(false);
 
@@ -823,21 +835,21 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     syncChugAdvUI();
 
     // ---- 16-tabs: DRIVE (Grind, Fuzz, Studio layout) ----
-    bindCombo(drivePage_, driveLayoutBox_, param::kDriveLayout);
+    bindCombo(driveMain_, driveLayoutBox_, param::kDriveLayout);
     driveLayoutBox_.setTooltip("Legacy: Grind, OD and DRT in series, each with its own switch. Studio: one of OD / DRT / GRIND / FUZZ");
-    bindCombo(drivePage_, driveSelBox_, param::kDriveSel);
-    setupToggle(drivePage_, driveSecBtn_, param::kPreFxSecOn, palette::kEmerald);
-    setupToggle(drivePage_, grindOnBtn_, param::kGrindOn, palette::kAmber, "footswitch");
-    setupToggle(drivePage_, grindSatBtn_, param::kGrindSat, palette::kAmber);
-    bindCombo(drivePage_, grindModeBox_, param::kGrindMode);
-    kGrindBoost_ = &addKnob(drivePage_, param::kGrindBoost, "BOOST", palette::kAmber, false, "%", 0, false, true, "apiStepped");
-    kGrindTrim_  = &addKnob(drivePage_, param::kGrindTrim,  "TRIM",  palette::kAmber, true, " dB", 1, false, true, "apiStepped");
-    setupToggle(drivePage_, fuzzOnBtn_, param::kFuzzOn, palette::kViolet, "footswitch");
-    bindCombo(drivePage_, fuzzModeBox_, param::kFuzzMode);
-    kFuzzAmount_ = &addKnob(drivePage_, param::kFuzzAmount, "FUZZ",   palette::kViolet, false, "%",   0, false, true, "hexGain");
-    kFuzzLevel_  = &addKnob(drivePage_, param::kFuzzLevel,  "LEVEL",  palette::kViolet, true,  " dB", 1, false, true, "hexGain");
-    kFuzzBass_   = &addKnob(drivePage_, param::kFuzzBass,   "BASS",   palette::kViolet, true,  " dB", 1, false, true, "hexGain");
-    kFuzzTreble_ = &addKnob(drivePage_, param::kFuzzTreble, "TREBLE", palette::kViolet, true,  " dB", 1, false, true, "hexGain");
+    bindCombo(driveMain_, driveSelBox_, param::kDriveSel);
+    setupToggle(driveMain_, driveSecBtn_, param::kPreFxSecOn, palette::kEmerald);
+    setupToggle(driveMain_, grindOnBtn_, param::kGrindOn, palette::kAmber, "footswitch");
+    setupToggle(driveMain_, grindSatBtn_, param::kGrindSat, palette::kAmber);
+    bindCombo(driveMain_, grindModeBox_, param::kGrindMode);
+    kGrindBoost_ = &addKnob(driveMain_, param::kGrindBoost, "BOOST", palette::kAmber, false, "%", 0, false, true, "apiStepped");
+    kGrindTrim_  = &addKnob(driveMain_, param::kGrindTrim,  "TRIM",  palette::kAmber, true, " dB", 1, false, true, "apiStepped");
+    setupToggle(driveMain_, fuzzOnBtn_, param::kFuzzOn, palette::kViolet, "footswitch");
+    bindCombo(driveMain_, fuzzModeBox_, param::kFuzzMode);
+    kFuzzAmount_ = &addKnob(driveMain_, param::kFuzzAmount, "FUZZ",   palette::kViolet, false, "%",   0, false, true, "hexGain");
+    kFuzzLevel_  = &addKnob(driveMain_, param::kFuzzLevel,  "LEVEL",  palette::kViolet, true,  " dB", 1, false, true, "hexGain");
+    kFuzzBass_   = &addKnob(driveMain_, param::kFuzzBass,   "BASS",   palette::kViolet, true,  " dB", 1, false, true, "hexGain");
+    kFuzzTreble_ = &addKnob(driveMain_, param::kFuzzTreble, "TREBLE", palette::kViolet, true,  " dB", 1, false, true, "hexGain");
 
     // ---- Section switches: a flag that covers two tabs has a button on each ----
     setupToggle(preFxPage_, preFxSecBtn_, param::kPitchSecOn, palette::kGold);
@@ -887,6 +899,13 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kShimMix_   = &addKnob(postFxTimePage_, param::kShimmerMix,     "MIX",     palette::kViolet, false, "%",   0, false, false, "miniTrim");
 
     // ---- POST-FX pages (PageSwitch) and Tremolo (23-tremolo) ----
+    // 16-ui-tract: the canvas art belongs to page 1 of its tab
+    for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_})
+        pages->onChange = [this](int) {
+            refreshLearnLayer();
+            canvas_.repaint();
+        };
+
     postFxPages_.onChange = [this](int) {
         tgSteps_.endGestures(); // a page switch ends a step drag, nothing else is closed
         refreshTremoloUI();
@@ -944,7 +963,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     refreshReverseUI();
 
     // ---- EQ: Doubler position ----
-    bindCombo(eqPage_, doublerLayoutBox_, param::kDoublerLayout);
+    bindCombo(eqMain_, doublerLayoutBox_, param::kDoublerLayout);
     // Read the selection before renaming: afterwards the shown text matches no item and getSelectedId() returns 0.
     const int doublerChoice = doublerLayoutBox_.getSelectedId();
     doublerLayoutBox_.changeItemText(1, "Doubler: after Cab (Legacy)"); // choice names alone do not say what moves
@@ -1177,6 +1196,11 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     eqPage_.setVisible(tab == ActiveTab::Eq);
     postFxPage_.setVisible(tab == ActiveTab::PostFx);
     t3kPage_.setVisible(tab == ActiveTab::Tone3000);
+    drivePages_.setButtonsVisible(tab == ActiveTab::Drive);
+    ampPages_.setButtonsVisible(tab == ActiveTab::Amp);
+    cabPages_.setButtonsVisible(tab == ActiveTab::Cab);
+    eqPages_.setButtonsVisible(tab == ActiveTab::Eq);
+    postFxPages_.setButtonsVisible(tab == ActiveTab::PostFx);
 
     navBar_.setActiveTab(static_cast<int>(tab));
     rigSwitcher_.setVisible(tab != ActiveTab::Tone3000);
@@ -3056,11 +3080,11 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
             case ActiveTab::Creative: break;
             case ActiveTab::PreFx:  paintPreFxStage(g);  break;
             case ActiveTab::Pitch:  paintPitchStage(g);  break;
-            case ActiveTab::Drive:  paintDriveStage(g);  break;
+            case ActiveTab::Drive:  if (drivePages_.getShownPage() == 0) paintDriveStage(g); break;
             case ActiveTab::Mod:    paintModStage(g);    break;
-            case ActiveTab::Amp:    paintAmpStage(g);    break;
-            case ActiveTab::Cab:    paintCabStage(g);    break;
-            case ActiveTab::Eq:     paintEqStage(g);     break;
+            case ActiveTab::Amp:    if (ampPages_.getShownPage() == 0) paintAmpStage(g); break;
+            case ActiveTab::Cab:    if (cabPages_.getShownPage() == 0) paintCabStage(g); break;
+            case ActiveTab::Eq:     if (eqPages_.getShownPage() == 0) paintEqStage(g); break;
             case ActiveTab::PostFx: paintPostFxStage(g); break;
             case ActiveTab::Tone3000:
                 break;
@@ -3196,6 +3220,22 @@ void BuzzRigEditor::resized() {
     glitchCard_.setBox({24, 24, 352, 480}); // 480: the full control sets (16-ui-creative) keep 44 px knobs
     radioCard_.setBox({394, 24, 352, 480});
     multivoicerCard_.setBox({764, 24, 352, 480});
+
+    // 16-ui-tract: page buttons and the cards of the planned modules
+    for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_}) pages->layout(drivePage_.getLocalBounds());
+    subCard_.setBox({928, 78, 188, 368});
+    preEqCard_.setBox({797, kModCardY, 319, 396});
+    hm2Card_.setBox({24, 24, 300, 480});
+    namCaptureCard_.setBox({340, 24, 368, 480});
+    pedalChainCard_.setBox({724, 24, 392, 480});
+    namAmpCard_.setBox({24, 24, 420, 480});
+    piezoCard_.setBox({460, 24, 300, 480});
+    secondAmpCard_.setBox({776, 24, 340, 480});
+    palmEqCard_.setBox({310, 24, 520, 480});
+    irSlotsCard_.setBox({24, 24, 740, 480});
+    alignCard_.setBox({780, 24, 336, 236});
+    secondCabCard_.setBox({780, 268, 336, 236});
+    eqPositionStub_.setBounds(356, 498, 330, 22); // beside the Doubler list
 
     // PRE-FX page: section switch, the compressor card {20, 52, 400, 420} and the Trance Gate card {440, 52, 680, 420}
     {

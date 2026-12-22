@@ -11,6 +11,7 @@
 #include "ui/IntegrationWidgets.h"
 #include "ui/CreativeCards.h"
 #include "ui/SynthCard.h"
+#include "ui/TractCards.h"
 #include "ui/PageSwitch.h"
 #include "ui/Tone3000BrowserPanel.h"
 #include "ui/TranceGateSteps.h"
@@ -385,10 +386,40 @@ private:
     EffectCard radioCard_{radioCardSpec()};
     EffectCard multivoicerCard_{multivoicerCardSpec()};
 
-    // POST-FX pages (window state only) and the Tremolo card (23-tremolo)
-    PageSwitch postFxPages_{postFxPage_,
-        {{"postFxPageTime", "DELAY / REVERB / SHIMMER", "POST-FX page 1: Delay, Reverb, Shimmer", 220},
-         {"postFxPageMod", "TREMOLO / REVERSE", "POST-FX page 2: Tremolo (runs before the Delay), Reverse Delay (runs after it)", 170}},
+    // 16-ui-tract: planned modules of the sound path, not connected (ui/TractCards.h)
+    EffectCard subCard_{subCardSpec()}, preEqCard_{preEqCardSpec()};
+    EffectCard hm2Card_{hm2CardSpec()}, namCaptureCard_{namCaptureCardSpec()}, pedalChainCard_{pedalChainCardSpec()};
+    EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};
+    EffectCard palmEqCard_{palmEqCardSpec()};
+    EffectCard irSlotsCard_{irSlotsCardSpec()}, alignCard_{alignCardSpec()}, secondCabCard_{secondCabCardSpec()};
+    EqPositionStub eqPositionStub_;
+
+    // Pages (window state only). Page 1 of DRIVE, AMP, CAB and EQ holds the working controls.
+    PageSwitch drivePages_{drivePage_, canvas_,
+        {{"drivePageMain", "OD / DRT / GRIND / FUZZ", "DRIVE page 1: the four pedals and Pedal NAM"},
+         {"drivePageMore", "HM-2 / NAM / CHAIN", "DRIVE page 2: HM-2, NAM capture, Pedal NAM chain. Not connected yet"}},
+        2302};
+    PageSwitch ampPages_{ampPage_, canvas_,
+        {{"ampPageMain", "AMP HEAD", "AMP page 1: the amp channels"},
+         {"ampPageMore", "NAM / PIEZO / 2ND AMP", "AMP page 2: NAM Amp, Piezo, second amp. Not connected yet"}},
+        2303};
+    PageSwitch cabPages_{cabPage_, canvas_,
+        {{"cabPageMain", "CAB A / B", "CAB page 1: Cab A and B"},
+         {"cabPageMore", "IR C-F / ALIGN / 2ND", "CAB page 2: IR slots C-F, Align, second cab. Not connected yet"}},
+        2304};
+    PageSwitch eqPages_{eqPage_, canvas_,
+        {{"eqPageMain", "CONSOLE EQ", "EQ page 1: the four console equalisers"},
+         {"eqPageMore", "PALM EQ", "EQ page 2: Palm EQ. Not connected yet"}},
+        2305};
+    juce::Component& driveMain_ = drivePages_.page(0);
+    juce::Component& ampMain_ = ampPages_.page(0);
+    juce::Component& cabMain_ = cabPages_.page(0);
+    juce::Component& eqMain_ = eqPages_.page(0);
+
+    // POST-FX pages and the Tremolo card (23-tremolo)
+    PageSwitch postFxPages_{postFxPage_, canvas_,
+        {{"postFxPageTime", "DELAY / REV / SHIMMER", "POST-FX page 1: Delay, Reverb, Shimmer"},
+         {"postFxPageMod", "TREMOLO / REVERSE", "POST-FX page 2: Tremolo (runs before the Delay), Reverse Delay (runs after it)"}},
         2301};
     juce::Component& postFxTimePage_ = postFxPages_.page(0);
     juce::Component& postFxModPage_ = postFxPages_.page(1);
