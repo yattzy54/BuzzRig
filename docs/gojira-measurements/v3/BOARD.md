@@ -12,7 +12,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 139** · ✅ 42 · 🟡 56 · 🔄 1 · ➡️ 1 · ⬜ 39 · ⛔ 0
+**Всего 140** · ✅ 42 · 🟡 56 · 🔄 1 · ➡️ 1 · ⬜ 40 · ⛔ 0
 
 ## Сейчас в работе (1)
 
@@ -20,7 +20,7 @@
 |---|---|
 | 🔄 [`16-test-debt`](TASKS.md) | три известных падения тестов |
 
-## Можно брать (26)
+## Можно брать (27)
 
 | ID | Задача |
 |---|---|
@@ -36,6 +36,7 @@
 | ⬜ [`23-tremolo`](TASKS.md) | Tremolo |
 | ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate |
 | ⬜ [`23-reverse-delay`](TASKS.md) | Reverse Delay |
+| ⬜ [`07-nam-capture`](TASKS.md) | режим «NAM capture» для Fuzz, OD, DRT и Grind |
 | ⬜ [`11-mir-cpu`](TASKS.md) | замер CPU мульти-IR |
 | ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
@@ -183,7 +184,7 @@
 </details>
 
 <details open>
-<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/9 готово, 8 частично</summary>
+<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/10 готово, 8 частично</summary>
 
 - ✅ `07-s4` — сверка АЧХ S4 OD/DRT с Gojira X ([отчёт](iterations/07-s4.md))
 - 🟡 `07-drt-filter` — закон ручки Filter DRT; осталось: слух, хост ([отчёт](iterations/07-drt-filter.md))
@@ -194,6 +195,7 @@
 - 🟡 `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
 - 🟡 `07-studio-drive` — выбор OD/DRT/Grind/Fuzz с кроссфейдом 15 мс, 34/34; осталось: слух, хост ([отчёт](iterations/07-studio-drive.md))
 - 🟡 `07-sat` — плагин `BuzzRig Grind`: 57/57; хост и слух не проверены ([отчёт](iterations/07-grind-satellite.md))
+- ⬜ `07-nam-capture` — режим «NAM capture» для Fuzz, OD, DRT и Grind
 </details>
 
 ### P1 · гитарный тракт
