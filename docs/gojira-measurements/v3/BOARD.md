@@ -12,13 +12,11 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 159** · ✅ 46 · 🟡 69 · 🔄 1 · ➡️ 0 · ⬜ 43 · ⛔ 0
+**Всего 160** · ✅ 46 · 🟡 70 · 🔄 0 · ➡️ 0 · ⬜ 44 · ⛔ 0
 
-## Сейчас в работе (1)
+## Сейчас в работе (0)
 
-| ID | Задача |
-|---|---|
-| 🔄 [`00d-tc09-full`](TASKS.md) | остаток TC-09 |
+Пусто.
 
 ## Можно брать (21)
 
@@ -60,7 +58,7 @@
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 | ⬜ [`22-host-final`](TASKS.md) | повторная проверка в хосте и на слух | 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 
-## Ждут зависимости или решения (14)
+## Ждут зависимости или решения (15)
 
 | ID | Задача | Ждёт |
 |---|---|---|
@@ -75,6 +73,7 @@
 | ⬜ [`18-tracker-latency`](TASKS.md) | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker! |
 | ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
+| ⬜ [`00d-tc09-shape`](TASKS.md) | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB | 21-sub-block |
 | ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-final, 22-ab |
@@ -88,7 +87,7 @@
 ### P0 · сохранность сессий и первый комплект
 
 <details open>
-<summary><b>00 · База, фикстуры и замеры M0–M2</b> — 15/18 готово, 2 частично</summary>
+<summary><b>00 · База, фикстуры и замеры M0–M2</b> — 15/19 готово, 3 частично</summary>
 
 - ✅ `00a` — исходная сборка, 130 параметров, S1 побайтно ([отчёт](iterations/00a.md))
 - `00b` · фикстуры Legacy
@@ -104,7 +103,8 @@
 - 🟡 `00d` · Chug TC-09 / M1
   - ✅ `00d-tc09-a` — база на `6e2f246` ([отчёт](iterations/00d-tc09-a.md))
   - ✅ `00d-tc09-b` — повторяемость эталона Thall ([отчёт](iterations/00d-tc09-b.md))
-  - 🔄 `00d-tc09-full` — 24/84 M1 PASS; осталось: затухание F0, восстановление −1 dB, слух ([отчёт](iterations/00d-tc09-full.md))
+  - 🟡 `00d-tc09-full` — F0 и восстановление измерены, цели на низких нотах не выполнены, M1 24/84; осталось: слух ([отчёт](iterations/00d-tc09-full.md))
+  - ⬜ `00d-tc09-shape` — Chug Advanced: сила среза по атаке и удержание низких нот
 - `00e` · инвентаризация M2
   - ✅ `00e` — Rabea X / Colossus Fuzz ([отчёт](iterations/00e.md))
   - ✅ `00e-vintage` — 5 точек, 28 рендеров ([отчёт](iterations/00e-vintage.md))
