@@ -38,6 +38,13 @@ static void check(bool ok, const std::string& name, const std::string& detail = 
     std::cout << (ok ? "PASS  " : "FAIL  ") << name << (detail.empty() ? "" : "  [" + detail + "]") << "\n";
 }
 
+// What a plug-in wrapper (AU/VST3) sees: latency-change notifications from the processor.
+struct LatencyCounter : juce::AudioProcessorListener {
+    int latencyChanges = 0;
+    void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override {}
+    void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails& d) override { latencyChanges += d.latencyChanged ? 1 : 0; }
+};
+
 static void setPlain(juce::AudioProcessorValueTreeState& a, const char* id, double v) {
     auto* p = a.getParameter(id);
     p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(v)));
@@ -372,6 +379,75 @@ int main(int argc, char** argv) {
         check(e->choiceOn(1) && e->choiceOn(3) && !e->choiceOn(0) && !e->choiceOn(2), "editor shows Step + HQ");
         check(e->pdcText().contains(juce::String(latHq)), "editor shows PDC", e->pdcText().toStdString());
         check(e->shiftText().contains("-2.88"), "editor shows the effective (stepped + cents) shift", e->shiftText().toStdString());
+    }
+
+    // ---- 8. Latency notifications on state restore (listener attached after construction, as AU/VST3 do) --------
+    {
+        juce::MemoryBlock blobLive, blobHq;
+        {
+            TransposeSatelliteProcessor s;
+            s.getStateInformation(blobLive);
+            setPlain(s.getValueTreeState(), "quality", 1);
+            s.getStateInformation(blobHq);
+        }
+        const juce::String junk = "not a state blob";
+        const juce::String foreign = "<OTHER_STATE quality=\"1\"/>";
+        const juce::MemoryBlock noise(junk.toRawUTF8(), junk.getNumBytesAsUTF8());
+        const juce::MemoryBlock other(foreign.toRawUTF8(), foreign.getNumBytesAsUTF8());
+
+        struct Case { const char* name; bool startHq; bool restoreHq; };
+        for (const Case c : {Case{"Live -> Live", false, false}, Case{"Live -> HQ", false, true},
+                             Case{"HQ -> Live", true, false}, Case{"HQ -> HQ", true, true}}) {
+            TransposeSatelliteProcessor d;
+            if (c.startHq)
+                d.setStateInformation(blobHq.getData(), static_cast<int>(blobHq.getSize()));
+            LatencyCounter l;
+            d.addListener(&l);
+            const auto& blob = c.restoreHq ? blobHq : blobLive;
+            d.setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+            const std::string name = c.name;
+            check(l.latencyChanges == 1, name + ": one latency notification per restore", std::to_string(l.latencyChanges));
+            check(d.getLatencySamples() == (c.restoreHq ? latHq : latLive), name + ": restored PDC",
+                  std::to_string(d.getLatencySamples()));
+            d.updateReportedLatency();   // 20 Hz timer tick after the restore
+            check(l.latencyChanges == 1, name + ": timer tick after restore adds nothing", std::to_string(l.latencyChanges));
+            d.removeListener(&l);
+        }
+
+        {
+            TransposeSatelliteProcessor d;
+            LatencyCounter l;
+            d.addListener(&l);
+            d.setStateInformation(blobLive.getData(), static_cast<int>(blobLive.getSize()));
+            d.setStateInformation(blobLive.getData(), static_cast<int>(blobLive.getSize()));
+            check(l.latencyChanges == 2, "same state restored twice: two notifications", std::to_string(l.latencyChanges));
+            setPlain(d.getValueTreeState(), "quality", 1);
+            d.updateReportedLatency();   // timer picks up the parameter change
+            check(l.latencyChanges == 3 && d.getLatencySamples() == latHq, "quality change: one notification from the timer",
+                  std::to_string(l.latencyChanges));
+            d.updateReportedLatency();
+            check(l.latencyChanges == 3, "second timer tick adds nothing", std::to_string(l.latencyChanges));
+            d.prepareToPlay(96000.0, 512);   // host prepare at a new rate: PDC changes, one notification
+            const int changes = l.latencyChanges;
+            check(changes == 4, "prepareToPlay at 96 kHz: one notification", std::to_string(changes));
+            d.setStateInformation(blobHq.getData(), static_cast<int>(blobHq.getSize()));
+            check(l.latencyChanges == changes + 1, "restore after prepare: one notification", std::to_string(l.latencyChanges));
+            d.removeListener(&l);
+        }
+
+        {
+            TransposeSatelliteProcessor d;
+            LatencyCounter l;
+            d.addListener(&l);
+            const auto before = snapshot(d.getValueTreeState());
+            const int pdc = d.getLatencySamples();
+            d.setStateInformation(noise.getData(), static_cast<int>(noise.getSize()));
+            d.setStateInformation(other.getData(), static_cast<int>(other.getSize()));
+            d.setStateInformation(nullptr, 0);
+            check(l.latencyChanges == 0, "garbage, foreign and empty state: no notification", std::to_string(l.latencyChanges));
+            check(snapshot(d.getValueTreeState()) == before && d.getLatencySamples() == pdc, "garbage, foreign and empty state: nothing changed");
+            d.removeListener(&l);
+        }
     }
 
     if (argc > 1 && std::string(argv[1]) == "--m4") m4Table();

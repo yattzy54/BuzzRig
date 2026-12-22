@@ -565,7 +565,7 @@ int main(int argc, char** argv) {
                             return info.hasModel && info.filePath == path;
                         }
                         const auto info = proc->getCabSlotInfo(index);
-                        return info.isCustomIr && info.filePath == path;
+                        return info.isCustomIr && info.filePath == path && !proc->isCabIrLoadPending(index);
                     }, 30000)) {
                         std::cerr << "ERROR: fixture asset load timed out: " << path << "\n";
                         return 1;

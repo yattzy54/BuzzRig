@@ -342,6 +342,18 @@ target_link_libraries(buzzrig_routing_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Cabinet IR ready from the first sample (v3 card 11-ir-start): cold starts, re-prepare, load races.
+add_executable(buzzrig_ir_start_test tests/buzzrig_ir_start_test.cpp)
+target_include_directories(buzzrig_ir_start_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_ir_start_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_ir_start_test PRIVATE
+    BuzzRig
+    juce::juce_audio_formats
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Studio Gate strip of the editor, headless (v3 stage 08-gate-ui).
 add_executable(buzzrig_gate_ui_test tests/buzzrig_gate_ui_test.cpp)
 target_include_directories(buzzrig_gate_ui_test PRIVATE

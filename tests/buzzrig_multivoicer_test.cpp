@@ -708,6 +708,49 @@ static void testProcessor(const char* snapshot) {
     }
 }
 
+// What a plug-in wrapper (AU/VST3) sees: latency-change notifications from the processor.
+struct LatencyCounter : juce::AudioProcessorListener {
+    int latencyChanges = 0;
+    void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override {}
+    void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails& d) override { latencyChanges += d.latencyChanged ? 1 : 0; }
+};
+
+// ---- 7. Latency notifications on state restore (listener attached after construction) -----------------------
+static void testLatencyNotifications() {
+    juce::MemoryBlock blob;
+    {
+        MultivoicerSatelliteProcessor saved;
+        saved.getStateInformation(blob);
+    }
+    const juce::String junk = "not a state blob";
+    const juce::String foreign = "<OTHER_STATE voices=\"2\"/>";
+    const juce::MemoryBlock noise(junk.toRawUTF8(), junk.getNumBytesAsUTF8());
+    const juce::MemoryBlock other(foreign.toRawUTF8(), foreign.getNumBytesAsUTF8());
+
+    {
+        // Restore at the constructor's latency: the value does not change, the host must still hear it once.
+        MultivoicerSatelliteProcessor p;
+        LatencyCounter l;
+        p.addListener(&l);
+        p.setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+        check(l.latencyChanges == 1, "restore at unchanged PDC: one latency notification, got " + std::to_string(l.latencyChanges));
+        p.setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+        check(l.latencyChanges == 2, "second restore: one more notification, got " + std::to_string(l.latencyChanges));
+        p.prepareToPlay(48000.0, 512);   // same rate: nothing new to announce
+        check(l.latencyChanges == 2, "prepareToPlay at unchanged PDC adds nothing, got " + std::to_string(l.latencyChanges));
+        p.prepareToPlay(96000.0, 512);   // new rate: PDC changes, one notification from setLatencySamples
+        check(l.latencyChanges == 3, "prepareToPlay at 96 kHz: one notification, got " + std::to_string(l.latencyChanges));
+        p.setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+        check(l.latencyChanges == 4, "restore after 96 kHz prepare: one notification, got " + std::to_string(l.latencyChanges));
+        check(p.getLatencySamples() > 0, "PDC still reported after restore");
+        p.setStateInformation(noise.getData(), static_cast<int>(noise.getSize()));
+        p.setStateInformation(other.getData(), static_cast<int>(other.getSize()));
+        p.setStateInformation(nullptr, 0);
+        check(l.latencyChanges == 4, "garbage, foreign and empty state: no notification, got " + std::to_string(l.latencyChanges));
+        p.removeListener(&l);
+    }
+}
+
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
     testHarmonyTable();
@@ -718,6 +761,7 @@ int main(int argc, char** argv) {
     testPlacement();
     testBlockSizesAndBypassToggle();
     testProcessor(argc > 1 ? argv[1] : nullptr);
+    testLatencyNotifications();
     std::printf("%d/%d checks passed\n", gChecks - gFailed, gChecks);
     return gFailed == 0 ? 0 : 1;
 }

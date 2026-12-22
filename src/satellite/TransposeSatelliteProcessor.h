@@ -125,7 +125,12 @@ public:
         if (auto xml = getXmlFromBinary(data, size))
             if (xml->hasTagName(apvts_.state.getType())) {
                 apvts_.replaceState(juce::ValueTree::fromXml(*xml));
+                // setLatencySamples() announces only a change. An unchanged PDC is announced here: AU hosts register
+                // their latency listener after construction and kept PDC 0 otherwise (same as ChugSatelliteProcessor).
+                const int before = getLatencySamples();
                 updateReportedLatency();
+                if (getLatencySamples() == before)
+                    updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withLatencyChanged(true));
             }
     }
 
