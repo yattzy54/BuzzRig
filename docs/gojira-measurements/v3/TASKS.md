@@ -60,7 +60,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | 0 · основа | `04-sub-limit` → `05-amp-cab-global` → `16-test-debt` → `16-test-runner` | — | Все тесты проходят или имеют обоснованный допуск; первый отсчёт рендера воспроизводим |
 | 0Б · исправления | `05-nam-start` → `10-wow-fix` → `04-chug-96k` → `04-chug-switch` | `09-hq-attack`, `00d-tc09-full` | Дефекты закрыты своими тестами; Transpose, OCT и PolyShift без регрессии |
 | 1 · хост и слух | `22-host-prep` → человек: `22-host-sats`, `22-listen`, `16-output`, `00b-v4`, `22-loopback` | — | Дефекты из хоста заведены задачами. Волну 2 держит только `22-host-prep`, проверки человека идут рядом |
-| 2 · Pre-FX и EQ | `10-comp-connect` → `10-eq-connect` → `12-eq-position` | `09-live`, `12-palm-eq-detect` | О1–О8 после каждой задачи |
+| 2 · Pre-FX и EQ | `16-tabs-order` → `10-comp-connect` → `10-eq-connect` → `12-eq-position` | `09-live`, `12-palm-eq-detect` | О1–О8 после каждой задачи |
 | 3 · новые функции | `23-trance-gate` → `23-reverse-delay` | `06-modern-fit4`, `18-tracker-latency` | О1–О8; общий транспорт хоста сделан один раз в `23-trance-gate` |
 | 4 · кабинет | `11-mir-cpu` → `11-mir-dsp` → `11-mir-ui` → `11-cab-align` → `11-cab-mics` | `11-cln`, `11-rust` | Старые сессии A/B побитно; p99 CPU в пределах цели; IR прослушаны владельцем |
 | 5 · творческие блоки | `15-radio-int` → `17-glitch-int` → `19-synth-int` → `20-multi-int` | — | Паритет с сателлитом. Последние две ждут `DONE` у `18-tracker`, для него нужна разметка DI человеком |
@@ -109,8 +109,11 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | R7 | Эталон для HM-2 | Выбор поручен агенту: Swedish Chainsaw в Helix Stadium Native, для сверки Boss HM-2 в AmpliTube 5 | `21-hm2` |
 | R8 | Верх Sub Mix | Ограничить 50 %. Вердикт по хвосту саба (G3) остаётся за слухом | `04-sub-limit`, `04-sub-c` |
 | R9 | Выбор «Amp+Cab» хранить в проекте или глобально | В проекте; для новых проектов — глобальное значение по умолчанию | `05-amp-cab-global` |
+| R10 | Состав и порядок вкладок | SYNTH · PRE-FX · PITCH · DRIVE · MOD · AMP · EQ · CAB · POST-FX · CREATIVE, отдельно TONE3000. PRE-FX — Compressor и Trance Gate; PITCH — WOW и OCT; MOD — Phaser и Chorus, позже Pre-EQ. Пустые SYNTH и CREATIVE не скрывать. Обработка от вкладок не зависит (R2) | `16-tabs-order`, `10-comp-connect`, `10-eq-connect`, `23-trance-gate` |
+| R11 | Место Trance Gate | В начале цепи: Chug → Compressor → Trance Gate → WOW. Одна позиция, без PRE/POST | `23-trance-gate` |
+| R12 | Компрессор рядом с октаверами | Нет: отдельно от WOW и OCT, на вкладке PRE-FX | `10-comp-connect` |
 
-R1–R9 приняты 22.12.2026. Открытых вопросов нет.
+R1–R12 приняты 22.12.2026. Открытых вопросов нет.
 
 ---
 
@@ -211,12 +214,22 @@ R1–R9 приняты 22.12.2026. Открытых вопросов нет.
 
 ## Pre-FX и EQ: подключить готовое
 
+### 16-tabs-order · новый порядок и состав вкладок
+- Исполнитель: агент
+- Зависит: 23-reverse-delay
+- Файлы: `src/buzzrig/ui/HardwareWidgets.h`, `BuzzRigEditor.*`, `tests/buzzrig_integration_ui_test.cpp`.
+- Контекст: решение R10. Сейчас вкладки не совпадают с путём сигнала: EQ последний, WOW/OCT после DRIVE, Phaser и Chorus вместе с WOW/OCT.
+- Сделать: одиннадцать кнопок по R10; WOW и OCT на PITCH, Phaser и Chorus на MOD; место под Compressor и Trance Gate на PRE-FX. Проверить на вкладке EQ подсветку выбранной модели, лишний символ в подписи кривой и пустой список внизу слева.
+- Не делать: менять обработку, параметры, секции и состояние.
+- Проверка: снимки всех вкладок 100/150/200 %, наложения, переход к вкладке из других мест окна, MIDI Learn, рендер старых настроек.
+- Приёмка: О1, О6–О8; у каждого параметра есть орган; секции включаются с тех вкладок, где лежат их эффекты.
+
 ### 10-comp-connect · компрессор в тракт
 - Исполнитель: агент
-- Зависит: 10-comp, 11-ir-start
+- Зависит: 10-comp, 16-tabs-order
 - Файлы: `src/buzzrig/dsp/InputComp.h`, `BuzzRigProcessor.*`, `BuzzRigEditor.*`, `CMakeLists.txt`, новый тест процессора.
-- Контекст: ядро готово, 77/77, задержка 0 ([10-comp](iterations/10-comp.md)). Место: сразу после блока «4b» Chug и перед WOW. Активен при `pitchSecOn` и своём включении.
-- Сделать: по [рецепту](#рецепт-подключить-эффект-в-buzzrig). Параметры `compOn` (выкл), `compMode` (VCA, Opt), `compThresh` −60…0 (−24 дБ), `compRatio` 1…20 (4), `compAttack` 0,1…100 (10 мс), `compRelease` 10…1000 (100 мс), `compMix` 0…100 (50 %), `compMakeup` ±12 (0 дБ). `compOn` управляет `Parameters::bypass`. На PRE-FX органы и индикатор подавления из `currentReductionDb()` через атомарное значение, индикатор перегруза входа.
+- Контекст: ядро готово, 77/77, задержка 0 ([10-comp](iterations/10-comp.md)). Место: сразу после блока «4b» Chug и перед Trance Gate и WOW. Активен при `pitchSecOn` и своём включении.
+- Сделать: по [рецепту](#рецепт-подключить-эффект-в-buzzrig). Параметры `compOn` (выкл), `compMode` (VCA, Opt), `compThresh` −60…0 (−24 дБ), `compRatio` 1…20 (4), `compAttack` 0,1…100 (10 мс), `compRelease` 10…1000 (100 мс), `compMix` 0…100 (50 %), `compMakeup` ±12 (0 дБ). `compOn` управляет `Parameters::bypass`. На PRE-FX (R10, R12) органы и индикатор подавления из `currentReductionDb()` через атомарное значение, индикатор перегруза входа.
 - Не делать: второй ограничитель; изменение констант ядра. Отклонение 0,364 дБ на 100 Гц при допуске 0,3 известно и остаётся отдельным вопросом.
 - Проверка: `buzzrig_input_comp_test`; новый тест: выход процессора с остальными секциями выключенными равен `InputComp` на выходе Chug; рендер DI с `--set compOn=1`.
 - Приёмка: выключенный и Mix 0 побитно прежние; О1–О8. Слух и хост в остаток.
@@ -226,7 +239,7 @@ R1–R9 приняты 22.12.2026. Открытых вопросов нет.
 - Зависит: 10-eq, 11-ir-start
 - Файлы: `src/buzzrig/dsp/PreEq.h`, `BuzzRigProcessor.*`, `BuzzRigEditor.*`, `CMakeLists.txt`, новый тест процессора.
 - Контекст: ядро готово, 38/38, задержка 0 ([10-eq](iterations/10-eq.md)). Место: внутри блока `preFxSecOn`, после Chorus, перед Amp.
-- Сделать: по [рецепту](#рецепт-подключить-эффект-в-buzzrig). `preEqOn` (выкл) и три полосы `preEq1…3` с суффиксами `Freq` 40…16000 Гц (200/1500/4500, логарифмически), `Q` 0,3…8 (1), `Gain` ±12 (0 дБ). Органы на PRE-FX.
+- Сделать: по [рецепту](#рецепт-подключить-эффект-в-buzzrig). `preEqOn` (выкл) и три полосы `preEq1…3` с суффиксами `Freq` 40…16000 Гц (200/1500/4500, логарифмически), `Q` 0,3…8 (1), `Gain` ±12 (0 дБ). Органы на MOD (R10).
 - Проверка: `buzzrig_pre_eq_test`; тест процессора против ядра; регрессия OD, DRT, Phaser, Chorus: `buzzrig_od_state_test`, `buzzrig_drt_filter_test`, `buzzrig_studio_drive_test`.
 - Приёмка: плоский EQ побитно прозрачен, четыре прежние педали без изменений; О1–О8.
 
@@ -255,10 +268,10 @@ R1–R9 приняты 22.12.2026. Открытых вопросов нет.
 
 ### 23-trance-gate · Trance Gate
 - Исполнитель: агент
-- Зависит: 23-trance-gate-core, 11-ir-start
-- Файлы: готовое ядро `src/buzzrig/dsp/TranceGate.h`, `BuzzRigProcessor.*`, вкладка CREATIVE в `BuzzRigEditor.*`, `CMakeLists.txt`, новый тест.
-- Контекст: ядро `TranceGate.h` готово, решения и границы — в [отчёте](iterations/23-trance-gate-core.md). место — после Tremolo (без него после Doubler Legacy), перед Delay, чтобы хвосты звучали. Чтение транспорта с темпом, позицией и циклом есть в `GlitchSatelliteProcessor.h`: вынеси в общую функцию, ей воспользуется `17-glitch-int`.
-- Сделать: по [рецепту](#рецепт-подключить-эффект-в-buzzrig). `tgOn` (выкл), `tgSteps` {16, 32}, `tgRate` {1/8, 1/16, 1/16T, 1/32}, `tgAttack` и `tgRelease` 1…200 мс, не длиннее шага, `tgSwing` 0…75 %, `tgMix` 0…100 (100 %), `tgTrigger` {Host, Input}, `tgThresh` −60…0 дБ, `tgStep01…32` 0…1 (первая половина узора 1, остальное 0,25). Input запускает узор атакой DI до искажений. Без транспорта — внутренние часы от нуля. Редактор шагов мышью.
+- Зависит: 23-trance-gate-core, 10-comp-connect
+- Файлы: готовое ядро `src/buzzrig/dsp/TranceGate.h`, `BuzzRigProcessor.*`, вкладка PRE-FX в `BuzzRigEditor.*`, `CMakeLists.txt`, новый тест.
+- Контекст: ядро `TranceGate.h` готово, решения и границы — в [отчёте](iterations/23-trance-gate-core.md). место (R11) — после Chug и Compressor, перед WOW; активен при `pitchSecOn` и своём включении. Чтение транспорта с темпом, позицией и циклом есть в `GlitchSatelliteProcessor.h`: вынеси в общую функцию, ей воспользуется `17-glitch-int`.
+- Сделать: сдвинуть `ppq` на задержку тракта до эффекта, то же исправить у Tremolo; по [рецепту](#рецепт-подключить-эффект-в-buzzrig). `tgOn` (выкл), `tgSteps` {16, 32}, `tgRate` {1/8, 1/16, 1/16T, 1/32}, `tgAttack` и `tgRelease` 1…200 мс, не длиннее шага, `tgSwing` 0…75 %, `tgMix` 0…100 (100 %), `tgTrigger` {Host, Input}, `tgThresh` −60…0 дБ, `tgStep01…32` 0…1 (первая половина узора 1, остальное 0,25). Input запускает узор атакой DI до искажений. Без транспорта — внутренние часы от нуля. Редактор шагов мышью.
 - Проверка: 60/120/180 и 137,3 BPM, старт вне такта, цикл, перемотка, смена темпа на границе блока, блоки 1/64/512/4096.
 - Приёмка: ошибка начала шага 0 отсчётов при постоянном темпе в блоке; ограничение при смене темпа внутри блока измерено и записано; все шаги 1 или Mix 0 побитно прозрачны; цикл повторяется побитно; задержка 0; О1–О8.
 - Референс: Kilohearts Trance Gate, ShaperBox VolumeShaper.
