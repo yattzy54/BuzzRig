@@ -30,6 +30,9 @@ OFF = dict(pitchSecOn=0, preFxSecOn=0, ampSecOn=0, eqSecOn=0, cabSecOn=0, postFx
 DRYPITCH = dict(OFF, pitchSecOn=1, wowMix=0, octDry=100, oct1=0, oct2=0)
 # number and name, plug-in, parameters, source, envelopes {parameter: [(second, normalized value, shape)]}, extra
 ramp = [(0, 0, 0), (4, 0, 0), (8, 1, 0), (12, 1, 0), (16, 0, 0)]
+onoff = [(0, 0, 1), (6, 1, 1), (12, 0, 1), (18, 1, 1)]
+PAIR1 = dict(tgOn=1, octOn=1, oct1=100)                      # PRE-FX chops, PITCH adds the lower octave
+PAIR2 = dict(drtOn=1, drtDist=8, phsrOn=1, phsrMix=10)       # DRIVE distorts, MOD sweeps
 LISTEN = [
     ("01 BuzzRig по умолчанию", B, {}, "di", {}, ""),
     ("02 BuzzRig WOW педаль", B, dict(wowOn=1), "di", {"wowPedal": [(0, 1, 0), (2, 1, 0), (3, 0, 0), (4, 1, 0), (4.3, 0, 0), (4.6, 1, 0), (10, 1, 0), (18, 0, 0)]}, ""),
@@ -39,6 +42,11 @@ LISTEN = [
     ("06 BuzzRig Shimmer Freeze", B, dict(shimmerOn=1), "di", {"shimmerFreeze": [(0, 0, 1), (6, 1, 1), (12, 0, 1), (18, 1, 1), (24, 0, 1)]}, ""),
     ("07 BuzzRig DRT и OD новые", B, dict(drtOn=1, drtDist=2, drtFilter=2), "low", {}, ""),
     ("08 BuzzRig DRT и OD старые", B, dict(drtOn=1, drtDist=2, drtFilter=2, _old=1), "low", {}, ""),
+    # 24-sections: a project from before it; the shared switch of a pair is off (09) or automated (10)
+    ("09а BuzzRig пара PRE-FX и PITCH выключена", B, dict(PAIR1, pitchSecOn=0), "di", {}, ""),
+    ("09б BuzzRig пара DRIVE и MOD выключена", B, dict(PAIR2, preFxSecOn=0), "di", {}, ""),
+    ("10а BuzzRig Pitch Section по линии", B, dict(PAIR1, pitchSecOn=0), "di", {"pitchSecOn": onoff}, ""),
+    ("10б BuzzRig Pre-FX Section по линии", B, dict(PAIR2, preFxSecOn=0), "di", {"preFxSecOn": onoff}, ""),
     ("11 Chug", "BzCh", {}, "low", {"sub_mix": [(0, 0, 0), (6, 0, 0), (10, 0.5, 0), (20, 0.5, 0), (24, 0, 0)]}, ""),
     ("12 Grind", "BzGr", {}, "di", {"grind": ramp}, ""),
     ("13 Gate от ключа", "BzGt", dict(detector=1), "tone", {}, "key"),
