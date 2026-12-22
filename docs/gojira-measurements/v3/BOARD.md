@@ -12,13 +12,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 128** · ✅ 51 · 🟡 42 · 🔄 0 · ➡️ 3 · ⬜ 31 · ⛔ 1
+**Всего 128** · ✅ 51 · 🟡 42 · 🔄 0 · ➡️ 3 · ⬜ 32 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать (25)
+## Можно брать (26)
 
 | ID | Задача |
 |---|---|
@@ -28,6 +28,7 @@
 | ⬜ [`16-test-debt`](TASKS.md) | три известных падения тестов |
 | ⬜ [`10-comp-connect`](TASKS.md) | компрессор в тракт |
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
+| ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 | ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
 | ⬜ [`23-autogain`](TASKS.md) | автокалибровка входа |
 | ⬜ [`23-tremolo`](TASKS.md) | Tremolo |
@@ -68,12 +69,6 @@
 | ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
 | ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align! |
 | ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 16-sat-pdc, 11-ir-start |
-
-## Заблокированы (1)
-
-| ID | Задача |
-|---|---|
-| ⛔ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 
 <!-- overview:end -->
 
@@ -243,7 +238,7 @@
 
 - 🟡 `12-palm-eq` — ядро и тест 44/44 готовы, критерий palm −2…−4 dB / аккорд <1 dB не выполнен устойчиво (отношение полоса/ВЧ не отделяет аккорд при −12 st); следующая `12-palm-eq-detect` ([отчёт](iterations/12-palm-eq.md))
 - 🟡 `12-doubler` — `doublerLayout` Legacy/Studio, Doubler после Delay/Reverb, Legacy 24/24 побитно, D1–D12 PASS кроме D6 (блок-зависимость Amp/Cab, существующая); осталось: слух, REAPER AU/VST3, органы в редакторе ([отчёт](iterations/12-doubler.md))
-- ⛔ `12-eq-position` — выбор позиции EQ (ждёт решения R1)
+- ⬜ `12-eq-position` — выбор позиции EQ: перед Cab / в конце тракта
 - ⬜ `12-palm-eq-detect` — разделить palm mute и открытый аккорд
 </details>
 
