@@ -14,33 +14,34 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 183** · ✅ 48 · 🟡 80 · 🔄 0 · ➡️ 0 · ⬜ 55 · ⛔ 0
+**Всего 185** · ✅ 48 · 🟡 81 · 🔄 9 · ➡️ 0 · ⬜ 47 · ⛔ 0
 
-## Сейчас в работе (0)
-
-Пусто.
-
-## Можно брать по порядку волн (22)
+## Сейчас в работе (9)
 
 | ID | Волна | Задача |
 |---|---|---|
-| ⬜ [`10-wow-fix`](TASKS.md) | MVP M3 | клики WOW при быстрой педали |
-| ⬜ [`04-chug-switch`](TASKS.md) | MVP M3 | щелчок при смене движка Chug |
-| ⬜ [`09-hq-retouch`](TASKS.md) | MVP M3 | HQ размазывает касание струны после затухания |
-| ⬜ [`11-cab-double`](TASKS.md) | MVP M4 | шум фильтров кабинета |
-| ⬜ [`11-cln`](TASKS.md) | MVP M4 | Clean против Gojira |
-| ⬜ [`11-rust`](TASKS.md) | MVP M4 | середина и верх Rust |
-| ⬜ [`06-modern-fit4`](TASKS.md) | MVP M4 | динамика Fuzz Modern |
-| ⬜ [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
-| ⬜ [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
+| 🔄 [`04-chug-switch`](TASKS.md) | MVP M3 | щелчок при смене движка Chug |
+| 🔄 [`06-modern-fit4`](TASKS.md) | MVP M4 | динамика Fuzz Modern |
+| 🔄 [`09-hq-retouch`](TASKS.md) | MVP M3 | HQ размазывает касание струны после затухания |
+| 🔄 [`10-wow-fix`](TASKS.md) | MVP M3 | клики WOW при быстрой педали |
+| 🔄 [`11-cln`](TASKS.md) | MVP M4 | Clean против Gojira |
+| 🔄 [`11-rust`](TASKS.md) | MVP M4 | середина и верх Rust |
+| 🔄 [`11-cab-double`](TASKS.md) | MVP M4 | шум фильтров кабинета |
+| 🔄 [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
+| 🔄 [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
+
+## Можно брать по порядку волн (13)
+
+| ID | Волна | Задача |
+|---|---|---|
 | ⬜ [`10-eq-connect`](TASKS.md) | 1.0 R1 | Pre-EQ в тракт |
 | ⬜ [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
 | ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
 | ⬜ [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
-| ⬜ [`24-rights`](TASKS.md) | 1.0 R1 | Реестр прав и готовность поставки |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | ⬜ [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | ⬜ [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
+| ⬜ [`24-notices`](TASKS.md) | 1.0 R4 | Уведомления о лицензиях в пакетах |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
 | ⬜ [`21-hm2`](TASKS.md) | 1.5 E1 | профиль Drive HM-2 |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
@@ -68,7 +69,7 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (23)
+## Ждут зависимости или решения (24)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -83,7 +84,7 @@
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB | 21-sub-block |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
-| ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 22-host-final!, 22-ab! |
+| ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`24-rig-ab`](TASKS.md) | MVP M5 | Сравнение A/B всего рига | 24-sections, 24-limiter |
 | ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости | 11-cln, 11-rust, 24-limiter |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect!, 15-radio-int, 12-eq-position |
@@ -91,6 +92,7 @@
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced | 24-sections |
 | ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead | 24-rig-ab, 24-limiter |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-presets, 24-lead, 21-sub-block, 17-glitch-int, 19-synth-int, 20-multi-int |
+| ⬜ [`24-names`](TASKS.md) | 1.0 R4 | Замена чужих названий | после решения R21 |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`25-air`](TASKS.md) | 1.5 E2 | Air Mix | 21-sub-block |
 | ⬜ [`25-cloud`](TASKS.md) | 1.5 E2 | Гранулярное облако | 17-glitch-int |
@@ -175,7 +177,7 @@
 - 🟡 `04-sat-fix` — три дефекта сателлита Chug исправлены офлайн; осталось: повтор в REAPER ([отчёт](iterations/04-sub-c-satellite-fix.md))
 - 🟡 `04-sub-limit` — Sub Mix не выше 50 %; осталось: хост, слух ([отчёт](iterations/04-sub-limit.md))
 - 🟡 `04-sub-remove` — убрать ручку Sub Mix из Chug; осталось: хост, мышь; Import пресета в сателлите ([отчёт](iterations/04-sub-remove.md))
-- ⬜ `04-chug-switch` — щелчок при смене движка Chug
+- 🔄 `04-chug-switch` — щелчок при смене движка Chug
 - 🟡 `04-chug-96k` — 96/511 без превышений, остались 96/64, REAPER и слух ([отчёт](iterations/04-chug-96k.md))
 </details>
 
@@ -203,7 +205,7 @@
 - 🟡 `06-modern` — режим Modern, база для подгонок; осталось: слух, хост ([отчёт](iterations/06-modern.md))
 - 🟡 `06-modern-fit2` — 60/65 критериев, Vintage побитно прежний; осталось: слух, хост ([отчёт](iterations/06-modern-fit2.md))
 - 🟡 `06-modern-fit3` — переход на малом уровне точнее, 60/65; осталось — `06-modern-fit4`, слух, хост ([отчёт](iterations/06-modern-fit3.md))
-- ⬜ `06-modern-fit4` — динамика Modern, открытые V5.a/V8/V7.c/V2.b
+- 🔄 `06-modern-fit4` — динамика Modern, открытые V5.a/V8/V7.c/V2.b
 </details>
 
 <details open>
@@ -243,7 +245,7 @@
   - 🟡 `09-hq-stop-di` — ограничитель хвоста, Ultra +7 FAIL ([отчёт](iterations/09-hq-stop-di.md))
   - 🟡 `09-hq-stop-ultra` — опережение защиты атаки 15 мс, +7 st PASS при 48 кГц; остаются tier A и 44,1 кГц ([отчёт](iterations/09-hq-stop-ultra.md))
 - ✅ `09-hq-attack` — тихие атаки HQ: систематического опоздания нет, 213 атак разобраны ([отчёт](iterations/09-hq-attack.md))
-- ⬜ `09-hq-retouch` — HQ размазывает касание струны после затухания
+- 🔄 `09-hq-retouch` — HQ размазывает касание струны после затухания
 - 🟡 `09-hq-cpu` — кадр HQ ускорен побитно; остались REAPER и R19 ([отчёт](iterations/09-hq-cpu.md))
 - 🟡 `09-live` — двойные атаки `v1_dyn_+12`, `tr_p07_A06` и синтетика −12 st: не дефект движка; осталось слепое A/B ([отчёт](iterations/09-live.md))
 - 🟡 `09-sat` — плагин `BuzzRig Transpose`: 76/76, паритет с BuzzRig 200/200; без `tonality`, хост и слух не проверены ([отчёт](iterations/09-transpose-satellite.md))
@@ -255,7 +257,7 @@
 - 🟡 `10-eq` — ядро Pre-EQ 38/38; осталось: параметры и подключение в процессор, хост ([отчёт](iterations/10-eq.md))
 - 🟡 `10-comp` — ядро VCA/Opt 77/77, статика на 100 Гц 0,364 dB > 0,3, эталона нет; осталось: подключение, хост ([отчёт](iterations/10-comp.md))
 - 🟡 `10-wow` — дефект: клики/провалы при быстром Pedal на блоках ≥512; осталось: `10-wow-fix`, живая запись ([отчёт](iterations/10-wow.md))
-- ⬜ `10-wow-fix` — клики WOW при быстрой педали на блоках ≥512
+- 🔄 `10-wow-fix` — клики WOW при быстрой педали на блоках ≥512
 - 🟡 `10-comp-connect` — подключён на PRE-FX, старый звук побитно; осталось: хост и слух ([отчёт](iterations/10-comp-connect.md))
 - ⬜ `10-eq-connect` — Pre-EQ в тракт и на PRE-FX
 </details>
@@ -263,14 +265,14 @@
 <details>
 <summary><b>11 · Amp / Cab</b> — 1/12 готово, 2 частично</summary>
 
-- ⬜ `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
-- ⬜ `11-rust` — проверить середину и верх Rust на A04 и новом DI
+- 🔄 `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
+- 🔄 `11-rust` — проверить середину и верх Rust на A04 и новом DI
 - ⬜ `11-piezo` — Piezo отдельным путём
 - ⬜ `11-cab-align` — авто-выравнивание IR: Delay и полярность
 - ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
 - 🟡 `11-conv-race` — гонка при загрузке IR во время игры; осталось: хост, слух ([отчёт](iterations/11-conv-race.md))
-- ⬜ `11-cab-double` — шум фильтров кабинета
+- 🔄 `11-cab-double` — шум фильтров кабинета
 - ✅ `11-mir-cpu` — шесть слотов до 500 мс проходят, узкое место — цепочка с HQ ([отчёт](iterations/11-mir-cpu.md))
 - ⬜ `11-mir-dsp` — IR-слоты C–F, Mute/Solo и состояние
 - ⬜ `11-mir-ui` — микшер слотов и drag and drop
@@ -400,11 +402,11 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 1/11 готово</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 1/13 готово, 1 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
-- ⬜ `24-sections` — Независимые выключатели четырёх секций
-- ⬜ `24-limiter` — Выходной лимитер с Ceiling и GR
+- 🔄 `24-sections` — Независимые выключатели четырёх секций
+- 🔄 `24-limiter` — Выходной лимитер с Ceiling и GR
 - ⬜ `24-rig-ab` — Сравнение A/B всего рига
 - ⬜ `24-presets` — Банк MVP и баланс громкости
 - ⬜ `24-mvp` — Приёмка кандидата MVP владельцем
@@ -412,7 +414,9 @@
 - ⬜ `24-simple` — Простое управление и Advanced
 - ⬜ `24-lead` — Переключение Rhythm/Lead
 - ⬜ `24-bank` — Заводская библиотека 1.0
-- ⬜ `24-rights` — Реестр прав и готовность поставки
+- 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решения R20 и R21 ([отчёт](iterations/24-rights.md))
+- ⬜ `24-notices` — уведомления о лицензиях в пакетах
+- ⬜ `24-names` — замена чужих названий
 
 </details>
 
