@@ -14,13 +14,12 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 188** · ✅ 48 · 🟡 88 · 🔄 12 · ➡️ 0 · ⬜ 40 · ⛔ 0
+**Всего 188** · ✅ 48 · 🟡 88 · 🔄 11 · ➡️ 0 · ⬜ 40 · ⛔ 1
 
-## Сейчас в работе (12)
+## Сейчас в работе (11)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`06-modern-fit4`](TASKS.md) | MVP M4 | динамика Fuzz Modern |
 | 🔄 [`10-wow-heel`](TASKS.md) | MVP M3 | провал уровня при возврате педали WOW на 0 % |
 | 🔄 [`10-eq-connect`](TASKS.md) | 1.0 R1 | Pre-EQ в тракт |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
@@ -93,6 +92,12 @@
 | ⬜ [`25-air`](TASKS.md) | 1.5 E2 | Air Mix | 21-sub-block |
 | ⬜ [`25-cloud`](TASKS.md) | 1.5 E2 | Гранулярное облако | 17-glitch-int |
 | ⬜ [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher | 15-radio-int |
+
+## Заблокированы (1)
+
+| ID | Волна | Задача |
+|---|---|---|
+| ⛔ [`06-modern-fit4`](TASKS.md) | MVP M4 | динамика Fuzz Modern |
 
 <!-- overview:end -->
 
@@ -201,7 +206,7 @@
 - 🟡 `06-modern` — режим Modern, база для подгонок; осталось: слух, хост ([отчёт](iterations/06-modern.md))
 - 🟡 `06-modern-fit2` — 60/65 критериев, Vintage побитно прежний; осталось: слух, хост ([отчёт](iterations/06-modern-fit2.md))
 - 🟡 `06-modern-fit3` — переход на малом уровне точнее, 60/65; осталось — `06-modern-fit4`, слух, хост ([отчёт](iterations/06-modern-fit3.md))
-- 🔄 `06-modern-fit4` — динамика Modern, открытые V5.a/V8/V7.c/V2.b
+- ⛔ `06-modern-fit4` — V8 и V5.a проходят, 62 из 65; правка готова в ветке `v3-pool-fuzz`, меняет звук проектов с Modern, ждёт R25
 </details>
 
 <details open>
