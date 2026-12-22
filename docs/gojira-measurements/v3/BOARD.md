@@ -68,7 +68,7 @@
 | ⬜ [`05-amp-start`](TASKS.md) | первые 15 мс усилителя | 05-nam-start |
 | ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | цепочка из нескольких Pedal NAM | 11-nam-amp |
-| ⬜ [`11-cab-double`](TASKS.md) | шум фильтров кабинета | после решения R12 |
+| ⬜ [`11-cab-double`](TASKS.md) | шум фильтров кабинета | после решения R11 |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
