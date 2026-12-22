@@ -659,7 +659,7 @@ R1–R17 приняты 22.12.2026. Открыты R18–R22.
 | `05-amp-cab-choice` | Живое окно | [отчёт](iterations/05-amp-cab-choice.md) |
 | `06-vintage` | **FAIL** 40–63 Гц в ограничении; слух | [отчёт](iterations/06-vintage.md) |
 | `06-modern` | Слух, хост | [отчёт](iterations/06-modern.md) |
-| `09-live` | Слепое сравнение 10 пар A/B (`tr_m12_A02`, `v1_dyn_+12`, `tr_p07_A06`), хост; разбор `v1_dyn_±02` по событиям | [отчёт](iterations/09-live.md) |
+| `09-live` | Хост и 13 слепых пар A/B, включая `v1_dyn_±02`. Слышен ли повтор на +2 около 10,73 с? | [отчёт](iterations/09-live.md) |
 | `09-hq-cpu` | REAPER на блоках 64 и 128 с HQ и NAM; решение R19 | [отчёт](iterations/09-hq-cpu.md) |
 | `12-palm-eq-detect` | **FAIL**: спад огибающей и ручная чувствительность классы не разделяют, ядро не менялось; решение владельца, оставлять ли Palm EQ автоматическим | [отчёт](iterations/12-palm-eq-detect.md) |
 | `06-modern-fit2` | Слух хвостов, CPU ×1,9 в хосте | [отчёт](iterations/06-modern-fit2.md) |
