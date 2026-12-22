@@ -506,7 +506,10 @@ BuzzRigProcessor::BuzzRigProcessor(juce::File userSettingsFile)
 BuzzRigProcessor::~BuzzRigProcessor() {
     apvts_.removeParameterListener(param::kCabSecOn, &cabSecListener_);
     stopTimer();
-    loaderPool_.removeAllJobs(true, 4000);
+    // Queued loads are dropped; a running one uses the engines, so wait for it however long the file takes.
+    loaderPool_.removeAllJobs(true, -1);
+    const std::lock_guard<std::recursive_mutex> lock(loaderGuard_->mutex);
+    loaderGuard_->alive = false;
 }
 
 double BuzzRigProcessor::getTailLengthSeconds() const {
@@ -1849,21 +1852,29 @@ void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
                                              std::function<void(const juce::String&)> onDone,
                                              bool applySideEffects) {
     setStatusMessage("Loading NAM: " + (displayName.isNotEmpty() ? displayName : namFile.getFileName()) + "...");
-    loaderPool_.addJob([this, ampChannel, namFile, displayName, toneId, modelId, gear, onDone, applySideEffects] {
-        auto err = ampEngine_.loadNamModel(ampChannel, namFile, displayName, toneId, modelId, gear);
+    // Registered here, not in the job: picks keep the order they were made in, and prepareToPlay() loads a pick the
+    // pool has not reached yet. A state restore (no side effects) also reports the pick at once.
+    const auto request = ampEngine_.requestNam(ampChannel, namFile, displayName, toneId, modelId, gear,
+                                               /*announce*/ !applySideEffects);
+    loaderPool_.addJob([this, guard = loaderGuard_, ampChannel, namFile, displayName, gear, request, onDone, applySideEffects] {
+        bool superseded = false;
+        auto err = ampEngine_.completeRequest(request, &superseded);
         juce::String cabNote;
-        if (err.isEmpty() && applySideEffects) {
+        if (err.isEmpty() && !superseded && applySideEffects) { // a newer pick or a clear decides for itself
             // Apply side-effects atomically immediately so offline mode without MessageManager works.
             // ampUseNam=1; the Cab section is only touched by an Amp+Cab capture, and then per the user's choice.
             ampUseNamOverride_.store(1, std::memory_order_release);
             cabNote = applyCabRoutingForAmpLoad(modelKindFromGear(gear) == ModelKind::AmpCab ? ModelKind::AmpCab : ModelKind::Amp);
         }
-        auto finish = [this, ampChannel, displayName, namFile, err, onDone, cabNote] {
+        auto finish = [this, guard, ampChannel, displayName, namFile, err, superseded, onDone, cabNote] {
+            const std::lock_guard<std::recursive_mutex> alive(guard->mutex);
+            if (!guard->alive) return;
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams();
                 const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
                 const auto name = displayName.isNotEmpty() ? displayName : namFile.getFileNameWithoutExtension();
-                setStatusMessage("Loaded NAM into " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + ": " + name
+                if (! superseded) // a newer pick or a clear: its own message stays
+                    setStatusMessage("Loaded NAM into " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + ": " + name
                                  + (cabNote.isNotEmpty() ? " (" + cabNote + ")" : juce::String()));
             } else {
                 setStatusMessage(err);
@@ -1884,14 +1895,19 @@ void BuzzRigProcessor::loadPedalNamFileAsync(const juce::File& namFile,
                                              std::function<void(const juce::String&)> onDone,
                                              bool applySideEffects) {
     setStatusMessage("Loading Pedal NAM: " + (displayName.isNotEmpty() ? displayName : namFile.getFileName()) + "...");
-    loaderPool_.addJob([this, namFile, displayName, toneId, modelId, onDone, applySideEffects] {
-        auto err = ampEngine_.loadPedalModel(namFile, displayName, toneId, modelId);
-        if (err.isEmpty() && applySideEffects)
+    const auto request = ampEngine_.requestPedal(namFile, displayName, toneId, modelId, /*announce*/ !applySideEffects);
+    loaderPool_.addJob([this, guard = loaderGuard_, namFile, displayName, request, onDone, applySideEffects] {
+        bool superseded = false;
+        auto err = ampEngine_.completeRequest(request, &superseded);
+        if (err.isEmpty() && !superseded && applySideEffects)
             pedalNamOnOverride_.store(1, std::memory_order_release);
-        auto finish = [this, displayName, namFile, err, onDone] {
+        auto finish = [this, guard, displayName, namFile, err, superseded, onDone] {
+            const std::lock_guard<std::recursive_mutex> alive(guard->mutex);
+            if (!guard->alive) return;
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams();
-                setStatusMessage("Loaded Pedal NAM: " + (displayName.isNotEmpty() ? displayName : namFile.getFileNameWithoutExtension()));
+                if (! superseded)
+                    setStatusMessage("Loaded Pedal NAM: " + (displayName.isNotEmpty() ? displayName : namFile.getFileNameWithoutExtension()));
             } else {
                 setStatusMessage(err);
             }
@@ -1927,7 +1943,7 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
     // pool has not reached yet. A state restore (no side effects) also reports the pick at once.
     const auto request = cabEngine_.requestCustomIR(cabIndex, irFile, displayName, toneId, modelId,
                                                     /*announce*/ !applySideEffects);
-    loaderPool_.addJob([this, cabIndex, irFile, displayName, request, onDone, applySideEffects] {
+    loaderPool_.addJob([this, guard = loaderGuard_, cabIndex, irFile, displayName, request, onDone, applySideEffects] {
         bool superseded = false;
         auto err = cabEngine_.completeRequest(request, &superseded);
         if (err.isEmpty() && applySideEffects) {
@@ -1937,7 +1953,9 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
             cabAutoOff_.store(false, std::memory_order_relaxed);        // the user put a cabinet in: the Cab is wanted
             ampCabOfferPending_.store(false, std::memory_order_release); // and an open "switch the Cab off" offer is void
         }
-        auto finish = [this, cabIndex, displayName, irFile, err, superseded, onDone] {
+        auto finish = [this, guard, cabIndex, displayName, irFile, err, superseded, onDone] {
+            const std::lock_guard<std::recursive_mutex> alive(guard->mutex);
+            if (!guard->alive) return;
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams(); // cabSecOn=1, cabA/BOn=1 (set as overrides by the worker)
                 const auto name = displayName.isNotEmpty() ? displayName : irFile.getFileNameWithoutExtension();

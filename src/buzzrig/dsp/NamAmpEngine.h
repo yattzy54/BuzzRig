@@ -9,6 +9,7 @@
 #include <atomic>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <vector>
 
 namespace nam {
@@ -70,11 +71,30 @@ public:
     NamAmpEngine();
     ~NamAmpEngine();
 
+    // Returns with the picked models installed: the first process() already sounds through them. Reads .nam files on
+    // the calling thread (also the ones still queued on a loader thread) and never waits for that thread.
     void prepare(double sampleRate, int maxBlockSize);
     // Clears the tone stack, the built-in tube stages and the state of the loaded NAM cores and their resamplers, so the
     // next block sounds like a fresh engine. Not real-time safe (NAM Core Reset allocates): call from prepare/release or
     // another control path while process() is not running, never from process().
     void reset();
+
+    // A .nam file the user (or a restored state) picked that is not in its slot yet.
+    struct NamRequest;
+    using NamTicket = std::shared_ptr<NamRequest>;
+
+    // Two-step load for a worker thread. requestNam() / requestPedal() register the pick on the caller's thread, which
+    // fixes its order against every other pick and clear; completeRequest() then builds the model anywhere (not the
+    // audio thread). announce: getSlotInfo() / getPedalInfo() report the pick from now on (state restore), not only
+    // once the model is in; its resampler latency stays 0 until then.
+    // A pick overtaken by a newer one (or a clear) does nothing and sets *superseded.
+    NamTicket requestNam(int ampChannel, const juce::File& namFile, const juce::String& displayName,
+                         int toneId, int modelId, const juce::String& gear, bool announce);
+    NamTicket requestPedal(const juce::File& namFile, const juce::String& displayName, int toneId, int modelId,
+                           bool announce);
+    juce::String completeRequest(const NamTicket& request, bool* superseded = nullptr);
+    bool isLoadPending(int ampChannel) const;
+    bool isPedalLoadPending() const;
 
     // Thread-safe model loading (call from background or message thread, never audio thread)
     // Returns error message on failure, empty string on success.
@@ -287,14 +307,27 @@ private:
 
     struct Slot {
         std::atomic<LoadedNam*> active{nullptr};
-        std::atomic<LoadedNam*> pending{nullptr};
+        std::atomic<LoadedNam*> pending{nullptr}; // published under loadMutex_, taken by the audio thread
+        // Guarded by loadMutex_
+        std::vector<NamTicket> requests;           // registered, not built yet; oldest first
+        juce::uint64 lastSeq = 0, appliedSeq = 0;
+        // Guarded by infoMutex
         mutable std::mutex infoMutex;
-        NamSlotInfo info;
+        NamSlotInfo info;                          // the model last published
+        std::optional<NamSlotInfo> announced;      // a restored pick still on its way
+        juce::uint64 announcedSeq = 0;
     };
 
     static bool looksLikeNamJson(const juce::File& f);
-    juce::String loadIntoSlot(Slot& slot, const juce::File& namFile, const juce::String& displayName, int toneId,
-                              int modelId, const juce::String& gear);
+    static NamSlotInfo requestedInfo(const NamRequest& request);
+    // Parses, validates and prepares a model for the given host rate. Touches no engine state.
+    static juce::String buildModel(const NamRequest& request, double hostRate, int maxBlock,
+                                   std::unique_ptr<LoadedNam>& out);
+    NamTicket registerRequest(Slot& slot, NamTicket request, bool announce);
+    juce::String applyRequestLocked(const NamTicket& request, std::unique_ptr<LoadedNam> model, juce::String error,
+                                    bool* superseded);
+    void publishLocked(Slot& slot, std::unique_ptr<LoadedNam> model);
+    void prepareSlotLocked(Slot& slot);
     void clearSlot(Slot& slot);
 
     static constexpr size_t kRetiredCap = 64;
@@ -307,6 +340,9 @@ private:
     std::mutex garbageMutex_;
     std::vector<std::unique_ptr<LoadedNam>> garbage_;
 
+    // Orders picks, clears, publication and prepare(). Never taken by the audio thread, never held while a loader
+    // thread builds a model. sampleRate_ and maxBlockSize_ are read by loaders under it.
+    mutable std::mutex loadMutex_;
     double sampleRate_ = 48000.0;
     int maxBlockSize_ = 512;
 

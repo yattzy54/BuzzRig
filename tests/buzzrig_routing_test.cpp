@@ -364,7 +364,7 @@ int main(int argc, char** argv) {
         const auto st = saved(*p);
         auto q = makeProc();
         q->setStateInformation(st.getData(), static_cast<int>(st.getSize()));
-        pump([&] { return q->getNamSlotInfo(0).hasModel; });
+        pump([&] { return q->getNamSlotInfo(0).hasModel && !q->isNamLoadPending(0); });
         q->performHousekeeping();
         check(q->getAmpCabChoice() == AmpCabChoice::DisableCab, "E2 remembered choice restored");
         check(q->isCabAutoDisabled(), "E2 'Cab off by Amp+Cab' flag restored");
@@ -377,7 +377,7 @@ int main(int argc, char** argv) {
         check(q->getAmpCabChoice() == AmpCabChoice::Ask && !q->isCabAutoDisabled() && !q->isAmpCabOfferPending(), "E4 state without ROUTING restores 'ask'");
         auto r = makeProc();
         r->setStateInformation(st.getData(), static_cast<int>(st.getSize()));
-        pump([&] { return r->getNamSlotInfo(0).hasModel; });
+        pump([&] { return r->getNamSlotInfo(0).hasModel && !r->isNamLoadPending(0); });
         loadAndWait(*r, [&](auto done) { r->loadModelRoutedAsync(buzzrig::ModelKind::Amp, 1, namB, "a", 0, 0, "amp", false, done); });
         check(getParam(*r, P::kCabSecOn) > 0.5f, "E5 after restore an Amp load still brings back the auto-disabled Cab");
     }

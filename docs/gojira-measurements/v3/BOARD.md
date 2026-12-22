@@ -12,7 +12,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 158** · ✅ 45 · 🟡 72 · 🔄 1 · ➡️ 0 · ⬜ 40 · ⛔ 0
+**Всего 158** · ✅ 45 · 🟡 73 · 🔄 1 · ➡️ 0 · ⬜ 39 · ⛔ 0
 
 ## Сейчас в работе (1)
 
@@ -20,11 +20,11 @@
 |---|---|
 | 🔄 [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
 
-## Можно брать (19)
+## Можно брать (20)
 
 | ID | Задача |
 |---|---|
-| ⬜ [`05-nam-start`](TASKS.md) | модель NAM готова с первого отсчёта |
+| ⬜ [`05-amp-start`](TASKS.md) | первые 15 мс усилителя |
 | ⬜ [`11-conv-race`](TASKS.md) | гонка при загрузке IR во время игры |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
@@ -36,6 +36,7 @@
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
 | ⬜ [`11-rust`](TASKS.md) | середина и верх Rust |
 | ⬜ [`11-piezo`](TASKS.md) | Piezo отдельным путём |
+| ⬜ [`11-nam-amp`](TASKS.md) | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
 | ⬜ [`15-radio-int`](TASKS.md) | Radio в BuzzRig |
 | ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
 | ⬜ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
@@ -58,18 +59,16 @@
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 | ⬜ [`22-host-final`](TASKS.md) | повторная проверка в хосте и на слух | 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 
-## Ждут зависимости или решения (14)
+## Ждут зависимости или решения (12)
 
 | ID | Задача | Ждёт |
 |---|---|---|
-| ⬜ [`05-amp-start`](TASKS.md) | первые 15 мс усилителя | 05-nam-start |
 | ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`07-nam-capture`](TASKS.md) | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
-| ⬜ [`11-nam-amp`](TASKS.md) | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 | 05-nam-start |
 | ⬜ [`18-tracker-latency`](TASKS.md) | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker! |
 | ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
@@ -160,7 +159,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/10 готово, 5 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/10 готово, 6 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -168,7 +167,7 @@
 - 🟡 `05-routing-ux` — типы `pedal`/`amp`/`amp+cab`/`IR` и диалог Cab, 104/104; осталось: сеть TONE3000, живое окно, хост ([отчёт](iterations/05-routing-ux.md))
 - 🟡 `05-pedal-ui` — полоса Pedal NAM и меню LOAD FILE, 34/34; осталось: живое окно, хост ([отчёт](iterations/05-pedal-ui.md))
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
-- ⬜ `05-nam-start` — модель NAM готова с первого отсчёта
+- 🟡 `05-nam-start` — модель NAM готова с первого отсчёта; осталось: хост, слух ([отчёт](iterations/05-nam-start.md))
 - ⬜ `05-amp-start` — первые 15 мс усилителя
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM

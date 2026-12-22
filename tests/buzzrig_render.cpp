@@ -562,7 +562,7 @@ int main(int argc, char** argv) {
                         if (opt.housekeepingDuringRestore) proc->performHousekeeping();
                         if (nam) {
                             const auto info = proc->getNamSlotInfo(index);
-                            return info.hasModel && info.filePath == path;
+                            return info.hasModel && info.filePath == path && !proc->isNamLoadPending(index);
                         }
                         const auto info = proc->getCabSlotInfo(index);
                         return info.isCustomIr && info.filePath == path && !proc->isCabIrLoadPending(index);
@@ -624,7 +624,7 @@ int main(int argc, char** argv) {
         if (!f.existsAsFile()) { std::cerr << "ERROR: NAM file not found: " << f.getFullPathName() << "\n"; return 1; }
         proc->loadNamFileAsync(ch, f, {}, 0, 0, opt.namGear);
         const auto path = f.getFullPathName();
-        if (!waitFor([&] { auto i = proc->getNamSlotInfo(ch); return i.hasModel && i.filePath == path; }, 30000)) {
+        if (!waitFor([&] { auto i = proc->getNamSlotInfo(ch); return i.hasModel && i.filePath == path && !proc->isNamLoadPending(ch); }, 30000)) {
             std::cerr << "ERROR: NAM load failed/timed out: " << path << " (" << proc->getLastStatusMessage() << ")\n";
             return 1;
         }
@@ -634,7 +634,7 @@ int main(int argc, char** argv) {
         if (!opt.pedalNam.existsAsFile()) { std::cerr << "ERROR: pedal NAM file not found: " << opt.pedalNam.getFullPathName() << "\n"; return 1; }
         proc->loadPedalNamFileAsync(opt.pedalNam, {}, 0, 0, {}, /*applySideEffects*/ false);
         const auto path = opt.pedalNam.getFullPathName();
-        if (!waitFor([&] { auto i = proc->getPedalNamInfo(); return i.hasModel && i.filePath == path; }, 30000)) {
+        if (!waitFor([&] { auto i = proc->getPedalNamInfo(); return i.hasModel && i.filePath == path && !proc->isPedalNamLoadPending(); }, 30000)) {
             std::cerr << "ERROR: pedal NAM load failed/timed out: " << path << " (" << proc->getLastStatusMessage() << ")\n";
             return 1;
         }
@@ -730,16 +730,16 @@ int main(int argc, char** argv) {
         for (int ch = 0; ch < 4; ++ch) {
             const auto a = proc->getNamSlotInfo(ch);
             if (!a.hasModel) continue;
-            if (!waitFor([&] { auto i = p2->getNamSlotInfo(ch); return i.hasModel && i.filePath == a.filePath; }, 30000))
+            if (!waitFor([&] { auto i = p2->getNamSlotInfo(ch); return i.hasModel && i.filePath == a.filePath && !p2->isNamLoadPending(ch); }, 30000))
                 ++slotMismatch;
         }
         if (const auto a = proc->getPedalNamInfo(); a.hasModel)   // 05-pedal-nam
-            if (!waitFor([&] { auto i = p2->getPedalNamInfo(); return i.hasModel && i.filePath == a.filePath; }, 30000))
+            if (!waitFor([&] { auto i = p2->getPedalNamInfo(); return i.hasModel && i.filePath == a.filePath && !p2->isPedalNamLoadPending(); }, 30000))
                 ++slotMismatch;
         for (int c = 0; c < 2; ++c) {
             const auto a = proc->getCabSlotInfo(c);
             if (!a.isCustomIr) continue;
-            if (!waitFor([&] { auto i = p2->getCabSlotInfo(c); return i.isCustomIr && i.filePath == a.filePath; }, 30000))
+            if (!waitFor([&] { auto i = p2->getCabSlotInfo(c); return i.isCustomIr && i.filePath == a.filePath && !p2->isCabIrLoadPending(c); }, 30000))
                 ++slotMismatch;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(50));

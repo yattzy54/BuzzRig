@@ -483,6 +483,21 @@ void NamAmpEngine::LoadedNam::processMono(float* data, int numSamples, bool isRi
 // NamAmpEngine
 // ============================================================================
 
+struct NamAmpEngine::NamRequest {
+    // Written once before the ticket is handed out, then read-only.
+    Slot* slot = nullptr; // nullptr: rejected at once
+    juce::File file;
+    juce::String displayName;
+    int toneId = 0;
+    int modelId = 0;
+    juce::String gear;
+    juce::uint64 seq = 0;
+    // Guarded by loadMutex_.
+    bool done = false;
+    bool superseded = false;
+    juce::String error;
+};
+
 NamAmpEngine::NamAmpEngine() {
     for (auto& slot : retiredSlots_)
         slot.store(nullptr, std::memory_order_relaxed);
@@ -493,10 +508,15 @@ NamAmpEngine::~NamAmpEngine() {
         delete slot.active.exchange(nullptr);
         delete slot.pending.exchange(nullptr);
     }
+    delete pedalSlot_.active.exchange(nullptr);
+    delete pedalSlot_.pending.exchange(nullptr);
     collectGarbage();
 }
 
 void NamAmpEngine::prepare(double sampleRate, int maxBlockSize) {
+    // Held throughout: no loader thread may publish a model (or read sampleRate_) while the slots are re-prepared.
+    const std::lock_guard<std::mutex> loadLock(loadMutex_);
+
     sampleRate_ = std::max(8000.0, sampleRate);
     maxBlockSize_ = std::max(64, maxBlockSize);
     crossfadeTotalSamples_ = std::max(64, static_cast<int>(sampleRate_ * 0.015));
@@ -512,25 +532,41 @@ void NamAmpEngine::prepare(double sampleRate, int maxBlockSize) {
     pedalDry_.assign(static_cast<size_t>(maxBlockSize_), 0.0f);
     pedalMix_ = 0.0f;
     pedalSmoothInit_ = false;
-    {
-        NamSlotInfo pi = getPedalInfo();
-        if (pi.hasModel && pi.filePath.isNotEmpty()) {
-            juce::File f(pi.filePath);
-            if (f.existsAsFile())
-                loadPedalModel(f, pi.displayName, pi.toneId, pi.modelId);
+
+    prepareSlotLocked(pedalSlot_);
+    for (auto& slot : slots_)
+        prepareSlotLocked(slot);
+}
+
+// The newest queued pick that can be built; otherwise the model the slot holds, again for the new sample rate.
+void NamAmpEngine::prepareSlotLocked(Slot& slot) {
+    while (!slot.requests.empty()) {
+        const auto request = slot.requests.back();
+        std::unique_ptr<LoadedNam> model;
+        auto error = buildModel(*request, sampleRate_, maxBlockSize_, model);
+        bool overtaken = false; // a newer pick is already in: fall through and reload that one
+        if (applyRequestLocked(request, std::move(model), std::move(error), &overtaken).isEmpty() && !overtaken) {
+            for (auto& older : slot.requests)
+                older->done = older->superseded = true;
+            slot.requests.clear();
+            return;
         }
     }
 
-    // Re-prepare any already loaded NAM models for the new sample rate / block size
-    for (int ch = 0; ch < kNumChannels; ++ch) {
-        NamSlotInfo info = getSlotInfo(ch);
-        if (info.hasModel && info.filePath.isNotEmpty()) {
-            juce::File f(info.filePath);
-            if (f.existsAsFile()) {
-                loadNamModel(ch, f, info.displayName, info.toneId, info.modelId, info.gear);
-            }
-        }
+    NamRequest held;
+    {
+        std::lock_guard<std::mutex> lock(slot.infoMutex);
+        if (!slot.info.hasModel || slot.info.filePath.isEmpty())
+            return;
+        held.file = juce::File(slot.info.filePath);
+        held.displayName = slot.info.displayName;
+        held.toneId = slot.info.toneId;
+        held.modelId = slot.info.modelId;
+        held.gear = slot.info.gear;
     }
+    std::unique_ptr<LoadedNam> model;
+    if (held.file.existsAsFile() && buildModel(held, sampleRate_, maxBlockSize_, model).isEmpty())
+        publishLocked(slot, std::move(model));
 }
 
 void NamAmpEngine::reset() {
@@ -560,23 +596,152 @@ bool NamAmpEngine::looksLikeNamJson(const juce::File& f) {
     return i < n && head[i] == '{';
 }
 
+NamSlotInfo NamAmpEngine::requestedInfo(const NamRequest& request) {
+    NamSlotInfo info;
+    info.hasModel = true;
+    info.isAmpCab = (request.gear == "amp-cab");
+    info.toneId = request.toneId;
+    info.modelId = request.modelId;
+    info.displayName = request.displayName.isNotEmpty() ? request.displayName : request.file.getFileNameWithoutExtension();
+    info.filePath = request.file.getFullPathName();
+    info.gear = request.gear;
+    return info;
+}
+
+NamAmpEngine::NamTicket NamAmpEngine::registerRequest(Slot& slot, NamTicket request, bool announce) {
+    if (!request->file.existsAsFile()) {
+        request->error = "NAM file does not exist: " + request->file.getFullPathName();
+        request->done = true;
+        return request;
+    }
+    const std::lock_guard<std::mutex> loadLock(loadMutex_);
+    request->slot = &slot;
+    request->seq = ++slot.lastSeq;
+    slot.requests.push_back(request);
+    if (announce) {
+        std::lock_guard<std::mutex> lock(slot.infoMutex);
+        slot.announced = requestedInfo(*request);
+        slot.announcedSeq = request->seq;
+    }
+    return request;
+}
+
+NamAmpEngine::NamTicket NamAmpEngine::requestNam(int ampChannel, const juce::File& namFile, const juce::String& displayName,
+                                                 int toneId, int modelId, const juce::String& gear, bool announce) {
+    auto request = std::make_shared<NamRequest>();
+    request->file = namFile;
+    request->displayName = displayName;
+    request->toneId = toneId;
+    request->modelId = modelId;
+    request->gear = gear;
+    if (ampChannel < 0 || ampChannel >= kNumChannels) {
+        request->error = "Invalid amp channel index.";
+        request->done = true;
+        return request;
+    }
+    return registerRequest(slots_[static_cast<size_t>(ampChannel)], std::move(request), announce);
+}
+
+NamAmpEngine::NamTicket NamAmpEngine::requestPedal(const juce::File& namFile, const juce::String& displayName,
+                                                   int toneId, int modelId, bool announce) {
+    auto request = std::make_shared<NamRequest>();
+    request->file = namFile;
+    request->displayName = displayName;
+    request->toneId = toneId;
+    request->modelId = modelId;
+    request->gear = "pedal";
+    return registerRequest(pedalSlot_, std::move(request), announce);
+}
+
+juce::String NamAmpEngine::completeRequest(const NamTicket& request, bool* superseded) {
+    if (superseded != nullptr)
+        *superseded = false;
+
+    double rate = 0.0;
+    int block = 0;
+    bool needBuild = false;
+    {
+        const std::lock_guard<std::mutex> loadLock(loadMutex_);
+        rate = sampleRate_;
+        block = maxBlockSize_;
+        needBuild = !request->done;
+    }
+    // Outside the lock: prepare(), picks and clears do not wait for this build. A prepare() that changes the rate
+    // meanwhile takes the request itself, so a model built for the old rate is never published.
+    std::unique_ptr<LoadedNam> model;
+    juce::String error;
+    if (needBuild)
+        error = buildModel(*request, rate, block, model);
+
+    const std::lock_guard<std::mutex> loadLock(loadMutex_);
+    if (request->done) { // prepare() took it, a clear dropped it, or it was rejected at once
+        if (superseded != nullptr)
+            *superseded = request->superseded;
+        return request->error;
+    }
+    return applyRequestLocked(request, std::move(model), std::move(error), superseded);
+}
+
+juce::String NamAmpEngine::applyRequestLocked(const NamTicket& request, std::unique_ptr<LoadedNam> model,
+                                              juce::String error, bool* superseded) {
+    auto& slot = *request->slot;
+    request->done = true;
+    slot.requests.erase(std::remove(slot.requests.begin(), slot.requests.end(), request), slot.requests.end());
+
+    const bool overtaken = request->seq < slot.appliedSeq;
+    if (overtaken) {
+        request->superseded = true;
+        error.clear();
+    } else if (error.isEmpty()) {
+        slot.appliedSeq = request->seq;
+        publishLocked(slot, std::move(model));
+    }
+    request->error = error;
+    if (superseded != nullptr)
+        *superseded = overtaken;
+
+    std::lock_guard<std::mutex> lock(slot.infoMutex);
+    if (slot.announced && (slot.announcedSeq == request->seq || slot.announcedSeq <= slot.appliedSeq))
+        slot.announced.reset();
+    return error;
+}
+
+void NamAmpEngine::publishLocked(Slot& slot, std::unique_ptr<LoadedNam> model) {
+    auto infoCopy = model->info;
+    LoadedNam* prevPending = slot.pending.exchange(model.release(), std::memory_order_acq_rel);
+    if (prevPending != nullptr) {
+        std::lock_guard<std::mutex> lock(garbageMutex_);
+        garbage_.emplace_back(prevPending);
+    }
+
+    std::lock_guard<std::mutex> lock(slot.infoMutex);
+    slot.info = infoCopy;
+}
+
+bool NamAmpEngine::isLoadPending(int ampChannel) const {
+    if (ampChannel < 0 || ampChannel >= kNumChannels)
+        return false;
+    const std::lock_guard<std::mutex> loadLock(loadMutex_);
+    return !slots_[static_cast<size_t>(ampChannel)].requests.empty();
+}
+
+bool NamAmpEngine::isPedalLoadPending() const {
+    const std::lock_guard<std::mutex> loadLock(loadMutex_);
+    return !pedalSlot_.requests.empty();
+}
+
 juce::String NamAmpEngine::loadNamModel(int ampChannel,
                                         const juce::File& namFile,
                                         const juce::String& displayName,
                                         int toneId,
                                         int modelId,
                                         const juce::String& gear) {
-    if (ampChannel < 0 || ampChannel >= kNumChannels)
-        return "Invalid amp channel index.";
-    return loadIntoSlot(slots_[static_cast<size_t>(ampChannel)], namFile, displayName, toneId, modelId, gear);
+    return completeRequest(requestNam(ampChannel, namFile, displayName, toneId, modelId, gear, false));
 }
 
-juce::String NamAmpEngine::loadIntoSlot(Slot& slot,
-                                        const juce::File& namFile,
-                                        const juce::String& displayName,
-                                        int toneId,
-                                        int modelId,
-                                        const juce::String& gear) {
+juce::String NamAmpEngine::buildModel(const NamRequest& request, double hostRate, int maxBlock,
+                                      std::unique_ptr<LoadedNam>& out) {
+    const auto& namFile = request.file;
     if (!namFile.existsAsFile())
         return "NAM file does not exist: " + namFile.getFullPathName();
     // The NAM core also opens WAV containers, so an impulse response handed to a NAM slot used to be accepted
@@ -593,7 +758,7 @@ juce::String NamAmpEngine::loadIntoSlot(Slot& slot,
         // The wrapper sends one input and one output to each NAM instance.
         if (validationDsp->NumInputChannels() != 1 || validationDsp->NumOutputChannels() != 1)
             return "NAM model must have one input and one output.";
-        if (!validateNamOutput(*validationDsp, sampleRate_))
+        if (!validateNamOutput(*validationDsp, hostRate))
             return "NAM model produced non-finite or excessive output during validation.";
         validationDsp.reset();
 
@@ -610,16 +775,10 @@ juce::String NamAmpEngine::loadIntoSlot(Slot& slot,
         if (loaded->expectedSampleRate <= 0.0)
             loaded->expectedSampleRate = 48000.0;
 
-        loaded->info.hasModel = true;
-        loaded->info.isAmpCab = (gear == "amp-cab");
+        loaded->info = requestedInfo(request);
         loaded->info.hasLoudness = dspL->HasLoudness();
         loaded->info.loudnessDb = dspL->HasLoudness() ? dspL->GetLoudness() : kTargetLoudnessDb;
         loaded->info.expectedSampleRate = loaded->expectedSampleRate;
-        loaded->info.toneId = toneId;
-        loaded->info.modelId = modelId;
-        loaded->info.displayName = displayName.isNotEmpty() ? displayName : namFile.getFileNameWithoutExtension();
-        loaded->info.filePath = namFile.getFullPathName();
-        loaded->info.gear = gear;
 
         if (loaded->info.hasLoudness) {
             const double deltaDb = std::clamp(kTargetLoudnessDb - loaded->info.loudnessDb, -24.0, 24.0);
@@ -630,22 +789,9 @@ juce::String NamAmpEngine::loadIntoSlot(Slot& slot,
 
         loaded->dspL = std::move(dspL);
         loaded->dspR = std::move(dspR);
-        loaded->prepareForHost(sampleRate_, maxBlockSize_);
+        loaded->prepareForHost(hostRate, maxBlock);
         loaded->info.resamplerLatencySamples = loaded->resamplerLatency;
-
-        auto infoCopy = loaded->info;
-        auto* rawNew = loaded.release();
-
-        LoadedNam* prevPending = slot.pending.exchange(rawNew, std::memory_order_acq_rel);
-        if (prevPending != nullptr) {
-            std::lock_guard<std::mutex> lock(garbageMutex_);
-            garbage_.emplace_back(prevPending);
-        }
-
-        {
-            std::lock_guard<std::mutex> lock(slot.infoMutex);
-            slot.info = infoCopy;
-        }
+        out = std::move(loaded);
         return {};
     } catch (const std::exception& e) {
         return juce::String("NAM load error: ") + e.what();
@@ -661,17 +807,18 @@ void NamAmpEngine::clearNamModel(int ampChannel) {
 }
 
 void NamAmpEngine::clearSlot(Slot& slot) {
-    // Swap pending with a sentinel? Better: create an empty LoadedNam or clear active safely via a special empty marker.
-    // To stay 100% lock-free, swap a freshly-created empty LoadedNam whose dspL == nullptr!
-    auto emptyMarker = std::make_unique<LoadedNam>();
-    emptyMarker->info.hasModel = false;
-    LoadedNam* prevPending = slot.pending.exchange(emptyMarker.release(), std::memory_order_acq_rel);
-    if (prevPending != nullptr) {
-        std::lock_guard<std::mutex> lock(garbageMutex_);
-        garbage_.emplace_back(prevPending);
-    }
+    const std::lock_guard<std::mutex> loadLock(loadMutex_);
+    // The newest choice: a load still queued for this slot must not bring a model back.
+    slot.appliedSeq = ++slot.lastSeq;
+    for (auto& older : slot.requests)
+        older->done = older->superseded = true;
+    slot.requests.clear();
 
+    // To stay lock-free on the audio thread, an empty LoadedNam (dspL == nullptr) is swapped in like a model.
+    auto emptyMarker = std::make_unique<LoadedNam>();
+    publishLocked(slot, std::move(emptyMarker));
     std::lock_guard<std::mutex> lock(slot.infoMutex);
+    slot.announced.reset();
     slot.info = {};
 }
 
@@ -680,21 +827,21 @@ NamSlotInfo NamAmpEngine::getSlotInfo(int ampChannel) const {
         return {};
     const auto& slot = slots_[static_cast<size_t>(ampChannel)];
     std::lock_guard<std::mutex> lock(slot.infoMutex);
-    return slot.info;
+    return slot.announced ? *slot.announced : slot.info;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Pedal NAM (05-pedal-nam): one extra slot, no tone stack, no built-in fallback. Independent of the 4 amp slots.
 // ---------------------------------------------------------------------------------------------------------------------
 juce::String NamAmpEngine::loadPedalModel(const juce::File& namFile, const juce::String& displayName, int toneId, int modelId) {
-    return loadIntoSlot(pedalSlot_, namFile, displayName, toneId, modelId, "pedal");
+    return completeRequest(requestPedal(namFile, displayName, toneId, modelId, false));
 }
 
 void NamAmpEngine::clearPedalModel() { clearSlot(pedalSlot_); }
 
 NamSlotInfo NamAmpEngine::getPedalInfo() const {
     std::lock_guard<std::mutex> lock(pedalSlot_.infoMutex);
-    return pedalSlot_.info;
+    return pedalSlot_.announced ? *pedalSlot_.announced : pedalSlot_.info;
 }
 
 void NamAmpEngine::resetPedal() {
