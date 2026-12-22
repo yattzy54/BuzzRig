@@ -12,19 +12,17 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 158** · ✅ 44 · 🟡 65 · 🔄 2 · ➡️ 1 · ⬜ 46 · ⛔ 0
+**Всего 158** · ✅ 45 · 🟡 66 · 🔄 0 · ➡️ 1 · ⬜ 46 · ⛔ 0
 
-## Сейчас в работе (2)
+## Сейчас в работе (0)
 
-| ID | Задача |
-|---|---|
-| 🔄 [`16-test-tails`](TASKS.md) | остатки тестовой оснастки |
-| 🔄 [`23-trance-gate`](TASKS.md) | Trance Gate |
+Пусто.
 
-## Можно брать (22)
+## Можно брать (23)
 
 | ID | Задача |
 |---|---|
+| ➡️ [`16-ui-shell`](TASKS.md) | общая карточка модуля и карта вкладок |
 | ⬜ [`05-nam-start`](TASKS.md) | модель NAM готова с первого отсчёта |
 | ⬜ [`11-conv-race`](TASKS.md) | гонка при загрузке IR во время игры |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
@@ -62,12 +60,11 @@
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 | ⬜ [`22-host-final`](TASKS.md) | повторная проверка в хосте и на слух | 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 
-## Ждут зависимости или решения (18)
+## Ждут зависимости или решения (17)
 
 | ID | Задача | Ждёт |
 |---|---|---|
 | ⬜ [`05-amp-start`](TASKS.md) | первые 15 мс усилителя | 05-nam-start |
-| ➡️ [`16-ui-shell`](TASKS.md) | общая карточка модуля и карта вкладок | 23-trance-gate |
 | ⬜ [`16-ui-creative`](TASKS.md) | Glitch, Radio и Multivoicer на CREATIVE | 16-ui-shell |
 | ⬜ [`16-ui-synth`](TASKS.md) | Guitar Synth на SYNTH | 16-ui-shell |
 | ⬜ [`16-ui-tract`](TASKS.md) | будущие модули на вкладках тракта | 16-ui-shell |
@@ -295,7 +292,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 1/12 готово, 4 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 2/12 готово, 4 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -308,7 +305,7 @@
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
 - 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))
-- 🔄 `16-test-tails` — остатки тестовой оснастки
+- ✅ `16-test-tails` — остатки тестовой оснастки ([отчёт](iterations/16-test-tails.md))
 </details>
 
 ### P2 · творческие функции, расширения и поставка
@@ -368,14 +365,14 @@
 </details>
 
 <details open>
-<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 1/8 готово, 6 частично</summary>
+<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 1/8 готово, 7 частично</summary>
 
 - ✅ `23-autogain-core` — ядро LEARN 1670/1670, TSan чисто; подключение — `23-autogain` ([отчёт](iterations/23-autogain-core.md))
 - 🟡 `23-autogain` — LEARN в верхней панели, 75/75, старый звук побитно; осталось: живое окно и хост ([отчёт](iterations/23-autogain.md))
 - 🟡 `23-tremolo-core` — ядро 7100/7100; осталось: подключение, хост, слух ([отчёт](iterations/23-tremolo-core.md))
 - 🟡 `23-tremolo` — подключён, страница 2 в POST-FX, 57/57, старый звук побитно; осталось: хост и слух ([отчёт](iterations/23-tremolo.md))
 - 🟡 `23-trance-gate-core` — ядро 1026/1026; осталось: подключение, хост, слух ([отчёт](iterations/23-trance-gate-core.md))
-- 🔄 `23-trance-gate` — шаговый гейт с синком
+- 🟡 `23-trance-gate` — подключён на PRE-FX, Tremolo точно по сетке, старый звук побитно; осталось: хост и слух ([отчёт](iterations/23-trance-gate.md))
 - 🟡 `23-reverse-delay-core` — ядро 349/349; осталось: подключение, хвост в хосте, слух ([отчёт](iterations/23-reverse-delay-core.md))
 - 🟡 `23-reverse-delay` — подключён, страница 2 в POST-FX, 71/71, старый звук побитно; осталось: хост и слух ([отчёт](iterations/23-reverse-delay.md))
 
