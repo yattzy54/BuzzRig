@@ -12,18 +12,20 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 142** · ✅ 43 · 🟡 57 · 🔄 0 · ➡️ 1 · ⬜ 41 · ⛔ 0
+**Всего 146** · ✅ 43 · 🟡 57 · 🔄 0 · ➡️ 1 · ⬜ 45 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать (28)
+## Можно брать (30)
 
 | ID | Задача |
 |---|---|
 | ➡️ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
 | ⬜ [`05-nam-start`](TASKS.md) | модель NAM готова с первого отсчёта |
+| ⬜ [`11-conv-race`](TASKS.md) | гонка при загрузке IR во время игры |
+| ⬜ [`16-test-tails`](TASKS.md) | остатки тестовой оснастки |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
 | ⬜ [`10-comp-connect`](TASKS.md) | компрессор в тракт |
@@ -62,12 +64,14 @@
 | ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 
-## Ждут зависимости или решения (10)
+## Ждут зависимости или решения (12)
 
 | ID | Задача | Ждёт |
 |---|---|---|
+| ⬜ [`05-amp-start`](TASKS.md) | первые 15 мс усилителя | 05-nam-start |
 | ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | цепочка из нескольких Pedal NAM | 11-nam-amp |
+| ⬜ [`11-cab-double`](TASKS.md) | шум фильтров кабинета | после решения R11 |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
@@ -160,7 +164,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/9 готово, 5 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/10 готово, 5 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -169,6 +173,7 @@
 - 🟡 `05-pedal-ui` — полоса Pedal NAM и меню LOAD FILE, 34/34; осталось: живое окно, хост ([отчёт](iterations/05-pedal-ui.md))
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
 - ⬜ `05-nam-start` — модель NAM готова с первого отсчёта
+- ⬜ `05-amp-start` — первые 15 мс усилителя
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 </details>
@@ -236,7 +241,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 0/10 готово, 1 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 0/12 готово, 1 частично</summary>
 
 - ⬜ `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
 - ⬜ `11-rust` — проверить середину и верх Rust на A04 и новом DI
@@ -244,6 +249,8 @@
 - ⬜ `11-cab-align` — авто-выравнивание IR: Delay и полярность
 - ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
+- ⬜ `11-conv-race` — гонка при загрузке IR во время игры
+- ⬜ `11-cab-double` — шум фильтров кабинета
 - ⬜ `11-mir-cpu` — замер CPU на 2–8 свёртках
 - ⬜ `11-mir-dsp` — IR-слоты C–F, Mute/Solo и состояние
 - ⬜ `11-mir-ui` — микшер слотов и drag and drop
@@ -284,13 +291,14 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 1/5 готово, 3 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 1/6 готово, 3 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
 - 🟡 `16-sat-pdc` — уведомление о задержке в сателлитах; осталось: хост: PDC после открытия проекта ([отчёт](iterations/16-sat-pdc.md))
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
 - 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))
+- ⬜ `16-test-tails` — остатки тестовой оснастки
 </details>
 
 ### P2 · творческие функции, расширения и поставка
