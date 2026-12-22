@@ -12,15 +12,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 160** · ✅ 46 · 🟡 70 · 🔄 1 · ➡️ 0 · ⬜ 43 · ⛔ 0
+**Всего 161** · ✅ 47 · 🟡 70 · 🔄 0 · ➡️ 0 · ⬜ 44 · ⛔ 0
 
-## Сейчас в работе (1)
+## Сейчас в работе (0)
 
-| ID | Задача |
-|---|---|
-| 🔄 [`11-mir-cpu`](TASKS.md) | замер CPU мульти-IR |
+Пусто.
 
-## Можно брать (20)
+## Можно брать (22)
 
 | ID | Задача |
 |---|---|
@@ -32,6 +30,7 @@
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 | ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
 | ⬜ [`11-cab-double`](TASKS.md) | шум фильтров кабинета |
+| ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние |
 | ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
 | ⬜ [`11-rust`](TASKS.md) | середина и верх Rust |
@@ -40,6 +39,7 @@
 | ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
 | ⬜ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
 | ⬜ [`10-wow-fix`](TASKS.md) | клики WOW при быстрой педали |
+| ⬜ [`09-hq-cpu`](TASKS.md) | пики CPU цепочки с HQ на блоке 64 |
 | ⬜ [`09-hq-retouch`](TASKS.md) | HQ размазывает касание струны после затухания |
 | ⬜ [`09-live`](TASKS.md) | двойные атаки Live |
 | ⬜ [`21-sub-block`](TASKS.md) | отдельный блок SUB |
@@ -59,7 +59,7 @@
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 | ⬜ [`22-host-final`](TASKS.md) | повторная проверка в хосте и на слух | 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 
-## Ждут зависимости или решения (15)
+## Ждут зависимости или решения (14)
 
 | ID | Задача | Ждёт |
 |---|---|---|
@@ -67,7 +67,6 @@
 | ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`07-nam-capture`](TASKS.md) | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | цепочка из нескольких Pedal NAM | 11-nam-amp |
-| ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
 | ⬜ [`11-nam-amp`](TASKS.md) | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 | 05-nam-start |
@@ -216,7 +215,7 @@
 </details>
 
 <details open>
-<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/8 готово, 4 частично</summary>
+<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 2/9 готово, 4 частично</summary>
 
 - `09-hq-stop` · хвост после жёсткого стопа
   - 🟡 `09-hq-stop` — покадровый гейт опоры; осталось: 82,4 Гц −12 st (−25,9 при цели −30 дБ), слух, хост ([отчёт](iterations/09-hq-stop.md))
@@ -225,6 +224,7 @@
   - 🟡 `09-hq-stop-ultra` — опережение защиты атаки 15 мс, +7 st PASS при 48 кГц; остаются tier A и 44,1 кГц ([отчёт](iterations/09-hq-stop-ultra.md))
 - ✅ `09-hq-attack` — тихие атаки HQ: систематического опоздания нет, 213 атак разобраны ([отчёт](iterations/09-hq-attack.md))
 - ⬜ `09-hq-retouch` — HQ размазывает касание струны после затухания
+- ⬜ `09-hq-cpu` — пики CPU цепочки с HQ на блоке 64
 - ⬜ `09-live` — двойные атаки `v1_dyn_+12`, `tr_p07_A06` и синтетика −12 st
 - 🟡 `09-sat` — плагин `BuzzRig Transpose`: 76/76, паритет с BuzzRig 200/200; без `tonality`, хост и слух не проверены ([отчёт](iterations/09-transpose-satellite.md))
 </details>
@@ -241,7 +241,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 0/12 готово, 1 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 1/12 готово, 1 частично</summary>
 
 - ⬜ `11-cln` — сравнить Clean с Gojira на A03, B02 и независимом DI
 - ⬜ `11-rust` — проверить середину и верх Rust на A04 и новом DI
@@ -251,7 +251,7 @@
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
 - ⬜ `11-conv-race` — гонка при загрузке IR во время игры
 - ⬜ `11-cab-double` — шум фильтров кабинета
-- 🔄 `11-mir-cpu` — замер CPU на 2–8 свёртках
+- ✅ `11-mir-cpu` — шесть слотов до 500 мс проходят, узкое место — цепочка с HQ ([отчёт](iterations/11-mir-cpu.md))
 - ⬜ `11-mir-dsp` — IR-слоты C–F, Mute/Solo и состояние
 - ⬜ `11-mir-ui` — микшер слотов и drag and drop
 - ⬜ `11-nam-amp` — отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000
