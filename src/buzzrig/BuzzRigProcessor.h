@@ -72,6 +72,13 @@ inline constexpr const char* kAmpSecOn     = "ampSecOn";
 inline constexpr const char* kEqSecOn      = "eqSecOn";
 inline constexpr const char* kCabSecOn     = "cabSecOn";
 inline constexpr const char* kPostFxSecOn  = "postFxSecOn";
+// 24-sections: pitchSecOn covers PRE-FX (Compressor, Trance Gate) and PITCH (WOW, OCT); preFxSecOn covers DRIVE (Pedal NAM and
+// the drive pedals) and MOD (Phaser, Chorus). Both keep working for old projects and their automation. Each of the four
+// sections also has its own switch, on by default, and runs while both are on.
+inline constexpr const char* kSecPreFxOn   = "secPreFxOn";
+inline constexpr const char* kSecPitchOn   = "secPitchOn";
+inline constexpr const char* kSecDriveOn   = "secDriveOn";
+inline constexpr const char* kSecModOn     = "secModOn";
 
 // Pitch Pedals: WOW (Pitch Pedal) + OCT (Polyphonic Sub-Octaver)
 inline constexpr const char* kWowOn        = "wowOn";
@@ -240,7 +247,7 @@ inline constexpr const char* kTremRate  = "tremRate";   // 0.1..20 Hz
 inline constexpr const char* kTremNote  = "tremNote";   // same choices and order as dlyNote
 inline constexpr const char* kTremDepth = "tremDepth";  // 0..100 %
 inline constexpr const char* kTremPhase = "tremPhase";  // 0..180 deg, Stereo only
-// 10-comp-connect: after Chug, before WOW (the Trance Gate goes between them); section pitchSecOn.
+// 10-comp-connect: after Chug, before WOW (the Trance Gate goes between them); section PRE-FX.
 inline constexpr const char* kCompOn      = "compOn";
 inline constexpr const char* kCompMode    = "compMode";    // choice: VCA / Opt
 inline constexpr const char* kCompThresh  = "compThresh";  // -60..0 dBFS
@@ -250,7 +257,7 @@ inline constexpr const char* kCompRelease = "compRelease"; // 10..1000 ms
 inline constexpr const char* kCompMix     = "compMix";     // 0..100 %
 inline constexpr const char* kCompMakeup  = "compMakeup";  // -12..12 dB
 
-// Trance Gate (23-trance-gate): after the Compressor, before the WOW. Part of the PITCH / PRE-FX section.
+// Trance Gate (23-trance-gate): after the Compressor, before the WOW. Section PRE-FX.
 inline constexpr const char* kTgOn      = "tgOn";
 inline constexpr const char* kTgSteps   = "tgSteps";   // 16, 32
 inline constexpr const char* kTgRate    = "tgRate";    // 1/8, 1/16, 1/16T, 1/32
@@ -462,6 +469,12 @@ public:
     // Actual internal oversampling of the running blocks of one area of the chain (message thread).
     enum class Area { None, PreFx, Pitch, Drive, Mod, Amp, Cab, PostFx, Eq };
     juce::String describeOversampling(Area area) const;
+    // 24-sections: PreFx, Pitch, Drive, Mod only. On = own switch and the switch shared by the pair (see kSecPreFxOn).
+    struct SectionIds { const char* own; const char* shared; const char* siblingOwn; };
+    static SectionIds sectionIds(Area area) noexcept;
+    bool isSectionOn(Area area) const noexcept;
+    // Message thread. Switches this section only: if the shared switch is off, turning one section on leaves the other off.
+    void setSectionOn(Area area, bool on);
     // User presets: the whole rig (parameters and NAM/IR references) in one XML file. MIDI Learn and the window
     // scale belong to the project and are kept. Returns an empty string on success; a rejected file changes nothing.
     juce::String saveUserPreset(const juce::File& file);
@@ -565,6 +578,19 @@ private:
     // Studio Drive (07-studio-drive): per-pedal mix 0..1 (OD, DRT, Grind, Fuzz), ramped over 15 ms; scratch sized in prepareToPlay.
     void processStudioDrive(juce::AudioBuffer<float>& buffer);
     void resetStudioDrive();
+    // 24-sections: 10 ms crossfade of a section's own switch around pedals that start and stop at once. 1 = section on;
+    // the shared switch stays the hard bypass it always was. `run(view, enabled)` processes a buffer in place. On the way in
+    // the pedals first run unheard for `warmupMs` (a sample counter), so that a delay line does not start in the middle of the fade.
+    struct SectionFade {
+        float mix = 1.0f;
+        int warmupLeft = 0; // samples
+        bool on = true;     // the switch in the previous block
+        void settle(bool isOn) noexcept { mix = isOn ? 1.0f : 0.0f; warmupLeft = 0; on = isOn; }
+    };
+    template <typename Run>
+    void runSwitched(juce::AudioBuffer<float>& buffer, SectionFade& fade, bool on, float warmupMs, Run&& run);
+    SectionFade driveFade_, modFade_;
+    juce::AudioBuffer<float> sectionDry_;
     std::array<float, 4> sdMix_ {};
     std::array<bool, 4> sdRunning_ {};
     juce::AudioBuffer<float> sdDry_, sdWet_, sdAcc_;

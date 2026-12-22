@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace buzzrig {
 
@@ -38,15 +39,23 @@ void drawBreakPrint(juce::Graphics& g, juce::Rectangle<float> area, juce::Colour
     }
 }
 
-// The section switch behind each tab (nullptr: none). What the flags gate, see processBlock: pitchSecOn = Compressor, WOW, OCT
-// (and the Trance Gate); preFxSecOn = Pedal NAM, the drive pedals, Phaser and Chorus.
+// The four sections with a switch of their own and one shared by the pair (24-sections); nullopt for the other tabs.
+std::optional<BuzzRigProcessor::Area> pairedAreaOfTab(int tab) {
+    using Nav = SignalChainNavBar;
+    using Area = BuzzRigProcessor::Area;
+    switch (tab) {
+        case Nav::PreFx: return Area::PreFx;
+        case Nav::Pitch: return Area::Pitch;
+        case Nav::Drive: return Area::Drive;
+        case Nav::Mod:   return Area::Mod;
+        default:         return std::nullopt;
+    }
+}
+
+// The section switch behind the remaining tabs (nullptr: none).
 const char* sectionParamOfTab(int tab) {
     using Nav = SignalChainNavBar;
     switch (tab) {
-        case Nav::PreFx:
-        case Nav::Pitch:  return param::kPitchSecOn;
-        case Nav::Drive:
-        case Nav::Mod:    return param::kPreFxSecOn;
         case Nav::Amp:    return param::kAmpSecOn;
         case Nav::Eq:     return param::kEqSecOn;
         case Nav::Cab:    return param::kCabSecOn;
@@ -81,7 +90,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         switchTab(static_cast<ActiveTab>(std::clamp(idx, 0, SignalChainNavBar::kTabs - 1)));
     };
     navBar_.onToggleSectionBypass = [this](int tabIdx) {
-        if (const char* id = sectionParamOfTab(tabIdx)) {
+        if (const auto area = pairedAreaOfTab(tabIdx)) {
+            processor_.setSectionOn(*area, !processor_.isSectionOn(*area));
+        } else if (const char* id = sectionParamOfTab(tabIdx)) {
             if (auto* prm = processor_.getAPVTS().getParameter(id)) {
                 const bool cur = prm->getValue() >= 0.5f;
                 prm->setValueNotifyingHost(cur ? 0.0f : 1.0f);
@@ -838,7 +849,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     bindCombo(driveMain_, driveLayoutBox_, param::kDriveLayout);
     driveLayoutBox_.setTooltip("Legacy: Grind, OD and DRT in series, each with its own switch. Studio: one of OD / DRT / GRIND / FUZZ");
     bindCombo(driveMain_, driveSelBox_, param::kDriveSel);
-    setupToggle(driveMain_, driveSecBtn_, param::kPreFxSecOn, palette::kEmerald);
+    setupSectionButton(driveMain_, driveSecBtn_, BuzzRigProcessor::Area::Drive, palette::kEmerald);
     setupToggle(driveMain_, grindOnBtn_, param::kGrindOn, palette::kAmber, "footswitch");
     setupToggle(driveMain_, grindSatBtn_, param::kGrindSat, palette::kAmber);
     bindCombo(driveMain_, grindModeBox_, param::kGrindMode);
@@ -851,18 +862,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kFuzzBass_   = &addKnob(driveMain_, param::kFuzzBass,   "BASS",   palette::kViolet, true,  " dB", 1, false, true, "hexGain");
     kFuzzTreble_ = &addKnob(driveMain_, param::kFuzzTreble, "TREBLE", palette::kViolet, true,  " dB", 1, false, true, "hexGain");
 
-    // ---- Section switches: a flag that covers two tabs has a button on each ----
-    setupToggle(preFxPage_, preFxSecBtn_, param::kPitchSecOn, palette::kGold);
-    setupToggle(pitchPage_, pitchSecBtn_, param::kPitchSecOn, palette::kGold);
-    setupToggle(modPage_, modSecBtn_, param::kPreFxSecOn, palette::kTeal);
-    preFxSecBtn_.setComponentID("secPreFx");
-    pitchSecBtn_.setComponentID("secPitch");
-    driveSecBtn_.setComponentID("secDrive");
-    modSecBtn_.setComponentID("secMod");
-    for (auto* b : {&preFxSecBtn_, &pitchSecBtn_})
-        b->setTooltip("Section switch for the Compressor and Trance Gate (PRE-FX tab), WOW and OCT (PITCH tab)");
-    for (auto* b : {&driveSecBtn_, &modSecBtn_})
-        b->setTooltip("Section switch for DRIVE (Pedal NAM, Grind, OD, DRT, Fuzz) and MOD (Phaser, Chorus)");
+    setupSectionButton(preFxPage_, preFxSecBtn_, BuzzRigProcessor::Area::PreFx, palette::kGold);
+    setupSectionButton(pitchPage_, pitchSecBtn_, BuzzRigProcessor::Area::Pitch, palette::kGold);
+    setupSectionButton(modPage_, modSecBtn_, BuzzRigProcessor::Area::Mod, palette::kTeal);
 
     // ---- PRE-FX: input compressor (10-comp-connect) ----
     bindCombo(preFxPage_, compModeBox_, param::kCompMode);
@@ -1062,6 +1064,7 @@ BuzzRigEditor::~BuzzRigEditor() {
         ampCabOfferDialog_->exitModalState(0);
     processor_.removeChangeListener(this);
     processor_.getT3KClient().removeChangeListener(this);
+    sectionAttachments_.clear();
     btnAttachments_.clear();
     comboAttachments_.clear();
     knobs_.clear();
@@ -1157,6 +1160,42 @@ void BuzzRigEditor::setupToggle(juce::Component& parent, juce::TextButton& btn,
     btnAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
         processor_.getAPVTS(), paramId, btn));
     registerLearnable(btn, paramId);
+}
+
+void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area,
+                                       juce::Colour accent) {
+    using Area = BuzzRigProcessor::Area;
+    const juce::String name = area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
+    const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "WOW, OCT"
+                               : area == Area::Drive ? "Pedal NAM, Grind, OD, DRT, Fuzz" : "Phaser, Chorus";
+    const bool first = area == Area::PreFx || area == Area::Pitch;
+    const auto ids = BuzzRigProcessor::sectionIds(area);
+    btn.setClickingTogglesState(true);
+    btn.setColour(juce::TextButton::textColourOffId, palette::kTextMuted);
+    btn.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+    btn.getProperties().set("accent", accent.toString());
+    btn.setHasFocusOutline(true);
+    btn.setComponentID(first ? (area == Area::PreFx ? "secPreFx" : "secPitch") : (area == Area::Drive ? "secDrive" : "secMod"));
+    btn.setTooltip(name + " section on / off: " + content + ". PAIR OFF: " + (first ? "PRE-FX and PITCH" : "DRIVE and MOD")
+                   + " are both off by their shared switch (host parameter " + (first ? "Pitch Section" : "Pre-FX Section")
+                   + "), as older projects and their automation do; a click turns on this section only");
+    parent.addAndMakeVisible(btn);
+    registerLearnable(btn, ids.own);
+
+    auto* own = processor_.getAPVTS().getParameter(ids.own);
+    auto* shared = processor_.getAPVTS().getParameter(ids.shared);
+    auto refresh = [&btn, name, own, shared](float) { // the raw APVTS values may still be the old ones in this callback
+        const bool pairOn = shared->getValue() >= 0.5f;
+        btn.setToggleState(pairOn && own->getValue() >= 0.5f, juce::dontSendNotification);
+        btn.setButtonText(pairOn ? name : name + "  /  PAIR OFF");
+    };
+    btn.onClick = [this, &btn, area, refresh] {
+        processor_.setSectionOn(area, btn.getToggleState());
+        refresh(0.0f);
+    };
+    for (auto* prm : {own, shared})
+        sectionAttachments_.push_back(std::make_unique<juce::ParameterAttachment>(*prm, refresh));
+    refresh(0.0f);
 }
 
 void BuzzRigEditor::handleTapTempo() {
@@ -1578,7 +1617,9 @@ void BuzzRigEditor::timerCallback() {
 
     // Update section bypass icons
     for (int i = 0; i < SignalChainNavBar::kSectionTabs; ++i)
-        if (const char* id = sectionParamOfTab(i))
+        if (const auto area = pairedAreaOfTab(i))
+            navBar_.setSectionEnabled(i, processor_.isSectionOn(*area));
+        else if (const char* id = sectionParamOfTab(i))
             navBar_.setSectionEnabled(i, *apvts.getRawParameterValue(id) >= 0.5f);
 
     // Studio Gate strip: Key telemetry is polled here (atomics written by processBlock)
@@ -1688,26 +1729,28 @@ void BuzzRigEditor::timerCallback() {
     switch (activeTab_) {
         case ActiveTab::Drive: {
             const char* ids[] = {param::kOdOn, param::kDrtOn, param::kGrindOn, param::kFuzzOn, param::kDriveLayout,
-                                 param::kDriveSel, param::kPreFxSecOn, param::kPedalNamOn};
+                                 param::kDriveSel, param::kPedalNamOn};
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
+            values[std::size(ids)] = processor_.isSectionOn(BuzzRigProcessor::Area::Drive) ? 1.0f : 0.0f;
             break;
         }
         case ActiveTab::Pitch: {
-            const char* ids[] = {param::kWowOn, param::kOctOn, param::kOct1, param::kOct2, param::kOctDry, param::kPitchSecOn};
+            const char* ids[] = {param::kWowOn, param::kOctOn, param::kOct1, param::kOct2, param::kOctDry};
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
+            values[std::size(ids)] = processor_.isSectionOn(BuzzRigProcessor::Area::Pitch) ? 1.0f : 0.0f;
             break;
         }
         case ActiveTab::PreFx:
             values[0] = read(param::kCompOn);
             values[1] = read(param::kCompMode);
-            values[2] = read(param::kPitchSecOn);
+            values[2] = processor_.isSectionOn(BuzzRigProcessor::Area::PreFx) ? 1.0f : 0.0f;
             values[3] = read(param::kTgOn);
             values[4] = read(param::kTgTrigger);
             break;
         case ActiveTab::Mod:
             values[0] = read(param::kPhsrOn);
             values[1] = read(param::kChrOn);
-            values[2] = read(param::kPreFxSecOn);
+            values[2] = processor_.isSectionOn(BuzzRigProcessor::Area::Mod) ? 1.0f : 0.0f;
             break;
         case ActiveTab::Amp:
             values[0] = static_cast<float>(ampCh);
@@ -2226,7 +2269,7 @@ void BuzzRigEditor::paintPedalCard(juce::Graphics& g, juce::Rectangle<float> car
 
 void BuzzRigEditor::paintModStage(juce::Graphics& g) {
     const auto& apvts = processor_.getAPVTS();
-    const bool sec = *apvts.getRawParameterValue(param::kPreFxSecOn) >= 0.5f;
+    const bool sec = processor_.isSectionOn(BuzzRigProcessor::Area::Mod);
     const float sy = static_cast<float>(kStageY + kModCardY);
     for (int i = 0; i < 2; ++i) {
         const bool on = *apvts.getRawParameterValue(i == 0 ? param::kPhsrOn : param::kChrOn) >= 0.5f;
@@ -2240,7 +2283,7 @@ void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
     const auto& apvts = processor_.getAPVTS();
     auto read = [&](const char* id) { return apvts.getRawParameterValue(id)->load(); };
     const bool studio = read(param::kDriveLayout) >= 0.5f;
-    const bool sec = read(param::kPreFxSecOn) >= 0.5f;
+    const bool sec = processor_.isSectionOn(BuzzRigProcessor::Area::Drive);
     const int sel = static_cast<int>(std::lround(read(param::kDriveSel)));
     const float sy = static_cast<float>(kStageY);
 
@@ -2277,7 +2320,7 @@ void BuzzRigEditor::updateCompMeter() {
     // Off reads 0 here too: with the host stopped no block comes to clear the last value.
     const auto& apvts = processor_.getAPVTS();
     const bool running = apvts.getRawParameterValue(param::kCompOn)->load() >= 0.5f
-                         && apvts.getRawParameterValue(param::kPitchSecOn)->load() >= 0.5f;
+                         && processor_.isSectionOn(BuzzRigProcessor::Area::PreFx);
     const float db = running ? std::round(processor_.getCompReductionDb() * 10.0f) * 0.1f : 0.0f;
     const bool wasOver = compOverTicks_ > 0;
     if (processor_.takeCompOverload()) compOverTicks_ = kOverHoldTicks;
@@ -2331,7 +2374,7 @@ void BuzzRigEditor::refreshTranceGateUI() {
     tgSteps_.setSteps(std::lround(read(param::kTgSteps)) == 1 ? 32 : 16);
     for (int i = 0; i < TranceGateSteps::kSteps; ++i)
         tgSteps_.setLevel(i, read(param::kTgStep[i])); // repaints only what changed
-    const bool active = read(param::kTgOn) >= 0.5f && read(param::kPitchSecOn) >= 0.5f;
+    const bool active = read(param::kTgOn) >= 0.5f && processor_.isSectionOn(BuzzRigProcessor::Area::PreFx);
     tgSteps_.setActive(active);
     tgSteps_.setPlayhead(active ? processor_.getTranceGateStep() : -1);
 
@@ -2350,7 +2393,7 @@ void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
     const float sy = static_cast<float>(kStageY);
     const auto box = juce::Rectangle<float>(20.0f, sy + 52.0f, 400.0f, 420.0f);
     const auto& apvts = processor_.getAPVTS();
-    const bool sec = *apvts.getRawParameterValue(param::kPitchSecOn) >= 0.5f;
+    const bool sec = processor_.isSectionOn(BuzzRigProcessor::Area::PreFx);
     const bool on = *apvts.getRawParameterValue(param::kCompOn) >= 0.5f;
     const bool opt = *apvts.getRawParameterValue(param::kCompMode) >= 0.5f;
     drawStompboxChassis(g, box, juce::Colour{0xff2e3238}, juce::Colour{0xff14161a}, 10.0f, false, true);

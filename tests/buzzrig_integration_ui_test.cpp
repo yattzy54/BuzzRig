@@ -677,8 +677,8 @@ int main(int argc, char** argv) {
             check(steps != nullptr && wrong.isEmpty() && stateOf(proc) == untouched,
                   "T6c painting step N of the Trance Gate changes exactly tgStepNN (16 and 32 steps)", wrong.joinIntoString(" "));
         }
-        // switched without a control of their own ID: sections by the bar (B1), Amp/Cab link by the bottom rig switcher
-        everywhere.addArray(juce::StringArray{P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kAmpCabLink});
+        // switched without a control of their own ID: sections by the bar and their buttons (B1, B2), Amp/Cab link by the bottom rig switcher
+        everywhere.addArray(juce::StringArray{P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kAmpCabLink});
         juce::StringArray orphan;
         for (auto* prm : proc.getParameters())
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
@@ -709,9 +709,9 @@ int main(int argc, char** argv) {
         auto editor = std::make_unique<BuzzRigEditor>(proc);
         auto* nav = firstOf<Nav>(*editor);
         const std::vector<std::pair<int, const char*>> section = {
-            {Nav::PreFx, P::kPitchSecOn}, {Nav::Pitch, P::kPitchSecOn}, {Nav::Drive, P::kPreFxSecOn}, {Nav::Mod, P::kPreFxSecOn},
+            {Nav::PreFx, P::kSecPreFxOn}, {Nav::Pitch, P::kSecPitchOn}, {Nav::Drive, P::kSecDriveOn}, {Nav::Mod, P::kSecModOn},
             {Nav::Amp, P::kAmpSecOn}, {Nav::Eq, P::kEqSecOn}, {Nav::Cab, P::kCabSecOn}, {Nav::PostFx, P::kPostFxSecOn}};
-        const char* all[] = {P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn};
+        const char* all[] = {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn};
         juce::StringArray wrong;
         for (const auto& [tab, id] : section) {
             for (const bool right : {true, false}) { // right click on the button, or a click on its bypass dot
@@ -745,24 +745,37 @@ int main(int argc, char** argv) {
         }
         check(wrong.isEmpty(), "B1 every button of the bar switches exactly its section and shows it", wrong.joinIntoString("; "));
 
-        const struct { int tabA; const char* a; int tabB; const char* b; const char* id; const char* label; } pairs[] = {
-            {Nav::PreFx, "secPreFx", Nav::Pitch, "secPitch", P::kPitchSecOn, "PRE-FX + PITCH"},
-            {Nav::Drive, "secDrive", Nav::Mod, "secMod", P::kPreFxSecOn, "DRIVE + MOD"}};
-        for (const auto& pair : pairs) {
-            auto* a = dynamic_cast<juce::Button*>(byId(*editor, pair.a));
-            auto* b = dynamic_cast<juce::Button*>(byId(*editor, pair.b));
-            const juce::String name = juce::String("B2 ") + pair.a + " / " + pair.b;
-            check(a != nullptr && b != nullptr, name + " exist");
-            if (a == nullptr || b == nullptr) continue;
-            nav->onSelectTab(pair.tabA);
-            const bool shownA = shownUnder(a, editor.get());
-            a->setToggleState(false, juce::sendNotificationSync);
-            nav->onSelectTab(pair.tabB);
-            const bool offOnB = get(proc, pair.id) < 0.5f && !b->getToggleState() && shownUnder(b, editor.get());
+        const struct { int tab; const char* button; const char* own; const char* shared; int siblingTab; const char* label; } four[] = {
+            {Nav::PreFx, "secPreFx", P::kSecPreFxOn, P::kPitchSecOn, Nav::Pitch, "PRE-FX"},
+            {Nav::Pitch, "secPitch", P::kSecPitchOn, P::kPitchSecOn, Nav::PreFx, "PITCH"},
+            {Nav::Drive, "secDrive", P::kSecDriveOn, P::kPreFxSecOn, Nav::Mod, "DRIVE"},
+            {Nav::Mod, "secMod", P::kSecModOn, P::kPreFxSecOn, Nav::Drive, "MOD"}};
+        for (const auto& s : four) {
+            auto* b = dynamic_cast<juce::Button*>(byId(*editor, s.button));
+            const juce::String name = juce::String("B2 ") + s.button;
+            check(b != nullptr, name + " exists");
+            if (b == nullptr) continue;
+            nav->onSelectTab(s.tab);
+            const bool shown = shownUnder(b, editor.get()) && b->getButtonText() == s.label && b->getToggleState();
+            b->setToggleState(false, juce::sendNotificationSync);
+            tick(*editor);
+            const bool off = get(proc, s.own) < 0.5f && get(proc, s.shared) >= 0.5f && !nav->isSectionEnabled(s.tab) && nav->isSectionEnabled(s.siblingTab);
             b->setToggleState(true, juce::sendNotificationSync);
-            check(shownA && offOnB && get(proc, pair.id) >= 0.5f && a->getToggleState(), name + " switch one flag, each follows the other");
-            check(a->getButtonText().startsWith(pair.label) && b->getButtonText() == pair.label, name + " name what is switched",
-                  a->getButtonText() + " | " + b->getButtonText());
+            check(shown && off && get(proc, s.own) >= 0.5f, name + " switches its own section and says which",
+                  juce::String(shown ? "" : "not shown ") + (off ? "" : "not off ") + b->getButtonText());
+            // the shared switch of an old project or its automation
+            set(proc, s.shared, 0.0f);
+            tick(*editor);
+            const bool pairOff = !b->getToggleState() && b->getButtonText().startsWith(s.label) && b->getButtonText().endsWith("PAIR OFF")
+                              && !nav->isSectionEnabled(s.tab) && !nav->isSectionEnabled(s.siblingTab);
+            if (argc > 1) writePng(*editor, shots.getChildFile(juce::String("pair-off-") + s.button + ".png"));
+            b->setToggleState(true, juce::sendNotificationSync);
+            tick(*editor);
+            check(pairOff && b->getToggleState() && b->getButtonText() == s.label && nav->isSectionEnabled(s.tab) && !nav->isSectionEnabled(s.siblingTab),
+                  name + " shows PAIR OFF; a click turns on this section only");
+            click(*nav, nav->getSlotBounds(s.siblingTab).getCentre(), true);
+            tick(*editor);
+            check(nav->isSectionEnabled(s.tab) && nav->isSectionEnabled(s.siblingTab), name + " and the bar brings the other one back");
         }
     }
 
@@ -796,7 +809,12 @@ int main(int argc, char** argv) {
             nav->onSelectTab(page.tab);
             if (juce::String(page.name) == "postfx2") editor->showPostFxPage(1);
             tick(*editor);
-            const auto text = pageLayout(*editor);
+            // 24-sections gave four buttons in the same places a parameter of their own: read as the shared one, the hashes hold.
+            const auto text = pageLayout(*editor)
+                .replace(juce::String("learn ") + P::kSecPreFxOn, juce::String("learn ") + P::kPitchSecOn)
+                .replace(juce::String("learn ") + P::kSecPitchOn, juce::String("learn ") + P::kPitchSecOn)
+                .replace(juce::String("learn ") + P::kSecDriveOn, juce::String("learn ") + P::kPreFxSecOn)
+                .replace(juce::String("learn ") + P::kSecModOn, juce::String("learn ") + P::kPreFxSecOn);
             const int count = juce::StringArray::fromLines(text).size();
             if (count != page.count || text.hashCode64() != page.hash)
                 moved.add(juce::String(page.name) + " " + juce::String(count) + " " + juce::String(text.hashCode64()));
@@ -1565,12 +1583,15 @@ int main(int argc, char** argv) {
         check(onCaption.isEmpty(), "T3f EQ SSL: the two dB/OCT texts are clear of every label and control",
               onCaption.joinIntoString("; "));
 
-        juce::String ids;
+        juce::String ids, added;
+        int position = 0;
         for (auto* prm : proc.getParameters())
-            if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm)) ids << withId->paramID << ";";
-        check(proc.getParameters().size() == 247 && ids.hashCode64() == 5070856232615173383LL,
-              "T10 number and order of the parameters are those from before the card components",
-              juce::String(proc.getParameters().size()) + " / " + juce::String(ids.hashCode64()));
+            if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
+                (position++ < 247 ? ids : added) << withId->paramID << ";";
+        check(proc.getParameters().size() == position && ids.hashCode64() == 5070856232615173383LL,
+              "T10 the 247 parameters of the installed version keep their number and order",
+              juce::String(position) + " / " + juce::String(ids.hashCode64()));
+        check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales
@@ -1731,14 +1752,14 @@ int main(int argc, char** argv) {
         if (argc > 1) writePng(*editor, shots.getChildFile("midi-learn.png"));
         check(has(P::kAmpChannel) && has(P::kStereoIn), "M19b amp channel switcher and input mode are targets");
         nav->onSelectTab(Nav::Pitch);
-        check(has(P::kWowPedal) && has(P::kWowMode) && has(P::kWowMix) && has(P::kOctOn) && has(P::kOct1) && has(P::kPitchSecOn)
+        check(has(P::kWowPedal) && has(P::kWowMode) && has(P::kWowMix) && has(P::kOctOn) && has(P::kOct1) && has(P::kSecPitchOn)
                   && !has(P::kPhsrRate), "M19c PITCH: WOW, OCT and the section switch are targets");
         nav->onSelectTab(Nav::Mod);
-        check(has(P::kPhsrRate) && has(P::kPhsrOn) && has(P::kChrMix) && has(P::kPreFxSecOn) && !has(P::kWowPedal),
+        check(has(P::kPhsrRate) && has(P::kPhsrOn) && has(P::kChrMix) && has(P::kSecModOn) && !has(P::kWowPedal),
               "M19d MOD: Phaser, Chorus and the section switch are targets");
         if (argc > 1) writePng(*editor, shots.getChildFile("midi-learn-mod.png"));
         nav->onSelectTab(Nav::PreFx);
-        check(has(P::kPitchSecOn) && !has(P::kWowPedal) && !has(P::kPhsrRate), "M19e PRE-FX: only its section switch");
+        check(has(P::kSecPreFxOn) && !has(P::kWowPedal) && !has(P::kPhsrRate), "M19e PRE-FX: only its section switch");
         nav->onSelectTab(Nav::Amp);
         layer->onPick(P::kAmpGain, true);
         check(u.getMidiLearn().ccFor(P::kAmpGain) == -1, "M20 right-click forgets");

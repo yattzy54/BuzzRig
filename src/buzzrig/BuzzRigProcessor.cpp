@@ -426,6 +426,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     for (int i = 0; i < TranceGate::kMaxSteps; ++i)
         p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{param::kTgStep[i], 6},
             "GATE SEQ Step " + juce::String(i + 1), juce::NormalisableRange<float>(0.0f, 1.0f), tg.level[i]));
+
+    // 24-sections: first of the series with version hint 7. On by default: the shared switches alone decide, as before.
+    auto sectionSwitch = [&](const char* id, const char* name) {
+        p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{id, 7}, name, true));
+    };
+    sectionSwitch(param::kSecPreFxOn, "PRE-FX Tab On");
+    sectionSwitch(param::kSecPitchOn, "PITCH Tab On");
+    sectionSwitch(param::kSecDriveOn, "DRIVE Tab On");
+    sectionSwitch(param::kSecModOn, "MOD Tab On");
     return {p.begin(), p.end()};
 }
 
@@ -575,9 +584,10 @@ void BuzzRigProcessor::processStudioDrive(juce::AudioBuffer<float>& buffer) {
     const int cap = sdDry_.getNumSamples();
 
     const int sel = std::clamp(static_cast<int>(std::lround(getRaw(param::kDriveSel))), 0, 3);
+    const bool section = getBool(param::kSecDriveOn); // off = no pedal selected: the 15 ms fades and the 4 samples stay
     const bool onFlag[4] = { getBool(param::kOdOn), getBool(param::kDrtOn), getBool(param::kGrindOn), getBool(param::kFuzzOn) };
     float target[4];
-    for (int k = 0; k < 4; ++k) target[k] = (sel == k && onFlag[k]) ? 1.0f : 0.0f;
+    for (int k = 0; k < 4; ++k) target[k] = (section && sel == k && onFlag[k]) ? 1.0f : 0.0f;
     const float step = static_cast<float>(1.0 / (0.015 * sampleRate_));
 
     GrindPedal::Parameters gp;
@@ -658,6 +668,75 @@ void BuzzRigProcessor::processStudioDrive(juce::AudioBuffer<float>& buffer) {
     }
 }
 
+template <typename Run>
+void BuzzRigProcessor::runSwitched(juce::AudioBuffer<float>& buffer, SectionFade& fade, bool on, float warmupMs, Run&& run) {
+    if (on != fade.on) {
+        fade.on = on;
+        fade.warmupLeft = on && fade.mix <= 0.0f ? static_cast<int>(std::lround(0.001 * warmupMs * sampleRate_)) : 0;
+    }
+    if (sectionDry_.getNumSamples() <= 0)
+        fade.settle(on); // not prepared
+    const float target = on ? 1.0f : 0.0f;
+    if (fade.mix == target) {
+        run(buffer, on);
+        return;
+    }
+    const int channels = std::min(buffer.getNumChannels(), 2), total = buffer.getNumSamples();
+    const float step = static_cast<float>(1.0 / (0.010 * sampleRate_));
+    for (int pos = 0; pos < total;) {
+        const int n = std::min(sectionDry_.getNumSamples(), total - pos);
+        juce::AudioBuffer<float> io(buffer.getArrayOfWritePointers(), channels, pos, n);
+        const bool fading = fade.mix != target;
+        if (fading)
+            for (int c = 0; c < channels; ++c)
+                sectionDry_.copyFrom(c, 0, io, c, 0, n);
+        run(io, on || fading);
+        for (int i = 0; fading && i < n; ++i) {
+            if (fade.warmupLeft > 0)
+                --fade.warmupLeft;
+            else
+                fade.mix = on ? std::min(1.0f, fade.mix + step) : std::max(0.0f, fade.mix - step);
+            if (fade.mix < 1.0f)
+                for (int c = 0; c < channels; ++c) {
+                    const float dry = sectionDry_.getSample(c, i);
+                    io.setSample(c, i, fade.mix > 0.0f ? dry + fade.mix * (io.getSample(c, i) - dry) : dry);
+                }
+        }
+        pos += n;
+    }
+}
+
+BuzzRigProcessor::SectionIds BuzzRigProcessor::sectionIds(Area area) noexcept {
+    switch (area) {
+        case Area::PreFx: return {param::kSecPreFxOn, param::kPitchSecOn, param::kSecPitchOn};
+        case Area::Pitch: return {param::kSecPitchOn, param::kPitchSecOn, param::kSecPreFxOn};
+        case Area::Drive: return {param::kSecDriveOn, param::kPreFxSecOn, param::kSecModOn};
+        default:          return {param::kSecModOn, param::kPreFxSecOn, param::kSecDriveOn};
+    }
+}
+
+bool BuzzRigProcessor::isSectionOn(Area area) const noexcept {
+    const auto ids = sectionIds(area);
+    return getBool(ids.shared) && getBool(ids.own);
+}
+
+void BuzzRigProcessor::setSectionOn(Area area, bool on) {
+    auto write = [this](const char* id, bool value) {
+        auto* prm = apvts_.getParameter(id);
+        if ((prm->getValue() >= 0.5f) == value) return;
+        prm->beginChangeGesture();
+        prm->setValueNotifyingHost(value ? 1.0f : 0.0f);
+        prm->endChangeGesture();
+    };
+    const auto ids = sectionIds(area);
+    const bool pairOff = !getBool(ids.shared);
+    if (on && pairOff)
+        write(ids.siblingOwn, false); // before the shared switch: the other section must not sound for a moment
+    write(ids.own, on);
+    if (on && pairOff)
+        write(ids.shared, true);
+}
+
 void BuzzRigProcessor::updateReportedLatency() {
     int want = getBool(param::kPitchHq)
         ? transposeHqEngine_.getLatencySamples()
@@ -665,11 +744,11 @@ void BuzzRigProcessor::updateReportedLatency() {
     // 01a: WOW sits in series after Transpose; while it is in the path (stage enabled) its dry/wet output is
     // delayed by the WOW engine latency, so that delay belongs to the reported PDC. Like pitchHq this is
     // published from the message thread (timer / state restore / prepare), never from the audio callback.
-    if (getBool(param::kPitchSecOn) && getBool(param::kWowOn))
+    if (isSectionOn(Area::Pitch) && getBool(param::kWowOn))
         want += wowEngine_.getLatencySamples();
     // 01b: OCT is a parallel block (dry + -12/-24 voices), all branches aligned to the Splice latency
     // (octDryDelay_ == oct1Engine_ latency), so it adds that delay once, and only while it is in the path.
-    if (getBool(param::kPitchSecOn) && getBool(param::kOctOn))
+    if (isSectionOn(Area::Pitch) && getBool(param::kOctOn))
         want += oct1Engine_.getLatencySamples();
     // 04-sub-c: Chug Advanced sits in series after Transpose; its main path and bypass dry are delayed by the sub
     // voice latency also at Sub Mix 0 % and bypass, so the PDC is constant while the engine is selected.
@@ -694,7 +773,7 @@ void BuzzRigProcessor::updateReportedLatency() {
         }
     }
     // 05-pedal-nam: the pedal model's host<->model converter is in series in the Pre-FX section.
-    if (getBool(param::kPreFxSecOn)) {
+    if (isSectionOn(Area::Drive)) {
         const int pOvr = pedalNamOnOverride_.load(std::memory_order_acquire);
         if ((pOvr >= 0) ? (pOvr != 0) : getBool(param::kPedalNamOn)) {
             const auto info = ampEngine_.getPedalInfo();
@@ -747,6 +826,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     sdDry_.setSize(2, maxBlockSize_, false, true, true);
     sdWet_.setSize(2, maxBlockSize_, false, true, true);
     sdAcc_.setSize(2, maxBlockSize_, false, true, true);
+    sectionDry_.setSize(2, maxBlockSize_, false, true, true);
     odPedal_.prepare(sampleRate_);
     drtPedal_.prepare(sampleRate_);
     phsrPedal_.prepare(sampleRate_);
@@ -1219,13 +1299,13 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     // 04-sub-c: Legacy law (default) or the shared Advanced module.
     processChug(buffer, numSamples, chugAdvancedOn);
 
-    const bool pitchSec = getBool(param::kPitchSecOn);
+    const bool preFxSec = isSectionOn(Area::PreFx), pitchSec = isSectionOn(Area::Pitch);
     // 4c. Input compressor (10-comp-connect): zero latency, one linked detector.
-    processInputComp(buffer, procCh, numSamples, pitchSec && getBool(param::kCompOn));
+    processInputComp(buffer, procCh, numSamples, preFxSec && getBool(param::kCompOn));
 
     // 4d. Trance Gate (23-trance-gate, R13): zero latency, before the WOW and the distortion. Run also while off (it
     //     then leaves the samples alone and keeps the pattern going). Input trigger listens to the audio right here.
-    processTranceGate(buffer, procCh, numSamples, pitchSec && getBool(param::kTgOn), transport, gateLatency);
+    processTranceGate(buffer, procCh, numSamples, preFxSec && getBool(param::kTgOn), transport, gateLatency);
 
     // 5. Pitch FX Pedals (WOW Pitch Pedal + OCT Polyphonic Sub-Octaver)
     //    WOW: while switched on the engine keeps running (also at heel / 0 st), so pedal sweeps never
@@ -1334,10 +1414,17 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     }
 
     // 6. Pre-FX Stompboxes: OD -> DRT -> PHSR -> CHR
-    if (getBool(param::kPreFxSecOn)) {
+    // 24-sections: preFxSecOn off skips the whole block, as ever. The own switches of DRIVE and MOD switch the pedals off.
+    const bool driveOwn = getBool(param::kSecDriveOn), modOwn = getBool(param::kSecModOn);
+    const bool drivePair = getBool(param::kPreFxSecOn);
+    if (rampSnap_ || !drivePair) {
+        driveFade_.settle(driveOwn);
+        modFade_.settle(modOwn);
+    }
+    if (drivePair) {
       {   // 05-pedal-nam: model pedal, in series before the Drive pedals; an off pedal does not touch the buffer
         const int pOvr = pedalNamOnOverride_.load(std::memory_order_acquire);
-        const bool pedalOn = (pOvr >= 0) ? (pOvr != 0) : getBool(param::kPedalNamOn);
+        const bool pedalOn = driveOwn && ((pOvr >= 0) ? (pOvr != 0) : getBool(param::kPedalNamOn));
         if (pedalOn) {
             ampEngine_.processPedal(buffer, getRaw(param::kPedalNamIn), getRaw(param::kPedalNamOut), false, stereoIn);
             pedalWasOn_ = true;
@@ -1348,44 +1435,49 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
       }
       const bool studioDrive = getBool(param::kDriveLayout);
       if (studioDrive) {
-        processStudioDrive(buffer);
+        processStudioDrive(buffer); // fades the section switch itself
+        driveFade_.settle(driveOwn);
       } else {
         if (sdRunning_[3]) fuzzPedal_.reset();   // leaving Studio: Legacy never runs Fuzz
         sdMix_.fill(0.0f);
         sdRunning_.fill(false);
         {
             GrindPedal::Parameters gp;
-            gp.on = getBool(param::kGrindOn);
+            gp.on = driveOwn && getBool(param::kGrindOn);
             gp.mode = std::clamp(static_cast<int>(std::lround(getRaw(param::kGrindMode))), 0, GrindPedal::kModes - 1);
             gp.boostPct = getRaw(param::kGrindBoost);
             gp.saturation = getBool(param::kGrindSat);
             gp.trimDb = getRaw(param::kGrindTrim);
             grindPedal_.process(buffer.getArrayOfWritePointers(), std::min(buffer.getNumChannels(), 2), buffer.getNumSamples(), gp);
         }
-        odPedal_.process(buffer, getBool(param::kOdOn),
-                         getRaw(param::kOdDrive) * 0.1f,
-                         getRaw(param::kOdTone) * 0.1f,
-                         getRaw(param::kOdLevel) * 0.1f,
-                         odLaw_.load(std::memory_order_relaxed));
+        runSwitched(buffer, driveFade_, driveOwn, 0.0f, [&](juce::AudioBuffer<float>& io, bool enabled) {
+            odPedal_.process(io, enabled && getBool(param::kOdOn),
+                             getRaw(param::kOdDrive) * 0.1f,
+                             getRaw(param::kOdTone) * 0.1f,
+                             getRaw(param::kOdLevel) * 0.1f,
+                             odLaw_.load(std::memory_order_relaxed));
 
-        drtPedal_.process(buffer, getBool(param::kDrtOn),
-                          getRaw(param::kDrtDist) * 0.1f,
-                          getRaw(param::kDrtFilter) * 0.1f,
-                          getRaw(param::kDrtLevel) * 0.1f,
-                          drtLegacyFilter_.load(std::memory_order_relaxed));
+            drtPedal_.process(io, enabled && getBool(param::kDrtOn),
+                              getRaw(param::kDrtDist) * 0.1f,
+                              getRaw(param::kDrtFilter) * 0.1f,
+                              getRaw(param::kDrtLevel) * 0.1f,
+                              drtLegacyFilter_.load(std::memory_order_relaxed));
+        });
       }
 
-        phsrPedal_.process(buffer, getBool(param::kPhsrOn),
-                           getRaw(param::kPhsrRate),
-                           getRaw(param::kPhsrDepth) * 0.1f,
-                           getRaw(param::kPhsrFb) * 0.085f,
-                           getRaw(param::kPhsrMix) * 0.1f);
+        runSwitched(buffer, modFade_, modOwn, 30.0f, [&](juce::AudioBuffer<float>& io, bool enabled) {
+            phsrPedal_.process(io, enabled && getBool(param::kPhsrOn),
+                               getRaw(param::kPhsrRate),
+                               getRaw(param::kPhsrDepth) * 0.1f,
+                               getRaw(param::kPhsrFb) * 0.085f,
+                               getRaw(param::kPhsrMix) * 0.1f);
 
-        chrPedal_.process(buffer, getBool(param::kChrOn),
-                          getRaw(param::kChrRate),
-                          getRaw(param::kChrDepth) * 0.1f,
-                          getRaw(param::kChrFb) * 0.070f,
-                          getRaw(param::kChrMix) * 0.1f);
+            chrPedal_.process(io, enabled && getBool(param::kChrOn),
+                              getRaw(param::kChrRate),
+                              getRaw(param::kChrDepth) * 0.1f,
+                              getRaw(param::kChrFb) * 0.070f,
+                              getRaw(param::kChrMix) * 0.1f);
+        });
     }
 
     // 7. 4-Channel Amplifier Section (CLEAN / RUST / HOT / BUZZ — Built-in or TONE3000 NAM!)
@@ -2503,7 +2595,8 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
                            param::kCompOn, param::kCompMode, param::kCompThresh, param::kCompRatio, param::kCompAttack,
                            param::kCompRelease, param::kCompMix, param::kCompMakeup,
                            param::kTgOn, param::kTgSteps, param::kTgRate, param::kTgAttack, param::kTgRelease,
-                           param::kTgSwing, param::kTgMix, param::kTgTrigger, param::kTgThresh};
+                           param::kTgSwing, param::kTgMix, param::kTgTrigger, param::kTgThresh,
+                           param::kSecPreFxOn, param::kSecPitchOn, param::kSecDriveOn, param::kSecModOn};
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (const char* id : added) {
         bool found = false;
@@ -2625,7 +2718,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
     juce::StringArray parts;
     switch (area) {
         case Area::Drive: {
-            if (!getBool(param::kPreFxSecOn)) return "SECTION OFF";
+            if (!isSectionOn(area)) return "SECTION OFF";
             if (getBool(param::kPedalNamOn) && ampEngine_.getPedalInfo().hasModel) parts.add("PEDAL model rate");
             const bool studio = getBool(param::kDriveLayout);
             const int sel = static_cast<int>(std::lround(getRaw(param::kDriveSel)));
@@ -2638,16 +2731,16 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             break;
         }
         case Area::PreFx:
-            if (!getBool(param::kPitchSecOn)) return "SECTION OFF";
+            if (!isSectionOn(area)) return "SECTION OFF";
             if (getBool(param::kCompOn)) parts.add("COMP 1x");
             if (getBool(param::kTgOn)) parts.add("GATE 1x");
             break;
         case Area::Pitch:
-            if (!getBool(param::kPitchSecOn)) return "SECTION OFF";
+            if (!isSectionOn(area)) return "SECTION OFF";
             if (getBool(param::kWowOn) || getBool(param::kOctOn)) parts.add("PITCH 1x");
             break;
         case Area::Mod:
-            if (!getBool(param::kPreFxSecOn)) return "SECTION OFF";
+            if (!isSectionOn(area)) return "SECTION OFF";
             if (getBool(param::kPhsrOn) || getBool(param::kChrOn)) parts.add("MOD 1x");
             break;
         case Area::Amp: {

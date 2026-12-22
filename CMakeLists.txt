@@ -464,6 +464,17 @@ target_link_libraries(buzzrig_comp_connect_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Independent PRE-FX / PITCH / DRIVE / MOD switches in the real processor (v3 24-sections).
+add_executable(buzzrig_sections_test tests/buzzrig_sections_test.cpp)
+target_include_directories(buzzrig_sections_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_sections_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_sections_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Trance Gate inside BuzzRig: processor, delayed transport, editor (v3 23-trance-gate).
 add_executable(buzzrig_trance_gate_connect_test tests/buzzrig_trance_gate_connect_test.cpp)
 target_include_directories(buzzrig_trance_gate_connect_test PRIVATE

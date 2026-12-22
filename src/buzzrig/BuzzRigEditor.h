@@ -102,6 +102,8 @@ private:
         if (c.getComponentID().isEmpty()) c.setComponentID(paramId);
         learnables_.push_back({&c, paramId});
     }
+    // 24-sections: the button of PRE-FX, PITCH, DRIVE or MOD. Shows whether the section runs, switches this section only.
+    void setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area, juce::Colour accent);
     void setMidiLearnActive(bool on);
     void refreshLearnLayer();
     void refreshStatusStrip();
@@ -159,6 +161,7 @@ private:
     std::vector<std::unique_ptr<KnobUnit>> knobs_;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> btnAttachments_;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> comboAttachments_;
+    std::vector<std::unique_ptr<juce::ParameterAttachment>> sectionAttachments_;
 
     // ---- Zone 1: Top Icon Signal-Chain Bar ----
     SignalChainNavBar navBar_;
@@ -239,8 +242,7 @@ private:
 
     // DRIVE Page controls (OD, DRT, GRIND, FUZZ) and MOD (PHSR, CHR)
     juce::ComboBox driveLayoutBox_, driveSelBox_, grindModeBox_, fuzzModeBox_;
-    juce::TextButton driveSecBtn_{"DRIVE + MOD"}, modSecBtn_{"DRIVE + MOD"}; // preFxSecOn
-    juce::TextButton preFxSecBtn_{"PRE-FX + PITCH"}, pitchSecBtn_{"PRE-FX + PITCH"}; // pitchSecOn
+    juce::TextButton preFxSecBtn_, pitchSecBtn_, driveSecBtn_, modSecBtn_; // 24-sections
 
     // PRE-FX: compressor card (10-comp-connect)
     static constexpr float kCompMeterDb = 20.0f;
