@@ -7,8 +7,15 @@
 namespace polypitch {
 
 namespace {
+constexpr int kLagBatch = 8;
 constexpr double kPi = 3.14159265358979323846;
 inline int msToSamples(double ms, double sr) { return std::max(1, static_cast<int>(std::lround(ms * 0.001 * sr))); }
+
+inline float normalizedFull(double xy, double ea, double eb) noexcept {
+    if (ea < 1e-14 || eb < 1e-14)
+        return (ea < 1e-14 && eb < 1e-14) ? 1.0f : 0.0f;
+    return static_cast<float>(xy / std::sqrt(ea * eb));
+}
 } // namespace
 
 void SplicePitchEngine::Biquad::setLPF(double sr, double fc, double q) {
@@ -53,7 +60,7 @@ void SplicePitchEngine::prepare(double sampleRate, int numChannels, const Config
     while (size < needed) size <<= 1;
     ringMask_ = size - 1;
     for (auto& r : ring_) r.assign(static_cast<size_t>(size), 0.0f);
-    midRing_.assign(static_cast<size_t>(size), 0.0f);
+    midRing_.assign(static_cast<size_t>(size) + kLagBatch - 1, 0.0f);
     decMask_ = size / decim_ - 1;
     decRing_.assign(static_cast<size_t>(size / decim_), 0.0f);
     envMask_ = size / kEnvDecim - 1;
@@ -157,9 +164,7 @@ float SplicePitchEngine::corrFull(int64_t endA, int64_t endB, int W, int stride)
         ea += static_cast<double>(x) * x;
         eb += static_cast<double>(y) * y;
     }
-    if (ea < 1e-14 || eb < 1e-14)
-        return (ea < 1e-14 && eb < 1e-14) ? 1.0f : 0.0f;
-    return static_cast<float>(xy / std::sqrt(ea * eb));
+    return normalizedFull(xy, ea, eb);
 }
 
 float SplicePitchEngine::corrDec(int64_t endA, int64_t endB, int Wd) const noexcept {
@@ -248,7 +253,32 @@ void SplicePitchEngine::searchJump(double curDelay, int jMin, int jMax, int dir,
             const int c = k * P;
             float peakCorr = -1e9f;
             int peakJ = std::clamp(c, jMin, jMax);
-            for (int J = std::max(jMin, c - r); J <= std::min(jMax, c + r); ++J) {
+            int J = std::max(jMin, c - r);
+            const int last = std::min(jMax, c + r);
+            // Vectorise across adjacent lags, never across time: each lane accumulates
+            // in exactly the same order as corrFull(pr, endFor(J), Wf, 2).
+            for (; J + kLagBatch - 1 <= last; J += kLagBatch) {
+                const auto endB = endFor(dir < 0 ? J : J + kLagBatch - 1);
+                double ea = 0.0;
+                double xy[kLagBatch]{}, eb[kLagBatch]{};
+                for (int t = 0; t < Wf; t += 2) {
+                    const double x = midRing_[static_cast<size_t>((pr - Wf + t) & ringMask_)];
+                    const float* ys = midRing_.data() + ((endB - Wf + t) & ringMask_);
+                    ea += x * x;
+                    for (int i = 0; i < kLagBatch; ++i) {
+                        const double y = ys[i];
+                        xy[i] += x * y;
+                        eb[i] += y * y;
+                    }
+                }
+                // Compare in ascending J order, including ties on flat peaks.
+                for (int i = 0; i < kLagBatch; ++i) {
+                    const int lane = dir < 0 ? i : kLagBatch - 1 - i;
+                    const float v = normalizedFull(xy[lane], ea, eb[lane]);
+                    if (v > peakCorr) { peakCorr = v; peakJ = J + i; }
+                }
+            }
+            for (; J <= last; ++J) {
                 const float v = corrFull(pr, endFor(J), Wf, 2);
                 if (v > peakCorr) { peakCorr = v; peakJ = J; }
             }
@@ -422,6 +452,9 @@ void SplicePitchEngine::process(const float* const* inputs, float* const* output
             monoIn += weight * side;
             midRing_[w] += weight * 0.5f * (ring_[0][w] - ring_[1][w]);
         }
+        // Mirror the prefix for contiguous reads across the ring boundary in searchJump.
+        if (w < kLagBatch - 1)
+            midRing_[w + static_cast<size_t>(ringMask_) + 1] = midRing_[w];
         decAcc_ += midRing_[w];
         if ((n_ % decim_) == 0) {
             decRing_[static_cast<size_t>((n_ / decim_) & decMask_)] = decAcc_ * (1.0f / static_cast<float>(decim_));

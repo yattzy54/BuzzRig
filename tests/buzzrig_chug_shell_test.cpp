@@ -160,7 +160,7 @@ static int bench(const std::string& path, int block, bool fullChain) {
         std::cout << std::fixed << std::setprecision(1) << (rep ? "rep2 " : "rep1 ") << std::left << std::setw(20) << cfg.name << std::right
                   << " mean " << total / us.size() << " us  p50 " << us[us.size() / 2] << "  p99 " << us[static_cast<size_t>(0.99 * (us.size() - 1))]
                   << "  max " << us.back() << " us  | block " << blockUs << " us  p99 " << 100.0 * us[static_cast<size_t>(0.99 * (us.size() - 1))] / blockUs
-                  << " %  mean " << 100.0 * total / us.size() / blockUs << " %\n";
+                  << " %  mean " << 100.0 * total / us.size() / blockUs << " %  over " << (us.end() - std::upper_bound(us.begin(), us.end(), blockUs)) << "/" << us.size() << "\n";
     }
     return 0;
 }

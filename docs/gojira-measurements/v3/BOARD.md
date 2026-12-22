@@ -14,17 +14,16 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 183** · ✅ 48 · 🟡 79 · 🔄 0 · ➡️ 0 · ⬜ 56 · ⛔ 0
+**Всего 183** · ✅ 48 · 🟡 80 · 🔄 0 · ➡️ 0 · ⬜ 55 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать по порядку волн (23)
+## Можно брать по порядку волн (22)
 
 | ID | Волна | Задача |
 |---|---|---|
-| ⬜ [`04-chug-96k`](TASKS.md) | MVP M2 | пики CPU Chug Advanced на 96 кГц |
 | ⬜ [`10-wow-fix`](TASKS.md) | MVP M3 | клики WOW при быстрой педали |
 | ⬜ [`04-chug-switch`](TASKS.md) | MVP M3 | щелчок при смене движка Chug |
 | ⬜ [`09-hq-retouch`](TASKS.md) | MVP M3 | HQ размазывает касание струны после затухания |
@@ -73,7 +72,7 @@
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 09-hq-retouch, 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-96k, 04-chug-switch |
+| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 09-hq-retouch, 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-switch |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
@@ -161,7 +160,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 7/14 готово, 5 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 7/14 готово, 6 частично</summary>
 
 - `04-tc09` · диагностика детектора Thall (без правок DSP)
   - ✅ `04-tc09-c` — ошибка +6…+12 dB только на нотах −30 dBFS ([отчёт](iterations/04-tc09-c.md))
@@ -177,7 +176,7 @@
 - 🟡 `04-sub-limit` — Sub Mix не выше 50 %; осталось: хост, слух ([отчёт](iterations/04-sub-limit.md))
 - 🟡 `04-sub-remove` — убрать ручку Sub Mix из Chug; осталось: хост, мышь; Import пресета в сателлите ([отчёт](iterations/04-sub-remove.md))
 - ⬜ `04-chug-switch` — щелчок при смене движка Chug
-- ⬜ `04-chug-96k` — пики CPU Chug Advanced на 96 кГц
+- 🟡 `04-chug-96k` — 96/511 без превышений, остались 96/64, REAPER и слух ([отчёт](iterations/04-chug-96k.md))
 </details>
 
 <details open>
