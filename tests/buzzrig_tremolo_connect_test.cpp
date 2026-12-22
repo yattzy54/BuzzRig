@@ -244,13 +244,21 @@ int main(int argc, char** argv) {
         BuzzRigProcessor p;
         const auto& all = p.getParameters();
         const int n = all.size();
-        bool tail = n > 8, hint = n > 8;
-        for (int i = 0; tail && i < 8; ++i) {
-            auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[n - 8 + i]);
-            tail = w && w->paramID == kIds[i];
+        // Contiguous, in card order, after every older parameter; later cards may append after them.
+        int first = -1;
+        for (int i = 0; i < n && first < 0; ++i)
+            if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[i]); w && w->paramID == kIds[0]) first = i;
+        bool block = first >= 0 && first + 8 <= n, hint = block, older = block;
+        for (int i = 0; block && i < 8; ++i) {
+            auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[first + i]);
+            block = w && w->paramID == kIds[i];
             hint = hint && w && w->getVersionHint() == 6;
         }
-        check(tail, "P1 the eight trem ids are the last parameters, in card order");
+        for (int i = 0; older && i < n; ++i) {
+            auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[i]);
+            older = w && (i < first ? w->getVersionHint() < 6 : w->getVersionHint() >= 6);
+        }
+        check(block && older, "P1 the eight trem ids are contiguous, in card order, after every older id");
         check(hint, "P2 version hint 6");
         auto choices = [&](const char* id) {
             auto* c = dynamic_cast<juce::AudioParameterChoice*>(p.getAPVTS().getParameter(id));

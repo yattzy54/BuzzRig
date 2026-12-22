@@ -836,7 +836,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     postFxTimeBtn_.setComponentID("postFxPageTime");
     postFxTimeBtn_.setTooltip("POST-FX page 1: Delay, Reverb, Shimmer");
     postFxModBtn_.setComponentID("postFxPageMod");
-    postFxModBtn_.setTooltip("POST-FX page 2: Tremolo (runs before the Delay)");
+    postFxModBtn_.setTooltip("POST-FX page 2: Tremolo (runs before the Delay), Reverse Delay (runs after it)");
     for (auto* btn : {&postFxTimeBtn_, &postFxModBtn_}) {
         btn->setClickingTogglesState(true);
         btn->setRadioGroupId(2301);
@@ -872,6 +872,30 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     for (auto* k : {kTremRate_, kTremDepth_, kTremPhase_})
         k->slider->setComponentID(k->paramId);
     refreshTremoloUI();
+
+    // ---- POST-FX page 2: Reverse Delay (23-reverse-delay) ----
+    bindCombo(postFxModPage_, rdlNoteBox_, param::kRdlNote);
+    rdlNoteBox_.setTooltip("REVERSE NOTE: fragment length when SYNC = host tempo (limited to 100..2000 ms)");
+    setupToggle(postFxModPage_, rdlSyncBtn_, param::kRdlSync, palette::kAmber, "metalToggle");
+    rdlSyncBtn_.setComponentID(param::kRdlSync);
+    rdlSyncBtn_.setTooltip("REVERSE SYNC: off = Free (TIME knob), on = host tempo x note value");
+    setupToggle(postFxModPage_, rdlOnBtn_, param::kRdlOn, palette::kTeal, "footswitch");
+    rdlOnBtn_.setComponentID(param::kRdlOn);
+    rdlOnBtn_.getProperties().set("ledPos", "top");
+    rdlOnBtn_.setTooltip("REVERSE DELAY on / off");
+    kRdlTime_    = &addKnob(postFxModPage_, param::kRdlTime,    "TIME",     palette::kTeal, false, " ms", 0, false, true);
+    kRdlFb_      = &addKnob(postFxModPage_, param::kRdlFb,      "FEEDBACK", palette::kTeal, false, "%",   0, false, true);
+    kRdlMix_     = &addKnob(postFxModPage_, param::kRdlMix,     "MIX",      palette::kTeal, false, "%",   0, false, true);
+    kRdlLowCut_  = &addKnob(postFxModPage_, param::kRdlLowCut,  "LO CUT",   palette::kTeal, false, " Hz", 0, false, true);
+    kRdlHighCut_ = &addKnob(postFxModPage_, param::kRdlHighCut, "HI CUT",   palette::kTeal, false, " Hz", 0, false, true);
+    kRdlTime_->slider->setTooltip("REVERSE TIME: length of one reversed fragment when SYNC = Free");
+    kRdlFb_->slider->setTooltip("REVERSE FEEDBACK: each repeat is reversed again");
+    kRdlMix_->slider->setTooltip("REVERSE MIX: dry stays at full level up to 75 %, 100 % = wet only");
+    kRdlLowCut_->slider->setTooltip("REVERSE LO CUT: high-pass inside the repeats");
+    kRdlHighCut_->slider->setTooltip("REVERSE HI CUT: low-pass inside the repeats");
+    for (auto* k : {kRdlTime_, kRdlFb_, kRdlMix_, kRdlLowCut_, kRdlHighCut_})
+        k->slider->setComponentID(k->paramId);
+    refreshReverseUI();
 
     // ---- EQ: Doubler position ----
     bindCombo(eqPage_, doublerLayoutBox_, param::kDoublerLayout);
@@ -1112,6 +1136,7 @@ void BuzzRigEditor::showPostFxPage(int page) {
     postFxTimeBtn_.setToggleState(postFxPageIndex_ == 0, juce::dontSendNotification);
     postFxModBtn_.setToggleState(postFxPageIndex_ == 1, juce::dontSendNotification);
     refreshTremoloUI();
+    refreshReverseUI();
     refreshLearnLayer();
     canvas_.repaint();
 }
@@ -1131,6 +1156,24 @@ void BuzzRigEditor::refreshTremoloUI() {
     enable(*kTremRate_, !host);
     enable(*kTremPhase_, stereo);
     tremNoteBox_.setEnabled(host);
+}
+
+float BuzzRigEditor::reverseShownMs() const {
+    const auto& apvts = processor_.getAPVTS();
+    if (apvts.getRawParameterValue(param::kRdlSync)->load() < 0.5f)
+        return apvts.getRawParameterValue(param::kRdlTime)->load();
+    return std::clamp(processor_.getReverseNoteMs(), ReverseDelay::kMinTimeMs, ReverseDelay::kMaxTimeMs);
+}
+
+// TIME works only in Free, NOTE only in Host.
+void BuzzRigEditor::refreshReverseUI() {
+    const bool host = processor_.getAPVTS().getRawParameterValue(param::kRdlSync)->load() >= 0.5f;
+    kRdlTime_->slider->setEnabled(!host);
+    kRdlTime_->slider->getProperties().set("dimmed", host);
+    kRdlTime_->slider->repaint();
+    kRdlTime_->title->setAlpha(host ? 0.4f : 1.0f);
+    kRdlTime_->value->setAlpha(host ? 0.4f : 1.0f);
+    rdlNoteBox_.setEnabled(host);
 }
 
 void BuzzRigEditor::changeListenerCallback(juce::ChangeBroadcaster*) {
@@ -1520,6 +1563,7 @@ void BuzzRigEditor::timerCallback() {
     const bool dlyHost = apvts.getRawParameterValue(param::kDlySync)->load() >= 0.5f;
     dlyNoteBox_.setEnabled(dlyHost);
     refreshTremoloUI();
+    refreshReverseUI();
     kRevShimmer_->slider->setEnabled(apvts.getRawParameterValue(param::kRevMode)->load() < 0.5f);
     const float dlyMs = std::max(60.0f, processor_.getDelayEffectiveMs());
     const float bpm = dlyHost ? processor_.getDelayHostBpm() : 60000.0f / dlyMs;
@@ -1615,6 +1659,9 @@ void BuzzRigEditor::timerCallback() {
             values[9] = read(param::kTremSync);
             values[10] = read(param::kTremMode);
             values[11] = static_cast<float>(postFxPageIndex_);
+            values[12] = read(param::kRdlOn);
+            values[13] = read(param::kRdlSync);
+            values[14] = reverseShownMs();
             break;
         case ActiveTab::Synth:
         case ActiveTab::Creative:
@@ -2600,7 +2647,7 @@ void BuzzRigEditor::paintEqStage(juce::Graphics& g) {
     }
 }
 
-// Left half of page 2; the right half (x 582..1116) is left for the Reverse Delay card.
+// Left half of page 2; the right half (x 582..1116) is the Reverse Delay card.
 void BuzzRigEditor::paintTremoloCard(juce::Graphics& g) {
     const float sy = static_cast<float>(kStageY);
     const auto box = juce::Rectangle<float>(24.0f, sy + 62.0f, 534.0f, 404.0f);
@@ -2623,9 +2670,36 @@ void BuzzRigEditor::paintTremoloCard(juce::Graphics& g) {
     drawIndustrialNameplate(g, juce::Rectangle<float>(box.getCentreX() - 55.0f, box.getBottom() - 32.0f, 110.0f, 20.0f), "ENGAGE", on);
 }
 
+void BuzzRigEditor::paintReverseCard(juce::Graphics& g) {
+    const float sy = static_cast<float>(kStageY);
+    const auto box = juce::Rectangle<float>(582.0f, sy + 62.0f, 534.0f, 404.0f);
+    const auto& apvts = processor_.getAPVTS();
+    const bool on = *apvts.getRawParameterValue(param::kRdlOn) >= 0.5f;
+    const bool host = *apvts.getRawParameterValue(param::kRdlSync) >= 0.5f;
+    drawStompboxChassis(g, box, juce::Colour{0xff2b2f35}, juce::Colour{0xff14161a}, 10.0f, false, true);
+    const auto win = box.reduced(22.0f, 0.0f).withHeight(52.0f).translated(0.0f, 22.0f);
+    drawInsetPanel(g, win, 4.0f, tokens::surface::bgBase, tokens::accent::neonCyan.withAlpha(on ? .95f : .35f), on);
+    g.setColour(tokens::accent::neonCyanBright);
+    g.setFont(tokens::typography::displayFont(24.f, true, .05f));
+    g.drawText("REVERSE DELAY", win.reduced(12.f, 0.f), juce::Justification::centredLeft);
+    // The effective time; in Host mode says when the note does not fit into the line.
+    juce::String time = juce::String(juce::roundToInt(reverseShownMs())) + " ms";
+    if (host && processor_.getReverseNoteMs() > ReverseDelay::kMaxTimeMs + 0.5f) time << " (MAX)";
+    if (host && processor_.getReverseNoteMs() < ReverseDelay::kMinTimeMs - 0.5f) time << " (MIN)";
+    g.setFont(tokens::typography::monoFont(11.f, true));
+    g.drawText(juce::String(on ? "ON" : "OFF") + "  |  " + time, win.reduced(12.f, 0.f), juce::Justification::centredRight);
+    g.setColour(tokens::text::muted);
+    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
+    auto label = [&](const char* text, int x, int y, int w) { g.drawText(text, x, kStageY + y, w, 12, juce::Justification::centred); };
+    label("SYNC", 608, 292, 60);
+    label("NOTE", 682, 292, 100);
+    drawIndustrialNameplate(g, juce::Rectangle<float>(box.getCentreX() - 55.0f, box.getBottom() - 32.0f, 110.0f, 20.0f), "ENGAGE", on);
+}
+
 void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
     if (postFxPageIndex_ == 1) {
         paintTremoloCard(g);
+        paintReverseCard(g);
         return;
     }
     const float sy = static_cast<float>(kStageY);
@@ -3127,7 +3201,7 @@ void BuzzRigEditor::resized() {
         placeKnob(*kNeveOut_,     950 - 40, 258, 80, 80, true, false);
     }
 
-    // 6. Post-FX Page: page switch, then page 1 (DLY + REV + SHIMMER) and page 2 (TREMOLO)
+    // 6. Post-FX Page: page switch, then page 1 (DLY + REV + SHIMMER) and page 2 (TREMOLO + REVERSE DELAY)
     {
         postFxTimeBtn_.setBounds(720, 18, 220, 26);
         postFxModBtn_.setBounds(946, 18, 170, 26);
@@ -3143,6 +3217,16 @@ void BuzzRigEditor::resized() {
         placeKnob(*kTremPhase_, 416, 244, 70, 70);
         tremNoteBox_.setBounds(81, 348, 100, 24);
         tremOnBtn_.setBounds(254, 356, 74, 64);
+
+        // REVERSE DELAY
+        placeKnob(*kRdlTime_,    644, 184, 70, 70);
+        placeKnob(*kRdlFb_,      814, 184, 70, 70);
+        placeKnob(*kRdlMix_,     984, 184, 70, 70);
+        rdlSyncBtn_.setBounds(620, 309, 36, 36);
+        rdlNoteBox_.setBounds(682, 315, 100, 24);
+        placeKnob(*kRdlLowCut_,  906, 292, 70, 70);
+        placeKnob(*kRdlHighCut_, 1016, 292, 70, 70);
+        rdlOnBtn_.setBounds(812, 356, 74, 64);
 
         // DLY
         dlyPingPongBtn_.setBounds(354 + kDlyShift, 128, 36, 36);

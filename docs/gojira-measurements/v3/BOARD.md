@@ -12,16 +12,15 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 142** · ✅ 43 · 🟡 58 · 🔄 2 · ➡️ 1 · ⬜ 38 · ⛔ 0
+**Всего 142** · ✅ 43 · 🟡 59 · 🔄 1 · ➡️ 1 · ⬜ 38 · ⛔ 0
 
-## Сейчас в работе (2)
+## Сейчас в работе (1)
 
 | ID | Задача |
 |---|---|
 | 🔄 [`04-sub-limit`](TASKS.md) | Sub Mix не выше 50 % |
-| 🔄 [`23-reverse-delay`](TASKS.md) | Reverse Delay |
 
-## Можно брать (22)
+## Можно брать (23)
 
 | ID | Задача |
 |---|---|
@@ -31,6 +30,7 @@
 | ⬜ [`05-amp-cab-global`](TASKS.md) | значение Amp+Cab для новых проектов |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
+| ⬜ [`16-tabs-order`](TASKS.md) | новый порядок и состав вкладок |
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 | ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
@@ -59,13 +59,12 @@
 | ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 
-## Ждут зависимости или решения (13)
+## Ждут зависимости или решения (12)
 
 | ID | Задача | Ждёт |
 |---|---|---|
 | ⬜ [`16-test-runner`](TASKS.md) | единый прогон тестов и CI | 16-test-debt |
 | ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 04-sub-limit, 10-wow-fix, 04-chug-96k, 04-chug-switch |
-| ⬜ [`16-tabs-order`](TASKS.md) | новый порядок и состав вкладок | 23-reverse-delay |
 | ⬜ [`10-comp-connect`](TASKS.md) | компрессор в тракт | 16-tabs-order |
 | ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate | 10-comp-connect |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
@@ -344,7 +343,7 @@
 </details>
 
 <details open>
-<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 1/8 готово, 5 частично</summary>
+<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 1/8 готово, 6 частично</summary>
 
 - ✅ `23-autogain-core` — ядро LEARN 1670/1670, TSan чисто; подключение — `23-autogain` ([отчёт](iterations/23-autogain-core.md))
 - 🟡 `23-autogain` — LEARN в верхней панели, 75/75, старый звук побитно; осталось: живое окно и хост ([отчёт](iterations/23-autogain.md))
@@ -353,6 +352,6 @@
 - 🟡 `23-trance-gate-core` — ядро 1026/1026; осталось: подключение, хост, слух ([отчёт](iterations/23-trance-gate-core.md))
 - ⬜ `23-trance-gate` — шаговый гейт с синком
 - 🟡 `23-reverse-delay-core` — ядро 349/349; осталось: подключение, хвост в хосте, слух ([отчёт](iterations/23-reverse-delay-core.md))
-- 🔄 `23-reverse-delay` — две головки с кроссфейдом
+- 🟡 `23-reverse-delay` — подключён, страница 2 в POST-FX, 71/71, старый звук побитно; осталось: хост и слух ([отчёт](iterations/23-reverse-delay.md))
 
 </details>

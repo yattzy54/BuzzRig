@@ -373,6 +373,23 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 50.0f, juce::AudioParameterFloatAttributes().withLabel("%")));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{param::kTremPhase, 6}, "TREM Phase",
         juce::NormalisableRange<float>(0.0f, 180.0f, 1.0f), 180.0f, juce::AudioParameterFloatAttributes().withLabel("deg")));
+
+    // 23-reverse-delay: appended after trem* with the same version hint 6 (they ship together). Off by default.
+    auto rdlFloat = [&](const char* id, const char* name, float lo, float hi, float centre, float def, const char* unit) {
+        juce::NormalisableRange<float> range(lo, hi, 1.0f);
+        if (centre > lo) range.setSkewForCentre(centre);
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id, 6}, name, range, def,
+            juce::AudioParameterFloatAttributes().withLabel(unit)));
+    };
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kRdlOn, 6}, "REVERSE On", false));
+    rdlFloat(param::kRdlTime, "REVERSE Time", ReverseDelay::kMinTimeMs, ReverseDelay::kMaxTimeMs, 500.0f, 500.0f, "ms");
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{param::kRdlSync, 6}, "REVERSE Sync",
+        juce::StringArray{"Free", "Host"}, 0));
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{param::kRdlNote, 6}, "REVERSE Note", kNoteChoices(), 4));
+    rdlFloat(param::kRdlFb, "REVERSE Feedback", 0.0f, ReverseDelay::kMaxFeedback, 0.0f, 30.0f, "%");
+    rdlFloat(param::kRdlMix, "REVERSE Mix", 0.0f, 100.0f, 0.0f, 35.0f, "%");
+    rdlFloat(param::kRdlLowCut, "REVERSE Low Cut", 20.0f, 1000.0f, 100.0f, 100.0f, "Hz");
+    rdlFloat(param::kRdlHighCut, "REVERSE High Cut", 1000.0f, 16000.0f, 4000.0f, 6000.0f, "Hz");
     return {p.begin(), p.end()};
 }
 
@@ -427,7 +444,23 @@ BuzzRigProcessor::~BuzzRigProcessor() {
 double BuzzRigProcessor::getTailLengthSeconds() const {
     if (getBool(param::kPostFxSecOn) && getBool(param::kShimmerOn) && getBool(param::kShimmerFreeze))
         return std::numeric_limits<double>::infinity();
-    return 30.0;
+    // 30 s is the allowance of the plugin without the Reverse Delay. Called from any thread: parameters only.
+    constexpr double kBaseTail = 30.0;
+    if (!getBool(param::kPostFxSecOn) || !getBool(param::kRdlOn))
+        return kBaseTail;
+    ReverseDelay::Params rp;
+    rp.on = true;
+    // Host: the tempo may change at any time, so take the note at 30 BPM, the slowest noteToMs knows
+    // (tailSeconds clamps it to the longest fragment): never shorter than what will be heard.
+    rp.timeMs = std::lround(getRaw(param::kRdlSync)) == 1
+        ? TapeDelayPedal::noteToMs(static_cast<int>(std::lround(getRaw(param::kRdlNote))), 30.0)
+        : getRaw(param::kRdlTime);
+    rp.feedback = getRaw(param::kRdlFb);
+    double tail = ReverseDelay::tailSeconds(rp);
+    // A reverb behind it rings on after the last repeat: the two tails add up.
+    if (getBool(param::kRevOn) || getBool(param::kShimmerOn))
+        tail += kBaseTail;
+    return std::max(kBaseTail, tail);
 }
 
 float BuzzRigProcessor::getRaw(const char* paramId) const noexcept {
@@ -646,6 +679,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     doublerEnd_.prepare(sampleRate_);
     tremolo_.prepare(sampleRate_);
     delayPedal_.prepare(sampleRate_);
+    reverseDelay_.prepare(sampleRate_);
     reverbPedal_.prepare(sampleRate_, maxBlockSize_);
     shimmerPedal_.prepare(sampleRate_, maxBlockSize_);
     tuner_.prepare(sampleRate_);
@@ -715,6 +749,7 @@ void BuzzRigProcessor::releaseResources() {
     doublerEnd_.reset();
     tremolo_.reset();
     delayPedal_.reset();
+    reverseDelay_.reset();
     reverbPedal_.reset();
     shimmerPedal_.reset();
     tuner_.reset();
@@ -1309,12 +1344,13 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     doubler_.process(buffer, doublerOn && !doublerStudio, doublerSpread, stereoIn);
 
     // A bypassed section still runs the pedals with enabled=false: each pedal then drops its state
-    // (Tremolo fades out, Delay clears its lines on re-engage, Reverb fades out and resets), so a hard bypass
+    // (Tremolo fades out, Reverse Delay fades out and clears, Delay clears its lines on re-engage, Reverb fades out and resets), so a hard bypass
     // never replays a frozen echo or tail when the section returns (02a).
     const bool postFxOn = getBool(param::kPostFxSecOn);
     if (pendingPostFxReset_.exchange(false, std::memory_order_acquire)) {
         tremolo_.reset();
         delayPedal_.reset();
+        reverseDelay_.reset();
         reverbPedal_.reset();
         shimmerPedal_.reset();
     }
@@ -1345,6 +1381,9 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         : getRaw(param::kDlyTime);
     uiDlyTimeMs_.store(std::clamp(dlyTimeMs, TapeDelayPedal::kMinDelayMs, TapeDelayPedal::kMaxDelayMs), std::memory_order_relaxed);
     uiDlyBpm_.store(static_cast<float>(dlyBpm), std::memory_order_relaxed);
+    // REVERSE time: the same note table and tempo as the DLY; the core clamps to 100..2000 ms.
+    const float rdlNoteMs = TapeDelayPedal::noteToMs(static_cast<int>(std::lround(getRaw(param::kRdlNote))), dlyBpm);
+    uiRdlNoteMs_.store(rdlNoteMs, std::memory_order_relaxed);
 
     {
         delayPedal_.process(buffer, postFxOn && getBool(param::kDlyOn),
@@ -1355,6 +1394,17 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                             getRaw(param::kDlyMix) * 0.01f,
                             getBool(param::kDlyPingPong),
                             getRaw(param::kDlyDuck) * 0.01f);
+
+        // 11a. Reverse Delay (23-reverse-delay): latency 0; off = buffer untouched.
+        ReverseDelay::Params rp;
+        rp.on = postFxOn && getBool(param::kRdlOn);
+        rp.timeMs = std::lround(getRaw(param::kRdlSync)) == 1 ? rdlNoteMs : getRaw(param::kRdlTime);
+        rp.feedback = getRaw(param::kRdlFb);
+        rp.mix = getRaw(param::kRdlMix);
+        rp.lowCutHz = getRaw(param::kRdlLowCut);
+        rp.highCutHz = getRaw(param::kRdlHighCut);
+        reverseDelay_.process(buffer.getWritePointer(0), procCh > 1 ? buffer.getWritePointer(1) : nullptr,
+                              numSamples, rp);
 
         reverbPedal_.process(buffer, postFxOn && getBool(param::kRevOn),
                              getRaw(param::kRevDecay) * 0.1f,
@@ -1844,6 +1894,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kPhsrOn, 0.0f);
     set(param::kChrOn, 0.0f);
     set(param::kTremOn, 0.0f);
+    set(param::kRdlOn, 0.0f);
     set(param::kDlyOn, 0.0f);
     set(param::kDlyDuck, 0.0f);
     set(param::kDlySync, 0.0f); // presets set DLY time in ms (Free)
@@ -2159,7 +2210,9 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
                            param::kShimmerOn, param::kShimmerPitch, param::kShimmerDecay, param::kShimmerDamping,
                            param::kShimmerDuck, param::kShimmerMix, param::kShimmerFreeze,
                            param::kTremOn, param::kTremMode, param::kTremShape, param::kTremSync, param::kTremRate,
-                           param::kTremNote, param::kTremDepth, param::kTremPhase}) {
+                           param::kTremNote, param::kTremDepth, param::kTremPhase,
+                           param::kRdlOn, param::kRdlTime, param::kRdlSync, param::kRdlNote, param::kRdlFb, param::kRdlMix,
+                           param::kRdlLowCut, param::kRdlHighCut}) {
         bool found = false;
         for (auto* e : xmlState->getChildIterator())
             if (e->hasTagName("PARAM") && e->getStringAttribute("id") == id) { found = true; break; }
@@ -2309,6 +2362,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
         case Area::PostFx:
             if (!getBool(param::kPostFxSecOn)) return "SECTION OFF";
             if (getBool(param::kTremOn)) parts.add("TREM 1x");
+            if (getBool(param::kRdlOn)) parts.add("REVERSE 1x");
             if (getBool(param::kDlyOn) || getBool(param::kRevOn) || getBool(param::kShimmerOn)) parts.add("TIME FX 1x");
             break;
         case Area::Eq: {

@@ -123,6 +123,9 @@ private:
     void paintPostFxStage(juce::Graphics& g);
     void paintTremoloCard(juce::Graphics& g);
     void refreshTremoloUI();
+    void paintReverseCard(juce::Graphics& g);
+    void refreshReverseUI();
+    float reverseShownMs() const; // what the line really uses (Host: after the 100..2000 ms clamp)
 
     BuzzRigProcessor& processor_;
     BuzzRigLookAndFeel lnf_;
@@ -337,6 +340,11 @@ private:
     juce::ComboBox tremModeBox_, tremShapeBox_, tremNoteBox_;
     juce::TextButton tremOnBtn_, tremSyncBtn_;
     KnobUnit *kTremRate_ = nullptr, *kTremDepth_ = nullptr, *kTremPhase_ = nullptr;
+
+    // Reverse Delay card, right half of the same page (23-reverse-delay)
+    juce::ComboBox rdlNoteBox_;
+    juce::TextButton rdlOnBtn_, rdlSyncBtn_;
+    KnobUnit *kRdlTime_ = nullptr, *kRdlFb_ = nullptr, *kRdlMix_ = nullptr, *kRdlLowCut_ = nullptr, *kRdlHighCut_ = nullptr;
 
     // Studio Gate overlay
     juce::TextButton gateAdvOpenBtn_{"ADV"}, gateAdvBypassBtn_{"BYPASS"}, gateAdvCloseBtn_{"X"};

@@ -61,7 +61,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | 0Б · исправления | `05-nam-start` → `10-wow-fix` → `04-chug-96k` → `04-chug-switch` | `09-hq-attack`, `00d-tc09-full` | Дефекты закрыты своими тестами; Transpose, OCT и PolyShift без регрессии |
 | 1 · хост и слух | `22-host-prep` → человек: `22-host-sats`, `22-listen`, `16-output`, `00b-v4`, `22-loopback` | — | Дефекты из хоста заведены задачами. Волну 2 держит только `22-host-prep`, проверки человека идут рядом |
 | 2 · Pre-FX и EQ | `16-tabs-order` → `10-comp-connect` → `10-eq-connect` → `12-eq-position` | `09-live`, `12-palm-eq-detect` | О1–О8 после каждой задачи |
-| 3 · новые функции | `23-trance-gate` → `23-reverse-delay` | `06-modern-fit4`, `18-tracker-latency` | О1–О8; общий транспорт хоста сделан один раз в `23-trance-gate` |
+| 3 · новые функции | `23-trance-gate` | `06-modern-fit4`, `18-tracker-latency` | О1–О8; общий транспорт хоста сделан один раз в `23-trance-gate` |
 | 4 · кабинет | `11-mir-cpu` → `11-mir-dsp` → `11-mir-ui` → `11-cab-align` → `11-cab-mics` | `11-cln`, `11-rust` | Старые сессии A/B побитно; p99 CPU в пределах цели; IR прослушаны владельцем |
 | 5 · творческие блоки | `15-radio-int` → `17-glitch-int` → `19-synth-int` → `20-multi-int` | — | Паритет с сателлитом. Последние две ждут `DONE` у `18-tracker`, для него нужна разметка DI человеком |
 | 5Б · расширения | `11-piezo` → `21-hm2` → `21-sub-oct` → `21-dual-chain` | — | О1–О8; выпуск эта волна не держит, если владелец решит отложить её |
@@ -275,17 +275,6 @@ R1–R12 приняты 22.12.2026. Открытых вопросов нет.
 - Проверка: 60/120/180 и 137,3 BPM, старт вне такта, цикл, перемотка, смена темпа на границе блока, блоки 1/64/512/4096.
 - Приёмка: ошибка начала шага 0 отсчётов при постоянном темпе в блоке; ограничение при смене темпа внутри блока измерено и записано; все шаги 1 или Mix 0 побитно прозрачны; цикл повторяется побитно; задержка 0; О1–О8.
 - Референс: Kilohearts Trance Gate, ShaperBox VolumeShaper.
-
-### 23-reverse-delay · Reverse Delay
-- Исполнитель: агент
-- Зависит: 23-reverse-delay-core, 11-ir-start
-- Файлы: готовое ядро `src/buzzrig/dsp/ReverseDelay.h`, `BuzzRigProcessor.*` (рядом с `delayPedal_`), вкладка POST-FX, `CMakeLists.txt`, новый тест.
-- Контекст: ядро `ReverseDelay.h` готово, решения и границы — в [отчёте](iterations/23-reverse-delay-core.md). отдельный модуль, не режим `TapeDelayPedal`. Место — сразу после обычного Delay, секция `postFxSecOn`.
-- Сделать: по [рецепту](#рецепт-подключить-эффект-в-buzzrig). Две головки читают назад со сдвигом на половину окна, окна Hann, сумма постоянна. `rdlOn` (выкл), `rdlTime` 100…2000 (500 мс), `rdlSync` и `rdlNote` как у Delay, `rdlFb` 0…95 (30 %), `rdlMix` 0…100 (35 %), `rdlLowCut` 20…1000 (100 Гц), `rdlHighCut` 1000…16000 (6000 Гц) в петле. Буфер не меньше удвоенного максимального фрагмента на 192 кГц. Новое Time вступает со следующего окна.
-- Не делать: добавлять время реверса в PDC; Diffusion — отдельной задачей после прослушивания.
-- Проверка: импульс (обратный порядок и время), синус (ровность на стыках), Feedback 95 % на шуме 60 с, смена Time и темпа, выключение секции по образцу [02a](iterations/02a.md).
-- Приёмка: рябь огибающей на постоянном сигнале ≤0,1 дБ; петля не растёт; после жёсткого обхода и возврата старый звук ниже −100 dBFS; хвост до −60 дБ учтён в `getTailLengthSeconds`; О1–О8.
-- Референс: Eventide TimeFactor, Strymon Timeline, Boss DD-8, Valhalla Delay.
 
 ## Кабинет и усилитель
 
@@ -570,9 +559,10 @@ R1–R12 приняты 22.12.2026. Открытых вопросов нет.
 | `10-wow` | Дефект — `10-wow-fix`; живая запись автоматизации | [отчёт](iterations/10-wow.md) |
 | `23-trance-gate-core` | Ядро готово; подключение, хост и слух — `23-trance-gate` | [отчёт](iterations/23-trance-gate-core.md) |
 | `23-tremolo-core` | Закрывается вместе с `23-tremolo` | [отчёт](iterations/23-tremolo-core.md) |
-| `23-reverse-delay-core` | Ядро готово; подключение, хост и слух — `23-reverse-delay`. Хвост при Feedback 95 % до 318 с, процессор сообщает 30 с | [отчёт](iterations/23-reverse-delay-core.md) |
+| `23-reverse-delay-core` | Закрывается вместе с `23-reverse-delay`. Хвост при Feedback 95 % до 318 с, процессор сообщает 30 с | [отчёт](iterations/23-reverse-delay-core.md) |
 | `23-autogain` | Живое окно, REAPER AU/VST3, реальная гитара | [отчёт](iterations/23-autogain.md) |
 | `23-tremolo` | Живое окно, REAPER AU/VST3, слух; фаза в режиме Host опережает сетку на задержку Transpose (58 отсчётов), исправление — в `23-trance-gate` | [отчёт](iterations/23-tremolo.md) |
+| `23-reverse-delay` | Живое окно, REAPER AU/VST3 (хвост до 317 с, с ревербом 347 с), слух | [отчёт](iterations/23-reverse-delay.md) |
 | `12-palm-eq` | Критерий не выполнен — `12-palm-eq-detect` | [отчёт](iterations/12-palm-eq.md) |
 | `12-doubler` | Слух, хост; D6 — `16-test-debt` | [отчёт](iterations/12-doubler.md) |
 | `13-duck` | Слух, хост | [отчёт](iterations/13-duck.md) |

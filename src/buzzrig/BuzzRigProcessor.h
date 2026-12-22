@@ -13,6 +13,7 @@
 #include "dsp/NamAmpEngine.h"
 #include "dsp/PitchStage.h"
 #include "dsp/PolyPitchEngine.h"
+#include "dsp/ReverseDelay.h"
 #include "dsp/SplicePitchEngine.h"
 #include "dsp/Tremolo.h"
 #include "MidiLearn.h"
@@ -237,6 +238,15 @@ inline constexpr const char* kTremRate  = "tremRate";   // 0.1..20 Hz
 inline constexpr const char* kTremNote  = "tremNote";   // same choices and order as dlyNote
 inline constexpr const char* kTremDepth = "tremDepth";  // 0..100 %
 inline constexpr const char* kTremPhase = "tremPhase";  // 0..180 deg, Stereo only
+// 23-reverse-delay: right after the Delay, before the reverbs; section postFxSecOn.
+inline constexpr const char* kRdlOn      = "rdlOn";
+inline constexpr const char* kRdlTime    = "rdlTime";    // 100..2000 ms, one reversed fragment
+inline constexpr const char* kRdlSync    = "rdlSync";    // choice: Free (rdlTime) / Host (rdlNote @ host tempo)
+inline constexpr const char* kRdlNote    = "rdlNote";    // same choices and order as dlyNote
+inline constexpr const char* kRdlFb      = "rdlFb";      // 0..95 %
+inline constexpr const char* kRdlMix     = "rdlMix";     // 0..100 %
+inline constexpr const char* kRdlLowCut  = "rdlLowCut";  // 20..1000 Hz, in the loop
+inline constexpr const char* kRdlHighCut = "rdlHighCut"; // 1000..16000 Hz, in the loop
 inline constexpr const char* kRevMode      = "revMode";
 inline constexpr const char* kRevDuck      = "revDuck";
 inline constexpr const char* kRevOn        = "revOn";
@@ -394,6 +404,8 @@ public:
     float getChugActivity() const noexcept  { return uiChugActivity_.load(std::memory_order_relaxed); }
     ChromaticTuner::Reading getTunerReading() const noexcept { return tuner_.getReading(); }
     float getDelayEffectiveMs() const noexcept { return uiDlyTimeMs_.load(std::memory_order_relaxed); }
+    // 23-reverse-delay: rdlNote at the last processed tempo, ms; not clamped to the 100..2000 ms of the line.
+    float getReverseNoteMs() const noexcept { return uiRdlNoteMs_.load(std::memory_order_relaxed); }
     float getDelayHostBpm() const noexcept     { return uiDlyBpm_.load(std::memory_order_relaxed); }
     juce::String getLastStatusMessage() const;
 
@@ -510,6 +522,8 @@ private:
     StereoDoubler doublerEnd_;    // Studio position (12-doubler): after Delay/Reverb; the layout switch crossfades the two (10 ms each)
     Tremolo tremolo_;             // 23-tremolo: between the Legacy Doubler and the Delay
     TapeDelayPedal delayPedal_;
+    ReverseDelay reverseDelay_;   // 23-reverse-delay: between the Delay and the reverbs
+    std::atomic<float> uiRdlNoteMs_{375.0f}; // rdlNote at the last seen tempo, before the 100..2000 ms clamp
     std::atomic<float> uiDlyTimeMs_{380.0f}; // effective DLY time (Free ms or Host note @ tempo)
     std::atomic<float> uiDlyBpm_{120.0f};    // host tempo seen by the DLY (120 when the host gives none)
     FdnShimmerReverb reverbPedal_;
