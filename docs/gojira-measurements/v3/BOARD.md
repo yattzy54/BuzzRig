@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 186** · ✅ 48 · 🟡 84 · 🔄 9 · ➡️ 0 · ⬜ 45 · ⛔ 0
+**Всего 186** · ✅ 48 · 🟡 84 · 🔄 13 · ➡️ 0 · ⬜ 41 · ⛔ 0
 
-## Сейчас в работе (9)
+## Сейчас в работе (13)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -26,24 +26,24 @@
 | 🔄 [`10-eq-connect`](TASKS.md) | 1.0 R1 | Pre-EQ в тракт |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-cab-double`](TASKS.md) | MVP M4 | шум фильтров кабинета |
+| 🔄 [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
 | 🔄 [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
 | 🔄 [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
 | 🔄 [`24-notices`](TASKS.md) | 1.0 R4 | Уведомления о лицензиях в пакетах |
+| 🔄 [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
+| 🔄 [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
+| 🔄 [`25-freeze`](TASKS.md) | 1.5 E2 | Спектральный Freeze |
 
-## Можно брать по порядку волн (10)
+## Можно брать по порядку волн (6)
 
 | ID | Волна | Задача |
 |---|---|---|
 | ⬜ [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
 | ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
-| ⬜ [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | ⬜ [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
 | ⬜ [`21-hm2`](TASKS.md) | 1.5 E1 | профиль Drive HM-2 |
-| ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
-| ⬜ [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
-| ⬜ [`25-freeze`](TASKS.md) | 1.5 E2 | Спектральный Freeze |
 
 ## Резерв по запросу (1)
 
@@ -368,7 +368,7 @@
 <details>
 <summary><b>21 · Расширения</b> — 0/4 готово</summary>
 
-- ⬜ `21-sub-block` — отдельный блок SUB
+- 🔄 `21-sub-block` — отдельный блок SUB
 - ⬜ `21-sub-oct` — совместная работа Sub Mix и OCT, затем Sag и NFB
 - ⬜ `21-dual-chain` — две независимые ветви Amp/Cab с выравниванием, панорамой, mute/solo
 - ⬜ `21-hm2` — дополнительный профиль Drive HM-2
@@ -424,10 +424,10 @@
 
 - ⬜ `25-split` — Low/High Split для Dual Amp
 - ⬜ `25-air` — Air Mix
-- ⬜ `25-swell` — Auto Swell
-- ⬜ `25-flanger` — Flanger в MOD
+- 🔄 `25-swell` — Auto Swell
+- 🔄 `25-flanger` — Flanger в MOD
 - ⬜ `25-cloud` — Гранулярное облако
-- ⬜ `25-freeze` — Спектральный Freeze
+- 🔄 `25-freeze` — Спектральный Freeze
 
 </details>
 
