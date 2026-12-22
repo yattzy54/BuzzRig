@@ -105,13 +105,14 @@ static bool identical(const Buf& a, const Buf& b) {
         && std::memcmp(a.getReadPointer(0), b.getReadPointer(0), sizeof(float) * static_cast<size_t>(a.getNumSamples())) == 0
         && std::memcmp(a.getReadPointer(1), b.getReadPointer(1), sizeof(float) * static_cast<size_t>(a.getNumSamples())) == 0;
 }
-// D6 tolerance (11-cab-double, after 16-test-debt). The block size changes the rounding of the partitioned FFT convolution of the Cab (about
-// -135 dB), and the float biquads after it, in the tone filters of the Delay and the Reverb, decorrelate their own roundoff noise from that.
-// Worst measured difference of the full chain (4 EQ x 3 rates): RMS -93.9 dB re. the signal, max sample 4.1e-5 of the peak. Limits keep ~10 dB margin;
-// with the Cab filters in float it was -76.9 dB. Without Delay and Reverb the chain is at -134 dB, without the Cab bit-exact (D6b, D6c).
-static constexpr double kD6MaxRmsDb = -84.0;
-static constexpr double kD6MaxSampleRel = 1.5e-4;   // of the reference peak
+// D6 tolerance (11-amp-double, before it 11-cab-double and 16-test-debt). The block size changes the rounding of the partitioned FFT convolution
+// of the Cab (about -135 dB); without the Cab the chain is bit-exact (D6b, D6c). Worst measured difference of the full chain (4 EQ x 3 rates):
+// RMS -132.9 dB re. the signal, max sample 4.5e-7 of the peak. Limits keep ~12 dB margin; with the Delay and Reverb filters in float it was
+// -93.9 dB, with the Cab filters in float too -76.9 dB.
+static constexpr double kD6MaxRmsDb = -120.0;
+static constexpr double kD6MaxSampleRel = 2.0e-6;   // of the reference peak
 static constexpr double kCabNoiseMaxDb = -120.0;    // D6d, criterion of the card 11-cab-double
+static constexpr double kFilterNoiseMaxDb = -120.0; // D6e, criterion of the card 11-amp-double
 struct Diff { double rmsRelDb, maxRel, maxAbs; };
 static Diff diffOf(const Buf& a, const Buf& ref) {
     double e = 0.0, r = 0.0, m = 0.0, pk = 0.0;
@@ -208,6 +209,86 @@ static double cabNoiseDb(const juce::File& unitIr, const Buf& in, double sr, int
     return 10.0 * std::log10(noise / (signal + 1e-30) + 1e-30);
 }
 
+// D6e (11-amp-double): noise of the Amp, OD, DRT, Delay and Reverb filters.
+// Amp: an identity NAM model leaves the filters before and after the core, compared with the same chain in double. The tube stages of the
+// built-in channels use the same Biquad type.
+static double ampNoiseDb(const Buf& in, double sr, int block) {
+    const auto model = juce::File::createTempFile(".nam");
+    model.replaceWithText("{\"version\":\"0.5.4\",\"architecture\":\"Linear\",\"config\":{\"receptive_field\":1,\"bias\":false},\"weights\":[1.0],\"sample_rate\":"
+                          + juce::String(sr, 1) + "}");
+    buzzrig::NamAmpEngine amp;
+    amp.prepare(sr, block);
+    const auto error = amp.loadNamModel(2, model);
+    model.deleteFile();
+    if (error.isNotEmpty()) { std::cout << "INFO  D6e " << error << "\n"; return 0.0; }
+    buzzrig::AmpChannelParams a;
+    a.normalizeNam = false;
+    a.bass = 10.0f; a.mid = 3.0f; a.treble = 7.0f; a.presence = 6.0f; a.depth = 10.0f;
+    RefBiquad chain[] = {{RefBiquad::Hpf, sr, 14.0, 0.707}, {RefBiquad::Hpf, sr, 18.0, 0.707}, {RefBiquad::LowShelf, sr, 115.0, 0.75, 6.5},
+                         {RefBiquad::Peak, sr, 850.0, 0.85, -2.2}, {RefBiquad::HighShelf, sr, 3200.0, 0.75, 2.6}, {RefBiquad::Peak, sr, 4100.0, 0.9, 1.3},
+                         {RefBiquad::LowShelf, sr, 92.0, 0.8, 6.0}, {RefBiquad::Lpf, sr, std::min(19500.0, sr * 0.48), 0.707}};
+    double noise = 0.0, signal = 0.0;
+    for (int pos = 0; pos < in.getNumSamples(); pos += block) {
+        const int n = std::min(block, in.getNumSamples() - pos);
+        Buf w(2, n);
+        for (int c = 0; c < 2; ++c) w.copyFrom(c, 0, in, c, pos, n);
+        amp.process(w, 2, a, false);
+        for (int i = 0; i < n; ++i) {
+            double y = static_cast<double>(in.getSample(0, pos + i));
+            for (auto& f : chain) y = f.process(y);
+            const double d = static_cast<double>(w.getSample(0, i)) - y;
+            noise += d * d; signal += y * y;
+        }
+    }
+    return 10.0 * std::log10(noise / (signal + 1e-30) + 1e-30);
+}
+// Delay and Reverb: for a linear block f(x) and f(0.7 x) / 0.7 differ only by roundoff (two uncorrelated noises, so 3 dB above one). No
+// second FDN is needed as a reference. The Delay runs at -72 dB, far below its tanh ceiling.
+template <class Make>
+static double scalingNoiseDb(const Buf& in, float level, Make make) {
+    const auto run = [&](float gain) {
+        auto fx = make();
+        Buf out(2, in.getNumSamples());
+        for (int pos = 0; pos < in.getNumSamples(); pos += 512) {
+            const int n = std::min(512, in.getNumSamples() - pos);
+            Buf w(2, n);
+            for (int c = 0; c < 2; ++c) w.copyFrom(c, 0, in.getReadPointer(c, pos), n, gain);
+            fx(w);
+            for (int c = 0; c < 2; ++c) out.copyFrom(c, pos, w, c, 0, n);
+        }
+        return out;
+    };
+    const auto a = run(level), b = run(level * 0.7f);
+    double noise = 0.0, signal = 0.0;
+    for (int i = 0; i < in.getNumSamples(); ++i) {
+        const double x = a.getSample(0, i), d = static_cast<double>(b.getSample(0, i)) / static_cast<double>(0.7f) - x;
+        noise += d * d; signal += x * x;
+    }
+    return 10.0 * std::log10(noise / (signal + 1e-30) + 1e-30);
+}
+// OD, DRT and Delay share SimpleBiquad: every low-frequency design they use, on its own.
+template <typename Sample>
+static double simpleBiquadNoiseDb(const Buf& in, double sr) {
+    struct Design { RefBiquad::Type type; double freq, q, gainDb; };
+    const Design designs[] = {{RefBiquad::Hpf, 80.0, 0.707, 0.0},      // DRT, legacy input high-pass
+                              {RefBiquad::Hpf, 100.0, 0.7071, 0.0},    // Delay, Tone 0
+                              {RefBiquad::Peak, 150.0, 1.0, 6.0},      // OD tone band
+                              {RefBiquad::Peak, 218.7, 2.999, 1.0}};   // OD feedback law, bell before the clipper
+    double worst = -300.0;
+    for (const auto& d : designs) {
+        buzzrig::SimpleBiquadOf<Sample> f;
+        if (d.type == RefBiquad::Hpf) f.setHPF(sr, d.freq, d.q); else f.setPeak(sr, d.freq, d.q, d.gainDb);
+        RefBiquad ref(d.type, sr, d.freq, d.q, d.gainDb);
+        double noise = 0.0, signal = 0.0;
+        for (int i = 0; i < in.getNumSamples(); ++i) {
+            const double y = ref.process(static_cast<double>(in.getSample(0, i))), e = static_cast<double>(f.process(static_cast<Sample>(in.getSample(0, i)))) - y;
+            noise += e * e; signal += y * y;
+        }
+        worst = std::max(worst, 10.0 * std::log10(noise / (signal + 1e-30) + 1e-30));
+    }
+    return worst;
+}
+
 int main() {
     juce::ScopedJuceInitialiser_GUI juceInit;
     const double rates[] = {44100.0, 48000.0, 96000.0};
@@ -294,7 +375,7 @@ int main() {
         check(d5Ok == d5Total, "D5 Stereo mode: doubler bypassed, Studio == Legacy (4 EQ x 3 rates)", std::to_string(d5Ok) + "/" + std::to_string(d5Total));
         for (int k = 0; k < 3; ++k)
             std::cout << "INFO  D6 worst " << pairNames[k] << ": max |diff| " << d6Max[k] << " (" << d6Rel[k] << " of peak), RMS " << d6Rms[k] << " dB re. signal\n";
-        check(d6Ok == d6Total, "D6 Studio blocks 64/512/1024, full chain: difference within the roundoff tolerance (RMS <= -84 dB, max <= 1.5e-4 of peak; 4 EQ x 3 rates)",
+        check(d6Ok == d6Total, "D6 Studio blocks 64/512/1024, full chain: difference within the roundoff tolerance (RMS <= -120 dB, max <= 2e-6 of peak; 4 EQ x 3 rates)",
               std::to_string(d6Ok) + "/" + std::to_string(d6Total));
     }
 
@@ -351,6 +432,27 @@ int main() {
             check(worst <= kCabNoiseMaxDb, "D6d Cab filter noise <= -120 dB re. the signal @" + std::to_string(static_cast<int>(sr)) + " (HPF 75 and 20 Hz x blocks 64/512/1024)", "dB:" + all);
             file.deleteFile();
         }
+    }
+
+    // D6e: noise of the Amp, OD, DRT, Delay and Reverb filters
+    for (double sr : rates) {
+        const auto in = pluck(sr, false);
+        const std::string at = " @" + std::to_string(static_cast<int>(sr));
+        const double amp = std::max(ampNoiseDb(in, sr, 64), ampNoiseDb(in, sr, 512));
+        check(amp <= kFilterNoiseMaxDb, "D6e Amp filter noise <= -120 dB re. the signal" + at, "dB: " + std::to_string(amp));
+        const double pedal = simpleBiquadNoiseDb<decltype(buzzrig::SimpleBiquad::z1)>(in, sr), control = simpleBiquadNoiseDb<float>(in, sr);
+        check(pedal <= kFilterNoiseMaxDb && control > -100.0, "D6e OD / DRT / Delay filter noise <= -120 dB, the float control is above -100 dB" + at,
+              "dB: " + std::to_string(pedal) + ", float " + std::to_string(control));
+        const double delay = scalingNoiseDb(in, 1.0f / 4096.0f, [&] {
+            auto fx = std::make_shared<buzzrig::TapeDelayPedal>(); fx->prepare(sr);
+            return [fx](Buf& b) { fx->process(b, true, 380.0f, 0.5f, 0.0f, 0.0f, 1.0f, false); };
+        });
+        check(delay <= kFilterNoiseMaxDb, "D6e Delay block noise <= -120 dB" + at, "dB: " + std::to_string(delay));
+        const double reverb = scalingNoiseDb(in, 1.0f, [&] {
+            auto fx = std::make_shared<buzzrig::FdnShimmerReverb>(); fx->prepare(sr, 512);
+            return [fx](Buf& b) { fx->process(b, true, 0.5f, 1.0f, 0.0f, false, 20.0f, 10000.0f); };
+        });
+        check(reverb <= kFilterNoiseMaxDb, "D6e Reverb block noise <= -120 dB (Low Cut 20 Hz)" + at, "dB: " + std::to_string(reverb));
     }
 
     // D7: switching the layout on a held note (doubler on, Delay + Reverb on)

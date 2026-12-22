@@ -34,21 +34,25 @@ public:
                  bool freeze = false);
 
 private:
-    struct Biquad {
-        float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f;
-        float z1 = 0.0f, z2 = 0.0f;
+    // Coefficients and state in double: in float the low cut adds roundoff noise that grows with the sample rate
+    // (20 Hz: -61 dB at 96 kHz, 11-amp-double).
+    template <typename Sample>
+    struct BiquadOf {
+        Sample b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
+        Sample z1 = 0, z2 = 0;
 
-        void reset() noexcept { z1 = z2 = 0.0f; }
+        void reset() noexcept { z1 = z2 = 0; }
         void setHPF(double sr, double freq, double q = 0.70710678) noexcept;
         void setLPF(double sr, double freq, double q = 0.70710678) noexcept;
 
-        inline float process(float x) noexcept {
-            const float y = b0 * x + z1;
+        inline Sample process(Sample x) noexcept {
+            const Sample y = b0 * x + z1;
             z1 = b1 * x - a1 * y + z2;
             z2 = b2 * x - a2 * y;
             return y;
         }
     };
+    using Biquad = BiquadOf<double>;
 
     struct OnePoleLP {
         float a = 0.0f;
@@ -61,15 +65,16 @@ private:
         }
     };
 
+    // In double for the same reason: the 8-12 Hz loop filter in float left -109 dB of noise in the FDN.
     struct OnePoleHP {
-        float a = 0.0f;
-        float xPrev = 0.0f;
-        float yPrev = 0.0f;
+        double a = 0.0;
+        double xPrev = 0.0;
+        double yPrev = 0.0;
 
-        void reset() noexcept { xPrev = 0.0f; yPrev = 0.0f; }
+        void reset() noexcept { xPrev = yPrev = 0.0; }
         void setCutoff(double sr, double freq) noexcept;
-        inline float process(float x) noexcept {
-            const float y = a * (yPrev + x - xPrev);
+        inline double process(double x) noexcept {
+            const double y = a * (yPrev + x - xPrev);
             xPrev = x;
             yPrev = y;
             return y;

@@ -62,7 +62,8 @@ inline float softTriode(float x, float bias, float asym) noexcept {
 // Biquad
 // ============================================================================
 
-void NamAmpEngine::Biquad::setLowShelf(double sr, double freq, double q, double gainDb) {
+template <typename Sample>
+void NamAmpEngine::BiquadOf<Sample>::setLowShelf(double sr, double freq, double q, double gainDb) {
     const double A = std::pow(10.0, gainDb / 40.0);
     const double w0 = 2.0 * kPi * std::clamp(freq, 15.0, sr * 0.45) / sr;
     const double cw = std::cos(w0);
@@ -71,14 +72,15 @@ void NamAmpEngine::Biquad::setLowShelf(double sr, double freq, double q, double 
     const double sA = 2.0 * std::sqrt(A) * alpha;
 
     const double a0 = (A + 1.0) + (A - 1.0) * cw + sA;
-    b0 = static_cast<float>((A * ((A + 1.0) - (A - 1.0) * cw + sA)) / a0);
-    b1 = static_cast<float>((2.0 * A * ((A - 1.0) - (A + 1.0) * cw)) / a0);
-    b2 = static_cast<float>((A * ((A + 1.0) - (A - 1.0) * cw - sA)) / a0);
-    a1 = static_cast<float>((-2.0 * ((A - 1.0) + (A + 1.0) * cw)) / a0);
-    a2 = static_cast<float>(((A + 1.0) + (A - 1.0) * cw - sA) / a0);
+    b0 = static_cast<Sample>((A * ((A + 1.0) - (A - 1.0) * cw + sA)) / a0);
+    b1 = static_cast<Sample>((2.0 * A * ((A - 1.0) - (A + 1.0) * cw)) / a0);
+    b2 = static_cast<Sample>((A * ((A + 1.0) - (A - 1.0) * cw - sA)) / a0);
+    a1 = static_cast<Sample>((-2.0 * ((A - 1.0) + (A + 1.0) * cw)) / a0);
+    a2 = static_cast<Sample>(((A + 1.0) + (A - 1.0) * cw - sA) / a0);
 }
 
-void NamAmpEngine::Biquad::setHighShelf(double sr, double freq, double q, double gainDb) {
+template <typename Sample>
+void NamAmpEngine::BiquadOf<Sample>::setHighShelf(double sr, double freq, double q, double gainDb) {
     const double A = std::pow(10.0, gainDb / 40.0);
     const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.45) / sr;
     const double cw = std::cos(w0);
@@ -87,14 +89,15 @@ void NamAmpEngine::Biquad::setHighShelf(double sr, double freq, double q, double
     const double sA = 2.0 * std::sqrt(A) * alpha;
 
     const double a0 = (A + 1.0) - (A - 1.0) * cw + sA;
-    b0 = static_cast<float>((A * ((A + 1.0) + (A - 1.0) * cw + sA)) / a0);
-    b1 = static_cast<float>((-2.0 * A * ((A - 1.0) + (A + 1.0) * cw)) / a0);
-    b2 = static_cast<float>((A * ((A + 1.0) + (A - 1.0) * cw - sA)) / a0);
-    a1 = static_cast<float>((2.0 * ((A - 1.0) - (A + 1.0) * cw)) / a0);
-    a2 = static_cast<float>(((A + 1.0) - (A - 1.0) * cw - sA) / a0);
+    b0 = static_cast<Sample>((A * ((A + 1.0) + (A - 1.0) * cw + sA)) / a0);
+    b1 = static_cast<Sample>((-2.0 * A * ((A - 1.0) + (A + 1.0) * cw)) / a0);
+    b2 = static_cast<Sample>((A * ((A + 1.0) + (A - 1.0) * cw - sA)) / a0);
+    a1 = static_cast<Sample>((2.0 * ((A - 1.0) - (A + 1.0) * cw)) / a0);
+    a2 = static_cast<Sample>(((A + 1.0) - (A - 1.0) * cw - sA) / a0);
 }
 
-void NamAmpEngine::Biquad::setPeak(double sr, double freq, double q, double gainDb) {
+template <typename Sample>
+void NamAmpEngine::BiquadOf<Sample>::setPeak(double sr, double freq, double q, double gainDb) {
     const double A = std::pow(10.0, gainDb / 40.0);
     const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.45) / sr;
     const double cw = std::cos(w0);
@@ -102,39 +105,41 @@ void NamAmpEngine::Biquad::setPeak(double sr, double freq, double q, double gain
     const double alpha = sw / (2.0 * std::max(0.2, q));
 
     const double a0 = 1.0 + alpha / A;
-    b0 = static_cast<float>((1.0 + alpha * A) / a0);
-    b1 = static_cast<float>((-2.0 * cw) / a0);
-    b2 = static_cast<float>((1.0 - alpha * A) / a0);
-    a1 = static_cast<float>((-2.0 * cw) / a0);
-    a2 = static_cast<float>((1.0 - alpha / A) / a0);
+    b0 = static_cast<Sample>((1.0 + alpha * A) / a0);
+    b1 = static_cast<Sample>((-2.0 * cw) / a0);
+    b2 = static_cast<Sample>((1.0 - alpha * A) / a0);
+    a1 = static_cast<Sample>((-2.0 * cw) / a0);
+    a2 = static_cast<Sample>((1.0 - alpha / A) / a0);
 }
 
-void NamAmpEngine::Biquad::setHPF(double sr, double freq, double q) {
+template <typename Sample>
+void NamAmpEngine::BiquadOf<Sample>::setHPF(double sr, double freq, double q) {
     const double w0 = 2.0 * kPi * std::clamp(freq, 10.0, sr * 0.45) / sr;
     const double cw = std::cos(w0);
     const double sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
 
     const double a0 = 1.0 + alpha;
-    b0 = static_cast<float>(((1.0 + cw) * 0.5) / a0);
-    b1 = static_cast<float>((-(1.0 + cw)) / a0);
-    b2 = static_cast<float>(((1.0 + cw) * 0.5) / a0);
-    a1 = static_cast<float>((-2.0 * cw) / a0);
-    a2 = static_cast<float>((1.0 - alpha) / a0);
+    b0 = static_cast<Sample>(((1.0 + cw) * 0.5) / a0);
+    b1 = static_cast<Sample>((-(1.0 + cw)) / a0);
+    b2 = static_cast<Sample>(((1.0 + cw) * 0.5) / a0);
+    a1 = static_cast<Sample>((-2.0 * cw) / a0);
+    a2 = static_cast<Sample>((1.0 - alpha) / a0);
 }
 
-void NamAmpEngine::Biquad::setLPF(double sr, double freq, double q) {
+template <typename Sample>
+void NamAmpEngine::BiquadOf<Sample>::setLPF(double sr, double freq, double q) {
     const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.48) / sr;
     const double cw = std::cos(w0);
     const double sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
 
     const double a0 = 1.0 + alpha;
-    b0 = static_cast<float>(((1.0 - cw) * 0.5) / a0);
-    b1 = static_cast<float>((1.0 - cw) / a0);
-    b2 = static_cast<float>(((1.0 - cw) * 0.5) / a0);
-    a1 = static_cast<float>((-2.0 * cw) / a0);
-    a2 = static_cast<float>((1.0 - alpha) / a0);
+    b0 = static_cast<Sample>(((1.0 - cw) * 0.5) / a0);
+    b1 = static_cast<Sample>((1.0 - cw) / a0);
+    b2 = static_cast<Sample>(((1.0 - cw) * 0.5) / a0);
+    a1 = static_cast<Sample>((-2.0 * cw) / a0);
+    a2 = static_cast<Sample>((1.0 - alpha) / a0);
 }
 
 // ============================================================================
@@ -290,40 +295,38 @@ float NamAmpEngine::BuiltinTubeState::processSample(float x, int ampChannel, flo
     } else if (ampChannel == 1) {
         // RUST: Aggressive high-gain crunch / tight metal rhythm
         const float drive1 = 1.2f + gain01 * 15.0f;
-        const float xp = rstPreHpf.process(x) * rstPreGain;   // pre-emphasis (see updateVoicing)
+        const float xp = static_cast<float>(rstPreHpf.process(static_cast<double>(x))) * rstPreGain;   // pre-emphasis (see updateVoicing)
         float s = softTriode(xp * drive1, 0.14f, 0.25f);
-        s = stage1Hpf.process(s);
+        s = static_cast<float>(stage1Hpf.process(static_cast<double>(s)));
         s = softTriode(s * (1.5f + gain01 * 5.2f), -0.18f, 0.32f);
-        s = stage3Lpf.process(s);
+        s = static_cast<float>(stage3Lpf.process(static_cast<double>(s)));
         s = std::tanh(s * (1.4f + gain01 * 2.4f) * sagComp);
         out = s * 0.30f;
     } else if (ampChannel == 3) {
         // BUZZ: Raw, gritty BuzzÖuter alt-metal / punk-metal multi-stage asymmetric saturation
         const float drive1 = 1.6f + gain01 * 20.0f;
         float s = softTriode(x * drive1, 0.20f, 0.34f);
-        s = stage1Hpf.process(s);
+        s = static_cast<float>(stage1Hpf.process(static_cast<double>(s)));
         s = softTriode(s * (1.6f + gain01 * 7.0f), -0.24f, 0.40f);
-        s = stage2Hpf.process(s);
+        s = static_cast<float>(stage2Hpf.process(static_cast<double>(s)));
         s = softTriode(s * (1.5f + gain01 * 4.5f), 0.14f, 0.26f);
-        s = stage3Lpf.process(s);
+        s = static_cast<float>(stage3Lpf.process(static_cast<double>(s)));
         s = std::tanh(s * (1.5f + gain01 * 2.1f) * sagComp);
         out = s * 0.29f;
     } else {
         // HOT: Ultra-high-gain modern tight lead & chug (asymmetric power stage retains even harmonics)
         const float drive1 = 1.6f + gain01 * 24.5f;
         float s = softTriode(x * drive1, 0.18f, 0.28f);
-        s = stage1Hpf.process(s);
+        s = static_cast<float>(stage1Hpf.process(static_cast<double>(s)));
         s = softTriode(s * (1.6f + gain01 * 8.5f), -0.22f, 0.38f);
-        s = stage2Hpf.process(s);
+        s = static_cast<float>(stage2Hpf.process(static_cast<double>(s)));
         s = softTriode(s * (1.6f + gain01 * 5.0f), 0.22f, 0.35f);
-        s = stage3Lpf.process(s);
+        s = static_cast<float>(stage3Lpf.process(static_cast<double>(s)));
         s = softTriode(s * (1.5f + gain01 * 2.1f) * sagComp, 0.14f, 0.24f);
         out = s * 0.28f;
     }
 
-    out = voicingLow.process(out);
-    out = voicingMid.process(out);
-    return powerLpf.process(out);
+    return static_cast<float>(powerLpf.process(voicingMid.process(voicingLow.process(static_cast<double>(out)))));
 }
 
 // ============================================================================
@@ -1026,10 +1029,10 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
         float gIn = smoothedInputGain_;
         for (int i = 0; i < numSamples; ++i) {
             gIn += coef * (targetInGain - gIn);
-            float s = ptr[i] * gIn;
+            double s = static_cast<double>(ptr[i] * gIn);
             s = ts.preTightHpf.process(s);
             s = ts.preBright.process(s);
-            ptr[i] = s;
+            ptr[i] = static_cast<float>(s);
         }
         if (c == procCh - 1)
             smoothedInputGain_ = gIn;
@@ -1078,21 +1081,21 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
             }
             const float tm = (i + 1 == numSamples) ? targetMaster : masterFrom + masterStep * static_cast<float>(i + 1);
             gOut += coef * (tm - gOut);
-            float s = ts.dcBlock.process(ptr[i]);
+            double s = ts.dcBlock.process(static_cast<double>(ptr[i]));
             s = ts.bassShelf.process(s);
             s = ts.midPeak.process(s);
             s = ts.trebleShelf.process(s);
             s = ts.presencePeak.process(s);
             s = ts.depthShelf.process(s);
             s = ts.fizzLpf.process(s);
-            s *= gOut;
+            s *= static_cast<double>(gOut);
 
             if (fadeRem > 0) {
                 const float alpha = 1.0f - static_cast<float>(fadeRem) / static_cast<float>(crossfadeTotalSamples_);
-                s *= alpha;
+                s *= static_cast<double>(alpha);
                 --fadeRem;
             }
-            ptr[i] = s;
+            ptr[i] = static_cast<float>(s);
         }
         if (c == procCh - 1) {
             smoothedMasterGain_ = gOut;

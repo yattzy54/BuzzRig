@@ -75,39 +75,41 @@ inline void hadamard8(std::array<float, FdnShimmerReverb::kNumLines>& x) noexcep
 }
 } // namespace
 
-void FdnShimmerReverb::Biquad::setHPF(double sr, double freq, double q) noexcept {
+template <typename Sample>
+void FdnShimmerReverb::BiquadOf<Sample>::setHPF(double sr, double freq, double q) noexcept {
     const double f = std::clamp(freq, 10.0, sr * 0.48);
     const double w0 = kTwoPi * f / sr;
     const double cosw = std::cos(w0);
     const double alpha = std::sin(w0) / (2.0 * q);
     const double a0Inv = 1.0 / (1.0 + alpha);
 
-    b0 = static_cast<float>((1.0 + cosw) * 0.5 * a0Inv);
-    b1 = static_cast<float>(-(1.0 + cosw) * a0Inv);
+    b0 = static_cast<Sample>((1.0 + cosw) * 0.5 * a0Inv);
+    b1 = static_cast<Sample>(-(1.0 + cosw) * a0Inv);
     b2 = b0;
-    a1 = static_cast<float>(-2.0 * cosw * a0Inv);
-    a2 = static_cast<float>((1.0 - alpha) * a0Inv);
+    a1 = static_cast<Sample>(-2.0 * cosw * a0Inv);
+    a2 = static_cast<Sample>((1.0 - alpha) * a0Inv);
 }
 
-void FdnShimmerReverb::Biquad::setLPF(double sr, double freq, double q) noexcept {
+template <typename Sample>
+void FdnShimmerReverb::BiquadOf<Sample>::setLPF(double sr, double freq, double q) noexcept {
     const double f = std::clamp(freq, 20.0, sr * 0.48);
     const double w0 = kTwoPi * f / sr;
     const double cosw = std::cos(w0);
     const double alpha = std::sin(w0) / (2.0 * q);
     const double a0Inv = 1.0 / (1.0 + alpha);
 
-    b0 = static_cast<float>((1.0 - cosw) * 0.5 * a0Inv);
-    b1 = static_cast<float>((1.0 - cosw) * a0Inv);
+    b0 = static_cast<Sample>((1.0 - cosw) * 0.5 * a0Inv);
+    b1 = static_cast<Sample>((1.0 - cosw) * a0Inv);
     b2 = b0;
-    a1 = static_cast<float>(-2.0 * cosw * a0Inv);
-    a2 = static_cast<float>((1.0 - alpha) * a0Inv);
+    a1 = static_cast<Sample>(-2.0 * cosw * a0Inv);
+    a2 = static_cast<Sample>((1.0 - alpha) * a0Inv);
 }
 
 void FdnShimmerReverb::OnePoleHP::setCutoff(double sr, double freq) noexcept {
     const double f = std::clamp(freq, 5.0, sr * 0.45);
     const double rc = 1.0 / (kTwoPi * f);
     const double dt = 1.0 / sr;
-    a = static_cast<float>(rc / (rc + dt));
+    a = rc / (rc + dt);
 }
 
 void FdnShimmerReverb::ShimmerShifter::prepare(double sampleRate, double grainSeconds) {
@@ -575,7 +577,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             float filteredSide = 0.0f;
             if (separateShimmer) {
                 predelaySide_[predelayWrite_] = (inL - inR) * 0.5f * liveAmount;
-                filteredSide = sideLPF_.process(sideHPF_.process(predelaySide_[pdRead])) * kInGain;
+                filteredSide = static_cast<float>(sideLPF_.process(sideHPF_.process(static_cast<double>(predelaySide_[pdRead])))) * kInGain;
             }
             float earlyL = 0.0f, earlyR = 0.0f;
             if (mode_ != Mode::Legacy && !separateShimmer) {
@@ -592,7 +594,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             if (++predelayWrite_ >= pdBufSize) predelayWrite_ = 0;
 
             // Input conditioning
-            const float filteredIn = inLPF_.process(inHPF_.process(delayedIn)) * kInGain;
+            const float filteredIn = static_cast<float>(inLPF_.process(inHPF_.process(static_cast<double>(delayedIn)))) * kInGain;
 
             // Read from 8 modulated delay lines
             std::array<float, kNumLines> tap{};
@@ -654,7 +656,8 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
                     auto& filter = stereoPitchLP_[channel];
                     auto& shifter = channel == 0 ? shimmerLeft_ : shimmerRight_;
                     const float detune = channel == 0 ? 0.998f : 1.002f;
-                    const float shifted = shifter.process(filter[1].process(filter[0].process(projection)), ratio * detune);
+                    const float limited = static_cast<float>(filter[1].process(filter[0].process(static_cast<double>(projection))));
+                    const float shifted = shifter.process(limited, ratio * detune);
                     // Near unison, fade to the direct projection to avoid static combing.
                     // Preserve a wet pitch tap independently of the feedback
                     // level so long decays do not suppress the shimmer layer.
@@ -670,7 +673,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
 
             // Apply per-line damping, gain, input injection, and shimmer feedback
             for (int i = 0; i < kNumLines; ++i) {
-                float fb = dampHP_[i].process(dampLP_[i].process(mixed[i])) * lineGain_[i];
+                float fb = static_cast<float>(dampHP_[i].process(static_cast<double>(dampLP_[i].process(mixed[i])))) * lineGain_[i];
                 if (freezeAmount_ > 0.0f)
                     fb = liveAmount * fb + freezeAmount_ * mixed[i];
                 const float inSign = (i & 1) ? -1.0f : 1.0f;
@@ -689,8 +692,8 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
                 wetRawR += shiftedWet[1];
             }
 
-            float wetL = outLPFL_.process(outHPFL_.process(wetRawL + earlyL));
-            float wetR = outLPFR_.process(outHPFR_.process(wetRawR + earlyR));
+            float wetL = static_cast<float>(outLPFL_.process(outHPFL_.process(static_cast<double>(wetRawL + earlyL))));
+            float wetR = static_cast<float>(outLPFR_.process(outHPFR_.process(static_cast<double>(wetRawR + earlyR))));
             if (freezeAmount_ > 0.0f) {
                 // The lossless FDN conserves internal energy, but its stereo
                 // output projection can beat even when total energy is fixed.

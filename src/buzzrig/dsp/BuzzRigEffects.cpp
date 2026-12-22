@@ -63,90 +63,100 @@ inline float drtDriveGain(float dist01) noexcept {
 // SimpleBiquad
 // ============================================================================
 
-void SimpleBiquad::setHPF(double sr, double freq, double q) {
+template <typename Sample>
+void SimpleBiquadOf<Sample>::setHPF(double sr, double freq, double q) {
     const double w0 = 2.0 * kPi * std::clamp(freq, 15.0, sr * 0.45) / sr;
     const double cw = std::cos(w0), sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
     const double a0 = 1.0 + alpha;
-    b0 = static_cast<float>(((1.0 + cw) * 0.5) / a0);
-    b1 = static_cast<float>((-(1.0 + cw)) / a0);
-    b2 = static_cast<float>(((1.0 + cw) * 0.5) / a0);
-    a1 = static_cast<float>((-2.0 * cw) / a0);
-    a2 = static_cast<float>((1.0 - alpha) / a0);
+    b0 = static_cast<Sample>(((1.0 + cw) * 0.5) / a0);
+    b1 = static_cast<Sample>((-(1.0 + cw)) / a0);
+    b2 = static_cast<Sample>(((1.0 + cw) * 0.5) / a0);
+    a1 = static_cast<Sample>((-2.0 * cw) / a0);
+    a2 = static_cast<Sample>((1.0 - alpha) / a0);
 }
 
-void SimpleBiquad::setHPF1(double sr, double freq) {
+template <typename Sample>
+void SimpleBiquadOf<Sample>::setHPF1(double sr, double freq) {
     const double k = std::tan(kPi * std::clamp(freq, 5.0, sr * 0.45) / sr);
     const double a0 = 1.0 + k;
-    b0 = static_cast<float>(1.0 / a0);
-    b1 = static_cast<float>(-1.0 / a0);
-    b2 = 0.0f;
-    a1 = static_cast<float>((k - 1.0) / a0);
-    a2 = 0.0f;
+    b0 = static_cast<Sample>(1.0 / a0);
+    b1 = static_cast<Sample>(-1.0 / a0);
+    b2 = 0;
+    a1 = static_cast<Sample>((k - 1.0) / a0);
+    a2 = 0;
 }
 
-void SimpleBiquad::setLPF1(double sr, double freq) {
+template <typename Sample>
+void SimpleBiquadOf<Sample>::setLPF1(double sr, double freq) {
     const double g = std::tan(kPi * std::clamp(freq, 20.0, sr * 0.45) / sr);
     const double k = g / (1.0 + g);
-    b0 = static_cast<float>(k);
-    b1 = static_cast<float>(k);
-    b2 = 0.0f;
-    a1 = static_cast<float>((g - 1.0) / (1.0 + g));
-    a2 = 0.0f;
+    b0 = static_cast<Sample>(k);
+    b1 = static_cast<Sample>(k);
+    b2 = 0;
+    a1 = static_cast<Sample>((g - 1.0) / (1.0 + g));
+    a2 = 0;
 }
 
-void SimpleBiquad::setLPF(double sr, double freq, double q) {
+template <typename Sample>
+void SimpleBiquadOf<Sample>::setLPF(double sr, double freq, double q) {
     const double w0 = 2.0 * kPi * std::clamp(freq, 40.0, sr * 0.48) / sr;
     const double cw = std::cos(w0), sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
     const double a0 = 1.0 + alpha;
-    b0 = static_cast<float>(((1.0 - cw) * 0.5) / a0);
-    b1 = static_cast<float>((1.0 - cw) / a0);
-    b2 = static_cast<float>(((1.0 - cw) * 0.5) / a0);
-    a1 = static_cast<float>((-2.0 * cw) / a0);
-    a2 = static_cast<float>((1.0 - alpha) / a0);
+    b0 = static_cast<Sample>(((1.0 - cw) * 0.5) / a0);
+    b1 = static_cast<Sample>((1.0 - cw) / a0);
+    b2 = static_cast<Sample>(((1.0 - cw) * 0.5) / a0);
+    a1 = static_cast<Sample>((-2.0 * cw) / a0);
+    a2 = static_cast<Sample>((1.0 - alpha) / a0);
 }
 
-void SimpleBiquad::setPeak(double sr, double freq, double q, double gainDb) {
+template <typename Sample>
+void SimpleBiquadOf<Sample>::setPeak(double sr, double freq, double q, double gainDb) {
     const double A = std::pow(10.0, gainDb / 40.0);
     const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.45) / sr;
     const double cw = std::cos(w0), sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
     const double a0 = 1.0 + alpha / A;
-    b0 = static_cast<float>((1.0 + alpha * A) / a0);
-    b1 = static_cast<float>((-2.0 * cw) / a0);
-    b2 = static_cast<float>((1.0 - alpha * A) / a0);
-    a1 = static_cast<float>((-2.0 * cw) / a0);
-    a2 = static_cast<float>((1.0 - alpha / A) / a0);
+    b0 = static_cast<Sample>((1.0 + alpha * A) / a0);
+    b1 = static_cast<Sample>((-2.0 * cw) / a0);
+    b2 = static_cast<Sample>((1.0 - alpha * A) / a0);
+    a1 = static_cast<Sample>((-2.0 * cw) / a0);
+    a2 = static_cast<Sample>((1.0 - alpha / A) / a0);
 }
 
-void SimpleBiquad::setLowShelf(double sr, double freq, double q, double gainDb) {
+template <typename Sample>
+void SimpleBiquadOf<Sample>::setLowShelf(double sr, double freq, double q, double gainDb) {
     const double A = std::pow(10.0, gainDb / 40.0);
     const double w0 = 2.0 * kPi * std::clamp(freq, 20.0, sr * 0.45) / sr;
     const double cw = std::cos(w0), sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
     const double sA = 2.0 * std::sqrt(A) * alpha;
     const double a0 = (A + 1.0) + (A - 1.0) * cw + sA;
-    b0 = static_cast<float>((A * ((A + 1.0) - (A - 1.0) * cw + sA)) / a0);
-    b1 = static_cast<float>((2.0 * A * ((A - 1.0) - (A + 1.0) * cw)) / a0);
-    b2 = static_cast<float>((A * ((A + 1.0) - (A - 1.0) * cw - sA)) / a0);
-    a1 = static_cast<float>((-2.0 * ((A - 1.0) + (A + 1.0) * cw)) / a0);
-    a2 = static_cast<float>(((A + 1.0) + (A - 1.0) * cw - sA) / a0);
+    b0 = static_cast<Sample>((A * ((A + 1.0) - (A - 1.0) * cw + sA)) / a0);
+    b1 = static_cast<Sample>((2.0 * A * ((A - 1.0) - (A + 1.0) * cw)) / a0);
+    b2 = static_cast<Sample>((A * ((A + 1.0) - (A - 1.0) * cw - sA)) / a0);
+    a1 = static_cast<Sample>((-2.0 * ((A - 1.0) + (A + 1.0) * cw)) / a0);
+    a2 = static_cast<Sample>(((A + 1.0) + (A - 1.0) * cw - sA) / a0);
 }
 
-void SimpleBiquad::setHighShelf(double sr, double freq, double q, double gainDb) {
+template <typename Sample>
+void SimpleBiquadOf<Sample>::setHighShelf(double sr, double freq, double q, double gainDb) {
     const double A = std::pow(10.0, gainDb / 40.0);
     const double w0 = 2.0 * kPi * std::clamp(freq, 200.0, sr * 0.45) / sr;
     const double cw = std::cos(w0), sw = std::sin(w0);
     const double alpha = sw / (2.0 * std::max(0.2, q));
     const double sA = 2.0 * std::sqrt(A) * alpha;
     const double a0 = (A + 1.0) - (A - 1.0) * cw + sA;
-    b0 = static_cast<float>((A * ((A + 1.0) + (A - 1.0) * cw + sA)) / a0);
-    b1 = static_cast<float>((-2.0 * A * ((A - 1.0) + (A + 1.0) * cw)) / a0);
-    b2 = static_cast<float>((A * ((A + 1.0) + (A - 1.0) * cw - sA)) / a0);
-    a1 = static_cast<float>((2.0 * ((A - 1.0) - (A + 1.0) * cw)) / a0);
-    a2 = static_cast<float>(((A + 1.0) - (A - 1.0) * cw - sA) / a0);
+    b0 = static_cast<Sample>((A * ((A + 1.0) + (A - 1.0) * cw + sA)) / a0);
+    b1 = static_cast<Sample>((-2.0 * A * ((A - 1.0) + (A + 1.0) * cw)) / a0);
+    b2 = static_cast<Sample>((A * ((A + 1.0) + (A - 1.0) * cw - sA)) / a0);
+    a1 = static_cast<Sample>((2.0 * ((A - 1.0) - (A + 1.0) * cw)) / a0);
+    a2 = static_cast<Sample>(((A + 1.0) - (A - 1.0) * cw - sA) / a0);
 }
+
+template struct SimpleBiquadOf<float>;    // tests only: the control of the noise check
+template struct SimpleBiquadOf<double>;
 
 // ============================================================================
 // 1. NoiseGate
@@ -577,44 +587,45 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
                 dd[3] = dd[2];
                 dd[2] = dd[1];
                 dd[1] = dd[0];
-                dd[0] = soft ? dryBell_[ci].process(dryHp_[ci].process(dry)) : dry;
+                dd[0] = soft ? static_cast<float>(dryBell_[ci].process(dryHp_[ci].process(static_cast<double>(dry)))) : dry;
 
-                float s = hpf.process(dry);
+                double pre = hpf.process(static_cast<double>(dry));
                 if (!legacyTone)
-                    s = lfHp.process(s);   // v3 07-od-drive-lf: Drive-dependent extra pole of the wet path (Drive 0: 27 Hz)
-                s = mid.process(s);
+                    pre = lfHp.process(pre);   // v3 07-od-drive-lf: Drive-dependent extra pole of the wet path (Drive 0: 27 Hz)
+                pre = mid.process(pre);
                 if (soft)
-                    s = preBell_[ci].process(preShelf_[ci].process(s)) * kSoftPreGain;
+                    pre = preBell_[ci].process(preShelf_[ci].process(pre)) * static_cast<double>(kSoftPreGain);
+                const float s = static_cast<float>(pre);
 
                 // 4x polyphase elliptic half-band oversampling around asymmetric diode clipper (zero allocations)
                 float u0, u1, u2, u3;
                 os.upsample(s, u0, u1, u2, u3);
-                float y0;
+                double y0;
                 if (soft) {
                     const float c0 = softClipTable_->process(u0, drv);
                     const float c1 = softClipTable_->process(u1, drv);
                     const float c2 = softClipTable_->process(u2, drv);
                     const float c3 = softClipTable_->process(u3, drv);
-                    y0 = wetDcBlock_[ci].process(os.downsample(c0, c1, c2, c3));
+                    y0 = wetDcBlock_[ci].process(static_cast<double>(os.downsample(c0, c1, c2, c3)));
                 } else {
                     const float g = drv * kOdInvCeil;
                     const float c0 = std::tanh(u0 * g + kOdBias) - biasOffset;
                     const float c1 = std::tanh(u1 * g + kOdBias) - biasOffset;
                     const float c2 = std::tanh(u2 * g + kOdBias) - biasOffset;
                     const float c3 = std::tanh(u3 * g + kOdBias) - biasOffset;
-                    y0 = wetDcBlock_[ci].process(os.downsample(c0, c1, c2, c3) * kOdCeil);
+                    y0 = wetDcBlock_[ci].process(static_cast<double>(os.downsample(c0, c1, c2, c3) * kOdCeil));
                 }
-                float out = y0 + delayedDry * (soft ? kSoftDryGain : kOdDry);
+                double out = y0 + static_cast<double>(delayedDry * (soft ? kSoftDryGain : kOdDry));
                 if (soft)
                     out = commonBell_[ci].process(out);
                 if (legacyTone) {
-                    out = lpf.process(out) * lvl;
+                    out = lpf.process(out) * static_cast<double>(lvl);
                 } else {
                     for (auto& b : bands)
                         out = b.process(out);
-                    out = tlp.process(out) * (toneGain_ * lvl);
+                    out = tlp.process(out) * static_cast<double>(toneGain_ * lvl);
                 }
-                ptr[i] = out;
+                ptr[i] = static_cast<float>(out);
             }
             if (c == numCh - 1) {
                 smoothDriveGain_ = drv;
@@ -637,13 +648,13 @@ void DistortionPedal::prepare(double sampleRate) {
         postFilter_[ci].setLPF(sampleRate_, 3800.0, 0.75);
     }
     // one-pole high-pass of the RAT gain network 2 (RC/(RC + dt)); network 1 and the input high-pass follow the law
-    ratA2_ = static_cast<float>(1.0 / (1.0 + 2.0 * 3.14159265358979 * kRatF2Hz / sampleRate_));
+    ratA2_ = 1.0 / (1.0 + 2.0 * 3.14159265358979 * kRatF2Hz / sampleRate_);
     applyLowLaw(lastLegacy_);
     reset();
 }
 
 // Low-frequency law of the pedal (v3 07-drt-lf). Legacy (sessions without drtFilterLaw="rc"): input high-pass 80 Hz 2nd order
-// (was 140 Hz: V2 pedal_21 Dist 0 has 110 Hz = 220 Hz) and RAT network 1 corner 60.5 Hz, bit-identical to the old build.
+// (was 140 Hz: V2 pedal_21 Dist 0 has 110 Hz = 220 Hz) and RAT network 1 corner 60.5 Hz, the old sound within its filter roundoff (11-amp-double).
 // New: the reference at Dist 0 is flat down to 55 Hz (S3 small signal, 55/110/220 Hz within 0.01 dB after removing a 10 Hz
 // 1st-order cut), so the input high-pass is only a 10 Hz 1st-order DC/subsonic block, and the network 1 corner is 115 Hz
 // (fit of S3 -60...-36 dBFS at 55/110 Hz, Dist 25...100 %). A 2nd-order biquad at 20-30 Hz in float gives a noise floor
@@ -654,7 +665,7 @@ void DistortionPedal::applyLowLaw(bool legacy) {
         if (legacy) hpf.setHPF(sampleRate_, kPreHpfLegacyHz, 0.707);
         else hpf.setHPF1(sampleRate_, kPreHpfHz);
     }
-    ratA1_ = static_cast<float>(1.0 / (1.0 + 2.0 * 3.14159265358979 * (legacy ? kRatF1LegacyHz : kRatF1Hz) / sampleRate_));
+    ratA1_ = 1.0 / (1.0 + 2.0 * 3.14159265358979 * (legacy ? kRatF1LegacyHz : kRatF1Hz) / sampleRate_);
 }
 
 void DistortionPedal::reset() {
@@ -664,7 +675,7 @@ void DistortionPedal::reset() {
         postFilter_[ci].reset();
         os_[ci].reset();
         lpState_[ci] = 0.0;
-        ratHp1X_[ci] = ratHp1Y_[ci] = ratHp2X_[ci] = ratHp2Y_[ci] = 0.0f;
+        ratHp1X_[ci] = ratHp1Y_[ci] = ratHp2X_[ci] = ratHp2Y_[ci] = 0.0;
         adaaPrev_[ci] = 0.0;
     }
     lastLpfHz_ = -1.0;
@@ -716,7 +727,7 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
         for (int c = 0; c < 2; ++c) {
             const auto ci = static_cast<size_t>(c);
             preHpf_[ci].reset();
-            ratHp1X_[ci] = ratHp1Y_[ci] = ratHp2X_[ci] = ratHp2Y_[ci] = 0.0f;
+            ratHp1X_[ci] = ratHp1Y_[ci] = ratHp2X_[ci] = ratHp2Y_[ci] = 0.0;
         }
         curLpfHz_ = targetCutHz;
         for (int c = 0; c < 2; ++c) postFilter_[static_cast<size_t>(c)].reset();
@@ -764,7 +775,7 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
             float drv = startDrive;
             float lvl = startLevel;
             float w1 = startW1, w2 = startW2;
-            float h1x = ratHp1X_[ci], h1y = ratHp1Y_[ci], h2x = ratHp2X_[ci], h2y = ratHp2Y_[ci];
+            double h1x = ratHp1X_[ci], h1y = ratHp1Y_[ci], h2x = ratHp2X_[ci], h2y = ratHp2Y_[ci];
             float* ptr = buffer.getWritePointer(c);
             for (int i = pos; i < blockEnd; ++i) {
                 drv += smoothCoef_ * (targetDrive - drv);
@@ -772,11 +783,11 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
                 w1 += smoothCoef_ * (targetW1 - w1);
                 w2 += smoothCoef_ * (targetW2 - w2);
 
-                const float xin = hpf.process(ptr[i]);
+                const double xin = hpf.process(static_cast<double>(ptr[i]));
                 h1y = ratA1_ * (h1y + xin - h1x);
                 h2y = ratA2_ * (h2y + xin - h2x);
                 h1x = h2x = xin;
-                const float s = (xin + w1 * h1y + w2 * h2y) * drv;
+                const float s = static_cast<float>((xin + static_cast<double>(w1) * h1y + static_cast<double>(w2) * h2y) * static_cast<double>(drv));
 
                 // 4x polyphase elliptic half-band oversampling around smooth symmetric silicon clipper (zero allocations)
                 float u0, u1, u2, u3;
@@ -802,7 +813,7 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
                 const float c2 = adaa(u2);
                 const float c3 = adaa(u3);
                 if (legacyFilter) {
-                    ptr[i] = flt.process(os.downsample(c0, c1, c2, c3)) * lvl;
+                    ptr[i] = static_cast<float>(flt.process(static_cast<double>(os.downsample(c0, c1, c2, c3)))) * lvl;
                 } else {
                     // RAT RC low-pass (1st order) at the 4x rate, before the half-band decimation
                     auto rc = [&](float x) noexcept {
@@ -2599,6 +2610,9 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
             fbHpf_[static_cast<size_t>(c)].setHPF(sampleRate_, hpfHz, 0.7071);
         }
     };
+    auto toneFilter = [this](size_t c, float x) noexcept {
+        return static_cast<float>(fbLpf_[c].process(fbHpf_[c].process(static_cast<double>(x))));
+    };
     // Tone glide (20.12.2026): an automated change is spread over the block in 32-sample sub-blocks
     // (coefficients at interpolated tone values); first block after reset snaps.
     const bool toneGlide = lastTone_ >= 0.0f && std::abs(t - lastTone_) > 1e-5f;
@@ -2650,11 +2664,11 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
         if (pingPong) {
             // A: mono sum + loop -> Tone -> tape; B: copy of A's output, i.e. R = L delayed by T
             const float x = 0.5f * (inL + inR) + g * tapB;
-            lineA[w] = ceilAmp * std::tanh(invCeil * fbLpf_[0].process(fbHpf_[0].process(x)));
+            lineA[w] = ceilAmp * std::tanh(invCeil * toneFilter(0, x));
             lineB[w] = tapA;
         } else {
-            lineA[w] = ceilAmp * std::tanh(invCeil * fbLpf_[0].process(fbHpf_[0].process(inL + g * tapA)));
-            lineB[w] = ceilAmp * std::tanh(invCeil * fbLpf_[1].process(fbHpf_[1].process(inR + g * tapB)));
+            lineA[w] = ceilAmp * std::tanh(invCeil * toneFilter(0, inL + g * tapA));
+            lineB[w] = ceilAmp * std::tanh(invCeil * toneFilter(1, inR + g * tapB));
         }
         writePos_ = (writePos_ + 1) & mask_;
 

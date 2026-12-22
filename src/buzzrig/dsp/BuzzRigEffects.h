@@ -11,11 +11,14 @@
 
 namespace buzzrig {
 
-struct SimpleBiquad {
-    float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f;
-    float z1 = 0.0f, z2 = 0.0f;
+// Filters of the OD, DRT and Delay. In float the low-frequency ones add roundoff noise that grows with the sample rate
+// (OD tone band 150 Hz: -69 dB at 96 kHz, 11-amp-double), so the signal path uses double.
+template <typename Sample>
+struct SimpleBiquadOf {
+    Sample b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
+    Sample z1 = 0, z2 = 0;
 
-    void reset() noexcept { z1 = z2 = 0.0f; }
+    void reset() noexcept { z1 = z2 = 0; }
     void setHPF(double sr, double freq, double q = 0.707);
     void setHPF1(double sr, double freq); // 1st-order (6 dB/oct) high-pass, bilinear
     void setLPF(double sr, double freq, double q = 0.707);
@@ -24,8 +27,8 @@ struct SimpleBiquad {
     void setLowShelf(double sr, double freq, double q, double gainDb);
     void setHighShelf(double sr, double freq, double q, double gainDb);
 
-    inline float process(float x) noexcept {
-        const float y = b0 * x + z1;
+    inline Sample process(Sample x) noexcept {
+        const Sample y = b0 * x + z1;
         z1 = b1 * x - a1 * y + z2;
         z2 = b2 * x - a2 * y;
         return y;
@@ -42,6 +45,7 @@ struct SimpleBiquad {
         return (nr * nr + ni * ni) / (denom > 1e-24 ? denom : 1e-24);
     }
 };
+using SimpleBiquad = SimpleBiquadOf<double>;
 
 // Zero-allocation 4x polyphase elliptic half-band IIR oversampler (2 cascaded 2x stages).
 // Stage 1 (M=6, 3+3 allpass): passband flat to 0.42*fs (<1e-9 err), stopband -94.9 dB.
@@ -212,7 +216,7 @@ public:
     void reset();
     // legacyFilter = false: RAT RC low-pass, 1st order at the 4x rate (v3 07-drt-filter) and the reference low-frequency
     // law (v3 07-drt-lf); true: the pre-v8 2nd-order 9000..1200 Hz filter with the 80 Hz input high-pass and 60.5 Hz network
-    // corner that sessions saved before state v8 keep (bit-identical to the old build).
+    // corner that sessions saved before state v8 keep (within the roundoff of its old float filters, 11-amp-double).
     void process(juce::AudioBuffer<float>& buffer, bool enabled, float dist, float filter, float level, bool legacyFilter = false);
 
     // Filter law fitted to Gojira X DRT S4 curves (v3/iterations/07-drt-filter.md): the reference is a pure 1st-order RC
@@ -231,8 +235,8 @@ private:
     std::array<Oversampler4x, 2> os_;
     // RAT-style gain network before the clipper (fixes/pedal-rust-cab.md): 1 + R(dist)*(Y1 + Y2),
     // Y1 = 560 Ohm + 4.7 uF (60 Hz), Y2 = 47 Ohm + 2.2 uF (1.54 kHz); normalised to the calibrated 220 Hz drive.
-    std::array<float, 2> ratHp1X_{}, ratHp1Y_{}, ratHp2X_{}, ratHp2Y_{};
-    float ratA1_ = 0.0f, ratA2_ = 0.0f;
+    std::array<double, 2> ratHp1X_{}, ratHp1Y_{}, ratHp2X_{}, ratHp2Y_{};
+    double ratA1_ = 0.0, ratA2_ = 0.0;
     std::array<double, 2> adaaPrev_{};   // ADAA tanh state (previous 4x-rate input)
     float smoothW1_ = 0.0f, smoothW2_ = 0.0f;
     static constexpr double kRatRmaxOhm = 100000.0;  // Dist pot, R = kRatRmaxOhm * dist

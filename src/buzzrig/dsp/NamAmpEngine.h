@@ -244,24 +244,28 @@ private:
         void processMono(float* data, int numSamples, bool isRight, bool applyLoudnessNorm);
     };
 
-    struct Biquad {
-        float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f;
-        float z1 = 0.0f, z2 = 0.0f;
+    // Coefficients and state in double: in float the low-frequency filters add roundoff noise that grows with the sample
+    // rate (preTightHpf 14 Hz: -58 dB at 96 kHz), and a clipper after them lifts it further (11-amp-double).
+    template <typename Sample>
+    struct BiquadOf {
+        Sample b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
+        Sample z1 = 0, z2 = 0;
 
-        void reset() noexcept { z1 = z2 = 0.0f; }
+        void reset() noexcept { z1 = z2 = 0; }
         void setLowShelf(double sr, double freq, double q, double gainDb);
         void setHighShelf(double sr, double freq, double q, double gainDb);
         void setPeak(double sr, double freq, double q, double gainDb);
         void setHPF(double sr, double freq, double q);
         void setLPF(double sr, double freq, double q);
 
-        inline float process(float x) noexcept {
-            const float y = b0 * x + z1;
+        inline Sample process(Sample x) noexcept {
+            const Sample y = b0 * x + z1;
             z1 = b1 * x - a1 * y + z2;
             z2 = b2 * x - a2 * y;
             return y;
         }
     };
+    using Biquad = BiquadOf<double>;
 
     struct ToneStack {
         Biquad preBright;
