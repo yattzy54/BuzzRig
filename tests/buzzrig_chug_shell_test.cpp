@@ -425,6 +425,86 @@ int main(int argc, char** argv) {
               "max step " + std::to_string(maxStep) + " FS, peak " + std::to_string(mx) + " FS");
     }
 
+    // ---- 7. Sub Mix ceiling 50 % (04-sub-limit, R8): the parameter keeps 0..100, the sound stops at 50 --------------
+    {
+        const double sr = 48000.0;
+        const auto in = makeInput(sr, 3.4);
+        // Constant value (sweep == false) or 0 -> 100 -> 0 automation, optionally clipped to `ceil` by the host side.
+        auto render = [&](bool satellite, int block, float value, bool sweep, float ceil) {
+            BuzzRigProcessor bz;
+            ChugSatelliteProcessor sat;
+            juce::AudioProcessor& p = satellite ? static_cast<juce::AudioProcessor&>(sat) : static_cast<juce::AudioProcessor&>(bz);
+            auto& a = satellite ? sat.getValueTreeState() : bz.getAPVTS();
+            const char* id = satellite ? "sub_mix" : P::kChugAdvSubMix;
+            prepare(p, sr, block);
+            Card c; c.sub = 0;
+            if (satellite) applyCardSat(a, c); else { allOff(a); applyCardBuzz(a, c); }
+            setPlain(a, id, sweep ? 0.0f : value);
+            if (!satellite) bz.performHousekeeping();
+            juce::AudioBuffer<float> out(2, in.getNumSamples());
+            juce::MidiBuffer midi;
+            for (int pos = 0; pos < in.getNumSamples(); pos += block) {
+                const int n = std::min(block, in.getNumSamples() - pos);
+                if (sweep) {
+                    const float t = static_cast<float>(pos) / static_cast<float>(in.getNumSamples());
+                    setPlain(a, id, std::min(ceil, std::round(100.0f * (t < 0.5f ? t * 2.0f : 2.0f - t * 2.0f))));
+                }
+                juce::AudioBuffer<float> w(2, n);
+                for (int ch = 0; ch < 2; ++ch) w.copyFrom(ch, 0, in, ch, pos, n);
+                p.processBlock(w, midi);
+                for (int ch = 0; ch < 2; ++ch) out.copyFrom(ch, pos, w, ch, 0, n);
+            }
+            return out;
+        };
+        const int len = in.getNumSamples();
+        for (const bool satellite : {false, true}) {
+            const std::string who = satellite ? "satellite" : "BuzzRig";
+            for (const int block : {64, 512}) {
+                const auto o0 = render(satellite, block, 0, false, 100), o25 = render(satellite, block, 25, false, 100),
+                           o50 = render(satellite, block, 50, false, 100), o70 = render(satellite, block, 70, false, 100),
+                           o100 = render(satellite, block, 100, false, 100);
+                const std::string tag = who + ", block " + std::to_string(block);
+                check(maxAbsDiff(o50, 0, o0, 0, len) > 1e-3 && maxAbsDiff(o50, 0, o25, 0, len) > 1e-3,
+                      "sub ceiling, " + tag + ": 0 / 25 / 50 % still differ");
+                check(maxAbsDiff(o70, 0, o50, 0, len) == 0.0 && maxAbsDiff(o100, 0, o50, 0, len) == 0.0,
+                      "sub ceiling, " + tag + ": 70 and 100 % are bit-identical to 50 %",
+                      "max|diff| " + std::to_string(maxAbsDiff(o70, 0, o50, 0, len)) + " / " + std::to_string(maxAbsDiff(o100, 0, o50, 0, len)));
+                const auto swept = render(satellite, block, 0, true, 100), clipped = render(satellite, block, 0, true, 50);
+                check(maxAbsDiff(swept, 0, clipped, 0, len) == 0.0 && maxAbsDiff(swept, 0, o0, 0, len) > 1e-3,
+                      "sub ceiling, " + tag + ": automation 0->100->0 sounds as min(x, 50)",
+                      "max|diff| " + std::to_string(maxAbsDiff(swept, 0, clipped, 0, len)));
+            }
+        }
+        // An old session with 70 % stays 70 % through load -> save, in both shells.
+        for (const bool satellite : {false, true}) {
+            auto make = [&] {
+                std::unique_ptr<juce::AudioProcessor> p;
+                if (satellite) p = std::make_unique<ChugSatelliteProcessor>(); else p = std::make_unique<BuzzRigProcessor>();
+                return p;
+            };
+            auto apvts = [&](juce::AudioProcessor& p) -> juce::AudioProcessorValueTreeState& {
+                return satellite ? static_cast<ChugSatelliteProcessor&>(p).getValueTreeState()
+                                 : static_cast<BuzzRigProcessor&>(p).getAPVTS();
+            };
+            const char* id = satellite ? "sub_mix" : P::kChugAdvSubMix;
+            auto a = make(), b = make(), c = make();
+            setPlain(apvts(*a), id, 70);
+            juce::MemoryBlock s1, s2, s3;
+            a->getStateInformation(s1);
+            b->setStateInformation(s1.getData(), static_cast<int>(s1.getSize()));
+            b->getStateInformation(s2);
+            c->setStateInformation(s2.getData(), static_cast<int>(s2.getSize()));
+            c->getStateInformation(s3);
+            check(getPlain(apvts(*b), id) == 70.0f && getPlain(apvts(*c), id) == 70.0f && s1 == s2 && s2 == s3,
+                  std::string(satellite ? "satellite" : "BuzzRig") + ": save -> load -> save keeps Sub Mix 70 %",
+                  std::to_string(getPlain(apvts(*c), id)));
+            auto* prm = apvts(*c).getParameter(id);
+            check(prm->getText(prm->getValue(), 0) == "50",
+                  std::string(satellite ? "satellite" : "BuzzRig") + ": host shows 70 % as 50",
+                  prm->getText(prm->getValue(), 0).toStdString());
+        }
+    }
+
     std::cout << g_pass << " passed, " << g_fail << " failed\n";
     return g_fail == 0 ? 0 : 1;
 }

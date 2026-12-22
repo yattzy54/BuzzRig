@@ -14,6 +14,7 @@
 #include "buzzrig/ui/HardwareWidgets.h"
 
 #include <CoreFoundation/CoreFoundation.h>
+#include <cstdlib>
 
 #include <cmath>
 #include <functional>
@@ -21,6 +22,7 @@
 #include <memory>
 
 using buzzrig::BuzzRigProcessor;
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
 namespace P = buzzrig::param;
 
 namespace {
@@ -92,13 +94,228 @@ void writePng(juce::Component& c, const char* path) {
     juce::PNGImageFormat().writeImageToStream(img, out);
     std::cout << "snapshot " << f.getFullPathName() << "\n";
 }
+#ifndef ACC_BASELINE
+// ---- 05-amp-cab-global: value for new projects, kept in a per-user settings file -----------------------------------------
+using Choice = buzzrig::AmpCabChoice;
+const char* name(Choice c) { return c == Choice::DisableCab ? "off" : c == Choice::KeepCab ? "keep" : "ask"; }
+
+std::unique_ptr<BuzzRigProcessor> makeWith(const juce::File& f) {
+    auto p = std::make_unique<BuzzRigProcessor>(f);
+    p->setRateAndBufferSizeDetails(48000.0, 512);
+    p->setNonRealtime(true);
+    p->prepareToPlay(48000.0, 512);
+    p->performHousekeeping();
+    return p;
+}
+juce::MemoryBlock stateOf(BuzzRigProcessor& p) { juce::MemoryBlock mb; p.getStateInformation(mb); return mb; }
+void restore(BuzzRigProcessor& p, const juce::MemoryBlock& mb) { p.setStateInformation(mb.getData(), static_cast<int>(mb.getSize())); }
+juce::String savedChoiceAttr(const juce::MemoryBlock& mb) {
+    auto x = juce::AudioProcessor::getXmlFromBinary(mb.getData(), static_cast<int>(mb.getSize()));
+    auto* r = x ? x->getChildByName("ROUTING") : nullptr;
+    return r ? r->getStringAttribute("ampCabChoice") : juce::String("(absent)");
+}
+// Stores `c` in `f` the way the menu does.
+bool store(const juce::File& f, Choice c) {
+    BuzzRigProcessor p(f);
+    p.setAmpCabChoice(c);
+    return p.saveAmpCabChoiceForNewProjects();
+}
+
+// Child process: rewrite one value many times (two of these run at once against the same file).
+int runWriter(const juce::File& f, Choice c) {
+    BuzzRigProcessor p(f);
+    p.setAmpCabChoice(c);
+    int failed = 0;
+    for (int i = 0; i < 400; ++i) failed += p.saveAmpCabChoiceForNewProjects() ? 0 : 1;
+    return failed == 0 ? 0 : 1;
+}
+
+// Child process with a redirected home (CFFIXED_USER_HOME): the only place that runs createPluginFilter, so that the
+// owner's real settings file is never read or written. Exit code 0 = all checks of this mode passed.
+int runFactoryProbe(const juce::File& home) {
+    const auto f = BuzzRigProcessor::defaultUserSettingsFile();
+    if (!f.isAChildOf(home)) { std::cout << "FAIL  F0 settings path is not inside the redirected home\n"; return 1; }
+    check(f.getFileName() == "settings.json" && f.getParentDirectory() == t3k::Client::appDataDirectory(),
+          "F1 settings.json sits next to the TONE3000 config, not in the token file", f.getFullPathName());
+    f.replaceWithText("{\"ampCabChoice\": \"keep\"}");
+    {
+        std::unique_ptr<juce::AudioProcessor> p(createPluginFilter());
+        auto* rig = dynamic_cast<BuzzRigProcessor*>(p.get());
+        check(rig && rig->hasUserSettings() && rig->getAmpCabChoice() == Choice::KeepCab, "F2 createPluginFilter reads the user file");
+    }
+    {
+        BuzzRigProcessor direct;
+        direct.setAmpCabChoice(Choice::DisableCab);
+        check(!direct.hasUserSettings() && !direct.saveAmpCabChoiceForNewProjects() && direct.getAmpCabChoiceForNewProjects() == Choice::Ask,
+              "F3 a processor built without a path neither reads nor writes it");
+        BuzzRigProcessor other;
+        check(other.getAmpCabChoice() == Choice::Ask && f.loadFileAsString().contains("keep"), "F4 ... and starts with Ask");
+    }
+    return g_fail == 0 ? 0 : 1;
+}
+
+void globalChoiceChecks(const juce::File& dir, const juce::File& ampCabModel) {
+    std::cout << "== G. Value for new projects\n";
+    const auto file = dir.getChildFile("cfg").getChildFile("settings.json"); // parent does not exist yet
+
+    { auto p = makeWith(file);
+      check(p->getAmpCabChoice() == Choice::Ask && !file.exists(), "G1 no file: Ask, and nothing is created"); }
+
+    for (auto c : {Choice::DisableCab, Choice::KeepCab, Choice::Ask}) {
+        const bool saved = store(file, c);
+        auto p = makeWith(file);
+        check(saved && p->getAmpCabChoice() == c && p->getAmpCabChoiceForNewProjects() == c,
+              juce::String("G2 new instance starts with the stored value: ") + name(c), name(p->getAmpCabChoice()));
+    }
+    check(file.getParentDirectory().getNumberOfChildFiles(juce::File::findFilesAndDirectories) == 1, "G3 no temporary files left behind");
+
+    const std::pair<const char*, juce::String> bad[] = {
+        {"empty", ""}, {"truncated", "{\"ampCabChoice\": \"ke"}, {"binary", juce::String::repeatedString("\x01\x02}{", 40)},
+        {"array", "[\"keep\"]"}, {"unknown value", "{\"ampCabChoice\": \"loud\"}"}, {"number", "{\"ampCabChoice\": 2}"},
+        {"too large", "{\"ampCabChoice\": \"keep\", \"x\": \"" + juce::String::repeatedString("a", 100000) + "\"}"}};
+    for (const auto& [what, text] : bad) {
+        file.replaceWithText(text);
+        auto p = makeWith(file);
+        check(p->getAmpCabChoice() == Choice::Ask, juce::String("G4 damaged file gives Ask: ") + what, name(p->getAmpCabChoice()));
+    }
+    check(store(file, Choice::KeepCab) && makeWith(file)->getAmpCabChoice() == Choice::KeepCab, "G5 a damaged file is overwritten by the next save");
+
+    file.replaceWithText("{\"other\": 7, \"ampCabChoice\": \"keep\"}");
+    store(file, Choice::DisableCab);
+    check(static_cast<int>(juce::JSON::parse(file)["other"]) == 7, "G6 unknown keys survive a save");
+
+    {   // the path cannot be written: a non-empty directory in its place, and a file as its parent
+        const auto asDir = dir.getChildFile("isdir"); asDir.getChildFile("x").createDirectory();
+        const auto underFile = dir.getChildFile("plain"); underFile.replaceWithText("x");
+        const bool a = store(asDir, Choice::KeepCab), b = store(underFile.getChildFile("settings.json"), Choice::KeepCab);
+        check(!a && !b && makeWith(asDir)->getAmpCabChoice() == Choice::Ask && underFile.loadFileAsString() == "x",
+              "G7 unwritable path: save reports failure, instance stays usable");
+    }
+
+    std::cout << "== P. Projects against the value for new projects\n";
+    BuzzRigProcessor noPath;
+    const auto oldState = stateOf(noPath);                     // no ROUTING: what every project saved before has
+    noPath.setAmpCabChoice(Choice::DisableCab); const auto offState  = stateOf(noPath);
+    noPath.setAmpCabChoice(Choice::KeepCab);    const auto keepState = stateOf(noPath);
+    check(savedChoiceAttr(oldState) == "(absent)", "P0 Ask is stored as no attribute (old states stay byte-identical)", savedChoiceAttr(oldState));
+    for (auto global : {Choice::Ask, Choice::DisableCab, Choice::KeepCab}) {
+        store(file, global);
+        const juce::String g = juce::String(" [for new projects: ") + name(global) + "]";
+        auto p = makeWith(file);
+        restore(*p, oldState);
+        check(p->getAmpCabChoice() == Choice::Ask, "P1 project without a recorded choice opens as Ask" + g, name(p->getAmpCabChoice()));
+        check(stateOf(*p) == oldState, "P2 ... and saves back byte-identical" + g);
+        restore(*p, offState);
+        check(p->getAmpCabChoice() == Choice::DisableCab && stateOf(*p) == offState, "P3 project with 'off' keeps it" + g);
+        restore(*p, keepState);
+        check(p->getAmpCabChoice() == Choice::KeepCab && stateOf(*p) == keepState, "P4 project with 'keep' keeps it" + g);
+
+        // A project saved by this version with Ask (user chose Ask while the value for new projects differs).
+        auto q = makeWith(file);
+        q->setAmpCabChoice(Choice::Ask);
+        const auto askState = stateOf(*q);
+        store(file, Choice::KeepCab);
+        auto r = makeWith(file);
+        restore(*r, askState);
+        check(r->getAmpCabChoice() == Choice::Ask, "P5 project saved with Ask reopens as Ask" + g, name(r->getAmpCabChoice()));
+    }
+    {
+        store(file, Choice::KeepCab);
+        auto p = makeWith(file);
+        p->setStateInformation(nullptr, 0);
+        const char junk[] = "definitely not a state";
+        p->setStateInformation(junk, static_cast<int>(sizeof(junk)));
+        juce::XmlElement foreign("OTHER");
+        juce::MemoryBlock mb; juce::AudioProcessor::copyXmlToBinary(foreign, mb);
+        restore(*p, mb);
+        check(p->getAmpCabChoice() == Choice::KeepCab, "P6 empty, junk or foreign state changes nothing", name(p->getAmpCabChoice()));
+        bool same = true;
+        for (int i = 0; i < p->getNumPrograms(); ++i) { p->setCurrentProgram(i); same &= p->getAmpCabChoice() == Choice::KeepCab; }
+        check(same && p->getNumPrograms() > 1, "P7 factory presets do not change the choice", juce::String(p->getNumPrograms()));
+    }
+
+    std::cout << "== T. Two instances, two processes\n";
+    {
+        store(file, Choice::Ask);
+        auto a = makeWith(file), b = makeWith(file);
+        a->setAmpCabChoice(Choice::DisableCab);
+        a->saveAmpCabChoiceForNewProjects();
+        check(b->getAmpCabChoice() == Choice::Ask, "T1 a running instance keeps its own choice");
+        check(b->getAmpCabChoiceForNewProjects() == Choice::DisableCab && makeWith(file)->getAmpCabChoice() == Choice::DisableCab,
+              "T2 the other instance and a new one see the stored value");
+    }
+    {
+        const auto self = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getFullPathName();
+        store(file, Choice::KeepCab);
+        juce::ChildProcess w1, w2;
+        const bool started = w1.start(juce::StringArray{self, "--writer", file.getFullPathName(), "keep"})
+                          && w2.start(juce::StringArray{self, "--writer", file.getFullPathName(), "off"});
+        BuzzRigProcessor reader(file); // the plugin's own reader; Ask here would mean a half-read file
+        int reads = 0, torn = 0;
+        while (started && (w1.isRunning() || w2.isRunning())) {
+            ++reads;
+            torn += reader.getAmpCabChoiceForNewProjects() == Choice::Ask ? 1 : 0;
+        }
+        check(started && w1.getExitCode() == 0 && w2.getExitCode() == 0 && reads > 0 && torn == 0,
+              "T3 two writing processes: every read sees a whole value", juce::String(reads) + " reads, " + juce::String(torn) + " torn");
+        check(file.getParentDirectory().getNumberOfChildFiles(juce::File::findFilesAndDirectories) == 1, "T4 no temporary files left behind");
+    }
+
+    std::cout << "== M. Menu\n";
+    auto itemOf = [](const juce::PopupMenu& m) {
+        for (juce::PopupMenu::MenuItemIterator it(m); it.next();)
+            if (it.getItem().itemID == 4) return it.getItem();
+        return juce::PopupMenu::Item();
+    };
+    {
+        store(file, Choice::Ask);
+        auto p = makeWith(file);
+        buzzrig::BuzzRigEditor ed(*p);
+        HostSpy spy; p->addListener(&spy);
+        auto item = itemOf(ed.buildAmpCabChoiceMenu());
+        check(item.itemID == 4 && item.isEnabled && item.text == "Use this choice for new projects (now: Ask)", "M1 menu item shows the value for new projects", item.text);
+        ed.applyAmpCabChoice(Choice::DisableCab);
+        const int dirtied = spy.nonParam;
+        ed.handleAmpCabChoiceMenu(4);
+        item = itemOf(ed.buildAmpCabChoiceMenu());
+        check(makeWith(file)->getAmpCabChoice() == Choice::DisableCab && item.text == "Use this choice for new projects (now: Cab off)",
+              "M2 choosing it stores the current choice", item.text);
+        check(spy.nonParam == dirtied && p->getAmpCabChoice() == Choice::DisableCab, "M3 ... without touching the project");
+        p->removeListener(&spy);
+    }
+    {
+        BuzzRigProcessor p;
+        buzzrig::BuzzRigEditor ed(p);
+        const auto item = itemOf(ed.buildAmpCabChoiceMenu());
+        check(item.itemID == 4 && !item.isEnabled, "M4 without a settings path the item is inactive", item.text);
+    }
+    {
+        store(file, Choice::DisableCab);
+        auto p = makeWith(file);
+        buzzrig::BuzzRigEditor ed(*p);
+        ed.loadLocalModelFile(buzzrig::ModelKind::AmpCab, 0, ampCabModel);
+        pump([&] { return p->getNamSlotInfo(0).hasModel; });
+        settle(150);
+        check(!p->isAmpCabOfferPending() && getParam(*p, P::kCabSecOn) < 0.5f, "M5 new instance with 'off' switches Cab off without asking");
+    }
+}
+#endif
 } // namespace
 
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI init;
     using buzzrig::ModelKind;
-    const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig_amp_cab_choice_test");
-    dir.deleteRecursively();
+#ifndef ACC_BASELINE
+    if (argc == 4 && juce::String(argv[1]) == "--writer")
+        return runWriter(juce::File(argv[2]), juce::String(argv[3]) == "off" ? Choice::DisableCab : Choice::KeepCab);
+    if (argc == 3 && juce::String(argv[1]) == "--factory") return runFactoryProbe(juce::File(argv[2]));
+    const auto realFile = BuzzRigProcessor::defaultUserSettingsFile();
+    const bool realExisted = realFile.exists();
+    const auto realTime = realFile.getLastModificationTime();
+#endif
+    // Unique per run: copies of this test may run in parallel.
+    const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory)
+                         .getChildFile("buzzrig_amp_cab_choice_test_" + juce::Uuid().toString());
     dir.createDirectory();
     const auto namA = writeLinearModel(dir, "Amp One.nam", 400, 0.5f, 22);
     const auto namC = writeLinearModel(dir, "Amp Cab One.nam", 500, 0.5f, 33);
@@ -218,9 +435,29 @@ int main(int argc, char** argv) {
         check(a == b, "S1 opening and closing the editor does not change the saved state");
     }
     (void) stateNoEditor; (void) namA;
+#ifndef ACC_BASELINE
+    globalChoiceChecks(dir, namC);
+    closeDialogs();
+    {
+        std::cout << "== F. Plugin factory (child process, redirected home)\n";
+        const auto home = dir.getChildFile("home");
+        home.getChildFile("Library").createDirectory();
+        setenv("CFFIXED_USER_HOME", home.getFullPathName().toRawUTF8(), 1);
+        juce::ChildProcess child;
+        const auto self = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getFullPathName();
+        const bool started = child.start(juce::StringArray{self, "--factory", home.getFullPathName()});
+        const auto out = started ? child.readAllProcessOutput() : juce::String();
+        std::cout << out;
+        check(started && child.waitForProcessToFinish(20000) && child.getExitCode() == 0, "F createPluginFilter wiring");
+        unsetenv("CFFIXED_USER_HOME");
+    }
+    check(realFile.exists() == realExisted && realFile.getLastModificationTime() == realTime,
+          "R1 the user's real settings file was not created or touched");
+#endif
     if (argc > 1) { nav->onSelectTab(3); settle(150); writePng(*editor, argv[1]); }
     closeDialogs();
     editor.reset();
+    dir.deleteRecursively();
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;
 }

@@ -1,9 +1,11 @@
 // buzzrig_chug_satellite_test — satellite as a plugin (04-sub-c): preset JSON round trip, atomic rejection,
 // state save -> open -> save, PDC after construction/restore, editor construction. BuzzRig<->satellite output
 // equality is covered by buzzrig_chug_shell_test (not duplicated here). Exit 0 = all PASS.
-#include "satellite/ChugSatelliteProcessor.h"
+#include "satellite/ChugSatelliteEditor.h"
 
 #include <juce_events/juce_events.h>
+
+#include <CoreFoundation/CoreFoundation.h>
 
 #include <cmath>
 #include <iostream>
@@ -228,6 +230,58 @@ int main() {
             for (size_t i = 0; i < sig.size(); ++i) d = std::max(d, std::abs(out[i] - ref[i]));
             check(d <= 1e-6f, "same output after " + std::to_string(preroll) + " samples of silent pre-roll", std::to_string(d));
         }
+    }
+
+    // ---- 8. Sub Mix knob stops at 50 %, opening the window keeps a stored 70 % (04-sub-limit, R8) -------------------
+    {
+        ChugSatelliteProcessor p;
+        auto& a = p.getValueTreeState();
+        setPlain(a, "sub_mix", 70);
+        struct Writes : juce::AudioProcessorListener {
+            int values = 0;
+            void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override { ++values; }
+            void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails&) override {}
+        } writes;
+        p.addListener(&writes);
+        juce::MemoryBlock before, after;
+        p.getStateInformation(before);
+        std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditor());
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false); // timers and async updates (macOS)
+        auto* editor = dynamic_cast<buzzrig::satellite::ChugSatelliteEditor*>(ed.get());
+        auto& s = editor->slider(4);
+        p.getStateInformation(after);
+        check(getPlain(a, "sub_mix") == 70.0f && writes.values == 0 && before == after,
+              "opening the editor does not rewrite Sub Mix 70 %", std::to_string(getPlain(a, "sub_mix")));
+        check(s.getMinimum() == 0.0 && s.getMaximum() == 50.0 && s.getValue() == 50.0, "Sub Mix knob is 0..50 and shows 50",
+              std::to_string(s.getMaximum()) + " " + std::to_string(s.getValue()));
+
+        juce::Label* box = nullptr;
+        for (auto* child : s.getChildren())
+            if (auto* l = dynamic_cast<juce::Label*>(child)) box = l;
+        check(box != nullptr && box->getText() == "50 %", "Sub Mix text box reads 50 %", box ? box->getText().toStdString() : "none");
+
+        const auto now = juce::Time::getCurrentTime();
+        const juce::MouseEvent ev(juce::Desktop::getInstance().getMainMouseSource(), {10.0f, 10.0f}, juce::ModifierKeys(), 0.0f,
+                                  0.0f, 0.0f, 0.0f, 0.0f, &s, &s, now, {10.0f, 10.0f}, now, 1, false);
+        juce::MouseWheelDetails up{0.0f, 0.5f, false, false, false}, down{0.0f, -0.5f, false, false, false};
+        s.mouseWheelMove(ev, up);
+        s.keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+        check(getPlain(a, "sub_mix") == 70.0f, "wheel / arrow up at the top keep the stored 70 %", std::to_string(getPlain(a, "sub_mix")));
+        const juce::MouseEvent later(juce::Desktop::getInstance().getMainMouseSource(), {10.0f, 10.0f}, juce::ModifierKeys(), 0.0f,
+                                     0.0f, 0.0f, 0.0f, 0.0f, &s, &s, now + juce::RelativeTime::seconds(1), {10.0f, 10.0f}, now, 1, false);
+        s.mouseWheelMove(later, down);
+        check(getPlain(a, "sub_mix") < 50.0f, "wheel down writes a value below 50", std::to_string(getPlain(a, "sub_mix")));
+        if (box) box->setText("80", juce::sendNotificationSync);
+        check(getPlain(a, "sub_mix") == 50.0f, "typed 80 is limited to 50", std::to_string(getPlain(a, "sub_mix")));
+        if (box) box->setText("30", juce::sendNotificationSync);
+        check(getPlain(a, "sub_mix") == 30.0f, "typed 30 is applied", std::to_string(getPlain(a, "sub_mix")));
+        setPlain(a, "sub_mix", 70);
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
+        check(s.getValue() == 50.0 && getPlain(a, "sub_mix") == 70.0f, "host automation above 50 parks the knob at 50 only");
+        s.mouseDoubleClick(ev);
+        check(getPlain(a, "sub_mix") == 0.0f, "double click resets Sub Mix to 0 %", std::to_string(getPlain(a, "sub_mix")));
+        ed.reset();
+        p.removeListener(&writes);
     }
 
     std::cout << "\n" << g_pass << " passed, " << g_fail << " failed\n";

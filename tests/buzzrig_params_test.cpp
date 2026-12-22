@@ -153,6 +153,23 @@ int main() {
         check(!ok && ids(l) == before, "empty display name: rejected", err);
     }
 
+    // --- 4b. Sub Mix (04-sub-limit, R8): range stays 0..100, host text stops at 50 --------------------------
+    {
+        ParamList l;
+        appendModuleParams(l, desc, chugRegisterOptions("", 1), err);
+        Dummy d(toLayout(std::move(l)));
+        auto* sub = d.apvts.getParameter("sub_mix");
+        auto text = [&](float v) { return sub->getText(sub->convertTo0to1(v), 0); };
+        check(text(0) == "0" && text(25) == "25" && text(49) == "49" && text(50) == "50",
+              "sub_mix host text up to 50 is unchanged", (text(25) + " / " + text(50)).toStdString());
+        check(text(51) == "50" && text(70) == "50" && text(100) == "50", "sub_mix host text above 50 shows 50",
+              (text(51) + " / " + text(70) + " / " + text(100)).toStdString());
+        check(sub->convertFrom0to1(sub->getValueForText("70")) == 70.0f && sub->convertFrom0to1(sub->getValueForText("30 %")) == 30.0f,
+              "sub_mix text parsing is unchanged");
+        auto* chug = d.apvts.getParameter("chug");
+        check(chug->getText(chug->convertTo0to1(70.0f), 0) == "70", "other parameters keep their text above 50");
+    }
+
     // --- 5. card <-> host round trip through a real APVTS --------------------------------------
     {
         ParamList l;

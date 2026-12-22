@@ -95,6 +95,10 @@ public:
                                                   apvts.getParameter(knobs[i].id)->getDefaultValue())));
             addAndMakeVisible(s);
             attach_[i] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, knobs[i].id, s);
+            // R8: Sub Mix knob covers 0..50 %. Narrowed after the attachment and without notification, so a stored
+            // value above 50 % stays untouched until the user moves the knob.
+            if (juce::String(knobs[i].id) == "sub_mix")
+                s.setNormalisableRange({0.0, kChugSubMixMaxPct, 1.0});
             labels_[i].setText(knobs[i].title, juce::dontSendNotification);
             labels_[i].setJustificationType(juce::Justification::centred);
             labels_[i].setFont(tokens::typography::displayFont(13.0f, true, tokens::typography::labelTracking));

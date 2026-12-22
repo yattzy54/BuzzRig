@@ -9,6 +9,8 @@
 #include "buzzrig/BuzzRigProcessor.h"
 
 #include <atomic>
+#include <CoreFoundation/CoreFoundation.h>
+
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -395,6 +397,63 @@ int main(int argc, char** argv) {
                 editing->hideEditor(false);
                 check(std::abs(get(proc, P::kInputGain) + 6.0f) < 0.01f, "K4 typed text is applied on commit");
             }
+        }
+    }
+
+    // ---------------- Chug Sub Mix stops at 50 % (04-sub-limit, R8) ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        set(proc, P::kChugAdvSubMix, 70.0f);
+        const auto before = stateOf(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        auto* open = dynamic_cast<juce::Button*>(byId(*editor, "chugAdv"));
+        if (open) { open->setToggleState(true, juce::dontSendNotification); open->onClick(); }
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false); // timers and async updates (macOS)
+        juce::Slider* s = nullptr;
+        std::function<void(juce::Component&)> find = [&](juce::Component& c) {
+            for (auto* child : c.getChildren()) {
+                if (auto* k = dynamic_cast<juce::Slider*>(child))
+                    if (k->getTooltip().startsWith("SUB MIX")) s = k;
+                find(*child);
+            }
+        };
+        find(*editor);
+        check(open != nullptr && s != nullptr, "SM1 Sub Mix knob found");
+        check(get(proc, P::kChugAdvSubMix) == 70.0f && stateOf(proc) == before,
+              "SM2 opening the editor does not rewrite Sub Mix 70 %", juce::String(get(proc, P::kChugAdvSubMix)));
+        if (s) {
+            check(s->getMinimum() == 0.0 && s->getMaximum() == 50.0 && s->getValue() == 50.0, "SM3 knob is 0..50 and shows 50",
+                  juce::String(s->getMaximum()) + " / " + juce::String(s->getValue()));
+            auto readout = [&](const juce::String& text) {
+                for (auto* child : s->getParentComponent()->getChildren())
+                    if (auto* l = dynamic_cast<juce::Label*>(child))
+                        if (l->getText() == text) return true;
+                return false;
+            };
+            check(readout("50%") && !readout("70%"), "SM4 readout shows 50%, not 70%");
+            const auto now = juce::Time::getCurrentTime();
+            auto event = [&](int seconds) {
+                return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), {10.0f, 10.0f}, juce::ModifierKeys(), 0.0f,
+                                        0.0f, 0.0f, 0.0f, 0.0f, s, s, now + juce::RelativeTime::seconds(seconds), {10.0f, 10.0f},
+                                        now, 1, false);
+            };
+            s->mouseWheelMove(event(0), {0.0f, 0.5f, false, false, false});
+            s->keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+            check(get(proc, P::kChugAdvSubMix) == 70.0f, "SM5 wheel / arrow up at the top keep the stored 70 %",
+                  juce::String(get(proc, P::kChugAdvSubMix)));
+            s->mouseWheelMove(event(1), {0.0f, -0.5f, false, false, false});
+            check(get(proc, P::kChugAdvSubMix) < 50.0f, "SM6 wheel down writes a value below 50");
+            editor->typeKnobValue(P::kChugAdvSubMix, "80");
+            check(get(proc, P::kChugAdvSubMix) == 50.0f, "SM7 typed 80 is limited to 50", juce::String(get(proc, P::kChugAdvSubMix)));
+            editor->typeKnobValue(P::kChugAdvSubMix, "30 %");
+            check(get(proc, P::kChugAdvSubMix) == 30.0f && readout("30%"), "SM8 typed 30 is applied",
+                  juce::String(get(proc, P::kChugAdvSubMix)));
+            set(proc, P::kChugAdvSubMix, 70.0f);
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
+            check(s->getValue() == 50.0 && get(proc, P::kChugAdvSubMix) == 70.0f, "SM9 automation above 50 parks the knob at 50 only");
+            s->mouseDoubleClick(event(2));
+            check(get(proc, P::kChugAdvSubMix) == 0.0f, "SM10 double click resets to 0 %", juce::String(get(proc, P::kChugAdvSubMix)));
         }
     }
 

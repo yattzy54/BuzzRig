@@ -782,6 +782,10 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     for (auto* k : { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ })
         k->slider->getProperties().set("glowArc", true);
     kAdvSubMix_->slider->setTooltip("SUB MIX: adds a lower-octave voice (0 % = off). Takes effect with the Advanced engine");
+    // R8: the knob covers 0..50 % while the parameter keeps 0..100. The attachment is already in place, and narrowing
+    // the slider afterwards does not notify, so a stored value above 50 % stays untouched until the user moves the knob.
+    kAdvSubMix_->slider->setNormalisableRange({0.0, kChugSubMixMaxPct, 1.0});
+    kAdvSubMix_->customFormat = [](float v) { return juce::String(juce::jmin(v, kChugSubMixMaxPct), 0) + "%"; };
     setupToggle(chugAdvPanel_, chugAdvEngineBtn_, param::kChugAdvEngine, palette::kChug);
     chugAdvEngineBtn_.setTooltip("Engine: off = Legacy Chug (chug), on = Advanced (chugAdv_*, adds latency 53/58/115 smp at 44.1/48/96 kHz)");
     setupToggle(chugAdvPanel_, chugAdvModeBtn_, param::kChugAdvMode, palette::kChug, "pill");
@@ -1407,20 +1411,35 @@ void BuzzRigEditor::refreshAmpCabChoiceUI() {
     lastShownAmpCabChoice_ = c;
 }
 
-void BuzzRigEditor::showAmpCabChoiceMenu() {
+juce::PopupMenu BuzzRigEditor::buildAmpCabChoiceMenu() const {
     const auto cur = processor_.getAmpCabChoice();
     juce::PopupMenu m;
     m.addSectionHeader("Amp + Cab capture loaded");
     m.addItem(1, "Ask every time",        true, cur == AmpCabChoice::Ask);
     m.addItem(2, "Always switch Cab off", true, cur == AmpCabChoice::DisableCab);
     m.addItem(3, "Always keep Cab on",    true, cur == AmpCabChoice::KeepCab);
+    // The stored value is read again here: another instance may have changed it since this one was created.
+    const bool canStore = processor_.hasUserSettings();
+    const auto stored = processor_.getAmpCabChoiceForNewProjects();
+    const juce::String now = stored == AmpCabChoice::DisableCab ? "Cab off" : stored == AmpCabChoice::KeepCab ? "Keep Cab" : "Ask";
+    m.addSeparator();
+    m.addItem(4, "Use this choice for new projects" + (canStore ? " (now: " + now + ")" : juce::String()), canStore);
+    return m;
+}
+
+void BuzzRigEditor::handleAmpCabChoiceMenu(int result) {
+    if (result == 1) applyAmpCabChoice(AmpCabChoice::Ask);
+    else if (result == 2) applyAmpCabChoice(AmpCabChoice::DisableCab);
+    else if (result == 3) applyAmpCabChoice(AmpCabChoice::KeepCab);
+    else if (result == 4) processor_.saveAmpCabChoiceForNewProjects();
+}
+
+void BuzzRigEditor::showAmpCabChoiceMenu() {
     juce::Component::SafePointer<BuzzRigEditor> self(this);
-    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&ampCabChoiceBtn_),
+    buildAmpCabChoiceMenu().showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&ampCabChoiceBtn_),
         [self](int r) {
             if (self == nullptr || self->editorClosing_) return;
-            if (r == 1) self->applyAmpCabChoice(AmpCabChoice::Ask);
-            else if (r == 2) self->applyAmpCabChoice(AmpCabChoice::DisableCab);
-            else if (r == 3) self->applyAmpCabChoice(AmpCabChoice::KeepCab);
+            self->handleAmpCabChoiceMenu(r);
         });
 }
 

@@ -1,5 +1,7 @@
 #include "card/ModuleParams.h"
 
+#include "buzzrig/dsp/ChugLimits.h"
+
 #include <cmath>
 #include <set>
 
@@ -8,6 +10,14 @@ namespace buzzrig::card {
 std::string hostParamId(const RegisterOptions& opt, const ParamDesc& p) { return opt.idPrefix + p.id; }
 
 namespace {
+// Smallest d such that step * 10^d is an integer.
+int stepDecimals(double step) {
+    int decimals = 0;
+    while (decimals < 9 && std::abs(step * std::pow(10.0, decimals) - std::round(step * std::pow(10.0, decimals))) > 1e-9)
+        ++decimals;
+    return decimals;
+}
+
 bool fail(std::string& e, const std::string& m) { e = m; return false; }
 } // namespace
 
@@ -37,8 +47,16 @@ bool appendModuleParams(ParamList& list, const ModuleDesc& desc, const RegisterO
             if (!(hi.skew > 0.0) || !(hi.step >= 0.0)) return fail(error, "bad skew/step: " + id);
             juce::NormalisableRange<float> r(static_cast<float>(p.min), static_cast<float>(p.max), static_cast<float>(hi.step));
             if (std::abs(hi.skew - 1.0) > 1e-9) r.skew = static_cast<float>(hi.skew);
-            staged.push_back(std::make_unique<juce::AudioParameterFloat>(
-                pid, name, r, static_cast<float>(p.def), juce::AudioParameterFloatAttributes().withLabel(hi.unit)));
+            auto attributes = juce::AudioParameterFloatAttributes().withLabel(hi.unit);
+            if (std::isfinite(hi.textMax)) {   // only the text is limited, the value and its parsing are not
+                const int decimals = stepDecimals(hi.step);
+                const auto textMax = static_cast<float>(hi.textMax);
+                attributes = attributes.withStringFromValueFunction([decimals, textMax](float v, int length) {
+                    const juce::String text(std::min(v, textMax), decimals);
+                    return length > 0 ? text.substring(0, length) : text;
+                });
+            }
+            staged.push_back(std::make_unique<juce::AudioParameterFloat>(pid, name, r, static_cast<float>(p.def), attributes));
             break;
         }
         case ParamKind::Int: {
@@ -84,9 +102,7 @@ double hostRawToCardValue(const ParamDesc& desc, const ParamHostInfo& info, floa
     case ParamKind::Float: break;
     }
     if (info.step > 0.0) {
-        int decimals = 0;                       // smallest d such that step * 10^d is an integer
-        while (decimals < 9 && std::abs(info.step * std::pow(10.0, decimals) - std::round(info.step * std::pow(10.0, decimals))) > 1e-9)
-            ++decimals;
+        const int decimals = stepDecimals(info.step);
         const double scale = std::pow(10.0, decimals);
         v = std::round(std::round((v - desc.min) / info.step) * info.step * scale + desc.min * scale) / scale;
     }
@@ -120,7 +136,7 @@ RegisterOptions chugRegisterOptions(const std::string& idPrefix, int versionHint
         {"Out Trim",   "dB", 0.1, 1.0},
         {"Mode",       "",   0.0, 1.0},
         {"Bypass",     "",   0.0, 1.0},
-        {"Sub Mix",    "%",  1.0, 1.0},
+        {"Sub Mix",    "%",  1.0, 1.0, kChugSubMixMaxPct},
     };
     return o;
 }

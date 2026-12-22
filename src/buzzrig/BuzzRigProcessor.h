@@ -275,7 +275,8 @@ enum class ModelKind { Pedal, Amp, AmpCab, IR };
 // space, empty) -> Amp, which is where those captures were loaded before this card.
 ModelKind modelKindFromGear(const juce::String& gear) noexcept;
 
-// What to do with the Cab section after an Amp+Cab capture is loaded. Ask = offer (default for new instances).
+// What to do with the Cab section after an Amp+Cab capture is loaded. Ask = offer (default; a new instance takes the
+// user's value for new projects).
 enum class AmpCabChoice { Ask = 0, DisableCab = 1, KeepCab = 2 };
 
 class BuzzRigProcessor : public juce::AudioProcessor,
@@ -292,7 +293,10 @@ public:
     // 7 (20.12.2026): eqAnalog removed; added authentic API 550B & SSL 4000 E/G EQ parameters; eqMode default 0 (Classic).
     static constexpr int kStateVersion = 7;
 
-    BuzzRigProcessor();
+    // userSettingsFile: per-user settings (value of the Amp+Cab choice for new projects). Empty = nothing is read or
+    // written (tests, tools); only createPluginFilter passes defaultUserSettingsFile().
+    explicit BuzzRigProcessor(juce::File userSettingsFile = {});
+    static juce::File defaultUserSettingsFile();
     ~BuzzRigProcessor() override;
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
@@ -368,6 +372,10 @@ public:
     void resolveAmpCabOffer(bool disableCab, bool remember);
     AmpCabChoice getAmpCabChoice() const noexcept { return static_cast<AmpCabChoice>(ampCabChoice_.load(std::memory_order_relaxed)); }
     void setAmpCabChoice(AmpCabChoice c) noexcept { ampCabChoice_.store(static_cast<int>(c), std::memory_order_relaxed); }
+    // Value new instances start with; a restored project keeps its own. Message thread only (file access).
+    bool hasUserSettings() const noexcept { return userSettingsFile_ != juce::File(); }
+    AmpCabChoice getAmpCabChoiceForNewProjects() const;
+    bool saveAmpCabChoiceForNewProjects(); // writes the current choice and reports it in the status line; false = not saved
     // True while the Cab section is off because an Amp+Cab load switched it off (a later Amp load switches it back on).
     bool isCabAutoDisabled() const noexcept { return cabAutoOff_.load(std::memory_order_relaxed); }
 
@@ -457,6 +465,7 @@ private:
     float getRaw(const char* paramId) const noexcept;
     bool getBool(const char* paramId) const noexcept { return getRaw(paramId) >= 0.5f; }
     void setStatusMessage(const juce::String& msg);
+    bool writeAmpCabChoiceSetting() const;
     void updateReportedLatency();
     void feedInputLearn(const juce::AudioBuffer<float>& di, bool stereoIn, int numSamples) noexcept; // audio thread
     void pollInputLearn(); // message thread
@@ -591,6 +600,7 @@ private:
     std::atomic<int> cabAOnOverride_{-1};
     std::atomic<int> cabBOnOverride_{-1};
     // 05-routing-ux
+    const juce::File  userSettingsFile_;
     std::atomic<int>  ampCabChoice_{static_cast<int>(AmpCabChoice::Ask)};
     std::atomic<bool> ampCabOfferPending_{false};
     std::atomic<bool> cabAutoOff_{false};     // Cab section was switched off by an Amp+Cab load, not by the user

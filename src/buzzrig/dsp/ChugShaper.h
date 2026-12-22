@@ -2,8 +2,10 @@
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
+#include <algorithm>
 #include <array>
 
+#include "ChugLimits.h"
 #include "ChugSubVoice.h"
 #include "PitchStage.h"
 
@@ -43,7 +45,8 @@ public:
         float subMixPct = 0.0f;
     };
     static AdvancedParameters toAdvanced(const ModuleValues& v) noexcept {
-        return {v.lowCutHz, v.focusHz, v.trimDb, v.mode != 0, v.bypass, v.subMixPct * 0.01f};
+        return {v.lowCutHz, v.focusHz, v.trimDb, v.mode != 0, v.bypass,
+                std::min(v.subMixPct, kChugSubMixMaxPct) * 0.01f};   // R8: the only audio ceiling
     }
     // Advanced topology only: applies the card values and processes the block in place.
     void processModule(juce::AudioBuffer<float>& buffer, const ModuleValues& values, bool stereoLink = true) {
