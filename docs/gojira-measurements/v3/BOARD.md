@@ -12,15 +12,16 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 144** · ✅ 43 · 🟡 64 · 🔄 1 · ➡️ 1 · ⬜ 35 · ⛔ 0
+**Всего 144** · ✅ 43 · 🟡 64 · 🔄 2 · ➡️ 1 · ⬜ 34 · ⛔ 0
 
-## Сейчас в работе (1)
+## Сейчас в работе (2)
 
 | ID | Задача |
 |---|---|
 | 🔄 [`16-test-debt`](TASKS.md) | три известных падения тестов |
+| 🔄 [`23-trance-gate`](TASKS.md) | Trance Gate |
 
-## Можно брать (22)
+## Можно брать (21)
 
 | ID | Задача |
 |---|---|
@@ -31,7 +32,6 @@
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
 | ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
-| ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate |
 | ⬜ [`11-mir-cpu`](TASKS.md) | замер CPU мульти-IR |
 | ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
 | ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
@@ -349,7 +349,7 @@
 - 🟡 `23-tremolo-core` — ядро 7100/7100; осталось: подключение, хост, слух ([отчёт](iterations/23-tremolo-core.md))
 - 🟡 `23-tremolo` — подключён, страница 2 в POST-FX, 57/57, старый звук побитно; осталось: хост и слух ([отчёт](iterations/23-tremolo.md))
 - 🟡 `23-trance-gate-core` — ядро 1026/1026; осталось: подключение, хост, слух ([отчёт](iterations/23-trance-gate-core.md))
-- ⬜ `23-trance-gate` — шаговый гейт с синком
+- 🔄 `23-trance-gate` — шаговый гейт с синком
 - 🟡 `23-reverse-delay-core` — ядро 349/349; осталось: подключение, хвост в хосте, слух ([отчёт](iterations/23-reverse-delay-core.md))
 - 🟡 `23-reverse-delay` — подключён, страница 2 в POST-FX, 71/71, старый звук побитно; осталось: хост и слух ([отчёт](iterations/23-reverse-delay.md))
 
