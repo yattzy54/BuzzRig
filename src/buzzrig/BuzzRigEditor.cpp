@@ -746,6 +746,10 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     for (auto* k : { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ })
         k->slider->getProperties().set("glowArc", true);
     kAdvSubMix_->slider->setTooltip("SUB MIX: adds a lower-octave voice (0 % = off). Takes effect with the Advanced engine");
+    // R8: the knob covers 0..50 % while the parameter keeps 0..100. The attachment is already in place, and narrowing
+    // the slider afterwards does not notify, so a stored value above 50 % stays untouched until the user moves the knob.
+    kAdvSubMix_->slider->setNormalisableRange({0.0, kChugSubMixMaxPct, 1.0});
+    kAdvSubMix_->customFormat = [](float v) { return juce::String(juce::jmin(v, kChugSubMixMaxPct), 0) + "%"; };
     setupToggle(chugAdvPanel_, chugAdvEngineBtn_, param::kChugAdvEngine, palette::kChug);
     chugAdvEngineBtn_.setTooltip("Engine: off = Legacy Chug (chug), on = Advanced (chugAdv_*, adds latency 53/58/115 smp at 44.1/48/96 kHz)");
     setupToggle(chugAdvPanel_, chugAdvModeBtn_, param::kChugAdvMode, palette::kChug, "pill");

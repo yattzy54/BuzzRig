@@ -12,13 +12,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 137** · ✅ 42 · 🟡 53 · 🔄 1 · ➡️ 1 · ⬜ 40 · ⛔ 0
+**Всего 137** · ✅ 42 · 🟡 54 · 🔄 1 · ➡️ 1 · ⬜ 39 · ⛔ 0
 
 ## Сейчас в работе (1)
 
 | ID | Задача |
 |---|---|
-| 🔄 [`04-sub-limit`](TASKS.md) | Sub Mix не выше 50 % |
+| 🔄 [`05-amp-cab-global`](TASKS.md) | значение Amp+Cab для новых проектов |
 
 ## Можно брать (27)
 
@@ -27,7 +27,6 @@
 | ➡️ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
 | ⬜ [`05-nam-start`](TASKS.md) | модель NAM готова с первого отсчёта |
 | ⬜ [`16-test-debt`](TASKS.md) | три известных падения тестов |
-| ⬜ [`05-amp-cab-global`](TASKS.md) | значение Amp+Cab для новых проектов |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
 | ⬜ [`10-comp-connect`](TASKS.md) | компрессор в тракт |
@@ -50,6 +49,7 @@
 | ⬜ [`09-hq-attack`](TASKS.md) | тихие атаки HQ |
 | ⬜ [`09-live`](TASKS.md) | двойные атаки Live |
 | 🟡 [`00d-tc09-full`](TASKS.md) | остаток TC-09 |
+| ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB |
 | ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 |
 
 ## Нужен человек (6)
@@ -63,18 +63,17 @@
 | ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 
-## Ждут зависимости или решения (10)
+## Ждут зависимости или решения (9)
 
 | ID | Задача | Ждёт |
 |---|---|---|
 | ⬜ [`16-test-runner`](TASKS.md) | единый прогон тестов и CI | 16-test-debt |
-| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 04-sub-limit, 10-wow-fix, 04-chug-96k, 04-chug-switch |
+| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
 | ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker! |
 | ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
-| ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB | 04-sub-limit |
 | ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-sats, 22-listen, 16-test-runner |
 
@@ -141,7 +140,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 7/13 готово, 3 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 7/13 готово, 4 частично</summary>
 
 - `04-tc09` · диагностика детектора Thall (без правок DSP)
   - ✅ `04-tc09-c` — ошибка +6…+12 dB только на нотах −30 dBFS ([отчёт](iterations/04-tc09-c.md))
@@ -154,7 +153,7 @@
 - ✅ `04-sub-b` — сумма, 53/58/115 отсчётов, bypass, автоматизация 0→100→0 ([отчёт](iterations/04-sub-b.md))
 - 🟡 `04-sub-c` — `chugAdv_*`, сателлит и оверлей на одном DSP; осталось: слух, realtime, G3, `04-chug-switch`, `04-chug-96k` ([хост](iterations/04-sub-c-host.md), [хвосты](iterations/04-sub-c-tails.md), [G3](iterations/04-sub-c-g3.md), [UI](iterations/04-sub-c-ui.md), [сателлит](iterations/04-sub-c-satellite.md), [ручные проверки](iterations/04-sub-c-manual.md)) ([отчёт](iterations/04-sub-c.md))
 - 🟡 `04-sat-fix` — три дефекта сателлита Chug исправлены офлайн; осталось: повтор в REAPER ([отчёт](iterations/04-sub-c-satellite-fix.md))
-- 🔄 `04-sub-limit` — Sub Mix не выше 50 %
+- 🟡 `04-sub-limit` — Sub Mix не выше 50 %; осталось: хост, слух ([отчёт](iterations/04-sub-limit.md))
 - ⬜ `04-chug-switch` — щелчок при смене движка Chug
 - ⬜ `04-chug-96k` — пики CPU Chug Advanced на 96 кГц
 </details>
@@ -169,7 +168,7 @@
 - 🟡 `05-pedal-ui` — полоса Pedal NAM и меню LOAD FILE, 34/34; осталось: живое окно, хост ([отчёт](iterations/05-pedal-ui.md))
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
 - ⬜ `05-nam-start` — модель NAM готова с первого отсчёта
-- ⬜ `05-amp-cab-global` — значение Amp+Cab для новых проектов
+- 🔄 `05-amp-cab-global` — значение Amp+Cab для новых проектов
 </details>
 
 <details open>
