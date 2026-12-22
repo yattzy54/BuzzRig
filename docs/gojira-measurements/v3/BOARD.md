@@ -12,13 +12,15 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 158** · ✅ 45 · 🟡 67 · 🔄 0 · ➡️ 0 · ⬜ 46 · ⛔ 0
+**Всего 158** · ✅ 45 · 🟡 67 · 🔄 1 · ➡️ 0 · ⬜ 45 · ⛔ 0
 
-## Сейчас в работе (0)
+## Сейчас в работе (1)
 
-Пусто.
+| ID | Задача |
+|---|---|
+| 🔄 [`16-ui-creative`](TASKS.md) | Glitch, Radio и Multivoicer на CREATIVE |
 
-## Можно брать (25)
+## Можно брать (24)
 
 | ID | Задача |
 |---|---|
@@ -26,7 +28,6 @@
 | ⬜ [`11-conv-race`](TASKS.md) | гонка при загрузке IR во время игры |
 | ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
 | ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
-| ⬜ [`16-ui-creative`](TASKS.md) | Glitch, Radio и Multivoicer на CREATIVE |
 | ⬜ [`16-ui-synth`](TASKS.md) | Guitar Synth на SYNTH |
 | ⬜ [`16-ui-tract`](TASKS.md) | будущие модули на вкладках тракта |
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
@@ -298,7 +299,7 @@
 - 🟡 `16-sat-pdc` — уведомление о задержке в сателлитах; осталось: хост: PDC после открытия проекта ([отчёт](iterations/16-sat-pdc.md))
 - 🟡 `16-tabs-order` — новый порядок вкладок по R12, 117/117, старый звук побитно; осталось: живое окно и хост ([отчёт](iterations/16-tabs-order.md))
 - 🟡 `16-ui-shell` — карточка EffectCard, страницы PageSwitch, карта вкладок; осталось: живое окно ([отчёт](iterations/16-ui-shell.md))
-- ⬜ `16-ui-creative` — Glitch, Radio и Multivoicer видны на CREATIVE
+- 🔄 `16-ui-creative` — Glitch, Radio и Multivoicer видны на CREATIVE
 - ⬜ `16-ui-synth` — Guitar Synth виден на SYNTH
 - ⬜ `16-ui-tract` — будущие модули видны на вкладках тракта
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
