@@ -12,11 +12,16 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 136** · ✅ 42 · 🟡 51 · 🔄 0 · ➡️ 3 · ⬜ 40 · ⛔ 0
+**Всего 140** · ✅ 42 · 🟡 51 · 🔄 4 · ➡️ 3 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (0)
+## Сейчас в работе (4)
 
-Пусто.
+| ID | Задача |
+|---|---|
+| 🔄 [`23-autogain-core`](TASKS.md) | ядро автокалибровка входа |
+| 🔄 [`23-tremolo-core`](TASKS.md) | ядро Tremolo |
+| 🔄 [`23-trance-gate-core`](TASKS.md) | ядро Trance Gate |
+| 🔄 [`23-reverse-delay-core`](TASKS.md) | ядро Reverse Delay |
 
 ## Можно брать (16)
 
@@ -60,10 +65,10 @@
 | ⬜ [`10-comp-connect`](TASKS.md) | компрессор в тракт | 11-ir-start |
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт | 11-ir-start |
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ | 11-ir-start |
-| ⬜ [`23-autogain`](TASKS.md) | автокалибровка входа | 11-ir-start |
-| ⬜ [`23-tremolo`](TASKS.md) | Tremolo | 11-ir-start |
-| ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate | 11-ir-start |
-| ⬜ [`23-reverse-delay`](TASKS.md) | Reverse Delay | 11-ir-start |
+| ⬜ [`23-autogain`](TASKS.md) | автокалибровка входа | 23-autogain-core, 11-ir-start |
+| ⬜ [`23-tremolo`](TASKS.md) | Tremolo | 23-tremolo-core, 11-ir-start |
+| ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate | 23-trance-gate-core, 11-ir-start |
+| ⬜ [`23-reverse-delay`](TASKS.md) | Reverse Delay | 23-reverse-delay-core, 11-ir-start |
 | ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние | 11-mir-cpu, 11-ir-start |
 | ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR | 11-ir-start |
@@ -343,11 +348,15 @@
 </details>
 
 <details open>
-<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 0/4 готово</summary>
+<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 0/8 готово</summary>
 
+- 🔄 `23-autogain-core` — ядро DSP и тест без процессора
 - ⬜ `23-autogain` — LEARN: автокалибровка входного трима
+- 🔄 `23-tremolo-core` — ядро DSP и тест без процессора
 - ⬜ `23-tremolo` — Standard / Harmonic / Stereo
+- 🔄 `23-trance-gate-core` — ядро DSP и тест без процессора
 - ⬜ `23-trance-gate` — шаговый гейт с синком
+- 🔄 `23-reverse-delay-core` — ядро DSP и тест без процессора
 - ⬜ `23-reverse-delay` — две головки с кроссфейдом
 
 </details>
