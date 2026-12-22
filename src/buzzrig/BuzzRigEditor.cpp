@@ -10,8 +10,8 @@ constexpr int kBaseW = BuzzRigEditor::kBaseWidth;
 constexpr int kBaseH = BuzzRigEditor::kBaseHeight;
 constexpr int kDriveCardX = 42, kDriveCardW = 252, kDriveCardGap = 16, kDriveCardY = 52, kDriveCardH = 396;
 constexpr int kDlyShift = -136, kRevShift = -252; // POST-FX: room for the Shimmer & Freeze card
-constexpr int kWowShift = -165, kOctShift = -262; // PRE-FX: WOW and OCT left of PHSR / CHR
-constexpr int kModCardX = 702, kModCardW = 204, kModCardGap = 14, kModCardY = 64;
+constexpr int kWowShift = 47, kOctShift = -38;    // PITCH: WOW and OCT centred as a pair
+constexpr int kModCardX = 359, kModCardW = 204, kModCardGap = 14, kModCardY = 52; // MOD: centred pair
 constexpr int kTopNavH = 56;
 constexpr int kGlobalBarH = 98; // y = 56..154
 constexpr int kStageY = kTopNavH + kGlobalBarH; // 154
@@ -38,6 +38,23 @@ void drawBreakPrint(juce::Graphics& g, juce::Rectangle<float> area, juce::Colour
     }
 }
 
+// The section switch behind each tab (nullptr: none). What the flags gate, see processBlock: pitchSecOn = WOW and OCT
+// (PRE-FX effects will join them); preFxSecOn = Pedal NAM, the drive pedals, Phaser and Chorus.
+const char* sectionParamOfTab(int tab) {
+    using Nav = SignalChainNavBar;
+    switch (tab) {
+        case Nav::PreFx:
+        case Nav::Pitch:  return param::kPitchSecOn;
+        case Nav::Drive:
+        case Nav::Mod:    return param::kPreFxSecOn;
+        case Nav::Amp:    return param::kAmpSecOn;
+        case Nav::Eq:     return param::kEqSecOn;
+        case Nav::Cab:    return param::kCabSecOn;
+        case Nav::PostFx: return param::kPostFxSecOn;
+        default:          return nullptr;
+    }
+}
+
 } // namespace
 
 // ============================================================================
@@ -61,16 +78,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     // ---- Zone 1: Top Icon Signal-Chain Bar ----
     canvas_.addAndMakeVisible(navBar_);
     navBar_.onSelectTab = [this](int idx) {
-        switchTab(static_cast<ActiveTab>(std::clamp(idx, 0, 8)));
+        switchTab(static_cast<ActiveTab>(std::clamp(idx, 0, SignalChainNavBar::kTabs - 1)));
     };
     navBar_.onToggleSectionBypass = [this](int tabIdx) {
-        // by tab: SYNTH, DRIVE, PRE-FX, AMP, CAB, POST-FX, CREATIVE, EQ
-        static constexpr const char* kSecParams[8] = {
-            nullptr, param::kPreFxSecOn, param::kPitchSecOn, param::kAmpSecOn,
-            param::kCabSecOn, param::kPostFxSecOn, nullptr, param::kEqSecOn
-        };
-        if (tabIdx >= 0 && tabIdx < 8 && kSecParams[tabIdx] != nullptr) {
-            if (auto* prm = processor_.getAPVTS().getParameter(kSecParams[tabIdx])) {
+        if (const char* id = sectionParamOfTab(tabIdx)) {
+            if (auto* prm = processor_.getAPVTS().getParameter(id)) {
                 const bool cur = prm->getValue() >= 0.5f;
                 prm->setValueNotifyingHost(cur ? 0.0f : 1.0f);
             }
@@ -211,6 +223,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addChildComponent(synthPage_);
     canvas_.addChildComponent(drivePage_);
     canvas_.addChildComponent(preFxPage_);
+    canvas_.addChildComponent(pitchPage_);
+    canvas_.addChildComponent(modPage_);
     canvas_.addChildComponent(creativePage_);
     canvas_.addChildComponent(ampPage_);
     canvas_.addChildComponent(cabPage_);
@@ -219,24 +233,24 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addChildComponent(t3kPage_);
 
     // 1. PITCH PAGE (WOW + OCT)
-    preFxPage_.addAndMakeVisible(wowTreadle_);
+    pitchPage_.addAndMakeVisible(wowTreadle_);
     wowTreadle_.onValueChanged = [this](float v01) {
         if (auto* prm = processor_.getAPVTS().getParameter(param::kWowPedal))
             prm->setValueNotifyingHost(v01);
     };
-    preFxPage_.addAndMakeVisible(wowModeSel_);
+    pitchPage_.addAndMakeVisible(wowModeSel_);
     wowModeSel_.onModeSelected = [this](int modeIdx) {
         if (auto* prm = processor_.getAPVTS().getParameter(param::kWowMode))
             prm->setValueNotifyingHost(prm->convertTo0to1(static_cast<float>(modeIdx)));
     };
-    kWowMix_ = &addKnob(preFxPage_, param::kWowMix, "MIX", palette::kGold, false, "%", 0, false, true, "hexBezel");
-    setupToggle(preFxPage_, wowOnBtn_, param::kWowOn, palette::kGold, "footswitch");
+    kWowMix_ = &addKnob(pitchPage_, param::kWowMix, "MIX", palette::kGold, false, "%", 0, false, true, "hexBezel");
+    setupToggle(pitchPage_, wowOnBtn_, param::kWowOn, palette::kGold, "footswitch");
     wowOnBtn_.getProperties().set("ledPos", "top");
 
-    kOct1_   = &addKnob(preFxPage_, param::kOct1,   "OCT 1",        palette::kAmber,       false, "%", 0, false, true, "apiStepped");
-    kOct2_   = &addKnob(preFxPage_, param::kOct2,   "OCT 2",        palette::kAmber,       false, "%", 0, false, true, "apiStepped");
-    kOctDry_ = &addKnob(preFxPage_, param::kOctDry, "DIRECT LEVEL", palette::kTextPrimary, false, "%", 0, false, true, "apiStepped");
-    setupToggle(preFxPage_, octOnBtn_, param::kOctOn, palette::kAmber, "footswitch");
+    kOct1_   = &addKnob(pitchPage_, param::kOct1,   "OCT 1",        palette::kAmber,       false, "%", 0, false, true, "apiStepped");
+    kOct2_   = &addKnob(pitchPage_, param::kOct2,   "OCT 2",        palette::kAmber,       false, "%", 0, false, true, "apiStepped");
+    kOctDry_ = &addKnob(pitchPage_, param::kOctDry, "DIRECT LEVEL", palette::kTextPrimary, false, "%", 0, false, true, "apiStepped");
+    setupToggle(pitchPage_, octOnBtn_, param::kOctOn, palette::kAmber, "footswitch");
     octOnBtn_.getProperties().set("ledPos", "right");
 
     // 2. PRE-FX PAGE (OD, DRT, PHSR, CHR)
@@ -250,17 +264,17 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kDrtFilter_ = &addKnob(drivePage_, param::kDrtFilter, "FILTER", palette::kCrimson, false, "", 1, false, true, "hexGain");
     setupToggle(drivePage_, drtOnBtn_, param::kDrtOn, palette::kCrimson, "footswitch");
 
-    kPhsrRate_  = &addKnob(preFxPage_, param::kPhsrRate,  "RATE",     palette::kTeal, false, " Hz", 2, false, true, "apiStepped");
-    kPhsrDepth_ = &addKnob(preFxPage_, param::kPhsrDepth, "DEPTH",    palette::kTeal, false, "",    1, false, true, "apiStepped");
-    kPhsrFb_    = &addKnob(preFxPage_, param::kPhsrFb,    "FEEDBACK", palette::kTeal, false, "",    1, false, true, "apiStepped");
-    kPhsrMix_   = &addKnob(preFxPage_, param::kPhsrMix,   "MIX",      palette::kTeal, false, "",    1, false, true, "apiStepped");
-    setupToggle(preFxPage_, phsrOnBtn_, param::kPhsrOn, palette::kTeal, "footswitch");
+    kPhsrRate_  = &addKnob(modPage_, param::kPhsrRate,  "RATE",     palette::kTeal, false, " Hz", 2, false, true, "apiStepped");
+    kPhsrDepth_ = &addKnob(modPage_, param::kPhsrDepth, "DEPTH",    palette::kTeal, false, "",    1, false, true, "apiStepped");
+    kPhsrFb_    = &addKnob(modPage_, param::kPhsrFb,    "FEEDBACK", palette::kTeal, false, "",    1, false, true, "apiStepped");
+    kPhsrMix_   = &addKnob(modPage_, param::kPhsrMix,   "MIX",      palette::kTeal, false, "",    1, false, true, "apiStepped");
+    setupToggle(modPage_, phsrOnBtn_, param::kPhsrOn, palette::kTeal, "footswitch");
 
-    kChrRate_  = &addKnob(preFxPage_, param::kChrRate,  "RATE",     palette::kTextPrimary, false, " Hz", 2, false, true, "apiStepped");
-    kChrDepth_ = &addKnob(preFxPage_, param::kChrDepth, "DEPTH",    palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
-    kChrFb_    = &addKnob(preFxPage_, param::kChrFb,    "FEEDBACK", palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
-    kChrMix_   = &addKnob(preFxPage_, param::kChrMix,   "MIX",      palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
-    setupToggle(preFxPage_, chrOnBtn_, param::kChrOn, palette::kCyan, "footswitch");
+    kChrRate_  = &addKnob(modPage_, param::kChrRate,  "RATE",     palette::kTextPrimary, false, " Hz", 2, false, true, "apiStepped");
+    kChrDepth_ = &addKnob(modPage_, param::kChrDepth, "DEPTH",    palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
+    kChrFb_    = &addKnob(modPage_, param::kChrFb,    "FEEDBACK", palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
+    kChrMix_   = &addKnob(modPage_, param::kChrMix,   "MIX",      palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
+    setupToggle(modPage_, chrOnBtn_, param::kChrOn, palette::kCyan, "footswitch");
 
     // Pedal NAM strip (05-pedal-nam parameters, 05-pedal-ui controls)
     setupToggle(drivePage_, pedalNamOnBtn_, param::kPedalNamOn, palette::kAmber);
@@ -675,6 +689,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     if (auto* noteP = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kDlyNote)))
         dlyNoteBox_.addItemList(noteP->choices, 1);
     dlyNoteBox_.setTooltip("DLY NOTE: note value used when SYNC = host tempo");
+    dlyNoteBox_.setComponentID(param::kDlyNote);
     postFxTimePage_.addAndMakeVisible(dlyNoteBox_);
     comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
         processor_.getAPVTS(), param::kDlyNote, dlyNoteBox_));
@@ -696,6 +711,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     if (auto* mode = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kRevMode)))
         revModeBox_.addItemList(mode->choices, 1);
     revModeBox_.setTooltip("REV algorithm: Legacy includes Shimmer; Room, Hall and Plate are base reverbs");
+    revModeBox_.setComponentID(param::kRevMode);
     postFxTimePage_.addAndMakeVisible(revModeBox_);
     comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
         processor_.getAPVTS(), param::kRevMode, revModeBox_));
@@ -817,9 +833,18 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kFuzzBass_   = &addKnob(drivePage_, param::kFuzzBass,   "BASS",   palette::kViolet, true,  " dB", 1, false, true, "hexGain");
     kFuzzTreble_ = &addKnob(drivePage_, param::kFuzzTreble, "TREBLE", palette::kViolet, true,  " dB", 1, false, true, "hexGain");
 
-    // ---- PRE-FX section switches ----
-    setupToggle(preFxPage_, pitchSecBtn_, param::kPitchSecOn, palette::kGold);
-    setupToggle(preFxPage_, modSecBtn_, param::kPreFxSecOn, palette::kTeal);
+    // ---- Section switches: a flag that covers two tabs has a button on each ----
+    setupToggle(preFxPage_, preFxSecBtn_, param::kPitchSecOn, palette::kGold);
+    setupToggle(pitchPage_, pitchSecBtn_, param::kPitchSecOn, palette::kGold);
+    setupToggle(modPage_, modSecBtn_, param::kPreFxSecOn, palette::kTeal);
+    preFxSecBtn_.setComponentID("secPreFx");
+    pitchSecBtn_.setComponentID("secPitch");
+    driveSecBtn_.setComponentID("secDrive");
+    modSecBtn_.setComponentID("secMod");
+    for (auto* b : {&preFxSecBtn_, &pitchSecBtn_})
+        b->setTooltip("Section switch for WOW and OCT (PITCH tab)");
+    for (auto* b : {&driveSecBtn_, &modSecBtn_})
+        b->setTooltip("Section switch for DRIVE (Pedal NAM, Grind, OD, DRT, Fuzz) and MOD (Phaser, Chorus)");
 
     // ---- POST-FX: Shimmer & Freeze ----
     bindCombo(postFxTimePage_, shimmerPitchBox_, param::kShimmerPitch);
@@ -903,9 +928,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // ---- EQ: Doubler position ----
     bindCombo(eqPage_, doublerLayoutBox_, param::kDoublerLayout);
+    // Read the selection before renaming: afterwards the shown text matches no item and getSelectedId() returns 0.
+    const int doublerChoice = doublerLayoutBox_.getSelectedId();
     doublerLayoutBox_.changeItemText(1, "Doubler: after Cab (Legacy)"); // choice names alone do not say what moves
     doublerLayoutBox_.changeItemText(2, "Doubler: end of chain (Studio)");
-    doublerLayoutBox_.setSelectedId(doublerLayoutBox_.getSelectedId(), juce::dontSendNotification); // refresh the shown text
+    doublerLayoutBox_.setSelectedId(doublerChoice, juce::dontSendNotification); // refresh the shown text
     doublerLayoutBox_.setTooltip("DOUBLER position: Legacy = after the Cab, Studio = end of the chain (after Delay / Reverb)");
 
     // ---- Studio Gate overlay ----
@@ -1119,6 +1146,8 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     synthPage_.setVisible(tab == ActiveTab::Synth);
     drivePage_.setVisible(tab == ActiveTab::Drive);
     preFxPage_.setVisible(tab == ActiveTab::PreFx);
+    pitchPage_.setVisible(tab == ActiveTab::Pitch);
+    modPage_.setVisible(tab == ActiveTab::Mod);
     creativePage_.setVisible(tab == ActiveTab::Creative);
     ampPage_.setVisible(tab == ActiveTab::Amp);
     cabPage_.setVisible(tab == ActiveTab::Cab);
@@ -1487,13 +1516,9 @@ void BuzzRigEditor::timerCallback() {
     const auto& apvts = processor_.getAPVTS();
 
     // Update section bypass icons
-    static constexpr const char* kSecParams[8] = {
-        nullptr, param::kPreFxSecOn, param::kPitchSecOn, param::kAmpSecOn,
-        param::kCabSecOn, param::kPostFxSecOn, nullptr, param::kEqSecOn
-    };
-    for (int i = 0; i < 8; ++i)
-        if (kSecParams[i] != nullptr)
-            navBar_.setSectionEnabled(i, *apvts.getRawParameterValue(kSecParams[i]) >= 0.5f);
+    for (int i = 0; i < SignalChainNavBar::kSectionTabs; ++i)
+        if (const char* id = sectionParamOfTab(i))
+            navBar_.setSectionEnabled(i, *apvts.getRawParameterValue(id) >= 0.5f);
 
     // Studio Gate strip: Key telemetry is polled here (atomics written by processBlock)
     {
@@ -1546,7 +1571,6 @@ void BuzzRigEditor::timerCallback() {
                         juce::dontSendNotification);
     eqLpfLabel_.setText(eqLpf >= 19800.0f ? "LPF : OFF" : ("LPF : " + juce::String(eqLpf / 1000.0f, 1) + " kHz"),
                         juce::dontSendNotification);
-    eqModeSel_.setMode(eqMode);
     syncEqModeUI(eqMode, sslIsG);
 
     // Sync WOW treadle & mode selector
@@ -1607,12 +1631,16 @@ void BuzzRigEditor::timerCallback() {
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
             break;
         }
-        case ActiveTab::PreFx: {
-            const char* ids[] = {param::kWowOn, param::kOctOn, param::kOct1, param::kOct2, param::kOctDry,
-                                 param::kPhsrOn, param::kChrOn, param::kPitchSecOn, param::kPreFxSecOn};
+        case ActiveTab::Pitch: {
+            const char* ids[] = {param::kWowOn, param::kOctOn, param::kOct1, param::kOct2, param::kOctDry, param::kPitchSecOn};
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
             break;
         }
+        case ActiveTab::Mod:
+            values[0] = read(param::kPhsrOn);
+            values[1] = read(param::kChrOn);
+            values[2] = read(param::kPreFxSecOn);
+            break;
         case ActiveTab::Amp:
             values[0] = static_cast<float>(ampCh);
             break;
@@ -1683,6 +1711,7 @@ void BuzzRigEditor::timerCallback() {
             values[14] = reverseShownMs();
             break;
         case ActiveTab::Synth:
+        case ActiveTab::PreFx:
         case ActiveTab::Creative:
         case ActiveTab::Cab:
         case ActiveTab::Tone3000:
@@ -1726,6 +1755,7 @@ void BuzzRigEditor::drawVerticalMeter(juce::Graphics& g, juce::Rectangle<float> 
 }
 
 void BuzzRigEditor::syncEqModeUI(int eqMode, bool sslIsG) {
+    eqModeSel_.setMode(eqMode); // the highlight follows the pane from the first frame, not from the first timer tick
     const bool modeChanged = (eqMode != lastEqModeUI_);
     const bool gChanged = (sslIsG != lastSslIsGUI_);
     if (!modeChanged && !gChanged) {
@@ -1751,7 +1781,7 @@ void BuzzRigEditor::syncEqModeUI(int eqMode, bool sslIsG) {
     apiHfPeakBtn_.setButtonText(hfP ? "PEAK" : "SHELF");
 
     sslTypeBtn_.setToggleState(sslIsG, juce::dontSendNotification);
-    sslTypeBtn_.setButtonText(sslIsG ? "G · 292" : "E · 242");
+    sslTypeBtn_.setButtonText(juce::String::fromUTF8(sslIsG ? "G · 292" : "E · 242"));
 
     const juce::String lfStyle = sslIsG ? "sslPink" : "sslBlack";
     if (kSslLfFreq_ && kSslLfFreq_->slider) {
@@ -1773,6 +1803,14 @@ void BuzzRigEditor::syncEqModeUI(int eqMode, bool sslIsG) {
     eqModeSel_.toFront(false);
     eqCurveCacheValid_ = false;
     canvas_.repaint(stageRect_.getSmallestIntegerContainer().expanded(20));
+}
+
+juce::String BuzzRigEditor::eqCurveStatus(int eqMode, bool sslIsG) {
+    // fromUTF8: a narrow literal with a middle dot would be read byte by byte and show a stray "A" before it
+    return juce::String::fromUTF8(eqMode == 0 ? "CLASSIC · CONST-Q"
+                                : eqMode == 1 ? "API 550B · PROP-Q"
+                                : eqMode == 3 ? "NEVE 1073 · MARINAIR"
+                                : sslIsG ? "SSL 4000 · G-292 PINK" : "SSL 4000 · E-242 BLACK");
 }
 
 void BuzzRigEditor::invalidateEqCurve() {
@@ -2026,17 +2064,14 @@ void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds
     }
 
     // Mode status badge in top-right of curve glass
-    const juce::String status = (eqModeIdx == 0) ? "CLASSIC · CONST-Q"
-                              : (eqModeIdx == 1) ? "API 550B · PROP-Q"
-                              : (eqModeIdx == 3) ? "NEVE 1073 · MARINAIR"
-                              : (sslIsG ? "SSL 4000 · G-292 PINK" : "SSL 4000 · E-242 BLACK");
+    const juce::String status = eqCurveStatus(eqModeIdx, sslIsG);
     g.setColour(eqOn ? modeAccent.withAlpha(0.95f) : tokens::text::muted);
     g.setFont(tokens::typography::monoFont(8.5f, true));
     g.drawText(status, static_cast<int>(inner.getRight() - 200.0f), static_cast<int>(bounds.getY() + 3.0f),
                196, 12, juce::Justification::centredRight);
 }
 
-void BuzzRigEditor::paintPitchStage(juce::Graphics& g) { // WOW + OCT, left part of PRE-FX
+void BuzzRigEditor::paintPitchStage(juce::Graphics& g) { // PITCH: WOW + OCT
     const float sy = static_cast<float>(kStageY);
     const auto wowBox = juce::Rectangle<float>(185.0f + kWowShift, sy + 52.0f, 400.0f, 420.0f);
     const auto octBox = juce::Rectangle<float>(700.0f + kOctShift, sy + 78.0f, 246.0f, 368.0f);
@@ -2122,8 +2157,7 @@ void BuzzRigEditor::paintPedalCard(juce::Graphics& g, juce::Rectangle<float> car
                             name, lit, sub);
 }
 
-void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
-    paintPitchStage(g);
+void BuzzRigEditor::paintModStage(juce::Graphics& g) {
     const auto& apvts = processor_.getAPVTS();
     const bool sec = *apvts.getRawParameterValue(param::kPreFxSecOn) >= 0.5f;
     const float sy = static_cast<float>(kStageY + kModCardY);
@@ -2131,7 +2165,7 @@ void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
         const bool on = *apvts.getRawParameterValue(i == 0 ? param::kPhsrOn : param::kChrOn) >= 0.5f;
         paintPedalCard(g, {static_cast<float>(kModCardX + i * (kModCardW + kModCardGap)), sy, static_cast<float>(kModCardW), 396.0f},
                        i + 2, i == 0 ? "PHSR" : "CHR", i == 0 ? "PHASER" : "CHORUS",
-                       i == 0 ? juce::Colour{0xff54dfed} : juce::Colour{0xffbc9cff}, on && sec, on ? "ON" : "OFF", 192.f, 94.f);
+                       i == 0 ? juce::Colour{0xff54dfed} : juce::Colour{0xffbc9cff}, on && sec, on ? "ON" : "OFF", 200.f, 88.f);
     }
 }
 
@@ -2170,19 +2204,23 @@ void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
     drawInsetPanel(g, strip, 5.0f, tokens::surface::bgPanel, palette::kAmber.withAlpha(on ? 0.6f : 0.28f), false);
 }
 
-// SYNTH and CREATIVE have no processing yet: say so instead of drawing controls that do nothing.
+// SYNTH, PRE-FX and CREATIVE have no effects yet: say so instead of drawing controls that do nothing.
 void BuzzRigEditor::paintPlaceholderStage(juce::Graphics& g) {
     const bool synth = activeTab_ == ActiveTab::Synth;
+    const bool preFx = activeTab_ == ActiveTab::PreFx;
     const auto box = juce::Rectangle<float>(270.f, static_cast<float>(kStageY) + 150.f, 600.f, 190.f);
     drawInsetPanel(g, box, 8.f, tokens::surface::bgPanel, tokens::border::strong, false);
     g.setColour(tokens::text::primary);
     g.setFont(tokens::typography::displayFont(34.f, true, .08f));
-    g.drawText(synth ? "SYNTH" : "CREATIVE", box.withTrimmedTop(24.f).withHeight(44.f), juce::Justification::centred);
+    g.drawText(SignalChainNavBar::tabLabel(activeTab_), box.withTrimmedTop(24.f).withHeight(44.f), juce::Justification::centred);
     g.setColour(tokens::text::secondary);
     g.setFont(tokens::typography::monoFont(12.f, true));
-    g.drawText(synth ? "Guitar Synth is not available in this version." : "Glitch, Radio and Multivoicer are not available in this version.",
+    g.drawText(synth ? "Guitar Synth is not available in this version."
+               : preFx ? "Compressor and Trance Gate are not available in this version."
+                       : "Glitch, Radio and Multivoicer are not available in this version.",
                box.withTrimmedTop(88.f).withHeight(22.f), juce::Justification::centred);
-    g.drawText("This tab does not process audio.", box.withTrimmedTop(116.f).withHeight(22.f), juce::Justification::centred);
+    g.drawText(preFx ? "The switch above turns WOW and OCT (PITCH tab) on and off." : "This tab does not process audio.",
+               box.withTrimmedTop(116.f).withHeight(22.f), juce::Justification::centred);
 }
 
 void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
@@ -2438,7 +2476,7 @@ void BuzzRigEditor::paintEqApiFaceplate(juce::Graphics& g, juce::Rectangle<float
                juce::Justification::centredLeft);
     g.setColour(juce::Colour{0xff8db8e6});
     g.setFont(tokens::typography::monoFont(9.0f, true));
-    g.drawText("4-BAND PROPORTIONAL-Q  ·  2520 DISCRETE", static_cast<int>(eqBox.getX() + 152.0f), static_cast<int>(eqBox.getY() + 14.0f), 340, 16,
+    g.drawText(juce::String::fromUTF8("4-BAND PROPORTIONAL-Q  ·  2520 DISCRETE"), static_cast<int>(eqBox.getX() + 152.0f), static_cast<int>(eqBox.getY() + 14.0f), 340, 16,
                juce::Justification::centredLeft);
 
     // 5 Column dividers (LF | LMF | HMF | HF | MASTER)
@@ -2512,7 +2550,7 @@ void BuzzRigEditor::paintEqSslFaceplate(juce::Graphics& g, juce::Rectangle<float
                juce::Justification::centredLeft);
     g.setColour(sslIsG ? juce::Colour{0xffe85b9e} : juce::Colour{0xfff2c94c});
     g.setFont(tokens::typography::monoFont(9.0f, true));
-    g.drawText(sslIsG ? "G-SERIES · 292 PINK KNOB" : "E-SERIES · 242 BLACK KNOB",
+    g.drawText(juce::String::fromUTF8(sslIsG ? "G-SERIES · 292 PINK KNOB" : "E-SERIES · 242 BLACK KNOB"),
                static_cast<int>(eqBox.getX() + 148.0f), static_cast<int>(eqBox.getY() + 14.0f), 260, 16,
                juce::Justification::centredLeft);
 
@@ -2561,7 +2599,7 @@ void BuzzRigEditor::paintEqNeveFaceplate(juce::Graphics& g, juce::Rectangle<floa
                juce::Justification::centredLeft);
     g.setColour(silk.withAlpha(0.78f));
     g.setFont(tokens::typography::monoFont(9.0f, true));
-    g.drawText("MIC / LINE AMPLIFIER  ·  3-BAND EQUALISER  ·  MARINAIR TRANSFORMERS",
+    g.drawText(juce::String::fromUTF8("MIC / LINE AMPLIFIER  ·  3-BAND EQUALISER  ·  MARINAIR TRANSFORMERS"),
                static_cast<int>(eqBox.getX() + 186.0f), static_cast<int>(eqBox.getY() + 14.0f), 400, 16,
                juce::Justification::centredLeft);
 
@@ -2840,9 +2878,11 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
     if (g.clipRegionIntersects(stageRect_.getSmallestIntegerContainer().expanded(20))) {
         switch (activeTab_) {
             case ActiveTab::Synth:
+            case ActiveTab::PreFx:
             case ActiveTab::Creative: paintPlaceholderStage(g); break;
+            case ActiveTab::Pitch:  paintPitchStage(g);  break;
             case ActiveTab::Drive:  paintDriveStage(g);  break;
-            case ActiveTab::PreFx:  paintPreFxStage(g);  break;
+            case ActiveTab::Mod:    paintModStage(g);    break;
             case ActiveTab::Amp:    paintAmpStage(g);    break;
             case ActiveTab::Cab:    paintCabStage(g);    break;
             case ActiveTab::Eq:     paintEqStage(g);     break;
@@ -2970,6 +3010,8 @@ void BuzzRigEditor::resized() {
     synthPage_.setBounds(stageBounds);
     drivePage_.setBounds(stageBounds);
     preFxPage_.setBounds(stageBounds);
+    pitchPage_.setBounds(stageBounds);
+    modPage_.setBounds(stageBounds);
     creativePage_.setBounds(stageBounds);
     ampPage_.setBounds(stageBounds);
     cabPage_.setBounds(stageBounds);
@@ -2977,26 +3019,33 @@ void BuzzRigEditor::resized() {
     postFxPage_.setBounds(stageBounds);
     t3kPage_.setBounds(stageBounds.reduced(24, 10));
 
-    // PRE-FX page: WOW + OCT + PHSR + CHR
+    // PRE-FX page: the section switch only. Free for the next cards: {20, 52, 400, 420} and {440, 52, 680, 420}
+    preFxSecBtn_.setBounds(20, 14, 220, 26);
+
+    // PITCH page: WOW + OCT
     {
-        pitchSecBtn_.setBounds(20, 14, 190, 26);
-        modSecBtn_.setBounds(kModCardX, 14, 260, 26);
+        pitchSecBtn_.setBounds(185 + kWowShift, 14, 190, 26);
 
         wowTreadle_.setBounds(212 + kWowShift, 78, 174, 368);
         placeKnob(*kWowMix_, 454 + kWowShift, 96, 70, 70);
         wowModeSel_.setBounds(418 + kWowShift, 188, 146, 126);
         wowOnBtn_.setBounds(458 + kWowShift, 362, 64, 64);
 
-        placeKnob(*kOct1_,   734 + kOctShift, 108, 58, 58);
-        placeKnob(*kOct2_,   854 + kOctShift, 108, 58, 58);
-        placeKnob(*kOctDry_, 794 + kOctShift, 186, 58, 58);
+        placeKnob(*kOct1_,   736 + kOctShift, 104, 54, 54);
+        placeKnob(*kOct2_,   856 + kOctShift, 104, 54, 54);
+        placeKnob(*kOctDry_, 797 + kOctShift, 194, 52, 52); // title clear of the OCT 1 / 2 readouts
         octOnBtn_.setBounds(786 + kOctShift, 346, 74, 62);
+    }
 
+    // MOD page: PHSR + CHR
+    {
+        modSecBtn_.setBounds(kModCardX, 14, 190, 26);
         auto modCard = [&](int x, KnobUnit* rate, KnobUnit* depth, KnobUnit* fb, KnobUnit* mix, juce::TextButton& on) {
-            placeKnob(*rate,  x + 26,  108, 56, 56);
-            placeKnob(*depth, x + 122, 108, 56, 56);
-            placeKnob(*fb,    x + 26,  190, 56, 56);
-            placeKnob(*mix,   x + 122, 190, 56, 56);
+            // two rows: the second title stays clear of the first readouts, the second readouts of the name window
+            placeKnob(*rate,  x + 26,  kModCardY + 30,  56, 56);
+            placeKnob(*depth, x + 122, kModCardY + 30,  56, 56);
+            placeKnob(*fb,    x + 26,  kModCardY + 122, 56, 56);
+            placeKnob(*mix,   x + 122, kModCardY + 122, 56, 56);
             on.setBounds(x + 65, kModCardY + 296, 74, 60);
         };
         modCard(kModCardX, kPhsrRate_, kPhsrDepth_, kPhsrFb_, kPhsrMix_, phsrOnBtn_);
@@ -3009,7 +3058,7 @@ void BuzzRigEditor::resized() {
         auto px = [&](int i) { return x0 + i * (kDriveCardW + kDriveCardGap); };
         driveLayoutBox_.setBounds(x0, 12, 180, 26);
         driveSelBox_.setBounds(x0 + 190, 12, 160, 26);
-        driveSecBtn_.setBounds(920, 12, 178, 26);
+        driveSecBtn_.setBounds(908, 12, 190, 26);
 
         placeKnob(*kOdDrive_, px(0) + 36,  y0 + 44,  56, 56);
         placeKnob(*kOdLevel_, px(0) + 160, y0 + 44,  56, 56);
@@ -3426,12 +3475,13 @@ void BuzzRigEditor::refreshStatusStrip() {
     if (sr > 1000.0) latency << " / " << juce::String(1000.0 * pdc / sr, 1) << " ms";
 
     using Area = BuzzRigProcessor::Area;
-    static constexpr Area kAreas[9] = {Area::None, Area::Drive, Area::PreFx, Area::Amp, Area::Cab,
-                                       Area::PostFx, Area::None, Area::Eq, Area::None};
+    static constexpr Area kAreas[SignalChainNavBar::kTabs] = { // order = SignalChainNavBar::Tab
+        Area::None, Area::None, Area::Pitch, Area::Drive, Area::Mod, Area::Amp,
+        Area::Eq, Area::Cab, Area::PostFx, Area::None, Area::None};
     juce::String input = "DI " + db(processor_.getInputLevelDb());
     input << "  KEY " << (processor_.isKeyBusConnected() ? db(juce::Decibels::gainToDecibels(keyPeakHold_, -100.0f)) : juce::String("--"));
     statusStrip_.setCells({percent(processor_.getCpuLoad()) + " pk " + percent(cpuPeakHold_), latency,
-                           processor_.describeOversampling(kAreas[static_cast<int>(activeTab_)]), input});
+                           processor_.describeOversampling(kAreas[activeTab_]), input});
 }
 
 void BuzzRigEditor::refreshInputLearnUI() {

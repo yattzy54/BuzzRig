@@ -2403,9 +2403,13 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             if (studio && runs(3, param::kFuzzOn)) parts.add("FUZZ 4x");
             break;
         }
-        case Area::PreFx:
-            if (getBool(param::kPitchSecOn) && (getBool(param::kWowOn) || getBool(param::kOctOn))) parts.add("PITCH 1x");
-            if (getBool(param::kPreFxSecOn) && (getBool(param::kPhsrOn) || getBool(param::kChrOn))) parts.add("MOD 1x");
+        case Area::Pitch:
+            if (!getBool(param::kPitchSecOn)) return "SECTION OFF";
+            if (getBool(param::kWowOn) || getBool(param::kOctOn)) parts.add("PITCH 1x");
+            break;
+        case Area::Mod:
+            if (!getBool(param::kPreFxSecOn)) return "SECTION OFF";
+            if (getBool(param::kPhsrOn) || getBool(param::kChrOn)) parts.add("MOD 1x");
             break;
         case Area::Amp: {
             if (!getBool(param::kAmpSecOn)) return "SECTION OFF";

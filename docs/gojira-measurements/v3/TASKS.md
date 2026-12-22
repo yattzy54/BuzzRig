@@ -48,7 +48,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 5. **Задержка и хвост** — ненулевую задержку добавь в `updateReportedLatency()` (вызывается только вне аудиопотока). Хвост учти в `getTailLengthSeconds()`: сейчас 30 с и бесконечность для Freeze.
 6. **Состояние** — отсутствующий параметр JUCE восстанавливает значением по умолчанию, поэтому `kStateVersion` (7) не поднимай, пока не меняется смысл старых значений. Добавь ID в список недостающих параметров в `setStateInformation` и закрепи О6 тестом.
 7. **Заводские пресеты** — в `setCurrentProgram` сбрось новый переключатель в 0, иначе он переживёт смену пресета.
-8. **Редактор** — органы на вкладке из карточки. Для SYNTH и CREATIVE убери или сузь заглушку `paintPlaceholderStage` и обнови проверку T4 в `buzzrig_integration_ui_test`. Вкладка PRE-FX переключает `pitchSecOn`, а Phaser и Chorus на ней слушают `preFxSecOn`. Новый узел подчиняется секции, в чьём блоке кода стоит.
+8. **Редактор** — органы на вкладке из карточки. Для SYNTH и CREATIVE убери или сузь заглушку `paintPlaceholderStage` и обнови проверку T4 в `buzzrig_integration_ui_test`. Вкладки PRE-FX и PITCH переключают `pitchSecOn`, DRIVE и MOD — `preFxSecOn`. Новый узел подчиняется секции, в чьём блоке кода стоит.
 9. **Тесты** — новая цель в `CMakeLists.txt`. Проверь закрепляющие список параметров: `chug_shell`, `doubler_layout`, `studio_drive`.
 
 ## План работ
@@ -60,7 +60,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | 0 · основа | `16-test-debt` → `16-test-runner` | — | Все тесты проходят или имеют обоснованный допуск; первый отсчёт рендера воспроизводим |
 | 0Б · исправления | `05-nam-start` → `10-wow-fix` → `04-chug-96k` → `04-chug-switch` | `09-hq-attack`, `00d-tc09-full` | Дефекты закрыты своими тестами; Transpose, OCT и PolyShift без регрессии |
 | 1 · хост и слух | `22-host-prep` → человек: `22-host-sats`, `22-listen`, `16-output`, `00b-v4`, `22-loopback` | — | Дефекты из хоста заведены задачами. Волну 2 держит только `22-host-prep`, проверки человека идут рядом |
-| 2 · Pre-FX и EQ | `16-tabs-order` → `10-comp-connect` → `10-eq-connect` → `12-eq-position` | `09-live`, `12-palm-eq-detect` | О1–О8 после каждой задачи |
+| 2 · Pre-FX и EQ | `10-comp-connect` → `10-eq-connect` → `12-eq-position` | `09-live`, `12-palm-eq-detect` | О1–О8 после каждой задачи |
 | 3 · новые функции | `23-trance-gate` | `06-modern-fit4`, `18-tracker-latency` | О1–О8; общий транспорт хоста сделан один раз в `23-trance-gate` |
 | 4 · кабинет | `11-mir-cpu` → `11-mir-dsp` → `11-mir-ui` → `11-cab-align` → `11-cab-mics` | `11-cln`, `11-rust` | Старые сессии A/B побитно; p99 CPU в пределах цели; IR прослушаны владельцем |
 | 5 · творческие блоки | `15-radio-int` → `17-glitch-int` → `19-synth-int` → `20-multi-int` | — | Паритет с сателлитом. Последние две ждут `DONE` у `18-tracker`, для него нужна разметка DI человеком |
@@ -194,16 +194,6 @@ R1–R9 и R11–R13 приняты 22.12.2026. Открыт R10: спросит
 - Приёмка: по каждому блоку записано «принято», «отклонено» или «нужна правка» с таймкодом. Агент переносит вердикты в статусы.
 
 ## Pre-FX и EQ: подключить готовое
-
-### 16-tabs-order · новый порядок и состав вкладок
-- Исполнитель: агент
-- Зависит: 23-reverse-delay
-- Файлы: `src/buzzrig/ui/HardwareWidgets.h`, `BuzzRigEditor.*`, `tests/buzzrig_integration_ui_test.cpp`.
-- Контекст: решение R11. Сейчас вкладки не совпадают с путём сигнала: EQ последний, WOW/OCT после DRIVE, Phaser и Chorus вместе с WOW/OCT.
-- Сделать: одиннадцать кнопок по R11; WOW и OCT на PITCH, Phaser и Chorus на MOD; место под Compressor и Trance Gate на PRE-FX. Проверить на вкладке EQ подсветку выбранной модели, лишний символ в подписи кривой и пустой список внизу слева.
-- Не делать: менять обработку, параметры, секции и состояние.
-- Проверка: снимки всех вкладок 100/150/200 %, наложения, переход к вкладке из других мест окна, MIDI Learn, рендер старых настроек.
-- Приёмка: О1, О6–О8; у каждого параметра есть орган; секции включаются с тех вкладок, где лежат их эффекты.
 
 ### 10-comp-connect · компрессор в тракт
 - Исполнитель: агент
@@ -544,6 +534,7 @@ R1–R9 и R11–R13 приняты 22.12.2026. Открыт R10: спросит
 | `23-autogain` | Живое окно, REAPER AU/VST3, реальная гитара | [отчёт](iterations/23-autogain.md) |
 | `23-tremolo` | Живое окно, REAPER AU/VST3, слух; фаза в режиме Host опережает сетку на задержку Transpose (58 отсчётов), исправление — в `23-trance-gate` | [отчёт](iterations/23-tremolo.md) |
 | `23-reverse-delay` | Живое окно, REAPER AU/VST3 (хвост до 317 с, с ревербом 347 с), слух | [отчёт](iterations/23-reverse-delay.md) |
+| `16-tabs-order` | Живое окно, REAPER AU/VST3, масштаб 200 % глазами | [отчёт](iterations/16-tabs-order.md) |
 | `12-palm-eq` | Критерий не выполнен — `12-palm-eq-detect` | [отчёт](iterations/12-palm-eq.md) |
 | `12-doubler` | Слух, хост; D6 — `16-test-debt` | [отчёт](iterations/12-doubler.md) |
 | `13-duck` | Слух, хост | [отчёт](iterations/13-duck.md) |

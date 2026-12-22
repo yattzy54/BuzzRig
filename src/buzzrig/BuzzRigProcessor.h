@@ -424,7 +424,7 @@ public:
     float getCpuLoad() const noexcept { return uiCpuLoad_.load(std::memory_order_relaxed); }
     float takeCpuPeak() noexcept { return uiCpuPeak_.exchange(0.0f, std::memory_order_relaxed); }
     // Actual internal oversampling of the running blocks of one area of the chain (message thread).
-    enum class Area { None, Drive, PreFx, Amp, Cab, PostFx, Eq };
+    enum class Area { None, Pitch, Drive, Mod, Amp, Cab, PostFx, Eq };
     juce::String describeOversampling(Area area) const;
     // User presets: the whole rig (parameters and NAM/IR references) in one XML file. MIDI Learn and the window
     // scale belong to the project and are kept. Returns an empty string on success; a rejected file changes nothing.

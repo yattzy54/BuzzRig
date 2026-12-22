@@ -47,11 +47,13 @@ public:
     void refreshInputLearnUI();
     // 23-tremolo: the two pages inside the POST-FX tab (0 = DELAY / REVERB / SHIMMER, 1 = TREMOLO / REVERSE).
     void showPostFxPage(int page);
+    // Text under the EQ curve: which EQ is shown (public for the headless test).
+    static juce::String eqCurveStatus(int eqMode, bool sslIsG);
     static constexpr int kBaseWidth = 1140, kBaseHeight = 780;
 
 private:
     // Order of the tabs does not change the signal chain.
-    enum class ActiveTab { Synth = 0, Drive, PreFx, Amp, Cab, PostFx, Creative, Eq, Tone3000 };
+    using ActiveTab = SignalChainNavBar::Tab;
 
     // All controls live on a 1140 x 780 canvas; the editor scales it (100 / 150 / 200 %).
     struct Canvas : juce::Component {
@@ -81,7 +83,10 @@ private:
     void showKnobMenu(KnobUnit& k);
     juce::String formatKnob(const KnobUnit& k, float v) const;
     void bindCombo(juce::Component& parent, juce::ComboBox& box, const char* paramId);
-    void registerLearnable(juce::Component& c, const juce::String& paramId) { learnables_.push_back({&c, paramId}); }
+    void registerLearnable(juce::Component& c, const juce::String& paramId) {
+        if (c.getComponentID().isEmpty()) c.setComponentID(paramId);
+        learnables_.push_back({&c, paramId});
+    }
     void setMidiLearnActive(bool on);
     void refreshLearnLayer();
     void refreshStatusStrip();
@@ -113,7 +118,7 @@ private:
     void drawVerticalMeter(juce::Graphics& g, juce::Rectangle<float> bounds, float db);
     void drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds);
     void paintPitchStage(juce::Graphics& g);
-    void paintPreFxStage(juce::Graphics& g);
+    void paintModStage(juce::Graphics& g);
     void paintAmpStage(juce::Graphics& g);
     void paintCabStage(juce::Graphics& g);
     void paintEqStage(juce::Graphics& g);
@@ -189,7 +194,9 @@ private:
     // ---- Zone 3: Stage Containers ----
     juce::Component synthPage_;
     juce::Component drivePage_;
-    juce::Component preFxPage_;
+    juce::Component preFxPage_; // Compressor and Trance Gate will go here; only the section switch for now
+    juce::Component pitchPage_;
+    juce::Component modPage_;
     juce::Component creativePage_;
     juce::Component ampPage_;
     juce::Component cabPage_;
@@ -197,7 +204,7 @@ private:
     juce::Component postFxPage_;
     Tone3000BrowserPanel t3kPage_;
 
-    // PRE-FX Page controls (WOW + OCT)
+    // PITCH Page controls (WOW + OCT)
     WowTreadleControl wowTreadle_;
     WowModeSelector wowModeSel_;
     juce::TextButton wowOnBtn_;
@@ -208,9 +215,10 @@ private:
     KnobUnit* kOct1_ = nullptr;
     KnobUnit* kOct2_ = nullptr;
 
-    // DRIVE Page controls (OD, DRT, GRIND, FUZZ) and PRE-FX modulation (PHSR, CHR)
+    // DRIVE Page controls (OD, DRT, GRIND, FUZZ) and MOD (PHSR, CHR)
     juce::ComboBox driveLayoutBox_, driveSelBox_, grindModeBox_, fuzzModeBox_;
-    juce::TextButton driveSecBtn_{"DRIVE + PHSR + CHR"}, pitchSecBtn_{"WOW + OCT"}, modSecBtn_{"DRIVE + PHSR + CHR"};
+    juce::TextButton driveSecBtn_{"DRIVE + MOD"}, modSecBtn_{"DRIVE + MOD"}; // preFxSecOn
+    juce::TextButton preFxSecBtn_{"WOW + OCT (PITCH)"}, pitchSecBtn_{"WOW + OCT"};   // pitchSecOn
     juce::TextButton grindOnBtn_, grindSatBtn_{"SATURATION"}, fuzzOnBtn_;
     KnobUnit *kGrindBoost_ = nullptr, *kGrindTrim_ = nullptr;
     KnobUnit *kFuzzAmount_ = nullptr, *kFuzzBass_ = nullptr, *kFuzzTreble_ = nullptr, *kFuzzLevel_ = nullptr;
@@ -237,7 +245,7 @@ private:
     KnobUnit *kAmpGain_ = nullptr, *kAmpBass_ = nullptr, *kAmpMid_ = nullptr, *kAmpTreble_ = nullptr;
     KnobUnit *kAmpMaster_ = nullptr, *kAmpPres_ = nullptr, *kAmpDepth_ = nullptr, *kAmpOutput_ = nullptr;
 
-    // Pre-FX Page: Pedal NAM strip (05-pedal-ui) below the four pedal cards
+    // DRIVE Page: Pedal NAM strip (05-pedal-ui) below the four pedal cards
     juce::TextButton pedalNamOnBtn_{"PEDAL NAM"};
     juce::Label pedalNamLabel_;
     juce::TextButton pedalNamLoadBtn_{"LOAD .NAM"}, pedalNamT3kBtn_{"BROWSE T3K"}, pedalNamClearBtn_{"CLEAR"};
@@ -299,7 +307,7 @@ private:
     KnobUnit *kNeveInput_ = nullptr, *kNeveOut_ = nullptr;
 
     // SSL 4000 E/G 4-Band Console EQ
-    juce::TextButton sslInBtn_{"EQ IN"}, sslTypeBtn_{"E · 242"};
+    juce::TextButton sslInBtn_{"EQ IN"}, sslTypeBtn_{juce::String::fromUTF8("E · 242")};
     juce::TextButton sslLfBellBtn_{"BELL"}, sslHfBellBtn_{"BELL"}, sslLmfDiv3Btn_{"/ 3"}, sslHmfMul3Btn_{"x 3"};
     KnobUnit *kSslHpf_ = nullptr, *kSslLpf_ = nullptr;
     KnobUnit *kSslLfFreq_ = nullptr, *kSslLfGain_ = nullptr;

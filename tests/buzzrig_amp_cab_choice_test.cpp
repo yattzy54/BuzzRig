@@ -334,7 +334,7 @@ int main(int argc, char** argv) {
     auto* nav = firstOf<buzzrig::SignalChainNavBar>(*editor);
     check(nav != nullptr, "editor has the signal chain bar");
     if (!nav) return 1;
-    nav->onSelectTab(3); // Amp
+    nav->onSelectTab(buzzrig::SignalChainNavBar::Amp);
     settle(120);
 
     auto* mcm = juce::ModalComponentManager::getInstance();
@@ -454,7 +454,7 @@ int main(int argc, char** argv) {
     check(realFile.exists() == realExisted && realFile.getLastModificationTime() == realTime,
           "R1 the user's real settings file was not created or touched");
 #endif
-    if (argc > 1) { nav->onSelectTab(3); settle(150); writePng(*editor, argv[1]); }
+    if (argc > 1) { nav->onSelectTab(buzzrig::SignalChainNavBar::Amp); settle(150); writePng(*editor, argv[1]); }
     closeDialogs();
     editor.reset();
     dir.deleteRecursively();

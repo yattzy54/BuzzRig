@@ -576,7 +576,7 @@ int main(int argc, char** argv) {
             }
         };
         find(*editor);
-        nav->onSelectTab(5);
+        nav->onSelectTab(buzzrig::SignalChainNavBar::PostFx);
         auto* mod = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageMod"));
         bool found = mod != nullptr;
         for (auto* id : kIds) found = found && byId(*editor, id) != nullptr;

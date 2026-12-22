@@ -16,10 +16,28 @@ namespace buzzrig {
 
 // ============================================================================
 // 1. SignalChainNavBar — Minimalist Icon Signal-Chain Strip (Zone 1)
-//    Order: Pitch | PreFX | Amp | Cab | Eq | PostFx | divider | TONE3000
+//    Order (R11): SYNTH | PRE-FX | PITCH | DRIVE | MOD | AMP | EQ | CAB | POST-FX | CREATIVE | divider | TONE3000.
+//    Navigation only: the signal chain does not follow the buttons.
 // ============================================================================
 class SignalChainNavBar : public juce::Component {
 public:
+    enum Tab : int { Synth = 0, PreFx, Pitch, Drive, Mod, Amp, Eq, Cab, PostFx, Creative, Tone3000 };
+    static constexpr int kTabs = Tone3000 + 1;
+    static constexpr int kSectionTabs = Tone3000; // section state is kept for every tab left of the divider
+
+    static const char* tabLabel(int i) {
+        static constexpr const char* labels[kTabs] = {"SYNTH", "PRE-FX", "PITCH", "DRIVE", "MOD", "AMP",
+                                                      "EQ", "CAB", "POST-FX", "CREATIVE", "TONE3000"};
+        return i >= 0 && i < kTabs ? labels[i] : "";
+    }
+    static juce::Font labelFont() { return tokens::typography::displayFont(11.5f, true, 0.07f); }
+    // Screen-printed lettering at both ends of the bar; the buttons must stay between the two.
+    static juce::Font wordmarkFont() { return tokens::typography::displayFont(26.f, true, 0.045f); }
+    static juce::Font brandFont() { return tokens::typography::monoFont(12.f, true); }
+    static constexpr const char* kWordmark = "BUZZRIG";
+    static constexpr const char* kBrand = "BUZZOUTER   /   FX";
+    static constexpr int kWordmarkX = 59, kBrandRightMargin = 25;
+
     SignalChainNavBar() {
         setRepaintsOnMouseActivity(true);
     }
@@ -31,10 +49,20 @@ public:
         }
     }
 
-    static constexpr int kTabs = 9;          // 8 v3 tabs + TONE3000
-    static constexpr int kSectionTabs = 8;
-    // Tabs with a hard-bypass section behind the LED: DRIVE, PRE-FX, AMP, CAB, POST-FX, EQ.
-    static bool hasSection(int i) { return i == 1 || i == 2 || i == 3 || i == 4 || i == 5 || i == 7; }
+    // Tabs with a hard-bypass section behind the LED: all but SYNTH, CREATIVE and TONE3000.
+    static bool hasSection(int i) { return i > Synth && i < Creative; }
+    bool isSectionEnabled(int tab) const { return !hasSection(tab) || secEnabled_[static_cast<size_t>(tab)]; }
+    int getActiveTab() const noexcept { return activeTab_; }
+
+    juce::Rectangle<float> getSlotBounds(int i) const {
+        constexpr float slotW = 68.0f;
+        constexpr float gap = 2.0f;
+        constexpr float dividerExtra = 10.0f;
+        constexpr float startX = 192.0f; // clear of the wordmark; ends before the brand lettering at 1140 px
+        float x = startX + static_cast<float>(i) * (slotW + gap);
+        if (i == Tone3000) x += dividerExtra;
+        return juce::Rectangle<float>(x, 2.0f, slotW, static_cast<float>(getHeight()) - 4.0f);
+    }
 
     void setSectionEnabled(int secIdx, bool enabled) {
         if (secIdx >= 0 && secIdx < kSectionTabs && secEnabled_[static_cast<size_t>(secIdx)] != enabled) {
@@ -59,16 +87,15 @@ public:
 
         finish::face(g, getLocalBounds().toFloat(), 1.f, tokens::surface::bgBase);
 
-        static constexpr const char* labels[] = {"SYNTH", "DRIVE", "PRE-FX", "AMP", "CAB", "POST-FX", "CREATIVE", "EQ", "TONE3000"};
         g.setColour(tokens::accent::neonCyan);
         for (int i = 0; i < 3; ++i)
             g.drawLine(23.f + static_cast<float>(i) * 8.f, 39.f, 33.f + static_cast<float>(i) * 8.f, 17.f, 5.f);
         g.setColour(tokens::text::primary);
-        g.setFont(tokens::typography::displayFont(26.f, true, 0.045f));
-        g.drawText("BUZZRIG", 59, 0, 150, getHeight(), juce::Justification::centredLeft);
+        g.setFont(wordmarkFont());
+        g.drawText(kWordmark, kWordmarkX, 0, 130, getHeight(), juce::Justification::centredLeft);
         g.setColour(tokens::text::secondary);
-        g.setFont(tokens::typography::monoFont(12.f, true));
-        g.drawText("BUZZOUTER   /   FX", getWidth()-195, 0, 170, getHeight(), juce::Justification::centredRight);
+        g.setFont(brandFont());
+        g.drawText(kBrand, getWidth() - kBrandRightMargin - 150, 0, 150, getHeight(), juce::Justification::centredRight);
 
         for (int i = 0; i < kTabs; ++i) {
             const auto slot = getSlotBounds(i);
@@ -77,17 +104,17 @@ public:
             const bool enabled = hasSection(i) ? secEnabled_[static_cast<size_t>(i)] : true;
 
             // Divider before TONE3000 icon
-            if (i == kTabs - 1) {
+            if (i == Tone3000) {
                 g.setColour(tokens::border::strong.withAlpha(0.65f));
-                g.drawVerticalLine(static_cast<int>(slot.getX() - 9.0f), 14.0f, H - 14.0f);
+                g.drawVerticalLine(static_cast<int>(slot.getX() - 6.0f), 14.0f, H - 14.0f);
             }
 
             const auto key = slot.reduced(1.f, 4.f);
             finish::face(g, key, 3.f, active ? tokens::accent::neonCyan : hovered ? tokens::surface::metalBrushed : tokens::surface::bgPanel);
             const auto col = active ? tokens::surface::bgBase : enabled ? tokens::text::primary : tokens::text::muted;
             g.setColour(col);
-            g.setFont(tokens::typography::displayFont(11.5f, true, 0.07f));
-            g.drawText(labels[i], key.withTrimmedTop(27.f), juce::Justification::centred);
+            g.setFont(labelFont());
+            g.drawText(tabLabel(i), key.withTrimmedTop(27.f), juce::Justification::centred);
             const auto iconBox = slot.withSizeKeepingCentre(22.f,22.f).translated(0.f,-6.f);
             drawSectionIcon(g, i, iconBox, col);
 
@@ -98,15 +125,15 @@ public:
                            iconBox.getRight() + 2.0f, iconBox.getY() - 2.0f, 1.3f);
             }
 
-            // Tiny bypass dot (top-right of icons 0..5)
+            // Tiny bypass dot (top-right of the tabs with a section)
             if (hasSection(i)) {
                 const auto dot = getBypassDotCenter(i);
                 const bool showDot = !enabled || hovered;
                 if (showDot) {
                     drawLedJewel(g, dot, 2.6f, true, enabled ? tokens::status::ledOn : tokens::status::clipRed);
                 }
-            } else if (i == kTabs - 1 && t3kConnected_) {
-                const auto dot = getBypassDotCenter(kTabs - 1);
+            } else if (i == Tone3000 && t3kConnected_) {
+                const auto dot = getBypassDotCenter(Tone3000);
                 drawLedJewel(g, dot, 2.8f, true);
             }
 
@@ -156,17 +183,6 @@ public:
     }
 
 private:
-    juce::Rectangle<float> getSlotBounds(int i) const {
-        constexpr float slotW = 74.0f;
-        constexpr float gap = 6.0f;
-        constexpr float dividerExtra = 12.0f;
-        const float totalW = static_cast<float>(kTabs) * slotW + static_cast<float>(kTabs - 1) * gap + dividerExtra;
-        const float startX = (static_cast<float>(getWidth()) - totalW) * 0.5f;
-        float x = startX + static_cast<float>(i) * (slotW + gap);
-        if (i == kTabs - 1) x += dividerExtra;
-        return juce::Rectangle<float>(x, 2.0f, slotW, static_cast<float>(getHeight()) - 4.0f);
-    }
-
     juce::Point<float> getBypassDotCenter(int i) const {
         const auto s = getSlotBounds(i);
         return {s.getRight() - 8.0f, s.getY() + 10.0f};
@@ -177,17 +193,18 @@ private:
         const float stroke = 1.5f;
         const auto c = b.getCentre();
 
-        // Icon ids: 0 pedal, 1 stompbox, 2 amp head, 3 speaker, 4 sliders, 5 time, 6 cloud, 7 keys (synth), 8 grid (creative).
-        static constexpr int kIconOfTab[kTabs] = {7, 1, 0, 2, 3, 5, 8, 4, 6};
+        // Icon ids: 0 pedal, 1 stompbox, 2 amp head, 3 speaker, 4 sliders, 5 time, 6 cloud, 7 keys (synth), 8 grid (creative),
+        // 9 note with up / down arrow (pitch), 10 two waves (modulation). Order below = enum Tab.
+        static constexpr int kIconOfTab[kTabs] = {7, 0, 9, 1, 10, 2, 4, 3, 5, 8, 6};
         switch (kIconOfTab[i]) {
-            case 0: { // Pitch / Expression Pedal
+            case 0: { // Expression Pedal (PRE-FX)
                 const auto r = juce::Rectangle<float>(c.x - 9.0f, b.getY() + 1.0f, 18.0f, b.getHeight() - 2.0f);
                 g.drawRoundedRectangle(r, 2.5f, stroke);
                 g.drawRoundedRectangle(r.reduced(3.5f, 3.5f).withHeight(r.getHeight() * 0.48f), 1.5f, 1.1f);
                 g.fillEllipse(c.x - 1.8f, r.getBottom() - 6.0f, 3.6f, 3.6f);
                 break;
             }
-            case 1: { // Pre-FX Stompbox with Waveform
+            case 1: { // Drive Stompbox with Waveform
                 const auto r = juce::Rectangle<float>(c.x - 9.0f, b.getY() + 1.0f, 18.0f, b.getHeight() - 2.0f);
                 g.drawRoundedRectangle(r, 2.5f, stroke);
                 juce::Path wave;
@@ -268,13 +285,39 @@ private:
                     }
                 break;
             }
+            case 9: { // Pitch: a note and a two-way arrow
+                const float nx = c.x - 5.0f;
+                g.fillEllipse(nx - 4.5f, c.y + 3.0f, 7.0f, 5.5f);
+                g.drawLine(nx + 2.0f, c.y + 5.5f, nx + 2.0f, c.y - 8.0f, stroke);
+                g.drawLine(nx + 2.0f, c.y - 8.0f, nx + 6.0f, c.y - 4.0f, stroke);
+                const float ax = c.x + 7.0f;
+                g.drawLine(ax, c.y - 7.0f, ax, c.y + 7.0f, stroke);
+                juce::Path heads;
+                heads.addTriangle(ax - 3.2f, c.y - 4.5f, ax + 3.2f, c.y - 4.5f, ax, c.y - 9.0f);
+                heads.addTriangle(ax - 3.2f, c.y + 4.5f, ax + 3.2f, c.y + 4.5f, ax, c.y + 9.0f);
+                g.fillPath(heads);
+                break;
+            }
+            case 10: { // Modulation: two sine waves, a quarter period apart
+                for (int k = 0; k < 2; ++k) {
+                    juce::Path wave;
+                    const float mid = c.y - 4.0f + 8.0f * static_cast<float>(k);
+                    for (int n = 0; n <= 20; ++n) {
+                        const float x = c.x - 10.0f + static_cast<float>(n);
+                        const float y = mid - 3.5f * std::sin(juce::MathConstants<float>::twoPi * (static_cast<float>(n) / 14.0f + 0.25f * static_cast<float>(k)));
+                        if (n == 0) wave.startNewSubPath(x, y); else wave.lineTo(x, y);
+                    }
+                    g.strokePath(wave, juce::PathStrokeType(k == 0 ? stroke : 1.1f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                }
+                break;
+            }
             default: break;
         }
     }
 
-    int activeTab_ = 3;
+    int activeTab_ = Amp;
     int hoveredSlot_ = -1;
-    std::array<bool, kSectionTabs> secEnabled_{{true, true, true, true, true, true, true, true}};
+    std::array<bool, kSectionTabs> secEnabled_{{true, true, true, true, true, true, true, true, true, true}};
     bool t3kConnected_ = false;
 };
 

@@ -651,7 +651,7 @@ int main(int argc, char** argv) {
             }
         };
         find(*editor);
-        nav->onSelectTab(5);
+        nav->onSelectTab(buzzrig::SignalChainNavBar::PostFx);
         auto* time = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageTime"));
         auto* mod = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageMod"));
         bool found = time && mod;
@@ -680,13 +680,13 @@ int main(int argc, char** argv) {
             dynamic_cast<juce::Button*>(byId(*editor, P::kTremOn))->setToggleState(false, juce::sendNotificationSync);
             dynamic_cast<juce::ComboBox*>(byId(*editor, P::kTremShape))->setSelectedId(3, juce::sendNotificationSync);
             check(get(p, P::kTremOn) < 0.5f && juce::roundToInt(get(p, P::kTremShape)) == 2, "E7 controls write the parameters");
-            nav->onSelectTab(3);
-            nav->onSelectTab(5);
+            nav->onSelectTab(buzzrig::SignalChainNavBar::Amp);
+            nav->onSelectTab(buzzrig::SignalChainNavBar::PostFx);
             check(shown(byId(*editor, P::kTremRate), editor.get()), "E8 the page is remembered while the window is open");
             editor.reset();
             editor = std::make_unique<BuzzRigEditor>(p);
             find(*editor);
-            nav->onSelectTab(5);
+            nav->onSelectTab(buzzrig::SignalChainNavBar::PostFx);
             check(!shown(byId(*editor, P::kTremRate), editor.get()), "E9 a new window starts on page 1");
         }
         set(p, P::kTremOn, 1.0f);
