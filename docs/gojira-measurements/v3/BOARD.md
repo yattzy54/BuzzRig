@@ -12,13 +12,12 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 140** · ✅ 42 · 🟡 51 · 🔄 4 · ➡️ 3 · ⬜ 40 · ⛔ 0
+**Всего 140** · ✅ 43 · 🟡 51 · 🔄 3 · ➡️ 3 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (4)
+## Сейчас в работе (3)
 
 | ID | Задача |
 |---|---|
-| 🔄 [`23-autogain-core`](TASKS.md) | ядро автокалибровка входа |
 | 🔄 [`23-tremolo-core`](TASKS.md) | ядро Tremolo |
 | 🔄 [`23-trance-gate-core`](TASKS.md) | ядро Trance Gate |
 | 🔄 [`23-reverse-delay-core`](TASKS.md) | ядро Reverse Delay |
@@ -65,7 +64,7 @@
 | ⬜ [`10-comp-connect`](TASKS.md) | компрессор в тракт | 11-ir-start |
 | ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт | 11-ir-start |
 | ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ | 11-ir-start |
-| ⬜ [`23-autogain`](TASKS.md) | автокалибровка входа | 23-autogain-core, 11-ir-start |
+| ⬜ [`23-autogain`](TASKS.md) | автокалибровка входа | 11-ir-start |
 | ⬜ [`23-tremolo`](TASKS.md) | Tremolo | 23-tremolo-core, 11-ir-start |
 | ⬜ [`23-trance-gate`](TASKS.md) | Trance Gate | 23-trance-gate-core, 11-ir-start |
 | ⬜ [`23-reverse-delay`](TASKS.md) | Reverse Delay | 23-reverse-delay-core, 11-ir-start |
@@ -348,9 +347,9 @@
 </details>
 
 <details open>
-<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 0/8 готово</summary>
+<summary><b>23 · Новые функции (ТЗ 22.12.2026)</b> — 1/8 готово</summary>
 
-- 🔄 `23-autogain-core` — ядро DSP и тест без процессора
+- ✅ `23-autogain-core` — ядро LEARN 1670/1670, TSan чисто; подключение — `23-autogain` ([отчёт](iterations/23-autogain-core.md))
 - ⬜ `23-autogain` — LEARN: автокалибровка входного трима
 - 🔄 `23-tremolo-core` — ядро DSP и тест без процессора
 - ⬜ `23-tremolo` — Standard / Harmonic / Stereo
