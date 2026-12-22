@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 188** · ✅ 48 · 🟡 89 · 🔄 10 · ➡️ 0 · ⬜ 41 · ⛔ 0
+**Всего 188** · ✅ 48 · 🟡 89 · 🔄 9 · ➡️ 0 · ⬜ 42 · ⛔ 0
 
-## Сейчас в работе (10)
+## Сейчас в работе (9)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -24,19 +24,19 @@
 | 🔄 [`10-eq-connect`](TASKS.md) | 1.0 R1 | Pre-EQ в тракт |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
-| 🔄 [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
 | 🔄 [`21-hm2`](TASKS.md) | 1.5 E1 | профиль Drive HM-2 |
 | 🔄 [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
 | 🔄 [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
 | 🔄 [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 | 🔄 [`25-freeze`](TASKS.md) | 1.5 E2 | Спектральный Freeze |
 
-## Можно брать по порядку волн (5)
+## Можно брать по порядку волн (6)
 
 | ID | Волна | Задача |
 |---|---|---|
 | ⬜ [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
 | ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
+| ⬜ [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
 | ⬜ [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
@@ -367,7 +367,7 @@
 <details>
 <summary><b>21 · Расширения</b> — 0/4 готово</summary>
 
-- 🔄 `21-sub-block` — отдельный блок SUB
+- ⬜ `21-sub-block` — ядро SUB готово, 108 проверок; осталось: подключение, хвост Legacy Gate, хост, слух ([отчёт](iterations/21-sub-block.md))
 - ⬜ `21-sub-oct` — совместная работа Sub Mix и OCT, затем Sag и NFB
 - ⬜ `21-dual-chain` — две независимые ветви Amp/Cab с выравниванием, панорамой, mute/solo
 - 🔄 `21-hm2` — дополнительный профиль Drive HM-2
