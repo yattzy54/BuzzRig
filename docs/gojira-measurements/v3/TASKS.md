@@ -189,7 +189,7 @@ R1–R17 приняты 22.12.2026. Открыты R18–R22.
 - Файлы: `src/buzzrig/dsp/PreEq.h`, `BuzzRigProcessor.*`, `BuzzRigEditor.*`, `CMakeLists.txt`, новый тест процессора.
 - Контекст: ядро готово, 38/38, задержка 0 ([10-eq](iterations/10-eq.md)). Место: внутри блока `preFxSecOn`, после Chorus, перед Amp.
 - Сделать: по [рецепту](#рецепт-подключить-эффект-в-buzzrig). `preEqOn` (выкл) и три полосы `preEq1…3` с суффиксами `Freq` 40…16000 Гц (200/1500/4500, логарифмически), `Q` 0,3…8 (1), `Gain` ±12 (0 дБ). Органы на MOD (R12).
-- Проверка: `buzzrig_pre_eq_test`; тест процессора против ядра; регрессия OD, DRT, Phaser, Chorus: `buzzrig_od_state_test`, `buzzrig_drt_filter_test`, `buzzrig_studio_drive_test`.
+- Проверка: `buzzrig_pre_eq_test`; [готовый тест процессора против ядра](iterations/10-eq-connect.md) запустить повторно после подключения и сверки выключателя MOD из `24-sections`; регрессия OD, DRT, Phaser, Chorus: `buzzrig_od_state_test`, `buzzrig_drt_filter_test`, `buzzrig_studio_drive_test`.
 - Приёмка: плоский EQ побитно прозрачен, четыре прежние педали без изменений; О1–О8.
 
 ### 12-eq-position · выбор позиции EQ

@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 186** · ✅ 48 · 🟡 84 · 🔄 6 · ➡️ 0 · ⬜ 48 · ⛔ 0
+**Всего 186** · ✅ 48 · 🟡 84 · 🔄 6 · ➡️ 0 · ⬜ 47 · ⛔ 1
 
 ## Сейчас в работе (6)
 
@@ -27,11 +27,10 @@
 | 🔄 [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
 | 🔄 [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
 
-## Можно брать по порядку волн (13)
+## Можно брать по порядку волн (12)
 
 | ID | Волна | Задача |
 |---|---|---|
-| ⬜ [`10-eq-connect`](TASKS.md) | 1.0 R1 | Pre-EQ в тракт |
 | ⬜ [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
 | ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
 | ⬜ [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
@@ -95,6 +94,12 @@
 | ⬜ [`25-air`](TASKS.md) | 1.5 E2 | Air Mix | 21-sub-block |
 | ⬜ [`25-cloud`](TASKS.md) | 1.5 E2 | Гранулярное облако | 17-glitch-int |
 | ⬜ [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher | 15-radio-int |
+
+## Заблокированы (1)
+
+| ID | Волна | Задача |
+|---|---|---|
+| ⛔ [`10-eq-connect`](TASKS.md) | 1.0 R1 | Pre-EQ в тракт |
 
 <!-- overview:end -->
 
@@ -257,7 +262,7 @@
 - 🟡 `10-wow` — дефект: клики/провалы при быстром Pedal на блоках ≥512; осталось: `10-wow-fix`, живая запись ([отчёт](iterations/10-wow.md))
 - 🔄 `10-wow-fix` — клики WOW при быстрой педали на блоках ≥512
 - 🟡 `10-comp-connect` — подключён на PRE-FX, старый звук побитно; осталось: хост и слух ([отчёт](iterations/10-comp-connect.md))
-- ⬜ `10-eq-connect` — Pre-EQ в тракт и на PRE-FX
+- ⛔ `10-eq-connect` — Pre-EQ на MOD, проверка маршрута готова. Подключение ждёт освобождения Processor и CMake в MVP ([отчёт](iterations/10-eq-connect.md))
 </details>
 
 <details>
