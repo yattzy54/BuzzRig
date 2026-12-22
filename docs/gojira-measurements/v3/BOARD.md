@@ -14,17 +14,16 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 183** · ✅ 47 · 🟡 76 · 🔄 0 · ➡️ 0 · ⬜ 60 · ⛔ 0
+**Всего 183** · ✅ 47 · 🟡 77 · 🔄 0 · ➡️ 0 · ⬜ 59 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать по порядку волн (27)
+## Можно брать по порядку волн (26)
 
 | ID | Волна | Задача |
 |---|---|---|
-| ⬜ [`05-pedal-block`](TASKS.md) | MVP M1 | Pedal NAM при блоке больше подготовленного |
 | ⬜ [`24-midi-rt`](TASKS.md) | MVP M1 | Длинные MIDI-сообщения в аудиопотоке |
 | ⬜ [`04-chug-96k`](TASKS.md) | MVP M2 | пики CPU Chug Advanced на 96 кГц |
 | ⬜ [`10-wow-fix`](TASKS.md) | MVP M3 | клики WOW при быстрой педали |
@@ -77,7 +76,7 @@
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 05-pedal-block, 24-midi-rt, 09-hq-retouch, 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-96k, 04-chug-switch |
+| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 24-midi-rt, 09-hq-retouch, 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-96k, 04-chug-switch |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
@@ -185,7 +184,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/11 готово, 7 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/11 готово, 8 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -197,7 +196,7 @@
 - 🟡 `05-amp-start` — первые 15 мс усилителя; осталось: хост, слух ([отчёт](iterations/05-amp-start.md))
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
-- ⬜ `05-pedal-block` — Pedal NAM при блоке больше подготовленного
+- 🟡 `05-pedal-block` — Pedal NAM при блоке больше подготовленного; осталось: хост, слух ([отчёт](iterations/05-pedal-block.md))
 
 </details>
 

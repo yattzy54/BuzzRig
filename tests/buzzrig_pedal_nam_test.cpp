@@ -32,6 +32,14 @@ void check(bool ok, const std::string& what) {
     if (!ok) { ++gFail; std::cout << "FAIL  " << what << "\n"; }
 }
 
+// Output = gain * input, nothing else.
+juce::File writeGainModel(const juce::File& dir, double gain) {
+    const auto f = dir.getChildFile("gain.nam");
+    f.replaceWithText("{\"version\":\"0.5.4\",\"architecture\":\"Linear\",\"config\":{\"receptive_field\":1,\"bias\":false},\"weights\":[" +
+                      juce::String(gain, 4) + "],\"sample_rate\":48000.0}");
+    return f;
+}
+
 juce::File writeLinearModel(const juce::File& dir, int taps, double modelRate) {
     juce::String w;
     uint32_t s = 12345u;
@@ -100,6 +108,30 @@ std::vector<float> runAmp(NamAmpEngine& e, const std::vector<float>& x, int bloc
         for (int c = 0; c < 2; ++c) std::copy(x.begin() + off, x.begin() + off + n, b.getWritePointer(c));
         e.process(b, 0, p, true);
         std::copy(b.getReadPointer(0), b.getReadPointer(0) + n, y.begin() + off);
+    }
+    return y;
+}
+
+// Host blocks of the given sizes in turn, two different channels.
+// Returns L followed by R. Allocations of the calls are added to `allocs`.
+std::vector<float> runSizes(NamAmpEngine& e, const std::vector<float>& l, const std::vector<float>& r, const std::vector<int>& sizes,
+                            bool stereo, long& allocs) {
+    const size_t n = l.size();
+    std::vector<float> y(2 * n);
+    size_t off = 0;
+    for (size_t k = 0; off < n; ++k) {
+        const int len = static_cast<int>(std::min<size_t>(static_cast<size_t>(sizes[k % sizes.size()]), n - off));
+        Buf b(2, len);
+        std::copy_n(l.begin() + off, len, b.getWritePointer(0));
+        std::copy_n(r.begin() + off, len, b.getWritePointer(1));
+        const long before = gAllocs;
+        gArmed = true;
+        e.processPedal(b, 3.0f, -2.0f, false, stereo);
+        gArmed = false;
+        allocs += gAllocs - before;
+        std::copy_n(b.getReadPointer(0), len, y.begin() + off);
+        std::copy_n(b.getReadPointer(1), len, y.begin() + n + off);
+        off += static_cast<size_t>(len);
     }
     return y;
 }
@@ -223,6 +255,42 @@ int main() {
             }
             gArmed = false;
             check(gAllocs == 0, "P10 zero allocations (" + std::to_string(gAllocs.load()) + ")" + tag);
+        }
+    }
+
+    // P11 (05-pedal-block): host blocks above the prepared 64. Control: an engine prepared for the largest of them.
+    const auto gain = writeGainModel(dir, 1.7);
+    for (double sr : {44100.0, 48000.0, 96000.0})
+    for (const auto& model : {gain, linA, lstm})
+    for (bool stereo : {true, false}) {
+        const int n = int(sr) / 2;
+        const auto l = phrase(n, sr, 110.0, 0.3f), r = phrase(n, sr, 233.0, 0.2f);
+        const std::vector<std::vector<int>> plans{{512}, {65}, {1}, {512, 65, 1}, {64, 4096, 1, 37, 129, 1000}};
+        for (size_t p = 0; p < plans.size(); ++p) {
+            const std::string tag = " sr=" + std::to_string(int(sr)) + " " + model.getFileName().toStdString()
+                                  + (stereo ? " stereo" : " mono") + " plan " + std::to_string(p);
+            NamAmpEngine e, control;
+            e.prepare(sr, 64); control.prepare(sr, 4096);
+            check(e.loadPedalModel(model).isEmpty() && control.loadPedalModel(model).isEmpty(), "P11 load" + tag);
+            long allocs = 0, controlAllocs = 0;
+            const auto y = runSizes(e, l, r, plans[p], stereo, allocs), c = runSizes(control, l, r, plans[p], stereo, controlAllocs);
+            check(maxDiff(y, c) <= 1e-6, "P11 same as the engine prepared for the block (" + std::to_string(maxDiff(y, c)) + ")" + tag);
+            std::vector<float> dry(l); dry.insert(dry.end(), r.begin(), r.end());
+            check(maxDiff(y, dry) > 1e-2, "P11 the pedal is heard" + tag);
+            check(allocs == 0, "P11 zero allocations (" + std::to_string(allocs) + ")" + tag);
+            if (model == gain && sr == 48000.0) { // no converter: after the 15 ms fade-in the output is the known gain
+                const double g = 1.7 * std::pow(10.0, 1.0 / 20.0);
+                double worst = 0;
+                for (int i = int(0.02 * sr); i < n; ++i) worst = std::max(worst, std::abs(y[size_t(i)] - g * l[size_t(i)]));
+                check(worst < 1e-5, "P11 known gain (" + std::to_string(worst) + ")" + tag);
+            }
+            // Switch-off: the fade to dry ends at the same sample, whatever the chunks are.
+            Buf b1(2, 2000), b2(2, 2000);
+            for (auto* b : {&b1, &b2}) { b->copyFrom(0, 0, l.data(), 2000); b->copyFrom(1, 0, l.data(), 2000); }
+            e.processPedal(b1, 3.0f, -2.0f, false, stereo, false);
+            control.processPedal(b2, 3.0f, -2.0f, false, stereo, false);
+            double off = 0; for (int i = 0; i < 2000; ++i) off = std::max(off, std::abs(double(b1.getSample(0, i)) - b2.getSample(0, i)));
+            check(off <= 1e-6 && e.isPedalFading() == control.isPedalFading(), "P11 switch-off fade (" + std::to_string(off) + ")" + tag);
         }
     }
 

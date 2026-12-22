@@ -899,31 +899,37 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
     if (!pedalSmoothInit_) { pedalInGain_ = tIn; pedalOutGain_ = tOut; pedalSmoothInit_ = true; }
 
     const int procCh = stereoInput ? numCh : 1;
-    if (static_cast<int>(pedalDry_.size()) < numSamples) // only if the host exceeds the prepared block: should not happen
-        return;
     const float coef = gainSmoothCoef_;
     const float mixStep = 1.0f / static_cast<float>(crossfadeTotalSamples_);
-    float mixEnd = pedalMix_, inEnd = pedalInGain_, outEnd = pedalOutGain_;
-    for (int c = 0; c < procCh; ++c) {
-        float* ptr = buffer.getWritePointer(c);
-        std::copy(ptr, ptr + numSamples, pedalDry_.begin());
-        float gi = pedalInGain_;
-        for (int i = 0; i < numSamples; ++i) {
-            gi += coef * (tIn - gi);
-            ptr[i] *= gi;
+    // A host block may exceed the prepared one (05-pedal-block): chunks of the scratch size. Every channel starts a
+    // chunk from the same gain and fade state, which advances once per chunk.
+    const int chunkMax = static_cast<int>(pedalDry_.size());
+    if (chunkMax <= 0) // prepare() has not run
+        return;
+    for (int pos = 0; pos < numSamples; pos += chunkMax) {
+        const int n = std::min(chunkMax, numSamples - pos);
+        float mixEnd = pedalMix_, inEnd = pedalInGain_, outEnd = pedalOutGain_;
+        for (int c = 0; c < procCh; ++c) {
+            float* ptr = buffer.getWritePointer(c) + pos;
+            std::copy(ptr, ptr + n, pedalDry_.begin());
+            float gi = pedalInGain_;
+            for (int i = 0; i < n; ++i) {
+                gi += coef * (tIn - gi);
+                ptr[i] *= gi;
+            }
+            inEnd = gi;
+            if (run)
+                nam->processMono(ptr, n, c == 1, normalize);
+            float go = pedalOutGain_, mix = pedalMix_;
+            for (int i = 0; i < n; ++i) {
+                go += coef * (tOut - go);
+                mix = mix < targetMix ? std::min(targetMix, mix + mixStep) : std::max(targetMix, mix - mixStep);
+                ptr[i] = pedalDry_[static_cast<size_t>(i)] + mix * (ptr[i] * go - pedalDry_[static_cast<size_t>(i)]);
+            }
+            outEnd = go; mixEnd = mix;
         }
-        inEnd = gi;
-        if (run)
-            nam->processMono(ptr, numSamples, c == 1, normalize);
-        float go = pedalOutGain_, mix = pedalMix_;
-        for (int i = 0; i < numSamples; ++i) {
-            go += coef * (tOut - go);
-            mix = mix < targetMix ? std::min(targetMix, mix + mixStep) : std::max(targetMix, mix - mixStep);
-            ptr[i] = pedalDry_[static_cast<size_t>(i)] + mix * (ptr[i] * go - pedalDry_[static_cast<size_t>(i)]);
-        }
-        outEnd = go; mixEnd = mix;
+        pedalInGain_ = inEnd; pedalOutGain_ = outEnd; pedalMix_ = mixEnd;
     }
-    pedalInGain_ = inEnd; pedalOutGain_ = outEnd; pedalMix_ = mixEnd;
     if (!stereoInput && numCh > 1)
         buffer.copyFrom(1, 0, buffer, 0, 0, numSamples);
 }
