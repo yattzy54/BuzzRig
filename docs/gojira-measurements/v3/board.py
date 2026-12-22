@@ -2,6 +2,7 @@
 """Monitoring for BuzzRig v3 tasks: statuses in BOARD.md, descriptions in TASKS.md.
 
   board.py                    summary
+  board.py release [NAME]     open waves for MVP | 1.0 | 1.5 | 2.0 | Резерв
   board.py show ID            card and board row
   board.py set ID STATUS      done | partial | progress | next | todo | blocked
   board.py sync               regenerate the overview block and stage counters
@@ -68,7 +69,60 @@ def waiting(card, rows):
     return out
 
 
-def groups(rows, cards):
+RELEASES = ("MVP", "1.0", "1.5", "2.0", "Резерв")
+
+
+def waves(text):
+    """Read the two work columns in document order. Gate prose is not a task."""
+    plan = re.search(r"(?ms)^## План работ$(.*?)^## ", text)
+    for line in plan.group(1).splitlines() if plan else ():
+        if not line.startswith("|"):
+            continue
+        cells = line.split("|")
+        release, _, wave = cells[1].strip().partition(" ")
+        for lane, cell in zip(("основная", "рядом"), cells[2:4]):
+            for ident in re.findall(r"`([0-9a-z-]+)`", cell):
+                yield ident, release, wave, lane
+
+
+def release_view(rows, cards, selected=None):
+    """Open work only. Retained partial rows can still carry a wave."""
+    plan = list(waves(TASKS.read_text(encoding="utf-8")))
+    assigned = {item[0] for item in plan}
+    if selected is None:
+        print("Открытые задачи по волнам · DONE исключены")
+    for title in RELEASES:
+        if selected and selected.casefold() != title.casefold():
+            continue
+        items = [(i, w, lane) for i, r, w, lane in plan
+                 if r == title and i in rows and rows[i][1] != "✅"]
+        counts = " ".join(f"{icon} {sum(rows[i][1] == icon for i, _, _ in items)}"
+                          for icon in STATUS.values() if icon != "✅")
+        print(f"{title} · {len(items)} · {counts}")
+        if not selected:
+            continue
+        previous = None
+        for i, wave, lane in items:
+            if wave != previous:
+                print(f"\n{wave}")
+                previous = wave
+            card = cards.get(i)
+            icon = rows[i][1]
+            if icon in ("🔄", "⛔") or not card:
+                reason = "см. show " + i
+            else:
+                deps = waiting(card, rows)
+                reason = card["who"]
+                if deps:
+                    reason += " ждёт " + ", ".join(deps)
+            print(f"  {icon} {i} [{lane}, {reason}] {card['title'] if card else rows[i][2]}")
+    if selected and selected.casefold() not in {r.casefold() for r in RELEASES}:
+        sys.exit("Выберите " + ", ".join(RELEASES))
+    residual = [i for i, row in rows.items() if i not in assigned and row[1] != "✅"]
+    print(f"Вне волн по всей доске · {len(residual)}. Остатки см. в конце TASKS.md и через show ID.")
+
+
+def groups(rows, cards, order):
     progress = [i for i, r in rows.items() if r[1] == "🔄"]
     ready, human, later = [], [], []
     for ident, card in cards.items():
@@ -81,13 +135,16 @@ def groups(rows, cards):
             later.append(ident)
         else:
             ready.append(ident)
-    ready.sort(key=lambda i: rows[i][1] != "➡️")
+    ready.sort(key=lambda i: (rows[i][1] != "➡️", order.get(i, len(order))))
     blocked = [i for i, r in rows.items() if r[1] == "⛔"]
     return progress, ready, human, later, blocked
 
 
 def overview(rows, cards):
-    progress, ready, human, later, blocked = groups(rows, cards)
+    plan = list(waves(TASKS.read_text(encoding="utf-8")))
+    order = {item[0]: n for n, item in enumerate(plan)}
+    labels = {i: f"{r} {wave.split()[0]}" for i, r, wave, _ in plan if wave}
+    progress, ready, human, later, blocked = groups(rows, cards, order)
     count = {icon: sum(r[1] == icon for r in rows.values()) for icon in STATUS.values()}
     out = [BEGIN, "",
            f"**Всего {len(rows)}** · ✅ {count['✅']} · 🟡 {count['🟡']} · 🔄 {count['🔄']}"
@@ -98,11 +155,11 @@ def overview(rows, cards):
         if not ids:
             out.extend(["Пусто.", ""])
             return
-        out.extend(["| ID | Задача |" + (" Ждёт |" if extra else ""),
-                    "|---|---|" + ("---|" if extra else "")])
+        out.extend(["| ID | Волна | Задача |" + (" Ждёт |" if extra else ""),
+                    "|---|---|---|" + ("---|" if extra else "")])
         for i in ids:
             title_text = cards[i]["title"] if i in cards else rows[i][2]
-            row = f"| {rows[i][1]} [`{i}`](TASKS.md) | {title_text} |"
+            row = f"| {rows[i][1]} [`{i}`](TASKS.md) | {labels.get(i, "—")} | {title_text} |"
             out.append(row + (f" {extra(i)} |" if extra else ""))
         out.append("")
 
@@ -113,7 +170,10 @@ def overview(rows, cards):
         return deps or cards[i]["who"].replace("агент ", "")
 
     table("Сейчас в работе", progress)
-    table("Можно брать", ready)
+    reserve = {i for i, r, _, _ in plan if r == "Резерв"}
+    table("Можно брать по порядку волн", [i for i in ready if i not in reserve])
+    if any(i in reserve for i in ready):
+        table("Резерв по запросу", [i for i in ready if i in reserve])
     table("Нужен человек", human, lambda i: ", ".join(waiting(cards[i], rows)) or "можно сейчас")
     table("Ждут зависимости или решения", later, reason)
     if blocked:
@@ -159,14 +219,24 @@ def check(lines):
         for dep in card["deps"]:
             if dep.rstrip("!") not in rows:
                 errors.append(f"{ident}: неизвестная зависимость {dep}")
-    plan = re.search(r"(?ms)^## План работ$(.*?)^## ", TASKS.read_text(encoding="utf-8"))
-    planned = re.findall(r"`([0-9a-z-]+)`", "\n".join(
-        # columns with tasks only: wave | main | parallel | gate
-        "|".join(row.split("|")[2:4]) for row in (plan.group(1) if plan else "").split("\n") if row.startswith("|")))
+    plan = list(waves(TASKS.read_text(encoding="utf-8")))
+    planned = [i for i, _, _, _ in plan]
+    rank = {}
+    for i, release, wave, _ in plan:
+        if release not in RELEASES or not wave:
+            errors.append(f"{i}: неизвестный релиз или пустая волна {release} {wave}")
+        else:
+            rank[i] = RELEASES.index(release)
+    for i, card in cards.items():
+        for dep in card["deps"]:
+            if rank.get(dep.rstrip("!"), -1) > rank.get(i, len(RELEASES)):
+                errors.append(f"{i}: зависимость из более позднего релиза {dep}")
     for ident in cards:
         if planned.count(ident) != 1:
             errors.append(f"в таблице волн должна быть ровно один раз: {ident} (сейчас {planned.count(ident)})")
     for ident in sorted(set(planned) - set(cards)):
+        if ident in table and ident in rows and rows[ident][1] == "🟡" and planned.count(ident) == 1:
+            continue
         errors.append(f"в таблице волн нет открытой карточки: {ident}")
     if not errors and render(lines) != lines:
         errors.append("обзор на доске устарел: выполни board.py sync")
@@ -183,11 +253,16 @@ def main(argv):
         for line in overview(rows, cards):
             if not line.startswith("<!--"):
                 print(re.sub(r"\[`(.+?)`\]\(TASKS\.md\)", r"\1", line).replace("**", ""))
+    elif cmd == "release" and len(argv) in (1, 2):
+        release_view(rows, cards, argv[1] if len(argv) == 2 else None)
     elif cmd == "show" and len(argv) == 2:
         ident = argv[1]
         if ident not in rows:
             sys.exit(f"нет такой задачи: {ident}")
         print(f"{rows[ident][1]} {NAME[rows[ident][1]].upper()} · {rows[ident][3]}\n{rows[ident][2]}\n")
+        for i, release, wave, lane in waves(TASKS.read_text(encoding="utf-8")):
+            if i == ident:
+                print(f"{release} · {wave} · {lane}\n")
         if ident in cards:
             print(cards[ident]["body"])
         else:

@@ -2,6 +2,8 @@
 
 Единственное место, где хранятся **статусы**. Описания задач — в [TASKS.md](TASKS.md), цифры и выводы — в `iterations/<ID>.md`, общее ТЗ — в [IMPLEMENTATION.md](IMPLEMENTATION.md).
 
+[Релизы и волны](TASKS.md#план-работ) · [Задания оркестраторам](ORCHESTRATORS.md) · Фильтр из этой папки — `python3 board.py release MVP`.
+
 **Статусы:** `✅ DONE` · `🟡 PARTIAL` · `🔄 IN_PROGRESS` · `➡️ NEXT` · `⬜ TODO` · `⛔ BLOCKED`
 
 **Мониторинг** (из корня репозитория): `python3 docs/gojira-measurements/v3/board.py` — сводка, `show <ID>` — карточка, `set <ID> <статус>` — смена статуса, `check` — сверка с TASKS.md. Обзор ниже и счётчики этапов пересчитывает скрипт.
@@ -12,71 +14,98 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 161** · ✅ 47 · 🟡 70 · 🔄 0 · ➡️ 0 · ⬜ 44 · ⛔ 0
+**Всего 183** · ✅ 47 · 🟡 70 · 🔄 0 · ➡️ 0 · ⬜ 66 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать (22)
+## Можно брать по порядку волн (30)
 
-| ID | Задача |
-|---|---|
-| ⬜ [`05-nam-start`](TASKS.md) | модель NAM готова с первого отсчёта |
-| ⬜ [`11-conv-race`](TASKS.md) | гонка при загрузке IR во время игры |
-| ⬜ [`04-chug-switch`](TASKS.md) | щелчок при смене движка Chug |
-| ⬜ [`04-chug-96k`](TASKS.md) | пики CPU Chug Advanced на 96 кГц |
-| ⬜ [`10-eq-connect`](TASKS.md) | Pre-EQ в тракт |
-| ⬜ [`12-eq-position`](TASKS.md) | выбор позиции EQ |
-| ⬜ [`12-palm-eq-detect`](TASKS.md) | детектор Palm EQ |
-| ⬜ [`11-cab-double`](TASKS.md) | шум фильтров кабинета |
-| ⬜ [`11-mir-dsp`](TASKS.md) | слоты C–F и состояние |
-| ⬜ [`11-cab-align`](TASKS.md) | авто-выравнивание фазы IR |
-| ⬜ [`11-cln`](TASKS.md) | Clean против Gojira |
-| ⬜ [`11-rust`](TASKS.md) | середина и верх Rust |
-| ⬜ [`11-piezo`](TASKS.md) | Piezo отдельным путём |
-| ⬜ [`15-radio-int`](TASKS.md) | Radio в BuzzRig |
-| ⬜ [`17-glitch-int`](TASKS.md) | Glitch в BuzzRig |
-| ⬜ [`06-modern-fit4`](TASKS.md) | динамика Fuzz Modern |
-| ⬜ [`10-wow-fix`](TASKS.md) | клики WOW при быстрой педали |
-| ⬜ [`09-hq-cpu`](TASKS.md) | пики CPU цепочки с HQ на блоке 64 |
-| ⬜ [`09-hq-retouch`](TASKS.md) | HQ размазывает касание струны после затухания |
-| ⬜ [`09-live`](TASKS.md) | двойные атаки Live |
-| ⬜ [`21-sub-block`](TASKS.md) | отдельный блок SUB |
-| ⬜ [`21-hm2`](TASKS.md) | профиль Drive HM-2 |
-
-## Нужен человек (9)
-
-| ID | Задача | Ждёт |
+| ID | Волна | Задача |
 |---|---|---|
-| ⬜ [`16-ui-look`](TASKS.md) | просмотр каркаса | можно сейчас |
-| ⬜ [`22-host-sats`](TASKS.md) | сателлиты и вкладки BuzzRig в живом REAPER | 22-host-prep |
-| ⬜ [`22-listen`](TASKS.md) | прослушивание накопленных изменений BuzzRig | 22-host-prep |
-| ⬜ [`18-di-labels`](TASKS.md) | разметка нот на DI | можно сейчас |
-| 🟡 [`00b-v4`](TASKS.md) | настоящий проект v4 | можно сейчас |
-| ⬜ [`16-output`](TASKS.md) | OUTPUT на BUZZ | можно сейчас |
-| ⬜ [`22-loopback`](TASKS.md) | аппаратная задержка | можно сейчас |
-| ⬜ [`22-ab`](TASKS.md) | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | повторная проверка в хосте и на слух | 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
+| ⬜ [`05-nam-start`](TASKS.md) | MVP M1 | модель NAM готова с первого отсчёта |
+| ⬜ [`11-conv-race`](TASKS.md) | MVP M1 | гонка при загрузке IR во время игры |
+| ⬜ [`24-midi-rt`](TASKS.md) | MVP M1 | Длинные MIDI-сообщения в аудиопотоке |
+| ⬜ [`04-chug-96k`](TASKS.md) | MVP M2 | пики CPU Chug Advanced на 96 кГц |
+| ⬜ [`09-hq-cpu`](TASKS.md) | MVP M2 | пики CPU цепочки с HQ на блоке 64 |
+| ⬜ [`10-wow-fix`](TASKS.md) | MVP M3 | клики WOW при быстрой педали |
+| ⬜ [`04-chug-switch`](TASKS.md) | MVP M3 | щелчок при смене движка Chug |
+| ⬜ [`09-live`](TASKS.md) | MVP M3 | двойные атаки Live |
+| ⬜ [`09-hq-retouch`](TASKS.md) | MVP M3 | HQ размазывает касание струны после затухания |
+| ⬜ [`11-cab-double`](TASKS.md) | MVP M4 | шум фильтров кабинета |
+| ⬜ [`11-cln`](TASKS.md) | MVP M4 | Clean против Gojira |
+| ⬜ [`11-rust`](TASKS.md) | MVP M4 | середина и верх Rust |
+| ⬜ [`06-modern-fit4`](TASKS.md) | MVP M4 | динамика Fuzz Modern |
+| ⬜ [`24-sections`](TASKS.md) | MVP M5 | Независимые выключатели четырёх секций |
+| ⬜ [`24-limiter`](TASKS.md) | MVP M5 | Выходной лимитер с Ceiling и GR |
+| ⬜ [`10-eq-connect`](TASKS.md) | 1.0 R1 | Pre-EQ в тракт |
+| ⬜ [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
+| ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
+| ⬜ [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
+| ⬜ [`12-palm-eq-detect`](TASKS.md) | 1.0 R1 | детектор Palm EQ |
+| ⬜ [`24-rights`](TASKS.md) | 1.0 R1 | Реестр прав и готовность поставки |
+| ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
+| ⬜ [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
+| ⬜ [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
+| ⬜ [`21-hm2`](TASKS.md) | 1.5 E1 | профиль Drive HM-2 |
+| ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
+| ⬜ [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
+| ⬜ [`25-freeze`](TASKS.md) | 1.5 E2 | Спектральный Freeze |
+| ⬜ [`26-shift`](TASKS.md) | 2.0 X1 | Прототип Frequency Shifter |
+| ⬜ [`26-formant`](TASKS.md) | 2.0 X1 | Прототип формантного фильтра |
 
-## Ждут зависимости или решения (14)
+## Резерв по запросу (1)
 
-| ID | Задача | Ждёт |
+| ID | Волна | Задача |
 |---|---|---|
-| ⬜ [`05-amp-start`](TASKS.md) | первые 15 мс усилителя | 05-nam-start |
-| ⬜ [`22-host-prep`](TASKS.md) | сборка, проекты и чек-лист для хоста | 10-wow-fix, 04-chug-96k, 04-chug-switch |
-| ⬜ [`07-nam-capture`](TASKS.md) | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
-| ⬜ [`05-nam-pedal-chain`](TASKS.md) | цепочка из нескольких Pedal NAM | 11-nam-amp |
-| ⬜ [`11-mir-ui`](TASKS.md) | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
-| ⬜ [`11-cab-mics`](TASKS.md) | шесть микрофонов на слоты A и B | 11-cab-align |
-| ⬜ [`11-nam-amp`](TASKS.md) | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 | 05-nam-start |
-| ⬜ [`18-tracker-latency`](TASKS.md) | быстрее определять начало ноты | 18-di-labels |
-| ⬜ [`19-synth-int`](TASKS.md) | Guitar Synth в BuzzRig | 18-tracker! |
-| ⬜ [`20-multi-int`](TASKS.md) | Multivoicer в BuzzRig | 18-tracker! |
-| ⬜ [`00d-tc09-shape`](TASKS.md) | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
-| ⬜ [`21-sub-oct`](TASKS.md) | Sub Mix с OCT, Sag и NFB | 21-sub-block |
-| ⬜ [`21-dual-chain`](TASKS.md) | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
-| ⬜ [`22-release`](TASKS.md) | финальный прогон | 22-host-final, 22-ab |
+| ⬜ [`11-piezo`](TASKS.md) | Резерв X2 | Piezo отдельным путём |
+
+## Нужен человек (10)
+
+| ID | Волна | Задача | Ждёт |
+|---|---|---|---|
+| ⬜ [`16-ui-look`](TASKS.md) | MVP M1 | просмотр каркаса | можно сейчас |
+| ⬜ [`22-host-sats`](TASKS.md) | MVP M6 | сателлиты и вкладки BuzzRig в живом REAPER | 22-host-prep |
+| ⬜ [`22-listen`](TASKS.md) | MVP M6 | прослушивание накопленных изменений BuzzRig | 22-host-prep |
+| ⬜ [`18-di-labels`](TASKS.md) | 1.0 R1 | разметка нот на DI | можно сейчас |
+| 🟡 [`00b-v4`](TASKS.md) | MVP M1 | настоящий проект v4 | можно сейчас |
+| ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
+| ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
+| ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
+| ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
+
+## Ждут зависимости или решения (26)
+
+| ID | Волна | Задача | Ждёт |
+|---|---|---|---|
+| ⬜ [`05-amp-start`](TASKS.md) | MVP M1 | первые 15 мс усилителя | 05-nam-start |
+| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 05-amp-start, 05-pedal-block, 11-conv-race, 24-midi-rt, 09-hq-cpu, 09-live, 09-hq-retouch, 11-cab-double, 06-modern-fit4, 24-rig-ab, 24-presets, 10-wow-fix, 04-chug-96k, 04-chug-switch |
+| ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
+| ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
+| ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
+| ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B | 11-cab-align |
+| ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 | 05-nam-start |
+| ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
+| ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig | 18-tracker! |
+| ⬜ [`20-multi-int`](TASKS.md) | 1.0 R2 | Multivoicer в BuzzRig | 18-tracker! |
+| ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
+| ⬜ [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB | 21-sub-block |
+| ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
+| ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 22-host-final!, 22-ab! |
+| ⬜ [`05-pedal-block`](TASKS.md) | MVP M1 | Pedal NAM при блоке больше подготовленного | 05-nam-start |
+| ⬜ [`24-rig-ab`](TASKS.md) | MVP M5 | Сравнение A/B всего рига | 24-sections, 24-limiter |
+| ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости | 11-cln, 11-rust, 24-limiter |
+| ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect, 15-radio-int, 12-eq-position |
+| ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR | 05-nam-start, 11-conv-race, 24-rig-ab |
+| ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced | 24-sections |
+| ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead | 24-rig-ab, 24-limiter |
+| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-presets, 24-lead, 21-sub-block, 17-glitch-int, 19-synth-int, 20-multi-int |
+| ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
+| ⬜ [`25-air`](TASKS.md) | 1.5 E2 | Air Mix | 21-sub-block |
+| ⬜ [`25-cloud`](TASKS.md) | 1.5 E2 | Гранулярное облако | 17-glitch-int |
+| ⬜ [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher | 15-radio-int |
 
 <!-- overview:end -->
 
@@ -162,7 +191,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/10 готово, 5 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/11 готово, 5 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -174,6 +203,8 @@
 - ⬜ `05-amp-start` — первые 15 мс усилителя
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
+- ⬜ `05-pedal-block` — Pedal NAM при блоке больше подготовленного
+
 </details>
 
 <details open>
@@ -258,12 +289,14 @@
 </details>
 
 <details>
-<summary><b>12 · EQ и Palm EQ</b> — 0/4 готово, 2 частично</summary>
+<summary><b>12 · EQ и Palm EQ</b> — 0/5 готово, 2 частично</summary>
 
 - 🟡 `12-palm-eq` — ядро и тест 44/44; критерий не выполнен — `12-palm-eq-detect` ([отчёт](iterations/12-palm-eq.md))
 - 🟡 `12-doubler` — `doublerLayout` Legacy/Studio, 18/19; осталось: D6 в `16-test-debt`, слух, хост ([отчёт](iterations/12-doubler.md))
 - ⬜ `12-eq-position` — выбор позиции EQ: перед Cab / в конце тракта
 - ⬜ `12-palm-eq-detect` — разделить palm mute и открытый аккорд
+- ⬜ `12-palm-eq-connect` — Подключение Palm EQ
+
 </details>
 
 <details>
@@ -360,7 +393,7 @@
 - ⬜ `22-host-sats` — сателлиты и вкладки в живом REAPER
 - ⬜ `22-host-prep` — сборка, проекты и чек-лист для хоста
 - ⬜ `22-listen` — прослушивание накопленных изменений
-- ⬜ `22-host-final` — повторная проверка в хосте и на слух после волны 3
+- ⬜ `22-host-final` — повторная проверка в хосте и на слух после MVP
 </details>
 
 <details open>
@@ -374,5 +407,43 @@
 - 🟡 `23-trance-gate` — подключён на PRE-FX, Tremolo точно по сетке, старый звук побитно; осталось: хост и слух ([отчёт](iterations/23-trance-gate.md))
 - 🟡 `23-reverse-delay-core` — ядро 349/349; осталось: подключение, хвост в хосте, слух ([отчёт](iterations/23-reverse-delay-core.md))
 - 🟡 `23-reverse-delay` — подключён, страница 2 в POST-FX, 71/71, старый звук побитно; осталось: хост и слух ([отчёт](iterations/23-reverse-delay.md))
+
+</details>
+
+<details open>
+<summary><b>24 · MVP и выпуск 1.0</b> — 0/11 готово</summary>
+
+- ⬜ `24-midi-rt` — Длинные MIDI-сообщения в аудиопотоке
+- ⬜ `24-sections` — Независимые выключатели четырёх секций
+- ⬜ `24-limiter` — Выходной лимитер с Ceiling и GR
+- ⬜ `24-rig-ab` — Сравнение A/B всего рига
+- ⬜ `24-presets` — Банк MVP и баланс громкости
+- ⬜ `24-mvp` — Приёмка кандидата MVP владельцем
+- ⬜ `24-relink` — Восстановление перемещённых моделей и IR
+- ⬜ `24-simple` — Простое управление и Advanced
+- ⬜ `24-lead` — Переключение Rhythm/Lead
+- ⬜ `24-bank` — Заводская библиотека 1.0
+- ⬜ `24-rights` — Реестр прав и готовность поставки
+
+</details>
+
+<details open>
+<summary><b>25 · Расширения 1.5</b> — 0/6 готово</summary>
+
+- ⬜ `25-split` — Low/High Split для Dual Amp
+- ⬜ `25-air` — Air Mix
+- ⬜ `25-swell` — Auto Swell
+- ⬜ `25-flanger` — Flanger в MOD
+- ⬜ `25-cloud` — Гранулярное облако
+- ⬜ `25-freeze` — Спектральный Freeze
+
+</details>
+
+<details open>
+<summary><b>26 · Прототипы 2.0</b> — 0/3 готово</summary>
+
+- ⬜ `26-shift` — Прототип Frequency Shifter
+- ⬜ `26-crush` — Прототип Bitcrusher
+- ⬜ `26-formant` — Прототип формантного фильтра
 
 </details>
