@@ -80,6 +80,7 @@ public:
     // another control path while process() is not running, never from process().
     // No fade-in follows either: the channel last played is kept, so only a change from it (or a model published since)
     // fades in.
+    // Waits for a collectGarbage() that is cleaning a core.
     void reset();
 
     // A .nam file the user (or a restored state) picked that is not in its slot yet.
@@ -118,19 +119,26 @@ public:
     NamSlotInfo getPedalInfo() const;
     // Control thread only (allocates through NAM Core Reset), like reset().
     void resetPedal();
-    bool isPedalFading() const noexcept { return pedalMix_ > 0.0f; }
+    bool isPedalFading() const noexcept { return std::max(pedalMix_[0], pedalMix_[1]) > 0.0f; }
     // Audio thread, zero allocations. inputDb is the calibration before the model, outputDb the trim after it.
     // With no model loaded the buffer is untouched. A model swap or clear crossfades with the dry signal (15 ms).
     void processPedal(juce::AudioBuffer<float>& buffer, float inputDb, float outputDb, bool normalize, bool stereoInput, bool enabled = true);
 
     // Audio thread, instead of process() while the amp section is off: playback has begun without the amp, so switching
     // it on later is a change and fades in, unlike the first block after prepare().
-    void skipped() noexcept {
-        if (lastAmpChannel_ < 0) lastAmpChannel_ = kNumChannels; // no real channel: the next one differs from it
-    }
+    // numSamples: length of the block. Without it the length is taken from a pedal that played in this block, else from
+    // earlier blocks (usualBlock_), which is exact only for a host with a constant block.
+    void skipped(int numSamples = 0) noexcept;
 
-    // Must be called periodically on message thread to free retired NAM instances
+    // Must be called periodically on the message thread (never the audio thread): frees retired NAM instances and
+    // cleans the cores that have not played for kIdleMs (see LoadedNam::Core).
     void collectGarbage();
+
+    // A core that has not played for this long starts from silence when it is used again. Long enough for switching
+    // back and forth to cost nothing, short enough for a 20 Hz housekeeping to be done with it within 0.5 s.
+    static constexpr double kIdleMs = 250.0;
+    // Wall clock in milliseconds; tests replace it before the engine runs. Must be real-time safe.
+    static double (*wallClockMs)() noexcept;
 
     // Real-time audio thread processing (zero allocations, lock-free)
     void process(juce::AudioBuffer<float>& buffer,
@@ -139,7 +147,36 @@ public:
                  bool stereoInput);
 
 private:
+    enum class CoreStart { AsIs, FromSilence, Busy };
+
     struct LoadedNam {
+        // A core that stops playing keeps its history and would play the rest of an old note on its return
+        // (05-nam-stale). The audio thread owns it while state is Playing. Once it has been idle for kIdleMs the audio
+        // thread hands it over (Stale); collectGarbage() takes it (Cleaning), runs it on silence and returns it (Clean).
+        // The audio thread takes a Stale or Clean core back at any time and never waits for one that is Cleaning.
+        struct Core {
+            enum State : int { Playing, Stale, Cleaning, Clean };
+            std::atomic<int> state{Playing};
+            // Audio thread only (or a control thread while process() is not running)
+            bool played = false; // has a history
+            bool used = false;   // in the current block
+            juce::int64 idleSamples = 0;
+            double idleSinceMs = 0.0;
+        };
+        std::array<Core, 2> cores; // of dspL, dspR
+        // Audio thread, before a block that uses the core.
+        CoreStart takeCore(bool isRight) noexcept;
+        // Audio thread, at the end of every block, used or not.
+        void endBlock(int numSamples, double nowMs) noexcept;
+        // Not the audio thread, one caller at a time.
+        void cleanIdleCores() noexcept;
+        // Runs the core on silence until its history is gone. No allocation; the result depends only on the state of the
+        // core, not on the thread: a render is the same whoever did it.
+        void flush(bool isRight) noexcept;
+        // Audio computed since the core went idle minus the time that took: the reserve a render (or a host working
+        // ahead) has, so the audio thread can afford flush() by itself.
+        bool aheadOfClock(const Core& core, double nowMs) const noexcept;
+
         std::unique_ptr<nam::DSP> dspL;
         std::unique_ptr<nam::DSP> dspR;
         double expectedSampleRate = 48000.0;
@@ -255,6 +292,7 @@ private:
         // core had been silent until now and returns the constant level processMono() puts out on silence.
         // Audio thread: constant time, no allocation; the core itself is not touched.
         float startFromSilence(bool isRight, bool applyLoudnessNorm) noexcept;
+        float silentOutput(bool applyLoudnessNorm) const noexcept { return cleanOutput(silentLevel * normGain(applyLoudnessNorm)); }
         void processMono(float* data, int numSamples, bool isRight, bool applyLoudnessNorm);
         float normGain(bool applyLoudnessNorm) const noexcept {
             return (applyLoudnessNorm && info.hasLoudness) ? loudnessScale : 1.0f;
@@ -303,6 +341,7 @@ private:
         Biquad dcBlock;
         Biquad fizzLpf;
 
+        bool paused = false;        // not run in the previous block: the filters hold old sound
         bool dcFromBuiltin = false; // dcBlock holds the constant level of the built-in stages, not that of a NAM model
         bool coeffsValid = false;
         double lastSr = 0.0;
@@ -316,6 +355,7 @@ private:
         bool lastBright = false;
 
         void reset() noexcept;
+        void clearFilters() noexcept;
         void update(double sr, int ampChannel, const AmpChannelParams& p, bool isNamActive);
         // Automation smoothing (20.12.2026): knob-only changes are applied by the caller in 32-sample
         // sub-blocks with interpolated knob values (setToneFilters); structural changes snap via update().
@@ -377,14 +417,19 @@ private:
     void prepareSlotLocked(Slot& slot);
     void installPublished(Slot& slot); // control thread only, while process() is not running
     void clearSlot(Slot& slot);
+    void resetPedalLocked(); // under serviceMutex_
+    void endBlock() noexcept; // audio thread, once per host block, after everything that plays a core
 
     static constexpr size_t kRetiredCap = 64;
     std::array<Slot, kNumChannels> slots_;
     Slot pedalSlot_;
     std::vector<float> pedalDry_;
-    float pedalMix_ = 0.0f, pedalInGain_ = 1.0f, pedalOutGain_ = 1.0f;
+    std::array<float, 2> pedalMix_{}; // per channel: one of them may have to wait for its core
+    float pedalInGain_ = 1.0f, pedalOutGain_ = 1.0f;
     bool pedalSmoothInit_ = false;
     std::array<std::atomic<LoadedNam*>, kRetiredCap> retiredSlots_{};
+    // Held by collectGarbage() and reset(): one thread at a time cleans, resets or frees models. Never the audio thread.
+    std::mutex serviceMutex_;
     std::mutex garbageMutex_;
     std::vector<std::unique_ptr<LoadedNam>> garbage_;
 
@@ -398,7 +443,13 @@ private:
     std::array<BuiltinTubeState, 2> tubeState_;
 
     int lastAmpChannel_ = -1;
-    int crossfadeSamplesRemaining_ = 0;
+    std::array<int, 2> crossfadeSamplesRemaining_{}; // equal, unless one channel had to wait for its core
+    std::array<bool, 2> coreWasBusy_{};
+    // Block lengths for skipped(), which may not know its own. 0: none yet
+    int blockLength_ = 0;   // of the current block
+    int previousBlock_ = 0;
+    int usualBlock_ = 0;    // the shortest that came twice in a row since prepare(): an odd one out does not count, and
+                            // too low only means that a core is not flushed on the audio thread
     int crossfadeTotalSamples_ = 512;
 
     float gainSmoothCoef_ = 0.005f;

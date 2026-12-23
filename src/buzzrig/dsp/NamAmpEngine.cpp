@@ -151,6 +151,12 @@ void NamAmpEngine::BiquadOf<Sample>::setLPF(double sr, double freq, double q) {
 // ============================================================================
 
 void NamAmpEngine::ToneStack::reset() noexcept {
+    clearFilters();
+    dcFromBuiltin = false;
+    coeffsValid = false;
+}
+
+void NamAmpEngine::ToneStack::clearFilters() noexcept {
     preBright.reset();
     preTightHpf.reset();
     bassShelf.reset();
@@ -160,8 +166,6 @@ void NamAmpEngine::ToneStack::reset() noexcept {
     depthShelf.reset();
     dcBlock.reset();
     fizzLpf.reset();
-    dcFromBuiltin = false;
-    coeffsValid = false;
 }
 
 void NamAmpEngine::ToneStack::update(double sr, int ampChannel, const AmpChannelParams& p, bool isNamActive) {
@@ -436,10 +440,87 @@ void NamAmpEngine::LoadedNam::resetState() {
         downL.prime(downPrime);
         downR.prime(downPrime);
     }
+    for (auto& core : cores) {
+        core.state.store(Core::Playing, std::memory_order_relaxed);
+        core.played = core.used = false;
+        core.idleSamples = 0;
+    }
+}
+
+void NamAmpEngine::LoadedNam::flush(bool isRight) noexcept {
+    const juce::ScopedNoDenormals noDenormals; // on every thread, for the same samples
+    auto& dsp = isRight ? *dspR : *dspL;
+    // What Reset() would run. Models that do not tell (slimmable WaveNet) get what the core gives an LSTM.
+    int remaining = dsp.GetPrewarmSamples();
+    if (remaining <= 0)
+        remaining = static_cast<int>(0.5 * runRate);
+    std::array<double, 256> in, out;
+    const int chunk = std::min(static_cast<int>(in.size()), std::max(1, maxRunBlock));
+    for (; remaining > 0; remaining -= chunk) {
+        in.fill(0.0);
+        double* inPtr = in.data();
+        double* outPtr = out.data();
+        dsp.process(&inPtr, &outPtr, chunk);
+    }
+}
+
+bool NamAmpEngine::LoadedNam::aheadOfClock(const Core& core, double nowMs) const noexcept {
+    const double playedMs = static_cast<double>(core.idleSamples) * 1000.0 / hostSampleRate;
+    return playedMs - (nowMs - core.idleSinceMs) >= 0.5 * kIdleMs;
+}
+
+NamAmpEngine::CoreStart NamAmpEngine::LoadedNam::takeCore(bool isRight) noexcept {
+    auto& core = cores[isRight ? 1 : 0];
+    core.used = true;
+    int state = core.state.load(std::memory_order_acquire);
+    if (state == Core::Stale && core.state.compare_exchange_strong(state, Core::Playing, std::memory_order_acq_rel, std::memory_order_acquire))
+        state = Core::Playing;
+    if (state == Core::Cleaning)
+        return CoreStart::Busy;
+    core.played = true;
+    if (state == Core::Clean) {
+        core.state.store(Core::Playing, std::memory_order_relaxed);
+        return CoreStart::FromSilence;
+    }
+    // Idle long enough, but nobody has cleaned it. A render does it here; live there is no time for that.
+    if (static_cast<double>(core.idleSamples) * 1000.0 >= kIdleMs * hostSampleRate && aheadOfClock(core, wallClockMs())) {
+        flush(isRight);
+        return CoreStart::FromSilence;
+    }
+    return CoreStart::AsIs;
+}
+
+void NamAmpEngine::LoadedNam::endBlock(int numSamples, double nowMs) noexcept {
+    for (auto& core : cores) {
+        if (std::exchange(core.used, false)) {
+            core.idleSamples = 0;
+            core.idleSinceMs = nowMs;
+            continue;
+        }
+        if (!core.played || core.state.load(std::memory_order_relaxed) != Core::Playing)
+            continue;
+        core.idleSamples += numSamples;
+        const double idleMs = std::max(nowMs - core.idleSinceMs,
+                                       static_cast<double>(core.idleSamples) * 1000.0 / hostSampleRate);
+        // A render keeps the core: the housekeeping runs by the clock and would reach it at a random sample.
+        if (idleMs >= kIdleMs && !aheadOfClock(core, nowMs))
+            core.state.store(Core::Stale, std::memory_order_release);
+    }
+}
+
+void NamAmpEngine::LoadedNam::cleanIdleCores() noexcept {
+    for (size_t c = 0; c < cores.size(); ++c) {
+        auto& state = cores[c].state;
+        int expected = Core::Stale;
+        if (!state.compare_exchange_strong(expected, Core::Cleaning, std::memory_order_acq_rel))
+            continue;
+        flush(c == 1);
+        state.store(Core::Clean, std::memory_order_release);
+    }
 }
 
 float NamAmpEngine::LoadedNam::startFromSilence(bool isRight, bool applyLoudnessNorm) noexcept {
-    const float level = cleanOutput(silentLevel * normGain(applyLoudnessNorm));
+    const float level = silentOutput(applyLoudnessNorm);
     if (needsResample) {
         (isRight ? upR : upL).reset();
         (isRight ? downR : downL).settle(level, downPrime);
@@ -529,6 +610,8 @@ struct NamAmpEngine::NamRequest {
     juce::String error;
 };
 
+double (*NamAmpEngine::wallClockMs)() noexcept = []() noexcept { return juce::Time::getMillisecondCounterHiRes(); };
+
 NamAmpEngine::NamAmpEngine() {
     for (auto& slot : retiredSlots_)
         slot.store(nullptr, std::memory_order_relaxed);
@@ -561,12 +644,14 @@ void NamAmpEngine::prepare(double sampleRate, int maxBlockSize) {
     }
 
     pedalDry_.assign(static_cast<size_t>(maxBlockSize_), 0.0f);
-    pedalMix_ = 0.0f;
+    pedalMix_.fill(0.0f);
     pedalSmoothInit_ = false;
 
     // Nothing is playing: the first block picks its channel as is, without the fade-in of a change.
     lastAmpChannel_ = -1;
-    crossfadeSamplesRemaining_ = 0;
+    crossfadeSamplesRemaining_.fill(0);
+    coreWasBusy_.fill(false);
+    blockLength_ = previousBlock_ = usualBlock_ = 0;
 
     prepareSlotLocked(pedalSlot_);
     installPublished(pedalSlot_);
@@ -619,15 +704,17 @@ void NamAmpEngine::prepareSlotLocked(Slot& slot) {
 }
 
 void NamAmpEngine::reset() {
+    const std::lock_guard<std::mutex> serviceLock(serviceMutex_);
     for (auto& ts : toneStack_) ts.reset();
     for (auto& tb : tubeState_) tb.reset();
     // NAM cores keep a receptive field of history (~85 ms) that the tone-stack reset does not touch (05-nam-reset).
     for (auto& slot : slots_)
         if (auto* nam = slot.active.load(std::memory_order_acquire))
             nam->resetState();
-    crossfadeSamplesRemaining_ = 0;
+    crossfadeSamplesRemaining_.fill(0);
+    coreWasBusy_.fill(false);
     smoothInit_ = false;
-    resetPedal();
+    resetPedalLocked();
 }
 
 bool NamAmpEngine::looksLikeNamJson(const juce::File& f) {
@@ -896,9 +983,14 @@ NamSlotInfo NamAmpEngine::getPedalInfo() const {
 }
 
 void NamAmpEngine::resetPedal() {
+    const std::lock_guard<std::mutex> serviceLock(serviceMutex_);
+    resetPedalLocked();
+}
+
+void NamAmpEngine::resetPedalLocked() {
     if (auto* nam = pedalSlot_.active.load(std::memory_order_acquire))
         nam->resetState();
-    pedalMix_ = 0.0f;
+    pedalMix_.fill(0.0f);
     pedalInGain_ = pedalOutGain_ = 1.0f;
     pedalSmoothInit_ = false;
 }
@@ -918,14 +1010,15 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
                     break;
             }
         }
-        pedalMix_ = 0.0f; // swapped model fades in from the dry signal
+        pedalMix_.fill(0.0f); // swapped model fades in from the dry signal
     }
 
     auto* nam = pedalSlot_.active.load(std::memory_order_acquire);
     const bool run = nam != nullptr && nam->dspL != nullptr;
     const float targetMix = (run && enabled) ? 1.0f : 0.0f;
-    if ((!run || !enabled) && pedalMix_ <= 0.0f)
+    if ((!run || !enabled) && !isPedalFading())
         return; // nothing loaded or switched off and faded out: transparent
+    blockLength_ = numSamples;
 
     const float tIn = dbToGain(std::clamp(inputDb, -36.0f, 36.0f));
     const float tOut = dbToGain(std::clamp(outputDb, -36.0f, 36.0f));
@@ -939,10 +1032,24 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
     const int chunkMax = static_cast<int>(pedalDry_.size());
     if (chunkMax <= 0) // prepare() has not run
         return;
+    std::array<bool, 2> busy{};
+    if (run) {
+        for (int c = 0; c < procCh; ++c) {
+            const auto start = nam->takeCore(c == 1);
+            if (start == CoreStart::FromSilence)
+                nam->startFromSilence(c == 1, normalize);
+            if (start == CoreStart::Busy) { // dry until the core is clean, then the usual fade-in
+                busy[static_cast<size_t>(c)] = true;
+                pedalMix_[static_cast<size_t>(c)] = 0.0f;
+            }
+        }
+    }
     for (int pos = 0; pos < numSamples; pos += chunkMax) {
         const int n = std::min(chunkMax, numSamples - pos);
-        float mixEnd = pedalMix_, inEnd = pedalInGain_, outEnd = pedalOutGain_;
+        float inEnd = pedalInGain_, outEnd = pedalOutGain_;
         for (int c = 0; c < procCh; ++c) {
+            if (busy[static_cast<size_t>(c)])
+                continue;
             float* ptr = buffer.getWritePointer(c) + pos;
             std::copy(ptr, ptr + n, pedalDry_.begin());
             float gi = pedalInGain_;
@@ -953,21 +1060,24 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
             inEnd = gi;
             if (run)
                 nam->processMono(ptr, n, c == 1, normalize);
-            float go = pedalOutGain_, mix = pedalMix_;
+            float go = pedalOutGain_, mix = pedalMix_[static_cast<size_t>(c)];
             for (int i = 0; i < n; ++i) {
                 go += coef * (tOut - go);
                 mix = mix < targetMix ? std::min(targetMix, mix + mixStep) : std::max(targetMix, mix - mixStep);
                 ptr[i] = pedalDry_[static_cast<size_t>(i)] + mix * (ptr[i] * go - pedalDry_[static_cast<size_t>(i)]);
             }
-            outEnd = go; mixEnd = mix;
+            outEnd = go; pedalMix_[static_cast<size_t>(c)] = mix;
         }
-        pedalInGain_ = inEnd; pedalOutGain_ = outEnd; pedalMix_ = mixEnd;
+        pedalInGain_ = inEnd; pedalOutGain_ = outEnd;
     }
+    if (procCh < 2)
+        pedalMix_[1] = pedalMix_[0];
     if (!stereoInput && numCh > 1)
         buffer.copyFrom(1, 0, buffer, 0, 0, numSamples);
 }
 
 void NamAmpEngine::collectGarbage() {
+    const std::lock_guard<std::mutex> serviceLock(serviceMutex_);
     for (auto& slot : retiredSlots_) {
         LoadedNam* retired = slot.exchange(nullptr, std::memory_order_acq_rel);
         delete retired;
@@ -979,6 +1089,34 @@ void NamAmpEngine::collectGarbage() {
         toDelete.swap(garbage_);
     }
     toDelete.clear();
+
+    // A model replaced meanwhile stays valid: it is freed by the next call at the earliest.
+    for (auto& slot : slots_)
+        if (auto* nam = slot.active.load(std::memory_order_acquire))
+            nam->cleanIdleCores();
+    if (auto* nam = pedalSlot_.active.load(std::memory_order_acquire))
+        nam->cleanIdleCores();
+}
+
+void NamAmpEngine::endBlock() noexcept {
+    int numSamples = std::exchange(blockLength_, 0);
+    if (numSamples <= 0)
+        numSamples = usualBlock_;
+    else if (std::exchange(previousBlock_, numSamples) == numSamples)
+        usualBlock_ = usualBlock_ > 0 ? std::min(usualBlock_, numSamples) : numSamples;
+    const double now = wallClockMs();
+    for (auto& slot : slots_)
+        if (auto* nam = slot.active.load(std::memory_order_relaxed))
+            nam->endBlock(numSamples, now);
+    if (auto* nam = pedalSlot_.active.load(std::memory_order_relaxed))
+        nam->endBlock(numSamples, now);
+}
+
+void NamAmpEngine::skipped(int numSamples) noexcept {
+    if (lastAmpChannel_ < 0) lastAmpChannel_ = kNumChannels; // no real channel: the next one differs from it
+    for (auto& ts : toneStack_) ts.paused = true;
+    if (numSamples > 0) blockLength_ = numSamples;
+    endBlock();
 }
 
 void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
@@ -1015,11 +1153,12 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
     // The 15 ms fade-in is for changes during playback. The first block after prepare() has nothing to change from,
     // even if its model was published after prepare().
     if (lastAmpChannel_ >= 0 && (activeAmpChannel != lastAmpChannel_ || justSwappedActive))
-        crossfadeSamplesRemaining_ = crossfadeTotalSamples_;
+        crossfadeSamplesRemaining_.fill(crossfadeTotalSamples_);
     lastAmpChannel_ = activeAmpChannel;
 
     auto* activeNam = slots_[static_cast<size_t>(activeAmpChannel)].active.load(std::memory_order_acquire);
     const bool runNam = params.useNam && activeNam != nullptr && activeNam->dspL != nullptr;
+    blockLength_ = numSamples;
 
     // Update interactive tone stack filters. Structural changes (channel, NAM, bright, rate, reset) snap all
     // coefficients here; knob-only changes of processed channels glide in the post-stage (32-sample sub-blocks).
@@ -1052,6 +1191,23 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
     const float coef = gainSmoothCoef_;
     const int procCh = stereoInput ? numCh : 1;
 
+    std::array<CoreStart, 2> coreStart{CoreStart::AsIs, CoreStart::AsIs};
+    for (int c = 0; c < numCh; ++c) {
+        auto& ts = toneStack_[static_cast<size_t>(c)];
+        if (c >= procCh) {
+            ts.paused = true;
+            continue;
+        }
+        const bool paused = std::exchange(ts.paused, false);
+        if (!runNam)
+            continue;
+        const auto start = coreStart[static_cast<size_t>(c)] = activeNam->takeCore(c == 1);
+        if (start != CoreStart::AsIs && paused)
+            ts.clearFilters(); // they hold the note the core has just forgotten
+        if (std::exchange(coreWasBusy_[static_cast<size_t>(c)], start == CoreStart::Busy) && start != CoreStart::Busy)
+            crossfadeSamplesRemaining_[static_cast<size_t>(c)] = crossfadeTotalSamples_;
+    }
+
     // Pre-stage: input gain + bright + tight HPF
     for (int c = 0; c < procCh; ++c) {
         float* ptr = buffer.getWritePointer(c);
@@ -1071,10 +1227,18 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
     // Core Amp Stage: NAM Neural Inference OR Built-in Multi-Stage Tube Amp
     if (runNam) {
         for (int c = 0; c < procCh; ++c) {
-            // After the built-in amp the DC blocker holds the constant level of its stages. A NAM start, a model swap
-            // and a channel that never played the built-in amp keep their state.
+            // After the built-in amp the DC blocker holds the constant level of its stages, and a cleaned core has been
+            // silent. A NAM start, a model swap and a channel that never played the built-in amp keep their state.
             auto& ts = toneStack_[static_cast<size_t>(c)];
-            if (std::exchange(ts.dcFromBuiltin, false))
+            const bool fromBuiltin = std::exchange(ts.dcFromBuiltin, false);
+            const auto start = coreStart[static_cast<size_t>(c)];
+            if (start == CoreStart::Busy) { // the core is being cleaned: silence for these few blocks, then a fade-in
+                const float level = activeNam->silentOutput(params.normalizeNam);
+                ts.dcBlock.settle(static_cast<double>(level));
+                juce::FloatVectorOperations::fill(buffer.getWritePointer(c), level, numSamples);
+                continue;
+            }
+            if (fromBuiltin || start == CoreStart::FromSilence)
                 ts.dcBlock.settle(static_cast<double>(activeNam->startFromSilence(c == 1, params.normalizeNam)));
             activeNam->processMono(buffer.getWritePointer(c), numSamples, c == 1, params.normalizeNam);
         }
@@ -1107,7 +1271,7 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
         float* ptr = buffer.getWritePointer(c);
         auto& ts = toneStack_[static_cast<size_t>(c)];
         float gOut = smoothedMasterGain_;
-        int fadeRem = crossfadeSamplesRemaining_;
+        int fadeRem = crossfadeSamplesRemaining_[static_cast<size_t>(c)];
         const bool toneGlide = !ts.sameKnobs(params);
         const float tFrom[5] = {ts.lastBass, ts.lastMid, ts.lastTreble, ts.lastPresence, ts.lastDepth};
         const float tTo[5] = {params.bass, params.mid, params.treble, params.presence, params.depth};
@@ -1140,16 +1304,18 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
             }
             ptr[i] = static_cast<float>(s);
         }
-        if (c == procCh - 1) {
+        if (c == procCh - 1)
             smoothedMasterGain_ = gOut;
-            crossfadeSamplesRemaining_ = fadeRem;
-        }
+        crossfadeSamplesRemaining_[static_cast<size_t>(c)] = fadeRem;
     }
+    if (procCh < 2)
+        crossfadeSamplesRemaining_[1] = crossfadeSamplesRemaining_[0];
 
     // Mirror mono amp output to stereo right channel if mono input mode
     if (!stereoInput && numCh >= 2) {
         buffer.copyFrom(1, 0, buffer, 0, 0, numSamples);
     }
+    endBlock();
 }
 
 } // namespace buzzrig

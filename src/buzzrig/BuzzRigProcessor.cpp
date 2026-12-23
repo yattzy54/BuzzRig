@@ -1795,7 +1795,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 
         ampEngine_.process(buffer, ampCh, ap, stereoIn);
     } else {
-        ampEngine_.skipped();
+        ampEngine_.skipped(numSamples);
     }
     if (keyGateActive_)
         applyKeyGateGain(buffer, procCh, numSamples);
