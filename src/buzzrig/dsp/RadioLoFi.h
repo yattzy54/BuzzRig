@@ -116,8 +116,8 @@ public:
         for (int i = 0; i < numSamples; ++i) {
             if (ctl_ == 0) { updateControl(); ctl_ = kCtlStep; }
             --ctl_;
-            pre_ += smoothCoef_ * (preTarget_ - pre_);
-            gain_ += smoothCoef_ * (gainTarget_ - gain_);
+            pre_ = glide(pre_, preTarget_);
+            gain_ = glide(gain_, gainTarget_);
             blend_ += smoothCoef_ * (blendTarget_ - blend_);
             mix_ = snap(mix_ + smoothCoef_ * (mixTarget_ - mix_), mixTarget_);
             bypass_ = approach(bypass_, bypassTarget_, rampStep_);
@@ -182,6 +182,13 @@ private:
     static float approach(float v, float target, float step) noexcept {
         if (v < target) return std::min(target, v + step);
         return std::max(target, v - step);
+    }
+
+    // Gains glide by ratio: the make-up gain falls about as fast as the pre gain rises. Linear glides let the level swell by up to
+    // 5 dB when Drive jumps from 0 to 100 (15-radio-int).
+    float glide(float v, float target) const noexcept {
+        const float ratio = target / v;
+        return std::abs(ratio - 1.0f) < 1e-5f ? target : v * std::exp(smoothCoef_ * std::log(ratio));
     }
 
     // ---- shapers ----------------------------------------------------------------

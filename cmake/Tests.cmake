@@ -17,7 +17,10 @@ set(BUZZRIG_MACOS_TESTS
 # Timeouts in seconds, at least 5x the time measured on an M-series Mac with 4 tests in parallel (22.12.2026).
 set(BUZZRIG_DEFAULT_TIMEOUT 120)
 set(BUZZRIG_TIMEOUT_buzzrig_doubler_layout_test 600)      # 109 s
+set(BUZZRIG_TIMEOUT_buzzrig_eq_position_test 400)         # 36 s
 set(BUZZRIG_TIMEOUT_buzzrig_multivoicer_test 400)         # 55 s
+set(BUZZRIG_TIMEOUT_buzzrig_radio_connect_test 200)       # 15 s
+set(BUZZRIG_TIMEOUT_buzzrig_radio_connect_test_di 400)    # 48 s
 set(BUZZRIG_TIMEOUT_buzzrig_rig_ab_test 600)              # 70 s
 set(BUZZRIG_TIMEOUT_buzzrig_rig_ab_test_di 900)           # 150 s
 set(BUZZRIG_TIMEOUT_buzzrig_trance_gate_connect_test 600) # 110 s
@@ -27,7 +30,7 @@ set(BUZZRIG_TIMEOUT_splice_unison_test 300)               # 44 s
 
 # Tests that run more checks with a DI WAV as argv[1]. The extra run is labelled `di` and is reported as skipped
 # when the file is absent (DI recordings are local and not in Git).
-set(BUZZRIG_DI_TESTS buzzrig_rig_ab_test buzzrig_shimmer_satellite_test buzzrig_transpose_parity_test)
+set(BUZZRIG_DI_TESTS buzzrig_radio_connect_test buzzrig_rig_ab_test buzzrig_shimmer_satellite_test buzzrig_transpose_parity_test)
 set(BUZZRIG_TEST_DI "${CMAKE_CURRENT_SOURCE_DIR}/docs/archive/v2/ab-verification/work/in/DI_A01.wav"
     CACHE FILEPATH "DI WAV (48 kHz) for the tests labelled 'di'")
 

@@ -2,6 +2,7 @@
 #include "BuzzRigEditor.h"
 #include "card/ModuleParams.h"
 #include "card/StateMigration.h"
+#include "card/modules/RadioDesc.h"
 
 #include <algorithm>
 #include <cmath>
@@ -470,6 +471,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     // 12-eq-position: first of the series with version hint 9. Pre-Cab = every older session.
     p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{param::kEqPosition, 9}, "EQ Position",
         juce::StringArray{"Pre-Cab", "End"}, 0));
+
+    // 15-radio-int: same series, version hint 9. Bypassed by default: older sessions and new instances sound as before.
+    {
+        auto desc = card::radioModuleDesc();
+        auto options = card::radioRegisterOptions(param::kRadioPrefix, 9);
+        for (std::size_t i = 0; i < desc.params.size(); ++i) {
+            options.info[i].name = "RADIO " + options.info[i].name;
+            if (desc.params[i].id == "bypass") desc.params[i].def = 1;
+        }
+        std::string error;
+        const bool ok = card::appendModuleParams(p, desc, options, error);
+        jassert(ok && error.empty());
+        juce::ignoreUnused(ok);
+    }
     return {p.begin(), p.end()};
 }
 
@@ -892,6 +907,8 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     ampEngine_.prepare(sampleRate_, maxBlockSize_);
     eqPreCab_.prepare(sampleRate_);
     eqEnd_.prepare(sampleRate_);
+    radio_.prepare(sampleRate_);
+    radioRunSamples_ = 0;
     eqFadeLength_ = std::max(1, static_cast<int>(std::lround(0.010 * sampleRate_)));
     cabEngine_.prepare(sampleRate_, maxBlockSize_);
     sub_.prepare(sampleRate_, maxBlockSize_);
@@ -975,6 +992,8 @@ void BuzzRigProcessor::releaseResources() {
     pedalWasOn_ = false;
     eqPreCab_.reset();
     eqEnd_.reset();
+    radio_.reset();
+    radioRunSamples_ = 0;
     cabEngine_.reset();
     sub_.reset();
     doubler_.reset();
@@ -1139,6 +1158,41 @@ void BuzzRigProcessor::processInputComp(juce::AudioBuffer<float>& buffer, int ch
         reduction = std::max(reduction, inputComp_.currentReductionDb());
     }
     uiCompGrDb_.store(on ? reduction : 0.0f, std::memory_order_relaxed);
+}
+
+// 15-radio-int. Float parameters have a step of 1, but their skewed mapping leaves the raw value a few ULP off the whole number
+// (420 -> 419.99997). Rounded as in the satellite: the two then sound the same bit for bit.
+RadioLoFi::Parameters BuzzRigProcessor::readRadioParameters() const noexcept {
+    auto choice = [this](const char* id) { return std::clamp(static_cast<int>(std::lround(getRaw(id))), 0, 2); };
+    RadioLoFi::Parameters rp;
+    rp.lowCutHz = std::round(getRaw(param::kRadioLowCut));
+    rp.highCutHz = std::round(getRaw(param::kRadioHighCut));
+    rp.drivePercent = std::round(getRaw(param::kRadioDrive));
+    rp.mode = static_cast<RadioLoFi::Mode>(choice(param::kRadioMode));
+    rp.mono = getBool(param::kRadioMono);
+    rp.noise = static_cast<RadioLoFi::Noise>(choice(param::kRadioNoise));
+    rp.mixPercent = std::round(getRaw(param::kRadioMix));
+    rp.bypass = getBool(param::kRadioBypass);
+    return rp;
+}
+
+// As the compressor: bypassed, it fades out over the 15 ms of the core and is then not run at all. The next switch-on starts from
+// cleared filters settled on the current settings and fades in; the first block after prepare plays at once.
+void BuzzRigProcessor::processRadio(juce::AudioBuffer<float>& buffer, int channels, int numSamples) noexcept {
+    const bool on = !getBool(param::kRadioBypass);
+    if (!on && radioRunSamples_ <= 0)
+        return;
+    auto rp = readRadioParameters();
+    if (radioRunSamples_ <= 0) {
+        rp.bypass = !rampSnap_;
+        radio_.setParameters(rp);
+        radio_.reset();
+    }
+    rp.bypass = !on;
+    radio_.setParameters(rp);
+    radioRunSamples_ = on ? static_cast<int>(0.02 * sampleRate_) // longer than the fade of the core
+                          : radioRunSamples_ - numSamples;
+    radio_.process(buffer.getWritePointer(0), channels > 1 ? buffer.getWritePointer(1) : nullptr, numSamples);
 }
 
 // 12-eq-position. Read once per block for both places.
@@ -1893,6 +1947,9 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                               getBool(param::kShimmerFreeze));
     }
 
+    // 11a2. Radio (15-radio-int): tab CREATIVE, so POST-FX does not switch it. No latency, no tail.
+    processRadio(buffer, procCh, numSamples);
+
     // 11b. EQ at the end (12-eq-position): behind every effect, so that it shapes the finished sound. No latency.
     processEqAt(true, buffer, eq);
     eqPos_ = eqPositionAt(numSamples);
@@ -2548,6 +2605,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kCabSecOn, 1.0f);
     for (int i = 0; i < 9; ++i) set(param::kEqBand[i], 0.0f);
     set(param::kEqPosition, 0.0f);
+    set(param::kRadioBypass, 1.0f);
     set(param::kEqMode, 0.0f);
     set(param::kApiLfGain, 0.0f); set(param::kApiLmfGain, 0.0f); set(param::kApiHmfGain, 0.0f); set(param::kApiHfGain, 0.0f);
     set(param::kApiLfPeak, 0.0f); set(param::kApiHfPeak, 0.0f); set(param::kApiFilter, 0.0f); set(param::kApiOut, 0.0f);
@@ -2841,7 +2899,9 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kSecPreFxOn, param::kSecPitchOn, param::kSecDriveOn, param::kSecModOn,
                            param::kLimOn, param::kLimCeiling, param::kPreEqOn,
                            param::kHm2On, param::kHm2Drive, param::kHm2Bass, param::kHm2Treble, param::kHm2Level,
-                           param::kSubLevel, param::kEqPosition};
+                           param::kSubLevel, param::kEqPosition,
+                           param::kRadioLowCut, param::kRadioHighCut, param::kRadioDrive, param::kRadioMode, param::kRadioMono,
+                           param::kRadioNoise, param::kRadioMix, param::kRadioBypass};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (const char* id : added) {
@@ -3406,6 +3466,9 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             parts.add(kEq[std::clamp(static_cast<int>(std::lround(getRaw(param::kEqMode))), 0, 3)]);
             break;
         }
+        case Area::Creative:
+            if (!getBool(param::kRadioBypass)) parts.add("RADIO 2x");
+            break;
         case Area::None:
             return "-";
     }

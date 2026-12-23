@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 194** · ✅ 48 · 🟡 100 · 🔄 6 · ➡️ 0 · ⬜ 40 · ⛔ 0
+**Всего 194** · ✅ 48 · 🟡 101 · 🔄 5 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (6)
+## Сейчас в работе (5)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -24,10 +24,9 @@
 | 🔄 [`05-nam-start-click`](TASKS.md) | MVP M1 | щелчок при старте сразу с NAM |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
-| 🔄 [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
 | 🔄 [`16-tooltips`](TASKS.md) | MVP M5 | показать всплывающие подсказки |
 
-## Можно брать по порядку волн (12)
+## Можно брать по порядку волн (13)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -43,6 +42,7 @@
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 | ⬜ [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
 | ⬜ [`25-freeze`](TASKS.md) | 1.5 E2 | Спектральный Freeze |
+| ⬜ [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
 ## Резерв по запросу (1)
 
@@ -62,10 +62,10 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (18)
+## Ждут зависимости или решения (17)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -81,12 +81,11 @@
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
-| ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect!, 15-radio-int |
+| ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-presets, 24-lead, 17-glitch-int, 19-synth-int, 20-multi-int |
 | ⬜ [`24-names`](TASKS.md) | 1.0 R4 | Замена чужих названий | после решения R21 |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`25-cloud`](TASKS.md) | 1.5 E2 | Гранулярное облако | 17-glitch-int |
-| ⬜ [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher | 15-radio-int |
 
 <!-- overview:end -->
 
@@ -304,11 +303,11 @@
 </details>
 
 <details>
-<summary><b>15 · Radio / Lo-Fi</b> — 1/3 готово, 1 частично</summary>
+<summary><b>15 · Radio / Lo-Fi</b> — 1/3 готово, 2 частично</summary>
 
 - ✅ `15-core` — ядро Radio, A1–A9 PASS; слух и хост ведутся в `15-sat` ([отчёт](iterations/15-core.md))
 - 🟡 `15-sat` — плагин `BuzzRig Radio`: 64/64; хост и слух не проверены ([отчёт](iterations/15-radio-satellite.md))
-- 🔄 `15-radio-int` — Radio в BuzzRig
+- 🟡 `15-radio-int` — Radio на CREATIVE, побитно равен сателлиту, по умолчанию выключен; осталось: хост, слух ([отчёт](iterations/15-radio-int.md))
 </details>
 
 <details>

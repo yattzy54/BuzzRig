@@ -17,6 +17,7 @@
 #include "dsp/PitchStage.h"
 #include "dsp/PolyPitchEngine.h"
 #include "dsp/PreEq.h"
+#include "dsp/RadioLoFi.h"
 #include "dsp/ReverseDelay.h"
 #include "dsp/SplicePitchEngine.h"
 #include "dsp/SubBlock.h"
@@ -325,6 +326,18 @@ inline constexpr const char* kSubLevel     = "subLevel";     // 0..100 %
 // EQ position (12-eq-position, R1): 0 = Pre-Cab (default, the only place of older builds), 1 = End: behind the time effects, before the
 // Doubler in its Studio position.
 inline constexpr const char* kEqPosition   = "eqPosition";
+
+// Radio / Lo-Fi (15-radio-int): the module card (src/card/modules/RadioDesc.h) registered with the prefix "radio_". Behind Shimmer, in
+// front of the EQ at the end of the chain. The one difference from the satellite: bypassed by default.
+inline constexpr const char* kRadioPrefix  = "radio_";
+inline constexpr const char* kRadioLowCut  = "radio_low_cut";
+inline constexpr const char* kRadioHighCut = "radio_high_cut";
+inline constexpr const char* kRadioDrive   = "radio_drive";
+inline constexpr const char* kRadioMode    = "radio_mode";
+inline constexpr const char* kRadioMono    = "radio_mono";
+inline constexpr const char* kRadioNoise   = "radio_noise";
+inline constexpr const char* kRadioMix     = "radio_mix";
+inline constexpr const char* kRadioBypass  = "radio_bypass";
 } // namespace param
 
 // 24-rig-ab: the parameters that belong to the project, not to side A or B: a side switch or a side copy leaves them alone.
@@ -512,8 +525,10 @@ public:
     float getCpuLoad() const noexcept { return uiCpuLoad_.load(std::memory_order_relaxed); }
     float takeCpuPeak() noexcept { return uiCpuPeak_.exchange(0.0f, std::memory_order_relaxed); }
     // Actual internal oversampling of the running blocks of one area of the chain (message thread).
-    enum class Area { None, PreFx, Pitch, Drive, Mod, Amp, Cab, PostFx, Eq };
+    enum class Area { None, PreFx, Pitch, Drive, Mod, Amp, Cab, PostFx, Eq, Creative };
     juce::String describeOversampling(Area area) const;
+    // 15-radio-int: the knobs as the core gets them; the editor asks its own core for the band that results.
+    RadioLoFi::Parameters readRadioParameters() const noexcept;
     // 24-sections: PreFx, Pitch, Drive, Mod only. On = own switch and the switch shared by the pair (see kSecPreFxOn).
     struct SectionIds { const char* own; const char* shared; const char* siblingOwn; };
     static SectionIds sectionIds(Area area) noexcept;
@@ -701,6 +716,9 @@ private:
     int preEqRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processPreEq(juce::AudioBuffer<float>& buffer, bool on) noexcept;
     juce::AudioBuffer<float> sectionDry_;
+    RadioLoFi radio_;             // 15-radio-int
+    int radioRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
+    void processRadio(juce::AudioBuffer<float>& buffer, int channels, int numSamples) noexcept;
     static constexpr int kStudioPedals = 5;
     std::array<float, kStudioPedals> sdMix_ {};
     std::array<bool, kStudioPedals> sdRunning_ {};

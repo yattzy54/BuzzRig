@@ -892,6 +892,13 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         knob->setTooltip("SUB: clean octave down below 125 Hz, added after the Cab, past the Amp. Closes with the gate. 0 % = off");
     refreshSubCard();
 
+    // ---- CREATIVE: Radio (15-radio-int) ----
+    for (const auto& [control, id] : {std::pair{"low_cut", param::kRadioLowCut}, std::pair{"high_cut", param::kRadioHighCut},
+                                      std::pair{"drive", param::kRadioDrive}, std::pair{"mix", param::kRadioMix}, std::pair{"mode", param::kRadioMode},
+                                      std::pair{"noise", param::kRadioNoise}, std::pair{"mono", param::kRadioMono}, std::pair{"bypass", param::kRadioBypass}})
+        connectControl(radioCard_, control, id);
+    refreshRadioCard();
+
     // ---- MOD: Pre-EQ (10-eq-connect) ----
     connectControl(preEqCard_, param::kPreEqOn, param::kPreEqOn);
     for (int i = 0; i < PreEq::kBands; ++i)
@@ -1297,6 +1304,22 @@ void BuzzRigEditor::refreshSubCard() {
                     && processor_.isSectionOn(BuzzRigProcessor::Area::Pitch);
     const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
     if (subCard_.getState() != state) subCard_.setState(state);
+}
+
+void BuzzRigEditor::refreshRadioCard() {
+    const auto p = processor_.readRadioParameters();
+    const auto state = p.bypass ? EffectCard::State::Off : EffectCard::State::Working;
+    if (radioCard_.getState() != state) radioCard_.setState(state);
+
+    RadioLoFi probe; // the 1.1 x Low Cut rule stays in the core, and the one of the audio thread is not read from here
+    probe.prepare(processor_.getSampleRate() > 0.0 ? processor_.getSampleRate() : 48000.0);
+    probe.setParameters(p);
+    const float high = probe.effectiveHighCutHz();
+    const bool limited = probe.highCutLimited();
+    if (auto* band = dynamic_cast<BandReadout*>(radioCard_.control("band")); band != nullptr && !band->shows(p.lowCutHz, high, p.highCutHz, limited))
+        band->setBand(p.lowCutHz, high, p.highCutHz, limited);
+    if (auto* title = radioCard_.caption("high_cut"))
+        title->setColour(juce::Label::textColourId, limited ? tokens::status::clipRed : tokens::text::secondary);
 }
 
 void BuzzRigEditor::refreshHm2Card() {
@@ -1953,8 +1976,10 @@ void BuzzRigEditor::timerCallback() {
             values[13] = read(param::kRdlSync);
             values[14] = reverseShownMs();
             break;
-        case ActiveTab::Synth:
         case ActiveTab::Creative:
+            refreshRadioCard();
+            return;
+        case ActiveTab::Synth:
         case ActiveTab::Cab:
         case ActiveTab::Tone3000:
             return;
@@ -3911,7 +3936,7 @@ void BuzzRigEditor::refreshStatusStrip() {
     using Area = BuzzRigProcessor::Area;
     static constexpr Area kAreas[SignalChainNavBar::kTabs] = { // order = SignalChainNavBar::Tab
         Area::None, Area::PreFx, Area::Pitch, Area::Drive, Area::Mod, Area::Amp,
-        Area::Eq, Area::Cab, Area::PostFx, Area::None, Area::None};
+        Area::Eq, Area::Cab, Area::PostFx, Area::Creative, Area::None};
     juce::String input = "DI " + db(processor_.getInputLevelDb());
     input << "  KEY " << (processor_.isKeyBusConnected() ? db(juce::Decibels::gainToDecibels(keyPeakHold_, -100.0f)) : juce::String("--"));
     statusStrip_.setCells({percent(processor_.getCpuLoad()) + " pk " + percent(cpuPeakHold_), latency,

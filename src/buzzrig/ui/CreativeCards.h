@@ -1,7 +1,7 @@
 // CreativeCards — the three cards of the CREATIVE tab as data (16-ui-creative): Glitch, Radio, Multivoicer.
 // Every parameter of a module description (src/card/) has exactly one control whose id is that parameter id; ranges,
 // defaults, units and choices are read from the description. "band", "lanes" and "steps" are read-outs, not parameters.
-// The connecting tasks (15-radio-int, 17-glitch-int, 20-multi-int) attach parameters and feed the read-outs.
+// Radio is connected (15-radio-int), by the editor; 17-glitch-int and 20-multi-int attach the parameters of the other two.
 //
 // Not taken from the satellites: preset export/import and factory presets (BuzzRig has its own presets), the PDC line
 // (the footer shows the latency), the satellite's standalone title and status line.
@@ -25,6 +25,9 @@ public:
     void setBand(float lowHz, float highHz, float requestedHighHz, bool limited) {
         low_ = lowHz; high_ = highHz; requested_ = requestedHighHz; limited_ = limited;
         repaint();
+    }
+    bool shows(float lowHz, float highHz, float requestedHighHz, bool limited) const noexcept {
+        return low_ == lowHz && high_ == highHz && requested_ == requestedHighHz && limited_ == limited;
     }
     juce::String bandText() const { return hz(low_) + " - " + hz(high_); }
     juce::String limitText() const { return limited_ ? "HIGH CUT LIMITED (set " + hz(requested_) + ")" : juce::String(); }

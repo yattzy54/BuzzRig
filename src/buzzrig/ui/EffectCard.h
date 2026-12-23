@@ -164,6 +164,13 @@ public:
         return nullptr;
     }
 
+    // The title above a control (nullptr: it has none).
+    juce::Label* caption(const juce::String& id) const {
+        for (const auto& p : parts_)
+            if (p.id == id) return p.title.get();
+        return nullptr;
+    }
+
     void setState(State s) {
         state_ = s;
         const bool live = s != State::NotConnected;

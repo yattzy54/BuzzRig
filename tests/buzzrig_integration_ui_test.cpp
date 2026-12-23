@@ -591,6 +591,7 @@ int main(int argc, char** argv) {
             {Nav::Eq, {P::kEqMode, P::kDoublerLayout}},
             {Nav::Cab, {P::kCabAOn, P::kCabBOn, P::kCabALevel}},
             {Nav::PostFx, {P::kDlyOn, P::kRevOn, P::kShimmerOn, "postFxPageTime"}},
+            {Nav::Creative, {P::kRadioLowCut, P::kRadioHighCut, P::kRadioDrive, P::kRadioMix, P::kRadioMono, P::kRadioBypass}},
         };
         juce::StringArray misplaced;
         for (const auto& [tab, list] : home)
@@ -1284,7 +1285,8 @@ int main(int argc, char** argv) {
             nav->onSelectTab(tab);
             auto* card = dynamic_cast<EffectCard*>(byId(*editor, id));
             if (card == nullptr) continue;
-            if (card->getState() != EffectCard::State::NotConnected || card->stateText() != "NOT CONNECTED")
+            const bool connected = juce::String(id) == "card.radio"; // 15-radio-int, bypassed in a new instance
+            if (card->getState() != (connected ? EffectCard::State::Off : EffectCard::State::NotConnected) || card->stateText() != (connected ? "OFF" : "NOT CONNECTED"))
                 wrong.add(juce::String(id) + " state " + card->stateText());
             const auto box = editor->getLocalArea(card->getParentComponent(), card->getBox());
             if (!juce::Rectangle<int>(0, 154, 1140, 524).contains(box)) wrong.add(juce::String(id) + " outside " + box.toString());
@@ -1293,7 +1295,7 @@ int main(int argc, char** argv) {
             if (tab == Nav::Creative) boxes.push_back(box);
         }
         check(wrong.isEmpty() && juce::String(EffectCard::kCaption) == "NOT CONNECTED YET",
-              "C1 SYNTH and CREATIVE show their cards, not connected, inside the stage", wrong.joinIntoString("; "));
+              "C1 SYNTH and CREATIVE show their cards inside the stage; only Radio is connected", wrong.joinIntoString("; "));
 
         const auto values = parameterValues(proc);
         juce::StringArray learnable;
@@ -1302,7 +1304,7 @@ int main(int argc, char** argv) {
         for (const auto& [tab, id] : cards) {
             nav->onSelectTab(tab);
             auto* card = dynamic_cast<EffectCard*>(byId(*editor, id));
-            if (card == nullptr) continue;
+            if (card == nullptr || juce::String(id) == "card.radio") continue; // D11 below
             const auto box = editor->getLocalArea(card->getParentComponent(), card->getBox());
             for (int x = box.getX() + 20; x < box.getRight(); x += 60)
                 for (int y = box.getY() + 20; y < box.getBottom(); y += 50)
@@ -1318,8 +1320,8 @@ int main(int argc, char** argv) {
         }
         proc.performHousekeeping();
         check(parameterValues(proc) == values && stateOf(proc) == untouched && proc.getMidiLearn().armedParam().isEmpty(),
-              "C2 mouse, wheel and keys on the cards change neither parameters nor state");
-        check(learnable.isEmpty(), "C3 no card is a MIDI Learn target", learnable.joinIntoString(" "));
+              "C2 mouse, wheel and keys on the cards that are not connected change neither parameters nor state");
+        check(learnable.isEmpty(), "C3 no card that is not connected is a MIDI Learn target", learnable.joinIntoString(" "));
 
         // the component with every kind of control, as the next tasks will describe their cards
         using K = EffectCard::Kind;
@@ -1399,10 +1401,12 @@ int main(int argc, char** argv) {
             {"card.radio", card::radioModuleDesc(), "band", 8},
             {"card.multivoicer", card::multivoicerModuleDesc(), "lanes", 9}};
         juce::StringArray set_, data, layout, moved, coloured;
-        std::vector<std::pair<juce::Component*, double>> values;
+        std::vector<std::pair<juce::Component*, double>> values; // not connected
+        int controls3 = 0;
         for (const auto& m : modules) {
             auto* c = dynamic_cast<EffectCard*>(byId(*editor, m.id));
             if (c == nullptr) { set_.add(juce::String(m.id) + " missing"); continue; }
+            const bool connected = juce::String(m.id) == "card.radio"; // 15-radio-int: its controls carry the parameter ids
             if (static_cast<int>(m.desc.params.size()) != m.params) set_.add(juce::String(m.id) + " description changed");
             juce::StringArray expected, listed;
             for (const auto& p : m.desc.params) expected.add(p.id);
@@ -1415,7 +1419,7 @@ int main(int argc, char** argv) {
             collectAll(*c, all);
             for (const auto& id : expected) {
                 int n = 0;
-                for (auto* child : all) n += child->getComponentID() == juce::String(m.id) + "." + id ? 1 : 0;
+                for (auto* child : all) n += child->getComponentID() == (connected && id != m.readout ? "radio_" + id : juce::String(m.id) + "." + id) ? 1 : 0;
                 if (n != 1 || c->control(id) == nullptr) set_.add(juce::String(m.id) + "." + id + " x" + juce::String(n));
             }
             std::vector<juce::Component*> inputs; // nothing to press or turn that is not one of them
@@ -1443,10 +1447,11 @@ int main(int argc, char** argv) {
                         || juce::roundToInt(valueOf(k)) != juce::roundToInt(p.def) + (combo ? 1 : 0))
                         data.add(name + " " + items.joinIntoString("|") + " = " + juce::String(valueOf(k)));
                 } else if (p.kind == card::ParamKind::Bool) {
-                    if (dynamic_cast<juce::Button*>(k) == nullptr || valueOf(k) != p.def) data.add(name + " is not a button at its default");
+                    const double def = connected && p.id == "bypass" ? 1.0 : p.def; // the only default BuzzRig changes
+                    if (dynamic_cast<juce::Button*>(k) == nullptr || valueOf(k) != def) data.add(name + " is not a button at its default");
                 } else {
                     auto* s = dynamic_cast<juce::Slider*>(k);
-                    if (s == nullptr || s->getMinimum() != p.min || s->getMaximum() != p.max || std::abs(s->getValue() - p.def) > 1e-9)
+                    if (s == nullptr || s->getMinimum() != p.min || s->getMaximum() != p.max || std::abs(s->getValue() - p.def) > (connected ? 1e-3 : 1e-9))
                         data.add(name + " range or default");
                     else if (s->getSliderStyle() != juce::Slider::IncDecButtons && juce::jmin(s->getWidth(), s->getHeight() - s->getTextBoxHeight()) < 44)
                         layout.add(name + " knob under 44 px");
@@ -1456,13 +1461,15 @@ int main(int argc, char** argv) {
             for (const auto& k : c->spec().controls) {
                 auto* made = c->control(k.id);
                 if (made == nullptr) continue;
+                ++controls3;
+                if (connected) continue;
                 values.emplace_back(made, valueOf(made));
                 // colourless while not connected: no pixel of the control as painted on screen has a hue
                 if (const int hued = huedPixels(*c, *made); hued > 0) coloured.add(juce::String(m.id) + "." + k.id + " " + juce::String(hued));
             }
         }
-        check(set_.isEmpty() && values.size() == 32, "D1 every parameter of the three descriptions has exactly one control; the only others are steps, band, lanes",
-              juce::String(static_cast<int>(values.size())) + " " + set_.joinIntoString("; "));
+        check(set_.isEmpty() && controls3 == 32, "D1 every parameter of the three descriptions has exactly one control; the only others are steps, band, lanes",
+              juce::String(controls3) + " " + set_.joinIntoString("; "));
         check(data.isEmpty(), "D2 choices, ranges and defaults are those of the descriptions", data.joinIntoString("; "));
         check(layout.isEmpty(), "D3 knobs of 44 px or more, captions whole, nothing overlaps or leaves its card", layout.joinIntoString("; "));
         check(coloured.isEmpty(), "D4 not connected: the controls have no accent colour", coloured.joinIntoString("; "));
@@ -1473,10 +1480,67 @@ int main(int argc, char** argv) {
             if (valueOf(c) != was || c->isEnabled() || c->getWantsKeyboardFocus()) moved.add(c->getComponentID());
         proc.performHousekeeping();
         check(moved.isEmpty() && parameterValues(proc) == parameters && stateOf(proc) == untouched,
-              "D5 mouse, wheel and keys move no control, parameter or state", moved.joinIntoString(" "));
+              "D5 mouse, wheel and keys on Glitch and Multivoicer move no control, parameter or state", moved.joinIntoString(" "));
 
         juce::StringArray scaled = scaleFaults(*editor, shots, "creative-");
         check(scaled.isEmpty(), "D6 CREATIVE at 100, 150 and 200 %: nothing lies on anything", scaled.joinIntoString("; "));
+
+        { // 15-radio-int: every control moves its own parameter, is a MIDI Learn target and follows automation
+            auto* c = dynamic_cast<EffectCard*>(byId(*editor, "card.radio"));
+            auto* learn = dynamic_cast<juce::Button*>(byId(*editor, "midiLearn"));
+            auto* layer = firstOf<MidiLearnLayer>(*editor);
+            tick(*editor);
+            learn->setToggleState(true, juce::sendNotificationSync);
+            juce::StringArray targets, faults;
+            for (const auto& t : layer->targets()) targets.add(t.paramId);
+            learn->setToggleState(false, juce::sendNotificationSync);
+            for (const auto& p : card::radioModuleDesc().params) {
+                const juce::String id = "radio_" + juce::String(p.id);
+                auto* own = proc.getAPVTS().getParameter(id);
+                auto* k = c->control(p.id);
+                if (own == nullptr || k == nullptr || !targets.contains(id)) { faults.add(id + " missing"); continue; }
+                const auto was = parameterValues(proc);
+                const float start = own->getValue();
+                if (auto* slider = dynamic_cast<juce::Slider*>(k)) slider->setValue(slider->proportionOfLengthToValue(0.8), juce::sendNotificationSync);
+                else if (auto* sw = dynamic_cast<EffectCard::Segments*>(k)) dynamic_cast<juce::Button*>(sw->getChildComponent(1))->onClick();
+                else if (auto* b = dynamic_cast<juce::Button*>(k)) b->setToggleState(!b->getToggleState(), juce::sendNotificationSync);
+                const auto now = parameterValues(proc);
+                for (int i = 0; i < static_cast<int>(now.size()); ++i)
+                    if ((now[static_cast<size_t>(i)] != was[static_cast<size_t>(i)]) != (proc.getParameters()[i] == own)) faults.add(id + " moves " + juce::String(i));
+                for (const float v : {0.0f, 1.0f, start}) { // as the host would
+                    own->setValueNotifyingHost(v);
+                    if (std::abs(valueOf(k) - own->convertFrom0to1(own->getValue())) > 1.0e-3) faults.add(id + " does not follow");
+                }
+            }
+            check(faults.isEmpty(), "D11 RADIO: eight controls, eight parameters, all learnable, all follow the host", faults.joinIntoString("; "));
+
+            auto* band = dynamic_cast<buzzrig::BandReadout*>(c->control("band"));
+            auto* title = c->caption("high_cut");
+            const auto red = buzzrig::tokens::status::clipRed;
+            juce::StringArray seen;
+            auto look2 = [&] {
+                tick(*editor);
+                seen.add(c->stateText() + ", " + band->bandText() + ", " + band->limitText() + (title->findColour(juce::Label::textColourId) == red ? ", red" : ", grey"));
+            };
+            look2();
+            set(proc, P::kRadioBypass, 0.0f);
+            look2();
+            if (shots != juce::File()) scaleFaults(*editor, shots, "radio-on-");
+            set(proc, P::kRadioLowCut, 1500.0f);
+            set(proc, P::kRadioHighCut, 1000.0f);
+            set(proc, P::kRadioNoise, 2.0f);
+            look2();
+            if (shots != juce::File()) scaleFaults(*editor, shots, "radio-limited-");
+            check(proc.describeOversampling(BuzzRigProcessor::Area::Creative) == "RADIO 2x", "D12 the status strip names Radio while it runs");
+            for (auto* id : {P::kRadioLowCut, P::kRadioHighCut, P::kRadioNoise, P::kRadioBypass}) {
+                auto* prm = proc.getAPVTS().getParameter(id);
+                prm->setValueNotifyingHost(prm->getDefaultValue());
+            }
+            look2();
+            const juce::StringArray expected2{"OFF, 420 Hz - 2.80 kHz, , grey", "ON, 420 Hz - 2.80 kHz, , grey",
+                                              "ON, 1.50 kHz - 1.65 kHz, HIGH CUT LIMITED (set 1.00 kHz), red", "OFF, 420 Hz - 2.80 kHz, , grey"};
+            check(seen == expected2, "D13 the card shows whether it sounds and the band in use; red while the High Cut is held up", seen.joinIntoString(" | "));
+        }
 
         // what the connecting tasks will use: the switches and read-outs answer once the card works
         auto* mv = dynamic_cast<EffectCard*>(byId(*editor, "card.multivoicer"));
@@ -1784,7 +1848,8 @@ int main(int argc, char** argv) {
               juce::String(position) + " / " + juce::String(ids.hashCode64()));
         check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;limOn;limCeiling;preEqOn;"
                        "preEq1Freq;preEq1Q;preEq1Gain;preEq2Freq;preEq2Q;preEq2Gain;preEq3Freq;preEq3Q;preEq3Gain;"
-                       "hm2On;hm2Drive;hm2Bass;hm2Treble;hm2Level;subLevel;eqPosition;", "T10b new parameters only at the end", added);
+                       "hm2On;hm2Drive;hm2Bass;hm2Treble;hm2Level;subLevel;eqPosition;"
+                       "radio_low_cut;radio_high_cut;radio_drive;radio_mode;radio_mono;radio_noise;radio_mix;radio_bypass;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales
