@@ -29,7 +29,7 @@
 | 🔄 [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
-## Можно брать по порядку волн (11)
+## Можно брать по порядку волн (12)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -39,6 +39,7 @@
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
 | ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead |
+| ⬜ [`24-names`](TASKS.md) | 1.0 R4 | Замена чужих названий |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
 | ⬜ [`25-air`](TASKS.md) | 1.5 E2 | Air Mix |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
@@ -66,7 +67,7 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 18-tracker!, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (14)
+## Ждут зависимости или решения (13)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -81,7 +82,6 @@
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 17-glitch-int, 19-synth-int, 20-multi-int |
-| ⬜ [`24-names`](TASKS.md) | 1.0 R4 | Замена чужих названий | после решения R21 |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`25-cloud`](TASKS.md) | 1.5 E2 | Гранулярное облако | 17-glitch-int |
 
@@ -421,7 +421,7 @@
 - ⬜ `24-simple` — Простое управление и Advanced
 - ⬜ `24-lead` — Переключение Rhythm/Lead
 - ⬜ `24-bank` — Заводская библиотека 1.0
-- 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решения R20 и R21 ([отчёт](iterations/24-rights.md))
+- 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решение R20 ([отчёт](iterations/24-rights.md))
 - 🟡 `24-notices` — тексты вложены во все 32 бандла и открываются кнопкой LICENSES; осталось: живое окно в хосте ([отчёт](iterations/24-notices.md))
 - ⬜ `24-names` — замена чужих названий
 
