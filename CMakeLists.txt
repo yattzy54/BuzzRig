@@ -969,6 +969,10 @@ target_link_libraries(buzzrig_nam_library_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# AIR MIX core (v3 25-air): the voice is the Splice engine of polypitch_dsp.
+add_executable(buzzrig_air_block_test tests/buzzrig_air_block_test.cpp)
+target_link_libraries(buzzrig_air_block_test PRIVATE polypitch_dsp)
+
 # Spectral Freeze core (v3 25-freeze). RealFFT.h uses Accelerate on macOS; no host or JUCE dependencies.
 add_executable(buzzrig_spectral_freeze_test tests/buzzrig_spectral_freeze_test.cpp)
 target_include_directories(buzzrig_spectral_freeze_test PRIVATE src)
