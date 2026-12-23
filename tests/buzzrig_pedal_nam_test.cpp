@@ -1,5 +1,6 @@
 // buzzrig_pedal_nam_test — regression test for v3 card 05-pedal-nam: the Pedal NAM slot of NamAmpEngine (no tone stack,
 // input calibration + output trim, independent of the four amp slots). Self-contained (synthetic Linear/LSTM models).
+// P12 (05-pedal-dc): the constant level a model puts out at zero input is taken off, and nothing else is.
 #include <juce_core/juce_core.h>
 
 #include "buzzrig/dsp/NamAmpEngine.h"
@@ -69,6 +70,15 @@ juce::File writeLstmModel(const juce::File& dir, int hidden, double modelRate) {
     const auto f = dir.getChildFile("lstm" + juce::String(hidden) + ".nam");
     f.replaceWithText("{\"version\":\"0.5.4\",\"architecture\":\"LSTM\",\"config\":{\"num_layers\":1,\"input_size\":1,\"hidden_size\":" +
                       juce::String(hidden) + "},\"weights\":[" + w + "],\"sample_rate\":" + juce::String(modelRate, 1) + "}");
+    return f;
+}
+
+// y = 0.8 x + 0.35 x[-1] + bias, with a loudness tag: `normalize` scales it by -6 dB.
+juce::File writeBiasModel(const juce::File& dir, double bias) {
+    const auto f = dir.getChildFile("bias" + juce::String(juce::roundToInt(bias * 1000.0)) + ".nam");
+    f.replaceWithText("{\"version\":\"0.5.4\",\"architecture\":\"Linear\",\"metadata\":{\"loudness\":-12.0},"
+                      "\"config\":{\"receptive_field\":2,\"bias\":true},\"weights\":[0.8,0.35," + juce::String(bias, 6)
+                      + "],\"sample_rate\":48000.0}");
     return f;
 }
 
@@ -142,6 +152,83 @@ double rms(const std::vector<float>& v, size_t from) {
 }
 double maxDiff(const std::vector<float>& a, const std::vector<float>& b) {
     double m = 0; for (size_t i = 0; i < a.size(); ++i) m = std::max(m, std::abs(double(a[i]) - b[i])); return m;
+}
+
+// The pedal as the processor runs it in front of an amp section that is off. Returns L then R.
+struct Player {
+    NamAmpEngine e;
+    double sr;
+    int block;
+    bool stereo, normalize;
+    float outDb;
+    long allocs = 0;
+    Player(double s, int b, bool st, bool norm, float out) : sr(s), block(b), stereo(st), normalize(norm), outDb(out) { e.prepare(s, b); }
+    std::vector<float> run(double ms, double amp, bool on = true) {
+        const int n = juce::roundToInt(ms * 0.001 * sr);
+        std::vector<float> y(static_cast<size_t>(2 * n));
+        for (int off = 0; off < n; off += block) {
+            const int len = std::min(block, n - off);
+            Buf b(2, len);
+            for (int i = 0; i < len; ++i)
+                for (int c = 0; c < 2; ++c)
+                    b.setSample(c, i, static_cast<float>(amp * std::sin(6.283185307179586 * 110.0 * (off + i) / sr)));
+            const long before = gAllocs;
+            gArmed = true;
+            if (on || e.isPedalFading()) e.processPedal(b, 0.0f, outDb, normalize, stereo, on);
+            e.skipped(len);
+            gArmed = false;
+            allocs += gAllocs - before;
+            for (int c = 0; c < 2; ++c) std::copy_n(b.getReadPointer(c), len, y.begin() + c * n + off);
+        }
+        return y;
+    }
+};
+double peakDb(const std::vector<float>& v) {
+    double m = 1.0e-15; for (float x : v) m = std::max(m, std::abs(double(x)));
+    return 20.0 * std::log10(m);
+}
+
+void constantLevel(const juce::File& dir) {
+    const auto biased = writeBiasModel(dir, 0.05), other = writeBiasModel(dir, -0.2), clean = writeBiasModel(dir, 0.0);
+    const auto lstm = writeLstmModel(dir, 8, 48000.0);
+    const auto quiet = [](const std::vector<float>& y, const std::string& what) {
+        check(peakDb(y) <= -90.0, "P12 " + what + " (" + std::to_string(peakDb(y)) + " dBFS)");
+    };
+    for (double sr : {44100.0, 48000.0, 96000.0})
+    for (int block : {1, 64, 512})
+    for (bool stereo : {true, false})
+    for (bool normalize : {false, true}) {
+        const std::string tag = " sr=" + std::to_string(int(sr)) + " blk=" + std::to_string(block)
+                              + (stereo ? " stereo" : " mono") + (normalize ? " normalized" : "");
+        for (const auto& model : {biased, lstm})
+        for (float outDb : {0.0f, 12.0f}) {
+            const std::string at = tag + " " + model.getFileName().toStdString() + " out " + std::to_string(int(outDb));
+            Player p(sr, block, stereo, normalize, outDb);
+            check(p.e.loadPedalModel(model).isEmpty(), "P12 load" + at);
+            quiet(p.run(100.0, 0.0), "silent from the first sample" + at);
+            quiet(p.run(40.0, 0.0, false), "silent while it is switched off" + at);
+            quiet(p.run(40.0, 0.0), "silent when switched on again" + at);
+            const double heard = peakDb(p.run(100.0, 0.3)); // the small LSTM is a quiet one
+            check(heard > -80.0, "P12 the pedal is heard (" + std::to_string(heard) + " dBFS)" + at);
+            p.run(20.0, 0.0, false);
+            p.run(500.0, 0.0, false);
+            quiet(p.run(100.0, 0.0), "silent after a pause" + at);
+            check(p.e.loadPedalModel(other).isEmpty(), "P12 load the other model" + at);
+            quiet(p.run(100.0, 0.0), "silent after a model swap" + at);
+            p.e.resetPedal();
+            quiet(p.run(40.0, 0.0), "silent after a reset" + at);
+            check(p.allocs == 0, "P12 zero allocations (" + std::to_string(p.allocs) + ")" + at);
+        }
+        // Only the constant goes: the notes, the lows among them, are those of the model without it.
+        Player a(sr, block, stereo, normalize, 0.0f), b(sr, block, stereo, normalize, 0.0f);
+        check(a.e.loadPedalModel(biased).isEmpty() && b.e.loadPedalModel(clean).isEmpty(), "P12 load the pair" + tag);
+        for (const char* part : {"first note", "second note"}) {
+            const double d = maxDiff(a.run(150.0, 0.3), b.run(150.0, 0.3));
+            check(d < 1.0e-6, std::string("P12 ") + part + " as without the constant (" + std::to_string(d) + ")" + tag);
+            const double off = maxDiff(a.run(30.0, 0.3, false), b.run(30.0, 0.3, false));
+            check(off < 1.0e-6, std::string("P12 switch-off after the ") + part + " (" + std::to_string(off) + ")" + tag);
+        }
+    }
 }
 } // namespace
 
@@ -293,6 +380,8 @@ int main() {
             check(off <= 1e-6 && e.isPedalFading() == control.isPedalFading(), "P11 switch-off fade (" + std::to_string(off) + ")" + tag);
         }
     }
+
+    constantLevel(dir);
 
     std::cout << (gRun - gFail) << "/" << gRun << " checks passed\n";
     return gFail == 0 ? 0 : 1;

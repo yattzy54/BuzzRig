@@ -1029,6 +1029,9 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
     const int procCh = stereoInput ? numCh : 1;
     const float coef = gainSmoothCoef_;
     const float mixStep = 1.0f / static_cast<float>(crossfadeTotalSamples_);
+    // Biased models put out a constant at zero input. It would go on into the drives and the amp (05-pedal-dc), and there
+    // is no filter here to take it out: the notes stay as they are, the lows included.
+    const float constant = run ? nam->silentOutput(normalize) : 0.0f;
     // A host block may exceed the prepared one (05-pedal-block): chunks of the scratch size. Every channel starts a
     // chunk from the same gain and fade state, which advances once per chunk.
     const int chunkMax = static_cast<int>(pedalDry_.size());
@@ -1066,7 +1069,7 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
             for (int i = 0; i < n; ++i) {
                 go += coef * (tOut - go);
                 mix = mix < targetMix ? std::min(targetMix, mix + mixStep) : std::max(targetMix, mix - mixStep);
-                ptr[i] = pedalDry_[static_cast<size_t>(i)] + mix * (ptr[i] * go - pedalDry_[static_cast<size_t>(i)]);
+                ptr[i] = pedalDry_[static_cast<size_t>(i)] + mix * ((ptr[i] - constant) * go - pedalDry_[static_cast<size_t>(i)]);
             }
             outEnd = go; pedalMix_[static_cast<size_t>(c)] = mix;
         }
