@@ -29,6 +29,7 @@
 #include <array>
 #include <atomic>
 #include <functional>
+#include <optional>
 #include <vector>
 
 namespace buzzrig {
@@ -478,6 +479,29 @@ public:
     bool isCabIrLoadPending(int cabIndex) const { return cabEngine_.isLoadPending(cabIndex); }
     int getNumCabConvolutions() const { return cabEngine_.liveConvolutions(); }
 
+    // ---- 11-cab-align: line up what the convolutions of Cab A and Cab B hold (message thread) ----
+    // measure only suggests: Delay of both cabs, and Phase of B so that it matches A (Phase of A is never written). apply writes
+    // the suggestion as one host gesture, undo puts back exactly the values from before. A suggestion belongs to the two IRs, the side,
+    // the project and the preset it was made for; undo also ends with any later change of the four parameters. Nothing is saved.
+    struct CabAlign {
+        enum class State {
+            Idle, Suggested, Applied, Undone,
+            Unsure,   // the IRs have too little in common: nothing was changed
+            CabOff,   // one of the two is switched off
+            Busy,     // an IR is still being read, or the sides are being exchanged
+            Outdated  // an IR, the side or the project changed: measure again
+        };
+        State state = State::Idle;
+        std::array<float, 2> delayMs{};  // Suggested, Applied: Delay of A and B on the grid of the parameters
+        bool flipped = false;            // B has the opposite polarity of A
+        float match = 0.0f;              // 0..1, correlation of the two at the best shift
+        bool canUndo = false;
+    };
+    CabAlign getCabAlignment();
+    void measureCabAlignment(); // some 10 ms of work
+    void applyCabAlignment();
+    void undoCabAlignment();
+
     // Download a TONE3000 model and load it directly into an Amp slot (0..3) or Cab slot (0..1)
     void downloadAndLoadT3KModel(const t3k::Tone& tone,
                                  const t3k::Model& model,
@@ -596,6 +620,25 @@ private:
     bool writeAmpCabChoiceSetting() const;
     void updateReportedLatency();
     void publishPendingValues(); // message thread: CC and loader values the audio already uses -> parameters
+
+    // 11-cab-align
+    static constexpr std::array<const char*, 4> kCabAlignIds{param::kCabADelay, param::kCabBDelay, param::kCabAPhase, param::kCabBPhase};
+    using CabAlignValues = std::array<float, 4>; // normalised, order of kCabAlignIds
+    struct CabAlignKey {
+        std::array<juce::uint32, 2> ir{};
+        std::uint32_t rig = 0;
+        int side = 0;
+        bool operator==(const CabAlignKey&) const = default;
+    };
+    CabAlignKey cabAlignKey() const;
+    CabAlignValues readCabAlignValues() const;
+    void writeCabAlignValues(const CabAlignValues& values);
+    void pollCabAlignment(); // drops what no longer fits
+    struct CabAlignUndo { CabAlignKey key; CabAlignValues before{}, after{}; };
+    CabAlign cabAlign_;
+    CabAlignKey cabAlignKey_; // of cabAlign_
+    std::optional<CabAlignUndo> cabAlignUndo_;
+    std::atomic<std::uint32_t> rigEpoch_{0}; // +1 with every rig that replaces the playing one: project, preset, program, side
 
     // Saved state. The rig is what a side or a user preset holds; `withProject` adds MIDI map, scale and LEARN target.
     std::unique_ptr<juce::XmlElement> createRigXml(bool withProject);

@@ -14,16 +14,15 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 199** · ✅ 48 · 🟡 105 · 🔄 10 · ➡️ 0 · ⬜ 36 · ⛔ 0
+**Всего 199** · ✅ 48 · 🟡 106 · 🔄 9 · ➡️ 0 · ⬜ 36 · ⛔ 0
 
-## Сейчас в работе (10)
+## Сейчас в работе (9)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`05-pedal-dc`](TASKS.md) | 1.0 R3 | постоянный уровень Pedal NAM |
 | 🔄 [`05-amp-stale`](TASKS.md) | MVP M1 | встроенный усилитель доигрывает старый звук |
 | 🔄 [`24-mute-stale`](TASKS.md) | MVP M1 | старый звук после тюнера и смены раскладки DRIVE |
-| 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`16-sanitizers`](TASKS.md) | MVP M6 | полный набор тестов под ASan, UBSan и TSan |
 | 🔄 [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB |
@@ -31,11 +30,12 @@
 | 🔄 [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
-## Можно брать по порядку волн (9)
+## Можно брать по порядку волн (10)
 
 | ID | Волна | Задача |
 |---|---|---|
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
+| ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
 | ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead |
@@ -66,21 +66,20 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (17)
+## Ждут зависимости или решения (16)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
 | ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 24-presets |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
-| ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
-| ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B | 11-cab-align |
+| ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira | после решения R22 |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig | 18-tracker! |
 | ⬜ [`20-multi-int`](TASKS.md) | 1.0 R2 | Multivoicer в BuzzRig | 18-tracker! |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
-| ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
+| ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-mir-dsp |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-presets, 24-lead, 17-glitch-int, 19-synth-int, 20-multi-int |
@@ -262,14 +261,14 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 1/14 готово, 6 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 1/14 готово, 7 частично</summary>
 
 - 🟡 `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; осталось: слух и решение R22 ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
 - ⬜ `11-cln-cab` — кабинет Clean ближе к Gojira
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
-- 🔄 `11-cab-align` — ядро выравнивания готово, 64 проверки; осталось: кнопка, применение, отмена, шаг 0,01 мс (R23) ([отчёт](iterations/11-cab-align.md))
+- 🟡 `11-cab-align` — кнопка ALIGN на CAB: предложить, применить, отменить; шаг задержки 0,01 мс; осталось: хост, слух ([отчёт](iterations/11-cab-align.md))
 - ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
 - 🟡 `11-conv-race` — гонка при загрузке IR во время игры; осталось: хост, слух ([отчёт](iterations/11-conv-race.md))

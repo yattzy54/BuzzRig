@@ -1,0 +1,572 @@
+// buzzrig_cab_align_connect_test — v3 card 11-cab-align: ALIGN of Cab A and Cab B inside the real BuzzRigProcessor, headless.
+//
+// Acceptance bounds, fixed before the first run:
+//   * Delay parameters (R23): every value of the old 0.05 ms grid is the same float as before, from the host and from a saved
+//     project; every 0.01 ms value can be set; the old automation moves by at most 0.025 ms;
+//   * files with shifts of 0 / 1 / 37 / 400 samples, both orders and polarities, at 44.1 / 48 / 96 kHz: the shift left in the
+//     AUDIO after APPLY is at most 1 sample, the polarity is right, the mono sum is louder than before;
+//   * measuring changes no parameter, no state and not a sample of the output;
+//   * noise: nothing is changed, and the reason is reported;
+//   * UNDO puts back the exact floats and the exact saved state; gestures are complete and overlap;
+//   * a suggestion ends with another IR, side, project or program, UNDO also with any later change of the four parameters;
+//   * an IR that arrives while measuring never leads to a suggestion for the old one;
+//   * APPLY and UNDO on a held note: largest step <= 1.25 x the larger steady one; no operator new in processBlock.
+// Exit code 0 = all PASS.
+
+#include <juce_audio_formats/juce_audio_formats.h>
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_events/juce_events.h>
+#include <CoreFoundation/CoreFoundation.h>
+
+#include "buzzrig/BuzzRigProcessor.h"
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <iostream>
+#include <memory>
+#include <new>
+#include <thread>
+#include <vector>
+
+using buzzrig::BuzzRigProcessor;
+using Align = BuzzRigProcessor::CabAlign;
+using S = Align::State;
+namespace P = buzzrig::param;
+
+namespace {
+std::atomic<long long> g_allocs{0};
+thread_local bool g_armed = false;
+}
+void* operator new(std::size_t n) {
+    if (g_armed) g_allocs.fetch_add(1);
+    if (void* p = std::malloc(n ? n : 1)) return p;
+    throw std::bad_alloc();
+}
+void* operator new[](std::size_t n) { return operator new(n); }
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete[](void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
+
+namespace {
+int g_fail = 0, g_pass = 0;
+void check(bool ok, const juce::String& name, const juce::String& detail = {}) {
+    std::cout << (ok ? "PASS  " : "FAIL  ") << name << (detail.isEmpty() ? "" : "  [" + detail + "]") << std::endl;
+    ok ? ++g_pass : ++g_fail;
+}
+float get(BuzzRigProcessor& p, const char* id) { return p.getAPVTS().getRawParameterValue(id)->load(); }
+void set(BuzzRigProcessor& p, const char* id, float v) {
+    auto* prm = p.getAPVTS().getParameter(id);
+    prm->setValueNotifyingHost(prm->convertTo0to1(v));
+}
+juce::MemoryBlock stateOf(BuzzRigProcessor& p) {
+    juce::MemoryBlock m;
+    p.getStateInformation(m);
+    return m;
+}
+bool sameBits(float a, float b) { return std::memcmp(&a, &b, sizeof a) == 0; }
+constexpr std::array<const char*, 4> kFour{P::kCabADelay, P::kCabBDelay, P::kCabAPhase, P::kCabBPhase};
+std::array<float, 4> four(BuzzRigProcessor& p) {
+    std::array<float, 4> v{};
+    for (size_t i = 0; i < 4; ++i) v[i] = get(p, kFour[i]);
+    return v;
+}
+bool sameBits(const std::array<float, 4>& a, const std::array<float, 4>& b) { return std::memcmp(a.data(), b.data(), sizeof a) == 0; }
+
+using Vec = std::vector<float>;
+// A cabinet-like IR from a formula, starting `at` samples into the file. The tick in front keeps JUCE from trimming the start.
+Vec makeIr(double sr, double at, double gain = 1.0, bool other = false) {
+    static constexpr double kA[5][4] = {{105.0, 9.0, 0.35, 0.3}, {420.0, 3.0, 0.4, 1.1}, {1300.0, 1.2, 0.8, 0.2}, {2600.0, 0.6, 1.5, 0.0}, {4300.0, 0.3, 1.2, 0.4}};
+    static constexpr double kB[5][4] = {{90.0, 11.0, 0.3, 0.9}, {510.0, 2.4, 0.5, 0.4}, {1050.0, 1.0, 0.7, 0.6}, {2900.0, 0.5, 1.6, 0.2}, {3900.0, 0.35, 1.0, 0.1}};
+    Vec out(static_cast<size_t>(sr * 0.06), 0.0f);
+    for (size_t i = 0; i < out.size(); ++i) {
+        const double t = (static_cast<double>(i) - at) / sr;
+        if (t < 0.0) continue;
+        double y = 0.0;
+        for (const auto& m : other ? kB : kA) y += m[2] * std::exp(-t * 1000.0 / m[1]) * std::sin(2.0 * juce::MathConstants<double>::pi * m[0] * t + m[3]);
+        out[i] = static_cast<float>(gain * 0.3 * (1.0 - std::exp(-t * 20000.0)) * y);
+    }
+    out[0] = 0.001f;
+    return out;
+}
+Vec noiseIr(double sr, int seed) {
+    juce::Random r(seed);
+    Vec v(static_cast<size_t>(sr * 0.06));
+    for (auto& x : v) x = 0.2f * (r.nextFloat() * 2.0f - 1.0f);
+    return v;
+}
+juce::File g_dir;
+juce::File write(const juce::String& name, const Vec& ir, double sr) {
+    const auto file = g_dir.getChildFile(name + ".wav");
+    file.deleteFile();
+    juce::AudioBuffer<float> buffer(1, static_cast<int>(ir.size()));
+    buffer.copyFrom(0, 0, ir.data(), buffer.getNumSamples());
+    juce::WavAudioFormat wav;
+    auto os = std::make_unique<juce::FileOutputStream>(file);
+    std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(os.get(), sr, 1, 32, {}, 0));
+    if (w == nullptr) return {};
+    os.release();
+    w->writeFromAudioSampleBuffer(buffer, 0, buffer.getNumSamples());
+    return file;
+}
+
+struct Rig {
+    double sr;
+    BuzzRigProcessor p;
+    // sameTone: Position, Distance, HPF, LPF, Level and Pan of B as in A. Their filters turn the phase, ALIGN looks at the IRs only.
+    explicit Rig(double rate = 48000.0, bool sameTone = true) : sr(rate) {
+        for (auto* id : {P::kPreFxSecOn, P::kPitchSecOn, P::kAmpSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kDoublerOn}) set(p, id, 0.0f);
+        set(p, P::kCabSecOn, 1.0f);
+        set(p, P::kStereoIn, 1.0f);
+        set(p, P::kGateThresh, -96.0f);
+        if (sameTone)
+            for (const auto& [from, to] : {std::pair{P::kCabAMicPos, P::kCabBMicPos}, std::pair{P::kCabAMicDist, P::kCabBMicDist}, std::pair{P::kCabAHpf, P::kCabBHpf},
+                                           std::pair{P::kCabALpf, P::kCabBLpf}, std::pair{P::kCabALevel, P::kCabBLevel}, std::pair{P::kCabAPan, P::kCabBPan}})
+                set(p, to, get(p, from));
+        p.setRateAndBufferSizeDetails(sr, 512);
+        p.prepareToPlay(sr, 512);
+        p.performHousekeeping();
+    }
+    void load(int cab, const juce::File& f, bool wait = true) {
+        p.loadCabIrFileAsync(cab, f, f.getFileNameWithoutExtension());
+        if (wait) settle();
+    }
+    void settle() { // files in, published to the parameters
+        for (int i = 0; i < 400; ++i) {
+            juce::Thread::sleep(5);
+            p.performHousekeeping();
+            if (!p.isCabIrLoadPending(0) && !p.isCabIrLoadPending(1) && i > 3) break;
+        }
+        for (int i = 0; i < 4; ++i) {
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.02, false);
+            p.performHousekeeping();
+        }
+    }
+    Vec render(int samples, const std::function<float(int)>& in, const std::function<void(int)>& at = {}, int channel = -1) {
+        Vec out;
+        juce::MidiBuffer midi;
+        for (int pos = 0; pos < samples; pos += 512) {
+            if (at) at(pos);
+            juce::AudioBuffer<float> b(2, 512);
+            for (int i = 0; i < 512; ++i) for (int c = 0; c < 2; ++c) b.setSample(c, i, in(pos + i));
+            g_armed = true;
+            p.processBlock(b, midi);
+            g_armed = false;
+            for (int i = 0; i < 512; ++i) out.push_back(channel >= 0 ? b.getSample(channel, i) : 0.5f * (b.getSample(0, i) + b.getSample(1, i)));
+        }
+        return out;
+    }
+    void quiet() { render(static_cast<int>(sr * 0.4), [](int) { return 0.0f; }); } // fades and smoothers at rest
+    double sumDb() {
+        juce::Random r(11);
+        quiet();
+        const auto out = render(static_cast<int>(sr * 0.5), [&r](int) { return 0.05f * (r.nextFloat() * 2.0f - 1.0f); });
+        double e = 0.0;
+        for (float v : out) e += static_cast<double>(v) * v;
+        return 10.0 * std::log10(e + 1.0e-30);
+    }
+    // The response of one cab alone, with the delay and phase it has now.
+    Vec impulse(const char* on, const char* off) {
+        set(p, off, 0.0f);
+        set(p, on, 1.0f);
+        quiet();
+        auto out = render(static_cast<int>(sr * 0.15), [](int i) { return i == 0 ? 0.5f : 0.0f; });
+        set(p, off, 1.0f);
+        quiet();
+        return out;
+    }
+};
+
+// How much later b arrives than a, in samples (parabola through the peak), and the sign.
+std::pair<double, bool> lagOf(const Vec& a, const Vec& b, int range) {
+    std::vector<double> c(static_cast<size_t>(2 * range + 1));
+    for (int k = -range; k <= range; ++k) {
+        double s = 0.0;
+        for (int i = std::max(0, -k); i < static_cast<int>(a.size()) && i + k < static_cast<int>(b.size()); ++i) s += static_cast<double>(a[static_cast<size_t>(i)]) * b[static_cast<size_t>(i + k)];
+        c[static_cast<size_t>(k + range)] = s;
+    }
+    size_t best = 1;
+    for (size_t i = 1; i + 1 < c.size(); ++i) if (std::abs(c[i]) > std::abs(c[best])) best = i;
+    const double l = std::abs(c[best - 1]), m = std::abs(c[best]), r = std::abs(c[best + 1]);
+    return {static_cast<double>(best) - range + 0.5 * (l - r) / (l - 2.0 * m + r), c[best] < 0.0};
+}
+
+struct Host : juce::AudioProcessorListener {
+    std::vector<int> events; // +n begin, -n end, 1000 + n value (n = index + 1)
+    void audioProcessorParameterChanged(juce::AudioProcessor*, int i, float) override { events.push_back(1001 + i); }
+    void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails&) override {}
+    void audioProcessorParameterChangeGestureBegin(juce::AudioProcessor*, int i) override { events.push_back(i + 1); }
+    void audioProcessorParameterChangeGestureEnd(juce::AudioProcessor*, int i) override { events.push_back(-i - 1); }
+};
+juce::String text(const Align& a) {
+    return "state " + juce::String(static_cast<int>(a.state)) + " A " + juce::String(a.delayMs[0], 2) + " B " + juce::String(a.delayMs[1], 2) + (a.flipped ? " flipped" : "")
+         + " match " + juce::String(a.match, 2) + (a.canUndo ? " undo" : "");
+}
+
+void delayGrid() {
+    BuzzRigProcessor p;
+    const juce::NormalisableRange<float> old(0.0f, 20.0f, 0.05f);
+    int same = 0, fine = 0, texts = 0;
+    float worst = 0.0f;
+    for (const char* id : {P::kCabADelay, P::kCabBDelay}) {
+        auto* prm = p.getAPVTS().getParameter(id);
+        for (int k = 0; k <= 400; ++k) {
+            const float was = old.snapToLegalValue(static_cast<float>(k) * 0.05f);
+            prm->setValueNotifyingHost(old.convertTo0to1(was));
+            const float now = get(p, id);
+            // what the old build made of it, and once more from its own normalised value
+            same += sameBits(now, old.snapToLegalValue(old.convertFrom0to1(old.convertTo0to1(was)))) && sameBits(prm->getValue(), old.convertTo0to1(was)) ? 1 : 0;
+        }
+        for (int k = 0; k <= 2000; ++k) {
+            set(p, id, static_cast<float>(k) * 0.01f);
+            fine += std::abs(get(p, id) - static_cast<float>(k) * 0.01f) < 1.0e-4f ? 1 : 0;
+            texts += std::abs(prm->getCurrentValueAsText().getFloatValue() - static_cast<float>(k) * 0.01f) < 1.0e-4f ? 1 : 0;
+        }
+        for (int k = 0; k <= 40000; ++k) {
+            const float n = static_cast<float>(k) / 40000.0f;
+            worst = std::max(worst, std::abs(prm->convertFrom0to1(n) - old.snapToLegalValue(old.convertFrom0to1(n))));
+        }
+    }
+    check(same == 802, "R23 the 401 old values of both cabs are the very same floats", juce::String(same));
+    check(fine == 4002 && texts == 4002, "R23 every 0.01 ms can be set and is shown", juce::String(fine) + " / " + juce::String(texts));
+    check(worst <= 0.0251f, "R23 old automation between the old steps moves by at most 0.025 ms", juce::String(worst, 4));
+    BuzzRigProcessor fresh;
+    check(sameBits(get(fresh, P::kCabADelay), 0.0f) && sameBits(get(fresh, P::kCabBDelay), 0.35f), "R23 defaults");
+}
+
+void knownShifts(double rate) {
+    const juce::String at = " @" + juce::String(static_cast<int>(rate));
+    Rig rig(rate);
+    juce::StringArray bad;
+    double worst = 0.0, leastGain = 1.0e9;
+    for (int shift : {0, 1, 37, 400})
+        for (bool late : {true, false})
+            for (double polarity : {1.0, -1.0})
+                for (bool phaseA : {false, true}) {
+                    if (shift == 0 && !late) continue;
+                    if (phaseA && shift != 37) continue;
+                    const auto name = juce::String(late ? "B +" : "A +") + juce::String(shift) + (polarity < 0 ? " inverted" : "") + (phaseA ? ", A flipped" : "");
+                    rig.load(0, write("a", makeIr(rate, 20.0 + (late ? 0 : shift)), rate));
+                    rig.load(1, write("b", makeIr(rate, 20.0 + (late ? shift : 0), 0.8 * polarity), rate));
+                    set(rig.p, P::kCabAPhase, phaseA ? 1.0f : 0.0f);
+                    set(rig.p, P::kCabBPhase, phaseA ? 1.0f : 0.0f); // the pair as it is in the files
+                    set(rig.p, P::kCabADelay, 0.0f);
+                    set(rig.p, P::kCabBDelay, 0.0f);
+                    const double before = rig.sumDb();
+                    rig.p.measureCabAlignment();
+                    const auto a = rig.p.getCabAlignment();
+                    if (a.state != S::Suggested) { bad.add(name + ": " + text(a)); continue; }
+                    rig.p.applyCabAlignment();
+                    const double after = rig.sumDb();
+                    const auto [lag, flipped] = lagOf(rig.impulse(P::kCabAOn, P::kCabBOn), rig.impulse(P::kCabBOn, P::kCabAOn), static_cast<int>(rate * 0.012));
+                    worst = std::max(worst, std::abs(lag));
+                    const bool changed = shift != 0 || polarity < 0;
+                    if (changed) leastGain = std::min(leastGain, after - before);
+                    if (std::abs(lag) > 1.0 || flipped || a.flipped != (polarity < 0) || (changed ? after <= before : std::abs(after - before) > 0.05)
+                        || (get(rig.p, P::kCabAPhase) >= 0.5f) != phaseA || std::min(a.delayMs[0], a.delayMs[1]) != 0.0f)
+                        bad.add(name + ": " + text(a) + ", left " + juce::String(lag, 2) + (flipped ? " flipped" : "") + ", " + juce::String(after - before, 2) + " dB");
+                }
+    check(bad.isEmpty(), "known shifts: at most 1 sample left in the audio, right polarity, louder mono sum" + at,
+          "worst " + juce::String(worst, 3) + " samples, least gain " + juce::String(leastGain, 2) + " dB; " + bad.joinIntoString("; "));
+}
+
+// What the different default tone knobs of the two cabs leave behind: not part of the alignment, for the report.
+void defaultTone(double rate) {
+    Rig rig(rate, false);
+    rig.load(0, write("a", makeIr(rate, 20.0), rate));
+    rig.load(1, write("b", makeIr(rate, 20.0), rate));
+    set(rig.p, P::kCabBDelay, 0.0f);
+    const auto [lag, flipped] = lagOf(rig.impulse(P::kCabAOn, P::kCabBOn), rig.impulse(P::kCabBOn, P::kCabAOn), static_cast<int>(rate * 0.012));
+    std::cout << "NOTE  equal IRs, default tone knobs @" << rate << ": B later by " << lag << " samples = " << 1000.0 * lag / rate << " ms\n";
+}
+
+void unlike(double rate) {
+    Rig rig(rate);
+    rig.load(0, write("a", makeIr(rate, 20.0), rate));
+    rig.load(1, write("b", makeIr(rate, 57.0, -0.7, true), rate));
+    set(rig.p, P::kCabBDelay, 0.0f);
+    const double before = rig.sumDb();
+    rig.p.measureCabAlignment();
+    const auto a = rig.p.getCabAlignment();
+    rig.p.applyCabAlignment();
+    const double after = rig.sumDb();
+    check(a.state == S::Suggested && after > before, "two different cabinets: the mono sum is louder @" + juce::String(static_cast<int>(rate)),
+          text(a) + ", " + juce::String(before, 2) + " -> " + juce::String(after, 2) + " dB");
+}
+
+void silentMeasure() {
+    auto play = [](bool measure) {
+        Rig rig;
+        rig.load(0, write("a", makeIr(48000, 20.0), 48000));
+        rig.load(1, write("b", makeIr(48000, 57.0, -1.0), 48000));
+        rig.quiet();
+        juce::Random r(5);
+        const auto state = stateOf(rig.p);
+        const auto out = rig.render(48000, [&r](int) { return 0.1f * (r.nextFloat() - 0.5f); },
+                                    [&](int pos) { if (measure && pos % 8192 == 0) rig.p.measureCabAlignment(); });
+        return std::tuple{out, state == stateOf(rig.p), rig.p.getCabAlignment().state};
+    };
+    const auto [a, keptA, idle] = play(false);
+    const auto [b, keptB, suggested] = play(true);
+    check(a == b && keptB && idle == S::Idle && suggested == S::Suggested, "measuring while audio runs: the output, the parameters and the state stay as they are");
+}
+
+void unsureAndUndo() {
+    Rig rig;
+    Host host;
+    const auto a = write("a", makeIr(48000, 20.0), 48000), b = write("b", makeIr(48000, 57.0, -1.0), 48000);
+    // the old value of a project, one of the new grid, and the untouched default
+    for (float oldB : {0.35f, 7.15f, 0.37f, -1.0f}) {
+        Rig r;
+        r.load(0, a);
+        r.load(1, b);
+        if (oldB >= 0.0f) set(r.p, P::kCabBDelay, oldB);
+        set(r.p, P::kCabADelay, oldB > 1.0f ? 0.15f : 0.0f);
+        const auto was = four(r.p);
+        const auto saved = stateOf(r.p);
+        r.p.addListener(&host);
+        host.events.clear();
+        r.p.measureCabAlignment();
+        const bool still = sameBits(four(r.p), was) && host.events.empty();
+        r.p.applyCabAlignment();
+        const auto applied = r.p.getCabAlignment();
+        const auto events = host.events;
+        const auto set1 = four(r.p);
+        r.p.undoCabAlignment();
+        const auto undone = r.p.getCabAlignment();
+        r.p.removeListener(&host);
+        // begin, begin, ..., value, value, ..., end, end, ...
+        int phase = 0, open = 0, begun = 0;
+        bool order = true;
+        for (int e : events) {
+            const int kind = e > 1000 ? 1 : e > 0 ? 0 : 2;
+            order = order && kind >= phase;
+            phase = kind;
+            open += kind == 0 ? 1 : kind == 2 ? -1 : 0;
+            begun += kind == 0 ? 1 : 0;
+        }
+        check(still && applied.state == S::Applied && applied.canUndo && !sameBits(set1, was) && sameBits(four(r.p), was) && stateOf(r.p) == saved
+                  && undone.state == S::Undone && !undone.canUndo && order && open == 0 && begun >= 2,
+              "UNDO: the exact values and the exact saved state, one group of gestures, B was " + juce::String(oldB, 2), text(applied) + ", " + juce::String(begun) + " parameters");
+    }
+
+    rig.load(0, a);
+    rig.load(1, b);
+    rig.p.measureCabAlignment();
+    rig.p.applyCabAlignment();
+    const auto good = four(rig.p);
+    rig.p.measureCabAlignment();
+    const auto again = rig.p.getCabAlignment();
+    check(again.state == S::Suggested && again.canUndo && sameBits(again.delayMs[0], good[0]) && sameBits(again.delayMs[1], good[1]),
+          "measured again: the same answer, UNDO still possible", text(again));
+    for (int seed : {1, 2, 3}) {
+        rig.load(0, write("n" + juce::String(seed), noiseIr(48000, seed), 48000));
+        rig.load(1, write("m" + juce::String(seed), noiseIr(48000, seed + 50), 48000));
+        const auto was = four(rig.p);
+        const auto saved = stateOf(rig.p);
+        rig.p.measureCabAlignment();
+        const auto unsure = rig.p.getCabAlignment();
+        rig.p.applyCabAlignment(); // nothing to apply
+        check(unsure.state == S::Unsure && !unsure.canUndo && sameBits(four(rig.p), was) && stateOf(rig.p) == saved && rig.p.getCabAlignment().state == S::Unsure,
+              "noise " + juce::String(seed) + ": not sure, nothing changed", text(unsure));
+    }
+}
+
+void endings() {
+    const auto a = write("a", makeIr(48000, 20.0), 48000), b = write("b", makeIr(48000, 57.0, -1.0), 48000), c = write("c", makeIr(48000, 420.0), 48000);
+    struct Case { const char* name; std::function<void(Rig&)> act; bool endsSuggestion, endsUndo; };
+    juce::MemoryBlock project;
+    { Rig r; r.load(0, a); r.load(1, b); project = stateOf(r.p); }
+    const Case cases[] = {
+        {"another IR in A", [&](Rig& r) { r.load(0, c); }, true, true},
+        {"another IR in B", [&](Rig& r) { r.load(1, c); }, true, true},
+        {"a built-in cabinet", [&](Rig& r) { r.p.selectCabPreset(1, 0); }, true, true},
+        {"the IR removed", [&](Rig& r) { r.p.clearCustomCabIr(1); }, true, true},
+        {"undo of the host (a whole state)", [&](Rig& r) { r.p.setStateInformation(project.getData(), static_cast<int>(project.getSize())); r.settle(); }, true, true},
+        {"a factory program", [&](Rig& r) { r.p.setCurrentProgram(3); }, true, true},
+        {"a turned DELAY", [&](Rig& r) { set(r.p, P::kCabBDelay, 3.0f); }, false, true},
+        {"a switched PHASE of A", [&](Rig& r) { set(r.p, P::kCabAPhase, 1.0f - get(r.p, P::kCabAPhase)); }, false, true},
+        {"MIC LEVEL", [&](Rig& r) { set(r.p, P::kCabBLevel, -3.0f); }, false, false},
+        {"prepareToPlay at the same rate", [&](Rig& r) { r.p.prepareToPlay(48000.0, 512); }, false, false},
+        {"rig B, an equal copy", [&](Rig& r) { r.p.selectAbSide(1); }, true, true},
+        {"A copied to B, A plays on", [&](Rig& r) { r.p.copyAbSide(0); }, false, false},
+    };
+    for (const auto& k : cases) {
+        juce::String seen;
+        bool ok = true;
+        for (bool applied : {false, true}) {
+            Rig r;
+            r.load(0, a);
+            r.load(1, b);
+            r.p.measureCabAlignment();
+            if (applied) r.p.applyCabAlignment();
+            const auto start = r.p.getCabAlignment();
+            k.act(r);
+            r.p.performHousekeeping();
+            const auto now = r.p.getCabAlignment();
+            const auto was = four(r.p);
+            if (applied) {
+                ok = ok && start.canUndo && now.canUndo == !k.endsUndo;
+                r.p.undoCabAlignment();
+                ok = ok && sameBits(four(r.p), was) == k.endsUndo;
+            } else {
+                ok = ok && start.state == S::Suggested && now.state == (k.endsSuggestion ? S::Outdated : S::Suggested);
+                r.p.applyCabAlignment();
+                ok = ok && (!k.endsSuggestion || sameBits(four(r.p), was));
+            }
+            seen << text(now) << "; ";
+        }
+        check(ok, juce::String("after ") + k.name + ": suggestion " + (k.endsSuggestion ? "ends" : "stays") + ", undo " + (k.endsUndo ? "ends" : "stays"), seen);
+    }
+
+    // Two different sides: each keeps its own values
+    Rig r;
+    r.load(0, a);
+    r.load(1, b);
+    r.p.selectAbSide(1); // a copy of A
+    r.p.performHousekeeping();
+    const auto sideA = four(r.p);
+    r.p.measureCabAlignment();
+    r.p.applyCabAlignment();
+    const auto sideB = four(r.p);
+    auto go = [&](int side) {
+        juce::Thread::sleep(260); // no audio for a while: exchanged without a fade
+        r.p.selectAbSide(side);
+        r.settle();
+    };
+    go(0);
+    r.p.undoCabAlignment();
+    const bool keptA = sameBits(four(r.p), sideA) && !r.p.getCabAlignment().canUndo;
+    go(1);
+    check(keptA && !sameBits(sideA, sideB) && sameBits(four(r.p), sideB) && !r.p.getCabAlignment().canUndo, "rig A keeps its own values, UNDO does not reach the other side");
+}
+
+void loading() {
+    const auto a = write("a", makeIr(48000, 20.0), 48000), b = write("b", makeIr(48000, 57.0, -1.0), 48000);
+    {
+        Rig r;
+        r.load(0, a);
+        const auto was = four(r.p);
+        r.load(1, b, false);
+        int busy = 0, other = 0;
+        for (int i = 0; i < 1000 && r.p.isCabIrLoadPending(1); ++i) {
+            r.p.measureCabAlignment();
+            const auto s = r.p.getCabAlignment().state;
+            if (s == S::Busy) ++busy;
+            else if (r.p.isCabIrLoadPending(1)) ++other;
+        }
+        check(other == 0 && sameBits(four(r.p), was), "while a file is being read: no suggestion", juce::String(busy) + " times busy");
+        r.settle();
+        r.p.measureCabAlignment();
+        check(r.p.getCabAlignment().state == S::Suggested, "and one as soon as it is in", text(r.p.getCabAlignment()));
+        set(r.p, P::kCabBOn, 0.0f);
+        r.p.measureCabAlignment();
+        const auto off = r.p.getCabAlignment();
+        r.p.applyCabAlignment();
+        check(off.state == S::CabOff && sameBits(four(r.p), was), "a cab that is off: says so, changes nothing");
+    }
+    {
+        BuzzRigProcessor cold; // no prepareToPlay yet
+        cold.measureCabAlignment();
+        const auto s = cold.getCabAlignment().state;
+        check(s == S::Busy, "before the host starts: nothing", juce::String(static_cast<int>(s)));
+    }
+    // Another thread exchanges the IR of B all the time: files of +37 and +400 samples.
+    Rig r;
+    r.load(0, a);
+    const auto b1 = write("b1", makeIr(48000, 57.0), 48000), b2 = write("b2", makeIr(48000, 420.0), 48000);
+    int suggested = 0, stale = 0, wrong = 0;
+    for (int round = 0; round < 40; ++round) {
+        r.p.loadCabIrFileAsync(1, round % 2 ? b1 : b2, "x");
+        juce::Thread::sleep(round % 7);
+        r.p.measureCabAlignment();
+        const auto now = r.p.getCabAlignment();
+        const bool pending = r.p.isCabIrLoadPending(1);
+        if (now.state == S::Suggested && !pending) {
+            ++suggested;
+            const float want = (round % 2 ? 37.0f : 400.0f) / 48.0f;
+            if (std::abs(now.delayMs[0] - want) > 0.03f && r.p.getCabAlignment().state == S::Suggested) ++wrong;
+        } else
+            ++stale;
+        r.settle();
+    }
+    check(wrong == 0, "an IR that arrives while measuring: never a suggestion for the old one", juce::String(suggested) + " suggested, " + juce::String(stale) + " refused, " + juce::String(wrong) + " wrong");
+
+    // A host thread puts another built-in cabinet into A in the middle of a measurement.
+    suggested = stale = wrong = 0;
+    r.p.loadBuiltinCab(1, 1);
+    for (int round = 0; round < 300; ++round) {
+        std::thread other([&r, round] {
+            juce::Thread::sleep(0);
+            const double until = juce::Time::getMillisecondCounterHiRes() + 0.02 * (round % 150);
+            while (juce::Time::getMillisecondCounterHiRes() < until) {}
+            r.p.loadBuiltinCab(0, round % 2 ? 0 : 2);
+        });
+        r.p.measureCabAlignment();
+        other.join();
+        const auto now = r.p.getCabAlignment();
+        if (now.state != S::Suggested) { ++stale; continue; }
+        ++suggested;
+        r.p.measureCabAlignment();
+        if (!sameBits(r.p.getCabAlignment().match, now.match)) ++wrong; // it was one for the IR that is gone
+    }
+    r.p.measureCabAlignment();
+    check(wrong == 0 && stale > 0 && r.p.getCabAlignment().state == S::Suggested, "an exchange from another thread at any moment: the same", juce::String(suggested) + " suggested, " + juce::String(stale) + " refused, " + juce::String(wrong) + " wrong");
+}
+
+void clicks() {
+    juce::StringArray bad;
+    double worst = 0.0;
+    for (double rate : {44100.0, 48000.0, 96000.0})
+        for (int start = 0; start < 6; ++start) {
+            Rig rig(rate);
+            rig.load(0, write("a", makeIr(rate, 20.0), rate));
+            rig.load(1, write("b", makeIr(rate, 57.0, -1.0), rate));
+            rig.p.measureCabAlignment();
+            const double w = 2.0 * juce::MathConstants<double>::pi * 659.26 / rate, phase = start * 0.5;
+            const int on = 512 * static_cast<int>(rate * 0.5 / 512), off = 2 * on;
+            const auto out = rig.render(3 * on, [&](int i) { return static_cast<float>(0.2 * std::sin(w * i + phase)); }, [&](int pos) {
+                g_armed = false;
+                if (pos == on) rig.p.applyCabAlignment();
+                if (pos == off) rig.p.undoCabAlignment();
+            }, 0);
+            auto step = [&](int from, int to) {
+                double m = 0.0;
+                for (int i = from + 1; i < to; ++i) m = std::max(m, static_cast<double>(std::abs(out[static_cast<size_t>(i)] - out[static_cast<size_t>(i - 1)])));
+                return m;
+            };
+            const int tail = static_cast<int>(rate * 0.2);
+            const double steady = std::max({step(on - tail, on), step(off - tail, off), step(3 * on - tail, 3 * on)});
+            const double most = std::max(step(on, on + tail), step(off, off + tail)) / steady;
+            worst = std::max(worst, most);
+            if (!(most <= 1.25) || !(steady > 0.0)) bad.add(juce::String(rate) + " " + juce::String(most, 2));
+        }
+    check(bad.isEmpty(), "APPLY and UNDO on a held note without a click", "worst " + juce::String(worst, 2) + "; " + bad.joinIntoString("; "));
+    check(g_allocs.load() == 0, "no operator new in processBlock", juce::String(g_allocs.load()));
+}
+} // namespace
+
+int main() {
+    juce::ScopedJuceInitialiser_GUI gui;
+    g_dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig-align-" + juce::Uuid().toString());
+    g_dir.createDirectory();
+    const juce::ScopeGuard cleanup{[] { g_dir.deleteRecursively(); }};
+    delayGrid();
+    for (double rate : {44100.0, 48000.0, 96000.0}) {
+        knownShifts(rate);
+        unlike(rate);
+        defaultTone(rate);
+    }
+    silentMeasure();
+    unsureAndUndo();
+    endings();
+    loading();
+    clicks();
+    std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
+    return g_fail == 0 ? 0 : 1;
+}

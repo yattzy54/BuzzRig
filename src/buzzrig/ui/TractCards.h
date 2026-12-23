@@ -1,5 +1,5 @@
 // TractCards — the planned modules of the PITCH, DRIVE, MOD, AMP, EQ and CAB tabs as data (16-ui-tract). Only
-// SUB (21-sub-block), PRE-EQ (10-eq-connect), HM-2 (21-hm2) and the EQ position (12-eq-position) are connected, by the editor; nothing here processes audio. The connecting tasks attach to control(id);
+// SUB (21-sub-block), PRE-EQ (10-eq-connect), HM-2 (21-hm2), ALIGN (11-cab-align) and the EQ position (12-eq-position) are connected, by the editor; nothing here processes audio. The connecting tasks attach to control(id);
 // card ids and control ids are stable. A control set holds only what the task card or the DSP header names; ranges and
 // defaults are shown only where one of them defines them.
 #pragma once
@@ -250,12 +250,12 @@ inline EffectCard::Spec irSlotsCardSpec() {
     return spec;
 }
 
-// 11-cab-align: propose Delay and Phase with a confidence, apply by a button, undo.
+// 11-cab-align: suggest Delay and Phase for Cab A and B, apply by a button, undo. Connected by the editor.
 inline EffectCard::Spec alignCardSpec() {
     return {"card.align", "ALIGN", {},
-            {tract::button("align", "ALIGN", {24, 112, 90, 28}), tract::button("apply", "APPLY", {123, 112, 90, 28}),
-             tract::button("undo", "UNDO", {222, 112, 90, 28}),
-             tract::text("result", {24, 150, 288, 46}, {"DELAY: --   PHASE: --", "CONFIDENCE: --"})}};
+            {tract::button("align", "ALIGN", {24, 98, 90, 28}), tract::button("apply", "APPLY", {123, 98, 90, 28}),
+             tract::button("undo", "UNDO", {222, 98, 90, 28}),
+             tract::text("result", {24, 136, 288, 62}, {"DELAY: --   PHASE: --"})}};
 }
 
 // 21-dual-chain, cab side: where the IR of the second branch comes from is not decided, so there is no control.

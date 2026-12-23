@@ -1,6 +1,7 @@
 // buzzrig_integration_ui_test — v3 card 16-tabs: editor tabs (16-tabs-order), status strip, typed/keyboard entry, window scale,
 // MIDI Learn and user presets. Real editor + real processor, headless. Optional argv[1]: directory for PNG snapshots.
 // Exit code 0 = all PASS.
+#include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_events/juce_events.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -416,7 +417,7 @@ std::vector<TractCard> tractCards() {
     }
     cards.push_back(slots);
     cards.push_back({Nav::Cab, "cabPageMore", "card.align", {780, 24, 336, 236}, // 11-cab-align
-                     {{"align", "button ALIGN"}, {"apply", "button APPLY"}, {"undo", "button UNDO"}, {"result", "readout"}}});
+                     {{"align", "button ALIGN"}, {"apply", "button APPLY"}, {"undo", "button UNDO"}, {"result", "readout"}}, true});
     cards.push_back({Nav::Cab, "cabPageMore", "card.secondCab", {780, 268, 336, 236}, // 21-dual-chain
                      {{"open", "caption IR SOURCE: NOT DECIDED"}}});
     return cards;
@@ -903,7 +904,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place; only SUB, PRE-EQ and HM-2 are connected",
+        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place; only SUB, PRE-EQ, HM-2 and ALIGN are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -1285,6 +1286,105 @@ int main(int argc, char** argv) {
                 }
                 editor->setUiScale(100);
             }
+    }
+
+    // ---------------- 11-cab-align: the ALIGN card of CAB page 2 ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        const auto writeIr = [&temp](const char* name, int start, float gain, bool noise) { // a decaying ring from `start` on
+            juce::AudioBuffer<float> b(1, 2880);
+            juce::Random r(static_cast<juce::int64>(name[0]));
+            b.clear();
+            b.setSample(0, 0, 0.001f); // keeps JUCE from trimming the silence
+            for (int i = start; i < 2880; ++i) {
+                const float t = static_cast<float>(i - start) / 48000.0f;
+                b.setSample(0, i, noise ? 0.2f * (r.nextFloat() - 0.5f)
+                                        : gain * (std::exp(-t * 1500.0f) * std::sin(16300.0f * t + 0.4f) + 0.4f * std::exp(-t * 300.0f) * std::sin(2600.0f * t)));
+            }
+            const auto file = temp.getChildFile(juce::String(name) + ".wav");
+            juce::WavAudioFormat wav;
+            auto os = std::make_unique<juce::FileOutputStream>(file);
+            if (std::unique_ptr<juce::AudioFormatWriter> w{wav.createWriterFor(os.get(), 48000.0, 1, 32, {}, 0)}) {
+                os.release();
+                w->writeFromAudioSampleBuffer(b, 0, b.getNumSamples());
+            }
+            return file;
+        };
+        const auto early = writeIr("early", 20, 0.5f, false), late = writeIr("late", 57, -0.5f, false);
+        const auto hiss = writeIr("hiss", 1, 1.0f, true);
+        const auto load = [&proc](int cab, const juce::File& f) {
+            proc.loadCabIrFileAsync(cab, f, f.getFileNameWithoutExtension());
+            for (int i = 0; i < 200 && proc.isCabIrLoadPending(cab); ++i) juce::Thread::sleep(5);
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
+        };
+        load(0, early);
+        load(1, late);
+        const float oldB = get(proc, P::kCabBDelay);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        firstOf<Nav>(*editor)->onSelectTab(Nav::Cab);
+        dynamic_cast<juce::Button*>(byId(*editor, "cabPageMore"))->onClick();
+        auto* card = dynamic_cast<EffectCard*>(byId(*editor, "card.align"));
+        auto* text = card != nullptr ? dynamic_cast<buzzrig::TextReadout*>(card->control("result")) : nullptr;
+        std::array<juce::Button*, 3> b{};
+        for (size_t i = 0; card != nullptr && i < 3; ++i) b[i] = dynamic_cast<juce::Button*>(card->control(std::array{"align", "apply", "undo"}[i]));
+        check(text != nullptr && b[0] && b[1] && b[2], "AL1 the three buttons and the result exist");
+        if (text != nullptr && b[0] && b[1] && b[2]) {
+            juce::StringArray cut;
+            auto look = [&](const char* shot) {
+                tick(*editor);
+                for (const auto& line : text->lines())
+                    if (juce::GlyphArrangement::getStringWidth(buzzrig::tokens::typography::monoFont(11.0f, true), line) > static_cast<float>(text->getWidth() - 12)) cut.add(line);
+                const auto faults = scaleFaults(*editor, shots, juce::String("align-") + shot + "-");
+                cut.addArray(faults);
+                for (auto* button : b) { // reached by the pointer, and not a switch
+                    if (editor->getComponentAt(editor->getLocalArea(button, button->getLocalBounds()).getCentre()) != button) cut.add("covered");
+                    if (button->getClickingTogglesState() || button->getToggleState()) cut.add("toggles");
+                }
+                return card->stateText() + ": " + text->lines().joinIntoString(" / ") + " [" + (b[0]->isEnabled() ? "align" : "") + (b[1]->isEnabled() ? " apply" : "")
+                     + (b[2]->isEnabled() ? " undo" : "") + "]";
+            };
+            juce::StringArray seen;
+            const auto untouched = stateOf(proc);
+            seen.add(look("ready"));
+            b[0]->onClick();
+            seen.add(look("suggested"));
+            const bool only = stateOf(proc) == untouched;
+            b[1]->onClick();
+            seen.add(look("applied"));
+            const float a1 = get(proc, P::kCabADelay), b1 = get(proc, P::kCabBDelay), ph = get(proc, P::kCabBPhase);
+            b[0]->onClick();
+            seen.add(look("aligned"));
+            b[2]->onClick();
+            seen.add(look("undone"));
+            const bool back = stateOf(proc) == untouched;
+            b[0]->onClick();
+            load(1, hiss);
+            seen.add(look("outdated"));
+            const auto before = stateOf(proc);
+            b[0]->onClick();
+            seen.add(look("unsure"));
+            const bool kept = stateOf(proc) == before;
+            set(proc, P::kCabAOn, 0.0f);
+            b[0]->onClick();
+            seen.add(look("cab-off"));
+            const juce::StringArray expected{
+                "READY: PRESS ALIGN TO COMPARE / THE IRS OF CAB A AND CAB B [align]",
+                "SUGGESTED: A  DELAY 0.77 ms  PHASE NORMAL / B  DELAY 0.00 ms  PHASE INVERTED / MATCH 100%. PRESS APPLY TO SET IT [align apply]",
+                "APPLIED: A  DELAY 0.77 ms  PHASE NORMAL / B  DELAY 0.00 ms  PHASE INVERTED / UNDO BRINGS THE OLD VALUES BACK [align undo]",
+                "ALIGNED: A  DELAY 0.77 ms  PHASE NORMAL / B  DELAY 0.00 ms  PHASE INVERTED / ALREADY SET. NOTHING TO APPLY [align undo]",
+                "READY: UNDONE / THE OLD VALUES ARE BACK [align]",
+                "READY: AN IR OR THE RIG HAS CHANGED / PRESS ALIGN AGAIN [align]",
+                "NOT SURE: THE TWO IRS ARE TOO DIFFERENT / NOTHING WAS CHANGED [align]",
+                "READY: SWITCH ON CAB A AND CAB B / ON PAGE 1 FIRST [align]"};
+            juce::StringArray wrong;
+            for (int i = 0; i < expected.size(); ++i) if (seen[i] != expected[i]) wrong.add(seen[i]);
+            check(wrong.isEmpty(), "AL2 what the card says and which buttons work in every state", wrong.joinIntoString(" | "));
+            check(only && back && kept && std::abs(a1 - 0.77f) < 0.001f && b1 == 0.0f && ph > 0.5f && oldB != b1,
+                  "AL3 ALIGN and a doubtful result change nothing, APPLY sets the three values, UNDO restores the project");
+            check(cut.isEmpty(), "AL4 texts whole, buttons reachable, nothing on top of anything at 100, 150 and 200 %", cut.joinIntoString("; "));
+        }
     }
 
     // ---------------- 16-ui-shell: module cards of the modules that are not connected ----------------

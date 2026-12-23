@@ -123,6 +123,11 @@ public:
     // isLoadPending() this is still the previous IR.
     bool getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, double& sampleRate);
 
+    // +1 with every other IR a slot gets (also when it becomes empty); prepare() alone does not count. Any thread.
+    juce::uint32 getIrRevision(int cabIndex) const noexcept {
+        return cabIndex >= 0 && cabIndex < kNumSlots ? cabs_[static_cast<size_t>(cabIndex)].revision.load(std::memory_order_acquire) : 0;
+    }
+
     CabSlotInfo getSlotInfo(int cabIndex) const;
     static juce::String getBuiltinName(int builtinPresetIndex);
     static juce::String getSlotName(int cabIndex); // "A".."F"
@@ -219,6 +224,7 @@ private:
         mutable std::mutex loadMutex;
         IrData source;
         std::vector<IrTicket> pending; // oldest first
+        std::atomic<juce::uint32> revision{0}; // see getIrRevision(); written under loadMutex
         juce::uint64 lastSeq = 0, appliedSeq = 0, announcedSeq = 0;
 
         mutable std::mutex infoMutex;

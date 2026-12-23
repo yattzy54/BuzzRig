@@ -501,6 +501,17 @@ target_link_libraries(buzzrig_radio_connect_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# ALIGN of Cab A and B in the real processor: suggestion, apply, undo, what ends them (v3 11-cab-align).
+add_executable(buzzrig_cab_align_connect_test tests/buzzrig_cab_align_connect_test.cpp)
+target_include_directories(buzzrig_cab_align_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_cab_align_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_cab_align_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Independent PRE-FX / PITCH / DRIVE / MOD switches in the real processor (v3 24-sections).
 add_executable(buzzrig_sections_test tests/buzzrig_sections_test.cpp)
 target_include_directories(buzzrig_sections_test PRIVATE

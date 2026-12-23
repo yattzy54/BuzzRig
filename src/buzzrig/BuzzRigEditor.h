@@ -111,6 +111,7 @@ private:
     void refreshPreEqCard();
     void refreshSubCard();
     void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
+    void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
     void refreshHm2Card(); // state and the two lines that say what HM-2 replaces or why it is silent
     void setMidiLearnActive(bool on);
     void refreshLearnLayer();
@@ -409,7 +410,7 @@ private:
     EffectCard radioCard_{radioCardSpec()};
     EffectCard multivoicerCard_{multivoicerCardSpec()};
 
-    // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2 and the EQ position planned, not connected
+    // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN and the EQ position planned, not connected
     EffectCard subCard_{subCardSpec()}, preEqCard_{preEqCardSpec()};
     EffectCard hm2Card_{hm2CardSpec()}, namCaptureCard_{namCaptureCardSpec()}, pedalChainCard_{pedalChainCardSpec()};
     EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};
@@ -428,7 +429,7 @@ private:
         2303};
     PageSwitch cabPages_{cabPage_, canvas_,
         {{"cabPageMain", "CAB A / B", "CAB page 1: cabinets A and B"},
-         {"cabPageMore", "IR C-F / ALIGN / 2ND", "CAB page 2: IR slots C to F, Align and a second cab. Planned, they do nothing yet"}},
+         {"cabPageMore", "IR C-F / ALIGN / 2ND", "CAB page 2: Align for cabinets A and B. IR slots C to F and a second cab are planned and do nothing yet"}},
         2304};
     PageSwitch eqPages_{eqPage_, canvas_,
         {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, API, SSL and Neve, and the place of the EQ"},

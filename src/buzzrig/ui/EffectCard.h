@@ -150,7 +150,7 @@ public:
     const Spec& spec() const noexcept { return spec_; }
     State getState() const noexcept { return state_; }
     juce::String stateText() const {
-        return state_ == State::Working ? "ON" : state_ == State::Off ? "OFF" : "NOT CONNECTED";
+        return stateLabel_.isNotEmpty() ? stateLabel_ : state_ == State::Working ? "ON" : state_ == State::Off ? "OFF" : "NOT CONNECTED";
     }
     // The card without its shadow margin, in the parent's coordinates.
     void setBox(juce::Rectangle<int> box) { setBounds(box.expanded(kMargin)); }
@@ -171,8 +171,10 @@ public:
         return nullptr;
     }
 
-    void setState(State s) {
+    // label: shown instead of ON / OFF, for a card that is a tool and not an effect.
+    void setState(State s, const juce::String& label = {}) {
         state_ = s;
+        stateLabel_ = label;
         const bool live = s != State::NotConnected;
         setEnabled(live);
         setInterceptsMouseClicks(false, live);
@@ -388,6 +390,7 @@ private:
     Grey grey_; // declared before the parts that point to it
     const Spec spec_;
     State state_ = State::NotConnected;
+    juce::String stateLabel_;
     std::vector<Part> parts_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EffectCard)

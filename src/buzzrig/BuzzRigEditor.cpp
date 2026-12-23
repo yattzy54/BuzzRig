@@ -882,6 +882,18 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     }
     refreshHm2Card();
 
+    // ---- CAB page 2: Align (11-cab-align) ----
+    for (const auto& [control, run, tip] : {
+             std::tuple{"align", &BuzzRigProcessor::measureCabAlignment, "ALIGN: compares the IRs of cabinets A and B and suggests DELAY and PHASE so that they add up. Changes nothing yet"},
+             std::tuple{"apply", &BuzzRigProcessor::applyCabAlignment, "APPLY: sets DELAY of both cabinets and PHASE of cabinet B as suggested"},
+             std::tuple{"undo", &BuzzRigProcessor::undoCabAlignment, "UNDO: brings back DELAY and PHASE from before APPLY. Not possible after you change them, an IR or the rig"}})
+        if (auto* b = dynamic_cast<juce::TextButton*>(alignCard_.control(control))) {
+            b->setClickingTogglesState(false);
+            b->setTooltip(tip);
+            b->onClick = [this, run = run] { (processor_.*run)(); refreshAlignCard(); showStatus(processor_.getLastStatusMessage()); };
+        }
+    refreshAlignCard();
+
     setupSectionButton(preFxPage_, preFxSecBtn_, BuzzRigProcessor::Area::PreFx, palette::kGold);
     setupSectionButton(pitchPage_, pitchSecBtn_, BuzzRigProcessor::Area::Pitch, palette::kGold);
     setupSectionButton(modPage_, modSecBtn_, BuzzRigProcessor::Area::Mod, palette::kTeal);
@@ -1320,6 +1332,45 @@ void BuzzRigEditor::refreshRadioCard() {
         band->setBand(p.lowCutHz, high, p.highCutHz, limited);
     if (auto* title = radioCard_.caption("high_cut"))
         title->setColour(juce::Label::textColourId, limited ? tokens::status::clipRed : tokens::text::secondary);
+}
+
+void BuzzRigEditor::refreshAlignCard() {
+    using S = BuzzRigProcessor::CabAlign::State;
+    const auto a = processor_.getCabAlignment();
+    const auto& apvts = processor_.getAPVTS();
+    const bool phaseA = apvts.getRawParameterValue(param::kCabAPhase)->load() >= 0.5f;
+    const std::array<float, 2> now{apvts.getRawParameterValue(param::kCabADelay)->load(), apvts.getRawParameterValue(param::kCabBDelay)->load()};
+    const std::array<bool, 2> phase{phaseA, phaseA != a.flipped};
+    const bool phaseB = apvts.getRawParameterValue(param::kCabBPhase)->load() >= 0.5f;
+    const bool same = juce::exactlyEqual(now[0], a.delayMs[0]) && juce::exactlyEqual(now[1], a.delayMs[1]) && phaseB == phase[1];
+    juce::StringArray lines;
+    const auto row = [&](size_t i) {
+        return juce::String(i == 0 ? "A" : "B") + "  DELAY " + juce::String(a.delayMs[i], 2) + " ms  PHASE " + (phase[i] ? "INVERTED" : "NORMAL");
+    };
+    juce::String label = "READY";
+    switch (a.state) {
+        case S::Suggested:
+            label = same ? "ALIGNED" : "SUGGESTED";
+            lines = {row(0), row(1), same ? juce::String("ALREADY SET. NOTHING TO APPLY")
+                                          : "MATCH " + juce::String(juce::roundToInt(a.match * 100.0f)) + "%. PRESS APPLY TO SET IT"};
+            break;
+        case S::Applied:  label = "APPLIED"; lines = {row(0), row(1), "UNDO BRINGS THE OLD VALUES BACK"}; break;
+        case S::Undone:   lines = {"UNDONE", "THE OLD VALUES ARE BACK"}; break;
+        case S::Unsure:   label = "NOT SURE"; lines = {"THE TWO IRS ARE TOO DIFFERENT", "NOTHING WAS CHANGED"}; break;
+        case S::CabOff:   lines = {"SWITCH ON CAB A AND CAB B", "ON PAGE 1 FIRST"}; break;
+        case S::Busy:     lines = {"STILL LOADING", "TRY AGAIN IN A MOMENT"}; break;
+        case S::Outdated: lines = {"AN IR OR THE RIG HAS CHANGED", "PRESS ALIGN AGAIN"}; break;
+        case S::Idle:     lines = {"PRESS ALIGN TO COMPARE", "THE IRS OF CAB A AND CAB B"}; break;
+    }
+    const auto state = a.state == S::Applied ? EffectCard::State::Working : EffectCard::State::Off;
+    if (alignCard_.getState() != state || alignCard_.stateText() != label) alignCard_.setState(state, label);
+    if (auto* text = dynamic_cast<TextReadout*>(alignCard_.control("result")); text != nullptr && text->lines() != lines)
+        text->setLines(lines);
+    const bool free = !processor_.getAbStatus().busy;
+    const bool loading = processor_.isCabIrLoadPending(0) || processor_.isCabIrLoadPending(1);
+    if (auto* b = alignCard_.control("align")) b->setEnabled(free && !loading);
+    if (auto* b = alignCard_.control("apply")) b->setEnabled(free && a.state == S::Suggested && !same);
+    if (auto* b = alignCard_.control("undo")) b->setEnabled(free && a.canUndo);
 }
 
 void BuzzRigEditor::refreshHm2Card() {
@@ -1985,8 +2036,10 @@ void BuzzRigEditor::timerCallback() {
         case ActiveTab::Creative:
             refreshRadioCard();
             return;
-        case ActiveTab::Synth:
         case ActiveTab::Cab:
+            refreshAlignCard();
+            return;
+        case ActiveTab::Synth:
         case ActiveTab::Tone3000:
             return;
     }

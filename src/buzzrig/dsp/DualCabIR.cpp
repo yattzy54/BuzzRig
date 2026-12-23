@@ -489,6 +489,7 @@ void DualCabIR::publishLocked(CabUnit& cab, IrData&& data) {
 void DualCabIR::emptyLocked(CabUnit& cab) {
     cab.hasIr.store(false, std::memory_order_release);
     cab.source = {};
+    ++cab.revision;
 }
 
 // C..F: a restored file that is not there. The slot is silent and keeps the link to it.
@@ -648,6 +649,7 @@ juce::String DualCabIR::applyRequestLocked(const IrTicket& request, IrData&& dat
     } else if (error.isEmpty()) {
         cab.appliedSeq = request->seq;
         publishLocked(cab, std::move(data));
+        ++cab.revision;
     }
     request->error = error;
     if (superseded != nullptr)
@@ -687,6 +689,7 @@ void DualCabIR::loadBuiltinIR(int cabIndex, int builtinPresetIndex) {
     auto& cab = cabs_[static_cast<size_t>(cabIndex)];
     std::lock_guard<std::mutex> loadLock(cab.loadMutex);
     loadBuiltinLocked(cab, builtinPresetIndex);
+    ++cab.revision;
 }
 
 // A pick without a file is the newest one: files still queued for this slot must not land on top of it.
