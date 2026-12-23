@@ -14,12 +14,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 196** · ✅ 48 · 🟡 103 · 🔄 4 · ➡️ 0 · ⬜ 41 · ⛔ 0
+**Всего 196** · ✅ 48 · 🟡 103 · 🔄 5 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (4)
+## Сейчас в работе (5)
 
 | ID | Волна | Задача |
 |---|---|---|
+| 🔄 [`05-pedal-dc`](TASKS.md) | 1.0 R3 | постоянный уровень Pedal NAM |
 | 🔄 [`07-od-stale`](TASKS.md) | MVP M1 | OD доигрывает старый звук |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
@@ -64,11 +65,10 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (18)
+## Ждут зависимости или решения (17)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`05-pedal-dc`](TASKS.md) | 1.0 R3 | постоянный уровень Pedal NAM | после решения R31 |
 | ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 24-presets |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
@@ -185,7 +185,7 @@
 - 🟡 `05-nam-switch-click` — переход встроенный → NAM на тишине не выше −108 dBFS (было −28); осталось: хост, слух ([отчёт](iterations/05-nam-switch-click.md))
 - 🟡 `05-nam-stale` — после паузы от 0,5 с возврат NAM не выше −107 dBFS (было −10,7); осталось: хост, слух ([отчёт](iterations/05-nam-stale.md))
 - 🟡 `05-nam-start-click` — старт с NAM на тишине не выше −107 dBFS (было −39…−57); осталось: хост, слух ([отчёт](iterations/05-nam-start-click.md))
-- ⬜ `05-pedal-dc` — Pedal NAM добавляет постоянный уровень модели
+- 🔄 `05-pedal-dc` — Pedal NAM добавляет постоянный уровень модели
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 - 🟡 `05-pedal-block` — Pedal NAM при блоке больше подготовленного; осталось: хост, слух ([отчёт](iterations/05-pedal-block.md))
