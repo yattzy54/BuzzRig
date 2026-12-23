@@ -93,10 +93,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         if (const auto area = pairedAreaOfTab(tabIdx)) {
             processor_.setSectionOn(*area, !processor_.isSectionOn(*area));
         } else if (const char* id = sectionParamOfTab(tabIdx)) {
-            if (auto* prm = processor_.getAPVTS().getParameter(id)) {
-                const bool cur = prm->getValue() >= 0.5f;
-                prm->setValueNotifyingHost(cur ? 0.0f : 1.0f);
-            }
+            flipParam(id);
         }
     };
 
@@ -162,26 +159,19 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     gateToggleBtn_.getProperties().set("btnStyle", "pill");
     gateToggleBtn_.setToggleState(*apvts.getRawParameterValue(param::kGateThresh) > -95.5f, juce::dontSendNotification);
     gateToggleBtn_.onClick = [this] {
-        auto& a = processor_.getAPVTS();
-        if (auto* prm = a.getParameter(param::kGateThresh)) {
-            if (gateToggleBtn_.getToggleState()) {
-                const float restore = (lastActiveGateDb_ > -95.5f) ? lastActiveGateDb_ : -58.0f;
-                prm->setValueNotifyingHost(prm->convertTo0to1(restore));
-            } else {
-                const float cur = *a.getRawParameterValue(param::kGateThresh);
-                if (cur > -95.5f) lastActiveGateDb_ = cur;
-                prm->setValueNotifyingHost(prm->convertTo0to1(-96.0f));
-            }
+        if (gateToggleBtn_.getToggleState()) {
+            writeParam(param::kGateThresh, (lastActiveGateDb_ > -95.5f) ? lastActiveGateDb_ : -58.0f);
+        } else {
+            const float cur = *processor_.getAPVTS().getRawParameterValue(param::kGateThresh);
+            if (cur > -95.5f) lastActiveGateDb_ = cur;
+            writeParam(param::kGateThresh, -96.0f);
         }
     };
     canvas_.addAndMakeVisible(gateToggleBtn_);
 
     // Input Mode (Stereo / Mono)
     canvas_.addAndMakeVisible(inputModeSwitch_);
-    inputModeSwitch_.onToggle = [this](bool isStereo) {
-        if (auto* prm = processor_.getAPVTS().getParameter(param::kStereoIn))
-            prm->setValueNotifyingHost(isStereo ? 1.0f : 0.0f);
-    };
+    inputModeSwitch_.onToggle = [this](bool isStereo) { writeParam(param::kStereoIn, isStereo ? 1.0f : 0.0f); };
 
     // Center Preset Cluster
     auto styleGhost = [&](juce::TextButton& b, juce::Colour textCol = palette::kTextSecondary) {
@@ -225,10 +215,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         processor_.getAPVTS(), param::kKgMode, kgModeBox_));
     keyStatus_.setTooltip("What opens the gate: your guitar (DI) or the Key input of the plug-in. Click to switch. KEY SILENT: nothing plays "
                           "on the Key input, the gate stays shut. NO KEY: the host sends no Key input, the guitar is used");
-    keyStatus_.onClick = [this] {
-        if (auto* prm = processor_.getAPVTS().getParameter(param::kKgDetector))
-            prm->setValueNotifyingHost(prm->getValue() >= 0.5f ? 0.0f : 1.0f);
-    };
+    keyStatus_.onClick = [this] { flipParam(param::kKgDetector); };
     canvas_.addAndMakeVisible(keyStatus_);
 
     // In the order of the list, which is not that of the program numbers.
@@ -275,15 +262,14 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // 1. PITCH PAGE (WOW + OCT)
     pitchPage_.addAndMakeVisible(wowTreadle_);
-    wowTreadle_.onValueChanged = [this](float v01) {
-        if (auto* prm = processor_.getAPVTS().getParameter(param::kWowPedal))
-            prm->setValueNotifyingHost(v01);
-    };
+    {
+        auto* pedal = apvts.getParameter(param::kWowPedal);
+        wowTreadle_.onDragStart = [this, pedal] { wowDrag_.begin({pedal}); };
+        wowTreadle_.onValueChanged = [this, pedal](float v01) { wowDrag_.set({{pedal, v01}}); };
+        wowTreadle_.onDragEnd = [this] { wowDrag_.end(); };
+    }
     pitchPage_.addAndMakeVisible(wowModeSel_);
-    wowModeSel_.onModeSelected = [this](int modeIdx) {
-        if (auto* prm = processor_.getAPVTS().getParameter(param::kWowMode))
-            prm->setValueNotifyingHost(prm->convertTo0to1(static_cast<float>(modeIdx)));
-    };
+    wowModeSel_.onModeSelected = [this](int modeIdx) { writeParam(param::kWowMode, static_cast<float>(modeIdx)); };
     kWowMix_ = &addKnob(pitchPage_, param::kWowMix, "MIX", palette::kGold, false, "%", 0, false, true, "hexBezel");
     setupToggle(pitchPage_, wowOnBtn_, param::kWowOn, palette::kGold, "footswitch");
     wowOnBtn_.getProperties().set("ledPos", "top");
@@ -430,14 +416,15 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // 4. CAB PAGE (DualSpeakerStack + Flanking Side Columns)
     cabMain_.addAndMakeVisible(speakerStack_);
-    speakerStack_.onMicAChanged = [this](float pos, float dist) {
-        if (auto* p1 = processor_.getAPVTS().getParameter(param::kCabAMicPos))  p1->setValueNotifyingHost(pos);
-        if (auto* p2 = processor_.getAPVTS().getParameter(param::kCabAMicDist)) p2->setValueNotifyingHost(dist);
-    };
-    speakerStack_.onMicBChanged = [this](float pos, float dist) {
-        if (auto* p1 = processor_.getAPVTS().getParameter(param::kCabBMicPos))  p1->setValueNotifyingHost(pos);
-        if (auto* p2 = processor_.getAPVTS().getParameter(param::kCabBMicDist)) p2->setValueNotifyingHost(dist);
-    };
+    {
+        using Mic = std::array<juce::RangedAudioParameter*, 2>; // position, distance
+        const std::array<Mic, 2> mics{Mic{apvts.getParameter(param::kCabAMicPos), apvts.getParameter(param::kCabAMicDist)},
+                                      Mic{apvts.getParameter(param::kCabBMicPos), apvts.getParameter(param::kCabBMicDist)}};
+        speakerStack_.onMicGrabbed = [this, mics](int mic) { const auto& m = mics[static_cast<size_t>(mic)]; micDrag_.begin({m[0], m[1]}); };
+        speakerStack_.onMicAChanged = [this, m = mics[0]](float pos, float dist) { micDrag_.set({{m[0], pos}, {m[1], dist}}); };
+        speakerStack_.onMicBChanged = [this, m = mics[1]](float pos, float dist) { micDrag_.set({{m[0], pos}, {m[1], dist}}); };
+        speakerStack_.onMicReleased = [this] { micDrag_.end(); };
+    }
     speakerStack_.onAmpHeadClicked = [this] {
         ampPages_.show(0); // the head is on page 1
         switchTab(ActiveTab::Amp);
@@ -659,8 +646,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     sslTypeBtn_.getProperties().set("btnStyle", "sslPush");
     sslTypeBtn_.getProperties().set("accent", "ffe85b9e");
     sslTypeBtn_.onClick = [this] {
-        if (auto* prm = processor_.getAPVTS().getParameter(param::kSslType))
-            prm->setValueNotifyingHost(sslTypeBtn_.getToggleState() ? 1.0f : 0.0f);
+        writeParam(param::kSslType, sslTypeBtn_.getToggleState() ? 1.0f : 0.0f);
         syncEqModeUI(2, sslTypeBtn_.getToggleState());
         invalidateEqCurve();
     };
@@ -701,9 +687,10 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     eqFlatBtn_.onClick = [this] {
         auto& a = processor_.getAPVTS();
         const int mode = std::clamp(static_cast<int>(std::lround(*a.getRawParameterValue(param::kEqMode))), 0, 3);
+        std::vector<ParamValue> values;
         auto zero = [&](const char* id) {
-            if (auto* prm = a.getParameter(id))
-                prm->setValueNotifyingHost(prm->convertTo0to1(0.0f));
+            auto* prm = a.getParameter(id);
+            values.push_back({prm, prm->convertTo0to1(0.0f)});
         };
         if (mode == 0) {
             for (int i = 0; i < 9; ++i) zero(param::kEqBand[i]);
@@ -715,6 +702,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         } else {
             zero(param::kSslLfGain); zero(param::kSslLmfGain); zero(param::kSslHmfGain); zero(param::kSslHfGain);
         }
+        setAsGesture(std::move(values));
         invalidateEqCurve();
     };
     eqMain_.addAndMakeVisible(eqFlatBtn_);
@@ -731,8 +719,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     }
 
     eqModeSel_.onModeSelected = [this](int mode) {
-        if (auto* prm = processor_.getAPVTS().getParameter(param::kEqMode))
-            prm->setValueNotifyingHost(prm->convertTo0to1(static_cast<float>(mode)));
+        writeParam(param::kEqMode, static_cast<float>(mode));
         const bool isG = *processor_.getAPVTS().getRawParameterValue(param::kSslType) >= 0.5f;
         syncEqModeUI(mode, isG);
         invalidateEqCurve();
@@ -791,8 +778,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     // ---- Zone 4: Floating Bottom Rig Quick-Switcher ----
     canvas_.addAndMakeVisible(rigSwitcher_);
     rigSwitcher_.onSelectAmp = [this](int ampIdx) {
-        if (auto* prm = processor_.getAPVTS().getParameter(param::kAmpChannel))
-            prm->setValueNotifyingHost(prm->convertTo0to1(static_cast<float>(ampIdx)));
+        writeParam(param::kAmpChannel, static_cast<float>(ampIdx));
         const bool linked = *processor_.getAPVTS().getRawParameterValue(param::kAmpCabLink) >= 0.5f;
         if (linked) {
             processor_.selectCabPreset(0, ampIdx);
@@ -805,10 +791,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         cabABuiltinBox_.setSelectedId(cabIdx + 1, juce::dontSendNotification);
         refreshRigLabels();
     };
-    rigSwitcher_.onToggleLink = [this] {
-        if (auto* prm = processor_.getAPVTS().getParameter(param::kAmpCabLink))
-            prm->setValueNotifyingHost(prm->getValue() >= 0.5f ? 0.0f : 1.0f);
-    };
+    rigSwitcher_.onToggleLink = [this] { flipParam(param::kAmpCabLink); };
 
     // ---- Zone 5: Footer Utility Bar + Floating Tuner Overlay ----
     styleGhost(footerTunerBtn_, palette::kTextSecondary);
@@ -1185,7 +1168,17 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
 BuzzRigEditor::~BuzzRigEditor() {
     stopTimer();
-    tgSteps_.endGestures(); // a drag may still be running
+    // A drag may still be running: its gesture ends here, while the attachments are alive.
+    tgSteps_.endGestures();
+    wowDrag_.end();
+    micDrag_.end();
+    const std::function<void(juce::Component&)> release = [&release](juce::Component& c) {
+        for (auto* child : c.getChildren()) {
+            if (auto* knob = dynamic_cast<RigSlider*>(child)) knob->endDrag();
+            release(*child);
+        }
+    };
+    release(canvas_);
     processor_.cancelInputLearn(); // 23-autogain: closing the window cancels the measurement
     processor_.setInputLearnHold(false);
     processor_.getMidiLearn().disarm();
@@ -1663,6 +1656,15 @@ void BuzzRigEditor::refreshHm2Card() {
     if (hm2Card_.getState() != state) hm2Card_.setState(state);
 }
 
+void BuzzRigEditor::writeParam(const char* id, float value) {
+    auto* prm = processor_.getAPVTS().getParameter(id);
+    setAsGesture({{prm, prm->convertTo0to1(value)}});
+}
+
+void BuzzRigEditor::flipParam(const char* id) {
+    writeParam(id, processor_.getAPVTS().getParameter(id)->getValue() >= 0.5f ? 0.0f : 1.0f);
+}
+
 void BuzzRigEditor::handleTapTempo() {
     const double nowMs = juce::Time::getMillisecondCounterHiRes();
     if (!tapTimesMs_.empty() && (nowMs - tapTimesMs_.back()) > 2200.0)
@@ -1676,10 +1678,8 @@ void BuzzRigEditor::handleTapTempo() {
         for (size_t i = 1; i < tapTimesMs_.size(); ++i)
             sum += (tapTimesMs_[i] - tapTimesMs_[i - 1]);
         const float avgMs = static_cast<float>(std::clamp(sum / static_cast<double>(tapTimesMs_.size() - 1), 60.0, 1500.0));
-        if (auto* prm = processor_.getAPVTS().getParameter(param::kDlyTime))
-            prm->setValueNotifyingHost(prm->convertTo0to1(avgMs));
-        if (auto* prm = processor_.getAPVTS().getParameter(param::kDlySync)) // tap = Free time
-            prm->setValueNotifyingHost(0.0f);
+        auto* time = processor_.getAPVTS().getParameter(param::kDlyTime);
+        setAsGesture({{time, time->convertTo0to1(avgMs)}, {processor_.getAPVTS().getParameter(param::kDlySync), 0.0f}}); // tap = Free time
     }
 }
 
@@ -3993,11 +3993,7 @@ bool BuzzRigEditor::typeKnobValue(const juce::String& paramId, const juce::Strin
         const auto range = prm->getNormalisableRange();
         normalised = prm->convertTo0to1(juce::jlimit(range.start, range.end, static_cast<float>(*number)));
     }
-    if (normalised) {
-        prm->beginChangeGesture();
-        prm->setValueNotifyingHost(*normalised);
-        prm->endChangeGesture();
-    }
+    if (normalised) setAsGesture({{prm, *normalised}});
     unit->value->setText(formatKnob(*unit, prm->convertFrom0to1(prm->getValue())), juce::dontSendNotification);
     return normalised.has_value();
 }

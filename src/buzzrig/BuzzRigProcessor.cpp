@@ -1,4 +1,5 @@
 #include "BuzzRigProcessor.h"
+#include "ParamGesture.h"
 #include "dsp/IrAlign.h"
 #include "BuzzRigEditor.h"
 #include "card/GlitchCard.h"
@@ -2653,8 +2654,11 @@ void BuzzRigProcessor::applyLoaderOverridesToParams() {
         if (v < 0)
             return;
         if (auto* p = apvts_.getParameter(id)) {
+            const float value = v != 0 ? 1.0f : 0.0f;
             routingWrite_.store(true, std::memory_order_release); // a loader's own write is not a user change of cabSecOn
-            p->setValueNotifyingHost(v != 0 ? 1.0f : 0.0f); // APVTS raw value is updated synchronously
+            // APVTS raw value is updated synchronously. The user picked the file (16-gestures), unless a program did.
+            if (v == kOnByProgram) p->setValueNotifyingHost(value);
+            else setAsGesture({{p, value}});
             routingWrite_.store(false, std::memory_order_release);
         }
         ovr.compare_exchange_strong(v, -1, std::memory_order_acq_rel); // keep a newer load's value
@@ -2719,7 +2723,7 @@ void BuzzRigProcessor::resolveAmpCabOffer(bool disableCab, bool remember) {
     if (disableCab && getRaw(param::kCabSecOn) >= 0.5f) {
         if (auto* p = apvts_.getParameter(param::kCabSecOn)) {
             routingWrite_.store(true, std::memory_order_release);
-            p->setValueNotifyingHost(0.0f);
+            setAsGesture({{p, 0.0f}});
             routingWrite_.store(false, std::memory_order_release);
             cabAutoOff_.store(true, std::memory_order_relaxed);
         }
@@ -2748,7 +2752,7 @@ void BuzzRigProcessor::loadModelRoutedAsync(ModelKind kind, int slot, const juce
                     // Switch to the slot only once its model is in: a rejected file must not move the player to another sound.
                     if (err.isEmpty() && selectOnSuccess)
                         if (auto* chP = apvts_.getParameter(param::kAmpChannel))
-                            chP->setValueNotifyingHost(chP->convertTo0to1(static_cast<float>(ch)));
+                            setAsGesture({{chP, chP->convertTo0to1(static_cast<float>(ch))}});
                     if (onDone) onDone(err);
                 });
             break;
@@ -2860,7 +2864,8 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
                                                int toneId,
                                                int modelId,
                                                std::function<void(const juce::String&)> onDone,
-                                               bool applySideEffects) {
+                                               bool applySideEffects,
+                                               bool byProgram) {
     setStatusMessage("Loading IR: " + (displayName.isNotEmpty() ? displayName : irFile.getFileName()) + "...");
     // Registered here, not in the job: picks keep the order they were made in, and prepareToPlay() loads a pick the
     // pool has not reached yet. A state restore (no side effects) also reports the pick at once.
@@ -2868,7 +2873,7 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
                                                     /*announce*/ !applySideEffects);
     const auto pick = startCabPick(cabIndex);
     ++loadsInFlight_;
-    loaderPool_.addJob([this, guard = loaderGuard_, cabIndex, irFile, displayName, request, pick, onDone, applySideEffects] {
+    loaderPool_.addJob([this, guard = loaderGuard_, cabIndex, irFile, displayName, request, pick, onDone, applySideEffects, byProgram] {
         rememberFingerprint(irFile);
         bool superseded = false;
         auto err = cabEngine_.completeRequest(request, &superseded);
@@ -2879,8 +2884,9 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
         }
         if (err.isEmpty() && applySideEffects) {
             // Apply side-effects atomically immediately so offline mode without MessageManager works.
-            cabSecOnOverride_.store(1, std::memory_order_release);
-            cabOnOverride_[static_cast<size_t>(cabIndex)].store(1, std::memory_order_release);
+            const int on = byProgram ? kOnByProgram : 1;
+            cabSecOnOverride_.store(on, std::memory_order_release);
+            cabOnOverride_[static_cast<size_t>(cabIndex)].store(on, std::memory_order_release);
             cabAutoOff_.store(false, std::memory_order_relaxed);        // the user put a cabinet in: the Cab is wanted
             ampCabOfferPending_.store(false, std::memory_order_release); // and an open "switch the Cab off" offer is void
         }
@@ -3198,7 +3204,8 @@ void BuzzRigProcessor::setProgramCab(int cabIndex, int builtinPresetIndex, bool 
         if ((info.isCustomIr && info.error.isEmpty()) || missingElement("CAB" + juce::String(cabIndex)) != nullptr)
             return;
         if (const juce::File ir(info.lastCustomIrPath); info.lastCustomIrPath.isNotEmpty() && ir.existsAsFile()) {
-            loadCabIrFileAsync(cabIndex, ir, info.lastCustomIrName, info.lastCustomToneId, info.lastCustomModelId);
+            loadCabIrFileAsync(cabIndex, ir, info.lastCustomIrName, info.lastCustomToneId, info.lastCustomModelId, {},
+                               /*applySideEffects*/ true, /*byProgram*/ true);
             return;
         }
     }

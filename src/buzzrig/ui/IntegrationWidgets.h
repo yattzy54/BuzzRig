@@ -42,17 +42,28 @@ public:
     void mouseDown(const juce::MouseEvent& e) override {
         if (e.mods.isPopupMenu()) { menuClick_ = true; if (onContextMenu) onContextMenu(); return; }
         menuClick_ = false;
+        pressed_.emplace(e);
         juce::Slider::mouseDown(e);
     }
     void mouseDrag(const juce::MouseEvent& e) override { if (!menuClick_) juce::Slider::mouseDrag(e); }
     void mouseUp(const juce::MouseEvent& e) override { if (!menuClick_) juce::Slider::mouseUp(e); }
     bool keyPressed(const juce::KeyPress& k) override {
         if (k.isKeyCode(juce::KeyPress::returnKey)) { if (onTypeValue) onTypeValue(); return true; }
+        const bool up = k == juce::KeyPress::upKey || k == juce::KeyPress::rightKey, down = k == juce::KeyPress::downKey || k == juce::KeyPress::leftKey;
+        if (dragging_ || !((up && getValue() < getMaximum()) || (down && getValue() > getMinimum()))) return juce::Slider::keyPressed(k);
+        ScopedDragNotification gesture(*this); // JUCE sets the value of an arrow key without one
         return juce::Slider::keyPressed(k);
     }
+    // Lets go of the knob: the window closes in the middle of a drag, and JUCE would leave the gesture open.
+    void endDrag() { if (dragging_ && pressed_) juce::Slider::mouseUp(*pressed_); }
+
+protected:
+    void startedDragging() override { dragging_ = true; }
+    void stoppedDragging() override { dragging_ = false; }
 
 private:
-    bool menuClick_ = false;
+    bool menuClick_ = false, dragging_ = false;
+    std::optional<juce::MouseEvent> pressed_;
 };
 
 // Footer readouts: CPU, PDC, oversampling of the blocks on the open tab, DI / Key level.

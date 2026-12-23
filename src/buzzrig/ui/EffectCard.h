@@ -263,14 +263,7 @@ private:
 
     // Disabled JUCE sliders and combos still follow key presses; a card that is not connected must not move.
     struct Knob : RigSlider {
-        bool keyPressed(const juce::KeyPress& k) override {
-            if (!isEnabled()) return false;
-            if (!k.isKeyCode(juce::KeyPress::upKey) && !k.isKeyCode(juce::KeyPress::downKey) && !k.isKeyCode(juce::KeyPress::leftKey)
-                && !k.isKeyCode(juce::KeyPress::rightKey))
-                return RigSlider::keyPressed(k);
-            juce::Slider::ScopedDragNotification gesture(*this); // JUCE sets the value of an arrow key without one
-            return RigSlider::keyPressed(k);
-        }
+        bool keyPressed(const juce::KeyPress& k) override { return isEnabled() && RigSlider::keyPressed(k); }
     };
     struct Choice : juce::ComboBox {
         bool keyPressed(const juce::KeyPress& k) override { return isEnabled() && juce::ComboBox::keyPressed(k); }

@@ -489,7 +489,8 @@ public:
                             int toneId = 0,
                             int modelId = 0,
                             std::function<void(const juce::String& error)> onDone = {},
-                            bool applySideEffects = true);
+                            bool applySideEffects = true,
+                            bool byProgram = false); // true: what it switches on is no movement of the user
     // Routed load (05-routing-ux): one entry for every captured-gear type. `slot` is the Amp channel 0..3 for Amp/AmpCab,
     // the Cab 0..5 for IR and ignored for Pedal. A failed load changes nothing (no slot, parameter or channel switch).
     // With `selectOnSuccess` a successful Amp/AmpCab load also makes its channel the active one (after the model is in).
@@ -1008,7 +1009,8 @@ private:
     // RT-safe MIDI CC #1 / CC #11 override for WOW pedal (synced to APVTS in performHousekeeping)
     std::atomic<float> midiWow_{-1.0f}; // CC1 / CC11 not yet written to the parameter, 0..1; < 0: none
 
-    // Offline-safe atomic overrides for NAM/IR loader side-effects (-1 = use APVTS)
+    // Offline-safe atomic overrides for NAM/IR loader side-effects (-1 = use APVTS, 0 = off, 1 or kOnByProgram = on)
+    static constexpr int kOnByProgram = 2;
     // DRT Filter law: false = RAT RC low-pass (07-drt-filter, new instances and states saved by this build),
     // true = pre-07 2nd-order filter. Not a host parameter: root attribute "drtFilterLaw"="rc" in the saved state marks
     // the new law, every older state lacks it and so keeps its sound (also across re-saves). Written on the message thread.

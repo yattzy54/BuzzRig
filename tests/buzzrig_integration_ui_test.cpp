@@ -664,6 +664,425 @@ void doublerAccess() {
     if (free) b->setToggleState(false, juce::sendNotificationSync);
     check(free && get(proc, P::kDoublerOn) < 0.5f, "DB3 mono track with INPUT MODE Stereo: the running DOUBLER can be switched off");
 }
+// ---------------- 16-gestures ----------------
+// Hears every parameter like a host that records automation: a value may only come between the start and the end of a gesture.
+struct GestureLog : juce::AudioProcessorParameter::Listener {
+    struct Param { juce::String id; int open = 0, inside = 0, whole = 0, begun = 0; };
+    BuzzRigProcessor& proc;
+    std::vector<Param> params;
+    juce::StringArray faults;
+    bool paused = false; // the test itself is the host
+
+    explicit GestureLog(BuzzRigProcessor& p) : proc(p) {
+        for (auto* prm : p.getParameters()) {
+            auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm);
+            params.push_back({withId != nullptr ? withId->paramID : juce::String("?")});
+            prm->addListener(this);
+        }
+    }
+    ~GestureLog() override { for (auto* prm : proc.getParameters()) prm->removeListener(this); }
+    void parameterValueChanged(int i, float) override {
+        auto& p = params[static_cast<size_t>(i)];
+        if (paused) return;
+        if (p.open == 0) faults.addIfNotAlreadyThere(p.id + " written without a gesture");
+        else ++p.inside;
+    }
+    void parameterGestureChanged(int i, bool starting) override {
+        auto& p = params[static_cast<size_t>(i)];
+        if (starting) {
+            if (p.open++ != 0) faults.addIfNotAlreadyThere(p.id + " gesture inside a gesture");
+            p.inside = 0;
+            ++p.begun;
+        } else {
+            if (--p.open < 0) { faults.addIfNotAlreadyThere(p.id + " ends a gesture that never began"); p.open = 0; }
+            if (p.inside > 0) ++p.whole;
+        }
+    }
+    void host(const char* id, float v) { const juce::ScopedValueSetter<bool> quiet(paused, true); set(proc, id, v); }
+    const Param& of(const char* id) const { return *std::find_if(params.begin(), params.end(), [id](const Param& p) { return p.id == id; }); }
+    int whole(const char* id) const { return of(id).whole; }
+    int begun() const { int n = 0; for (const auto& p : params) n += p.begun; return n; }
+    juce::StringArray stillOpen() const {
+        juce::StringArray s;
+        for (const auto& p : params) if (p.open != 0) s.add(p.id);
+        return s;
+    }
+    // After one action of the user: everything closed. Returns what was wrong and forgets it.
+    juce::String take() {
+        for (const auto& id : stillOpen()) faults.add(id + " left open");
+        for (auto& p : params) p.open = 0;
+        const auto text = faults.joinIntoString(", ");
+        faults.clear();
+        return text;
+    }
+};
+struct TabView { int tab; const char* page; };
+const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::PreFx, nullptr}, {Nav::Pitch, nullptr}, {Nav::Drive, "drivePageMain"}, {Nav::Drive, "drivePageMore"},
+                             {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
+                             {Nav::Cab, "cabPageMain"}, {Nav::Cab, "cabPageMore"}, {Nav::PostFx, "postFxPageTime"}, {Nav::PostFx, "postFxPageMod"},
+                             {Nav::Creative, nullptr}};
+// Buttons that write no single parameter: files, browser and menus (they would open windows here), whole rigs and programs (they are
+// not recorded as gestures), the window itself. Everything else that can be pressed is pressed.
+bool notPressed(juce::Button& b) {
+    static const juce::StringArray ids{"rigA", "rigB", "rigCopyAB", "rigCopyBA", "presetSave", "presetLoad", "uiScale", "midiLearn", "noticesOpen", "missingOpen",
+                                       "chugAdv", "gateAdv", "pedalNamLoad", "pedalNamT3k", "ampLoadFile", "ampCabChoice", "cabALoadIr", "cabBLoadIr"};
+    static const juce::StringArray texts{"WEB PICK", "BROWSE T3K", "TONE3000 IR", "LOAD IR", "LICENSES"};
+    const auto* tip = dynamic_cast<juce::TooltipClient*>(&b);
+    const auto text = tip != nullptr ? const_cast<juce::TooltipClient*>(tip)->getTooltip() : juce::String();
+    return ids.contains(b.getComponentID()) || texts.contains(b.getButtonText()) || b.getComponentID().contains("Page")
+        || b.getButtonText().startsWith("TUNER") || text == buzzrig::tips::forControl("presetPrev") || text == buzzrig::tips::forControl("presetNext");
+}
+struct GestureWalk {
+    BuzzRigProcessor& proc;
+    BuzzRigEditor& editor;
+    GestureLog& log;
+    juce::StringArray faults, expected; // expected: parameters with a control that MIDI Learn knows
+    int actions = 0;
+    std::vector<juce::Component*> done;
+
+    void after(const juce::String& what) {
+        ++actions;
+        if (const auto f = log.take(); f.isNotEmpty()) faults.addIfNotAlreadyThere(what + ": " + f);
+    }
+    void go(const TabView& v) {
+        firstOf<Nav>(editor)->onSelectTab(v.tab);
+        if (v.page != nullptr) dynamic_cast<juce::Button*>(byId(editor, v.page))->onClick();
+        tick(editor);
+    }
+    static void drag(juce::Component& c, juce::Point<float> at, float dy) {
+        c.mouseDown(mouseAt(c, at));
+        for (float part : {0.3f, 0.6f, 1.0f}) c.mouseDrag(mouseAt(c, at.translated(0.0f, dy * part)));
+        c.mouseUp(mouseAt(c, at.translated(0.0f, dy)));
+    }
+    static void wheel(juce::Component& c, juce::Point<float> at, float by) { // no button held: a JUCE knob ignores the wheel during a drag
+        const auto now = juce::Time::getCurrentTime();
+        c.mouseWheelMove({juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys(), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, at, now, 1, false},
+                         {0.0f, by, false, false, false});
+        juce::Thread::sleep(1); // JUCE drops a second wheel event of the same millisecond
+    }
+    void mouse(juce::Component& c, juce::Point<float> at, const juce::String& name) {
+        for (float dy : {-40.0f, 40.0f}) { drag(c, at, dy); after(name + " drag"); }
+        for (float by : {0.5f, -0.5f}) {
+            wheel(c, at, by);
+            after(name + " wheel");
+        }
+        drag(c, at, 0.0f);
+        c.mouseDoubleClick(mouseAt(c, at, 2));
+        after(name + " double click");
+    }
+    void operate(juce::Component& c, const TabView& view) {
+        const auto name = c.getComponentID().isNotEmpty() ? c.getComponentID() : juce::String(typeid(c).name());
+        if (auto* s = dynamic_cast<juce::Slider*>(&c)) {
+            mouse(c, c.getLocalBounds().getCentre().toFloat(), name);
+            for (int key : {juce::KeyPress::upKey, juce::KeyPress::downKey, juce::KeyPress::rightKey, juce::KeyPress::leftKey}) {
+                s->keyPressed(juce::KeyPress(key));
+                after(name + " key");
+            }
+        } else if (auto* box = dynamic_cast<juce::ComboBox*>(&c)) {
+            for (int i = 0; i < box->getNumItems(); ++i) {
+                box->setSelectedItemIndex((box->getSelectedItemIndex() + 1) % box->getNumItems(), juce::sendNotificationSync);
+                after(name + " list");
+            }
+        } else if (auto* b = dynamic_cast<juce::Button*>(&c)) {
+            for (int i = 0; i < 2; ++i) {
+                if (b->getClickingTogglesState() && b->getRadioGroupId() == 0) b->setToggleState(!b->getToggleState(), juce::sendNotificationSync);
+                else if (b->onClick) b->onClick();
+                after(name + " " + b->getButtonText() + " press");
+            }
+        } else { // painted as one component: every place of it
+            for (int y = 0; y < 8; ++y)
+                for (int x = 0; x < 16; ++x) { // the trance gate has 16 columns
+                    const juce::Point<float> at((static_cast<float>(x) + 0.5f) * static_cast<float>(c.getWidth()) / 16.0f,
+                                                (static_cast<float>(y) + 0.5f) * static_cast<float>(c.getHeight()) / 8.0f);
+                    mouse(c, at, name);
+                }
+            if (auto* bar = dynamic_cast<Nav*>(&c))
+                for (int tab = 0; tab < Nav::kTabs; ++tab)
+                    for (int i = 0; i < 2; ++i) { click(*bar, bar->getSlotBounds(tab).getCentre(), true); after(juce::String(Nav::tabLabel(tab)) + " section"); }
+            go(view);
+        }
+    }
+    void all(const TabView& view) {
+        auto* learn = dynamic_cast<juce::Button*>(byId(editor, "midiLearn"));
+        learn->setToggleState(true, juce::sendNotificationSync);
+        for (const auto& t : firstOf<MidiLearnLayer>(editor)->targets()) expected.addIfNotAlreadyThere(t.paramId);
+        learn->setToggleState(false, juce::sendNotificationSync);
+        std::vector<juce::Component*> here;
+        const std::function<void(juce::Component&)> collect = [&](juce::Component& c) {
+            for (auto* child : c.getChildren()) {
+                if (!child->isVisible() || dynamic_cast<buzzrig::TipWindow*>(child) != nullptr || dynamic_cast<MidiLearnLayer*>(child) != nullptr
+                    || dynamic_cast<buzzrig::Tone3000BrowserPanel*>(child) != nullptr || dynamic_cast<buzzrig::IrSlotDisplay*>(child) != nullptr) continue;
+                bool a = false, b = false;
+                child->getInterceptsMouseClicks(a, b);
+                auto* button = dynamic_cast<juce::Button*>(child);
+                auto* box = dynamic_cast<juce::ComboBox*>(child);
+                const bool simple = button != nullptr || box != nullptr || dynamic_cast<juce::Slider*>(child) != nullptr;
+                const bool skip = dynamic_cast<juce::Label*>(child) != nullptr || (button != nullptr && notPressed(*button))
+                               || (box != nullptr && box->getNumItems() == BuzzRigProcessor::getFactoryPresetNames().size()) // the programs
+                               || (!simple && child->getNumChildComponents() > 0); // a page or a card: its controls are visited
+                if (a && !skip && child->isEnabled() && std::find(done.begin(), done.end(), child) == done.end()) here.push_back(child);
+                if (!simple && dynamic_cast<juce::Label*>(child) == nullptr) collect(*child);
+            }
+        };
+        collect(*editor.getChildComponent(0));
+        for (auto* c : here) {
+            if (!shownUnder(c, &editor)) continue; // an action before it has hidden it: BRIGHT, the knobs of another EQ
+            done.push_back(c);
+            operate(*c, view);
+        }
+    }
+};
+void gestures(const juce::File& temp) {
+    { // ---- every control of the window
+        BuzzRigProcessor proc;
+        prepare(proc);
+        set(proc, P::kChugAdvSubMix, 10.0f); // the knob is shown only where it is used
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        GestureLog log(proc);
+        GestureWalk walk{proc, *editor, log, {}, {}, 0, {}};
+        for (const float other : {0.0f, 1.0f}) { // what is locked in one state is free in the other
+            for (auto* id : {P::kDlySync, P::kTremSync, P::kRdlSync, P::kDriveLayout, P::kTgTrigger, P::kStereoIn, P::kSslType}) log.host(id, other);
+            log.host(P::kTremMode, 2.0f);
+            for (const auto& view : kAllViews) {
+                const int modes = view.tab == Nav::Eq && juce::String(view.page) == "eqPageMain" ? 4 : 1;
+                for (int mode = 0; mode < modes; ++mode) {
+                    if (modes > 1) log.host(P::kEqMode, static_cast<float>(mode));
+                    log.host(P::kAmpChannel, 0.0f); // BRIGHT
+                    log.host(P::kRevMode, 0.0f);    // SHIMMER
+                    for (auto* id : {P::kDlySync, P::kTremSync, P::kRdlSync, P::kDriveLayout, P::kTgTrigger, P::kStereoIn, P::kSslType}) log.host(id, other);
+                    walk.go(view);
+                    walk.all(view);
+                }
+            }
+        }
+        for (auto* panel : {"chugAdv", "gateAdv"}) {
+            auto* open = dynamic_cast<juce::Button*>(byId(*editor, panel));
+            open->setToggleState(true, juce::sendNotificationSync);
+            tick(*editor);
+            walk.all(kAllViews[6]);
+            open->setToggleState(true, juce::dontSendNotification); // CLOSE was among the buttons
+            open->onClick();
+            open->setToggleState(false, juce::sendNotificationSync);
+        }
+        check(walk.faults.isEmpty(), "GE1 every action on every control writes its parameters inside whole gestures",
+              juce::String(walk.actions) + " actions; " + juce::String(walk.faults.size()) + " faults: " + walk.faults.joinIntoString("; ").substring(0, 4000));
+        for (auto* id : {P::kAmpSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kAmpCabLink, P::kAmpBright, P::kDlyTime, P::kDlySync}) walk.expected.addIfNotAlreadyThere(id);
+        juce::StringArray never;
+        for (const auto& id : walk.expected)
+            if (log.whole(id.toRawUTF8()) == 0) never.add(id);
+        check(walk.expected.size() > 230 && never.isEmpty(), "GE2 every parameter with a control was moved by at least one whole gesture",
+              juce::String(walk.expected.size()) + " parameters, without: " + never.joinIntoString(" "));
+
+        // ---- one action, one gesture of each parameter it moves
+        juce::StringArray wrong;
+        const auto count = [&](const juce::String& what, const std::vector<std::pair<const char*, int>>& want, const std::function<void()>& act) {
+            log.take();
+            std::vector<int> was;
+            for (const auto& [id, n] : want) was.push_back(log.whole(id));
+            const int begun = log.begun();
+            act();
+            int total = 0;
+            for (size_t i = 0; i < want.size(); ++i) {
+                total += want[i].second;
+                if (log.whole(want[i].first) - was[i] != want[i].second) wrong.add(what + ": " + want[i].first + " " + juce::String(log.whole(want[i].first) - was[i]));
+            }
+            if (log.begun() - begun != total) wrong.add(what + ": " + juce::String(log.begun() - begun) + " gestures in all");
+            if (const auto f = log.take(); f.isNotEmpty()) wrong.add(what + ": " + f);
+        };
+        auto* stack = firstOf<buzzrig::DualSpeakerStack>(*editor);
+        const auto speaker = [stack](float x) { return juce::Point<float>(static_cast<float>(stack->getWidth()) * x, static_cast<float>(stack->getHeight()) * 0.62f); };
+        count("microphone A", {{P::kCabAMicPos, 1}, {P::kCabAMicDist, 1}}, [&] { GestureWalk::drag(*stack, speaker(0.28f), 20.0f); });
+        count("microphone B", {{P::kCabBMicPos, 1}, {P::kCabBMicDist, 1}}, [&] { GestureWalk::drag(*stack, speaker(0.72f), 20.0f); });
+        auto* treadle = firstOf<buzzrig::WowTreadleControl>(*editor);
+        log.host(P::kWowPedal, 50.0f);
+        tick(*editor);
+        count("BEND pedal", {{P::kWowPedal, 1}}, [&] { GestureWalk::drag(*treadle, treadle->getLocalBounds().getCentre().toFloat(), 40.0f); });
+        count("BEND wheel", {{P::kWowPedal, 1}}, [&] { GestureWalk::wheel(*treadle, {5.0f, 5.0f}, 0.5f); });
+        juce::Button* flat = nullptr;
+        std::vector<juce::Component*> all;
+        collectAll(*editor, all);
+        for (auto* c : all) if (auto* b = dynamic_cast<juce::Button*>(c); b != nullptr && b->getButtonText() == "FLAT") flat = b;
+        const std::vector<std::vector<const char*>> gains{{std::begin(P::kEqBand), std::end(P::kEqBand)},
+            {P::kApiLfGain, P::kApiLmfGain, P::kApiHmfGain, P::kApiHfGain, P::kApiOut}, {P::kSslLfGain, P::kSslLmfGain, P::kSslHmfGain, P::kSslHfGain},
+            {P::kNeveLfGain, P::kNeveMidGain, P::kNeveHfGain, P::kNeveInput, P::kNeveOut}};
+        for (size_t mode = 0; flat != nullptr && mode < gains.size(); ++mode) {
+            log.host(P::kEqMode, static_cast<float>(mode));
+            std::vector<std::pair<const char*, int>> want;
+            for (auto* id : gains[mode]) { log.host(id, 4.0f); want.push_back({id, 1}); }
+            count("FLAT " + juce::String(static_cast<int>(mode)), want, [&] { flat->onClick(); });
+            for (auto* id : gains[mode]) if (std::abs(get(proc, id)) > 1.0e-3f) wrong.add("FLAT leaves " + juce::String(id));
+        }
+        log.host(P::kInputGain, 0.0f);
+        count("typed value", {{P::kInputGain, 1}}, [&] { editor->typeKnobValue(P::kInputGain, "3"); });
+        count("a second gate click", {{P::kGateThresh, 2}}, [&] {
+            for (auto* c : all) if (auto* b = dynamic_cast<juce::Button*>(c); b != nullptr && b->getTooltip() == buzzrig::tips::forControl("gateToggle"))
+                for (int i = 0; i < 2; ++i) b->setToggleState(!b->getToggleState(), juce::sendNotificationSync);
+        });
+        // the controls that MIDI Learn does not know: the lists of the cabinets hold no parameter, LINK and the selector do
+        auto* selector = firstOf<buzzrig::GlassAmpSelector>(*editor);
+        log.host(P::kAmpChannel, 0.0f);
+        count("amp selector", {{P::kAmpChannel, 1}}, [&] { click(*selector, buzzrig::GlassAmpSelector::ampArea(2).getCentre().toFloat()); });
+        count("LINK", {{P::kAmpCabLink, 1}}, [&] { click(*selector, {10.0f, 30.0f}); });
+        check(flat != nullptr && wrong.isEmpty(), "GE3 one press or drag is one gesture of each parameter that it moves", wrong.joinIntoString("; "));
+    }
+    { // ---- the window closes in the middle of a drag
+        BuzzRigProcessor proc;
+        prepare(proc);
+        set(proc, P::kChugAdvSubMix, 10.0f);
+        GestureLog log(proc);
+        juce::StringArray wrong, held;
+        const auto grabAndClose = [&](const juce::String& what, const std::function<void(BuzzRigEditor&)>& grab) {
+            auto editor = std::make_unique<BuzzRigEditor>(proc);
+            editor->setVisible(true);
+            log.take();
+            grab(*editor);
+            const auto open = log.stillOpen();
+            if (open.isEmpty()) wrong.add(what + " holds nothing");
+            held.addArray(open);
+            editor.reset();
+            if (const auto f = log.take(); f.isNotEmpty()) wrong.add(what + ": " + f.substring(0, 400));
+        };
+        const auto hold = [](juce::Component& c, juce::Point<float> at) {
+            c.mouseDown(mouseAt(c, at));
+            c.mouseDrag(mouseAt(c, at.translated(0.0f, 15.0f)));
+        };
+        grabAndClose("all knobs", [&](BuzzRigEditor& e) {
+            std::vector<juce::Component*> all;
+            collectAll(e, all);
+            for (auto* c : all)
+                if (dynamic_cast<juce::Slider*>(c) != nullptr && c->isEnabled()) hold(*c, c->getLocalBounds().getCentre().toFloat());
+        });
+        grabAndClose("BEND pedal", [&](BuzzRigEditor& e) { auto* c = firstOf<buzzrig::WowTreadleControl>(e); hold(*c, c->getLocalBounds().getCentre().toFloat()); });
+        for (float x : {0.28f, 0.72f})
+            grabAndClose("microphone", [&](BuzzRigEditor& e) {
+                auto* c = firstOf<buzzrig::DualSpeakerStack>(e);
+                hold(*c, {static_cast<float>(c->getWidth()) * x, static_cast<float>(c->getHeight()) * 0.62f});
+            });
+        grabAndClose("trance gate step", [&](BuzzRigEditor& e) { auto* c = firstOf<buzzrig::TranceGateSteps>(e); hold(*c, c->cellBounds(3).getCentre()); });
+        check(wrong.isEmpty() && held.size() > 100, "GE4 a window closed in the middle of a drag closes the gesture", juce::String(held.size()) + " held; " + wrong.joinIntoString("; "));
+
+        // a control that is locked while it is held: automation switches SYNC on under the hand
+        wrong.clear();
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        for (const auto& [knob, lock] : {std::pair{P::kTremRate, P::kTremSync}, std::pair{P::kRdlTime, P::kRdlSync}, std::pair{P::kDoublerSprd, P::kStereoIn}}) {
+            log.host(lock, 0.0f);
+            tick(*editor);
+            auto* c = byId(*editor, knob);
+            hold(*c, c->getLocalBounds().getCentre().toFloat());
+            log.host(lock, 1.0f);
+            tick(*editor);
+            c->mouseUp(mouseAt(*c, {5.0f, 5.0f}));
+            if (const auto f = log.take(); f.isNotEmpty() || c->isEnabled()) wrong.add(juce::String(knob) + ": " + f);
+        }
+        check(wrong.isEmpty(), "GE5 a knob that is locked while it is held closes its gesture", wrong.joinIntoString("; "));
+    }
+    { // ---- what must not look like the user's hand
+        BuzzRigProcessor proc;
+        prepare(proc);
+        const auto fresh = stateOf(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        GestureLog log(proc);
+        log.paused = true;
+        juce::StringArray wrong;
+        const auto silent = [&](const juce::String& what, const std::function<void()>& act) {
+            const int was = log.begun();
+            act();
+            for (const auto& view : kAllViews) {
+                firstOf<Nav>(*editor)->onSelectTab(view.tab);
+                tick(*editor);
+            }
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+            if (log.begun() != was) wrong.add(what + " " + juce::String(log.begun() - was));
+        };
+        for (const float v : {0.0f, 1.0f, 0.37f})
+            silent("automation", [&] { for (auto* prm : proc.getParameters()) prm->setValueNotifyingHost(v); });
+        silent("state", [&] { proc.setStateInformation(fresh.getData(), static_cast<int>(fresh.getSize())); });
+        silent("programs", [&] { for (int i = 0; i < proc.getNumPrograms(); ++i) { proc.setCurrentProgram(i); tick(*editor); } });
+        silent("rig B", [&] { proc.selectAbSide(1); });
+        silent("rig A", [&] { proc.selectAbSide(0); });
+        silent("bend pedal over MIDI", [&] { render(proc, 1, [](int, juce::MidiBuffer& m) { m.addEvent(cc(11, 40), 0); }); proc.performHousekeeping(); });
+        check(wrong.isEmpty(), "GE6 automation, a project, programs, rig A / B and the MIDI pedal write no gestures", wrong.joinIntoString("; "));
+
+        // A learned controller has always been published as a gesture by MidiLearn itself; the window adds nothing to it.
+        std::array<int, 2> published{};
+        for (const bool window : {true, false}) {
+            if (!window) editor.reset();
+            proc.getMidiLearn().set(20, P::kAmpGain);
+            const int was = log.begun(), own = log.of(P::kAmpGain).begun;
+            render(proc, 1, [window](int, juce::MidiBuffer& m) { m.addEvent(cc(20, window ? 30 : 90), 0); });
+            proc.performHousekeeping();
+            if (editor != nullptr) tick(*editor);
+            published[window ? 0 : 1] = log.begun() - was;
+            if (log.of(P::kAmpGain).begun - own != log.begun() - was) published[0] = -1;
+        }
+        check(published[0] == published[1] && published[0] == 1, "GE7 MIDI Learn: the window adds no gesture of its own", juce::String(published[0]) + " / " + juce::String(published[1]));
+    }
+    { // ---- files: what a load of the user switches on is his action, what a program loads is not
+        BuzzRigProcessor proc;
+        prepare(proc);
+        juce::AudioBuffer<float> ring(1, 1024);
+        for (int i = 0; i < 1024; ++i) ring.setSample(0, i, std::exp(-static_cast<float>(i) / 90.0f) * (i % 2 == 0 ? 0.5f : -0.3f));
+        const auto ir = temp.getChildFile("gesture.wav"), nam = temp.getChildFile("gesture.nam");
+        juce::WavAudioFormat wav;
+        auto os = std::make_unique<juce::FileOutputStream>(ir);
+        if (std::unique_ptr<juce::AudioFormatWriter> w{wav.createWriterFor(os.get(), 48000.0, 1, 24, {}, 0)}) {
+            os.release();
+            w->writeFromAudioSampleBuffer(ring, 0, ring.getNumSamples());
+        }
+        nam.replaceWithText("{\"version\":\"0.5.4\",\"architecture\":\"Linear\",\"config\":{\"receptive_field\":4,\"bias\":false},\"weights\":[0.0,0.1,0.2,0.5],\"sample_rate\":48000.0}");
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        GestureLog log(proc);
+        juce::StringArray wrong;
+        const auto settle = [&](const std::function<bool()>& ready) {
+            for (int i = 0; i < 400 && !ready(); ++i) { CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.01, false); proc.performHousekeeping(); }
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+            return ready();
+        };
+        const auto load = [&](const juce::String& what, const std::vector<std::pair<const char*, float>>& want, const std::function<void()>& act) {
+            log.take();
+            std::vector<int> was;
+            for (const auto& [id, v] : want) was.push_back(log.whole(id));
+            act();
+            if (!settle([&] { return std::all_of(want.begin(), want.end(), [&](const auto& w) { return juce::approximatelyEqual(get(proc, w.first), w.second); }); }))
+                wrong.add(what + " did not load: " + proc.getLastStatusMessage());
+            for (size_t i = 0; i < want.size(); ++i)
+                if (log.whole(want[i].first) - was[i] != 1) wrong.add(what + ": " + want[i].first + " " + juce::String(log.whole(want[i].first) - was[i]));
+            if (const auto f = log.take(); f.isNotEmpty()) wrong.add(what + ": " + f);
+        };
+        using Kind = buzzrig::ModelKind;
+        log.host(P::kCabSecOn, 0.0f);
+        load("IR into slot C", {{P::kCabSlots[2].on, 1.0f}, {P::kCabSecOn, 1.0f}}, [&] { editor->loadIrFiles(2, {ir.getFullPathName()}); });
+        log.host(P::kCabSlots[0].on, 0.0f);
+        load("IR into cab A", {{P::kCabSlots[0].on, 1.0f}}, [&] { editor->loadLocalModelFile(Kind::IR, 0, ir); });
+        log.host(P::kAmpChannel, 0.0f);
+        log.host(P::kAmpUseNam, 0.0f);
+        load("NAM into RHYTHM", {{P::kAmpUseNam, 1.0f}, {P::kAmpChannel, 1.0f}}, [&] { editor->loadLocalModelFile(Kind::Amp, 1, nam); });
+        log.host(P::kPedalNamOn, 0.0f);
+        load("pedal NAM", {{P::kPedalNamOn, 1.0f}}, [&] { editor->loadLocalModelFile(Kind::Pedal, 0, nam); });
+        load("answer \"switch the Cab off\"", {{P::kCabSecOn, 0.0f}}, [&] { proc.resolveAmpCabOffer(true, false); });
+        proc.setAmpCabChoice(buzzrig::AmpCabChoice::DisableCab);
+        log.host(P::kCabSecOn, 1.0f);
+        load("Amp + Cab capture", {{P::kCabSecOn, 0.0f}, {P::kAmpChannel, 0.0f}}, [&] { editor->loadLocalModelFile(Kind::AmpCab, 0, nam); });
+        check(wrong.isEmpty(), "GE8 what a file loaded by the user switches is one whole gesture", wrong.joinIntoString("; "));
+
+        // A program of the group YOUR NAM / IR brings the remembered IR back by itself.
+        int program = 0;
+        while (BuzzRigProcessor::getProgramGroup(program) != buzzrig::ProgramGroup::UserModel) ++program;
+        proc.selectCabPreset(0, 0);
+        settle([&] { return !proc.isCabIrLoadPending(0); });
+        const int begun = log.begun();
+        log.paused = true;
+        proc.setCurrentProgram(program);
+        log.host(P::kCabSecOn, 0.0f); // so that the loader has something to switch
+        const bool loaded = settle([&] { return get(proc, P::kCabSecOn) > 0.5f && proc.getCabSlotInfo(0).isCustomIr; });
+        tick(*editor);
+        check(loaded && log.begun() == begun, "GE9 an IR that a program loads writes no gesture", juce::String(loaded ? "loaded, " : "not loaded, ") + juce::String(log.begun() - begun));
+    }
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -3347,6 +3766,9 @@ int main(int argc, char** argv) {
     // ---------------- 16-panel-fixes ----------------
     overlayPanels(shots);
     doublerAccess();
+
+    // ---------------- 16-gestures ----------------
+    gestures(temp);
 
     // ---------------- readouts ----------------
     {

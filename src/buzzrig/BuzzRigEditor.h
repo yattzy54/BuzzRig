@@ -3,6 +3,7 @@
 #include <juce_gui_extra/juce_gui_extra.h>
 
 #include "BuzzRigProcessor.h"
+#include "ParamGesture.h"
 #include "ui/BuzzRigLookAndFeel.h"
 #include "ui/BuzzOuterBranding.h"
 #include "ui/ChugAdvPanel.h"
@@ -150,6 +151,9 @@ private:
     void refreshRigLabels();
     void showStatus(const juce::String& text); // footer; the tooltip carries the whole text
     void handleTapTempo();
+    // 16-gestures: a control without an attachment writes only like this, or with a ParamDrag while it is dragged.
+    void writeParam(const char* id, float value); // in units of the parameter
+    void flipParam(const char* id);
 
     KnobUnit& addKnob(juce::Component& parent,
                       const juce::String& paramId,
@@ -277,6 +281,7 @@ private:
 
     // PITCH Page controls (WOW + OCT)
     WowTreadleControl wowTreadle_;
+    ParamDrag wowDrag_, micDrag_; // micDrag_: position and distance of the microphone that is held
     WowModeSelector wowModeSel_;
     juce::TextButton wowOnBtn_;
     KnobUnit* kWowMix_ = nullptr;

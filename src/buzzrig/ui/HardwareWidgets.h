@@ -449,6 +449,7 @@ public:
     }
 
     std::function<void(float v01)> onValueChanged;
+    std::function<void()> onDragStart, onDragEnd; // press and release; the wheel and a double click come without them
 
     void paint(juce::Graphics& g) override {
         const auto bounds = getLocalBounds().toFloat().reduced(2.0f);
@@ -502,7 +503,9 @@ public:
     void mouseDown(const juce::MouseEvent& e) override {
         dragStartY_ = e.y;
         dragStartVal_ = value_;
+        if (onDragStart) onDragStart();
     }
+    void mouseUp(const juce::MouseEvent&) override { if (onDragEnd) onDragEnd(); }
 
     void mouseDrag(const juce::MouseEvent& e) override {
         const float dy = static_cast<float>(dragStartY_ - e.y);
@@ -761,6 +764,8 @@ public:
 
     std::function<void(float pos, float dist)> onMicAChanged;
     std::function<void(float pos, float dist)> onMicBChanged;
+    std::function<void(int mic)> onMicGrabbed; // before the first change
+    std::function<void()> onMicReleased;
     std::function<void()> onAmpHeadClicked;
 
     void paint(juce::Graphics& g) override {
@@ -848,15 +853,10 @@ public:
         const float dA = getSpeakerCenter(0).getDistanceFrom(e.position);
         const float dB = getSpeakerCenter(1).getDistanceFrom(e.position);
         const float r = getSpeakerRadius() * 1.15f;
-        if (dA <= r && dA <= dB) {
-            draggingMic_ = 0;
-            updateMicFromPoint(0, e.position);
-        } else if (dB <= r) {
-            draggingMic_ = 1;
-            updateMicFromPoint(1, e.position);
-        } else {
-            draggingMic_ = -1;
-        }
+        draggingMic_ = dA <= r && dA <= dB ? 0 : dB <= r ? 1 : -1;
+        if (draggingMic_ < 0) return;
+        if (onMicGrabbed) onMicGrabbed(draggingMic_);
+        updateMicFromPoint(draggingMic_, e.position);
     }
 
     void mouseDrag(const juce::MouseEvent& e) override {
@@ -865,6 +865,7 @@ public:
     }
 
     void mouseUp(const juce::MouseEvent&) override {
+        if (draggingMic_ >= 0 && onMicReleased) onMicReleased();
         draggingMic_ = -1;
     }
 
