@@ -42,6 +42,15 @@ LATER_IDS = [
     'compOn', 'compMode', 'compThresh', 'compRatio', 'compAttack', 'compRelease', 'compMix', 'compMakeup',
     'tgOn', 'tgSteps', 'tgRate', 'tgAttack', 'tgRelease', 'tgSwing', 'tgMix', 'tgTrigger', 'tgThresh',
     *[f'tgStep{i:02d}' for i in range(1, 33)],
+    'secPreFxOn', 'secPitchOn', 'secDriveOn', 'secModOn', 'limOn', 'limCeiling', 'preEqOn',
+    *[f'preEq{i}{k}' for i in range(1, 4) for k in ('Freq', 'Q', 'Gain')],
+    'hm2On', 'hm2Drive', 'hm2Bass', 'hm2Treble', 'hm2Level', 'subLevel', 'eqPosition',
+    *['radio_' + k for k in ('low_cut', 'high_cut', 'drive', 'mode', 'mono', 'noise', 'mix', 'bypass')],
+    *['glitch_' + k for k in ('mode', 'rate', 'grain_len', 'pitch_drop', 'chaos', 'filter', 'mix', 'sync_daw', 'bypass',
+                              'free_bpm', 'smooth', 'seed')],
+    'cabDynamics',  # 11-cab-dynamics
+    'cabAMute', 'cabASolo', 'cabBMute', 'cabBSolo',  # 11-mir-dsp
+    *[f'cab{c}{k}' for c in 'CDEF' for k in ('On', 'Level', 'Pan', 'Delay', 'Phase', 'Hpf', 'Lpf', 'Mute', 'Solo')],
 ]
 REGISTRY = {'counts': {}, 'count': None}
 
@@ -63,9 +72,14 @@ def registry_check(exe):
         raise AssertionError('the 130 previous IDs are missing or reordered')
     for i in OLD_IDS:
         a, b = old_rows[i], cur[i]
+        # 24-names renamed parameters and choices: the texts are free, the number of choices is not (buzzrig_old_names_test).
+        a, b = ([r[0], '', *r[2:9], '; '.join(c.split('=')[0] for c in r[9].split('; ')) if r[9] else ''] for r in (a, b))
         if i == 'eqMode':
             if a[:4] != b[:4] or float(b[4]) < float(a[4]) or a[5:9] != b[5:9] or not b[9].startswith(a[9]):
                 raise AssertionError('eqMode changed incompatibly')
+        elif i in ('cabADelay', 'cabBDelay'):  # R23: the step went from 0.05 to 0.01 ms, the old values are on the new grid
+            if a[:5] + a[6:] != b[:5] + b[6:] or (a[5], b[5]) not in (('0.05', '0.05'), ('0.05', '0.01')):
+                raise AssertionError('cab delay changed incompatibly')
         elif a != b:
             raise AssertionError(('previous parameter changed', a, b))
     extra = [i for i in ids if i not in set(OLD_IDS)]

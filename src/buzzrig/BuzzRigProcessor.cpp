@@ -26,6 +26,7 @@ static_assert(sameId(param::kDoublerSprd, "doublerSpread") && sameId(param::kOct
               && sameId(param::kAmpUseNam, "ampUseNam") && sameId(param::kAmpOutput, "ampOutput")
               && sameId(param::kCabALevel, "cabALevel") && sameId(param::kCabBLevel, "cabBLevel")
               && sameId(param::kEqMode, "eqMode"), "StateMigration ids differ from param:: ids");
+static_assert(DualCabIR::kNumSlots == 6, "param::kCabSlots, cabOnOverride_ and the saved parameters are written for six slots");
 } // namespace
 
 namespace {
@@ -532,6 +533,30 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{param::kCabDynamics, 11}, "Cab Dynamics", juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f),
         0.0f, juce::AudioParameterFloatAttributes().withLabel("%")));
+
+    // 11-mir-dsp: version hint 12, after Cab Dynamics (11), which was installed first. Everything off: older sessions and new instances sound as before.
+    for (int i = 0; i < DualCabIR::kNumSlots; ++i) {
+        const auto& id = param::kCabSlots[static_cast<size_t>(i)];
+        const auto name = "Cab " + DualCabIR::getSlotName(i);
+        auto toggle = [&](const char* paramId, const char* what) {
+            p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{paramId, 12}, name + what, false));
+        };
+        auto knob = [&](const char* paramId, const char* what, juce::NormalisableRange<float> range, float def, const char* unit) {
+            p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{paramId, 12}, name + what, range, def,
+                juce::AudioParameterFloatAttributes().withLabel(unit)));
+        };
+        if (i >= DualCabIR::kNumCabs) { // ranges of A and B; the filters start open: the file as it is
+            toggle(id.on, " On");
+            knob(id.level, " Level", {-24.0f, 6.0f, 0.1f}, 0.0f, "dB");
+            knob(id.pan, " Pan", {-1.0f, 1.0f, 0.01f}, 0.0f, "");
+            knob(id.delay, " Delay", {0.0f, 10.0f, 0.01f}, 0.0f, "ms");
+            toggle(id.phase, " Phase");
+            knob(id.hpf, " HPF", {20.0f, 500.0f, 1.0f, 0.45f}, 20.0f, "Hz");
+            knob(id.lpf, " LPF", {2000.0f, 20000.0f, 10.0f, 0.45f}, 20000.0f, "Hz");
+        }
+        toggle(id.mute, " Mute");
+        toggle(id.solo, " Solo");
+    }
     return {p.begin(), p.end()};
 }
 
@@ -753,6 +778,12 @@ BuzzRigProcessor::BuzzRigProcessor(juce::File userSettingsFile)
     midiLearn_.attach(apvts_);
     for (int i = 0; i < TranceGate::kMaxSteps; ++i)
         tgStepRaw_[static_cast<size_t>(i)] = apvts_.getRawParameterValue(param::kTgStep[i]);
+    for (size_t i = 0; i < cabRaw_.size(); ++i) {
+        const auto& id = param::kCabSlots[i];
+        auto raw = [this](const char* paramId) { return paramId != nullptr ? apvts_.getRawParameterValue(paramId) : nullptr; };
+        cabRaw_[i] = {raw(id.on), raw(id.level), raw(id.pan), raw(id.delay), raw(id.phase), raw(id.hpf), raw(id.lpf),
+                      raw(id.mute), raw(id.solo), raw(id.micPos), raw(id.micDist)};
+    }
     apvts_.addParameterListener(param::kCabSecOn, &cabSecListener_);
     if (juce::MessageManager::getInstanceWithoutCreating() != nullptr)
         startTimerHz(kHousekeepingHz);
@@ -1115,6 +1146,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     radioRunSamples_ = 0;
     eqFadeLength_ = std::max(1, static_cast<int>(std::lround(0.010 * sampleRate_)));
     cabEngine_.prepare(sampleRate_, maxBlockSize_);
+    ++missingRevision_; // it takes an IR of C..F that has come back
     sub_.prepare(sampleRate_, maxBlockSize_);
     subGate_.assign(static_cast<std::size_t>(sub_.maxCaptureSamples()), 1.0f);
     doubler_.prepare(sampleRate_);
@@ -1366,6 +1398,30 @@ void BuzzRigProcessor::processInputComp(juce::AudioBuffer<float>& buffer, int ch
         reduction = std::max(reduction, inputComp_.currentReductionDb());
     }
     uiCompGrDb_.store(on ? reduction : 0.0f, std::memory_order_relaxed);
+}
+
+DualCabIR::SlotParams BuzzRigProcessor::readCabParams() const noexcept {
+    DualCabIR::SlotParams slots;
+    auto value = [this](const std::atomic<float>* raw) { return midiLearn_.value(raw, raw->load(std::memory_order_relaxed)); };
+    for (size_t i = 0; i < slots.size(); ++i) {
+        const auto& raw = cabRaw_[i];
+        const int onOvr = cabOnOverride_[i].load(std::memory_order_acquire);
+        auto& p = slots[i];
+        p.enabled     = onOvr >= 0 ? onOvr != 0 : value(raw.on) >= 0.5f;
+        p.levelDb     = value(raw.level);
+        p.pan         = value(raw.pan);
+        p.delayMs     = value(raw.delay);
+        p.phaseInvert = value(raw.phase) >= 0.5f;
+        p.hpfHz       = value(raw.hpf);
+        p.lpfHz       = value(raw.lpf);
+        p.mute        = value(raw.mute) >= 0.5f;
+        p.solo        = value(raw.solo) >= 0.5f;
+        if (raw.micPos != nullptr) {
+            p.micPos  = value(raw.micPos);
+            p.micDist = value(raw.micDist);
+        }
+    }
+    return slots;
 }
 
 // 17-glitch-int. Read as in the satellite: the two then sound the same bit for bit.
@@ -2094,32 +2150,8 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     // 9. Dual Cabinet / IR Loader Section
     const int cabSecOvr = cabSecOnOverride_.load(std::memory_order_acquire);
     if ((cabSecOvr >= 0) ? (cabSecOvr != 0) : getBool(param::kCabSecOn)) {
-        const int cabAOvr = cabAOnOverride_.load(std::memory_order_acquire);
-        const int cabBOvr = cabBOnOverride_.load(std::memory_order_acquire);
-        CabChannelParams cA;
-        cA.enabled     = (cabAOvr >= 0) ? (cabAOvr != 0) : getBool(param::kCabAOn);
-        cA.levelDb     = getRaw(param::kCabALevel);
-        cA.pan         = getRaw(param::kCabAPan);
-        cA.delayMs     = getRaw(param::kCabADelay);
-        cA.phaseInvert = getBool(param::kCabAPhase);
-        cA.hpfHz       = getRaw(param::kCabAHpf);
-        cA.lpfHz       = getRaw(param::kCabALpf);
-        cA.micPos      = getRaw(param::kCabAMicPos);
-        cA.micDist     = getRaw(param::kCabAMicDist);
-
-        CabChannelParams cB;
-        cB.enabled     = (cabBOvr >= 0) ? (cabBOvr != 0) : getBool(param::kCabBOn);
-        cB.levelDb     = getRaw(param::kCabBLevel);
-        cB.pan         = getRaw(param::kCabBPan);
-        cB.delayMs     = getRaw(param::kCabBDelay);
-        cB.phaseInvert = getBool(param::kCabBPhase);
-        cB.hpfHz       = getRaw(param::kCabBHpf);
-        cB.lpfHz       = getRaw(param::kCabBLpf);
-        cB.micPos      = getRaw(param::kCabBMicPos);
-        cB.micDist     = getRaw(param::kCabBMicDist);
-
         cabEngine_.setDynamics(getRaw(param::kCabDynamics) * 0.01f);
-        cabEngine_.process(buffer, cA, cB, true);
+        cabEngine_.process(buffer, readCabParams(), true);
     } else {
         // 07-od-stale: both slots off instead of no call. They fade out, forget the note and are then not run at all;
         // with nothing left to fade the buffer is not touched.
@@ -2630,8 +2662,8 @@ void BuzzRigProcessor::applyLoaderOverridesToParams() {
     apply(ampUseNamOverride_, param::kAmpUseNam);
     apply(pedalNamOnOverride_, param::kPedalNamOn);
     apply(cabSecOnOverride_, param::kCabSecOn);
-    apply(cabAOnOverride_, param::kCabAOn);
-    apply(cabBOnOverride_, param::kCabBOn);
+    for (size_t i = 0; i < cabOnOverride_.size(); ++i)
+        apply(cabOnOverride_[i], param::kCabSlots[i].on);
 }
 
 ModelKind modelKindFromGear(const juce::String& gear) noexcept {
@@ -2704,7 +2736,7 @@ void BuzzRigProcessor::loadModelRoutedAsync(ModelKind kind, int slot, const juce
             loadPedalNamFileAsync(file, displayName, toneId, modelId, std::move(onDone));
             break;
         case ModelKind::IR:
-            loadCabIrFileAsync(std::clamp(slot, 0, 1), file, displayName, toneId, modelId, std::move(onDone));
+            loadCabIrFileAsync(std::clamp(slot, 0, DualCabIR::kNumSlots - 1), file, displayName, toneId, modelId, std::move(onDone));
             break;
         case ModelKind::Amp:
         case ModelKind::AmpCab: {
@@ -2834,15 +2866,21 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
     // pool has not reached yet. A state restore (no side effects) also reports the pick at once.
     const auto request = cabEngine_.requestCustomIR(cabIndex, irFile, displayName, toneId, modelId,
                                                     /*announce*/ !applySideEffects);
+    const auto pick = startCabPick(cabIndex);
     ++loadsInFlight_;
-    loaderPool_.addJob([this, guard = loaderGuard_, cabIndex, irFile, displayName, request, onDone, applySideEffects] {
+    loaderPool_.addJob([this, guard = loaderGuard_, cabIndex, irFile, displayName, request, pick, onDone, applySideEffects] {
         rememberFingerprint(irFile);
         bool superseded = false;
         auto err = cabEngine_.completeRequest(request, &superseded);
+        if (err.isNotEmpty() && pick != 0 && (applySideEffects || cabIndex < DualCabIR::kNumCabs)) { // else CabSlotInfo::error has it
+            const std::lock_guard<std::mutex> lock(filesMutex_);
+            const auto i = static_cast<size_t>(cabIndex);
+            if (cabPicks_[i] == pick) cabErrors_[i] = err;
+        }
         if (err.isEmpty() && applySideEffects) {
             // Apply side-effects atomically immediately so offline mode without MessageManager works.
             cabSecOnOverride_.store(1, std::memory_order_release);
-            (cabIndex == 0 ? cabAOnOverride_ : cabBOnOverride_).store(1, std::memory_order_release);
+            cabOnOverride_[static_cast<size_t>(cabIndex)].store(1, std::memory_order_release);
             cabAutoOff_.store(false, std::memory_order_relaxed);        // the user put a cabinet in: the Cab is wanted
             ampCabOfferPending_.store(false, std::memory_order_release); // and an open "switch the Cab off" offer is void
         }
@@ -2852,12 +2890,12 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
             --loadsInFlight_;
             ++missingRevision_;
             if (err.isEmpty()) {
-                applyLoaderOverridesToParams(); // cabSecOn=1, cabA/BOn=1 (set as overrides by the worker)
+                applyLoaderOverridesToParams(); // cabSecOn=1, cabXOn=1 (set as overrides by the worker)
                 const auto name = displayName.isNotEmpty() ? displayName : irFile.getFileNameWithoutExtension();
                 if (! superseded) // a newer pick is in the slot: its own message stays
-                    setStatusMessage("Loaded IR into Cab " + juce::String(cabIndex == 0 ? "A" : "B") + ": " + name);
+                    setStatusMessage("Loaded IR into Cab " + DualCabIR::getSlotName(cabIndex) + ": " + name);
             } else {
-                setStatusMessage(err);
+                setStatusMessage("Cab " + DualCabIR::getSlotName(cabIndex) + ": " + err);
             }
             if (onDone) onDone(err);
         };
@@ -2868,10 +2906,34 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
     });
 }
 
+juce::uint32 BuzzRigProcessor::startCabPick(int cabIndex) {
+    if (cabIndex < 0 || cabIndex >= DualCabIR::kNumSlots)
+        return 0;
+    const std::lock_guard<std::mutex> lock(filesMutex_);
+    const auto i = static_cast<size_t>(cabIndex);
+    cabErrors_[i].clear();
+    return ++cabPicks_[i];
+}
+
+juce::String BuzzRigProcessor::getCabSlotError(int cabIndex) const {
+    if (cabIndex < 0 || cabIndex >= DualCabIR::kNumSlots)
+        return {};
+    const auto info = cabEngine_.getSlotInfo(cabIndex);
+    {
+        const std::lock_guard<std::mutex> lock(filesMutex_);
+        if (const auto& failed = cabErrors_[static_cast<size_t>(cabIndex)]; failed.isNotEmpty())
+            return failed;
+    }
+    if (const auto lost = missingElement("CAB" + juce::String(cabIndex)); lost != nullptr && !info.isCustomIr)
+        return "IR file does not exist: " + lost->getStringAttribute("filePath");
+    return info.error;
+}
+
 void BuzzRigProcessor::loadBuiltinCab(int cabIndex, int builtinPresetIndex) {
+    startCabPick(cabIndex);
     cabEngine_.loadBuiltinIR(cabIndex, builtinPresetIndex);
     setMissing("CAB" + juce::String(cabIndex), nullptr);
-    setStatusMessage("Cab " + juce::String(cabIndex == 0 ? "A" : "B") + " -> " + DualCabIR::getBuiltinName(builtinPresetIndex));
+    setStatusMessage("Cab " + DualCabIR::getSlotName(cabIndex) + " -> " + DualCabIR::getBuiltinName(builtinPresetIndex));
 }
 
 void BuzzRigProcessor::selectCabPreset(int cabIndex, int presetIndex) {
@@ -2887,10 +2949,11 @@ void BuzzRigProcessor::selectCabPreset(int cabIndex, int presetIndex) {
 }
 
 void BuzzRigProcessor::clearCustomCabIr(int cabIndex) {
+    startCabPick(cabIndex);
     cabEngine_.clearCustomIR(cabIndex);
     setMissing("CAB" + juce::String(cabIndex), nullptr);
-    setStatusMessage("Cleared Custom IR on Cab " + juce::String(cabIndex == 0 ? "A" : "B")
-                     + " (using BuzzOuter 4x12 Built-in)");
+    setStatusMessage("Cleared Custom IR on Cab " + DualCabIR::getSlotName(cabIndex)
+                     + (cabIndex < DualCabIR::kNumCabs ? " (using BuzzOuter 4x12 Built-in)" : ""));
 }
 
 // ============================================================================
@@ -3025,15 +3088,17 @@ void BuzzRigProcessor::downloadAndLoadT3KModel(const t3k::Tone& tone,
         // the wrong kind for the picked target is refused by its loader, which leaves the previous sound untouched.
         const bool toCab = isCabTarget || model.isIR() || tone.format == t3k::format::kIr;
         const auto kind = toCab ? ModelKind::IR : modelKindFromGear(tone.gear);
-        loadModelRoutedAsync(kind, targetSlot, file, label, tone.id, model.id, tone.gear, /*selectOnSuccess*/ true,
-            [this, label, kind, targetSlot, onStatus](const juce::String& err) {
+        // An IR that came to an Amp slot goes to A or B, as ever: that number does not mean a cab.
+        const int slot = kind != ModelKind::IR ? targetSlot : std::clamp(targetSlot, 0, (isCabTarget ? DualCabIR::kNumSlots : DualCabIR::kNumCabs) - 1);
+        loadModelRoutedAsync(kind, slot, file, label, tone.id, model.id, tone.gear, /*selectOnSuccess*/ true,
+            [this, label, kind, slot, onStatus](const juce::String& err) {
                 if (! onStatus) return;
                 if (err.isNotEmpty()) { onStatus(err, true); return; }
                 const char* amps[4] = {"CLEAN", "RHYTHM", "LEAD", "BUZZ"};
                 switch (kind) {
-                    case ModelKind::IR:     onStatus("Loaded IR into Cab " + juce::String(std::clamp(targetSlot, 0, 1) == 0 ? "A" : "B") + ": " + label, false); break;
+                    case ModelKind::IR:     onStatus("Loaded IR into Cab " + DualCabIR::getSlotName(slot) + ": " + label, false); break;
                     case ModelKind::Pedal:  onStatus("Loaded Pedal NAM: " + label, false); break;
-                    default:                onStatus("Loaded NAM into Amp " + juce::String(amps[std::clamp(targetSlot, 0, 3)]) + ": " + label
+                    default:                onStatus("Loaded NAM into Amp " + juce::String(amps[std::clamp(slot, 0, 3)]) + ": " + label
                                                      + (isAmpCabOfferPending() ? " (Amp+Cab capture: switch the Cab off?)" : ""), false); break;
                 }
             });
@@ -3063,8 +3128,10 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     currentProgram_.store(index, std::memory_order_relaxed);
     midiLearn_.dropPendingValues(); // the preset wins over values not published yet: of a CC, of the pedal, of a loader
     midiWow_.store(-1.0f, std::memory_order_release);
-    for (auto* pending : {&ampUseNamOverride_, &pedalNamOnOverride_, &cabSecOnOverride_, &cabAOnOverride_, &cabBOnOverride_})
+    for (auto* pending : {&ampUseNamOverride_, &pedalNamOnOverride_, &cabSecOnOverride_})
         pending->store(-1, std::memory_order_release);
+    for (auto& pending : cabOnOverride_)
+        pending.store(-1, std::memory_order_release);
 
     // What is right already is not sent to the host again.
     for (const auto& [p, normalised] : programTargets(index))
@@ -3137,6 +3204,7 @@ void BuzzRigProcessor::setProgramCab(int cabIndex, int builtinPresetIndex, bool 
     }
     if (!settled || info.isCustomIr || info.builtinPreset != builtinPresetIndex)
         cabEngine_.loadBuiltinIR(cabIndex, builtinPresetIndex);
+    startCabPick(cabIndex);
     setMissing("CAB" + juce::String(cabIndex), nullptr);
 }
 
@@ -3208,8 +3276,8 @@ void forEachReference(juce::XmlElement& rig, Fn&& fn) {
     if (auto* pedal = rig.getChildByName("PEDAL_NAM")) fn(false, juce::String("PEDAL"), juce::String("PEDAL"), *pedal);
     if (auto* cab = rig.getChildByName("CAB_SLOTS"))
         for (auto* e : cab->getChildIterator())
-            if (const int i = e->getIntAttribute("index", -1); i >= 0 && i < DualCabIR::kNumCabs && e->getBoolAttribute("isCustomIr"))
-                fn(true, "CAB" + juce::String(i), juce::String(i == 0 ? "CAB A" : "CAB B"), *e);
+            if (const int i = e->getIntAttribute("index", -1); i >= 0 && i < DualCabIR::kNumSlots && e->getBoolAttribute("isCustomIr"))
+                fn(true, "CAB" + juce::String(i), "CAB " + DualCabIR::getSlotName(i), *e);
 }
 bool fileIsThere(const juce::String& path) { return juce::File::isAbsolutePath(path) && juce::File(path).existsAsFile(); }
 } // namespace
@@ -3443,12 +3511,14 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
 
     // Persist Cab IR slot assignments
     auto* cabXml = xml->createNewChildElement("CAB_SLOTS");
-    for (int i = 0; i < DualCabIR::kNumCabs; ++i) {
+    for (int i = 0; i < DualCabIR::kNumSlots; ++i) {
         auto info = cabEngine_.getSlotInfo(i);
-        if (auto lost = missingElement("CAB" + juce::String(i)); lost != nullptr && !info.isCustomIr) {
+        if (auto lost = missingElement("CAB" + juce::String(i)); lost != nullptr && (!info.isCustomIr || info.isEmpty)) {
             cabXml->addChildElement(lost.release());
             continue;
         }
+        if (info.isEmpty && !info.isCustomIr)
+            continue; // C..F with nothing in it: CAB_SLOTS stays as it was with two slots
         auto* slotEl = cabXml->createNewChildElement("CAB");
         slotEl->setAttribute("index", i);
         slotEl->setAttribute("isCustomIr", info.isCustomIr);
@@ -3461,7 +3531,8 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
         slotEl->setAttribute("lastCustomIrName", info.lastCustomIrName);
         slotEl->setAttribute("lastCustomToneId", info.lastCustomToneId);
         slotEl->setAttribute("lastCustomModelId", info.lastCustomModelId);
-        if (info.isCustomIr) writeFingerprint(*slotEl);
+        if (info.isEmpty) slotEl->setAttribute(kMissingAttribute, true); // broken, or gone while it was being read
+        else if (info.isCustomIr) writeFingerprint(*slotEl);
     }
 
     return xml;
@@ -3547,6 +3618,12 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kGlitchSmooth, param::kGlitchSeed, param::kCabDynamics};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
+    for (size_t i = 0; i < param::kCabSlots.size(); ++i) {
+        const auto& id = param::kCabSlots[i];
+        added.insert(added.end(), {id.mute, id.solo});
+        if (i >= DualCabIR::kNumCabs)
+            added.insert(added.end(), {id.on, id.level, id.pan, id.delay, id.phase, id.hpf, id.lpf});
+    }
     for (const char* id : added) {
         bool found = false;
         for (auto* e : rig.getChildIterator())
@@ -3673,14 +3750,18 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     // Clean cabinet (11-cln-cab): before the slots, which are built with it.
     cabEngine_.setCleanLaw(xmlState->getStringAttribute("cabCleanLaw") == "fit" ? DualCabIR::CleanLaw::fit : DualCabIR::CleanLaw::legacy);
     xmlState->removeAttribute("cabCleanLaw");
+    for (int i = 0; i < DualCabIR::kNumSlots; ++i)
+        startCabPick(i);
+    std::array<bool, DualCabIR::kNumSlots> named{};
     if (auto* cabXml = xmlState->getChildByName("CAB_SLOTS")) {
         for (auto* slotEl : cabXml->getChildIterator()) {
             const int idx = slotEl->getIntAttribute("index", -1);
-            if (idx < 0 || idx >= DualCabIR::kNumCabs) continue;
+            if (idx < 0 || idx >= DualCabIR::kNumSlots) continue;
+            named[static_cast<size_t>(idx)] = true;
             const auto info = cabEngine_.getSlotInfo(idx);
             if (slotEl->getBoolAttribute("isCustomIr", false)) {
                 juce::File f(slotEl->getStringAttribute("filePath"));
-                if ((fromSide || !f.existsAsFile()) && info.isCustomIr && sameFile(info, *slotEl))
+                if ((fromSide || !f.existsAsFile()) && info.isCustomIr && !info.isEmpty && sameFile(info, *slotEl))
                     continue;
                 if (f.existsAsFile()) {
                     loadCabIrFileAsync(idx, f,
@@ -3688,6 +3769,13 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
                                        slotEl->getIntAttribute("toneId", 0),
                                        slotEl->getIntAttribute("modelId", 0),
                                        onLoaded, /*applySideEffects*/ false);
+                } else if (idx >= DualCabIR::kNumCabs && (!fromSide || slotEl->getBoolAttribute(kMissingAttribute))) {
+                    // Empty and silent, but it names the file and says what is wrong.
+                    const auto error = cabEngine_.completeRequest(cabEngine_.requestCustomIR(
+                        idx, f, slotEl->getStringAttribute("displayName"), slotEl->getIntAttribute("toneId", 0),
+                        slotEl->getIntAttribute("modelId", 0), /*announce*/ true));
+                    setStatusMessage("Cab " + DualCabIR::getSlotName(idx) + ": " + error);
+                    lost("CAB" + juce::String(idx), *slotEl);
                 } else if (!fromSide || slotEl->getBoolAttribute(kMissingAttribute)) {
                     const int preset = idx == 0 ? 2 : 1; // of a new instance
                     if (info.isCustomIr || info.builtinPreset != preset || cabEngine_.isLoadPending(idx))
@@ -3701,7 +3789,7 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
                     onLoaded("Missing IR: " + slotEl->getStringAttribute("displayName"));
             } else {
                 const int preset = slotEl->getIntAttribute("builtinPreset", idx == 0 ? 2 : 1);
-                if (!fromSide || info.isCustomIr || info.builtinPreset != preset)
+                if (!fromSide || info.isCustomIr || info.isEmpty || info.builtinPreset != preset)
                     loadBuiltinCab(idx, preset);
                 // Also when there is none: the one of the other side or of the previous state must not stay.
                 cabEngine_.setRememberedCustomIR(idx, slotEl->getStringAttribute("lastCustomIrPath"),
@@ -3712,6 +3800,9 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
         }
         xmlState->removeChildElement(cabXml, true);
     }
+    for (int i = DualCabIR::kNumCabs; i < DualCabIR::kNumSlots; ++i)
+        if (!named[static_cast<size_t>(i)])
+            cabEngine_.clearCustomIR(i); // the IR of the previous project or of the other side must not stay
     cabEngine_.reloadClean(); // slots the state has not picked again
 
     // DRT Filter law (07-drt-filter): only states written by this law carry the marker; all older ones keep the old filter.
@@ -3744,8 +3835,8 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     ampUseNamOverride_.store(-1, std::memory_order_release);
     pedalNamOnOverride_.store(-1, std::memory_order_release);
     cabSecOnOverride_.store(-1, std::memory_order_release);
-    cabAOnOverride_.store(-1, std::memory_order_release);
-    cabBOnOverride_.store(-1, std::memory_order_release);
+    for (auto& pending : cabOnOverride_)
+        pending.store(-1, std::memory_order_release);
     pendingPostFxReset_.store(true, std::memory_order_release);
     // Stage 9 / AU: report the PDC of the restored pitchHq at once, also before prepareToPlay
     // (engines carry a provisional 48 kHz latency from the constructor); not only from the timer.

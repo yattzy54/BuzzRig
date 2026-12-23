@@ -360,6 +360,24 @@ inline constexpr const char* kGlitchBypass = "glitch_bypass";
 inline constexpr const char* kGlitchBpm    = "glitch_free_bpm";
 inline constexpr const char* kGlitchSmooth = "glitch_smooth";
 inline constexpr const char* kGlitchSeed   = "glitch_seed";
+
+// Cab slots A..F (11-mir-dsp), one row per slot. Only A and B have Mic Position / Distance.
+template <typename T>
+struct CabSlotOf { T on, level, pan, delay, phase, hpf, lpf, mute, solo, micPos, micDist; };
+inline constexpr std::array<CabSlotOf<const char*>, DualCabIR::kNumSlots> kCabSlots{{
+    {kCabAOn, kCabALevel, kCabAPan, kCabADelay, kCabAPhase, kCabAHpf, kCabALpf, "cabAMute", "cabASolo",
+     kCabAMicPos, kCabAMicDist},
+    {kCabBOn, kCabBLevel, kCabBPan, kCabBDelay, kCabBPhase, kCabBHpf, kCabBLpf, "cabBMute", "cabBSolo",
+     kCabBMicPos, kCabBMicDist},
+    {"cabCOn", "cabCLevel", "cabCPan", "cabCDelay", "cabCPhase", "cabCHpf", "cabCLpf", "cabCMute", "cabCSolo",
+     nullptr, nullptr},
+    {"cabDOn", "cabDLevel", "cabDPan", "cabDDelay", "cabDPhase", "cabDHpf", "cabDLpf", "cabDMute", "cabDSolo",
+     nullptr, nullptr},
+    {"cabEOn", "cabELevel", "cabEPan", "cabEDelay", "cabEPhase", "cabEHpf", "cabELpf", "cabEMute", "cabESolo",
+     nullptr, nullptr},
+    {"cabFOn", "cabFLevel", "cabFPan", "cabFDelay", "cabFPhase", "cabFHpf", "cabFLpf", "cabFMute", "cabFSolo",
+     nullptr, nullptr},
+}};
 } // namespace param
 
 // 24-rig-ab: the parameters that belong to the project, not to side A or B: a side switch or a side copy leaves them alone.
@@ -380,7 +398,7 @@ inline constexpr const char* kAbSharedParams[] = {
 //   Pedal  -> Pedal NAM slot (no tone stack, input calibration + output trim)
 //   Amp    -> Amp channel slot (NAM instead of the built-in tube amp); the Cab section is left as the user set it
 //   AmpCab -> Amp channel slot; the capture already contains a cabinet, so the user is offered to switch the Cab off
-//   IR     -> Cab A/B slot (turns the Cab section on)
+//   IR     -> Cab slot A..F (turns the Cab section on)
 enum class ModelKind { Pedal, Amp, AmpCab, IR };
 
 // TONE3000 gear string -> kind. "pedal" -> Pedal, "amp-cab" -> AmpCab, "cab" -> IR, everything else (amp, outboard,
@@ -473,7 +491,7 @@ public:
                             std::function<void(const juce::String& error)> onDone = {},
                             bool applySideEffects = true);
     // Routed load (05-routing-ux): one entry for every captured-gear type. `slot` is the Amp channel 0..3 for Amp/AmpCab,
-    // the Cab 0..1 for IR and ignored for Pedal. A failed load changes nothing (no slot, parameter or channel switch).
+    // the Cab 0..5 for IR and ignored for Pedal. A failed load changes nothing (no slot, parameter or channel switch).
     // With `selectOnSuccess` a successful Amp/AmpCab load also makes its channel the active one (after the model is in).
     void loadModelRoutedAsync(ModelKind kind,
                               int slot,
@@ -500,10 +518,14 @@ public:
 
     void loadBuiltinCab(int cabIndex, int builtinPresetIndex);
     void selectCabPreset(int cabIndex, int presetIndex);
-    void clearCustomCabIr(int cabIndex);
+    void clearCustomCabIr(int cabIndex); // C..F become empty, A and B play the built-in cabinet
+    // Why the file last asked for is not in the slot, "" if nothing is wrong: a failed pick (the slot plays on as it was) or a
+    // file of the project that is missing or broken (C..F are silent then, A and B play a built-in cabinet).
+    juce::String getCabSlotError(int cabIndex) const;
     CabSlotInfo getCabSlotInfo(int cabIndex) const { return cabEngine_.getSlotInfo(cabIndex); }
     bool isCabIrLoadPending(int cabIndex) const { return cabEngine_.isLoadPending(cabIndex); }
     int getNumCabConvolutions() const { return cabEngine_.liveConvolutions(); }
+    juce::uint64 getCabConvolutionRuns() const { return cabEngine_.convolutionRuns(); } // so far; a slot that is off adds none
 
     // ---- 11-cab-align: line up what the convolutions of Cab A and Cab B hold (message thread) ----
     // measure only suggests: Delay of both cabs, and Phase of B so that it matches A (Phase of A is never written). apply writes
@@ -528,7 +550,7 @@ public:
     void applyCabAlignment();
     void undoCabAlignment();
 
-    // Download a TONE3000 model and load it directly into an Amp slot (0..3) or Cab slot (0..1)
+    // Download a TONE3000 model and load it directly into an Amp slot (0..3) or Cab slot (0..5)
     void downloadAndLoadT3KModel(const t3k::Tone& tone,
                                  const t3k::Model& model,
                                  int targetAmpOrCabSlot,
@@ -705,14 +727,17 @@ private:
     void restoreRig(juce::XmlElement& rig, bool fromSide);
 
     // 24-relink. missing_: the elements of the state whose files were not there, by slot ("NAM2", "PEDAL", "CAB0"). One counts while
-    // its slot is empty (Amp, Pedal) or plays a built-in cabinet; clearing the slot or choosing a built-in one drops it.
+    // its slot is empty (Amp, Pedal, Cab C..F) or plays a built-in cabinet; clearing the slot or choosing a built-in one drops it.
     std::unique_ptr<juce::XmlElement> missingElement(const juce::String& slot) const;
     void setMissing(const juce::String& slot, const juce::XmlElement* element); // null: none
     void rememberFingerprint(const juce::File& file);                           // loader thread
     void writeFingerprint(juce::XmlElement& element) const;
     void pollRelink();
     int applyRelink(const RelinkSearch::Match& match); // number of places
-    mutable std::mutex filesMutex_;                    // the two maps: the host may save on any thread
+    juce::uint32 startCabPick(int cabIndex); // forgets the error of the slot; the number tells a late failure from the current pick
+    std::array<juce::String, DualCabIR::kNumSlots> cabErrors_;
+    std::array<juce::uint32, DualCabIR::kNumSlots> cabPicks_{};
+    mutable std::mutex filesMutex_;                    // the maps and cabErrors_: the host may save on any thread
     std::map<juce::String, std::unique_ptr<juce::XmlElement>> missing_;
     std::map<juce::String, FileFingerprint> fingerprints_; // by full path
     std::atomic<std::uint32_t> missingRevision_{0};
@@ -917,6 +942,8 @@ private:
     TranceGate tranceGate_;
     TransportDelay gateTransport_, tremTransport_, glitchTransport_;
     std::array<std::atomic<float>*, TranceGate::kMaxSteps> tgStepRaw_{};
+    std::array<param::CabSlotOf<const std::atomic<float>*>, DualCabIR::kNumSlots> cabRaw_{};
+    DualCabIR::SlotParams readCabParams() const noexcept;
     Tremolo tremolo_;             // 23-tremolo: between the Legacy Doubler and the Delay
     TapeDelayPedal delayPedal_;
     ReverseDelay reverseDelay_;   // 23-reverse-delay: between the Delay and the reverbs
@@ -993,8 +1020,7 @@ private:
     std::atomic<int> pedalNamOnOverride_{-1};
     bool pedalWasOn_ = false; // audio thread: the pedal is fading out after being switched off
     std::atomic<int> cabSecOnOverride_{-1};
-    std::atomic<int> cabAOnOverride_{-1};
-    std::atomic<int> cabBOnOverride_{-1};
+    std::array<std::atomic<int>, DualCabIR::kNumSlots> cabOnOverride_{-1, -1, -1, -1, -1, -1};
     // 05-routing-ux
     const juce::File  userSettingsFile_;
     std::atomic<int>  ampCabChoice_{static_cast<int>(AmpCabChoice::Ask)};

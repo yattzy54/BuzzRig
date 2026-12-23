@@ -116,7 +116,9 @@ def main():
         old = ET.parse(legacy).getroot()
         new = ET.parse(saved).getroot()
         for tag in ('NAM_SLOTS', 'CAB_SLOTS'):
-            if [s.attrib for s in old.find(tag)] != [s.attrib for s in new.find(tag)]:
+            # 24-names renamed the built-in cabinets: builtinPreset says which one it is
+            plain = lambda slots: [{k: v for k, v in s.attrib.items() if not (k == 'displayName' and s.get('isCustomIr') == '0')} for s in slots]
+            if plain(old.find(tag)) != plain(new.find(tag)):
                 raise AssertionError('Slot metadata differs: ' + tag)
         raw_states = []
         for branch in ('direct', 'direct-current', 'independent', 'loaded', 'reopened'):

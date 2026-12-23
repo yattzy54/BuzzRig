@@ -71,7 +71,7 @@ struct Options {
     std::vector<juce::String> sets;            // "id=value"
     std::vector<std::pair<int, juce::File>> namLoads;
     std::vector<std::pair<int, juce::File>> irLoads;
-    std::vector<std::pair<int, int>> cabPresets; // (cabIndex 0|1, builtinPreset 0..3)
+    std::vector<std::pair<int, int>> cabPresets; // (cabIndex 0..5, builtinPreset 0..3)
     juce::String namGear = "amp";
     juce::File pedalNam;                    // 05-pedal-nam: --pedal-nam FILE (turn it on with --set pedalNamOn=on)
     int blockSize = 512;
@@ -126,8 +126,8 @@ void printUsage() {
         "  --nam CH=FILE.nam       load NAM model into amp channel CH (0..3), blocking\n"
         "  --nam-gear amp|amp-cab  gear tag passed to the NAM loader (default amp)\n"
         "  --pedal-nam FILE.nam    load the Pedal NAM slot, blocking (does not switch it on: --set pedalNamOn=on)\n"
-        "  --ir A|B=FILE.wav       load custom cab IR into cab A or B, blocking\n"
-        "  --cab-preset A|B=0..3   load built-in cab IR preset (0=Clean, 1=Rust, 2=Hot, 3=BuzzOuter)\n"
+        "  --ir A..F=FILE.wav      load custom cab IR into cab slot A..F, blocking\n"
+        "  --cab-preset A..F=0..3  load built-in cab IR preset (0=Clean, 1=Rust, 2=Hot, 3=BuzzOuter)\n"
         "  --sr-check              print sample-rate diagnostics and verify the written file\n"
         "  --print-params          dump all parameters as TSV to stdout and exit (if no --in)\n"
         "  --print-state           dump effective parameter values (TSV) to stderr before render\n"
@@ -158,15 +158,19 @@ bool parseArgs(int argc, char** argv, Options& o) {
         }
         return juce::String(juce::CharPointer_UTF8(argv[++i]));
     };
-    auto parseSlot = [](const juce::String& s, bool cab, int& idx, juce::File& f) -> bool {
+    auto cabSlotOf = [](const juce::String& key) { // A..F or 0..5, else -1
+        for (int i = 0; i < buzzrig::DualCabIR::kNumSlots; ++i)
+            if (key.equalsIgnoreCase(buzzrig::DualCabIR::getSlotName(i)) || key == juce::String(i)) return i;
+        return -1;
+    };
+    auto parseSlot = [cabSlotOf](const juce::String& s, bool cab, int& idx, juce::File& f) -> bool {
         const auto key = s.upToFirstOccurrenceOf("=", false, false).trim();
         const auto path = s.fromFirstOccurrenceOf("=", false, false).trim();
         if (key.isEmpty() || path.isEmpty())
             return false;
         if (cab) {
-            if (key.equalsIgnoreCase("A") || key == "0") idx = 0;
-            else if (key.equalsIgnoreCase("B") || key == "1") idx = 1;
-            else return false;
+            idx = cabSlotOf(key);
+            if (idx < 0) return false;
         } else {
             idx = key.getIntValue();
             if (idx < 0 || idx > 3 || !key.containsOnly("0123456789")) return false;
@@ -245,7 +249,7 @@ bool parseArgs(int argc, char** argv, Options& o) {
             int idx = 0;
             juce::File f;
             if (!parseSlot(need(i), cab, idx, f)) {
-                std::cerr << "Bad " << a << " argument (expected " << (cab ? "A|B=FILE" : "CH=FILE") << ")\n";
+                std::cerr << "Bad " << a << " argument (expected " << (cab ? "A..F=FILE" : "CH=FILE") << ")\n";
                 return false;
             }
             (cab ? o.irLoads : o.namLoads).emplace_back(idx, f);
@@ -253,12 +257,10 @@ bool parseArgs(int argc, char** argv, Options& o) {
             const auto s = need(i);
             const auto key = s.upToFirstOccurrenceOf("=", false, false).trim();
             const auto val = s.fromFirstOccurrenceOf("=", false, false).trim();
-            int idx = -1;
-            if (key.equalsIgnoreCase("A") || key == "0") idx = 0;
-            else if (key.equalsIgnoreCase("B") || key == "1") idx = 1;
+            const int idx = cabSlotOf(key);
             const int preset = val.getIntValue();
             if (idx < 0 || !val.containsOnly("0123456789") || preset < 0 || preset >= buzzrig::DualCabIR::kNumBuiltinPresets) {
-                std::cerr << "Bad --cab-preset argument (expected A|B=0.." << (buzzrig::DualCabIR::kNumBuiltinPresets - 1) << ")\n";
+                std::cerr << "Bad --cab-preset argument (expected A..F=0.." << (buzzrig::DualCabIR::kNumBuiltinPresets - 1) << ")\n";
                 return false;
             }
             o.cabPresets.emplace_back(idx, preset);
@@ -557,7 +559,7 @@ int main(int argc, char** argv) {
                     if (!slot->getBoolAttribute(nam ? "hasModel" : "isCustomIr")) continue;
                     const int index = slot->getIntAttribute(nam ? "channel" : "index", -1);
                     const auto path = slot->getStringAttribute("filePath");
-                    if (index < 0 || index >= (nam ? 4 : 2) || !juce::File(path).existsAsFile()) {
+                    if (index < 0 || index >= (nam ? 4 : buzzrig::DualCabIR::kNumSlots) || !juce::File(path).existsAsFile()) {
                         std::cerr << "ERROR: invalid or missing fixture asset: " << path << "\n";
                         return 2;
                     }
@@ -646,7 +648,7 @@ int main(int argc, char** argv) {
     for (const auto& [idx, preset] : opt.cabPresets) {
         proc->loadBuiltinCab(idx, preset);
         if (!opt.quiet)
-            std::cerr << "Loaded built-in cab preset " << preset << " into cab " << (idx == 0 ? "A" : "B") << "\n";
+            std::cerr << "Loaded built-in cab preset " << preset << " into cab " << buzzrig::DualCabIR::getSlotName(idx) << "\n";
     }
     for (const auto& [idx, f] : opt.irLoads) {
         if (!f.existsAsFile()) { std::cerr << "ERROR: IR file not found: " << f.getFullPathName() << "\n"; return 1; }
@@ -656,7 +658,7 @@ int main(int argc, char** argv) {
             std::cerr << "ERROR: IR load failed/timed out: " << path << " (" << proc->getLastStatusMessage() << ")\n";
             return 1;
         }
-        if (!opt.quiet) std::cerr << "Loaded IR into cab " << (idx == 0 ? "A" : "B") << ": " << path << "\n";
+        if (!opt.quiet) std::cerr << "Loaded IR into cab " << buzzrig::DualCabIR::getSlotName(idx) << ": " << path << "\n";
     }
 
     // Stage 9: publish the loaders' side-effects (ampUseNam / cabSecOn / cabA/BOn) to APVTS. The message
@@ -739,7 +741,7 @@ int main(int argc, char** argv) {
         if (const auto a = proc->getPedalNamInfo(); a.hasModel)   // 05-pedal-nam
             if (!waitFor([&] { auto i = p2->getPedalNamInfo(); return i.hasModel && i.filePath == a.filePath && !p2->isPedalNamLoadPending(); }, 30000))
                 ++slotMismatch;
-        for (int c = 0; c < 2; ++c) {
+        for (int c = 0; c < buzzrig::DualCabIR::kNumSlots; ++c) {
             const auto a = proc->getCabSlotInfo(c);
             if (!a.isCustomIr) continue;
             if (!waitFor([&] { auto i = p2->getCabSlotInfo(c); return i.isCustomIr && i.filePath == a.filePath && !p2->isCabIrLoadPending(c); }, 30000))

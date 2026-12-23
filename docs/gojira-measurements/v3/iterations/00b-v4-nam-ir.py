@@ -76,7 +76,11 @@ def main():
         if xml_state(saved) != xml_state(resaved):
             raise AssertionError('XML roundtrip differs')
         for tag in ('NAM_SLOTS', 'CAB_SLOTS'):
-            if [s.attrib for s in root.find(tag)] != [s.attrib for s in ET.parse(saved).getroot().find(tag)]:
+            content = ('sha256', 'fileSize')  # 24-relink adds them to a slot with a file
+            # 24-names renamed the built-in cabinets: builtinPreset says which one it is
+            plain = lambda slots: [{k: v for k, v in s.attrib.items() if k not in content
+                                    and not (k == 'displayName' and s.get('isCustomIr') == '0')} for s in slots]
+            if plain(root.find(tag)) != plain(ET.parse(saved).getroot().find(tag)):
                 raise AssertionError('Slot metadata differs: ' + tag)
         raw = []
         for branch in ('direct', 'loaded', 'reopened'):

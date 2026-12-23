@@ -737,6 +737,20 @@ int main(int argc, char** argv) {
         for (auto* prm : proc.getParameters())
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
                 if (!everywhere.contains(withId->paramID)) orphan.add(withId->paramID);
+        // Waiting for 11-mir-ui: the CAB page has no controls for the slots of 11-mir-dsp yet. Exactly these, and each still without
+        // a control: that card has to delete this block.
+        juce::StringArray waitsForMirUi, tooEarly;
+        for (size_t i = 0; i < P::kCabSlots.size(); ++i) {
+            const auto& id = P::kCabSlots[i];
+            if (i >= 2) waitsForMirUi.addArray({id.on, id.level, id.pan, id.delay, id.phase, id.hpf, id.lpf});
+            waitsForMirUi.addArray({id.mute, id.solo});
+        }
+        for (const auto& id : waitsForMirUi) {
+            if (!orphan.contains(id)) tooEarly.add(id);
+            orphan.removeString(id);
+        }
+        check(waitsForMirUi.size() == 40 && tooEarly.isEmpty(), "T6d the 40 cab slot parameters wait for 11-mir-ui: none has a control yet",
+              tooEarly.joinIntoString(" "));
         // Sub Mix has no knob at 0 % on purpose (R10, 04-sub-remove); SV3 and SV4 check that it appears when used.
         check(orphan == juce::StringArray{P::kChugAdvSubMix}, "T6b every parameter but the unused Sub Mix has a control",
               orphan.joinIntoString(" "));
@@ -2140,7 +2154,12 @@ int main(int argc, char** argv) {
                        "hm2On;hm2Drive;hm2Bass;hm2Treble;hm2Level;subLevel;eqPosition;"
                        "radio_low_cut;radio_high_cut;radio_drive;radio_mode;radio_mono;radio_noise;radio_mix;radio_bypass;"
                        "glitch_mode;glitch_rate;glitch_grain_len;glitch_pitch_drop;glitch_chaos;glitch_filter;glitch_mix;glitch_sync_daw;glitch_bypass;"
-                       "glitch_free_bpm;glitch_smooth;glitch_seed;cabDynamics;", "T10b new parameters only at the end", added);
+                       "glitch_free_bpm;glitch_smooth;glitch_seed;cabDynamics;"
+                       "cabAMute;cabASolo;cabBMute;cabBSolo;"
+                       "cabCOn;cabCLevel;cabCPan;cabCDelay;cabCPhase;cabCHpf;cabCLpf;cabCMute;cabCSolo;"
+                       "cabDOn;cabDLevel;cabDPan;cabDDelay;cabDPhase;cabDHpf;cabDLpf;cabDMute;cabDSolo;"
+                       "cabEOn;cabELevel;cabEPan;cabEDelay;cabEPhase;cabEHpf;cabELpf;cabEMute;cabESolo;"
+                       "cabFOn;cabFLevel;cabFPan;cabFDelay;cabFPhase;cabFHpf;cabFLpf;cabFMute;cabFSolo;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales
