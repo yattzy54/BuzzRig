@@ -15,6 +15,8 @@ Criteria, fixed before the first run:
   C5 state (AU)  the installed AU loads the state taken back out of the project: every parameter equals the requested one
                  (relative difference <= 1e-4) and the marks of the state element survive
   C6 latency     (pdc projects, AU) measured delay == latency the AU declares, +-1 sample; gain 1 +-0.001; everything else < 1e-3
+  C7 active      SUB and HM-2 switched on: the declared latency at 48 kHz is the one of the same rig without them and the peak of
+                 an impulse is within 1 sample of it (they are not transparent, so there is no null test)
 The VST3 state holds the same JUCE block as the AU one; loading it in the VST3 itself is НЕ ПРОВЕРЕНО here.
 """
 import argparse, base64, collections, glob, os, plistlib, re, shlex, struct, subprocess, sys, tempfile
@@ -154,6 +156,13 @@ def main():
                     lines6.append(f"      {'PASS' if ok else 'FAIL'} {name:32s} заявлено {lat:7.1f}  измерено {m[1]:>6s}  усиление {m[2]}  остальное {m[3]}")
             say(not miss, "C5 " + b, f"{len(fx)} состояний загружено установленными AU, изменённых параметров {changed}, наибольшее отклонение {worst:.1e} {miss[:4]}")
             if lines6: say(not bad6, "C6 " + b, f"{len(lines6) - len(bad6)} из {len(lines6)}"); print("\n".join(lines6))
+    if a.probe:
+        for name, params, base in mp.ACTIVE:
+            with tempfile.TemporaryDirectory() as d:
+                open(d + "/i", "wb").write(mp.au_plist(mp.B, mp.state_xml(mp.B, params)))
+                out = subprocess.run([a.probe, "aufx", mp.B, "48000", d + "/i", "-"], capture_output=True, text=True).stdout
+            lat = re.search(r"LAT (\S+)", out); pk = re.search(r"IMP (\S+)", out)
+            say(bool(lat) and float(lat[1]) == base and abs(int(pk[1]) - base) <= 1, "C7 " + name, f"без модуля {base}, заявлено {lat and lat[1]}, пик импульса {pk and pk[1]}")
     say(not more, "C2 grammar", f"{total - sum(map(len, unknown.values()))} из {total} сочетаний блок/ключ есть в рабочих проектах; лишние поля: {sorted(more)}")
     for k, v in sorted(unknown.items()): print(f"НЕ ПРОВЕРЕНО  нет образца: блок {k[0] or '-'}, строка {k[1]} ({len(v)} проекта)")
     print("НЕ ПРОВЕРЕНО  нет образца чанка от REAPER:", ", ".join(q["name"] for q in mp.PLUGINS.values() if q["name"] not in seen_chunk))

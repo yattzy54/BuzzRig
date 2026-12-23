@@ -33,6 +33,7 @@ ramp = [(0, 0, 0), (4, 0, 0), (8, 1, 0), (12, 1, 0), (16, 0, 0)]
 onoff = [(0, 0, 1), (6, 1, 1), (12, 0, 1), (18, 1, 1)]
 PAIR1 = dict(tgOn=1, octOn=1, oct1=100)                      # PRE-FX chops, PITCH adds the lower octave
 PAIR2 = dict(drtOn=1, drtDist=8, phsrOn=1, phsrMix=10)       # DRIVE distorts, MOD sweeps
+STUDIO = dict(DRYPITCH, preFxSecOn=1, driveLayout=1)
 LISTEN = [
     ("01 BuzzRig по умолчанию", B, {}, "di", {}, ""),
     ("02 BuzzRig WOW педаль", B, dict(wowOn=1), "di", {"wowPedal": [(0, 1, 0), (2, 1, 0), (3, 0, 0), (4, 1, 0), (4.3, 0, 0), (4.6, 1, 0), (10, 1, 0), (18, 0, 0)]}, ""),
@@ -59,13 +60,19 @@ LISTEN = [
     ("20 Multivoicer", "BzMv", {}, "di", {"mix": ramp}, ""),
     ("21 Multivoicer от MIDI", "BzMv", dict(mode=2, mix=70), "di", {}, "midi"),
     ("22 PolyShift", P, dict(transpose=-5), "low", {}, ""),
+    ("23 BuzzRig SUB", B, {}, "low", {"subLevel": [(0, 0, 0), (6, 0, 0), (7, 0.5, 0), (14, 0.5, 0), (15, 1, 0), (24, 1, 0), (25, 0, 0)]}, ""),
+    ("24 BuzzRig HM-2 против OD", B, dict(driveLayout=1), "low", {"hm2On": onoff}, ""),
 ]
 PDC = [("BuzzRig Live", B, DRYPITCH), ("BuzzRig HQ", B, dict(DRYPITCH, pitchHq=1)), ("BuzzRig HQ WOW OCT", B, dict(DRYPITCH, pitchHq=1, wowOn=1, octOn=1)),
-       ("BuzzRig Studio Drive", B, dict(DRYPITCH, preFxSecOn=1, driveLayout=1))] + \
+       ("BuzzRig Studio Drive", B, STUDIO), ("BuzzRig SUB, PITCH выкл", B, dict(DRYPITCH, subLevel=100, secPitchOn=0)),
+       ("BuzzRig HM-2, DRIVE выкл", B, dict(STUDIO, hm2On=1, secDriveOn=0))] + \
       [(n, c, dict(bypass=1)) for n, c in (("Chug", "BzCh"), ("Grind", "BzGr"), ("Gate", "BzGt"), ("Transpose Live", "BzTr"))] + \
       [("Transpose HQ", "BzTr", dict(bypass=1, quality=1))] + \
       [(n, c, dict(bypass=1)) for n, c in (("Shimmer", "BzSh"), ("Radio", "BzRd"), ("Glitch", "BzGl"), ("Synth", "BzSy"), ("Multivoicer", "BzMv"))] + \
       [("PolyShift", P, dict(mix=0))]
+# not transparent, so not in the pdc project: check_rpp.py measures them through the AU only
+ACTIVE = [("BuzzRig SUB 100 %", dict(DRYPITCH, subLevel=100), 58), ("BuzzRig SUB 100 %, HQ", dict(DRYPITCH, subLevel=100, pitchHq=1), 1023),
+          ("BuzzRig HM-2", dict(STUDIO, hm2On=1), 62), ("BuzzRig HM-2 + SUB", dict(STUDIO, hm2On=1, subLevel=100), 62)]
 MIDI = [(0, 4, (57, 60, 64)), (4, 4, (53, 57, 60)), (8, 2, (48,)), (10, 2, (55,)), (12, 4, (45, 52, 57))]   # beat, length, notes; repeated every 16 beats
 
 
