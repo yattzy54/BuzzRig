@@ -205,9 +205,7 @@ void table(bool checks) {
             const std::string detail = num(worst[0]) + " / " + num(worst[1]) + " dBFS; heard " + num(db(diff)) + "; without it " + num(without.back) + "; no note " + num(mute.back);
             const std::string name = c.name + " | " + w.name;
             if (!checks) { std::printf("%s | %s\n", name.c_str(), detail.c_str()); std::fflush(stdout); continue; }
-            // The built-in amp has to be cleared inside NamAmpEngine: printed as KNOWN, not hidden, until that is done.
-            if (c.name.rfind("Amp ", 0) == 0 && std::max(worst[0], worst[1]) > kLimitDb) std::printf("KNOWN  %s  [%s]\n", name.c_str(), detail.c_str());
-            else check(std::max(worst[0], worst[1]) <= kLimitDb, name, detail);
+            check(std::max(worst[0], worst[1]) <= kLimitDb, name, detail);
             check(diff > 1.0e-3 && without.back <= kLimitDb && mute.back <= kLimitDb, name + ": the test hears this effect and only it", detail);
         }
         if (g_allocs.exchange(0) != 0) check(false, c.name + ": no operator new in processBlock");

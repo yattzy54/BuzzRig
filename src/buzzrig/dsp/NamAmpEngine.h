@@ -126,6 +126,7 @@ public:
 
     // Audio thread, instead of process() while the amp section is off: playback has begun without the amp, so switching
     // it on later is a change and fades in, unlike the first block after prepare().
+    // The built-in amp starts from silence after any pause, however short (05-amp-stale); a NAM core after kIdleMs.
     // numSamples: length of the block. Without it the length is taken from a pedal that played in this block, else from
     // earlier blocks (usualBlock_), which is exact only for a host with a constant block.
     void skipped(int numSamples = 0) noexcept;
@@ -390,8 +391,11 @@ private:
         void prepare(double sr);
         // True if the stages now belong to another channel than their state does: settle() has to follow.
         bool updateVoicing(int ampChannel) noexcept;
-        // Not in use (NAM or mono input): what the stages hold is out of date when they are used again.
-        void bypassed() noexcept { lastVoicingChannel_ = -1; }
+        // Not in use (NAM, mono input or the amp section off): what the stages hold is out of date when they are used again.
+        void bypassed() noexcept {
+            lastVoicingChannel_ = -1;
+            sagEnv = 0.0f;
+        }
         float processSample(float x, int ampChannel, float gain01, bool bright) noexcept;
         // Biased stages put out a constant level at zero input. Starts every filter between them from the state long
         // silence leaves (from zero they click, 05-amp-click) and returns the constant output level. Constant time.

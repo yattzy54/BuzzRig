@@ -1120,6 +1120,7 @@ void NamAmpEngine::endBlock() noexcept {
 void NamAmpEngine::skipped(int numSamples) noexcept {
     if (lastAmpChannel_ < 0) lastAmpChannel_ = kNumChannels; // no real channel: the next one differs from it
     for (auto& ts : toneStack_) ts.paused = true;
+    for (auto& tb : tubeState_) tb.bypassed();
     if (numSamples > 0) blockLength_ = numSamples;
     endBlock();
 }
@@ -1204,8 +1205,11 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
             continue;
         }
         const bool paused = std::exchange(ts.paused, false);
-        if (!runNam)
+        if (!runNam) {
+            if (paused)
+                ts.clearFilters(); // they hold an old note; the tube stages start over as well (bypassed())
             continue;
+        }
         const auto start = coreStart[static_cast<size_t>(c)] = activeNam->takeCore(c == 1);
         if (start != CoreStart::AsIs && paused)
             ts.clearFilters(); // they hold the note the core has just forgotten
@@ -1260,7 +1264,7 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
         for (int c = 0; c < procCh; ++c) {
             float* ptr = buffer.getWritePointer(c);
             auto& tb = tubeState_[static_cast<size_t>(c)];
-            // First block after prepare() / reset(), another channel, or these stages were not in use until now.
+            // First block after prepare() / reset(), another channel, or these stages were not in use in the block before.
             if (tb.updateVoicing(activeAmpChannel)) {
                 if (c == 0) smoothedTubeGain_ = gain01; // a new sound: no glide from the gain of the previous one
                 toneStack_[static_cast<size_t>(c)].dcBlock.settle(
