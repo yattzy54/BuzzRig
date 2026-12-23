@@ -368,7 +368,7 @@
 <details>
 <summary><b>21 · Расширения</b> — 0/5 готово, 2 частично</summary>
 
-- 🟡 `21-sub-block` — SUB подключён на PITCH, закрывается с GATE и STUDIO GATE, по умолчанию 0; осталось: хост, слух, решение R30 ([отчёт](iterations/21-sub-block.md))
+- 🟡 `21-sub-block` — SUB подключён на PITCH, закрывается с GATE и STUDIO GATE, по умолчанию 0; осталось: хост, слух ([отчёт](iterations/21-sub-block.md))
 - ⬜ `21-sub-oct` — совместная работа Sub Mix и OCT, затем Sag и NFB
 - ⬜ `21-dual-chain` — две независимые ветви Amp/Cab с выравниванием, панорамой, mute/solo
 - 🟡 `21-hm2` — HM-2 подключена в раскладке Studio, по умолчанию выключена; осталось: хост, слух; гармоники — `21-hm2-fit` ([отчёт](iterations/21-hm2.md))
