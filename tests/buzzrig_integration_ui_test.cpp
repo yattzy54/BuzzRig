@@ -961,7 +961,7 @@ int main(int argc, char** argv) {
             {"eq1", Nav::Eq, P::kEqMode, 1.0f, 63, 5433173866746369898LL},
             {"eq2", Nav::Eq, P::kEqMode, 2.0f, 94, 4311886726427925985LL},
             {"eq3", Nav::Eq, P::kEqMode, 3.0f, 49, -2629272748081339215LL},
-            {"cab", Nav::Cab, nullptr, 0.0f, 114, 1144144588681322910LL},
+            {"cab", Nav::Cab, nullptr, 0.0f, 120, -3288239570122801846LL}, // 11-cab-dynamics adds the linked knob
             {"postfx", Nav::PostFx, nullptr, 0.0f, 125, -5278019203575593184LL},
             {"postfx2", Nav::PostFx, nullptr, 0.0f, 69, 7751309589892131170LL},
         };
@@ -2140,7 +2140,7 @@ int main(int argc, char** argv) {
                        "hm2On;hm2Drive;hm2Bass;hm2Treble;hm2Level;subLevel;eqPosition;"
                        "radio_low_cut;radio_high_cut;radio_drive;radio_mode;radio_mono;radio_noise;radio_mix;radio_bypass;"
                        "glitch_mode;glitch_rate;glitch_grain_len;glitch_pitch_drop;glitch_chaos;glitch_filter;glitch_mix;glitch_sync_daw;glitch_bypass;"
-                       "glitch_free_bpm;glitch_smooth;glitch_seed;", "T10b new parameters only at the end", added);
+                       "glitch_free_bpm;glitch_smooth;glitch_seed;cabDynamics;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales

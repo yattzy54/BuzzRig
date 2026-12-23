@@ -529,6 +529,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         jassert(ok && error.empty());
         juce::ignoreUnused(ok);
     }
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{param::kCabDynamics, 11}, "Cab Dynamics", juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f),
+        0.0f, juce::AudioParameterFloatAttributes().withLabel("%")));
     return {p.begin(), p.end()};
 }
 
@@ -2115,6 +2118,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         cB.micPos      = getRaw(param::kCabBMicPos);
         cB.micDist     = getRaw(param::kCabBMicDist);
 
+        cabEngine_.setDynamics(getRaw(param::kCabDynamics) * 0.01f);
         cabEngine_.process(buffer, cA, cB, true);
     } else {
         // 07-od-stale: both slots off instead of no call. They fade out, forget the note and are then not run at all;
@@ -3540,7 +3544,7 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kRadioNoise, param::kRadioMix, param::kRadioBypass,
                            param::kGlitchMode, param::kGlitchRate, param::kGlitchGrain, param::kGlitchPitch, param::kGlitchChaos,
                            param::kGlitchFilter, param::kGlitchMix, param::kGlitchSync, param::kGlitchBypass, param::kGlitchBpm,
-                           param::kGlitchSmooth, param::kGlitchSeed};
+                           param::kGlitchSmooth, param::kGlitchSeed, param::kCabDynamics};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (const char* id : added) {

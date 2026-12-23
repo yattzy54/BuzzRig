@@ -509,6 +509,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     setupCabSide(0, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_, param::kCabAOn,
                  cabAT3KBtn_, cabAIrStatusLabel_, cabAClearIrBtn_, cabAPhaseBtn_, param::kCabAPhase);
+    kCabDynamics_ = &addKnob(cabMain_, param::kCabDynamics, "DYNAMICS", palette::kGold, false, "%", 1, false, false, "miniTrim");
     kCabAPos_  = &addKnob(cabMain_, param::kCabAMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
     kCabADist_ = &addKnob(cabMain_, param::kCabAMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
     kCabALvl_  = &addKnob(cabMain_, param::kCabALevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
@@ -3553,7 +3554,8 @@ void BuzzRigEditor::resized() {
 
     // 4. Cab Page (DualSpeakerStack + Left/Right Side Columns)
     {
-        speakerStack_.setBounds(295, 14, 550, 502);
+        speakerStack_.setBounds(344, 14, 452, 412);
+        placeKnob(*kCabDynamics_, 544, 446, 52, 52);
 
         auto layoutSide = [&](int x,
                               juce::TextButton& prevB, juce::TextButton& nextB,

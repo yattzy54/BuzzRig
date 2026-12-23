@@ -209,6 +209,7 @@ inline constexpr const char* kSslHfGain    = "sslHfGain";
 inline constexpr const char* kSslHfBell    = "sslHfBell";
 
 // Dual Cab IR (Cab A & Cab B)
+inline constexpr const char* kCabDynamics   = "cabDynamics";
 inline constexpr const char* kCabAOn       = "cabAOn";
 inline constexpr const char* kCabALevel    = "cabALevel";
 inline constexpr const char* kCabAPan      = "cabAPan";

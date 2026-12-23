@@ -1,5 +1,7 @@
 #pragma once
 
+#include "CabDynamics.h"
+
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_core/juce_core.h>
@@ -75,6 +77,9 @@ public:
 
     DualCabIR();
     ~DualCabIR();
+
+    // Audio thread, before process(). Applies only to the convolved sum.
+    void setDynamics(float amount) noexcept { dynamicsAmount_ = amount; }
 
     // Returns with the chosen IRs installed: the first process() already sounds through them. Reads IR files on
     // the calling thread (also the ones still queued on a loader thread) and never waits for that thread.
@@ -280,6 +285,8 @@ private:
 
     std::array<CabUnit, kNumSlots> cabs_;
     juce::AudioBuffer<float> fadeScratch_, slotScratch_, sum_;
+    CabDynamics dynamics_;
+    float dynamicsAmount_ = 0.0f;
     juce::LinearSmoothedValue<float> dryGain_; // the input, passed through while no slot is on
     bool snap_ = true;                         // the first block after prepare() / reset() starts without fades
     double sampleRate_ = 48000.0;

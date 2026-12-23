@@ -65,7 +65,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | MVP M6 · приёмка | `16-race-fix` → `22-host-prep` → `22-host-sats`, `22-listen` → `24-mvp` | `16-output`, `22-loopback` | Решение владельца на конкретной сборке |
 | 1.0 R1 · тракт | `10-eq-connect` → `12-eq-position` → `15-radio-int` → `21-sub-block` → `21-sub-oct` → `21-sag` → `21-nfb` | `18-di-labels` → `18-tracker-latency`, `24-rights` | SUB после Cab |
 | 1.0 R2 · модули | `17-glitch-int` → `19-synth-int` → `20-multi-int` | — | Паритет с сателлитами, Synth и Multivoicer по умолчанию выключены; трекер принимается до `22-host-final` (R33) |
-| 1.0 R3 · кабинет | `11-cab-align` → `11-mir-dsp` → `11-mir-ui` → `11-cab-mics` → `11-amp-double` → `11-cln-cab` → `11-cab-96k` → `11-amp-voices` → `11-buzz-mzero` → `05-pedal-swap` → `05-nam-retire` → `24-relink` | — | Шесть IR, старые A/B, перенос файлов и моно проверены |
+| 1.0 R3 · кабинет | `11-cab-dynamics` → `11-cab-align` → `11-mir-dsp` → `11-mir-ui` → `11-cab-mics` → `11-amp-double` → `11-cln-cab` → `11-cab-96k` → `11-amp-voices` → `11-buzz-mzero` → `05-pedal-swap` → `05-nam-retire` → `24-relink` | — | Шесть IR, старые A/B, перенос файлов и моно проверены |
 | 1.0 R4 · продукт | `24-program-state` → `16-tooltips-fill` → `16-panel-fixes` → `16-gestures` → `24-simple` → `24-lead` → `24-bank` → `24-t3k-remove` → `24-notices` → `24-names` → `16-amp-glass` | — | 30–40 программ, базовые ручки доступны сразу |
 | 1.0 R5 · выпуск | `22-vst3-sdk` → `22-host-final` → `22-ab` → `22-release` | — | Матрица форматов, права, подпись, слух и решение о выпуске |
 | 1.5 E1 · усиление | `21-dual-chain` → `25-split` → `11-nam-amp` → `07-nam-capture` → `05-nam-pedal-chain` → `21-hm2` → `21-hm2-fit` | — | Обе ветви выровнены, модели выбираются из локальной библиотеки |
@@ -675,6 +675,7 @@ R1–R17 и R23–R28 приняты 22.12.2026. R29–R35 приняты 23.12.
 | `05-nam-start-click` | REAPER и слух: открытие проекта с NAM на тишине, первая нота | [отчёт](iterations/05-nam-start-click.md) |
 | `16-tooltips` | REAPER: подсказки от настоящей мыши. | [отчёт](iterations/16-tooltips.md) |
 | `07-od-stale` | REAPER: старая автоматизация `preFxSecOn` и `cabSecOn` (CAB теперь меняется плавно); слух: возврат пары DRIVE/MOD под звуком. Принято: на 44,1 кГц в 3 случаях из 36 скачок до 0,299 против 0,222 | [отчёт](iterations/07-od-stale.md) |
+| `11-cab-dynamics` | В REAPER проверить автоматизацию DYNAMICS и повторное открытие AU/VST3. На слух сравнить 0/30/60/100 % на Clean, Rhythm и хай-гейне, особенно атаку и низкие ноты с разными IR | [отчёт](iterations/11-cab-dynamics.md) |
 | `11-cab-align` | REAPER: APPLY одним шагом отмены, автоматизация Delay; слух на настоящих парах IR. Сравниваются только IR: разные HPF, LPF, Position и Distance слотов не учитываются | [отчёт](iterations/11-cab-align.md) |
 | `05-pedal-dc` | Слух: педаль перед HOT и CLEAN, старые проекты с Pedal NAM. Смещение, которое появляется вместе с нотой, остаётся; полностью его убирает ФВЧ 3 Гц ценой сдвига фазы 5,7° на 30 Гц | [отчёт](iterations/05-pedal-dc.md) |
 | `05-amp-stale` | REAPER и слух: выключить и включить AMP на тишине и под звуком, автоматизация `ampSecOn`. Принято: худший скачок под звуком уменьшился с 0,795 до 0,350, в отдельных фазах вырос с 0,109 до 0,346; плавного перехода у выключателя AMP нет | [отчёт](iterations/05-amp-stale.md) |

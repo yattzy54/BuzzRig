@@ -343,6 +343,7 @@ private:
     juce::TextButton cabAT3KBtn_{"TONE3000 IR"};
     juce::Label cabAIrStatusLabel_;
     juce::TextButton cabAClearIrBtn_{"X"};
+    KnobUnit* kCabDynamics_ = nullptr;
     KnobUnit *kCabAPos_ = nullptr, *kCabADist_ = nullptr, *kCabALvl_ = nullptr, *kCabAPan_ = nullptr;
     KnobUnit *kCabADly_ = nullptr, *kCabAHpf_ = nullptr, *kCabALpf_ = nullptr;
 

@@ -340,6 +340,7 @@ void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
     fadeScratch_.setSize(2, maxBlockSize_, false, true, true);
     slotScratch_.setSize(2, maxBlockSize_, false, true, true);
     sum_.setSize(2, maxBlockSize_, false, true, true);
+    dynamics_.prepare(sampleRate_, maxBlockSize_);
     dryGain_.reset(sampleRate_, kSwitchFadeSeconds);
     snap_ = true;
 
@@ -411,6 +412,7 @@ void DualCabIR::loadActiveLocked(CabUnit& cab) {
 }
 
 void DualCabIR::reset() {
+    dynamics_.reset();
     for (auto& cab : cabs_) {
         if (cab.fading != nullptr) {
             cab.fade.setCurrentAndTargetValue(0.0f);
@@ -1033,8 +1035,10 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer,
 }
 
 void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slots, bool cabSectionEnabled) {
-    if (!cabSectionEnabled || !prepared_)
+    if (!cabSectionEnabled || !prepared_) {
+        if (dynamics_.active()) dynamics_.reset();
         return;
+    }
 
     const int numSamples = buffer.getNumSamples();
     const int numCh = std::min(buffer.getNumChannels(), 2);
@@ -1095,7 +1099,11 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slot
 
         for (int c = 0; c < numCh; ++c)
             sum_.clear(c, 0, count);
-        mix(buffer, offset, dryGain_, numCh, count);
+        // Preserve the original order of additions at zero. During switching
+        // the dry fade must never feed the speaker detector or waveshaper.
+        const float amount = numSounding > 0 ? dynamicsAmount_ : 0.0f;
+        const bool colour = amount > 0.0f || dynamics_.active();
+        if (!colour) mix(buffer, offset, dryGain_, numCh, count);
 
         for (int i = 0; i < kNumSlots; ++i) {
             auto& cab = cabs_[static_cast<size_t>(i)];
@@ -1117,6 +1125,10 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slot
                 cab.flushLeft = cab.active->getCurrentIRSize() + std::max(1024, 4 * juce::nextPowerOfTwo(maxBlockSize_));
         }
 
+        if (colour) {
+            dynamics_.process(sum_, numCh, count, amount);
+            mix(buffer, offset, dryGain_, numCh, count);
+        }
         for (int c = 0; c < numCh; ++c)
             buffer.copyFrom(c, offset, sum_, c, 0, count);
     }

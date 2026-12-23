@@ -151,6 +151,7 @@ inline constexpr Tip kParams[] = {
     {"sslHfBell", "BELL: on = HF GAIN changes only the area around HF FREQ, off = all highs above it. Works on the E-series only"},
     {"eqPosition", "EQ POSITION: PRE-CAB puts the EQ between the Amp and the CAB; END puts it after the effects at the end of the chain"},
     {"cabAOn", "CAB A on / off: switches cabinet A in or out. With both cabinets off you hear the amp with no cabinet at all"},
+    {"cabDynamics", "DYNAMICS: harder notes compress, break up and soften the highs of the combined cabinets. 0 % = off"},
     {"cabALevel", "MIC LEVEL: how loud cabinet A is in the mix. Turn right to bring it forward against cabinet B"},
     {"cabAPan", "PAN: where cabinet A sits between left and right. Turn right to move it toward the right"},
     {"cabADelay", "DELAY: delays cabinet A slightly to line it up with cabinet B. Turn right to add more delay; small values change the blend"},
