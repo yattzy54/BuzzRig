@@ -14,13 +14,14 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 196** · ✅ 48 · 🟡 103 · 🔄 5 · ➡️ 0 · ⬜ 40 · ⛔ 0
+**Всего 197** · ✅ 48 · 🟡 103 · 🔄 6 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (5)
+## Сейчас в работе (6)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`05-pedal-dc`](TASKS.md) | 1.0 R3 | постоянный уровень Pedal NAM |
+| 🔄 [`05-amp-stale`](TASKS.md) | MVP M1 | встроенный усилитель доигрывает старый звук |
 | 🔄 [`07-od-stale`](TASKS.md) | MVP M1 | OD доигрывает старый звук |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
@@ -171,7 +172,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/16 готово, 12 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/17 готово, 12 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -186,6 +187,7 @@
 - 🟡 `05-nam-stale` — после паузы от 0,5 с возврат NAM не выше −107 dBFS (было −10,7); осталось: хост, слух ([отчёт](iterations/05-nam-stale.md))
 - 🟡 `05-nam-start-click` — старт с NAM на тишине не выше −107 dBFS (было −39…−57); осталось: хост, слух ([отчёт](iterations/05-nam-start-click.md))
 - 🔄 `05-pedal-dc` — Pedal NAM добавляет постоянный уровень модели
+- 🔄 `05-amp-stale` — встроенный усилитель доигрывает старый звук после выключенной вкладки AMP
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 - 🟡 `05-pedal-block` — Pedal NAM при блоке больше подготовленного; осталось: хост, слух ([отчёт](iterations/05-pedal-block.md))
