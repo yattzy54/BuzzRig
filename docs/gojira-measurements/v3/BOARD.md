@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 205** · ✅ 48 · 🟡 115 · 🔄 8 · ➡️ 0 · ⬜ 34 · ⛔ 0
+**Всего 206** · ✅ 48 · 🟡 115 · 🔄 8 · ➡️ 0 · ⬜ 35 · ⛔ 0
 
 ## Сейчас в работе (8)
 
@@ -64,10 +64,10 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 18-tracker!, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-simple, 24-bank, 24-relink, 18-tracker!, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (13)
+## Ждут зависимости или решения (14)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -79,6 +79,7 @@
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-mir-dsp |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях | 21-sag |
+| ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank, 24-names |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 17-glitch-int, 19-synth-int, 20-multi-int |
@@ -382,7 +383,7 @@
 </details>
 
 <details>
-<summary><b>22 · Поставка и M9</b> — 0/7 готово, 1 частично</summary>
+<summary><b>22 · Поставка и M9</b> — 0/8 готово, 1 частично</summary>
 
 - ⬜ `22-loopback` — физический loopback интерфейса (Live / HQ / bypass)
 - ⬜ `22-ab` — слепое сравнение Gojira/BuzzRig в REAPER на DI A01–B02 и новых DI
@@ -390,6 +391,7 @@
 - ⬜ `22-host-sats` — сателлиты и вкладки в живом REAPER
 - 🟡 `22-host-prep` — офлайн-часть готова: проекты, auval 11/11, чек-листы; осталось: прогон в REAPER ([отчёт](iterations/22-host-prep.md))
 - ⬜ `22-listen` — прослушивание накопленных изменений
+- ⬜ `22-vst3-sdk` — JUCE с VST3 SDK 3.8 или новее, без договора со Steinberg
 - ⬜ `22-host-final` — повторная проверка в хосте и на слух после MVP
 </details>
 
