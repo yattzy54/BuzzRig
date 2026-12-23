@@ -14,14 +14,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 214** · ✅ 50 · 🟡 123 · 🔄 3 · ➡️ 0 · ⬜ 38 · ⛔ 0
+**Всего 214** · ✅ 50 · 🟡 124 · 🔄 2 · ➡️ 0 · ⬜ 38 · ⛔ 0
 
-## Сейчас в работе (3)
+## Сейчас в работе (2)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
-| 🔄 [`16-amp-glass`](TASKS.md) | 1.0 R4 | усилители Glass Core |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
 ## Можно брать по порядку волн (15)
@@ -62,7 +61,7 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 16-amp-glass, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-mir-ui, 11-cab-mics |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
 ## Ждут зависимости или решения (14)
@@ -317,7 +316,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 3/19 готово, 11 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 3/19 готово, 12 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -330,7 +329,7 @@
 - 🟡 `16-tooltips` — подсказки видны в BuzzRig и PolyShift, тексты переписаны, недостающие добавлены в `16-tooltips-fill`; осталось: REAPER ([отчёт](iterations/16-tooltips.md))
 - 🟡 `16-tooltips-fill` — подсказки у всех подключённых органов, 240 текстов сверены с кодом; осталось: REAPER ([отчёт](iterations/16-tooltips-fill.md))
 - ⬜ `16-panel-fixes` — панели ADV ложатся друг на друга, DOUBLER на моновходе нельзя выключить
-- 🔄 `16-amp-glass` — усилители Glass Core и встроенные шрифты
+- 🟡 `16-amp-glass` — Glass Core на AMP и голова на CAB, встроенные шрифты во всех плагинах, звук и состояние побитно прежние; осталось: хост, вид ([отчёт](iterations/16-amp-glass.md))
 - ⬜ `16-gestures` — запись автоматизации от кнопок и микрофонов
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
