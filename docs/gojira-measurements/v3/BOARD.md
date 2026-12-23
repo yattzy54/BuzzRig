@@ -14,13 +14,12 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 212** · ✅ 50 · 🟡 117 · 🔄 7 · ➡️ 0 · ⬜ 38 · ⛔ 0
+**Всего 212** · ✅ 50 · 🟡 118 · 🔄 6 · ➡️ 0 · ⬜ 38 · ⛔ 0
 
-## Сейчас в работе (7)
+## Сейчас в работе (6)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`00d-chug-research`](TASKS.md) | Резерв X2 | Chug: как устроена технология |
 | 🔄 [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`16-tooltips-fill`](TASKS.md) | 1.0 R4 | подсказки у всех ручек |
@@ -78,7 +77,7 @@
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей | 24-t3k-remove |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
-| ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | 00d-chug-research |
+| ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-mir-dsp |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank, 24-names |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
@@ -97,7 +96,7 @@
 ### P0 · сохранность сессий и первый комплект
 
 <details open>
-<summary><b>00 · База, фикстуры и замеры M0–M2</b> — 15/20 готово, 3 частично</summary>
+<summary><b>00 · База, фикстуры и замеры M0–M2</b> — 15/20 готово, 4 частично</summary>
 
 - ✅ `00a` — исходная сборка, 130 параметров, S1 побайтно ([отчёт](iterations/00a.md))
 - `00b` · фикстуры Legacy
@@ -114,7 +113,7 @@
   - ✅ `00d-tc09-a` — база на `6e2f246` ([отчёт](iterations/00d-tc09-a.md))
   - ✅ `00d-tc09-b` — повторяемость эталона Thall ([отчёт](iterations/00d-tc09-b.md))
   - 🟡 `00d-tc09-full` — F0 и восстановление измерены, цели на низких нотах не выполнены, M1 24/84; осталось: слух ([отчёт](iterations/00d-tc09-full.md))
-  - 🔄 `00d-chug-research` — Chug: разбор технологии по открытым источникам и собственные схемы
+  - 🟡 `00d-chug-research` — принцип разобран, три своих схемы не лучше Legacy и Advanced; осталось: слух ([отчёт](iterations/00d-chug-research.md))
   - ⬜ `00d-tc09-shape` — Chug Advanced: сила среза по атаке и удержание низких нот
 - `00e` · инвентаризация M2
   - ✅ `00e` — Rabea X / Colossus Fuzz ([отчёт](iterations/00e.md))
