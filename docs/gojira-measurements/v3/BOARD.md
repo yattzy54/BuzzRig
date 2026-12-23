@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 208** · ✅ 48 · 🟡 116 · 🔄 8 · ➡️ 0 · ⬜ 36 · ⛔ 0
+**Всего 208** · ✅ 48 · 🟡 117 · 🔄 7 · ➡️ 0 · ⬜ 36 · ⛔ 0
 
-## Сейчас в работе (8)
+## Сейчас в работе (7)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -25,15 +25,15 @@
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`16-sanitizers`](TASKS.md) | MVP M6 | полный набор тестов под ASan, UBSan и TSan |
 | 🔄 [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
-| 🔄 [`21-sag`](TASKS.md) | 1.0 R1 | диапазон просадки встроенного усилителя |
 | 🔄 [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
-## Можно брать по порядку волн (11)
+## Можно брать по порядку волн (12)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
+| ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
 | ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig |
 | ⬜ [`20-multi-int`](TASKS.md) | 1.0 R2 | Multivoicer в BuzzRig |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
@@ -66,7 +66,7 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 24-relink, 18-tracker!, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (16)
+## Ждут зависимости или решения (15)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -78,7 +78,6 @@
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | 00d-chug-research |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-mir-dsp |
-| ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях | 21-sag |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank, 24-names |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
@@ -373,11 +372,11 @@
 </details>
 
 <details>
-<summary><b>21 · Расширения</b> — 0/7 готово, 4 частично</summary>
+<summary><b>21 · Расширения</b> — 0/7 готово, 5 частично</summary>
 
 - 🟡 `21-sub-block` — SUB подключён на PITCH, закрывается с GATE и STUDIO GATE, по умолчанию 0; осталось: хост, слух ([отчёт](iterations/21-sub-block.md))
 - 🟡 `21-sub-oct` — замеры SUB с OCT готовы, DSP не менялся: на B01 при OCT и SUB 100 % запас −0,25 дБ, раздельные ручки оставить; осталось: слух ([отчёт](iterations/21-sub-oct.md))
-- 🔄 `21-sag` — диапазон просадки встроенного усилителя
+- 🟡 `21-sag` — просадка около 1 дБ после пачки −6 dBFS, нынешнего каскада хватает, ручку не добавлять; DSP не менялся; осталось: слух ([отчёт](iterations/21-sag.md))
 - ⬜ `21-nfb` — сравнение усилителя на разных уровнях
 - ⬜ `21-dual-chain` — две независимые ветви Amp/Cab с выравниванием, панорамой, mute/solo
 - 🟡 `21-hm2` — HM-2 подключена в раскладке Studio, по умолчанию выключена; осталось: хост, слух; гармоники — `21-hm2-fit` ([отчёт](iterations/21-hm2.md))
