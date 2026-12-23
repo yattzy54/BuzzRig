@@ -2140,6 +2140,60 @@ int main(int argc, char** argv) {
         check(reopened->getWidth() == 1710, "Z4 scale restored with the project", juce::String(reopened->getWidth()));
     }
 
+    // ---------------- 24-rig-ab: sides A and B of the whole rig ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        const auto closed = stateOf(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        std::array<juce::Button*, 4> b{};
+        for (size_t i = 0; i < 4; ++i) b[i] = dynamic_cast<juce::Button*>(byId(*editor, std::array{"rigA", "rigB", "rigCopyAB", "rigCopyBA"}[i]));
+        auto* info = dynamic_cast<juce::Label*>(byId(*editor, "rigAbInfo"));
+        check(b[0] && b[1] && b[2] && b[3] && info, "AB1 the four buttons and the note exist");
+        if (b[0] && b[1] && b[2] && b[3] && info) {
+            check(stateOf(proc) == closed && b[0]->getToggleState() && !b[1]->getToggleState() && b[2]->isEnabled() && !b[3]->isEnabled()
+                      && info->getText() == "B is empty" && b[1]->getTooltip().contains("empty"), "AB2 new project: A plays, B is shown as empty", info->getText());
+            b[1]->onClick();
+            check(proc.getAbStatus().active == 1 && b[1]->getToggleState() && !b[0]->getToggleState() && b[3]->isEnabled() && info->getText().isEmpty(),
+                  "AB3 a click on the empty B: it plays a copy");
+            set(proc, P::kAmpGain, 2.0f);
+            b[0]->onClick();
+            juce::Thread::sleep(260); // no audio for a while: exchanged without waiting for a fade
+            tick(*editor);
+            check(proc.getAbStatus().active == 0 && get(proc, P::kAmpGain) > 2.5f, "AB4 back on A with its own knobs");
+            b[3]->onClick();
+            tick(*editor);
+            check(proc.getAbStatus().active == 0 && std::abs(get(proc, P::kAmpGain) - 2.0f) < 0.01f, "AB5 B > A brings B onto the playing side");
+            // a file that is gone: the reason stands next to the buttons
+            auto xml = juce::AudioProcessor::getXmlFromBinary(stateOf(proc).getData(), static_cast<int>(stateOf(proc).getSize()));
+            auto* cab = xml->getChildByName("AB_SIDES")->getFirstChildElement()->getChildByName("CAB_SLOTS")->getFirstChildElement();
+            cab->setAttribute("isCustomIr", true);
+            cab->setAttribute("filePath", "/no/such/Vintage 4x12.wav");
+            cab->setAttribute("displayName", "Vintage 4x12");
+            juce::MemoryBlock gone;
+            juce::AudioProcessor::copyXmlToBinary(*xml, gone);
+            proc.setStateInformation(gone.getData(), static_cast<int>(gone.getSize()));
+            b[1]->onClick();
+            check(proc.getAbStatus().active == 0 && b[0]->getToggleState() && info->getText() == "Missing IR: Vintage 4x12" && info->getTooltip() == info->getText(),
+                  "AB6 a missing file keeps A and is named", info->getText());
+            juce::StringArray cut;
+            for (int pct : {150, 200, 100}) {
+                editor->setUiScale(pct);
+                for (auto* button : b) {
+                    const auto centre = editor->getLocalArea(button, button->getLocalBounds()).getCentre();
+                    if (editor->getComponentAt(centre) != button) cut.add(button->getComponentID() + " not hit at " + juce::String(pct));
+                }
+                for (auto* button : b)
+                    for (auto* other : button->getParentComponent()->getChildren())
+                        if (other != button && other->isVisible() && !other->getBounds().contains(button->getBounds()) && other->getBounds().intersects(button->getBounds()))
+                            cut.add(button->getComponentID() + " over " + other->getComponentID());
+                if (argc > 1) writePng(*editor, shots.getChildFile("rig-ab-" + juce::String(pct) + ".png"));
+            }
+            check(cut.isEmpty(), "AB7 hit and free of overlaps at 100, 150 and 200 %", cut.joinIntoString("; "));
+        }
+    }
+
     // ---------------- user presets ----------------
     {
         BuzzRigProcessor proc;

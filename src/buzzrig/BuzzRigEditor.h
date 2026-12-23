@@ -211,6 +211,11 @@ private:
     juce::TextButton presetNextBtn_{">"};
     juce::ComboBox presetBox_;
 
+    // 24-rig-ab: the two sides of the whole rig, below the preset
+    juce::TextButton rigABtn_{"RIG A"}, rigBBtn_{"RIG B"}, rigCopyAbBtn_{"A > B"}, rigCopyBaBtn_{"B > A"};
+    juce::Label rigAbLabel_;
+    void refreshAbUI();
+
     // Studio Gate strip (08-gate-ui): kgOn pill, kgMode selector, Key / detector status (click toggles kgDetector)
     juce::TextButton kgOnBtn_{"STUDIO GATE"};
     juce::ComboBox kgModeBox_;

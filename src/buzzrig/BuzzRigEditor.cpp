@@ -1053,6 +1053,25 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addAndMakeVisible(presetSaveBtn_);
     canvas_.addAndMakeVisible(presetLoadBtn_);
 
+    // ---- 24-rig-ab ----
+    for (auto [button, id, side] : {std::tuple{&rigABtn_, "rigA", 0}, std::tuple{&rigBBtn_, "rigB", 1}}) {
+        button->setComponentID(id);
+        button->onClick = [this, side = side] { processor_.selectAbSide(side); refreshAbUI(); };
+    }
+    for (auto [button, id, side] : {std::tuple{&rigCopyAbBtn_, "rigCopyAB", 0}, std::tuple{&rigCopyBaBtn_, "rigCopyBA", 1}}) {
+        button->setComponentID(id);
+        button->setTooltip("Copy rig " + juce::String(side == 0 ? "A to B" : "B to A") + ": knobs, NAM and IR. Replaces rig " + (side == 0 ? "B" : "A"));
+        button->onClick = [this, side = side] { processor_.copyAbSide(side); refreshAbUI(); };
+    }
+    for (auto* b : {&rigABtn_, &rigBBtn_, &rigCopyAbBtn_, &rigCopyBaBtn_}) {
+        b->setHasFocusOutline(true);
+        canvas_.addAndMakeVisible(b);
+    }
+    rigAbLabel_.setComponentID("rigAbInfo");
+    rigAbLabel_.setFont(juce::FontOptions(10.5f));
+    rigAbLabel_.setMinimumHorizontalScale(0.8f);
+    canvas_.addAndMakeVisible(rigAbLabel_);
+
     // ---- MIDI Learn, readouts, scale ----
     canvas_.addAndMakeVisible(statusStrip_);
     midiLearnBtn_.setClickingTogglesState(true);
@@ -1079,6 +1098,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     switchTab(ActiveTab::Amp);
     refreshInputLearnUI();
     refreshRigLabels();
+    refreshAbUI();
     setUiScale(processor_.getUiScalePercent());
     refreshStatusStrip();
     driveSelBox_.setEnabled(processor_.getAPVTS().getRawParameterValue(param::kDriveLayout)->load() >= 0.5f);
@@ -1677,6 +1697,7 @@ void BuzzRigEditor::showAmpCabOffer() {
 void BuzzRigEditor::timerCallback() {
     processor_.performHousekeeping();
     refreshInputLearnUI();
+    refreshAbUI();
 
     if (getWidth() != kBaseW * processor_.getUiScalePercent() / 100)
         setUiScale(processor_.getUiScalePercent()); // restored state while the window is open
@@ -3329,6 +3350,11 @@ void BuzzRigEditor::resized() {
     presetBox_.setBounds(504, 88, 260, 38);
     presetSaveBtn_.setBounds(768, 95, 42, 24);
     presetLoadBtn_.setBounds(814, 95, 42, 24);
+    rigABtn_.setBounds(504, 130, 48, 19);
+    rigBBtn_.setBounds(554, 130, 48, 19);
+    rigCopyAbBtn_.setBounds(612, 130, 44, 19);
+    rigCopyBaBtn_.setBounds(658, 130, 44, 19);
+    rigAbLabel_.setBounds(706, 130, 152, 19);
 
     // Studio Gate strip to the right of the preset arrows (x = 570..856, y = 62..84)
     kgOnBtn_.setBounds(566, 62, 82, 22);
@@ -3942,6 +3968,28 @@ void BuzzRigEditor::refreshInputLearnUI() {
 
     if (learnMessageTicks_ > 0 && --learnMessageTicks_ > 0) return;
     learnPanel_.setVisible(false);
+}
+
+void BuzzRigEditor::refreshAbUI() {
+    const auto ab = processor_.getAbStatus();
+    const bool emptyA = ab.otherEmpty && ab.active == 1, emptyB = ab.otherEmpty && ab.active == 0;
+    auto show = [](juce::TextButton& b, bool active, bool empty, const juce::String& name) {
+        b.setToggleState(active, juce::dontSendNotification);
+        b.setAlpha(empty ? 0.55f : 1.0f);
+        b.setTooltip(empty ? "Rig " + name + " is empty. Click: it starts as a copy of the playing rig"
+                           : "Rig " + name + ": knobs, NAM and IR. INPUT, GATE, OUTPUT, LIMIT and the tuner stay common");
+    };
+    show(rigABtn_, ab.active == 0, emptyA, "A");
+    show(rigBBtn_, ab.active == 1, emptyB, "B");
+    rigCopyAbBtn_.setEnabled(!ab.busy && !emptyA);
+    rigCopyBaBtn_.setEnabled(!ab.busy && !emptyB);
+    const auto text = ab.busy ? juce::String("Switching...") : ab.error.isNotEmpty() ? ab.error
+                    : emptyB ? juce::String("B is empty") : emptyA ? juce::String("A is empty") : juce::String();
+    if (rigAbLabel_.getText() == text)
+        return;
+    rigAbLabel_.setText(text, juce::dontSendNotification);
+    rigAbLabel_.setTooltip(ab.error);
+    rigAbLabel_.setColour(juce::Label::textColourId, ab.error.isNotEmpty() && !ab.busy ? palette::kCrimson.brighter(0.4f) : palette::kTextMuted);
 }
 
 void BuzzRigEditor::setUiScale(int percent) {

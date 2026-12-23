@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 193** · ✅ 48 · 🟡 98 · 🔄 5 · ➡️ 0 · ⬜ 42 · ⛔ 0
+**Всего 193** · ✅ 48 · 🟡 99 · 🔄 4 · ➡️ 0 · ⬜ 42 · ⛔ 0
 
-## Сейчас в работе (5)
+## Сейчас в работе (4)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -24,9 +24,8 @@
 | 🔄 [`05-nam-start-click`](TASKS.md) | MVP M1 | щелчок при старте сразу с NAM |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
-| 🔄 [`24-rig-ab`](TASKS.md) | MVP M5 | Сравнение A/B всего рига |
 
-## Можно брать по порядку волн (12)
+## Можно брать по порядку волн (14)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -35,7 +34,9 @@
 | ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
 | ⬜ [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
+| ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
+| ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
 | ⬜ [`21-hm2-fit`](TASKS.md) | 1.5 E1 | доработка гармоник HM-2 |
 | ⬜ [`25-air`](TASKS.md) | 1.5 E2 | Air Mix |
@@ -64,11 +65,11 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (20)
+## Ждут зависимости или решения (18)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 24-rig-ab, 24-presets |
+| ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 24-presets |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp, 11-cab-align |
@@ -81,8 +82,6 @@
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect!, 15-radio-int, 12-eq-position |
-| ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR | 24-rig-ab |
-| ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead | 24-rig-ab |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-presets, 24-lead, 17-glitch-int, 19-synth-int, 20-multi-int |
 | ⬜ [`24-names`](TASKS.md) | 1.0 R4 | Замена чужих названий | после решения R21 |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
@@ -401,12 +400,12 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 1/13 готово, 4 частично</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 1/13 готово, 5 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
 - 🟡 `24-limiter` — лимитер после OUTPUT с CEILING и GR, задержка 0, по умолчанию выключен; осталось: хост, слух ([отчёт](iterations/24-limiter.md))
-- 🔄 `24-rig-ab` — Сравнение A/B всего рига
+- 🟡 `24-rig-ab` — RIG A / RIG B с NAM и IR, копирование, хранится в проекте; осталось: хост, слух паузы при переключении ([отчёт](iterations/24-rig-ab.md))
 - ⬜ `24-presets` — стенд громкости готов, база девяти программ снята; осталось: независимость от прежней программы, решение R29, сам банк ([отчёт](iterations/24-presets.md))
 - ⬜ `24-mvp` — Приёмка кандидата MVP владельцем
 - ⬜ `24-relink` — Восстановление перемещённых моделей и IR

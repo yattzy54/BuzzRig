@@ -921,6 +921,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     const int spliceWarmup = static_cast<int>(std::lround(0.008 * sampleRate_)); // ~8 ms warmup for SplicePitchEngine
     const int hqWarmup = static_cast<int>(std::lround(0.09 * sampleRate_));      // STFT history fill for Ultra
     pitchFadeSamples_ = static_cast<int>(std::lround(0.010 * sampleRate_));
+    abFadeSamples_ = pitchFadeSamples_;
     using SpliceOff = PitchStage<polypitch::SplicePitchEngine>::OffOutput;
     using PolyOff = PitchStage<polypitch::PolyPitchEngine>::OffOutput;
     transposeStage_.prepare(pitchLatency, maxBlockSize_, spliceWarmup, pitchFadeSamples_, SpliceOff::DelayedDry);
@@ -936,6 +937,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     octEnableGain_ = 0.0f;
     hqBlend_ = getBool(param::kPitchHq) ? 1.0f : 0.0f;
     rampSnap_ = true;
+    resetAbFade();
     pendingPostFxReset_.store(false, std::memory_order_relaxed);
     lastReportedLatency_ = -1;
     updateReportedLatency();
@@ -999,6 +1001,7 @@ void BuzzRigProcessor::releaseResources() {
     octEnableGain_ = 0.0f;
     hqBlend_ = getBool(param::kPitchHq) ? 1.0f : 0.0f;
     rampSnap_ = true;
+    resetAbFade();
     pendingPostFxReset_.store(false, std::memory_order_relaxed);
 }
 
@@ -1235,6 +1238,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         midiLearn_.handleController(number, value); // MIDI Learn; CC1 / CC11 are protected there
     }
 
+    beginAbBlock(); // 24-rig-ab
     const bool stereoIn = getBool(param::kStereoIn) && (totalIn >= 2);
     if (!stereoIn && totalOut >= 2) {
         if (totalIn >= 2) {
@@ -1290,6 +1294,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         auto noProcessing = [](const HostTransport&, int, int) {}; // the tempo history must not get holes
         gateTransport_.forEachPart(transport, gateLatency, numSamples, noProcessing);
         tremTransport_.forEachPart(transport, tremLatency, numSamples, noProcessing);
+        applyAbGain(buffer, numSamples, true); // silence already; a switch of the sides must not wait for the end of the mute
         return;
     }
 
@@ -1734,6 +1739,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     const bool doublerOn = getBool(param::kDoublerOn);
     const float doublerSpread = getRaw(param::kDoublerSprd);
     doubler_.process(buffer, doublerOn && !doublerStudio, doublerSpread, stereoIn);
+    applyAbGain(buffer, numSamples, false);
 
     // A bypassed section still runs the pedals with enabled=false: each pedal then drops its state
     // (Tremolo fades out, Reverse Delay fades out and clears, Delay clears its lines on re-engage, Reverb fades out and resets), so a hard bypass
@@ -1842,6 +1848,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         for (int i = 0; i < numSamples; ++i)
             ptr[i] = softClip(ptr[i]);
     }
+    applyAbGain(buffer, numSamples, true);
     outGainSm_ = outGain;
     rampSnap_ = false;
 
@@ -1903,6 +1910,57 @@ void BuzzRigProcessor::processChug(juce::AudioBuffer<float>& buffer, int numSamp
         chugSettled_.store(advanced ? 1 : 0, std::memory_order_release);
 }
 
+// ============================================================================
+// 24-rig-ab: silence around an exchange of the sides (audio thread)
+// ============================================================================
+
+void BuzzRigProcessor::beginAbBlock() noexcept {
+    abBlockMs_.store(juce::Time::getMillisecondCounter(), std::memory_order_relaxed);
+    const bool wasMuted = abMuteNow_;
+    abMuteNow_ = abMute_.load(std::memory_order_acquire);
+    if (!wasMuted || abMuteNow_ || abGain_ > 0.0f)
+        return;
+    // The exchange is done. How long the new side runs unheard: the longest fade inside is that of an IR (50 ms), Transpose HQ
+    // also has to fill its frames. Asked here, not during the mute: until now the parameters were those of the old side.
+    const double ms = getBool(param::kPitchHq) ? 150.0 : 60.0;
+    abSettleLeft_ = static_cast<int>(sampleRate_ * ms * 0.001) + std::max(0, lastReportedLatency_.load(std::memory_order_relaxed));
+}
+
+// Called twice per block with the same gains; the last call keeps where they ended.
+void BuzzRigProcessor::applyAbGain(juce::AudioBuffer<float>& buffer, int numSamples, bool last) noexcept {
+    if (!abMuteNow_ && abGain_ >= 1.0f)
+        return;
+    float gain = abGain_;
+    int wait = abSettleLeft_;
+    const float step = 1.0f / static_cast<float>(std::max(1, abFadeSamples_));
+    const int channels = std::min(buffer.getNumChannels(), 2);
+    for (int i = 0; i < numSamples; ++i) {
+        if (abMuteNow_) {
+            gain = std::max(0.0f, gain - step);
+        } else if (gain <= 0.0f && wait > 0) {
+            --wait;
+        } else {
+            gain = std::min(1.0f, gain + step);
+        }
+        const float g = gain * gain * (3.0f - 2.0f * gain);
+        for (int c = 0; c < channels; ++c)
+            buffer.getWritePointer(c)[i] *= g;
+    }
+    if (!last)
+        return;
+    abGain_ = gain;
+    abSettleLeft_ = wait;
+    abPhase_.store(gain <= 0.0f ? kAbSilent : gain >= 1.0f ? kAbOpen : kAbMoving, std::memory_order_release);
+}
+
+// Nothing is playing: the next block starts at once, unless an exchange is still under way.
+void BuzzRigProcessor::resetAbFade() noexcept {
+    const bool mute = abMuteNow_ = abMute_.load(std::memory_order_acquire);
+    abGain_ = mute ? 0.0f : 1.0f;
+    abSettleLeft_ = 0;
+    abPhase_.store(mute ? kAbSilent : kAbOpen, std::memory_order_release);
+}
+
 HostTransport BuzzRigProcessor::readHostTransport() const noexcept {
     HostTransport t;
     if (auto* head = getPlayHead()) {
@@ -1926,7 +1984,7 @@ HostTransport BuzzRigProcessor::readHostTransport() const noexcept {
 // Async NAM & IR Loading + TONE3000 Integration
 // ============================================================================
 
-void BuzzRigProcessor::performHousekeeping() {
+void BuzzRigProcessor::publishPendingValues() {
     if (midiWowDirty_.load(std::memory_order_acquire)) {
         const float v = midiWowOverride_.load(std::memory_order_relaxed);
         if (auto* wowParam = apvts_.getParameter(param::kWowPedal))
@@ -1934,14 +1992,19 @@ void BuzzRigProcessor::performHousekeeping() {
         midiWowDirty_.store(false, std::memory_order_release);
     }
     midiLearn_.publish();
+    applyLoaderOverridesToParams();
+}
+
+void BuzzRigProcessor::performHousekeeping() {
+    publishPendingValues();
     if (midiLearn_.takeMapChanged())
         updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
     pollInputLearn(); // after publish(): a CC value still pending must not overwrite the result
-    applyLoaderOverridesToParams();
     ampEngine_.collectGarbage();
     cabEngine_.collectGarbage();
     updateReportedLatency(); // engines are valid from the constructor on (provisional 48 kHz)
     pollLimiterMeter();
+    advanceAb();
 }
 
 // By the clock: the processor's timer and every open editor call this, so the number of calls says nothing.
@@ -2160,6 +2223,7 @@ void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
     // pool has not reached yet. A state restore (no side effects) also reports the pick at once.
     const auto request = ampEngine_.requestNam(ampChannel, namFile, displayName, toneId, modelId, gear,
                                                /*announce*/ !applySideEffects);
+    ++loadsInFlight_;
     loaderPool_.addJob([this, guard = loaderGuard_, ampChannel, namFile, displayName, gear, request, onDone, applySideEffects] {
         bool superseded = false;
         auto err = ampEngine_.completeRequest(request, &superseded);
@@ -2173,6 +2237,7 @@ void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
         auto finish = [this, guard, ampChannel, displayName, namFile, err, superseded, onDone, cabNote] {
             const std::lock_guard<std::recursive_mutex> alive(guard->mutex);
             if (!guard->alive) return;
+            --loadsInFlight_;
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams();
                 const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
@@ -2200,6 +2265,7 @@ void BuzzRigProcessor::loadPedalNamFileAsync(const juce::File& namFile,
                                              bool applySideEffects) {
     setStatusMessage("Loading Pedal NAM: " + (displayName.isNotEmpty() ? displayName : namFile.getFileName()) + "...");
     const auto request = ampEngine_.requestPedal(namFile, displayName, toneId, modelId, /*announce*/ !applySideEffects);
+    ++loadsInFlight_;
     loaderPool_.addJob([this, guard = loaderGuard_, namFile, displayName, request, onDone, applySideEffects] {
         bool superseded = false;
         auto err = ampEngine_.completeRequest(request, &superseded);
@@ -2208,6 +2274,7 @@ void BuzzRigProcessor::loadPedalNamFileAsync(const juce::File& namFile,
         auto finish = [this, guard, displayName, namFile, err, superseded, onDone] {
             const std::lock_guard<std::recursive_mutex> alive(guard->mutex);
             if (!guard->alive) return;
+            --loadsInFlight_;
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams();
                 if (! superseded)
@@ -2247,6 +2314,7 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
     // pool has not reached yet. A state restore (no side effects) also reports the pick at once.
     const auto request = cabEngine_.requestCustomIR(cabIndex, irFile, displayName, toneId, modelId,
                                                     /*announce*/ !applySideEffects);
+    ++loadsInFlight_;
     loaderPool_.addJob([this, guard = loaderGuard_, cabIndex, irFile, displayName, request, onDone, applySideEffects] {
         bool superseded = false;
         auto err = cabEngine_.completeRequest(request, &superseded);
@@ -2260,6 +2328,7 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
         auto finish = [this, guard, cabIndex, displayName, irFile, err, superseded, onDone] {
             const std::lock_guard<std::recursive_mutex> alive(guard->mutex);
             if (!guard->alive) return;
+            --loadsInFlight_;
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams(); // cabSecOn=1, cabA/BOn=1 (set as overrides by the worker)
                 const auto name = displayName.isNotEmpty() ? displayName : irFile.getFileNameWithoutExtension();
@@ -2541,7 +2610,7 @@ bool BuzzRigProcessor::writeAmpCabChoiceSetting() const {
 // State Persistence (Parameters + Loaded NAM & IR Paths/Metadata)
 // ============================================================================
 
-void BuzzRigProcessor::getStateInformation(juce::MemoryBlock& destData) {
+std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProject) {
     auto state = apvts_.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("t3kStateVersion", kStateVersion);
@@ -2590,16 +2659,18 @@ void BuzzRigProcessor::getStateInformation(juce::MemoryBlock& destData) {
     }
 
     // 16-tabs: project-level editor data, written only when used (states of other users stay as before).
-    if (const int target = getInputLearnTarget(); target != -12)
-        xml->setAttribute("inputLearnTarget", target);
-    if (const int scale = getUiScalePercent(); scale != 100)
-        xml->setAttribute("uiScale", scale);
-    if (const auto maps = midiLearn_.mappings(); !maps.empty()) {
-        auto* ml = xml->createNewChildElement("MIDI_LEARN");
-        for (const auto& [cc, id] : maps) {
-            auto* e = ml->createNewChildElement("MAP");
-            e->setAttribute("cc", cc);
-            e->setAttribute("param", id);
+    if (withProject) {
+        if (const int target = getInputLearnTarget(); target != -12)
+            xml->setAttribute("inputLearnTarget", target);
+        if (const int scale = getUiScalePercent(); scale != 100)
+            xml->setAttribute("uiScale", scale);
+        if (const auto maps = midiLearn_.mappings(); !maps.empty()) {
+            auto* ml = xml->createNewChildElement("MIDI_LEARN");
+            for (const auto& [cc, id] : maps) {
+                auto* e = ml->createNewChildElement("MAP");
+                e->setAttribute("cc", cc);
+                e->setAttribute("param", id);
+            }
         }
     }
 
@@ -2621,6 +2692,19 @@ void BuzzRigProcessor::getStateInformation(juce::MemoryBlock& destData) {
         slotEl->setAttribute("lastCustomModelId", info.lastCustomModelId);
     }
 
+    return xml;
+}
+
+void BuzzRigProcessor::getStateInformation(juce::MemoryBlock& destData) {
+    const auto xml = createRigXml(true);
+    {   // 24-rig-ab: the side that is not playing. Absent while it is empty: such states stay byte-identical to before.
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        if (abOther_ != nullptr) {
+            auto* ab = xml->createNewChildElement("AB_SIDES");
+            ab->setAttribute("active", abActive_);
+            ab->addChildElement(new juce::XmlElement(*abOther_));
+        }
+    }
     copyXmlToBinary(*xml, destData);
 }
 
@@ -2642,89 +2726,28 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     setUiScalePercent(xmlState->getIntAttribute("uiScale", 100));
     xmlState->removeAttribute("uiScale");
 
-    // Extract NAM/IR metadata before replacing APVTS state
-    std::array<bool, NamAmpEngine::kNumChannels> savedNamLoaded{}; // for the state < v5 ampOutput migration
-    if (auto* namXml = xmlState->getChildByName("NAM_SLOTS")) {
-        for (auto* slotEl : namXml->getChildIterator()) {
-            const int ch = slotEl->getIntAttribute("channel", -1);
-            const bool hasModel = slotEl->getBoolAttribute("hasModel", false);
-            const auto path = slotEl->getStringAttribute("filePath");
-            if (ch >= 0 && ch < NamAmpEngine::kNumChannels && hasModel && path.isNotEmpty()) {
-                juce::File f(path);
-                if (f.existsAsFile()) {
-                    savedNamLoaded[static_cast<size_t>(ch)] = true;
-                    loadNamFileAsync(ch, f,
-                                     slotEl->getStringAttribute("displayName"),
-                                     slotEl->getIntAttribute("toneId", 0),
-                                     slotEl->getIntAttribute("modelId", 0),
-                                     slotEl->getStringAttribute("gear", "amp"),
-                                     {}, /*applySideEffects*/ false); // saved params win over loader defaults
-                }
-            }
+    // 24-rig-ab: a state without AB_SIDES (every older one) opens as side A with an empty side B.
+    std::unique_ptr<juce::XmlElement> other;
+    int active = 0;
+    if (auto* ab = xmlState->getChildByName("AB_SIDES")) {
+        if (auto* rig = ab->getChildByName(apvts_.state.getType())) {
+            other = std::make_unique<juce::XmlElement>(*rig);
+            completeRigXml(*other);
+            active = ab->getIntAttribute("active") == 1 ? 1 : 0;
         }
-        xmlState->removeChildElement(namXml, true);
+        xmlState->removeChildElement(ab, true);
     }
-
-    if (auto* pe = xmlState->getChildByName("PEDAL_NAM")) {
-        juce::File f(pe->getStringAttribute("filePath"));
-        if (f.existsAsFile())
-            loadPedalNamFileAsync(f, pe->getStringAttribute("displayName"), pe->getIntAttribute("toneId", 0),
-                                  pe->getIntAttribute("modelId", 0), {}, /*applySideEffects*/ false);
-        else
-            ampEngine_.clearPedalModel();
-        xmlState->removeChildElement(pe, true);
-    } else {
-        ampEngine_.clearPedalModel(); // a state without a pedal model must not keep the previous one
+    {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        abOther_ = std::move(other);
+        abActive_ = active;
     }
+    ++abEpoch_;
+    restoreRig(*xmlState, false);
+    abMute_.store(false, std::memory_order_release); // a switch that was under way is dropped
+}
 
-    AmpCabChoice restoredChoice = AmpCabChoice::Ask; // a state without ROUTING is Ask, never the value for new projects
-    bool restoredAutoOff = false;
-    if (auto* re = xmlState->getChildByName("ROUTING")) {
-        restoredChoice = ampCabChoiceFromName(re->getStringAttribute("ampCabChoice"));
-        restoredAutoOff = re->getBoolAttribute("cabAutoOff", false);
-        xmlState->removeChildElement(re, true);
-    }
-
-    std::array<bool, DualCabIR::kNumCabs> savedCabBuiltin{true, true}; // for the state < v5 cab level migration
-    if (auto* cabXml = xmlState->getChildByName("CAB_SLOTS")) {
-        for (auto* slotEl : cabXml->getChildIterator()) {
-            const int idx = slotEl->getIntAttribute("index", -1);
-            if (idx < 0 || idx >= DualCabIR::kNumCabs) continue;
-            savedCabBuiltin[static_cast<size_t>(idx)] = !slotEl->getBoolAttribute("isCustomIr", false);
-            if (slotEl->getBoolAttribute("isCustomIr", false)) {
-                juce::File f(slotEl->getStringAttribute("filePath"));
-                if (f.existsAsFile()) {
-                    loadCabIrFileAsync(idx, f,
-                                       slotEl->getStringAttribute("displayName"),
-                                       slotEl->getIntAttribute("toneId", 0),
-                                       slotEl->getIntAttribute("modelId", 0),
-                                       {}, /*applySideEffects*/ false);
-                }
-            } else {
-                loadBuiltinCab(idx, slotEl->getIntAttribute("builtinPreset", idx == 0 ? 2 : 1));
-                const auto lastPath = slotEl->getStringAttribute("lastCustomIrPath");
-                if (lastPath.isNotEmpty()) {
-                    cabEngine_.setRememberedCustomIR(idx, lastPath,
-                                                     slotEl->getStringAttribute("lastCustomIrName"),
-                                                     slotEl->getIntAttribute("lastCustomToneId", 0),
-                                                     slotEl->getIntAttribute("lastCustomModelId", 0));
-                }
-            }
-        }
-        xmlState->removeChildElement(cabXml, true);
-    }
-
-    // DRT Filter law (07-drt-filter): only states written by this law carry the marker; all older ones keep the old filter.
-    drtLegacyFilter_.store(xmlState->getStringAttribute("drtFilterLaw") != "rc", std::memory_order_relaxed);
-    xmlState->removeAttribute("drtFilterLaw");
-    const bool odToneBank = xmlState->getStringAttribute("odToneLaw") == "bank";
-    const bool odFeedback = xmlState->getStringAttribute("odClipLaw") == "feedback";
-    odLaw_.store(!odToneBank ? OverdrivePedal::Law::legacy
-                             : odFeedback ? OverdrivePedal::Law::feedback : OverdrivePedal::Law::bank,
-                 std::memory_order_relaxed);
-    xmlState->removeAttribute("odToneLaw");
-    xmlState->removeAttribute("odClipLaw");
-
+void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
     // Grind (07-grind): sessions saved before these parameters carry no PARAM for them. APVTS::replaceState() leaves a missing
     // parameter at its current value, so add the defaults explicitly (Grind off) - an old session must not inherit a live Grind.
     std::vector<const char*> added{param::kGrindOn, param::kGrindMode, param::kGrindBoost, param::kGrindSat, param::kGrindTrim,
@@ -2749,11 +2772,11 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (const char* id : added) {
         bool found = false;
-        for (auto* e : xmlState->getChildIterator())
+        for (auto* e : rig.getChildIterator())
             if (e->hasTagName("PARAM") && e->getStringAttribute("id") == id) { found = true; break; }
         if (!found)
             if (auto* prm = apvts_.getParameter(id)) {
-                auto* e = xmlState->createNewChildElement("PARAM");
+                auto* e = rig.createNewChildElement("PARAM");
                 e->setAttribute("id", id);
                 e->setAttribute("value", static_cast<double>(prm->convertFrom0to1(prm->getDefaultValue())));
             }
@@ -2761,16 +2784,150 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
 
     // Saved-state format migration (v1..v7): ordered step registry in card/StateMigration (stage 03c).
     buzzrig::state::MigrationContext migCtx;
-    migCtx.namLoaded = savedNamLoaded;
-    migCtx.cabBuiltin = savedCabBuiltin;
+    if (auto* namXml = rig.getChildByName("NAM_SLOTS"))
+        for (auto* e : namXml->getChildIterator()) {
+            const int ch = e->getIntAttribute("channel", -1);
+            const auto path = e->getStringAttribute("filePath");
+            if (ch >= 0 && ch < NamAmpEngine::kNumChannels && e->getBoolAttribute("hasModel") && path.isNotEmpty())
+                migCtx.namLoaded[static_cast<size_t>(ch)] = juce::File(path).existsAsFile();
+        }
+    if (auto* cabXml = rig.getChildByName("CAB_SLOTS"))
+        for (auto* e : cabXml->getChildIterator())
+            if (const int idx = e->getIntAttribute("index", -1); idx >= 0 && idx < DualCabIR::kNumCabs)
+                migCtx.cabBuiltin[static_cast<size_t>(idx)] = !e->getBoolAttribute("isCustomIr");
     for (size_t i = 0; i < migCtx.builtinTrimDb.size(); ++i) migCtx.builtinTrimDb[i] = NamAmpEngine::kBuiltinTrimDb[i];
     migCtx.cabBuiltinLevelTrimDb = DualCabIR::kBuiltinLevelTrimDb;
-    buzzrig::state::migrateState(*xmlState, migCtx);
+    buzzrig::state::migrateState(rig, migCtx);
+    rig.setAttribute("t3kStateVersion", kStateVersion);
+}
+
+namespace {
+template <typename Info> // NamSlotInfo, CabSlotInfo
+bool sameFile(const Info& info, const juce::XmlElement& e) {
+    return info.filePath == e.getStringAttribute("filePath") && info.displayName == e.getStringAttribute("displayName")
+        && info.toneId == e.getIntAttribute("toneId") && info.modelId == e.getIntAttribute("modelId");
+}
+bool sameModel(const NamSlotInfo& info, const juce::XmlElement& e) {
+    return info.hasModel && sameFile(info, e) && (!e.hasAttribute("gear") || info.gear == e.getStringAttribute("gear"));
+}
+} // namespace
+
+void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
+    auto* const xmlState = &rig;
+    completeRigXml(rig);
+    rig.removeAttribute("t3kStateVersion");
+
+    // Extract NAM/IR metadata before replacing APVTS state
+    std::function<void(const juce::String&)> onLoaded;
+    if (fromSide)
+        onLoaded = [this](const juce::String& error) { if (error.isNotEmpty()) abLoadError_ = error; };
+    std::array<bool, NamAmpEngine::kNumChannels> empty{}; // the rig says so (a slot whose file is gone is not empty)
+    if (auto* namXml = xmlState->getChildByName("NAM_SLOTS")) {
+        for (auto* slotEl : namXml->getChildIterator()) {
+            const int ch = slotEl->getIntAttribute("channel", -1);
+            const bool hasModel = slotEl->getBoolAttribute("hasModel", false);
+            const auto path = slotEl->getStringAttribute("filePath");
+            if (ch >= 0 && ch < NamAmpEngine::kNumChannels && !hasModel)
+                empty[static_cast<size_t>(ch)] = true;
+            if (ch >= 0 && ch < NamAmpEngine::kNumChannels && hasModel && path.isNotEmpty()) {
+                juce::File f(path);
+                if (f.existsAsFile()) {
+                    if (fromSide && sameModel(ampEngine_.getSlotInfo(ch), *slotEl))
+                        continue;
+                    loadNamFileAsync(ch, f,
+                                     slotEl->getStringAttribute("displayName"),
+                                     slotEl->getIntAttribute("toneId", 0),
+                                     slotEl->getIntAttribute("modelId", 0),
+                                     slotEl->getStringAttribute("gear", "amp"),
+                                     onLoaded, /*applySideEffects*/ false); // saved params win over loader defaults
+                } else if (fromSide)
+                    onLoaded("Missing model: " + slotEl->getStringAttribute("displayName")); // gone since startAb() looked
+            }
+        }
+        xmlState->removeChildElement(namXml, true);
+    }
+    // Undo of a side switch in the host restores a whole state over the models of the other side.
+    for (int ch = 0; ch < NamAmpEngine::kNumChannels; ++ch)
+        if (empty[static_cast<size_t>(ch)] && (ampEngine_.getSlotInfo(ch).hasModel || ampEngine_.isLoadPending(ch)))
+            ampEngine_.clearNamModel(ch);
+
+    if (auto* pe = xmlState->getChildByName("PEDAL_NAM")) {
+        juce::File f(pe->getStringAttribute("filePath"));
+        if (fromSide && sameModel(ampEngine_.getPedalInfo(), *pe))
+            {} // it is in the slot
+        else if (f.existsAsFile())
+            loadPedalNamFileAsync(f, pe->getStringAttribute("displayName"), pe->getIntAttribute("toneId", 0),
+                                  pe->getIntAttribute("modelId", 0), onLoaded, /*applySideEffects*/ false);
+        else {
+            ampEngine_.clearPedalModel();
+            if (fromSide)
+                onLoaded("Missing model: " + pe->getStringAttribute("displayName"));
+        }
+        xmlState->removeChildElement(pe, true);
+    } else {
+        ampEngine_.clearPedalModel(); // a state without a pedal model must not keep the previous one
+    }
+
+    AmpCabChoice restoredChoice = AmpCabChoice::Ask; // a state without ROUTING is Ask, never the value for new projects
+    bool restoredAutoOff = false;
+    if (auto* re = xmlState->getChildByName("ROUTING")) {
+        restoredChoice = ampCabChoiceFromName(re->getStringAttribute("ampCabChoice"));
+        restoredAutoOff = re->getBoolAttribute("cabAutoOff", false);
+        xmlState->removeChildElement(re, true);
+    }
+
+    if (auto* cabXml = xmlState->getChildByName("CAB_SLOTS")) {
+        for (auto* slotEl : cabXml->getChildIterator()) {
+            const int idx = slotEl->getIntAttribute("index", -1);
+            if (idx < 0 || idx >= DualCabIR::kNumCabs) continue;
+            const auto info = cabEngine_.getSlotInfo(idx);
+            if (slotEl->getBoolAttribute("isCustomIr", false)) {
+                juce::File f(slotEl->getStringAttribute("filePath"));
+                if (fromSide && info.isCustomIr && sameFile(info, *slotEl))
+                    continue;
+                if (f.existsAsFile()) {
+                    loadCabIrFileAsync(idx, f,
+                                       slotEl->getStringAttribute("displayName"),
+                                       slotEl->getIntAttribute("toneId", 0),
+                                       slotEl->getIntAttribute("modelId", 0),
+                                       onLoaded, /*applySideEffects*/ false);
+                } else if (fromSide)
+                    onLoaded("Missing IR: " + slotEl->getStringAttribute("displayName"));
+            } else {
+                const int preset = slotEl->getIntAttribute("builtinPreset", idx == 0 ? 2 : 1);
+                if (!fromSide || info.isCustomIr || info.builtinPreset != preset)
+                    loadBuiltinCab(idx, preset);
+                // Also when there is none: the one of the other side or of the previous state must not stay.
+                cabEngine_.setRememberedCustomIR(idx, slotEl->getStringAttribute("lastCustomIrPath"),
+                                                 slotEl->getStringAttribute("lastCustomIrName"),
+                                                 slotEl->getIntAttribute("lastCustomToneId", 0),
+                                                 slotEl->getIntAttribute("lastCustomModelId", 0));
+            }
+        }
+        xmlState->removeChildElement(cabXml, true);
+    }
+
+    // DRT Filter law (07-drt-filter): only states written by this law carry the marker; all older ones keep the old filter.
+    drtLegacyFilter_.store(xmlState->getStringAttribute("drtFilterLaw") != "rc", std::memory_order_relaxed);
+    xmlState->removeAttribute("drtFilterLaw");
+    const bool odToneBank = xmlState->getStringAttribute("odToneLaw") == "bank";
+    const bool odFeedback = xmlState->getStringAttribute("odClipLaw") == "feedback";
+    odLaw_.store(!odToneBank ? OverdrivePedal::Law::legacy
+                             : odFeedback ? OverdrivePedal::Law::feedback : OverdrivePedal::Law::bank,
+                 std::memory_order_relaxed);
+    xmlState->removeAttribute("odToneLaw");
+    xmlState->removeAttribute("odClipLaw");
+
+    if (fromSide)
+        for (const char* id : kAbSharedParams)
+            if (auto* e = rig.getChildByAttribute("id", id))
+                e->setAttribute("value", static_cast<double>(apvts_.getRawParameterValue(id)->load(std::memory_order_relaxed)));
 
     routingWrite_.store(true, std::memory_order_release); // restoring cabSecOn is not a user change either
     apvts_.replaceState(juce::ValueTree::fromXml(*xmlState));
     routingWrite_.store(false, std::memory_order_release);
-    setAmpCabChoice(restoredChoice);
+    if (!fromSide)
+        setAmpCabChoice(restoredChoice);
     cabAutoOff_.store(restoredAutoOff && getRaw(param::kCabSecOn) < 0.5f, std::memory_order_relaxed);
     ampCabOfferPending_.store(false, std::memory_order_release);
     // The restored ampUseNam / cabSecOn / cabA/BOn are authoritative: an explicit NAM/IR load that is still
@@ -2787,6 +2944,8 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     // restored state matches the constructor's provisional latency (e.g. Live 58 smp),
     // setLatencySamples() is a no-op and REAPER would keep showing PDC=0 until prepareToPlay.
     chugSettled_.store(-1, std::memory_order_release);
+    if (fromSide)
+        return; // advanceAb() reports the latency once the models are in
     const int prevLatency = lastReportedLatency_.load(std::memory_order_relaxed);
     updateReportedLatency();
     if (lastReportedLatency_.load(std::memory_order_relaxed) == prevLatency)
@@ -2798,13 +2957,7 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
 // ============================================================================
 
 juce::String BuzzRigProcessor::saveUserPreset(const juce::File& file) {
-    juce::MemoryBlock block;
-    getStateInformation(block);
-    auto xml = getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-    if (!xml) return "Could not serialise the preset";
-    xml->deleteAllChildElementsWithTagName("MIDI_LEARN");
-    xml->removeAttribute("uiScale");
-    xml->removeAttribute("inputLearnTarget");
+    const auto xml = createRigXml(false); // the playing side
     if (!xml->writeTo(file)) return "Could not write " + file.getFileName();
     setStatusMessage("Preset saved: " + file.getFileNameWithoutExtension());
     return {};
@@ -2849,6 +3002,15 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
     const auto maps = midiLearn_.mappings();
     const int scale = getUiScalePercent();
     const int learnTarget = getInputLearnTarget();
+    // 24-rig-ab: a preset goes into the playing side, the other one stays.
+    std::unique_ptr<juce::XmlElement> other;
+    int active = 0;
+    {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        if (abOther_ != nullptr) other = std::make_unique<juce::XmlElement>(*abOther_);
+        active = abActive_;
+    }
+    xml->deleteAllChildElementsWithTagName("AB_SIDES");
     xml->deleteAllChildElementsWithTagName("MIDI_LEARN");
     juce::MemoryBlock block;
     copyXmlToBinary(*xml, block);
@@ -2857,9 +3019,261 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
     midiLearn_.takeMapChanged();
     setUiScalePercent(scale);
     setInputLearnTarget(learnTarget);
+    {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        abOther_ = std::move(other);
+        abActive_ = active;
+    }
     updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
     setStatusMessage("Preset loaded: " + file.getFileNameWithoutExtension());
     return {};
+}
+
+// ============================================================================
+// 24-rig-ab: sides A and B (message thread)
+// ============================================================================
+
+namespace {
+juce::String abName(int side) { return side == 0 ? "A" : "B"; }
+
+struct RigFile { bool ir; juce::File file; juce::String name; };
+std::vector<RigFile> filesOf(const juce::XmlElement& rig) {
+    std::vector<RigFile> out;
+    auto add = [&out](bool ir, const juce::XmlElement& e) {
+        const auto path = e.getStringAttribute("filePath"), name = e.getStringAttribute("displayName");
+        out.push_back({ir, juce::File::isAbsolutePath(path) ? juce::File(path) : juce::File(),
+                       name.isNotEmpty() ? name : path.fromLastOccurrenceOf("/", false, false)});
+    };
+    if (auto* nam = rig.getChildByName("NAM_SLOTS"))
+        for (auto* e : nam->getChildIterator())
+            if (e->getBoolAttribute("hasModel")) add(false, *e);
+    if (auto* pedal = rig.getChildByName("PEDAL_NAM")) add(false, *pedal);
+    if (auto* cab = rig.getChildByName("CAB_SLOTS"))
+        for (auto* e : cab->getChildIterator())
+            if (e->getBoolAttribute("isCustomIr")) add(true, *e);
+    return out;
+}
+} // namespace
+
+BuzzRigProcessor::AbStatus BuzzRigProcessor::getAbStatus() const {
+    const std::lock_guard<std::mutex> lock(abMutex_);
+    return {abActive_, abOther_ == nullptr, abStage_ != AbStage::Idle && abStartEpoch_ == abEpoch_.load(), abError_};
+}
+
+void BuzzRigProcessor::selectAbSide(int side) {
+    side = side == 1 ? 1 : 0;
+    if (abStage_ != AbStage::Idle && abStartEpoch_ == abEpoch_.load()) {
+        if (!abCopy_) abWanted_ = side; // advanceAb() turns back or goes on from there
+        return;
+    }
+    if (side == getAbStatus().active)
+        abError_.clear();
+    else
+        startAb(side, false);
+}
+
+void BuzzRigProcessor::copyAbSide(int fromSide) {
+    const auto now = getAbStatus();
+    if (now.busy)
+        return;
+    if (fromSide != now.active) {
+        if (now.otherEmpty)
+            abError_ = "Rig " + abName(fromSide) + " is empty";
+        else
+            startAb(now.active, true);
+        return;
+    }
+    if (loadsInFlight_.load() > 0) { // the slots do not name a file that is still being read
+        abError_ = "Still loading, try again";
+        return;
+    }
+    publishPendingValues();
+    auto rig = createRigXml(false);
+    completeRigXml(*rig);
+    {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        abOther_ = std::move(rig);
+    }
+    abError_.clear();
+    setStatusMessage("Rig " + abName(fromSide) + " copied to " + abName(1 - fromSide));
+    updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+}
+
+void BuzzRigProcessor::startAb(int side, bool copy) {
+    if (!juce::MessageManager::existsAndIsCurrentThread())
+        return;
+    abStartEpoch_ = abEpoch_.load();
+    abWanted_ = side;
+    abCopy_ = copy;
+    abError_.clear();
+    abTarget_.reset();
+    {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        if (abOther_ != nullptr) abTarget_ = std::make_unique<juce::XmlElement>(*abOther_);
+    }
+
+    // Read every file the other side needs before anything is touched. The engines read them again when they are exchanged.
+    std::vector<RigFile> files;
+    if (abTarget_ != nullptr) {
+        const auto live = filesOf(*createRigXml(false));
+        for (auto& f : filesOf(*abTarget_)) {
+            if (!f.file.existsAsFile()) {
+                finishAb((f.ir ? "Missing IR: " : "Missing model: ") + f.name);
+                return;
+            }
+            if (std::none_of(live.begin(), live.end(), [&f](const RigFile& l) { return l.ir == f.ir && l.file == f.file; }))
+                files.push_back(std::move(f));
+        }
+    }
+    abProbe_ = std::make_shared<AbProbe>();
+    if (files.empty())
+        abProbe_->done = true;
+    else
+        loaderPool_.addJob([probe = abProbe_, files] {
+            NamAmpEngine nam;
+            DualCabIR cab;
+            for (const auto& f : files) {
+                const auto error = f.ir ? cab.loadCustomIR(0, f.file) : nam.loadNamModel(0, f.file);
+                if (error.isNotEmpty()) { probe->error = error; break; }
+            }
+            probe->done.store(true, std::memory_order_release);
+        });
+    abStage_ = AbStage::Preparing;
+    if (isTimerRunning())
+        startTimerHz(200); // the gap must not depend on the 50 ms of the housekeeping
+    advanceAb();
+}
+
+void BuzzRigProcessor::finishAb(const juce::String& error) {
+    abStage_ = AbStage::Idle;
+    abProbe_.reset();
+    abLeaving_.reset();
+    abTarget_.reset();
+    if (isTimerRunning())
+        startTimerHz(kHousekeepingHz);
+    if (error.isEmpty())
+        return;
+    abError_ = error;
+    const auto now = getAbStatus().active;
+    setStatusMessage("Rig " + abName(1 - now) + " not loaded, " + abName(now) + " goes on. " + error);
+}
+
+bool BuzzRigProcessor::isRigLive(const juce::XmlElement& rig) {
+    for (auto* e : rig.getChildWithTagNameIterator("PARAM")) {
+        const auto id = e->getStringAttribute("id");
+        const auto* raw = apvts_.getRawParameterValue(id);
+        const bool shared = std::any_of(std::begin(kAbSharedParams), std::end(kAbSharedParams), [&id](const char* s) { return id == s; });
+        if (raw != nullptr && !shared && !juce::exactlyEqual(raw->load(), static_cast<float>(e->getDoubleAttribute("value"))))
+            return false;
+    }
+    const auto live = createRigXml(false);
+    for (const char* law : {"drtFilterLaw", "odToneLaw", "odClipLaw"})
+        if (rig.getStringAttribute(law) != live->getStringAttribute(law))
+            return false;
+    for (const char* slots : {"NAM_SLOTS", "PEDAL_NAM", "CAB_SLOTS"}) {
+        const auto *a = rig.getChildByName(slots), *b = live->getChildByName(slots);
+        if ((a == nullptr) != (b == nullptr) || (a != nullptr && !a->isEquivalentTo(b, true)))
+            return false;
+    }
+    const auto* routing = rig.getChildByName("ROUTING");
+    return (routing != nullptr && routing->getBoolAttribute("cabAutoOff")) == cabAutoOff_.load(std::memory_order_relaxed);
+}
+
+void BuzzRigProcessor::advanceAb() {
+    if (abStage_ == AbStage::Idle || !juce::MessageManager::existsAndIsCurrentThread())
+        return;
+    if (abStartEpoch_ != abEpoch_.load()) { // a project or a preset came in between and has replaced everything
+        abMute_.store(false, std::memory_order_release);
+        finishAb({});
+        return;
+    }
+    if (abStage_ == AbStage::Preparing) {
+        if (!abCopy_ && abWanted_ == getAbStatus().active) { // clicked back
+            finishAb({});
+            return;
+        }
+        // A file the user has just picked belongs to the side that is being left.
+        if (!abProbe_->done.load(std::memory_order_acquire) || loadsInFlight_.load() > 0)
+            return;
+        if (abProbe_->error.isNotEmpty()) {
+            finishAb(juce::String(abProbe_->error));
+            return;
+        }
+        publishPendingValues();
+        if (abTarget_ == nullptr || isRigLive(*abTarget_)) { // nothing to exchange: not a sample changes
+            if (!abCopy_) {
+                auto leaving = createRigXml(false);
+                completeRigXml(*leaving);
+                const std::lock_guard<std::mutex> lock(abMutex_);
+                abOther_ = std::move(leaving);
+                abActive_ = abWanted_;
+            }
+            abStage_ = AbStage::Settling;
+        } else {
+            abMute_.store(true, std::memory_order_release);
+            abStage_ = AbStage::Muting;
+        }
+    }
+    if (abStage_ == AbStage::Muting) {
+        if (isAudioRunning() && abPhase_.load(std::memory_order_acquire) != kAbSilent)
+            return;
+        if (loadsInFlight_.load() > 0)
+            return;
+        if (!abCopy_ && abWanted_ == getAbStatus().active) { // clicked back
+            abMute_.store(false, std::memory_order_release);
+            finishAb({});
+            return;
+        }
+        applyAb();
+        abStage_ = AbStage::Loading;
+    }
+    if (abStage_ == AbStage::Loading) {
+        if (loadsInFlight_.load() > 0)
+            return;
+        if (abLoadError_.isNotEmpty() && abLeaving_ != nullptr) { // the file broke after it had been checked: go back, still unheard
+            abError_ = abLoadError_;
+            abLoadError_.clear();
+            if (!abCopy_) {
+                const std::lock_guard<std::mutex> lock(abMutex_);
+                abOther_ = std::make_unique<juce::XmlElement>(*abTarget_);
+                abActive_ = 1 - abActive_;
+                abWanted_ = abActive_;
+            }
+            restoreRig(*abLeaving_, true);
+            abLeaving_.reset();
+            if (loadsInFlight_.load() > 0)
+                return;
+        }
+        updateReportedLatency();
+        abMute_.store(false, std::memory_order_release);
+        abStage_ = AbStage::Settling;
+    }
+    if (isAudioRunning() && abPhase_.load(std::memory_order_acquire) != kAbOpen)
+        return;
+    const auto error = abError_;
+    const int wanted = abWanted_;
+    const bool again = !abCopy_ && wanted != getAbStatus().active;
+    finishAb(error);
+    if (error.isEmpty())
+        setStatusMessage(abCopy_ ? "Rig " + abName(1 - wanted) + " copied to " + abName(wanted) : "Rig " + abName(getAbStatus().active));
+    updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+    if (again) // the other button was pressed during the fade
+        startAb(wanted, false);
+}
+
+// Unheard: the output is silent or no audio is running.
+void BuzzRigProcessor::applyAb() {
+    publishPendingValues();
+    abLeaving_ = createRigXml(false);
+    completeRigXml(*abLeaving_);
+    if (!abCopy_) {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        abOther_ = std::make_unique<juce::XmlElement>(*abLeaving_);
+        abActive_ = abWanted_;
+    }
+    abLoadError_.clear();
+    juce::XmlElement rig(*abTarget_);
+    restoreRig(rig, true);
 }
 
 // The factors are fixed properties of each DSP block (BuzzRigEffects / GrindPedal / FuzzVintage), not a user setting.

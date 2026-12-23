@@ -323,6 +323,19 @@ inline constexpr const char* kHm2Level     = "hm2Level";
 inline constexpr const char* kSubLevel     = "subLevel";     // 0..100 %
 } // namespace param
 
+// 24-rig-ab: the parameters that belong to the project, not to side A or B: a side switch or a side copy leaves them alone.
+// This is the only place that decides it (owner's question R29). Every parameter not listed is part of a side. The stored
+// side still contains the listed ones, so taking an entry out later gives them back their own values in old projects.
+// Not parameters, never part of a side: MIDI Learn map, window scale, LEARN target, remembered Amp+Cab answer, TONE3000
+// account, number of the factory program.
+inline constexpr const char* kAbSharedParams[] = {
+    param::kInputGain, param::kStereoIn,                                                   // input
+    param::kGateThresh, param::kKgOn, param::kKgThresh, param::kKgRelease, param::kKgHold, // both gates
+    param::kKgRange, param::kKgHpf, param::kKgMode, param::kKgDetector, param::kKgBypass,
+    param::kOutputGain, param::kLimOn, param::kLimCeiling,                                 // output
+    param::kTunerMute,
+};
+
 // 05-routing-ux: where a loaded capture goes. Derived from the TONE3000 gear type (or chosen by the user for a local file).
 //   Pedal  -> Pedal NAM slot (no tone stack, input calibration + output trim)
 //   Amp    -> Amp channel slot (NAM instead of the built-in tube amp); the Cab section is left as the user set it
@@ -507,6 +520,21 @@ public:
     // scale belong to the project and are kept. Returns an empty string on success; a rejected file changes nothing.
     juce::String saveUserPreset(const juce::File& file);
     juce::String loadUserPreset(const juce::File& file);
+    // ---- 24-rig-ab: two sides of the whole rig, 0 = A, 1 = B (message thread) ----
+    // The active side is the live state: what the host automates, saves and undoes. The other one is a stored copy of it (parameters,
+    // DRT / OD laws, NAM and IR references) and costs neither CPU nor loaded models. Until something is put there it is empty.
+    // A switch reads the files of the other side first; if one is missing or broken, nothing changes and the playing side goes
+    // on. Then the output fades out, everything is exchanged in silence and fades in with the new latency. Equal sides: no gap.
+    // performHousekeeping() carries a switch on; the first step is taken at once, so without audio and files it is complete here.
+    struct AbStatus {
+        int active = 0;
+        bool otherEmpty = true;
+        bool busy = false;     // a switch or a copy onto the playing side is under way
+        juce::String error;    // why the last one was refused; empty after the next successful action
+    };
+    AbStatus getAbStatus() const;
+    void selectAbSide(int side);   // an empty side starts as a copy of the playing one
+    void copyAbSide(int fromSide); // onto the other side; copying an empty side is refused
     // Editor scale in percent (100 / 150 / 200), stored with the project.
     int getUiScalePercent() const noexcept { return uiScalePct_.load(std::memory_order_relaxed); }
     void setUiScalePercent(int pct) noexcept { uiScalePct_.store(pct >= 175 ? 200 : pct >= 125 ? 150 : 100, std::memory_order_relaxed); }
@@ -548,6 +576,48 @@ private:
     void setStatusMessage(const juce::String& msg);
     bool writeAmpCabChoiceSetting() const;
     void updateReportedLatency();
+    void publishPendingValues(); // message thread: CC and loader values the audio already uses -> parameters
+
+    // Saved state. The rig is what a side or a user preset holds; `withProject` adds MIDI map, scale and LEARN target.
+    std::unique_ptr<juce::XmlElement> createRigXml(bool withProject);
+    void completeRigXml(juce::XmlElement& rig) const; // adds parameters an older build did not know, migrates to kStateVersion
+    // fromSide: keeps kAbSharedParams and the Amp+Cab answer, loads only files that are not in their slot yet, empties the others.
+    void restoreRig(juce::XmlElement& rig, bool fromSide);
+
+    // 24-rig-ab
+    enum class AbStage { Idle, Preparing, Muting, Loading, Settling };
+    struct AbProbe { std::atomic<bool> done{false}; juce::String error; }; // error: read after done
+    void startAb(int side, bool copy);
+    void advanceAb();
+    void applyAb();
+    void finishAb(const juce::String& error);
+    bool isRigLive(const juce::XmlElement& rig); // the playing side already is this rig
+    bool isAudioRunning() const noexcept { return juce::Time::getMillisecondCounter() - abBlockMs_.load(std::memory_order_relaxed) < 250u; }
+    mutable std::mutex abMutex_;                  // abActive_, abOther_: the host may save on any thread
+    int abActive_ = 0;
+    std::unique_ptr<juce::XmlElement> abOther_;   // the side that is not playing, always complete and of kStateVersion; null = empty
+    std::atomic<std::uint32_t> abEpoch_{0};       // +1 with every restored state: a running switch is dropped
+    std::atomic<int> loadsInFlight_{0};           // NAM and IR loads whose completion has not run yet
+    // Message thread
+    AbStage abStage_ = AbStage::Idle;
+    int abWanted_ = 0;
+    bool abCopy_ = false;                         // the stored side is copied onto the playing one, which stays active
+    std::uint32_t abStartEpoch_ = 0;
+    std::shared_ptr<AbProbe> abProbe_;
+    juce::String abError_, abLoadError_;
+    std::unique_ptr<juce::XmlElement> abLeaving_, abTarget_; // to go back if a file fails after all
+    // Message thread -> audio thread and back
+    enum AbPhase : int { kAbOpen, kAbMoving, kAbSilent };
+    std::atomic<bool> abMute_{false};
+    std::atomic<int> abPhase_{kAbOpen};
+    std::atomic<juce::uint32> abBlockMs_{0};
+    // Audio thread. The gain acts in front of the time effects (so that nothing of the change gets into an echo) and at the output.
+    void beginAbBlock() noexcept;
+    void applyAbGain(juce::AudioBuffer<float>& buffer, int numSamples, bool last) noexcept;
+    void resetAbFade() noexcept;
+    bool abMuteNow_ = false;
+    float abGain_ = 1.0f;
+    int abFadeSamples_ = 480, abSettleLeft_ = 0;
     void feedInputLearn(const juce::AudioBuffer<float>& di, bool stereoIn, int numSamples) noexcept; // audio thread
     void pollInputLearn(); // message thread
 
