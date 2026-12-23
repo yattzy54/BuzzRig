@@ -903,8 +903,7 @@ private:
     int currentProgram_ = 0;
 
     // RT-safe MIDI CC #1 / CC #11 override for WOW pedal (synced to APVTS in performHousekeeping)
-    std::atomic<float> midiWowOverride_{1.0f}; // normalized 0..1
-    std::atomic<bool>  midiWowDirty_{false};
+    std::atomic<float> midiWow_{-1.0f}; // CC1 / CC11 not yet written to the parameter, 0..1; < 0: none
 
     // Offline-safe atomic overrides for NAM/IR loader side-effects (-1 = use APVTS)
     // DRT Filter law: false = RAT RC low-pass (07-drt-filter, new instances and states saved by this build),

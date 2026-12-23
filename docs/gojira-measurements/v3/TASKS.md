@@ -62,7 +62,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | MVP M3 · переходы | `10-wow-fix` → `10-wow-heel` → `04-chug-switch` → `09-live` | `09-hq-retouch` | Нет провалов, лишних атак и щелчков на контрольных DI |
 | MVP M4 · звук | `11-cab-double` | `11-cln`, `11-rust`, `06-modern-fit4` | Баланс усилителей и шум проверены, примеры переданы владельцу |
 | MVP M5 · управление | `24-sections` → `24-limiter` → `24-rig-ab` → `16-tooltips` → `24-presets` | — | Сохранены автоматизация и старые состояния, 15–20 программ работают офлайн |
-| MVP M6 · приёмка | `16-sanitizers` → `22-host-prep` → `22-host-sats`, `22-listen` → `24-mvp` | `16-output`, `22-loopback` | Решение владельца на конкретной сборке |
+| MVP M6 · приёмка | `16-sanitizers` → `16-race-fix` → `22-host-prep` → `22-host-sats`, `22-listen` → `24-mvp` | `16-output`, `22-loopback` | Решение владельца на конкретной сборке |
 | 1.0 R1 · тракт | `10-eq-connect` → `12-eq-position` → `15-radio-int` → `12-palm-eq-connect` → `21-sub-block` → `21-sub-oct` → `21-sag` → `21-nfb` | `12-palm-eq-detect`, `18-di-labels` → `18-tracker-latency`, `24-rights` | SUB после Cab, детектор проверен на отложенных DI |
 | 1.0 R2 · модули | `17-glitch-int` → `19-synth-int` → `20-multi-int` | — | Паритет с сателлитами, трекер принят до Synth и Multivoicer |
 | 1.0 R3 · кабинет | `11-cab-align` → `11-mir-dsp` → `11-mir-ui` → `11-cab-mics` → `11-amp-double` → `11-cln-cab` → `05-pedal-swap` → `24-relink` | — | Шесть IR, старые A/B, перенос файлов и моно проверены |
@@ -671,3 +671,4 @@ R1–R17 и R23–R28 приняты 22.12.2026. R29–R31 приняты 23.12.
 | `05-nam-bad-file` | Хост: выбрать повреждённый .nam в AMP и Pedal NAM, прежняя модель остаётся, видна ошибка. Принято: WaveNet и ConvNet с нехваткой весов NAM Core отклоняет, но после чтения за концом массива | [отчёт](iterations/05-nam-bad-file.md) |
 | `21-sub-oct` | Слух: OCT вместе с SUB на плотном низком строе; при OCT 100/100/100 начинать с SUB ниже 50 %. Дефект DSP не найден | [отчёт](iterations/21-sub-oct.md) |
 | `21-hm2-fit` | Слух HM-2 на риффах, хост. Полного совпадения гармоник нет: эталон сам зависит от фазы и сильно алиасит на верхах; нужна ли ещё итерация, решает владелец | [отчёт](iterations/21-hm2-fit.md) |
+| `16-race-fix` | Хост: WOW от MIDI-педали, резкое движение и остановка; задержка после открытия проекта | [отчёт](iterations/16-race-fix.md) |

@@ -20,6 +20,7 @@
 #include <iostream>
 #include <memory>
 #include <new>
+#include <utility>
 #include <vector>
 
 using buzzrig::BuzzRigProcessor;
@@ -194,6 +195,31 @@ int main() {
               juce::String(b.get(P::kWowPedal)) + " / " + juce::String(wow0));
         check(b.proc->getMidiLearn().armedParam() == P::kInputGain, "M6 and are not learned" + tag);
         check(b.heap == 0, "M6 no heap calls" + tag, juce::String(b.heap));
+    }
+
+    // 16-race-fix. A pedal position that arrives while the previous one is being written to the parameter, and a latency
+    // left wrong by two threads that crossed (a project restored during prepareToPlay): the next housekeeping settles both.
+    {
+        Rig r(64);
+        struct Listener final : juce::AudioProcessorParameter::Listener {
+            std::function<void()> once;
+            void parameterValueChanged(int, float) override { if (auto f = std::exchange(once, {})) f(); }
+            void parameterGestureChanged(int, bool) override {}
+        } during;
+        auto* wow = r.proc->getAPVTS().getParameter(P::kWowPedal);
+        wow->addListener(&during);
+        r.run(1, [](int, juce::MidiBuffer& m) { cc(m, 11, 40, 0); });
+        during.once = [&r] { r.run(1, [](int, juce::MidiBuffer& m) { cc(m, 11, 100, 0); }); };
+        r.proc->performHousekeeping();
+        r.proc->performHousekeeping();
+        wow->removeListener(&during);
+        check(std::abs(wow->getValue() - 100.0f / 127.0f) < 0.006f, "M7 a pedal position that came during the write is not lost",
+              juce::String(wow->getValue() * 127.0f, 1));
+
+        const int latency = r.proc->getLatencySamples();
+        r.proc->setLatencySamples(latency + 500);
+        r.proc->performHousekeeping();
+        check(r.proc->getLatencySamples() == latency, "M8 a wrong latency at the host is put right", juce::String(r.proc->getLatencySamples()));
     }
 
     std::cout << "\n" << gPass << " PASS, " << gFail << " FAIL\n";

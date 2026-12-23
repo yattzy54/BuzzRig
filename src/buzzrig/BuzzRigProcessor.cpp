@@ -1018,7 +1018,9 @@ void BuzzRigProcessor::updateReportedLatency() {
                 want += info.resamplerLatencySamples;
         }
     }
-    if (lastReportedLatency_.exchange(want) != want)
+    // 16-race-fix: a project restored while the host prepares the plugin runs this on two threads. If they cross, the
+    // number the host has differs from the one remembered here; the next call (30 Hz housekeeping) puts it right.
+    if (lastReportedLatency_.exchange(want) != want || getLatencySamples() != want)
         setLatencySamples(want);
 }
 
@@ -1578,8 +1580,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
             continue;
         const int number = d[1], value = d[2];
         if (number == 1 || number == 11) {
-            midiWowOverride_.store(static_cast<float>(value) / 127.0f, std::memory_order_relaxed);
-            midiWowDirty_.store(true, std::memory_order_release);
+            midiWow_.store(static_cast<float>(value) / 127.0f, std::memory_order_release);
         }
         midiLearn_.handleController(number, value); // MIDI Learn; CC1 / CC11 are protected there
     }
@@ -1781,8 +1782,9 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         const bool wowOn = pitchSec && getBool(param::kWowOn);
         const int modeIdx = std::clamp(static_cast<int>(std::lround(getRaw(param::kWowMode))), 0, 4);
         constexpr float kModeTargets[5] = {24.0f, 12.0f, -12.0f, -24.0f, 7.0f};
-        const float pedalPos = midiWowDirty_.load(std::memory_order_acquire)
-            ? midiWowOverride_.load(std::memory_order_relaxed)
+        const float midiWow = midiWow_.load(std::memory_order_acquire);
+        const float pedalPos = midiWow >= 0.0f
+            ? midiWow
             : getRaw(param::kWowPedal) * 0.01f;
         const float mix = getRaw(param::kWowMix) * 0.01f;
 
@@ -2409,11 +2411,11 @@ HostTransport BuzzRigProcessor::readHostTransport() const noexcept {
 // ============================================================================
 
 void BuzzRigProcessor::publishPendingValues() {
-    if (midiWowDirty_.load(std::memory_order_acquire)) {
-        const float v = midiWowOverride_.load(std::memory_order_relaxed);
+    if (float v = midiWow_.load(std::memory_order_acquire); v >= 0.0f) {
         if (auto* wowParam = apvts_.getParameter(param::kWowPedal))
             wowParam->setValueNotifyingHost(v);
-        midiWowDirty_.store(false, std::memory_order_release);
+        // 16-race-fix: a pedal position that came meanwhile stays pending, it may be the last one.
+        midiWow_.compare_exchange_strong(v, -1.0f, std::memory_order_acq_rel);
     }
     midiLearn_.publish();
     applyLoaderOverridesToParams();
@@ -2963,7 +2965,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     ++rigEpoch_;
     currentProgram_ = index;
     midiLearn_.dropPendingValues(); // the preset wins over values not published yet: of a CC, of the pedal, of a loader
-    midiWowDirty_.store(false, std::memory_order_release);
+    midiWow_.store(-1.0f, std::memory_order_release);
     for (auto* pending : {&ampUseNamOverride_, &pedalNamOnOverride_, &cabSecOnOverride_, &cabAOnOverride_, &cabBOnOverride_})
         pending->store(-1, std::memory_order_release);
 
