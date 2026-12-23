@@ -11,6 +11,7 @@
 #include <BuzzRigNotices.h>
 
 #include <algorithm>
+#include <functional>
 #include <memory>
 
 namespace buzzrig {
@@ -177,11 +178,18 @@ public:
         onClick = [this] {
             auto* target = getParentComponent();
             if (target == nullptr) return;
+            if (onOpen) onOpen();
             if (panel_ == nullptr) panel_ = std::make_unique<NoticesPanel>(); // nothing is laid out before the first opening
             if (panel_->getParentComponent() != target) target->addChildComponent(*panel_);
             panel_->open();
         };
         parent.addAndMakeVisible(this);
+    }
+    std::function<void()> onOpen; // before the panel opens: an owner with other panels closes them
+    bool closePanel() {           // false: it was not open
+        if (panel_ == nullptr || !panel_->isVisible()) return false;
+        panel_->close();
+        return true;
     }
 
 private:

@@ -479,6 +479,191 @@ juce::RectangleList<int> cardAreas(juce::Component& editor, const std::vector<Tr
         if (shownUnder(synth, &editor)) areas.add(editor.getLocalArea(synth, synth->getLocalBounds()));
     return areas;
 }
+// ---------------- 16-panel-fixes ----------------
+// A key press as the window delivers it: to the component with the focus, then to its parents.
+bool pressKey(juce::Component& focused, const juce::KeyPress& key) {
+    for (auto* c = &focused; c != nullptr; c = c->getParentComponent())
+        if (c->keyPressed(key)) return true;
+    return false;
+}
+// The panels that lie over the window, with the button that opens each one and the one that closes it.
+void overlayPanels(const juce::File& shots) {
+    BuzzRigProcessor proc;
+    prepare(proc);
+    const auto before = stateOf(proc);
+    auto editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    auto* nav = firstOf<Nav>(*editor);
+    const auto button = [&editor](const std::function<bool(juce::Button&)>& is) {
+        std::vector<juce::Component*> all;
+        collectAll(*editor, all);
+        for (auto* c : all)
+            if (auto* b = dynamic_cast<juce::Button*>(c); b != nullptr && is(*b)) return b;
+        return static_cast<juce::Button*>(nullptr);
+    };
+    struct Panel {
+        juce::String name;
+        juce::Button* open;
+        std::function<juce::Component*()> panel; // LICENSES is made when it is opened first
+        bool keyShows;                           // the button stays lit while the panel is open
+    };
+    const auto idIs = [](const char* id) { return [id](juce::Button& b) { return b.getComponentID() == id; }; };
+    auto& e = *editor;
+    const std::vector<Panel> panels = {
+        {"CHUG ADV", button(idIs("chugAdv")), [&e] { return firstOf<buzzrig::ChugAdvPanel>(e); }, true},
+        {"STUDIO GATE", button(idIs("gateAdv")), [&e] { return firstOf<buzzrig::StudioGatePanel>(e); }, true},
+        {"TUNER", button([](juce::Button& b) { return b.getButtonText().startsWith("TUNER"); }), [&e] { return firstOf<buzzrig::TunerOverlay>(e); }, true},
+        {"MISSING FILES", button(idIs("missingOpen")), [&e] { return byId(e, "missingPanel"); }, false},
+        {"LICENSES", button(idIs("noticesOpen")), [&e] { return byId(e, "noticesPanel"); }, false}};
+    for (const auto& p : panels)
+        if (p.open == nullptr) { check(false, "PF0 the button of " + p.name); return; }
+
+    const auto press = [](const Panel& p) { // a click: a switch turns over, the others only report it
+        p.keyShows ? p.open->setToggleState(!p.open->getToggleState(), juce::sendNotificationSync) : p.open->onClick();
+    };
+    const auto isOpen = [](const Panel& p) { auto* c = p.panel(); return c != nullptr && c->isVisible(); };
+    const auto shown = [&] { // open panels; "!" = its button says something else
+        juce::StringArray s;
+        for (const auto& p : panels) {
+            const bool wrongKey = p.keyShows && p.open->getToggleState() != isOpen(p);
+            if (isOpen(p) || wrongKey) s.add(p.name + (wrongKey ? "!" : ""));
+        }
+        return s.joinIntoString(" + ");
+    };
+    const auto closeButton = [](const Panel& p) {
+        std::vector<juce::Component*> all;
+        collectAll(*p.panel(), all);
+        for (auto* c : all)
+            if (auto* b = dynamic_cast<juce::Button*>(c); b != nullptr && (b->getButtonText() == "X" || b->getButtonText() == "CLOSE")) return b;
+        return static_cast<juce::Button*>(nullptr);
+    };
+    const auto closeAll = [&] { for (const auto& p : panels) if (isOpen(p)) closeButton(p)->onClick(); };
+
+    juce::StringArray wrong;
+    for (const auto& a : panels)
+        for (const auto& b : panels) {
+            if (&a == &b) continue;
+            press(a);
+            if (shown() != a.name) wrong.add(a.name + " alone: " + shown());
+            press(b);
+            if (shown() != b.name) wrong.add(a.name + " then " + b.name + ": " + shown());
+            if (shots != juce::File() && a.name == "STUDIO GATE" && b.name == "CHUG ADV") writePng(*editor, shots.getChildFile("panels-gate-then-chug.png"));
+            tick(*editor);
+            if (shown() != b.name) wrong.add(b.name + " after a refresh: " + shown());
+            closeAll();
+            if (shown().isNotEmpty()) wrong.add(b.name + " closed: " + shown());
+        }
+    check(wrong.isEmpty(), "PF1 opening a panel closes the one before it, in every order, and the buttons say so", wrong.joinIntoString("; "));
+
+    wrong.clear();
+    for (const auto& p : panels) {
+        if (!p.keyShows) continue;
+        press(p);
+        press(p);
+        if (shown().isNotEmpty()) wrong.add(p.name + ": " + shown());
+        closeAll();
+    }
+    check(wrong.isEmpty(), "PF2 a second click on the button closes its panel", wrong.joinIntoString("; "));
+
+    wrong.clear();
+    const juce::KeyPress escape(juce::KeyPress::escapeKey);
+    for (const auto& p : panels) {
+        for (const bool inside : {false, true}) { // the focus is on the button just clicked, or inside the panel
+            press(p);
+            const bool taken = pressKey(inside ? *closeButton(p) : static_cast<juce::Component&>(p.panel()->getComponentID() == "noticesPanel" ? *p.panel() : *p.open), escape);
+            if (!taken || shown().isNotEmpty()) wrong.add(p.name + (inside ? " inside" : " button") + (taken ? "" : " not taken") + ": " + shown());
+            closeAll();
+        }
+        if (pressKey(*p.open, escape)) wrong.add(p.name + ": Escape kept from the host with no panel open");
+    }
+    check(wrong.isEmpty(), "PF3 Escape closes every panel the same way and goes to the host when none is open", wrong.joinIntoString("; "));
+
+    wrong.clear();
+    for (const auto& p : panels) {
+        press(p);
+        for (int tab = 0; tab < Nav::kTabs; ++tab) {
+            nav->onSelectTab(tab);
+            tick(*editor);
+            auto* c = p.panel();
+            auto* top = editor->getComponentAt(editor->getLocalPoint(c, juce::Point<int>(c->getWidth() / 2, 6)));
+            if (shown() != p.name || top == nullptr || (top != c && !c->isParentOf(top))) wrong.add(p.name + " on " + Nav::tabLabel(tab) + ": " + shown());
+        }
+        closeAll();
+    }
+    nav->onSelectTab(Nav::Amp);
+    check(wrong.isEmpty(), "PF4 another tab leaves every panel open and on top", wrong.joinIntoString("; "));
+    editor.reset();
+    proc.performHousekeeping();
+    check(stateOf(proc) == before, "PF5 the panels change nothing in the project");
+}
+// DOUBLER can be used exactly where it is heard: measured, for every channel layout and both input modes, with the window open.
+void doublerAccess() {
+    using Set = juce::AudioChannelSet;
+    BuzzRigProcessor proc;
+    for (auto* id : {P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn}) set(proc, id, 0.0f);
+    prepare(proc);
+    auto editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    juce::Component *button = byId(*editor, P::kDoublerOn), *knob = byId(*editor, P::kDoublerSprd);
+    check(button != nullptr && knob != nullptr, "DB0 DOUBLER button and knob");
+    if (button == nullptr || knob == nullptr) return;
+    const auto play = [&](int in, int out, bool on) { // L and R differ: a stereo input is not a mono one
+        set(proc, P::kDoublerOn, on ? 1.0f : 0.0f);
+        proc.prepareToPlay(48000.0, kBlock);
+        std::vector<float> got;
+        juce::AudioBuffer<float> buf(juce::jmax(proc.getTotalNumInputChannels(), out), kBlock);
+        juce::MidiBuffer none;
+        for (int b = 0; b < 12; ++b) {
+            buf.clear();
+            for (int c = 0; c < in; ++c)
+                for (int i = 0; i < kBlock; ++i) buf.setSample(c, i, 0.1f * std::sin(0.03f * static_cast<float>((c + 1) * (b * kBlock + i))));
+            proc.processBlock(buf, none);
+            for (int c = 0; c < out; ++c) got.insert(got.end(), buf.getReadPointer(c), buf.getReadPointer(c) + kBlock);
+        }
+        return got;
+    };
+    juce::StringArray wrong, seen;
+    for (const auto& [in, out, key] : {std::tuple{2, 2, false}, {1, 2, false}, {1, 1, false}, {1, 2, true}, {2, 2, true}, {1, 2, false}, {2, 2, false}}) {
+        proc.releaseResources();
+        juce::AudioProcessor::BusesLayout layout;
+        layout.inputBuses.add(in == 2 ? Set::stereo() : Set::mono());
+        layout.inputBuses.add(key ? Set::stereo() : Set::disabled());
+        layout.outputBuses.add(out == 2 ? Set::stereo() : Set::mono());
+        if (!proc.setBusesLayout(layout)) { wrong.add("layout refused"); continue; }
+        for (const float stereoIn : {1.0f, 0.0f, 1.0f}) {
+            set(proc, P::kStereoIn, stereoIn);
+            const auto off = play(in, out, false), on = play(in, out, true);
+            float far = 0.0f;
+            for (size_t i = 0; i < off.size(); ++i) far = juce::jmax(far, std::abs(on[i] - off[i]));
+            const bool heard = far > 1.0e-3f;
+            tick(*editor);
+            const auto name = juce::String(in) + ">" + juce::String(out) + (key ? "+key " : " ") + (stereoIn > 0.5f ? "Stereo" : "Mono");
+            seen.addIfNotAlreadyThere(name + (heard ? " heard" : " silent"));
+            if (button->isEnabled() != heard || knob->isEnabled() != heard || (button->getAlpha() > 0.9f) != heard
+                || static_cast<bool>(knob->getProperties()["dimmed"]) == heard)
+                wrong.add(name + (heard ? " heard but locked" : " silent but free"));
+        }
+    }
+    check(seen.size() == 10 && seen.contains("1>2 Stereo heard") && seen.contains("2>2 Stereo silent") && seen.contains("2>2 Mono heard"),
+          "DB1 the measurement hears DOUBLER where it should", seen.joinIntoString(", "));
+    check(wrong.isEmpty(), "DB2 DOUBLER is free exactly where it is heard, also after the channel layout changes", wrong.joinIntoString("; "));
+
+    editor.reset(); // a window opened on a mono track is right from its first frame
+    proc.releaseResources();
+    juce::AudioProcessor::BusesLayout mono;
+    mono.inputBuses.add(Set::mono());
+    mono.inputBuses.add(Set::disabled());
+    mono.outputBuses.add(Set::stereo());
+    proc.setBusesLayout(mono);
+    proc.prepareToPlay(48000.0, kBlock);
+    set(proc, P::kDoublerOn, 1.0f);
+    editor = std::make_unique<BuzzRigEditor>(proc);
+    tick(*editor);
+    auto* b = dynamic_cast<juce::Button*>(byId(*editor, P::kDoublerOn));
+    const bool free = b->isEnabled();
+    if (free) b->setToggleState(false, juce::sendNotificationSync);
+    check(free && get(proc, P::kDoublerOn) < 0.5f, "DB3 mono track with INPUT MODE Stereo: the running DOUBLER can be switched off");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -3158,6 +3343,10 @@ int main(int argc, char** argv) {
         check(get(proc, P::kDriveLayout) < 0.5f && get(proc, P::kFuzzOn) < 0.5f && get(proc, P::kKgOn) >= 0.5f
                   && get(proc, P::kDoublerLayout) < 0.5f, "P9 factory preset resets the new switches, the Studio Gate stays as the user set it");
     }
+
+    // ---------------- 16-panel-fixes ----------------
+    overlayPanels(shots);
+    doublerAccess();
 
     // ---------------- readouts ----------------
     {

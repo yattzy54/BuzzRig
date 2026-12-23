@@ -110,7 +110,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kChug_->slider->getProperties().set("glowArc", true);
     kChug_->slider->setTooltip("CHUG: tightens palm mutes. Each hit ducks the lows below about 230 Hz, and rumble below 20 Hz is cut. Works with the Legacy engine (ADV)");
     kDoublerSpread_ = &addKnob(canvas_, param::kDoublerSprd, "DOUBLER",   palette::kTextPrimary, false, " ms", 1);
-    kDoublerSpread_->slider->setTooltip("DOUBLER: the right channel plays a copy 3 to 20 ms late, the left stays as it is. Only with INPUT MODE set to Mono");
+    kDoublerSpread_->slider->setTooltip("DOUBLER: the right channel plays a copy 3 to 20 ms late, the left stays as it is. Works with INPUT MODE Mono or on a mono track");
     kOutput_        = &addKnob(canvas_, param::kOutputGain,  "OUTPUT",    palette::kTextPrimary, true,  " dB", 1);
 
     // 24-limiter: switch, ceiling and gain reduction, left of OUTPUT
@@ -814,8 +814,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     styleGhost(footerTunerBtn_, palette::kTextSecondary);
     footerTunerBtn_.setClickingTogglesState(true);
     footerTunerBtn_.onClick = [this] {
-        tunerOverlay_.setVisible(footerTunerBtn_.getToggleState());
-        tunerOverlay_.toFront(true);
+        showOverlay(footerTunerBtn_.getToggleState() ? Overlay::Tuner : Overlay::None);
     };
 
     setupToggle(canvas_, tunerMuteBtn_, param::kTunerMute, palette::kCrimson, "ghost");
@@ -835,9 +834,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addAndMakeVisible(rigSummaryLabel_);
 
     canvas_.addChildComponent(tunerOverlay_);
-    tunerOverlay_.onClose = [this] {
-        footerTunerBtn_.setToggleState(false, juce::dontSendNotification);
-    };
+    tunerOverlay_.onClose = [this] { showOverlay(Overlay::None); };
 
     // ---- Chug Advanced overlay (04-sub-c) ----
     chugAdvOpenBtn_.setClickingTogglesState(true);
@@ -846,8 +843,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     chugAdvOpenBtn_.getProperties().set("accent", palette::kChug.toString());
     chugAdvOpenBtn_.setTooltip("CHUG settings: choose the Legacy or the Advanced engine and set up the Advanced one");
     chugAdvOpenBtn_.onClick = [this] {
-        chugAdvPanel_.setVisible(chugAdvOpenBtn_.getToggleState());
-        if (chugAdvPanel_.isVisible()) chugAdvPanel_.toFront(false);
+        showOverlay(chugAdvOpenBtn_.getToggleState() ? Overlay::ChugAdv : Overlay::None);
     };
     canvas_.addAndMakeVisible(chugAdvOpenBtn_);
 
@@ -871,10 +867,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setupToggle(chugAdvPanel_, chugAdvBypassBtn_, param::kChugAdvBypass, palette::kCrimson);
     chugAdvCloseBtn_.getProperties().set("btnStyle", "ghost");
     chugAdvCloseBtn_.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
-    chugAdvCloseBtn_.onClick = [this] {
-        chugAdvOpenBtn_.setToggleState(false, juce::dontSendNotification);
-        chugAdvPanel_.setVisible(false);
-    };
+    chugAdvCloseBtn_.onClick = [this] { showOverlay(Overlay::None); };
     chugAdvPanel_.addAndMakeVisible(chugAdvCloseBtn_);
     chugSubProgram_ = processor_.getCurrentProgram();
     processor_.getAPVTS().state.addListener(this);
@@ -1066,12 +1059,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     chugAdvOpenBtn_.setComponentID("chugAdv");
     gateAdvOpenBtn_.setTooltip("STUDIO GATE settings: threshold, release, hold, range and the filter of the detector");
     gateAdvOpenBtn_.onClick = [this] {
-        gatePanel_.setVisible(gateAdvOpenBtn_.getToggleState());
-        if (gatePanel_.isVisible()) {
-            chugAdvOpenBtn_.setToggleState(false, juce::dontSendNotification);
-            chugAdvPanel_.setVisible(false);
-            gatePanel_.toFront(false);
-        }
+        showOverlay(gateAdvOpenBtn_.getToggleState() ? Overlay::StudioGate : Overlay::None);
     };
     canvas_.addAndMakeVisible(gateAdvOpenBtn_);
     canvas_.addChildComponent(gatePanel_);
@@ -1082,10 +1070,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kGateHpf_     = &addKnob(gatePanel_, param::kKgHpf,     "DET HPF",   palette::kCyan, false, " Hz", 0, false, true, "apiStepped");
     setupToggle(gatePanel_, gateAdvBypassBtn_, param::kKgBypass, palette::kCrimson);
     gateAdvCloseBtn_.getProperties().set("btnStyle", "ghost");
-    gateAdvCloseBtn_.onClick = [this] {
-        gateAdvOpenBtn_.setToggleState(false, juce::dontSendNotification);
-        gatePanel_.setVisible(false);
-    };
+    gateAdvCloseBtn_.onClick = [this] { showOverlay(Overlay::None); };
     gatePanel_.addAndMakeVisible(gateAdvCloseBtn_);
 
     // Custom-drawn controls that stand for one parameter are MIDI Learn targets too.
@@ -1148,10 +1133,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     missingBtn_.setComponentID("missingOpen");
     missingBtn_.setTooltip("NAM models or IRs of this project are not where it says. Click to see them and to show where they are now");
-    missingBtn_.onClick = [this] {
-        missingPanel_.setVisible(true);
-        missingPanel_.toFront(false);
-    };
+    missingBtn_.onClick = [this] { showOverlay(Overlay::MissingFiles); };
+    noticesBtn_.onOpen = [this] { showOverlay(Overlay::Notices); };
     canvas_.addChildComponent(missingBtn_);
     canvas_.addChildComponent(missingPanel_);
     missingPanel_.onFolder = [this] { launchRelinkChooser(nullptr); };
@@ -1161,10 +1144,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         processor_.cancelRelink();
         missingShown_ = ~processor_.getMissingFilesRevision();
     };
-    missingPanel_.onClose = [this] {
-        missingPanel_.onStop();
-        missingPanel_.setVisible(false);
-    };
+    missingPanel_.onClose = [this] { showOverlay(Overlay::None); };
 
     for (auto* b : {&presetPrevBtn_, &presetNextBtn_, &presetSaveBtn_, &presetLoadBtn_, &midiLearnBtn_, &uiScaleBtn_})
         b->setHasFocusOutline(true);
@@ -1184,6 +1164,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         tips::fill(*c, tips::forControl(id));
 
     switchTab(ActiveTab::Amp);
+    refreshDoublerUI();
     refreshInputLearnUI();
     refreshRigLabels();
     refreshAbUI();
@@ -1734,6 +1715,40 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     canvas_.repaint();
 }
 
+bool BuzzRigEditor::showOverlay(Overlay which) {
+    bool closed = which != Overlay::Notices && noticesBtn_.closePanel(); // it has no lit button and opens itself
+    if (which != Overlay::MissingFiles && missingPanel_.isVisible()) missingPanel_.onStop(); // a search ends with its list
+    const struct { Overlay id; juce::Component& panel; juce::Button* key; } panels[] = {
+        {Overlay::ChugAdv, chugAdvPanel_, &chugAdvOpenBtn_}, {Overlay::StudioGate, gatePanel_, &gateAdvOpenBtn_},
+        {Overlay::Tuner, tunerOverlay_, &footerTunerBtn_}, {Overlay::MissingFiles, missingPanel_, nullptr}};
+    for (const auto& p : panels) {
+        const bool open = p.id == which;
+        closed = closed || (!open && p.panel.isVisible());
+        if (p.key != nullptr) p.key->setToggleState(open, juce::dontSendNotification);
+        if (!open && p.panel.hasKeyboardFocus(true)) p.panel.giveAwayKeyboardFocus(); // the space bar drives the host again
+        p.panel.setVisible(open);
+        if (open) p.panel.toFront(false);
+    }
+    return closed;
+}
+
+bool BuzzRigEditor::keyPressed(const juce::KeyPress& key) {
+    return key.isKeyCode(juce::KeyPress::escapeKey) && showOverlay(Overlay::None); // nothing open: the host gets the key
+}
+
+// The rule of processBlock: a mono track runs in mono whatever INPUT MODE says, and one output has no right channel.
+void BuzzRigEditor::refreshDoublerUI() {
+    const auto& apvts = processor_.getAPVTS();
+    const bool stereoIn = apvts.getRawParameterValue(param::kStereoIn)->load() >= 0.5f && processor_.getMainBusNumInputChannels() >= 2;
+    const bool works = !stereoIn && processor_.getMainBusNumOutputChannels() >= 2;
+    const bool on = apvts.getRawParameterValue(param::kDoublerOn)->load() >= 0.5f;
+    kDoublerSpread_->slider->getProperties().set("dimmed", !on || !works);
+    kDoublerSpread_->slider->setEnabled(works);
+    kDoublerSpread_->slider->repaint();
+    doublerBtn_.setEnabled(works);
+    doublerBtn_.setAlpha(works ? 1.0f : 0.35f);
+}
+
 void BuzzRigEditor::showPostFxPage(int page) { postFxPages_.show(page); }
 
 // RATE works only in Free, NOTE only in Host, PHASE only in Stereo mode.
@@ -2118,16 +2133,8 @@ void BuzzRigEditor::timerCallback() {
     kGate_->slider->getProperties().set("dimmed", !gateOn);
     kGate_->slider->repaint();
 
-    // Doubler works only in Mono input mode (reference hides it in Stereo): dim + disable there.
-    const bool stereoMode = *apvts.getRawParameterValue(param::kStereoIn) >= 0.5f;
-    const bool dblOn = *apvts.getRawParameterValue(param::kDoublerOn) >= 0.5f;
-    kDoublerSpread_->slider->getProperties().set("dimmed", !dblOn || stereoMode);
-    kDoublerSpread_->slider->setEnabled(!stereoMode);
-    kDoublerSpread_->slider->repaint();
-    doublerBtn_.setEnabled(!stereoMode);
-    doublerBtn_.setAlpha(stereoMode ? 0.35f : 1.0f);
-
-    inputModeSwitch_.setStereo(stereoMode);
+    refreshDoublerUI();
+    inputModeSwitch_.setStereo(*apvts.getRawParameterValue(param::kStereoIn) >= 0.5f);
 
     syncChugAdvUI();
     refreshStatusStrip();

@@ -41,6 +41,7 @@ public:
     void paint(juce::Graphics& g) override;
     void resized() override;
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
+    bool keyPressed(const juce::KeyPress& key) override; // Escape closes the open panel
 
     // 05-pedal-ui: load a local file as the given kind (Pedal -> Pedal NAM slot, Amp/AmpCab -> Amp channel `slot`, IR -> Cab `slot`).
     // Called by the file chooser; a rejected file changes nothing and its reason is shown (Pedal: in the strip, others: status line).
@@ -141,6 +142,11 @@ private:
     std::array<float, 24> lastStageValues_ {};
     void timerCallback() override;
     void switchTab(ActiveTab tab);
+    // 16-panel-fixes: the panels over the window. At most one is open; every way to open or close one leads here, and another
+    // tab leaves it open. True: a panel was closed.
+    enum class Overlay { None, ChugAdv, StudioGate, Tuner, MissingFiles, Notices };
+    bool showOverlay(Overlay which);
+    void refreshDoublerUI(); // free where it is heard
     void refreshRigLabels();
     void showStatus(const juce::String& text); // footer; the tooltip carries the whole text
     void handleTapTempo();
