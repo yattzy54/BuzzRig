@@ -2148,8 +2148,7 @@ int main(int argc, char** argv) {
             nav->onSelectTab(tab);
             auto* card = dynamic_cast<EffectCard*>(byId(*editor, id));
             if (card == nullptr) continue;
-            const bool connected = juce::String(id) != "card.synth"; // bypassed in a new instance
-            if (card->getState() != (connected ? EffectCard::State::Off : EffectCard::State::NotConnected) || card->stateText() != (connected ? "OFF" : "NOT CONNECTED"))
+            if (card->getState() != EffectCard::State::Off || card->stateText() != "OFF") // connected, bypassed in a new instance
                 wrong.add(juce::String(id) + " state " + card->stateText());
             const auto box = editor->getLocalArea(card->getParentComponent(), card->getBox());
             if (!juce::Rectangle<int>(0, 154, 1140, 524).contains(box)) wrong.add(juce::String(id) + " outside " + box.toString());
@@ -2158,33 +2157,11 @@ int main(int argc, char** argv) {
             if (tab == Nav::Creative) boxes.push_back(box);
         }
         check(wrong.isEmpty() && juce::String(EffectCard::kCaption) == "NOT CONNECTED YET",
-              "C1 SYNTH and CREATIVE show their cards inside the stage; CREATIVE is connected", wrong.joinIntoString("; "));
+              "C1 SYNTH and CREATIVE show their cards inside the stage; all four are connected", wrong.joinIntoString("; "));
 
-        const auto values = parameterValues(proc);
-        juce::StringArray learnable;
-        auto* learn = dynamic_cast<juce::Button*>(byId(*editor, "midiLearn"));
-        auto* layer = firstOf<MidiLearnLayer>(*editor);
-        for (const auto& [tab, id] : cards) {
-            nav->onSelectTab(tab);
-            auto* card = dynamic_cast<EffectCard*>(byId(*editor, id));
-            if (card == nullptr || tab == Nav::Creative) continue; // D11 below
-            const auto box = editor->getLocalArea(card->getParentComponent(), card->getBox());
-            for (int x = box.getX() + 20; x < box.getRight(); x += 60)
-                for (int y = box.getY() + 20; y < box.getBottom(); y += 50)
-                    poke(*editor, {x, y});
-            std::vector<juce::Component*> all {card};
-            collectAll(*card, all);
-            for (auto* c : all)
-                for (const auto& key : kPokeKeys) c->keyPressed(key);
-            learn->setToggleState(true, juce::sendNotificationSync);
-            for (const auto& t : layer->targets())
-                if (editor->getLocalArea(layer, t.area).intersects(box)) learnable.add(t.paramId);
-            learn->setToggleState(false, juce::sendNotificationSync);
-        }
+        // C2 and C3 checked the cards here that were not connected; none is left. The planned ones: V5 and V6.
         proc.performHousekeeping();
-        check(parameterValues(proc) == values && stateOf(proc) == untouched && proc.getMidiLearn().armedParam().isEmpty(),
-              "C2 mouse, wheel and keys on the cards that are not connected change neither parameters nor state");
-        check(learnable.isEmpty(), "C3 no card that is not connected is a MIDI Learn target", learnable.joinIntoString(" "));
+        check(stateOf(proc) == untouched, "C2 showing the cards changes no state");
 
         // the component with every kind of control, as the next tasks will describe their cards
         using K = EffectCard::Kind;
@@ -2518,7 +2495,7 @@ int main(int argc, char** argv) {
         check(c != nullptr, "E0 the SYNTH card exists");
         if (c == nullptr) return 1;
 
-        juce::StringArray expected, listed, set_, data, layout, coloured, moved;
+        juce::StringArray expected, listed, set_, data, layout, missing;
         for (auto* prm : satellite.getParameters()) expected.add(dynamic_cast<juce::AudioProcessorParameterWithID*>(prm)->paramID);
         const int parameterCount = expected.size();
         expected.addArray({"envelope", "voices", "status"});
@@ -2530,7 +2507,8 @@ int main(int argc, char** argv) {
         collectAll(*c, all);
         for (const auto& id : expected) {
             int n = 0;
-            for (auto* child : all) n += child->getComponentID() == "card.synth." + id ? 1 : 0;
+            const auto key = proc.getAPVTS().getParameter("synth_" + id) ? "synth_" + id : "card.synth." + id;
+            for (auto* child : all) n += child->getComponentID() == key ? 1 : 0;
             if (n != 1 || c->control(id) == nullptr) set_.add(id + " x" + juce::String(n));
         }
         std::vector<juce::Component*> inputs; // nothing to press or turn that is not a parameter
@@ -2566,7 +2544,7 @@ int main(int argc, char** argv) {
                                 > static_cast<float>(t->getWidth() - 4))
                                 layout.add(name + " cut " + t->getButtonText());
             } else if (dynamic_cast<juce::AudioParameterBool*>(real) != nullptr) {
-                if (dynamic_cast<juce::Button*>(k) == nullptr || valueOf(k) != static_cast<double>(def)) data.add(name + " is not a button at its default");
+                if (dynamic_cast<juce::Button*>(k) == nullptr || valueOf(k) != 1.0) data.add(name + " must start bypassed");
             } else {
                 auto* s = dynamic_cast<juce::Slider*>(k);
                 const auto unit = real->getLabel();
@@ -2588,29 +2566,23 @@ int main(int argc, char** argv) {
               "E3b the card spans the three CREATIVE cards, same height and line",
               editor->getLocalArea(c->getParentComponent(), c->getBox()).toString());
 
-        std::vector<std::pair<juce::Component*, double>> values;
-        for (const auto& k : c->spec().controls) {
-            if (k.kind == EffectCard::Kind::Label) continue;
-            auto* made = c->control(k.id);
-            if (made == nullptr) continue;
-            values.emplace_back(made, valueOf(made));
-            if (const int hued = huedPixels(*c, *made); hued > 0) coloured.add(k.id + " " + juce::String(hued));
+        check(c->getState() == EffectCard::State::Off && stateOf(proc) == untouched,
+              "E4 opening SYNTH keeps state and starts bypassed");
+        auto* learn = dynamic_cast<juce::Button*>(byId(*editor, "midiLearn"));
+        learn->setToggleState(true, juce::sendNotificationSync);
+        const auto targets = firstOf<MidiLearnLayer>(*editor)->targets();
+        for (auto* prm : satellite.getParameters()) {
+            auto key = "synth_" + dynamic_cast<juce::AudioProcessorParameterWithID*>(prm)->paramID;
+            if (std::none_of(targets.begin(), targets.end(), [&](const auto& t) { return t.paramId == key; }))
+                missing.add(key);
         }
-        check(values.size() == 16 && coloured.isEmpty(), "E4 not connected: controls and read-outs have no accent colour",
-              juce::String(static_cast<int>(values.size())) + " " + coloured.joinIntoString("; "));
-
-        const auto parameters = parameterValues(proc);
-        for (const auto& [control, was] : values) operate(*editor, *control);
-        for (const auto& [control, was] : values)
-            if (valueOf(control) != was || control->isEnabled() || control->getWantsKeyboardFocus()) moved.add(control->getComponentID());
-        proc.performHousekeeping();
-        check(moved.isEmpty() && parameterValues(proc) == parameters && stateOf(proc) == untouched,
-              "E5 mouse, wheel and keys move no control, parameter or state", moved.joinIntoString(" "));
+        learn->setToggleState(false, juce::sendNotificationSync);
+        check(missing.isEmpty(), "E5 every Synth control is a Learn target", missing.joinIntoString(" "));
 
         const auto scaled = scaleFaults(*editor, shots, "synth-");
         check(scaled.isEmpty(), "E6 SYNTH at 100, 150 and 200 %: nothing lies on anything", scaled.joinIntoString("; "));
 
-        // what 19-synth-int will feed
+        // Connected status follows automation.
         auto* status = dynamic_cast<buzzrig::SynthStatus*>(c->control("status"));
         auto* voices = dynamic_cast<buzzrig::VoiceNotes*>(c->control("voices"));
         auto* envelope = dynamic_cast<buzzrig::EnvelopeReadout*>(c->control("envelope"));
@@ -2619,13 +2591,19 @@ int main(int argc, char** argv) {
             check(status->sourceText() == "AUDIO MONO: note tracking of input" && status->subText() == "SUB OCTAVE: -12st (ON)"
                       && voices->text(0) == "--",
                   "E8 the read-outs start from the defaults", status->sourceText() + " | " + status->subText());
-            c->setState(EffectCard::State::Working);
-            status->setStatus(1, 1, 2);
-            voices->setNotes({40, 47, 52, 0, 0, 0, 0, 0});
-            envelope->setEnvelope(180.0f, 400.0f, 60.0f, 700.0f);
+            set(proc, P::kSynthBypass, 0);
+            set(proc, "synth_mode", 1);
+            set(proc, "synth_source", 1);
+            set(proc, "synth_osc_wave", 2);
+            juce::AudioBuffer<float> block(2, 64);
+            block.clear();
+            juce::MidiBuffer notes;
+            notes.addEvent(juce::MidiMessage::noteOn(1, 40, 1.0f), 0);
+            proc.processBlock(block, notes);
+            tick(*editor);
             check(status->sourceText() == "MIDI POLY: up to 8 keys" && status->subText() == "SUB OCTAVE: OFF"
                       && voices->text(0) == "E2" && voices->text(3) == "--",
-                  "E9 the read-outs show what they are given", status->sourceText() + " | " + voices->text(0));
+                  "E9 the read-outs follow automation and MIDI", status->sourceText() + " | " + voices->text(0));
             if (shots != juce::File()) writePng(*editor, shots.getChildFile("synth-working.png"));
         }
     }
@@ -2789,7 +2767,9 @@ int main(int argc, char** argv) {
                        "cabDOn;cabDLevel;cabDPan;cabDDelay;cabDPhase;cabDHpf;cabDLpf;cabDMute;cabDSolo;"
                        "cabEOn;cabELevel;cabEPan;cabEDelay;cabEPhase;cabEHpf;cabELpf;cabEMute;cabESolo;"
                        "cabFOn;cabFLevel;cabFPan;cabFDelay;cabFPhase;cabFHpf;cabFLpf;cabFMute;cabFSolo;"
-                       "mv_key;mv_scale;mv_voices;mv_detune;mv_mix;mv_mode;mv_humanize;mv_bypass;mv_position;", "T10b new parameters only at the end", added);
+                       "mv_key;mv_scale;mv_voices;mv_detune;mv_mix;mv_mode;mv_humanize;mv_bypass;mv_position;"
+                       "synth_osc_wave;synth_cutoff;synth_resonance;synth_env_mod;synth_attack;synth_decay;synth_sustain;"
+                       "synth_release;synth_mode;synth_mix;synth_bypass;synth_slope;synth_source;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales

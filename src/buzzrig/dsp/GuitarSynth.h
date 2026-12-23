@@ -158,6 +158,7 @@ public:
         float mix = 35.0f;        // %
         bool slope24 = false;
         bool bypass = false;
+        float transposeRatio = 1.0f; // BuzzRig only. The detector and held MIDI keys stay at input pitch.
     };
 
     struct MidiEvent {
@@ -200,6 +201,7 @@ public:
         follower_ = 0.0f;
         counter_ = 0;
         age_ = 0;
+        ratio_ = p_.transposeRatio;
         mix_ = p_.mix * 0.01f;
         active_ = p_.bypass ? 0.0f : 1.0f;
         cutoff_ = p_.cutoffHz;
@@ -537,6 +539,7 @@ private:
 
     // ---- synthesis ----
     float render() noexcept {
+        ratio_ = p_.transposeRatio + (ratio_ - p_.transposeRatio) * glide_;
         const bool updateFilter = (counter_++ & 15u) == 0;
         if (updateFilter)
             cutoff_ *= std::pow(std::max(20.0f, p_.cutoffHz) / cutoff_, 1.0f - std::pow(smooth_, 16.0f));
@@ -551,7 +554,7 @@ private:
                 continue;
             const float env = v.env.tick(attackStep_, decayCoef_, sustain_, releaseCoef_);
             v.hz = v.targetHz + (v.hz - v.targetHz) * glide_;
-            const float dt = std::min(0.2f, v.hz / static_cast<float>(sr_));
+            const float dt = std::min(0.2f, (v.hz * ratio_) / static_cast<float>(sr_));
             if (updateFilter) {
                 const float hz = std::clamp(cutoff_ * std::pow(2.0f, 4.0f * std::clamp(p_.envMod * 0.01f, 0.0f, 1.0f) * env),
                                             20.0f, static_cast<float>(0.45 * sr_));
@@ -586,6 +589,7 @@ private:
     std::uint32_t counter_ = 0;
     std::int64_t arpStep_ = kNoStep;
     float follower_ = 0.0f, followRelease_ = 0.999f, smooth_ = 0.998f, glide_ = 0.995f;
+    float ratio_ = 1.0f;
     float mix_ = 0.35f, active_ = 1.0f, cutoff_ = 1400.0f;
     float attackStep_ = 0.004f, decayCoef_ = 0.999f, releaseCoef_ = 0.999f, sustain_ = 0.7f;
     Mode lastMode_ = Mode::Mono;

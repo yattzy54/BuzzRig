@@ -23,6 +23,7 @@
 #include "dsp/ReverseDelay.h"
 #include "dsp/SplicePitchEngine.h"
 #include "dsp/SubBlock.h"
+#include "dsp/SynthStage.h"
 #include "dsp/TranceGate.h"
 #include "dsp/Tremolo.h"
 #include "MidiLearn.h"
@@ -375,6 +376,10 @@ inline constexpr const char* kMvHumanize = "mv_humanize";
 inline constexpr const char* kMvBypass   = "mv_bypass";
 inline constexpr const char* kMvPosition = "mv_position";
 
+// Guitar Synth (19-synth-int): the module card (src/card/modules/SynthDesc.h) registered with the prefix "synth_". Bypassed by default.
+inline constexpr const char* kSynthPrefix = "synth_";
+inline constexpr const char* kSynthBypass = "synth_bypass";
+
 // Cab slots A..F (11-mir-dsp), one row per slot. Only A and B have Mic Position / Distance.
 template <typename T>
 struct CabSlotOf { T on, level, pan, delay, phase, hpf, lpf, mute, solo, micPos, micDist; };
@@ -615,6 +620,10 @@ public:
     enum class Area { None, PreFx, Pitch, Drive, Mod, Amp, Cab, PostFx, Eq, Creative };
     juce::String describeOversampling(Area area) const;
     // 15-radio-int: the knobs as the core gets them; the editor asks its own core for the band that results.
+    SynthStage::Params readSynthParameters() const noexcept {
+        return SynthStage::snapshot([this](const char* id) { return getRaw(id); });
+    }
+    SynthStage::Notes synthNotes() const noexcept { return synth_.notes(); }
     RadioLoFi::Parameters readRadioParameters() const noexcept;
     // 17-glitch-int: the knobs as the core gets them, and the grid step it plays (-1: none), for the indicators of the card.
     GlitchCore::Params readGlitchParameters() const noexcept;
@@ -950,6 +959,8 @@ private:
     DualCabIR cabEngine_;
     MultivoicerStage multivoicer_; // 20-multi-int: capture() on the DI, process() after OCT and behind Radio
     SubBlock sub_;                // 21-sub-block: capture() after Transpose, mix() after the Cab
+    SynthStage synth_;            // 19-synth-int: capture() on the DI, process() between Chug and the compressor
+    std::atomic<bool> resetSynth_{false};
     std::vector<float> subGate_;  // gain of the running gate, one value per sample of the block; sized as the core's buffer
     StereoDoubler doubler_;       // Legacy position: after Cab, before Delay/Reverb
     StereoDoubler doublerEnd_;    // Studio position (12-doubler): after Delay/Reverb; the layout switch crossfades the two (10 ms each)

@@ -906,6 +906,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         knob->setTooltip("SUB: a clean octave below your guitar, added after the CAB without distortion. The gate closes it too. 0 % = off");
     refreshSubCard();
 
+    // SYNTH (19-synth-int)
+    for (const char* id : {"osc_wave", "cutoff", "resonance", "env_mod", "attack", "decay", "sustain", "release", "mode", "mix", "bypass", "slope", "source"})
+        connectControl(synthCard_, id, (juce::String(param::kSynthPrefix) + id).toRawUTF8());
+    refreshSynthCard();
+
     // ---- CREATIVE: Glitch (17-glitch-int), Radio (15-radio-int) ----
     for (const auto& [control, id] : {std::pair{"mode", param::kGlitchMode}, std::pair{"rate", param::kGlitchRate}, std::pair{"grain_len", param::kGlitchGrain},
                                       std::pair{"pitch_drop", param::kGlitchPitch}, std::pair{"chaos", param::kGlitchChaos}, std::pair{"filter", param::kGlitchFilter},
@@ -1399,6 +1404,18 @@ void BuzzRigEditor::refreshGlitchCard() {
         }
     }
     view->set(std::move(steps), active);
+}
+
+void BuzzRigEditor::refreshSynthCard() {
+    const auto p = processor_.readSynthParameters();
+    const auto state = p.bypass ? EffectCard::State::Off : EffectCard::State::Working;
+    if (synthCard_.getState() != state) synthCard_.setState(state);
+    if (auto* status = dynamic_cast<SynthStatus*>(synthCard_.control("status")))
+        status->setStatus(static_cast<int>(p.mode), static_cast<int>(p.source), p.wave);
+    if (auto* shape = dynamic_cast<EnvelopeReadout*>(synthCard_.control("envelope")))
+        shape->setEnvelope(p.attackMs, p.decayMs, p.sustain, p.releaseMs);
+    if (auto* notes = dynamic_cast<VoiceNotes*>(synthCard_.control("voices")))
+        notes->setNotes(processor_.synthNotes());
 }
 
 void BuzzRigEditor::refreshRadioCard() {
@@ -2336,6 +2353,8 @@ void BuzzRigEditor::timerCallback() {
             refreshAlignCard();
             return;
         case ActiveTab::Synth:
+            refreshSynthCard();
+            return;
         case ActiveTab::Tone3000:
             return;
     }

@@ -227,8 +227,8 @@ void parameters() {
     const auto& all = p.getParameters();
     for (int i = 0; i < all.size(); ++i) {
         const auto* prm = dynamic_cast<juce::RangedAudioParameter*>(all[i]);
-        if (prm->getParameterID().startsWith("mv_")) continue; // 20-multi-int, behind them
-        if (i >= all.size() - 40 - 9) {
+        if (prm->getParameterID().startsWith("mv_") || prm->getParameterID().startsWith("synth_")) continue; // 20-multi-int, 19-synth-int, behind them
+        if (i >= all.size() - 40 - 9 - 13) {
             got.add(prm->getParameterID());
             if (prm->getVersionHint() != 12) wrong.add(prm->getParameterID());
         } else

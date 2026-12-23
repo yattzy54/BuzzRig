@@ -261,6 +261,19 @@ inline constexpr Tip kParams[] = {
     {"mv_mix", "MIX: balance of the guitar and the voices. 100 % = only the voices, 0 % = only the guitar. Play single notes, not chords"},
     {"mv_humanize", "HUMANIZE: lets the voices come in slightly late, each by its own amount: OFF, LOW up to 5 ms, HIGH up to 15 ms"},
     {"mv_bypass", "BYPASS: lit = the voices are off. Click to switch them on. This adds about 11 ms of latency"},
+    {"synth_mode", "MODE: Mono follows single notes, Poly tries to follow chords, Arp plays the MIDI keys you hold one after another"},
+    {"synth_source", "VOICE SOURCE: Audio follows your clean guitar, MIDI plays the notes the host sends. Single notes are followed best"},
+    {"synth_osc_wave", "OSCILLATOR: the raw sound of the synth, from soft Sine to sharp Saw. Saw+Sub adds a voice an octave lower"},
+    {"synth_cutoff", "CUTOFF: opens the filter. Turn right for a brighter synth, left for a darker one"},
+    {"synth_resonance", "RESONANCE: makes the tone whistle around CUTOFF. Turn right for a sharper, more vocal sound"},
+    {"synth_env_mod", "ENV MOD: opens the filter at the start of each note. Turn right for a stronger pluck or sweep"},
+    {"synth_slope", "FILTER SLOPE: 24 dB cuts the highs above CUTOFF harder than 12 dB and sounds darker"},
+    {"synth_attack", "ATTACK: how fast a note comes in. Turn right for a slow swell"},
+    {"synth_decay", "DECAY: how long a note takes to fall from its start to the SUSTAIN level"},
+    {"synth_sustain", "SUSTAIN: how loud a note stays while you hold it. Fully left it dies after DECAY"},
+    {"synth_release", "RELEASE: how long a note rings on after you let go. Turn right for a longer tail"},
+    {"synth_mix", "MIX: balance of guitar and synth in front of the compressor and the drive. 100 % = only the synth, 0 % = only the guitar"},
+    {"synth_bypass", "BYPASS: lit = the synth is off. Click to switch it on"},
 };
 
 // Controls and places without a parameter of their own.

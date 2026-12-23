@@ -124,6 +124,7 @@ private:
     void refreshSubCard();
     void refreshGlitchCard(); // state, steps; PITCH DROP is dim where it does nothing
     void refreshMultivoicerCard(); // state, the interval of each voice and the note it sings now
+    void refreshSynthCard(); // state, envelope, the notes that sound
     void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
     void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
     void setupIrSlots();

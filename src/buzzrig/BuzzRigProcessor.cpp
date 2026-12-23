@@ -566,6 +566,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         jassert(ok && error.empty());
         juce::ignoreUnused(ok);
     }
+    // 19-synth-int: version hint 14, installed after the Multivoicer. Bypassed by default.
+    {
+        std::string error;
+        const bool ok = SynthStage::append(p, param::kSynthPrefix, 14, error);
+        jassert(ok && error.empty());
+        juce::ignoreUnused(ok);
+    }
     return {p.begin(), p.end()};
 }
 
@@ -1199,6 +1206,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     transposeStage_.setEnabledImmediately(true);
     transposeHqStage_.prepare(transposeHqEngine_.getLatencySamples(), maxBlockSize_, hqWarmup, pitchFadeSamples_, PolyOff::DelayedDry);
     transposeHqStage_.setEnabledImmediately(true);
+    synth_.prepare(sampleRate_, maxBlockSize_, std::max(pitchLatency, transposeHqEngine_.getLatencySamples()) + chugAdvanced_.latencySamples());
     wowStage_.prepare(wowEngine_.getLatencySamples(), maxBlockSize_, spliceWarmup, pitchFadeSamples_, SpliceOff::DelayedDry);
     oct1Stage_.prepare(oct1Engine_.getLatencySamples(), maxBlockSize_, spliceWarmup, pitchFadeSamples_, SpliceOff::Silence);
     oct1Stage_.setEnabledImmediately(true);
@@ -1215,6 +1223,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
 }
 
 void BuzzRigProcessor::releaseResources() {
+    synth_.reset();
     gate_.reset();
     keyGate_.reset();
     std::fill(keyGainHist_.begin(), keyGainHist_.end(), 1.0f);
@@ -1813,6 +1822,12 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     multivoicer_.capture(buffer.getReadPointer(0), buffer.getReadPointer(buffer.getNumChannels() - 1), numSamples, midiMessages,
                          mvParams, juce::roundToInt(transposeSt), transport.playing);
 
+    // 19-synth-int: analysis before either gate. Only the voice follows Transpose and Chug latency.
+    if (resetSynth_.exchange(false, std::memory_order_acquire)) synth_.reset();
+    auto synthParams = readSynthParameters();
+    if (!synthParams.bypass) synthParams.transposeRatio = std::exp2(transposeSt / 12.0f);
+    synth_.capture(buffer, midiMessages, synthParams, {transport.hasPpq, transport.playing, transport.bpm, transport.ppq});
+
     // 21-sub-block. At 0 %, with PITCH off and after the 15 ms fade nothing below runs.
     const float subLevel = getRaw(param::kSubLevel);
     const bool subOn = subLevel > 0.0f && isSectionOn(Area::Pitch);
@@ -1925,6 +1940,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     // 4b. Global CHUG Tightener & Dynamic Palm-Mute Shaper (zero-latency, works at any transpose incl. 0 st)
     // 04-sub-c: Legacy law (default) or the shared Advanced module.
     processChug(buffer, numSamples, chugAdvancedOn);
+    synth_.process(buffer, gateLatency);
 
     const bool preFxSec = isSectionOn(Area::PreFx), pitchSec = isSectionOn(Area::Pitch);
     // 4c. Input compressor (10-comp-connect): zero latency, one linked detector.
@@ -2345,6 +2361,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 // history, Trance Gate pattern).
 void BuzzRigProcessor::forgetAudio() noexcept {
     multivoicer_.reset();
+    synth_.reset();
     sub_.setParameters({}); // it fades in again after the mute
     sub_.reset();
     if (hqBlend_ < 1.0f) transposeStage_.forget(transposeEngine_); // a crossfade resets the one it starts
@@ -3669,6 +3686,9 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
         if (i >= DualCabIR::kNumCabs)
             added.insert(added.end(), {id.on, id.level, id.pan, id.delay, id.phase, id.hpf, id.lpf});
     }
+    for (auto* base : getParameters())
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(base))
+            if (p->paramID.startsWith(param::kSynthPrefix)) added.push_back(p->paramID.toRawUTF8());
     for (const char* id : added) {
         bool found = false;
         for (auto* e : rig.getChildIterator())
@@ -3870,6 +3890,7 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
 
     routingWrite_.store(true, std::memory_order_release); // restoring cabSecOn is not a user change either
     apvts_.replaceState(juce::ValueTree::fromXml(*xmlState));
+    resetSynth_.store(true, std::memory_order_release);
     routingWrite_.store(false, std::memory_order_release);
     multivoicer_.requestRelease(); // no voice of the old project
     if (!fromSide)
