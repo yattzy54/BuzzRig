@@ -288,7 +288,8 @@ struct Gestures : juce::AudioProcessorParameter::Listener {
 // left out, so the text compares with the build before it.
 bool addedByTract(const juce::Component& c) {
     const auto id = c.getComponentID();
-    return id.startsWith("card.") || id.startsWith("eqPosition") || id.contains("Page");
+    return id.startsWith("card.") || id.startsWith("eqPosition") || id.contains("Page")
+        || (id.startsWith("cab") && (id.endsWith("Mute") || id.endsWith("Solo") || id.endsWith("LoadIr"))); // 11-mir-ui: new in the racks of A and B
 }
 juce::String describe(juce::Component& editor, juce::Component& c) {
     const auto a = editor.getLocalArea(&c, c.getLocalBounds());
@@ -324,7 +325,8 @@ juce::String pageLayout(BuzzRigEditor& editor) {
         learn->setToggleState(true, juce::sendNotificationSync);
         for (const auto& t : layer->targets()) {
             const auto a = editor.getLocalArea(layer, t.area);
-            if (t.paramId.startsWith("preEq") || t.paramId.startsWith("hm2") || t.paramId == "subLevel" || t.paramId == "eqPosition") continue; // on cards added by 16-ui-tract, connected later
+            if (t.paramId.startsWith("preEq") || t.paramId.startsWith("hm2") || t.paramId == "subLevel" || t.paramId == "eqPosition"
+                || (t.paramId.startsWith("cab") && (t.paramId.endsWith("Mute") || t.paramId.endsWith("Solo")))) continue; // on cards added by 16-ui-tract, connected later
             if (a.getCentreY() > 154 && a.getCentreY() < 678) out.add("learn " + t.paramId + " " + a.toString());
         }
         learn->setToggleState(false, juce::sendNotificationSync);
@@ -349,6 +351,7 @@ juce::String signature(juce::Component* c) {
     }
     if (auto* l = dynamic_cast<juce::Label*>(c)) return "caption " + l->getText();
     if (dynamic_cast<buzzrig::TextReadout*>(c) != nullptr) return "readout";
+    if (dynamic_cast<buzzrig::IrSlotDisplay*>(c) != nullptr) return "slot display";
     return "?";
 }
 struct TractCard {
@@ -406,14 +409,14 @@ std::vector<TractCard> tractCards() {
     cards.push_back({Nav::Eq, "eqPageMore", "card.palmEq", {310, 24, 520, 480}, // 12-palm-eq, dsp/PalmEq.h
                      {{"freq", "knob 80..250 145 Hz"}, {"q", "knob 0.5..4 1"}, {"maxGr", "knob 0..12 3 dB"},
                       {"attack", "knob 1..50 5 ms"}, {"release", "knob 20..1000 100 ms"}, {"on", "foot"}}});
-    TractCard slots{Nav::Cab, "cabPageMore", "card.irSlots", {24, 24, 740, 480}, {}}; // 11-mir-dsp, 11-mir-ui
+    TractCard slots{Nav::Cab, "cabPageMore", "card.irSlots", {24, 24, 740, 480}, {}, true}; // 11-mir-ui: ranges of the parameters of 11-mir-dsp
     for (auto* slot : {"c", "d", "e", "f"}) {
         const juce::String id(slot);
         slots.controls.insert(slots.controls.end(),
-            {{id + "Name", "caption SLOT " + id.toUpperCase()}, {id + "File", "readout"}, {id + "Load", "button LOAD IR"},
+            {{id + "File", "slot display"}, {id + "Load", "button LOAD IR"}, {id + "Clear", "button CLEAR"},
              {id + "On", "button ON"}, {id + "Phase", "button PHASE"}, {id + "Mute", "button MUTE"}, {id + "Solo", "button SOLO"},
              {id + "Level", "knob -24..6 0 dB"}, {id + "Pan", "knob -1..1 0"}, {id + "Delay", "knob 0..10 0 ms"},
-             {id + "Hpf", "knob 20..500 65 Hz"}, {id + "Lpf", "knob 2000..20000 12000 Hz"}});
+             {id + "Hpf", "knob 20..500 20 Hz"}, {id + "Lpf", "knob 2000..20000 20000 Hz"}});
     }
     cards.push_back(slots);
     cards.push_back({Nav::Cab, "cabPageMore", "card.align", {780, 24, 336, 236}, // 11-cab-align
@@ -737,20 +740,6 @@ int main(int argc, char** argv) {
         for (auto* prm : proc.getParameters())
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
                 if (!everywhere.contains(withId->paramID)) orphan.add(withId->paramID);
-        // Waiting for 11-mir-ui: the CAB page has no controls for the slots of 11-mir-dsp yet. Exactly these, and each still without
-        // a control: that card has to delete this block.
-        juce::StringArray waitsForMirUi, tooEarly;
-        for (size_t i = 0; i < P::kCabSlots.size(); ++i) {
-            const auto& id = P::kCabSlots[i];
-            if (i >= 2) waitsForMirUi.addArray({id.on, id.level, id.pan, id.delay, id.phase, id.hpf, id.lpf});
-            waitsForMirUi.addArray({id.mute, id.solo});
-        }
-        for (const auto& id : waitsForMirUi) {
-            if (!orphan.contains(id)) tooEarly.add(id);
-            orphan.removeString(id);
-        }
-        check(waitsForMirUi.size() == 40 && tooEarly.isEmpty(), "T6d the 40 cab slot parameters wait for 11-mir-ui: none has a control yet",
-              tooEarly.joinIntoString(" "));
         // Sub Mix has no knob at 0 % on purpose (R10, 04-sub-remove); SV3 and SV4 check that it appears when used.
         check(orphan == juce::StringArray{P::kChugAdvSubMix}, "T6b every parameter but the unused Sub Mix has a control",
               orphan.joinIntoString(" "));
@@ -1051,7 +1040,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place; only SUB, PRE-EQ, HM-2 and ALIGN are connected",
+        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place; only SUB, PRE-EQ, HM-2, the IR slots and ALIGN are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;

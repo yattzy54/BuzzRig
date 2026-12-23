@@ -1047,15 +1047,17 @@ public:
             return;
         }
 
-        // Default Industrial Hive button
-        juce::Colour fill = toggled ? tokens::accent::neonCyan.withAlpha(0.20f) : tokens::surface::bgPanelElevated;
+        // Default Industrial Hive button; "lamp": the same, lit in the colour of its "accent"
+        const bool lamp = style == "lamp";
+        const auto lit = lamp ? juce::Colour::fromString(button.getProperties()["accent"].toString()) : tokens::border::active;
+        juce::Colour fill = toggled ? (lamp ? lit : tokens::accent::neonCyan).withAlpha(0.20f) : tokens::surface::bgPanelElevated;
         if (isDown) fill = fill.brighter(0.14f);
         else if (isHighlighted) fill = fill.brighter(0.08f);
 
-        if (toggled)
+        if (toggled && !lamp)
             drawNeonGlowRect(g, r, tokens::radii::md, 0.45f);
         finish::face(g,r,tokens::radii::md,fill,isDown);
-        g.setColour(toggled ? tokens::border::active : tokens::border::subtle);
+        g.setColour(toggled ? lit : tokens::border::subtle);
         g.drawRoundedRectangle(r, tokens::radii::md, toggled ? 1.2f : 1.0f);
     }
 

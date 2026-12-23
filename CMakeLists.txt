@@ -706,6 +706,18 @@ target_link_libraries(buzzrig_pedal_ui_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# IR slots A..F on the CAB tab (v3 11-mir-ui): controls, dropped files, what plays, layout. Optional argv[1]: snapshots.
+add_executable(buzzrig_ir_slots_ui_test tests/buzzrig_ir_slots_ui_test.cpp)
+target_include_directories(buzzrig_ir_slots_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_ir_slots_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_ir_slots_ui_test PRIVATE
+    BuzzRig
+    juce::juce_audio_formats
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 add_executable(buzzrig_amp_cab_choice_test tests/buzzrig_amp_cab_choice_test.cpp)
 target_include_directories(buzzrig_amp_cab_choice_test PRIVATE
     $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)

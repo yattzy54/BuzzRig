@@ -909,7 +909,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // ---- CAB page 2: Align (11-cab-align) ----
     for (const auto& [control, run, tip] : {
-             std::tuple{"align", &BuzzRigProcessor::measureCabAlignment, "ALIGN: compares the IRs of cabinets A and B and suggests DELAY and PHASE so that they add up. Changes nothing yet"},
+             std::tuple{"align", &BuzzRigProcessor::measureCabAlignment, "ALIGN: compares cabinets A and B and suggests DELAY and PHASE so that they add up. Changes nothing yet. Slots C to F: set them by ear"},
              std::tuple{"apply", &BuzzRigProcessor::applyCabAlignment, "APPLY: sets DELAY of both cabinets and PHASE of cabinet B as suggested"},
              std::tuple{"undo", &BuzzRigProcessor::undoCabAlignment, "UNDO: brings back DELAY and PHASE from before APPLY. Not possible after you change them, an IR or the rig"}})
         if (auto* b = dynamic_cast<juce::TextButton*>(alignCard_.control(control))) {
@@ -918,6 +918,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
             b->onClick = [this, run = run] { (processor_.*run)(); refreshAlignCard(); showStatus(processor_.getLastStatusMessage()); };
         }
     refreshAlignCard();
+    setupIrSlots();
 
     setupSectionButton(preFxPage_, preFxSecBtn_, BuzzRigProcessor::Area::PreFx, palette::kGold);
     setupSectionButton(pitchPage_, pitchSecBtn_, BuzzRigProcessor::Area::Pitch, palette::kGold);
@@ -1190,6 +1191,14 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     refreshStatusStrip();
     driveSelBox_.setEnabled(processor_.getAPVTS().getRawParameterValue(param::kDriveLayout)->load() >= 0.5f);
     embedSliderBoxFonts(*this);
+    for (auto* knob : irSlotsCard_.getChildren()) // three knobs side by side in a strip: "20000 Hz" needs a smaller type
+        if (dynamic_cast<juce::Slider*>(knob) != nullptr)
+            for (auto* part : knob->getChildren())
+                if (auto* box = dynamic_cast<juce::Label*>(part)) {
+                    box->setFont(tokens::typography::monoFont(11.5f));
+                    box->setBorderSize({0, 0, 0, 0});
+                    box->setWantsKeyboardFocus(false); // Return on the knob opens it
+                }
     startTimerHz(30);
 }
 
@@ -1470,6 +1479,191 @@ void BuzzRigEditor::refreshAlignCard() {
     if (auto* b = alignCard_.control("undo")) b->setEnabled(free && a.canUndo);
 }
 
+void BuzzRigEditor::setupIrSlots() {
+    cabPage_.shownPage = [this] { return cabPages_.getShownPage(); };
+    cabPage_.onDrop = [this](int slot, const juce::StringArray& files) { loadIrFiles(slot, files); };
+
+    const auto lamp = [](juce::Button& b, juce::Colour colour) {
+        b.getProperties().set("btnStyle", "lamp");
+        b.getProperties().set("accent", colour.toString());
+        b.setColour(juce::TextButton::textColourOnId, colour);
+    };
+    for (size_t i = 0; i < irRack_.size(); ++i) {
+        const auto& id = param::kCabSlots[i];
+        auto& rack = irRack_[i];
+        setupToggle(cabMain_, rack.mute, id.mute, kIrMuteColour);
+        setupToggle(cabMain_, rack.solo, id.solo, kIrSoloColour);
+        lamp(rack.mute, kIrMuteColour);
+        lamp(rack.solo, kIrSoloColour);
+        rack.load.setComponentID(i == 0 ? "cabALoadIr" : "cabBLoadIr");
+        rack.load.setTooltip(tips::forControl(rack.load.getComponentID()));
+        rack.load.setHasFocusOutline(true);
+        rack.load.onClick = [this, slot = static_cast<int>(i)] { launchLocalModelChooser(ModelKind::IR, slot); };
+        cabMain_.addAndMakeVisible(rack.load);
+    }
+
+    irSlotsCard_.setState(EffectCard::State::Off); // enabled from now on: the value boxes are set up once
+    int focus = 0;
+    for (int slot = DualCabIR::kNumCabs; slot < DualCabIR::kNumSlots; ++slot) {
+        const auto letter = DualCabIR::getSlotName(slot), key = letter.toLowerCase();
+        for (const auto& c : irSlotsCard_.spec().controls) // read aloud: the card says "IR SLOTS C - F" for all four
+            if (c.id.startsWith(key)) {
+                irSlotsCard_.control(c.id)->setTitle("Slot " + letter + " " + (c.label.isEmpty() ? "IR" : c.label));
+                irSlotsCard_.control(c.id)->setExplicitFocusOrder(++focus); // Tab goes down one strip, then to the next
+            }
+        const auto& id = param::kCabSlots[static_cast<size_t>(slot)];
+        for (const auto& [control, paramId] : {std::pair{"On", id.on}, std::pair{"Mute", id.mute}, std::pair{"Solo", id.solo},
+                                               std::pair{"Level", id.level}, std::pair{"Pan", id.pan}, std::pair{"Delay", id.delay},
+                                               std::pair{"Hpf", id.hpf}, std::pair{"Lpf", id.lpf}, std::pair{"Phase", id.phase}})
+            connectControl(irSlotsCard_, key + control, paramId);
+        if (auto* pan = dynamic_cast<juce::Slider*>(irSlotsCard_.control(key + "Pan"))) { // the parameter calls its centre "-0.00"
+            pan->textFromValueFunction = [](double v) {
+                const int hundredths = juce::roundToInt(v * 100.0);
+                return (hundredths > 0 ? "+" : "") + juce::String(hundredths / 100.0, 2);
+            };
+            pan->updateText();
+        }
+        const auto choose = [this, slot] { launchLocalModelChooser(ModelKind::IR, slot); };
+        if (auto* display = dynamic_cast<IrSlotDisplay*>(irSlotsCard_.control(key + "File"))) display->onChoose = choose;
+        const auto action = [this, &key](const char* control, const char* tip, std::function<void()> run) {
+            if (auto* b = dynamic_cast<juce::TextButton*>(irSlotsCard_.control(key + control))) {
+                b->setClickingTogglesState(false);
+                b->setTooltip(tips::forControl(tip));
+                b->onClick = std::move(run);
+            }
+        };
+        action("Load", "irLoad", choose);
+        action("Clear", "irClear", [this, slot] {
+            irNotes_[static_cast<size_t>(slot)] = {};
+            processor_.clearCustomCabIr(slot);
+            refreshRigLabels();
+        });
+        if (auto* b = dynamic_cast<juce::Button*>(irSlotsCard_.control(key + "Mute"))) lamp(*b, kIrMuteColour);
+        if (auto* b = dynamic_cast<juce::Button*>(irSlotsCard_.control(key + "Solo"))) lamp(*b, kIrSoloColour);
+    }
+}
+
+void BuzzRigEditor::loadIrFiles(int slot, const juce::StringArray& files) {
+    if (slot < 0 || slot >= DualCabIR::kNumSlots) {
+        showStatus("IR not loaded: drop the file on one of the slots");
+        return;
+    }
+    const auto fault = irFileFault(files);
+    irNotes_[static_cast<size_t>(slot)] = {fault, fault.isEmpty() ? juce::String() : irStamp(slot)};
+    if (fault.isEmpty()) loadLocalModelFile(ModelKind::IR, slot, juce::File(files[0]));
+    else showStatus("Cab " + DualCabIR::getSlotName(slot) + ": " + fault);
+    refreshIrSlots();
+}
+
+juce::String BuzzRigEditor::irStamp(int slot) const {
+    const auto info = processor_.getCabSlotInfo(slot);
+    return juce::StringArray{info.filePath, info.displayName, juce::String(static_cast<int>(info.isCustomIr)), processor_.getCabSlotError(slot),
+                             juce::String(static_cast<int>(processor_.isCabIrLoadPending(slot))),
+                             juce::String(static_cast<juce::int64>(processor_.getProgramStatus().rig))}.joinIntoString("|");
+}
+
+void BuzzRigEditor::refreshIrSlots() {
+    const auto on = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load() >= 0.5f; };
+    std::array<CabSlotInfo, DualCabIR::kNumSlots> info;
+    std::array<IrSlotSwitches, DualCabIR::kNumSlots> switches;
+    juce::StringArray soloed, heard;
+    bool anyOn = false;
+    for (size_t i = 0; i < info.size(); ++i) {
+        const auto& id = param::kCabSlots[i];
+        info[i] = processor_.getCabSlotInfo(static_cast<int>(i));
+        auto& s = switches[i] = {on(id.on), on(id.mute), on(id.solo), !info[i].isEmpty};
+        anyOn = anyOn || (s.on && s.hasIr);
+        if (s.on && s.hasIr && s.solo) soloed.add(DualCabIR::getSlotName(static_cast<int>(i)));
+    }
+    const bool cabOn = on(param::kCabSecOn);
+    const auto sounds = irSlotSounds(switches, cabOn);
+    for (size_t i = 0; i < sounds.size(); ++i)
+        if (sounds[i] == IrSlotSound::Plays) heard.add(DualCabIR::getSlotName(static_cast<int>(i)));
+
+    // The speakers: dark while their cabinet is not heard. The switch of the whole section does not dim them, as before.
+    const auto bright = [&](size_t i) { return sounds[i] == IrSlotSound::Plays || sounds[i] == IrSlotSound::CabOff; };
+    const auto raw = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
+    speakerStack_.setCabA(bright(0), raw(param::kCabAMicPos), raw(param::kCabAMicDist), info[0].displayName, info[0].builtinPreset, info[0].isCustomIr);
+    speakerStack_.setCabB(bright(1), raw(param::kCabBMicPos), raw(param::kCabBMicDist), info[1].displayName, info[1].builtinPreset, info[1].isCustomIr);
+    if (activeTab_ != ActiveTab::Cab) return;
+
+    const juce::String soloText = "SOLO ON " + soloed.joinIntoString(" ");
+    const auto shortFault = [](const juce::String& error) -> juce::String {
+        return error.startsWith("One file") ? "ONE FILE AT A TIME" : error.startsWith("Not a WAV") ? "NOT WAV, AIFF OR FLAC"
+             : error.startsWith("IR file does not exist") ? "FILE NOT FOUND" : "BROKEN OR UNSUPPORTED FILE";
+    };
+    for (size_t i = 0; i < info.size(); ++i) {
+        const int slot = static_cast<int>(i);
+        const auto& s = info[i];
+        const auto letter = DualCabIR::getSlotName(slot);
+        const bool loading = processor_.isCabIrLoadPending(slot);
+        auto& note = irNotes_[i];
+        if (note.text.isNotEmpty() && note.stamp != irStamp(slot)) note = {};
+        const auto error = note.text.isNotEmpty() ? note.text : processor_.getCabSlotError(slot);
+
+        if (slot < DualCabIR::kNumCabs) { // the racks of page 1
+            auto& label = i == 0 ? cabAIrStatusLabel_ : cabBIrStatusLabel_;
+            juce::String text = s.isCustomIr ? "IR: " + s.displayName
+                              : juce::String(s.builtinPreset == 3 ? "BUZZ 4x12 / Load custom .wav IR" : "Built-in studio cabinet IR");
+            juce::String tip = s.isCustomIr ? "CAB " + letter + ": " + s.filePath : juce::String();
+            auto colour = s.isCustomIr ? palette::kBuzzYellow : s.builtinPreset == 3 ? palette::kTextSecondary : palette::kTextMuted;
+            if (error.isNotEmpty()) {
+                text = shortFault(error) + ". THE CAB ABOVE PLAYS";
+                tip = error;
+                colour = IrSlotDisplay::alarm();
+            } else if (loading) {
+                text = "READING THE FILE...";
+            } else if (sounds[i] == IrSlotSound::Muted || sounds[i] == IrSlotSound::OtherSolo) {
+                text = sounds[i] == IrSlotSound::Muted ? juce::String("NOT HEARD: MUTED") : "NOT HEARD: " + soloText;
+                colour = sounds[i] == IrSlotSound::Muted ? kIrMuteColour : kIrSoloColour;
+            }
+            label.setText(text, juce::dontSendNotification);
+            label.setTooltip(tip);
+            label.setColour(juce::Label::textColourId, colour);
+            (i == 0 ? cabAClearIrBtn_ : cabBClearIrBtn_).setVisible(s.isCustomIr);
+            continue;
+        }
+
+        const auto key = letter.toLowerCase();
+        const bool lost = s.isEmpty && s.error.isNotEmpty(); // the project names a file that did not load
+        IrSlotDisplay::Content c;
+        c.tone = sounds[i] == IrSlotSound::Plays ? IrSlotDisplay::Tone::Lit : lost && !loading ? IrSlotDisplay::Tone::Alarm : IrSlotDisplay::Tone::Dark;
+        switch (sounds[i]) {
+            case IrSlotSound::Plays:     c.state = "PLAYS"; break;
+            case IrSlotSound::CabOff:    c.state = "CAB IS OFF"; break;
+            case IrSlotSound::Empty:     c.state = loading ? "LOADING" : lost ? "NO SOUND" : "EMPTY"; break;
+            case IrSlotSound::Off:       c.state = "OFF"; break;
+            case IrSlotSound::Muted:     c.state = "MUTED"; break;
+            case IrSlotSound::OtherSolo: c.state = "SILENT: " + soloText; break;
+        }
+        if (!s.isEmpty || lost) c.name = s.displayName.isNotEmpty() ? s.displayName : juce::File::createFileWithoutCheckingPath(s.filePath).getFileName();
+        if (error.isNotEmpty() && !loading) c.problem = shortFault(error);
+        c.invites = s.isEmpty && !loading;
+        if (loading) c.hint = {"READING THE FILE..."};
+        else if (lost) c.hint = {"CLICK TO CHOOSE ANOTHER"};
+        else if (s.isEmpty) c.hint = {"DROP WAV, AIFF OR FLAC", "OR CLICK TO CHOOSE"};
+        else if (error.isNotEmpty()) c.hint = {"THE IR ABOVE STAYS"};
+        if (auto* display = dynamic_cast<IrSlotDisplay*>(irSlotsCard_.control(key + "File"))) {
+            display->show(c);
+            display->setTooltip("SLOT " + letter + ": " + (error.isNotEmpty() ? error
+                                : s.isEmpty ? juce::String("empty and silent. Drop a WAV, AIFF or FLAC file here, or click to choose one") : s.filePath));
+        }
+        irSlotsCard_.control(key + "Clear")->setEnabled(!s.isEmpty || error.isNotEmpty());
+    }
+
+    const bool lit = std::any_of(sounds.begin() + DualCabIR::kNumCabs, sounds.end(), [](auto x) { return x == IrSlotSound::Plays; });
+    const auto state = lit ? EffectCard::State::Working : EffectCard::State::Off;
+    const juce::String label = !cabOn ? "CAB SECTION IS OFF" : !anyOn ? "ALL SLOTS OFF: THE AMP WITHOUT A CABINET"
+                             : heard.isEmpty() ? "SILENT: EVERY SLOT IS MUTED" : "NOW PLAYING: " + heard.joinIntoString(" ");
+    if (irSlotsCard_.getState() != state || irSlotsCard_.stateText() != label) irSlotsCard_.setState(state, label);
+    for (const auto& c : irSlotsCard_.spec().controls) { // an empty slot steps back behind its invitation
+        if (c.id.endsWith("File") || c.id.endsWith("Load") || c.id.endsWith("Clear")) continue;
+        const float alpha = info[static_cast<size_t>(2 + c.id[0] - 'c')].isEmpty ? 0.45f : 1.0f;
+        irSlotsCard_.control(c.id)->setAlpha(alpha);
+        if (auto* title = irSlotsCard_.caption(c.id)) title->setAlpha(alpha);
+    }
+}
+
 void BuzzRigEditor::refreshHm2Card() {
     const auto& apvts = processor_.getAPVTS();
     auto read = [&](const char* id) { return apvts.getRawParameterValue(id)->load(); };
@@ -1534,6 +1728,7 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     navBar_.setActiveTab(static_cast<int>(tab));
     rigSwitcher_.setVisible(tab != ActiveTab::Tone3000);
     refreshGlassAmp();
+    refreshIrSlots();
     refreshStatusStrip();
     refreshLearnLayer();
     canvas_.repaint();
@@ -1639,36 +1834,7 @@ void BuzzRigEditor::refreshRigLabels() {
     cabABuiltinBox_.setSelectedId((cabAInfo.isCustomIr ? 3 : cabAInfo.builtinPreset) + 1, juce::dontSendNotification);
     cabBBuiltinBox_.setSelectedId((cabBInfo.isCustomIr ? 3 : cabBInfo.builtinPreset) + 1, juce::dontSendNotification);
 
-    auto updateCabStatus = [](juce::Label& lbl, juce::TextButton& clr, const CabSlotInfo& info) {
-        if (info.isCustomIr) {
-            lbl.setText("IR: " + info.displayName, juce::dontSendNotification);
-            lbl.setColour(juce::Label::textColourId, palette::kBuzzYellow);
-            clr.setVisible(true);
-        } else if (info.builtinPreset == 3) {
-            lbl.setText("BUZZ 4x12 / Load custom .wav IR", juce::dontSendNotification);
-            lbl.setColour(juce::Label::textColourId, palette::kTextSecondary);
-            clr.setVisible(false);
-        } else {
-            lbl.setText("Built-in studio cabinet IR", juce::dontSendNotification);
-            lbl.setColour(juce::Label::textColourId, palette::kTextMuted);
-            clr.setVisible(false);
-        }
-    };
-    updateCabStatus(cabAIrStatusLabel_, cabAClearIrBtn_, cabAInfo);
-    updateCabStatus(cabBIrStatusLabel_, cabBClearIrBtn_, cabBInfo);
-
-    speakerStack_.setCabA(*apvts.getRawParameterValue(param::kCabAOn) >= 0.5f,
-                          *apvts.getRawParameterValue(param::kCabAMicPos),
-                          *apvts.getRawParameterValue(param::kCabAMicDist),
-                          cabAInfo.displayName,
-                          cabAInfo.builtinPreset,
-                          cabAInfo.isCustomIr);
-    speakerStack_.setCabB(*apvts.getRawParameterValue(param::kCabBOn) >= 0.5f,
-                          *apvts.getRawParameterValue(param::kCabBMicPos),
-                          *apvts.getRawParameterValue(param::kCabBMicDist),
-                          cabBInfo.displayName,
-                          cabBInfo.builtinPreset,
-                          cabBInfo.isCustomIr);
+    refreshIrSlots();
 
     rigSwitcher_.setState(ampCh, cabAInfo.isCustomIr ? 3 : cabAInfo.builtinPreset,
                           *apvts.getRawParameterValue(param::kAmpCabLink) >= 0.5f);
@@ -1777,17 +1943,19 @@ void BuzzRigEditor::loadLocalModelFile(ModelKind kind, int slot, const juce::Fil
 
 void BuzzRigEditor::launchLocalModelChooser(ModelKind kind, int slot) {
     const bool ir = kind == ModelKind::IR;
-    const juce::String title = ir ? "Select Cabinet Impulse Response (.wav)"
-                             : kind == ModelKind::Pedal ? "Select Pedal Capture (.nam)"
+    const juce::String title = ir ? "IR for cab slot " + DualCabIR::getSlotName(slot) + " (WAV, AIFF or FLAC)"
+                             : kind == ModelKind::Pedal ? juce::String("Select Pedal Capture (.nam)")
                              : kind == ModelKind::AmpCab ? "Select Amp + Cab Capture (.nam)"
                                                          : "Select Amp Capture (.nam)";
-    localChooser_ = std::make_unique<juce::FileChooser>(title, juce::File(), ir ? "*.wav;*.aif;*.aiff;*.flac" : "*.nam");
+    localChooser_ = std::make_unique<juce::FileChooser>(title, juce::File(), ir ? kIrFilePattern : "*.nam");
     juce::Component::SafePointer<BuzzRigEditor> self(this);
     localChooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
         [self, kind, slot](const juce::FileChooser& fc) {
             if (self == nullptr) return;
             const auto file = fc.getResult();
-            if (file.existsAsFile())
+            if (file.existsAsFile() && kind == ModelKind::IR)
+                self->loadIrFiles(slot, {file.getFullPathName()});
+            else if (file.existsAsFile())
                 self->loadLocalModelFile(kind, slot, file);
         });
 }
@@ -2000,18 +2168,7 @@ void BuzzRigEditor::timerCallback() {
     if (ampCh != lastSyncedAmpCh_ || cabAInfo.displayName != lastCabAName_ || cabBInfo.displayName != lastCabBName_) {
         refreshRigLabels();
     }
-    speakerStack_.setCabA(*apvts.getRawParameterValue(param::kCabAOn) >= 0.5f,
-                          *apvts.getRawParameterValue(param::kCabAMicPos),
-                          *apvts.getRawParameterValue(param::kCabAMicDist),
-                          cabAInfo.displayName,
-                          cabAInfo.builtinPreset,
-                          cabAInfo.isCustomIr);
-    speakerStack_.setCabB(*apvts.getRawParameterValue(param::kCabBOn) >= 0.5f,
-                          *apvts.getRawParameterValue(param::kCabBMicPos),
-                          *apvts.getRawParameterValue(param::kCabBMicDist),
-                          cabBInfo.displayName,
-                          cabBInfo.builtinPreset,
-                          cabBInfo.isCustomIr);
+    refreshIrSlots();
     rigSwitcher_.setState(ampCh, cabAInfo.isCustomIr ? 3 : cabAInfo.builtinPreset,
                           *apvts.getRawParameterValue(param::kAmpCabLink) >= 0.5f);
 
@@ -3586,6 +3743,17 @@ void BuzzRigEditor::resized() {
 
             phB.setBounds(x + 56, 452, 140, 30);
         };
+        for (size_t i = 0; i < irRack_.size(); ++i) { // 11-mir-ui: in the free places of the racks
+            const int x = i == 0 ? 22 : 866;
+            irRack_[i].load.setBounds(x + 172, 22, 80, 22);
+            irRack_[i].mute.setBounds(x, 452, 52, 30);
+            irRack_[i].solo.setBounds(x + 200, 452, 52, 30);
+        }
+        // A file may be dropped on the whole half of page 1 and on the whole strip of page 2.
+        std::array<IrDropArea::Place, DualCabIR::kNumSlots> places{{{0, {12, 10, 558, 506}}, {0, {570, 10, 558, 506}}}};
+        for (int i = DualCabIR::kNumCabs; i < DualCabIR::kNumSlots; ++i)
+            places[static_cast<size_t>(i)] = {1, {24 + kIrStripWidth * (i - DualCabIR::kNumCabs), 116, kIrStripWidth, 350}};
+        cabPage_.setPlaces(places);
 
         layoutSide(22, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_, cabAT3KBtn_,
                    cabAIrStatusLabel_, cabAClearIrBtn_,

@@ -10,6 +10,7 @@
 #include "ui/GlassAmp.h"
 #include "ui/GlassAmpSelector.h"
 #include "ui/HardwareWidgets.h"
+#include "ui/IrSlots.h"
 #include "ui/IntegrationWidgets.h"
 #include "ui/NoticesPanel.h"
 #include "ui/MissingFilesPanel.h"
@@ -44,6 +45,9 @@ public:
     // 05-pedal-ui: load a local file as the given kind (Pedal -> Pedal NAM slot, Amp/AmpCab -> Amp channel `slot`, IR -> Cab `slot`).
     // Called by the file chooser; a rejected file changes nothing and its reason is shown (Pedal: in the strip, others: status line).
     void loadLocalModelFile(ModelKind kind, int slot, const juce::File& file);
+    // 11-mir-ui: files dropped on or chosen for an IR slot, 0..5 = A..F (-1: beside the slots). One WAV, AIFF or FLAC goes to the
+    // loader; anything else changes nothing and the slot says why.
+    void loadIrFiles(int slot, const juce::StringArray& files);
 
     // 05-amp-cab-choice: set the remembered Amp+Cab behaviour (Ask / Switch Cab off / Keep Cab) from the Amp page.
     // Changes only the policy for later Amp+Cab loads; the Cab section and an open offer dialog are not touched.
@@ -119,6 +123,8 @@ private:
     void refreshGlitchCard(); // state, steps; PITCH DROP is dim where it does nothing
     void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
     void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
+    void setupIrSlots();
+    void refreshIrSlots(); // 11-mir-ui: which of the slots A..F are heard, what is in them, what went wrong
     void refreshHm2Card(); // state and the two lines that say what HM-2 replaces or why it is silent
     void setMidiLearnActive(bool on);
     void refreshLearnLayer();
@@ -258,7 +264,7 @@ private:
     juce::Component modPage_;
     juce::Component creativePage_;
     juce::Component ampPage_;
-    juce::Component cabPage_;
+    IrDropArea cabPage_; // takes files for the IR slots of both pages
     juce::Component eqPage_;
     juce::Component postFxPage_;
     Tone3000BrowserPanel t3kPage_;
@@ -356,6 +362,14 @@ private:
     KnobUnit *kCabBPos_ = nullptr, *kCabBDist_ = nullptr, *kCabBLvl_ = nullptr, *kCabBPan_ = nullptr;
     KnobUnit *kCabBDly_ = nullptr, *kCabBHpf_ = nullptr, *kCabBLpf_ = nullptr;
 
+    // 11-mir-ui: what the racks of A and B got beside their old controls, and why a slot refused a file before the loader saw it.
+    // Such a note is shown until anything about the slot changes.
+    struct IrRackButtons { juce::TextButton load{"LOAD IR"}, mute{"MUTE"}, solo{"SOLO"}; };
+    std::array<IrRackButtons, DualCabIR::kNumCabs> irRack_;
+    struct IrNote { juce::String text, stamp; };
+    std::array<IrNote, DualCabIR::kNumSlots> irNotes_;
+    juce::String irStamp(int slot) const;
+
     // EQ Page controls (Classic 9-Band / API 550B / SSL 4000 E/G)
     juce::Component eqClassicPane_, eqApiPane_, eqSslPane_, eqNevePane_;
 
@@ -426,7 +440,7 @@ private:
     EffectCard radioCard_{radioCardSpec()};
     EffectCard multivoicerCard_{multivoicerCardSpec()};
 
-    // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN and the EQ position planned, not connected
+    // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN, the IR slots and the EQ position planned, not connected
     EffectCard subCard_{subCardSpec()}, preEqCard_{preEqCardSpec()};
     EffectCard hm2Card_{hm2CardSpec()}, namCaptureCard_{namCaptureCardSpec()}, pedalChainCard_{pedalChainCardSpec()};
     EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};
@@ -444,8 +458,8 @@ private:
          {"ampPageMore", "NAM / PIEZO / 2ND AMP", "AMP page 2: NAM Amp, Piezo and a second amp. Planned, they do nothing yet"}},
         2303};
     PageSwitch cabPages_{cabPage_, canvas_,
-        {{"cabPageMain", "CAB A / B", "CAB page 1: cabinets A and B"},
-         {"cabPageMore", "IR C-F / ALIGN / 2ND", "CAB page 2: Align for cabinets A and B. IR slots C to F and a second cab are planned and do nothing yet"}},
+        {{"cabPageMain", "CAB A / B", "CAB page 1: cabinets A and B. Drop an IR file on the left or the right half to load it"},
+         {"cabPageMore", "IR C-F / ALIGN / 2ND", "CAB page 2: IR slots C to F and Align for cabinets A and B. A second cab is planned and does nothing yet"}},
         2304};
     PageSwitch eqPages_{eqPage_, canvas_,
         {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, American EQ, British Console and British Vintage, and the place of the EQ"},

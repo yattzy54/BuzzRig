@@ -1,5 +1,5 @@
 // TractCards — the planned modules of the PITCH, DRIVE, MOD, AMP, EQ and CAB tabs as data (16-ui-tract). Only
-// SUB (21-sub-block), PRE-EQ (10-eq-connect), HM-2 (21-hm2), ALIGN (11-cab-align) and the EQ position (12-eq-position) are connected, by the editor; nothing here processes audio. The connecting tasks attach to control(id);
+// SUB (21-sub-block), PRE-EQ (10-eq-connect), HM-2 (21-hm2), ALIGN (11-cab-align), the IR slots (11-mir-ui) and the EQ position (12-eq-position) are connected, by the editor; nothing here processes audio. The connecting tasks attach to control(id);
 // card ids and control ids are stable. A control set holds only what the task card or the DSP header names; ranges and
 // defaults are shown only where one of them defines them.
 #pragma once
@@ -10,6 +10,7 @@
 #include "buzzrig/dsp/PalmEq.h"
 #include "buzzrig/dsp/PreEq.h"
 #include "buzzrig/ui/CardBuilder.h"
+#include "buzzrig/ui/IrSlots.h"
 
 namespace buzzrig {
 
@@ -222,37 +223,37 @@ inline EffectCard::Spec palmEqCardSpec() {
 }
 
 // ---- CAB page 2 ----
-// 11-mir-dsp / 11-mir-ui: slots C-F: name, load, On (off), Mute, Solo, Level, Pan, Delay 0..10 ms, Phase, HPF, LPF.
-// Level, Pan, HPF and LPF take the ranges and defaults of a cab channel (dsp/DualCabIR.h: CabChannelParams).
+// 11-mir-ui: slots C-F, four strips on a grid of three cells. Ranges and defaults are those of the parameters (11-mir-dsp): the
+// attachments bring them. Connected by the editor; what the display says is in ui/IrSlots.h.
+inline constexpr int kIrStripWidth = 185;
 inline EffectCard::Spec irSlotsCardSpec() {
     EffectCard::Spec spec{"card.irSlots", "IR SLOTS C - F", "CAB", {}};
-    const CabChannelParams d;
-    const char* slots[] = {"c", "d", "e", "f"};
-    for (int i = 0; i < 4; ++i) {
-        const juce::String id = slots[i];
-        const int x = 185 * i;
-        spec.controls.push_back(tract::caption(id + "Name", "SLOT " + id.toUpperCase(), {x + 12, 98, 161, 14}));
-        spec.controls.push_back(tract::text(id + "File", {x + 12, 118, 161, 32}, {"NO IR"}));
-        spec.controls.push_back(tract::button(id + "Load", "LOAD IR", {x + 42, 156, 101, 24}));
-        spec.controls.push_back(tract::button(id + "On", "ON", {x + 12, 186, 78, 22}));
-        spec.controls.push_back(tract::button(id + "Phase", "PHASE", {x + 95, 186, 78, 22}));
-        spec.controls.push_back(tract::button(id + "Mute", "MUTE", {x + 12, 212, 78, 22}));
-        spec.controls.push_back(tract::button(id + "Solo", "SOLO", {x + 95, 212, 78, 22}));
-        spec.controls.push_back(tract::knob(id + "Level", "LEVEL", {x + 18, 254, 70, 50},
-                                            {-24.0, 6.0, d.levelDb, 0.1, 1.0, "dB"}));
-        spec.controls.push_back(tract::knob(id + "Pan", "PAN", {x + 97, 254, 70, 50}, {-1.0, 1.0, d.pan, 0.1, 1.0, {}}));
-        spec.controls.push_back(tract::knob(id + "Delay", "DELAY", {x + 18, 322, 70, 50}, {0.0, 10.0, 0.0, 0.1, 1.0, "ms"}));
-        spec.controls.push_back(tract::knob(id + "Hpf", "HPF", {x + 97, 322, 70, 50},
-                                            {20.0, 500.0, d.hpfHz, 1.0, tract::logSkew(20.0, 500.0), "Hz"}));
-        spec.controls.push_back(tract::knob(id + "Lpf", "LPF", {x + 58, 390, 70, 50},
-                                            {2000.0, 20000.0, d.lpfHz, 1.0, tract::logSkew(2000.0, 20000.0), "Hz"}));
+    for (int slot = DualCabIR::kNumCabs; slot < DualCabIR::kNumSlots; ++slot) {
+        const auto letter = DualCabIR::getSlotName(slot);
+        const auto id = letter.toLowerCase();
+        const int x = 12 + kIrStripWidth * (slot - DualCabIR::kNumCabs);
+        const auto cell = [x](int column, int y, int h, int columns = 1) { return juce::Rectangle<int>(x + 54 * column, y, 54 * columns - 1, h); };
+        EffectCard::Control display{id + "File", tract::Kind::Readout, {}, cell(0, 98, 82, 3)};
+        display.make = [letter] { return std::unique_ptr<juce::Component>(std::make_unique<IrSlotDisplay>(letter)); };
+        spec.controls.push_back(display);
+        spec.controls.push_back(tract::button(id + "Load", "LOAD IR", cell(0, 188, 24, 2)));
+        spec.controls.push_back(tract::button(id + "Clear", "CLEAR", cell(2, 188, 24)));
+        spec.controls.push_back(tract::button(id + "On", "ON", cell(0, 218, 24)));
+        spec.controls.push_back(tract::button(id + "Mute", "MUTE", cell(1, 218, 24)));
+        spec.controls.push_back(tract::button(id + "Solo", "SOLO", cell(2, 218, 24)));
+        spec.controls.push_back(tract::knob(id + "Level", "LEVEL", cell(0, 272, 68), {-24.0, 6.0, 0.0, 0.1, 1.0, "dB"}));
+        spec.controls.push_back(tract::knob(id + "Pan", "PAN", cell(1, 272, 68), {-1.0, 1.0, 0.0, 0.01, 1.0, {}}));
+        spec.controls.push_back(tract::knob(id + "Delay", "DELAY", cell(2, 272, 68), {0.0, 10.0, 0.0, 0.01, 1.0, "ms"}));
+        spec.controls.push_back(tract::knob(id + "Hpf", "HPF", cell(0, 368, 68), {20.0, 500.0, 20.0, 1.0, 0.45, "Hz"}));
+        spec.controls.push_back(tract::knob(id + "Lpf", "LPF", cell(1, 368, 68), {2000.0, 20000.0, 20000.0, 10.0, 0.45, "Hz"}));
+        spec.controls.push_back(tract::button(id + "Phase", "PHASE", cell(2, 381, 26)));
     }
     return spec;
 }
 
 // 11-cab-align: suggest Delay and Phase for Cab A and B, apply by a button, undo. Connected by the editor.
 inline EffectCard::Spec alignCardSpec() {
-    return {"card.align", "ALIGN", {},
+    return {"card.align", "ALIGN A + B", {},
             {tract::button("align", "ALIGN", {24, 98, 90, 28}), tract::button("apply", "APPLY", {123, 98, 90, 28}),
              tract::button("undo", "UNDO", {222, 98, 90, 28}),
              tract::text("result", {24, 136, 288, 62}, {"DELAY: --   PHASE: --"})}};
