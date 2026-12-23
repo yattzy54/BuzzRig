@@ -14,21 +14,22 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 208** · ✅ 49 · 🟡 116 · 🔄 7 · ➡️ 0 · ⬜ 36 · ⛔ 0
+**Всего 208** · ✅ 49 · 🟡 116 · 🔄 8 · ➡️ 0 · ⬜ 35 · ⛔ 0
 
-## Сейчас в работе (7)
+## Сейчас в работе (8)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`00d-chug-research`](TASKS.md) | Резерв X2 | Chug: как устроена технология |
 | 🔄 [`05-pedal-swap`](TASKS.md) | 1.0 R3 | рывок при смене модели Pedal NAM под звуком |
+| 🔄 [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`16-sanitizers`](TASKS.md) | MVP M6 | полный набор тестов под ASan, UBSan и TSan |
 | 🔄 [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | 🔄 [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
-## Можно брать по порядку волн (13)
+## Можно брать по порядку волн (12)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -37,7 +38,6 @@
 | ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig |
 | ⬜ [`20-multi-int`](TASKS.md) | 1.0 R2 | Multivoicer в BuzzRig |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
-| ⬜ [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira |
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
 | ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead |
 | ⬜ [`24-names`](TASKS.md) | 1.0 R4 | Замена чужих названий |
@@ -267,7 +267,7 @@
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
-- ⬜ `11-cln-cab` — кабинет Clean ближе к Gojira
+- 🔄 `11-cln-cab` — кабинет Clean ближе к Gojira
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
 - 🟡 `11-cab-align` — кнопка ALIGN на CAB: предложить, применить, отменить; шаг задержки 0,01 мс; осталось: хост, слух ([отчёт](iterations/11-cab-align.md))
