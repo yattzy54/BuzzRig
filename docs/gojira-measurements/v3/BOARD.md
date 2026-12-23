@@ -14,24 +14,24 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 220** · ✅ 51 · 🟡 130 · 🔄 2 · ➡️ 0 · ⬜ 37 · ⛔ 0
+**Всего 220** · ✅ 51 · 🟡 131 · 🔄 4 · ➡️ 0 · ⬜ 34 · ⛔ 0
 
-## Сейчас в работе (2)
+## Сейчас в работе (4)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`11-amp-voices`](TASKS.md) | 1.0 R3 | четыре усилителя с разным характером |
 | 🔄 [`11-buzz-mzero`](TASKS.md) | 1.0 R3 | BUZZ под Mezzabarba MZero Overdrive |
+| 🔄 [`11-ir-sphere`](TASKS.md) | 1.0 R3 | шар для смешивания IR |
+| 🔄 [`11-mir-align6`](TASKS.md) | 1.0 R3 | ALIGN на шесть слотов |
 
-## Можно брать по порядку волн (16)
+## Можно брать по порядку волн (14)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
 | ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig |
-| ⬜ [`20-multi-int`](TASKS.md) | 1.0 R2 | Multivoicer в BuzzRig |
-| ⬜ [`11-mir-align6`](TASKS.md) | 1.0 R3 | ALIGN на шесть слотов |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`11-cab-96k`](TASKS.md) | 1.0 R3 | громкость встроенных кабинетов на 96 кГц |
 | ⬜ [`05-nam-retire`](TASKS.md) | 1.0 R3 | старые модели NAM при опоздавшей уборке |
@@ -65,20 +65,19 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (12)
+## Ждут зависимости или решения (11)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
-| ⬜ [`11-ir-sphere`](TASKS.md) | 1.0 R3 | шар для смешивания IR | 11-mir-align6 |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей | 24-t3k-remove |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
-| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 19-synth-int, 20-multi-int, 11-amp-voices, 11-buzz-mzero |
+| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 19-synth-int, 11-amp-voices, 11-buzz-mzero |
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 
@@ -272,15 +271,15 @@
 - ⬜ `11-piezo` — Piezo отдельным путём
 - 🟡 `11-cab-align` — кнопка ALIGN на CAB: предложить, применить, отменить; шаг задержки 0,01 мс; осталось: хост, слух ([отчёт](iterations/11-cab-align.md))
 - 🟡 `11-cab-dynamics` — DYNAMICS после суммы IR, при 0 % побитно; осталось: хост, слух ([отчёт](iterations/11-cab-dynamics.md))
-- ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B
+- ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B; IR выгружены, права проверены, ждёт слуха владельца ([подготовка](iterations/11-cab-mics-prep.md))
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
 - 🟡 `11-conv-race` — гонка при загрузке IR во время игры; осталось: хост, слух ([отчёт](iterations/11-conv-race.md))
 - 🟡 `11-cab-double` — шум фильтров −138 дБ и ниже, встроенные IR побитно прежние; осталось: хост, слух ([отчёт](iterations/11-cab-double.md))
 - ✅ `11-mir-cpu` — шесть слотов до 500 мс проходят, узкое место — цепочка с HQ ([отчёт](iterations/11-mir-cpu.md))
 - 🟡 `11-mir-dsp` — шесть IR-слотов в BuzzRig: параметры, сохранение, A/B, пропавшие файлы, Mute и Solo; старые проекты побитно; осталось: CPU на свободной машине, хост, слух ([отчёт](iterations/11-mir-dsp.md))
 - 🟡 `11-mir-ui` — органы A–F на CAB, перетаскивание файлов, причина молчания слота; 94/94; осталось: живое окно, хост, слух ([отчёт](iterations/11-mir-ui.md))
-- ⬜ `11-ir-sphere` — вращающийся шар для смешивания IR
-- ⬜ `11-mir-align6` — ALIGN на шесть слотов
+- 🔄 `11-ir-sphere` — вращающийся шар для смешивания IR
+- 🔄 `11-mir-align6` — ALIGN на шесть слотов
 - ✅ `11-nam-library` — библиотека моделей .nam: поиск, фильтры, избранное, кэш; окно и подключение в `11-nam-amp` ([отчёт](iterations/11-nam-library.md))
 - ⬜ `11-nam-amp` — отдельный NAM-усилитель и локальная библиотека моделей
 </details>
@@ -372,11 +371,11 @@
 </details>
 
 <details>
-<summary><b>20 · Multivoicer / Harmonizer</b> — 0/3 готово, 2 частично</summary>
+<summary><b>20 · Multivoicer / Harmonizer</b> — 0/3 готово, 3 частично</summary>
 
 - 🟡 `20-voices` — сателлит `BuzzRig Multivoicer`, M8 ≤0,066 цента, 84/84; слух, DI и хост открыты ([отчёт](iterations/20-sat.md))
 - 🟡 `20-release` — освобождение голосов проверено офлайн; хост открыт ([отчёт](iterations/20-sat.md))
-- ⬜ `20-multi-int` — Multivoicer в BuzzRig
+- 🟡 `20-multi-int` — Multivoicer на CREATIVE, место PRE или POST, паритет с сателлитом побитно, по умолчанию выключен; осталось: хост, слух ([отчёт](iterations/20-multi-int.md))
 </details>
 
 <details>
