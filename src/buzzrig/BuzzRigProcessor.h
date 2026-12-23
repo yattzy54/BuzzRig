@@ -381,6 +381,12 @@ inline constexpr const char* kMvPosition = "mv_position";
 inline constexpr const char* kSynthPrefix = "synth_";
 inline constexpr const char* kSynthBypass = "synth_bypass";
 
+// IR ball (11-ir-sphere): the mix of the playing cab slots by turning a ball. Off by default.
+inline constexpr const char* kIrBallOn       = "irBallOn";
+inline constexpr const char* kIrBallRotation = "irBallRotation"; // -180..180 degrees, both ends are the same place
+inline constexpr const char* kIrBallTilt     = "irBallTilt";     // -180..180 degrees
+inline constexpr const char* kIrBallFocus    = "irBallFocus";    // 0..100 %
+
 // Cab slots A..F (11-mir-dsp), one row per slot. Only A and B have Mic Position / Distance.
 template <typename T>
 struct CabSlotOf { T on, level, pan, delay, phase, hpf, lpf, mute, solo, micPos, micDist; };
@@ -588,6 +594,9 @@ public:
     static constexpr int kCabAlignAuto = -1; // the first slot that plays
     void setCabAlignReference(int slot);
     int getCabAlignReference() const noexcept { return cabAlignChoice_; }
+    // All slots that play were lined up by APPLY, or found so by ALIGN, and nothing has changed since. False also means "not known":
+    // a project that was saved lined up has to be measured once.
+    bool areCabSlotsAligned() const;
 
     // Download a TONE3000 model and load it directly into an Amp slot (0..3) or Cab slot (0..5)
     void downloadAndLoadT3KModel(const t3k::Tone& tone,
@@ -776,6 +785,7 @@ private:
     CabAlignMark cabAlignMark_; // of cabAlign_; its slots are those that played
     int cabAlignChoice_ = kCabAlignAuto;
     std::optional<CabAlignUndo> cabAlignUndo_;
+    std::optional<CabAlignMark> cabAligned_; // what areCabSlotsAligned() knows
     std::atomic<std::uint32_t> rigEpoch_{0}; // +1 with every rig that replaces the playing one: project, preset, program, side
 
     // Saved state. The rig is what a side or a user preset holds; `withProject` adds MIDI map, scale and LEARN target.

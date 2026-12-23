@@ -252,6 +252,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     for (auto* card : {&namAmpCard_, &piezoCard_, &secondAmpCard_}) ampPages_.page(1).addAndMakeVisible(*card);
     eqPages_.page(1).addAndMakeVisible(palmEqCard_);
     for (auto* card : {&irSlotsCard_, &alignCard_, &secondCabCard_}) cabPages_.page(1).addAndMakeVisible(*card);
+    cabPages_.page(2).addAndMakeVisible(irBallCard_);
     eqMain_.addAndMakeVisible(eqPositionRow_);
     connectSegments(eqPositionRow_.choice(), param::kEqPosition);
     eqPositionRow_.showPlace(apvts.getRawParameterValue(param::kDoublerLayout)->load() >= 0.5f);
@@ -900,6 +901,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     if (auto* text = dynamic_cast<TextReadout*>(alignCard_.control("result"))) text->setColumns();
     refreshAlignCard();
     setupIrSlots();
+    setupIrBall();
 
     setupSectionButton(preFxPage_, preFxSecBtn_, BuzzRigProcessor::Area::PreFx, palette::kGold);
     setupSectionButton(pitchPage_, pitchSecBtn_, BuzzRigProcessor::Area::Pitch, palette::kGold);
@@ -1590,6 +1592,74 @@ void BuzzRigEditor::setupIrSlots() {
     }
 }
 
+void BuzzRigEditor::setupIrBall() {
+    for (const auto& [control, id] : {std::pair{"on", param::kIrBallOn}, std::pair{"rotation", param::kIrBallRotation},
+                                      std::pair{"tilt", param::kIrBallTilt}, std::pair{"focus", param::kIrBallFocus}})
+        connectControl(irBallCard_, control, id);
+    if (auto* b = dynamic_cast<juce::TextButton*>(irBallCard_.control("toAlign"))) {
+        b->setClickingTogglesState(false);
+        b->setTooltip(tips::forControl("irBallToAlign"));
+        b->onClick = [this] { cabPages_.show(1); };
+    }
+    auto* ball = dynamic_cast<IrSphereView*>(irBallCard_.control("ball"));
+    if (ball == nullptr) return;
+    auto& apvts = processor_.getAPVTS();
+    const std::array<juce::RangedAudioParameter*, 3> prm{apvts.getParameter(param::kIrBallRotation), apvts.getParameter(param::kIrBallTilt),
+                                                         apvts.getParameter(param::kIrBallFocus)};
+    const auto home = [&prm](size_t i) { return static_cast<double>(prm[i]->convertFrom0to1(prm[i]->getDefaultValue())); };
+    ball->setHome({home(0), home(1), home(2) * 0.01});
+    ball->setTooltip(tips::forControl("irBall"));
+    ball->onGesture = [this](bool open) { if (!open) ballDrag_.end(); };
+    ball->onChange = [this, prm](const IrSphereView::Position& p) {
+        const std::array<double, 3> value{p.rotation, p.tilt, p.focus * 100.0};
+        for (size_t i = 0; i < prm.size(); ++i) {
+            const auto write = [&](float v) {
+                const float n = prm[i]->convertTo0to1(v);
+                if (juce::exactlyEqual(n, prm[i]->getValue())) return;
+                ballDrag_.join(prm[i]);
+                prm[i]->setValueNotifyingHost(n);
+            };
+            // Over the back of the ball the number jumps from 180 to -180. Both are the same place: written one after the other,
+            // recorded automation has a step there and no line through 0, which would turn the ball the wrong way round.
+            const float now = prm[i]->convertFrom0to1(prm[i]->getValue()), then = static_cast<float>(value[i]);
+            if (i < 2 && std::abs(then - now) > 180.0f) {
+                write(now > 0.0f ? 180.0f : -180.0f);
+                write(now > 0.0f ? -180.0f : 180.0f);
+            }
+            write(then);
+        }
+    };
+    refreshIrBall();
+}
+
+void BuzzRigEditor::refreshIrBall() {
+    auto* ball = dynamic_cast<IrSphereView*>(irBallCard_.control("ball"));
+    if (ball == nullptr) return;
+    const auto raw = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
+    const bool on = raw(param::kIrBallOn) >= 0.5f, cabOn = raw(param::kCabSecOn) >= 0.5f;
+    const auto plays = processor_.getPlayingCabSlots();
+    const auto count = std::count(plays.begin(), plays.end(), true);
+    IrSphereView::Slots slots;
+    for (size_t i = 0; i < slots.size(); ++i) {
+        const auto info = processor_.getCabSlotInfo(static_cast<int>(i));
+        if (!info.isEmpty) slots[i].name = info.displayName;
+        slots[i].plays = plays[i];
+    }
+    ball->setSlots(slots);
+    ball->setOn(on && cabOn);
+    if (!ball->isBeingChanged()) ball->setPosition({raw(param::kIrBallRotation), raw(param::kIrBallTilt), raw(param::kIrBallFocus) * 0.01});
+
+    const bool aligned = processor_.areCabSlotsAligned();
+    juce::StringArray lines{!cabOn ? "NO SOUND: THE CAB SECTION IS OFF" : on ? "ON: THE FRONT SLOT IS THE LOUDEST" : "OFF: SLOTS PLAY BY THEIR LEVEL"};
+    if (count == 0) lines.add("NO SLOT PLAYS: LOAD AN IR ON PAGE 2");
+    else if (count == 1) lines.add("ONE SLOT PLAYS: NOTHING TO MIX");
+    else if (aligned) lines.add("THE SLOTS ARE ALIGNED");
+    else lines.addArray({"PRESS ALIGN FIRST: NOT CHECKED YET.", "UNALIGNED IRS CANCEL EACH OTHER"});
+    if (auto* text = dynamic_cast<TextReadout*>(irBallCard_.control("hint")); text != nullptr && text->lines() != lines) text->setLines(lines);
+    const auto state = on && cabOn && count > 0 ? EffectCard::State::Working : EffectCard::State::Off;
+    if (irBallCard_.getState() != state) irBallCard_.setState(state);
+}
+
 void BuzzRigEditor::loadIrFiles(int slot, const juce::StringArray& files) {
     if (slot < 0 || slot >= DualCabIR::kNumSlots) {
         showStatus("IR not loaded: drop the file on one of the slots");
@@ -1697,6 +1767,8 @@ void BuzzRigEditor::refreshIrSlots() {
         }
         irSlotsCard_.control(key + "Clear")->setEnabled(!s.isEmpty || error.isNotEmpty());
     }
+
+    refreshIrBall();
 
     const bool lit = std::any_of(sounds.begin() + DualCabIR::kNumCabs, sounds.end(), [](auto x) { return x == IrSlotSound::Plays; });
     const auto state = lit ? EffectCard::State::Working : EffectCard::State::Off;
@@ -3666,6 +3738,7 @@ void BuzzRigEditor::resized() {
     secondAmpCard_.setBox({776, 24, 340, 480});
     palmEqCard_.setBox({310, 24, 520, 480});
     irSlotsCard_.setBox({24, 24, 740, 480});
+    irBallCard_.setBox({24, 24, 1092, 480});
     alignCard_.setBox({780, 24, 336, 314});
     secondCabCard_.setBox({780, 346, 336, 158});
     eqPositionRow_.setBounds(356, 498, 520, 22); // beside the Doubler list

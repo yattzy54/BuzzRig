@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CabDynamics.h"
+#include "IrSphere.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -64,7 +65,7 @@ class DualCabIR {
 public:
     static constexpr int kNumSlots = 6; // A..F (R3)
     static constexpr int kNumCabs = 2;  // the original pair, Cab A and Cab B: old states and their migration know only these
-    static_assert(kNumSlots >= kNumCabs);
+    static_assert(kNumSlots >= kNumCabs && kNumSlots == IrSphere::kSlots);
     using SlotParams = std::array<CabChannelParams, kNumSlots>;
     using SlotMask = std::array<bool, kNumSlots>;
     static constexpr int kNumBuiltinPresets = 4; // 0=Clean 2x12, 1=Rust 4x12, 2=Hot 4x12, 3=BuzzOuter 4x12 Custom
@@ -81,6 +82,12 @@ public:
 
     // Audio thread, before process(). Applies only to the convolved sum.
     void setDynamics(float amount) noexcept { dynamicsAmount_ = amount; }
+
+    // 11-ir-sphere. Audio thread, before process(). On, every slot that sounds is multiplied by N times its share of the ball (the
+    // shares add up to 1), on top of its Level: at focus 0 all are as loud as without the ball. The gains glide over
+    // kSwitchFadeSeconds, not the angles, which jump from 180 to -180 degrees. Off: the mix without the ball, bit for bit.
+    struct Ball { bool on = false; float rotationDeg = 0.0f, tiltDeg = 0.0f, focus = 0.5f; };
+    void setBall(const Ball& ball) noexcept { ball_ = ball; }
 
     // Returns with the chosen IRs installed: the first process() already sounds through them. Reads IR files on
     // the calling thread (also the ones still queued on a loader thread) and never waits for that thread.
@@ -292,6 +299,7 @@ private:
     juce::AudioBuffer<float> fadeScratch_, slotScratch_, sum_;
     CabDynamics dynamics_;
     float dynamicsAmount_ = 0.0f;
+    Ball ball_;
     juce::LinearSmoothedValue<float> dryGain_; // the input, passed through while no slot is on
     bool snap_ = true;                         // the first block after prepare() / reset() starts without fades
     double sampleRate_ = 48000.0;

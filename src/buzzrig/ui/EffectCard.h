@@ -128,6 +128,7 @@ public:
         int steps = 0;                   // Steps
         Range range {};
         std::function<std::unique_ptr<juce::Component>()> make {}; // Readout
+        bool keys = false;               // Readout: takes the keyboard and shows the focus itself
     };
     struct Spec {
         juce::String id;                 // component ID of the card
@@ -368,6 +369,7 @@ private:
             }
             case Kind::Readout:
                 p.main = c.make();
+                p.takesKeys = c.keys;
                 titled = true;
                 break;
             case Kind::Label:
@@ -377,7 +379,7 @@ private:
         }
         p.main->setComponentID(spec_.id + "." + c.id);
         p.main->setTitle(spec_.title + " " + c.label);
-        p.main->setHasFocusOutline(p.takesKeys);
+        p.main->setHasFocusOutline(p.takesKeys && c.kind != Kind::Readout);
         addAndMakeVisible(*p.main);
         if (titled && c.label.isNotEmpty()) {
             p.title = makeText(c.label);

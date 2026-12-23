@@ -94,7 +94,7 @@ struct Options {
     juce::StringArray variants{"base"};
     double seconds = 20.0, warmup = 2.0;
     int repeat = 0;
-    bool paced = false, noNam = false;
+    bool paced = false, noNam = false, ball = false;
     juce::File out, nam, di;
 };
 
@@ -450,6 +450,7 @@ Options parse(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         const juce::String a(argv[i]);
         if (a == "--paced") { o.paced = true; continue; }
+        if (a == "--ball") { o.ball = true; continue; } // slots: the IR ball of 11-ir-sphere, turned in every block
         if (a == "--no-nam") { o.noNam = true; continue; }
         if (i + 1 >= argc) fail("unknown argument or missing value: " + a);
         const juce::String v{juce::CharPointer_UTF8(argv[++i])};
@@ -558,6 +559,7 @@ int main(int argc, char** argv) {
                         Cell cell = base;
                         cell.slots = n;
                         cell.conv = "uniform";
+                        if (o.ball) cell.variant = "ball";
                         cell.irMs = irMs;
                         SlotBank bank;
                         bank.prepare(cell);
@@ -568,6 +570,7 @@ int main(int argc, char** argv) {
                                            for (int i = 1; i < n; ++i)
                                                bank.params[static_cast<size_t>(i)].enabled = (at / (sr / 2)) % 2 == 0;
                                        at += block;
+                                       if (o.ball) bank.cab.setBall({true, static_cast<float>(std::remainder(at * 180.0 / sr, 360.0)), 20.0f, 0.8f});
                                        bank.process(b);
                                    }), qos);
                             continue;

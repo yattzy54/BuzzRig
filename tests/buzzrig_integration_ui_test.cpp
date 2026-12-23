@@ -336,7 +336,7 @@ juce::String pageLayout(BuzzRigEditor& editor) {
 // 16-ui-tract: the second pages beside the one of POST-FX (16-ui-shell).
 struct MorePages { int tab; const char* first; const char* second; };
 const MorePages kMorePages[] = {{Nav::Drive, "drivePageMain", "drivePageMore"}, {Nav::Amp, "ampPageMain", "ampPageMore"},
-                                {Nav::Cab, "cabPageMain", "cabPageMore"}, {Nav::Eq, "eqPageMain", "eqPageMore"}};
+                                {Nav::Cab, "cabPageMain", "cabPageMore"}, {Nav::Cab, "cabPageMain", "cabPageBall"}, {Nav::Eq, "eqPageMain", "eqPageMore"}};
 // What a control of a card is and what it shows before anything is connected.
 juce::String signature(juce::Component* c) {
     if (auto* s = dynamic_cast<juce::Slider*>(c)) {
@@ -352,6 +352,7 @@ juce::String signature(juce::Component* c) {
     if (auto* l = dynamic_cast<juce::Label*>(c)) return "caption " + l->getText();
     if (dynamic_cast<buzzrig::TextReadout*>(c) != nullptr) return "readout";
     if (dynamic_cast<buzzrig::IrSlotDisplay*>(c) != nullptr) return "slot display";
+    if (dynamic_cast<buzzrig::IrSphereView*>(c) != nullptr) return "ball";
     return "?";
 }
 struct TractCard {
@@ -423,6 +424,9 @@ std::vector<TractCard> tractCards() {
                      {{"align", "button ALIGN"}, {"apply", "button APPLY"}, {"undo", "button UNDO"}, {"reference", "switch AUTO|A|B|C|D|E|F 0"}, {"result", "readout"}}, true});
     cards.push_back({Nav::Cab, "cabPageMore", "card.secondCab", {780, 346, 336, 158}, // 21-dual-chain
                      {{"open", "caption IR SOURCE: NOT DECIDED"}}});
+    cards.push_back({Nav::Cab, "cabPageBall", "card.irBall", {24, 24, 1092, 480}, // 11-ir-sphere
+                     {{"ball", "ball"}, {"on", "button BALL ON"}, {"rotation", "knob -180..180 0 deg"}, {"tilt", "knob -180..180 0 deg"},
+                      {"focus", "knob 0..100 50 %"}, {"hint", "readout"}, {"toAlign", "button GO TO ALIGN"}}, true});
     return cards;
 }
 // 16-tooltips: everything on screen that shows a tip and that the pointer reaches at its centre.
@@ -719,7 +723,7 @@ struct GestureLog : juce::AudioProcessorParameter::Listener {
 struct TabView { int tab; const char* page; };
 const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::PreFx, nullptr}, {Nav::Pitch, nullptr}, {Nav::Drive, "drivePageMain"}, {Nav::Drive, "drivePageMore"},
                              {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
-                             {Nav::Cab, "cabPageMain"}, {Nav::Cab, "cabPageMore"}, {Nav::PostFx, "postFxPageTime"}, {Nav::PostFx, "postFxPageMod"},
+                             {Nav::Cab, "cabPageMain"}, {Nav::Cab, "cabPageMore"}, {Nav::Cab, "cabPageBall"}, {Nav::PostFx, "postFxPageTime"}, {Nav::PostFx, "postFxPageMod"},
                              {Nav::Creative, nullptr}};
 // Buttons that write no single parameter: files, browser and menus (they would open windows here), whole rigs and programs (they are
 // not recorded as gestures), the window itself. Everything else that can be pressed is pressed.
@@ -898,6 +902,23 @@ void gestures(const juce::File& temp) {
         log.host(P::kWowPedal, 50.0f);
         tick(*editor);
         count("BEND pedal", {{P::kWowPedal, 1}}, [&] { GestureWalk::drag(*treadle, treadle->getLocalBounds().getCentre().toFloat(), 40.0f); });
+        auto* ball = firstOf<buzzrig::IrSphereView>(*editor); // 11-ir-sphere: a parameter gets a gesture when it first moves
+        const auto turnBall = [&](juce::Point<float> by) {
+            const auto from = ball->ballCentre();
+            ball->mouseDown(mouseAt(*ball, from));
+            for (float part : {0.3f, 0.6f, 1.0f}) ball->mouseDrag(mouseAt(*ball, from + by * part));
+            ball->mouseUp(mouseAt(*ball, from + by));
+        };
+        count("ball sideways", {{P::kIrBallRotation, 1}}, [&] { turnBall({30.0f, 0.0f}); });
+        count("ball askew", {{P::kIrBallRotation, 1}, {P::kIrBallTilt, 1}}, [&] { turnBall({20.0f, 20.0f}); });
+        count("ball wheel", {{P::kIrBallFocus, 1}}, [&] { GestureWalk::wheel(*ball, {5.0f, 5.0f}, 0.1f); });
+        count("ball double click", {{P::kIrBallRotation, 1}, {P::kIrBallTilt, 1}, {P::kIrBallFocus, 1}}, [&] { ball->mouseDoubleClick(mouseAt(*ball, ball->ballCentre(), 2)); });
+        log.host(P::kIrBallRotation, 179.0f);
+        tick(*editor);
+        firstOf<Nav>(*editor)->onSelectTab(Nav::Cab);
+        tick(*editor);
+        count("ball over the back", {{P::kIrBallRotation, 1}}, [&] { turnBall({30.0f, 0.0f}); });
+        if (get(proc, P::kIrBallRotation) > -160.0f) wrong.add("over the back at " + juce::String(get(proc, P::kIrBallRotation)));
         count("BEND wheel", {{P::kWowPedal, 1}}, [&] { GestureWalk::wheel(*treadle, {5.0f, 5.0f}, 0.5f); });
         juce::Button* flat = nullptr;
         std::vector<juce::Component*> all;
@@ -959,6 +980,7 @@ void gestures(const juce::File& temp) {
                 auto* c = firstOf<buzzrig::DualSpeakerStack>(e);
                 hold(*c, {static_cast<float>(c->getWidth()) * x, static_cast<float>(c->getHeight()) * 0.62f});
             });
+        grabAndClose("IR ball", [&](BuzzRigEditor& e) { auto* c = firstOf<buzzrig::IrSphereView>(e); hold(*c, c->ballCentre()); });
         grabAndClose("trance gate step", [&](BuzzRigEditor& e) { auto* c = firstOf<buzzrig::TranceGateSteps>(e); hold(*c, c->cellBounds(3).getCentre()); });
         check(wrong.isEmpty() && held.size() > 100, "GE4 a window closed in the middle of a drag closes the gesture", juce::String(held.size()) + " held; " + wrong.joinIntoString("; "));
 
@@ -1644,7 +1666,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place; only SUB, PRE-EQ, HM-2, the IR slots and ALIGN are connected",
+        check(wrong.isEmpty() && cards.size() == 13, "V1 thirteen modules, each shown in exactly one place; only SUB, PRE-EQ, HM-2, the IR slots, ALIGN and the IR ball are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -1944,7 +1966,9 @@ int main(int argc, char** argv) {
                     if (shownUnder(b, editor.get()) != (pg.tab == tab)) buttons.add(juce::String(id) + " @ " + Nav::tabLabel(tab));
                     if (pg.tab != tab) continue;
                     const auto a = editor->getLocalArea(b, b->getLocalBounds());
-                    const auto place = juce::Rectangle<int>(id == pg.first ? 756 : 942, 697, 180, 26);
+                    // three buttons share the place of two on CAB (11-ir-sphere)
+                    const auto place = tab == Nav::Cab ? juce::Rectangle<int>(id == pg.first ? 756 : juce::String(id) == "cabPageMore" ? 880 : 1004, 697, 118, 26)
+                                                       : juce::Rectangle<int>(id == pg.first ? 756 : 942, 697, 180, 26);
                     if (a != place) buttons.add(juce::String(id) + " at " + a.toString());
                     if (selector != nullptr && a.intersects(editor->getLocalArea(selector, selector->getLocalBounds())))
                         buttons.add(juce::String(id) + " on the amp selector");
@@ -2157,6 +2181,180 @@ int main(int argc, char** argv) {
                   "AL3 ALIGN and a doubtful result change nothing, APPLY sets the three values, UNDO restores the project");
             check(cut.isEmpty(), "AL4 texts whole, buttons reachable, nothing on top of anything at 100, 150 and 200 %", cut.joinIntoString("; "));
         }
+    }
+
+    // ---------------- 11-ir-sphere: the IR ball on CAB page 3 ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        const char* names[] = {"SM57 cap edge", "e906", "MD421 off axis", "RE20", "U87 room 40 cm", "Ribbon 121 dark take 2"};
+        for (int i = 0; i < 6; ++i) { // the same cabinet, each microphone a little later
+            juce::AudioBuffer<float> b(1, 2880);
+            b.clear();
+            b.setSample(0, 0, 0.001f);
+            for (int n = 20 + 12 * i; n < 2880; ++n) {
+                const float t = static_cast<float>(n - 20 - 12 * i) / 48000.0f;
+                b.setSample(0, n, 0.5f * (std::exp(-t * 1500.0f) * std::sin(16300.0f * t + 0.4f) + 0.4f * std::exp(-t * 300.0f) * std::sin(2600.0f * t)));
+            }
+            const auto file = temp.getChildFile(juce::String(names[i]) + ".wav");
+            juce::WavAudioFormat wav;
+            auto os = std::make_unique<juce::FileOutputStream>(file);
+            if (std::unique_ptr<juce::AudioFormatWriter> w{wav.createWriterFor(os.get(), 48000.0, 1, 32, {}, 0)}) {
+                os.release();
+                w->writeFromAudioSampleBuffer(b, 0, b.getNumSamples());
+            }
+            proc.loadCabIrFileAsync(i, file, names[i]);
+            for (int k = 0; k < 200 && proc.isCabIrLoadPending(i); ++k) juce::Thread::sleep(5);
+        }
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
+        const auto untouched = stateOf(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        firstOf<Nav>(*editor)->onSelectTab(Nav::Cab);
+        dynamic_cast<juce::Button*>(byId(*editor, "cabPageBall"))->onClick();
+        tick(*editor);
+        auto* card = dynamic_cast<EffectCard*>(byId(*editor, "card.irBall"));
+        auto* ball = firstOf<buzzrig::IrSphereView>(*editor);
+        auto* text = dynamic_cast<buzzrig::TextReadout*>(card->control("hint"));
+        check(stateOf(proc) == untouched && ball->getWidth() >= 420 && ball->getHeight() >= 250, "IB1 opening the page changes nothing, the ball has its room", ball->getBounds().toString());
+
+        juce::StringArray cut, seen;
+        const auto look2 = [&](const char* shot) {
+            tick(*editor);
+            for (const auto& line : text->lines())
+                if (juce::GlyphArrangement::getStringWidth(buzzrig::tokens::typography::monoFont(11.0f, true), line) > static_cast<float>(text->getWidth() - 12)) cut.add(line);
+            cut.addArray(scaleFaults(*editor, shots, juce::String("ball-") + shot + "-"));
+            seen.add(card->stateText() + ": " + text->lines().joinIntoString(" / "));
+        };
+        look2("off");
+        dynamic_cast<juce::Button*>(byId(*editor, P::kIrBallOn))->setToggleState(true, juce::sendNotificationSync);
+        look2("on");
+        proc.measureCabAlignment();
+        proc.applyCabAlignment();
+        look2("aligned");
+        dynamic_cast<juce::Button*>(card->control("toAlign"))->onClick();
+        tick(*editor);
+        const bool gone = !shownUnder(card, editor.get()) && shownUnder(byId(*editor, "card.align"), editor.get());
+        if (shots != juce::File()) scaleFaults(*editor, shots, "ball-align-page-");
+        dynamic_cast<juce::Button*>(byId(*editor, "cabPageBall"))->onClick();
+        set(proc, P::kCabSlots[3].delay, 4.0f);
+        look2("one-moved");
+        set(proc, P::kCabSlots[3].mute, 1.0f); // the slot that is out of line plays no more
+        look2("five");
+        set(proc, P::kCabSlots[0].solo, 1.0f);
+        look2("one");
+        set(proc, P::kCabSecOn, 0.0f);
+        look2("section-off");
+        set(proc, P::kCabSecOn, 1.0f);
+        set(proc, P::kCabSlots[0].mute, 1.0f);
+        look2("none");
+        set(proc, P::kCabSlots[0].mute, 0.0f);
+        set(proc, P::kCabSlots[0].solo, 0.0f);
+        set(proc, P::kCabSlots[3].mute, 0.0f);
+        const juce::StringArray expected{
+            "OFF: OFF: SLOTS PLAY BY THEIR LEVEL / PRESS ALIGN FIRST: NOT CHECKED YET. / UNALIGNED IRS CANCEL EACH OTHER",
+            "ON: ON: THE FRONT SLOT IS THE LOUDEST / PRESS ALIGN FIRST: NOT CHECKED YET. / UNALIGNED IRS CANCEL EACH OTHER",
+            "ON: ON: THE FRONT SLOT IS THE LOUDEST / THE SLOTS ARE ALIGNED",
+            "ON: ON: THE FRONT SLOT IS THE LOUDEST / PRESS ALIGN FIRST: NOT CHECKED YET. / UNALIGNED IRS CANCEL EACH OTHER",
+            "ON: ON: THE FRONT SLOT IS THE LOUDEST / THE SLOTS ARE ALIGNED",
+            "ON: ON: THE FRONT SLOT IS THE LOUDEST / ONE SLOT PLAYS: NOTHING TO MIX",
+            "OFF: NO SOUND: THE CAB SECTION IS OFF / ONE SLOT PLAYS: NOTHING TO MIX",
+            "OFF: ON: THE FRONT SLOT IS THE LOUDEST / NO SLOT PLAYS: LOAD AN IR ON PAGE 2"};
+        check(gone && seen == expected, "IB2 what the page says in every state, GO TO ALIGN opens page 2", seen.joinIntoString(" | "));
+        check(cut.isEmpty(), "IB3 texts whole, nothing on top of anything at 100, 150 and 200 %", cut.joinIntoString("; "));
+
+        // the ball moves the parameters, the knobs move the ball, the host moves both
+        tick(*editor);
+        juce::StringArray faults;
+        const auto knob = [&](const char* id) { return dynamic_cast<juce::Slider*>(byId(*editor, id)); };
+        const auto agree = [&](const juce::String& what) {
+            tick(*editor);
+            const auto p = ball->position();
+            if (std::abs(p.rotation - get(proc, P::kIrBallRotation)) > 0.051 || std::abs(p.tilt - get(proc, P::kIrBallTilt)) > 0.051 || std::abs(p.focus * 100.0 - get(proc, P::kIrBallFocus)) > 0.051
+                || std::abs(knob(P::kIrBallRotation)->getValue() - get(proc, P::kIrBallRotation)) > 0.001 || std::abs(knob(P::kIrBallFocus)->getValue() - get(proc, P::kIrBallFocus)) > 0.001)
+                faults.add(what + " " + juce::String(p.rotation, 2) + " " + juce::String(p.tilt, 2) + " " + juce::String(p.focus, 3));
+        };
+        const auto drag = [&](juce::Point<float> by) {
+            const auto from = ball->ballCentre();
+            ball->mouseDown(mouseAt(*ball, from));
+            for (int k = 1; k <= 8; ++k) { ball->mouseDrag(mouseAt(*ball, from + by * (static_cast<float>(k) / 8.0f))); tick(*editor); } // the timer runs under the hand
+            ball->mouseUp(mouseAt(*ball, from + by));
+        };
+        drag({40.0f, 25.0f});
+        const float r1 = get(proc, P::kIrBallRotation), t1 = get(proc, P::kIrBallTilt);
+        if (r1 < 5.0f || t1 < 3.0f || get(proc, P::kIrBallFocus) != 50.0f) faults.add("drag to " + juce::String(r1) + " / " + juce::String(t1));
+        agree("drag");
+        ball->keyPressed(juce::KeyPress(juce::KeyPress::rightKey));
+        if (std::abs(get(proc, P::kIrBallRotation) - r1 - 5.0f) > 0.06f) faults.add("arrow key");
+        agree("key");
+        knob(P::kIrBallTilt)->setValue(-60.0, juce::sendNotificationSync);
+        agree("knob");
+        set(proc, P::kIrBallFocus, 90.0f);
+        set(proc, P::kIrBallRotation, -150.0f);
+        agree("host");
+        if (knob(P::kIrBallRotation)->getTextFromValue(-150.0) != "-150.0 deg" || knob(P::kIrBallTilt)->getTextFromValue(0.0) != "0.0 deg") faults.add(knob(P::kIrBallRotation)->getTextFromValue(-150.0));
+        if (!ball->getWantsKeyboardFocus()) faults.add("no keyboard");
+        ball->mouseDoubleClick(mouseAt(*ball, ball->ballCentre(), 2));
+        if (get(proc, P::kIrBallRotation) != 0.0f || get(proc, P::kIrBallTilt) != 0.0f || get(proc, P::kIrBallFocus) != 50.0f) faults.add("double click");
+        agree("double click");
+        check(faults.isEmpty(), "IB4 ball, knobs and host stay together", faults.joinIntoString("; "));
+
+        // over the back the host gets a step from one end to the other, not a line through the front
+        struct Values : juce::AudioProcessorParameter::Listener {
+            juce::RangedAudioParameter& prm;
+            std::vector<float> got;
+            explicit Values(juce::RangedAudioParameter& p) : prm(p) { prm.addListener(this); }
+            ~Values() override { prm.removeListener(this); }
+            void parameterValueChanged(int, float v) override { got.push_back(prm.convertFrom0to1(v)); }
+            void parameterGestureChanged(int, bool) override {}
+        };
+        set(proc, P::kIrBallRotation, 170.0f);
+        tick(*editor);
+        bool ends = false, wrongWay = false;
+        {
+            Values values(*proc.getAPVTS().getParameter(P::kIrBallRotation));
+            drag({60.0f, 0.0f});
+            for (size_t i = 1; i < values.got.size(); ++i) {
+                ends = ends || (values.got[i - 1] == 180.0f && values.got[i] == -180.0f);
+                wrongWay = wrongWay || (std::abs(values.got[i] - values.got[i - 1]) > 90.0f && !(values.got[i - 1] == 180.0f && values.got[i] == -180.0f));
+            }
+        }
+        check(ends && !wrongWay && get(proc, P::kIrBallRotation) < -150.0f, "IB5 dragged over the back: 180, then -180, no other jump", juce::String(get(proc, P::kIrBallRotation), 1));
+
+        auto* learn = dynamic_cast<juce::Button*>(byId(*editor, "midiLearn"));
+        learn->setToggleState(true, juce::sendNotificationSync);
+        juce::StringArray targets;
+        for (const auto& t : firstOf<MidiLearnLayer>(*editor)->targets()) targets.add(t.paramId);
+        learn->setToggleState(false, juce::sendNotificationSync);
+        check(targets.contains(P::kIrBallOn) && targets.contains(P::kIrBallRotation) && targets.contains(P::kIrBallTilt) && targets.contains(P::kIrBallFocus), "IB6 all four are MIDI Learn targets", targets.joinIntoString(" "));
+        if (shots != juce::File()) { // for the owner: turned, sharp
+            set(proc, P::kIrBallRotation, 35.0f);
+            set(proc, P::kIrBallTilt, -20.0f);
+            set(proc, P::kIrBallFocus, 80.0f);
+            proc.measureCabAlignment();
+            proc.applyCabAlignment();
+            tick(*editor);
+            scaleFaults(*editor, shots, "ball-turned-");
+        }
+
+        // For the report only: one frame of a turn, of the whole window through the part that changed.
+        for (const int pct : {100, 200}) {
+            editor->setUiScale(pct);
+            tick(*editor);
+            for (const float screen : {1.0f, 2.0f}) {
+                std::vector<double> ms;
+                for (int i = 0; i < 40; ++i) {
+                    ball->setPosition({i * 9.0, i * 4.0, 0.5});
+                    const auto area = editor->getLocalArea(ball, ball->getLocalBounds());
+                    const double t0 = juce::Time::getMillisecondCounterHiRes();
+                    editor->createComponentSnapshot(area, true, screen);
+                    ms.push_back(juce::Time::getMillisecondCounterHiRes() - t0);
+                }
+                std::sort(ms.begin(), ms.end());
+                std::cout << "INFO  ball in the window, UI " << pct << " %, screen " << screen << "x: median " << ms[20] << " ms, slowest " << ms.back() << " ms\n";
+            }
+        }
+        editor->setUiScale(100);
     }
 
     // ---------------- 16-ui-shell: module cards of the modules that are not connected ----------------
@@ -2703,7 +2901,7 @@ int main(int argc, char** argv) {
         three.show(9);
         three.show(-1);
         check(seen == std::vector<int>{2, 2, 0} && three.page(0).isVisible() && !three.page(2).isVisible()
-                  && byId(host, "c")->getRight() == buzzrig::PageSwitch::kRight && byId(host, "a")->getX() == 570,
+                  && byId(host, "c")->getRight() == buzzrig::PageSwitch::kRight && byId(host, "a")->getX() == 756,
               "P6 three pages: one shown, out-of-range clamped, buttons right-aligned");
     }
 
@@ -2801,7 +2999,7 @@ int main(int argc, char** argv) {
                        "cabFOn;cabFLevel;cabFPan;cabFDelay;cabFPhase;cabFHpf;cabFLpf;cabFMute;cabFSolo;"
                        "mv_key;mv_scale;mv_voices;mv_detune;mv_mix;mv_mode;mv_humanize;mv_bypass;mv_position;"
                        "synth_osc_wave;synth_cutoff;synth_resonance;synth_env_mod;synth_attack;synth_decay;synth_sustain;"
-                       "synth_release;synth_mode;synth_mix;synth_bypass;synth_slope;synth_source;", "T10b new parameters only at the end", added);
+                       "synth_release;synth_mode;synth_mix;synth_bypass;synth_slope;synth_source;irBallOn;irBallRotation;irBallTilt;irBallFocus;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales
@@ -3381,7 +3579,7 @@ int main(int argc, char** argv) {
                     nav->onSelectTab(tab);
                     tick(*editor);
                     juce::StringArray pages;
-                    for (auto* id : {"drivePageMore", "ampPageMore", "cabPageMore", "eqPageMore", "postFxPageMod",
+                    for (auto* id : {"drivePageMore", "ampPageMore", "cabPageBall", "cabPageMore", "eqPageMore", "postFxPageMod",
                                      "drivePageMain", "ampPageMain", "cabPageMain", "eqPageMain", "postFxPageTime"})
                         if (auto* b = byId(*editor, id); b != nullptr && shownUnder(b, editor.get())) pages.add(id);
                     if (pages.isEmpty()) pages.add({});
@@ -3427,7 +3625,7 @@ int main(int argc, char** argv) {
             };
             for (int tab = 0; tab < Nav::kTabs; ++tab) {
                 nav->onSelectTab(tab);
-                for (const char* page : {"drivePageMore", "cabPageMore", "postFxPageMod", "drivePageMain", "cabPageMain", "postFxPageTime"})
+                for (const char* page : {"drivePageMore", "cabPageBall", "cabPageMore", "postFxPageMod", "drivePageMain", "cabPageMain", "postFxPageTime"})
                     if (auto* b = dynamic_cast<juce::Button*>(byId(*editor, page)); b != nullptr && shownUnder(b, editor.get())) {
                         b->onClick();
                         lookFor();

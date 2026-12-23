@@ -1,5 +1,5 @@
 // TractCards — the planned modules of the PITCH, DRIVE, MOD, AMP, EQ and CAB tabs as data (16-ui-tract). Only
-// SUB (21-sub-block), PRE-EQ (10-eq-connect), HM-2 (21-hm2), ALIGN (11-cab-align), the IR slots (11-mir-ui) and the EQ position (12-eq-position) are connected, by the editor; nothing here processes audio. The connecting tasks attach to control(id);
+// SUB (21-sub-block), PRE-EQ (10-eq-connect), HM-2 (21-hm2), ALIGN (11-cab-align), the IR slots (11-mir-ui), the IR ball (11-ir-sphere) and the EQ position (12-eq-position) are connected, by the editor; nothing here processes audio. The connecting tasks attach to control(id);
 // card ids and control ids are stable. A control set holds only what the task card or the DSP header names; ranges and
 // defaults are shown only where one of them defines them.
 #pragma once
@@ -11,6 +11,7 @@
 #include "buzzrig/dsp/PreEq.h"
 #include "buzzrig/ui/CardBuilder.h"
 #include "buzzrig/ui/IrSlots.h"
+#include "buzzrig/ui/IrSphereView.h"
 
 namespace buzzrig {
 
@@ -261,6 +262,19 @@ inline EffectCard::Spec alignCardSpec() {
             {tract::button("align", "ALIGN", {24, 98, 90, 28}), tract::button("apply", "APPLY", {123, 98, 90, 28}),
              tract::button("undo", "UNDO", {222, 98, 90, 28}),
              reference, tract::text("result", {24, 176, 288, 100}, {"DELAY: --   PHASE: --"})}};
+}
+
+// ---- CAB page 3 ----
+// 11-ir-sphere: the ball, the same three values as knobs (MIDI Learn, typing), the switch and what is missing for a good mix.
+inline EffectCard::Spec irBallCardSpec() {
+    auto ball = readout<IrSphereView>("ball", "", {18, 96, 730, 346}, [](IrSphereView& view) { view.setBackdrop(tokens::surface::bgBase); });
+    ball.keys = true;
+    return {"card.irBall", "IR BALL", {},
+            {ball, tract::button("on", "BALL ON", {772, 98, 296, 32}),
+             tract::knob("rotation", "ROTATION", {772, 172, 88, 88}, {-180.0, 180.0, 0.0, 0.1, 1.0, "deg"}),
+             tract::knob("tilt", "TILT", {876, 172, 88, 88}, {-180.0, 180.0, 0.0, 0.1, 1.0, "deg"}),
+             tract::knob("focus", "FOCUS", {980, 172, 88, 88}, {0.0, 100.0, 50.0, 0.1, 1.0, "%"}),
+             tract::text("hint", {772, 290, 296, 92}, {"OFF"}), tract::button("toAlign", "GO TO ALIGN", {772, 396, 296, 28})}};
 }
 
 // 21-dual-chain, cab side: where the IR of the second branch comes from is not decided, so there is no control.

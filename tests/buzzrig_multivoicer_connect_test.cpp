@@ -278,13 +278,15 @@ int main(int argc, char** argv) {
         const auto& all = p.getParameters();
         const auto desc = buzzrig::card::multivoicerModuleDesc();
         juce::StringArray wrong;
+        int first = 0; // later tasks stand behind the nine
+        while (first < all.size() - 9 && dynamic_cast<juce::RangedAudioParameter*>(all[first])->getParameterID() != P::kMvKey) ++first;
         for (int i = 0; i < 9; ++i) {
-            auto* prm = dynamic_cast<juce::RangedAudioParameter*>(all[all.size() - 13 - 9 + i]);
+            auto* prm = dynamic_cast<juce::RangedAudioParameter*>(all[first + i]);
             const auto& d = desc.params[size_t(i)];
             if (prm->paramID != "mv_" + juce::String(d.id) || prm->getVersionHint() != 13
                 || std::abs(prm->convertFrom0to1(prm->getDefaultValue()) - (d.id == "bypass" ? 1.0 : d.def)) > 1.0e-4) wrong.add(prm->paramID);
         }
-        check(wrong.isEmpty(), "P1 nine parameters in front of the Synth, bypassed by default", wrong.joinIntoString(" "));
+        check(wrong.isEmpty(), "P1 nine parameters in a row, bypassed by default", wrong.joinIntoString(" "));
     }
 
     // ---------------- parity

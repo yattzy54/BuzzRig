@@ -1073,6 +1073,14 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slot
     const float scale = numSounding <= 1 ? 1.0f : numSounding == 2 ? 0.70710678f
                                                                    : 1.0f / std::sqrt(static_cast<float>(numSounding));
 
+    std::array<float, kNumSlots> slotGain;
+    slotGain.fill(scale);
+    const bool ball = ball_.on && numSounding > 0;
+    if (ball) {
+        const auto share = IrSphere::weights(sounds, ball_.rotationDeg, ball_.tiltDeg, ball_.focus);
+        for (size_t i = 0; i < share.size(); ++i) slotGain[i] = scale * static_cast<float>(numSounding) * share[i];
+    }
+
     const bool snap = std::exchange(snap_, false);
     const auto aim = [snap](juce::LinearSmoothedValue<float>& gain, float target) {
         if (snap) gain.setCurrentAndTargetValue(target);
@@ -1088,12 +1096,14 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slot
         if (sounds[i] && cab.active != nullptr) {
             if (!cab.running || cab.flushLeft > 0)
                 cab.inGain.setCurrentAndTargetValue(0.0f);
+            // With the ball the others make room in a straight line: the new slot comes in at its input alone, or both fades
+            // together would leave a hole. One that still rings out keeps both, its old sound must not jump up.
             if (!cab.running)
-                cab.outGain.setCurrentAndTargetValue(0.0f);
+                cab.outGain.setCurrentAndTargetValue(ball ? slotGain[i] : 0.0f);
             cab.running = true;
             cab.flushLeft = 0;
             aim(cab.inGain, 1.0f);
-            aim(cab.outGain, scale);
+            aim(cab.outGain, slotGain[i]);
         } else if (cab.running) {
             aim(cab.outGain, 0.0f);
         }

@@ -223,18 +223,19 @@ void parameters() {
     juce::StringArray want{"cabAMute", "cabASolo", "cabBMute", "cabBSolo"}, got, wrong;
     for (const char* s : {"C", "D", "E", "F"})
         for (const char* what : {"On", "Level", "Pan", "Delay", "Phase", "Hpf", "Lpf", "Mute", "Solo"}) want.add(juce::String("cab") + s + what);
-    int highest = 0;
+    int highest = 0, first = 0;
     const auto& all = p.getParameters();
+    while (first < all.size() && dynamic_cast<juce::RangedAudioParameter*>(all[first])->getParameterID() != slot(0).mute) ++first;
     for (int i = 0; i < all.size(); ++i) {
         const auto* prm = dynamic_cast<juce::RangedAudioParameter*>(all[i]);
-        if (prm->getParameterID().startsWith("mv_") || prm->getParameterID().startsWith("synth_")) continue; // 20-multi-int, 19-synth-int, behind them
-        if (i >= all.size() - 40 - 9 - 13) {
+        if (i >= first + 40) break; // later tasks stand behind them
+        if (i >= first) {
             got.add(prm->getParameterID());
             if (prm->getVersionHint() != 12) wrong.add(prm->getParameterID());
         } else
             highest = std::max(highest, prm->getVersionHint());
     }
-    check(got == want && wrong.isEmpty() && highest == 11, "P1 40 parameters in the order of the report, hint 12 behind 11, in front of the Multivoicer", got.joinIntoString(" "));
+    check(got == want && wrong.isEmpty() && highest == 11, "P1 40 parameters in the order of the report, hint 12 behind 11", got.joinIntoString(" "));
     for (int i = 2; i < kSlots; ++i)
         for (const auto& [own, a] : {std::pair{slot(i).level, slot(0).level}, std::pair{slot(i).pan, slot(0).pan},
                                      std::pair{slot(i).hpf, slot(0).hpf}, std::pair{slot(i).lpf, slot(0).lpf}}) {

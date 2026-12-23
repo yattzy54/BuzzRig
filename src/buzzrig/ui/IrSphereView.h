@@ -66,6 +66,12 @@ public:
         on_ = on;
         refresh();
     }
+    bool isBeingChanged() const noexcept { return gesture_ || drag_ != Drag::None; }
+    // A plain ground of its own: nothing behind the ball has to be painted again while it turns.
+    void setBackdrop(juce::Colour c) {
+        backdrop_ = c;
+        setOpaque(c.isOpaque());
+    }
     void setHome(const Position& p) { home_ = legal(p); } // where a double click goes: the defaults of the parameters
 
     // Middle of a slot's point, in pixels of this component; z is its depth. Meaningful for a playing slot only.
@@ -80,6 +86,7 @@ public:
     float ballRadius() const noexcept { return radius_; }
 
     void resized() override {
+        back_ = front_ = {};
         auto area = getLocalBounds().toFloat().reduced(tokens::spacing::md);
         list_ = area.removeFromRight(juce::jlimit(150.0f, 230.0f, area.getWidth() * 0.38f));
         area.removeFromRight(tokens::spacing::md);
@@ -91,10 +98,11 @@ public:
     }
 
     void paint(juce::Graphics& g) override {
-        paintGlassBack(g);
+        if (backdrop_.isOpaque()) g.fillAll(backdrop_);
+        still(g, back_, [this](juce::Graphics& to) { paintGlassBack(to); });
         paintLines(g, false);
         paintPoints(g, false);
-        paintGlassFront(g);
+        still(g, front_, [this](juce::Graphics& to) { paintGlassFront(to); });
         paintLines(g, true);
         paintPoints(g, true);
         paintLabels(g);
@@ -236,6 +244,27 @@ private:
         return tokens::accent::cyberPurple.interpolatedWith(tokens::accent::neonCyan, juce::jlimit(0.0f, 1.0f, near01 * 1.5f - 0.35f));
     }
     juce::Rectangle<float> ball() const { return juce::Rectangle<float>(radius_ * 2, radius_ * 2).withCentre(centre_); }
+
+    // The glass does not move while the ball turns, and its large gradients are most of the paint time: it is kept as a picture at
+    // the pixels of the screen, painted again only for another size, scale or On / Off.
+    struct Still {
+        juce::Image image;
+        float scale = 0.0f;
+        bool on = false;
+    };
+    template <class Paint>
+    void still(juce::Graphics& g, Still& s, Paint&& paintIt) const {
+        const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
+        const auto area = ball().expanded(18.0f).getSmallestIntegerContainer(); // the halo and the shadow under the ball
+        const int size = juce::jmax(1, static_cast<int>(std::ceil(static_cast<float>(area.getWidth()) * scale)));
+        if (s.image.getWidth() != size || !juce::exactlyEqual(s.scale, scale) || s.on != on_) {
+            s = {juce::Image(juce::Image::ARGB, size, size, true), scale, on_};
+            juce::Graphics to(s.image);
+            to.addTransform(juce::AffineTransform::translation(-area.getPosition().toFloat()).scaled(scale));
+            paintIt(to);
+        }
+        g.drawImageTransformed(s.image, juce::AffineTransform::scale(1.0f / scale).translated(area.getPosition().toFloat()));
+    }
 
     void paintGlassBack(juce::Graphics& g) const {
         g.setGradientFill({juce::Colours::black.withAlpha(0.55f), centre_.x, centre_.y + radius_ + 8.0f, juce::Colours::transparentBlack,
@@ -447,6 +476,8 @@ private:
         return {};
     }
 
+    juce::Colour backdrop_;
+    Still back_, front_;
     Slots slots_;
     Position position_, home_;
     bool on_ = true;

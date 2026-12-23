@@ -54,10 +54,11 @@ public:
 
     void layout(juce::Rectangle<int> tabArea) {
         for (auto& p : pages_) p->setBounds(tabArea);
+        const int n = getNumPages(), width = n <= 2 ? kWidth : (2 * kWidth + kGap - (n - 1) * kGap) / n; // three share the place of two
         int x = kRight + kGap;
-        for (int i = getNumPages() - 1; i >= 0; --i) {
-            x -= kWidth + kGap;
-            buttons_[static_cast<size_t>(i)]->setBounds(x, kTop, kWidth, kHeight);
+        for (int i = n - 1; i >= 0; --i) {
+            x -= width + kGap;
+            buttons_[static_cast<size_t>(i)]->setBounds(x, kTop, width, kHeight);
         }
     }
 

@@ -572,6 +572,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         jassert(ok && error.empty());
         juce::ignoreUnused(ok);
     }
+
+    // 11-ir-sphere: version hint 15 (14 belongs to 19-synth-int, installed first). Off by default: older sessions and new instances sound as before.
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kIrBallOn, 15}, "IR Ball On", false));
+    // Own snapping: steps of 0.1 counted from -180 miss 0 by a rounding error.
+    const juce::NormalisableRange<float> degrees(-180.0f, 180.0f, [](float a, float b, float n) { return a + (b - a) * n; },
+                                                 [](float a, float b, float v) { return (v - a) / (b - a); },
+                                                 [](float a, float b, float v) { return std::clamp(std::round(v * 10.0f) / 10.0f + 0.0f, a, b); });
+    for (const auto& [id, name] : {std::pair{param::kIrBallRotation, "IR Ball Rotation"}, std::pair{param::kIrBallTilt, "IR Ball Tilt"}})
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id, 15}, name, degrees, 0.0f,
+            juce::AudioParameterFloatAttributes().withLabel("deg").withStringFromValueFunction([](float v, int) { return juce::String(v, 1); })));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{param::kIrBallFocus, 15}, "IR Ball Focus",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 50.0f, juce::AudioParameterFloatAttributes().withLabel("%")));
     return {p.begin(), p.end()};
 }
 
@@ -2196,6 +2208,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     const int cabSecOvr = cabSecOnOverride_.load(std::memory_order_acquire);
     if ((cabSecOvr >= 0) ? (cabSecOvr != 0) : getBool(param::kCabSecOn)) {
         cabEngine_.setDynamics(getRaw(param::kCabDynamics) * 0.01f);
+        cabEngine_.setBall({getBool(param::kIrBallOn), getRaw(param::kIrBallRotation), getRaw(param::kIrBallTilt), getRaw(param::kIrBallFocus) * 0.01f});
         cabEngine_.process(buffer, readCabParams(), true);
     } else {
         // 07-od-stale: both slots off instead of no call. They fade out, forget the note and are then not run at all;
@@ -3126,6 +3139,10 @@ void BuzzRigProcessor::measureCabAlignment() {
     }
     cabAlign_.reference = ref;
     finish(fits >= 2 ? S::Suggested : S::Unsure);
+    if (getCabAlignment().alreadySet) {
+        cabAligned_ = cabAlignMark_;
+        for (size_t i = 0; i < plays.size(); ++i) cabAligned_->slots[i] = cabAlign_.slots[i].fits();
+    }
 }
 
 void BuzzRigProcessor::applyCabAlignment() {
@@ -3151,8 +3168,21 @@ void BuzzRigProcessor::applyCabAlignment() {
     undo.after.key = cabAlignMark_.key;
     undo.after.values = readCabAlignValues();
     cabAlignUndo_ = undo;
+    cabAligned_ = undo.after;
     cabAlign_.state = CabAlign::State::Applied;
     setStatusMessage("Cab " + names.joinIntoString(", ") + " aligned");
+}
+
+bool BuzzRigProcessor::areCabSlotsAligned() const {
+    const auto plays = getPlayingCabSlots();
+    if (std::count(plays.begin(), plays.end(), true) < 2) return true;
+    if (!cabAligned_) return false;
+    auto mark = *cabAligned_;
+    for (size_t i = 0; i < plays.size(); ++i) {
+        if (plays[i] && !mark.slots[i]) return false;
+        mark.slots[i] = plays[i]; // the others may change
+    }
+    return stillTrue(mark);
 }
 
 void BuzzRigProcessor::undoCabAlignment() {
@@ -3727,7 +3757,8 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kGlitchFilter, param::kGlitchMix, param::kGlitchSync, param::kGlitchBypass, param::kGlitchBpm,
                            param::kGlitchSmooth, param::kGlitchSeed, param::kCabDynamics,
                            param::kMvKey, param::kMvScale, param::kMvVoices, param::kMvDetune, param::kMvMix, param::kMvMode,
-                           param::kMvHumanize, param::kMvBypass, param::kMvPosition};
+                           param::kMvHumanize, param::kMvBypass, param::kMvPosition,
+                           param::kIrBallOn, param::kIrBallRotation, param::kIrBallTilt, param::kIrBallFocus};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (size_t i = 0; i < param::kCabSlots.size(); ++i) {

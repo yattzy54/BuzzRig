@@ -127,6 +127,8 @@ private:
     void refreshSynthCard(); // state, envelope, the notes that sound
     void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
     void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
+    void setupIrBall();
+    void refreshIrBall(); // 11-ir-sphere: the ball follows the parameters and the slots; what is missing for a good mix
     void setupIrSlots();
     void refreshIrSlots(); // 11-mir-ui: which of the slots A..F are heard, what is in them, what went wrong
     void refreshHm2Card(); // state and the two lines that say what HM-2 replaces or why it is silent
@@ -460,6 +462,8 @@ private:
     EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};
     EffectCard palmEqCard_{palmEqCardSpec()};
     EffectCard irSlotsCard_{irSlotsCardSpec()}, alignCard_{alignCardSpec()}, secondCabCard_{secondCabCardSpec()};
+    ParamDrag ballDrag_; // declared before the ball: closing the window under the hand ends the gesture through it
+    EffectCard irBallCard_{irBallCardSpec()};
     EqPositionRow eqPositionRow_; // 12-eq-position
 
     // Pages (window state only). Page 1 of DRIVE, AMP, CAB and EQ holds the working controls.
@@ -473,7 +477,8 @@ private:
         2303};
     PageSwitch cabPages_{cabPage_, canvas_,
         {{"cabPageMain", "CAB A / B", "CAB page 1: cabinets A and B. Drop an IR file on the left or the right half to load it"},
-         {"cabPageMore", "IR C-F / ALIGN / 2ND", "CAB page 2: IR slots C to F and Align for all slots that play. A second cab is planned and does nothing yet"}},
+         {"cabPageMore", "IR C-F / ALIGN", "CAB page 2: IR slots C to F and Align for all slots that play. A second cab is planned and does nothing yet"},
+         {"cabPageBall", "IR BALL", "CAB page 3: the IR ball mixes all slots that play when you turn it"}},
         2304};
     PageSwitch eqPages_{eqPage_, canvas_,
         {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, American EQ, British Console and British Vintage, and the place of the EQ"},

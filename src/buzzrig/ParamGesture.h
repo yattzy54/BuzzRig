@@ -5,6 +5,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -32,6 +33,12 @@ public:
         end();
         params_ = std::move(params);
         for (auto* p : params_) p->beginChangeGesture();
+    }
+    // One more parameter for the running drag: a control that moves several opens the gesture of each when it first moves.
+    void join(juce::RangedAudioParameter* param) {
+        if (std::find(params_.begin(), params_.end(), param) != params_.end()) return;
+        params_.push_back(param);
+        param->beginChangeGesture();
     }
     // Parameters of begin(). Without a drag (wheel, double click) this is a press.
     void set(const std::vector<ParamValue>& values) {
