@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 218** · ✅ 51 · 🟡 126 · 🔄 1 · ➡️ 0 · ⬜ 40 · ⛔ 0
+**Всего 219** · ✅ 51 · 🟡 126 · 🔄 1 · ➡️ 0 · ⬜ 41 · ⛔ 0
 
 ## Сейчас в работе (1)
 
@@ -63,13 +63,14 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (16)
+## Ждут зависимости или решения (17)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp |
+| ⬜ [`11-ir-sphere`](TASKS.md) | 1.0 R3 | шар для смешивания IR | 11-mir-ui |
 | ⬜ [`11-cab-96k`](TASKS.md) | 1.0 R3 | громкость встроенных кабинетов на 96 кГц | 11-mir-dsp |
 | ⬜ [`11-amp-voices`](TASKS.md) | 1.0 R3 | четыре усилителя с разным характером | 11-mir-dsp |
 | ⬜ [`11-buzz-mzero`](TASKS.md) | 1.0 R3 | BUZZ под Mezzabarba MZero Overdrive | 11-mir-dsp |
@@ -262,7 +263,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 3/19 готово, 8 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 3/20 готово, 8 частично</summary>
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
@@ -281,6 +282,7 @@
 - ✅ `11-mir-cpu` — шесть слотов до 500 мс проходят, узкое место — цепочка с HQ ([отчёт](iterations/11-mir-cpu.md))
 - 🔄 `11-mir-dsp` — шесть слотов в DualCabIR, A+B побитно; осталось: параметры, состояние, CPU на свободной машине ([отчёт](iterations/11-mir-dsp.md))
 - ⬜ `11-mir-ui` — микшер слотов и drag and drop
+- ⬜ `11-ir-sphere` — вращающийся шар для смешивания IR
 - ✅ `11-nam-library` — библиотека моделей .nam: поиск, фильтры, избранное, кэш; окно и подключение в `11-nam-amp` ([отчёт](iterations/11-nam-library.md))
 - ⬜ `11-nam-amp` — отдельный NAM-усилитель и локальная библиотека моделей
 </details>
