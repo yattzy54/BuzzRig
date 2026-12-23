@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 197** · ✅ 48 · 🟡 103 · 🔄 6 · ➡️ 0 · ⬜ 40 · ⛔ 0
+**Всего 198** · ✅ 48 · 🟡 103 · 🔄 10 · ➡️ 0 · ⬜ 37 · ⛔ 0
 
-## Сейчас в работе (6)
+## Сейчас в работе (10)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -26,24 +26,25 @@
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`16-tooltips`](TASKS.md) | MVP M5 | показать всплывающие подсказки |
+| 🔄 [`16-sanitizers`](TASKS.md) | MVP M6 | полный набор тестов под ASan, UBSan и TSan |
+| 🔄 [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB |
+| 🔄 [`21-hm2-fit`](TASKS.md) | 1.5 E1 | доработка гармоник HM-2 |
+| 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
-## Можно брать по порядку волн (13)
+## Можно брать по порядку волн (10)
 
 | ID | Волна | Задача |
 |---|---|---|
 | ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости |
-| ⬜ [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
 | ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
-| ⬜ [`21-hm2-fit`](TASKS.md) | 1.5 E1 | доработка гармоник HM-2 |
 | ⬜ [`25-air`](TASKS.md) | 1.5 E2 | Air Mix |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 | ⬜ [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
 | ⬜ [`25-freeze`](TASKS.md) | 1.5 E2 | Спектральный Freeze |
-| ⬜ [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
 ## Резерв по запросу (1)
 
@@ -315,7 +316,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 2/13 готово, 8 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 2/14 готово, 8 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -329,6 +330,7 @@
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
 - 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))
+- 🔄 `16-sanitizers` — полный набор тестов под ASan, UBSan и TSan
 - ✅ `16-test-tails` — остатки тестовой оснастки ([отчёт](iterations/16-test-tails.md))
 </details>
 
@@ -371,10 +373,10 @@
 <summary><b>21 · Расширения</b> — 0/5 готово, 2 частично</summary>
 
 - 🟡 `21-sub-block` — SUB подключён на PITCH, закрывается с GATE и STUDIO GATE, по умолчанию 0; осталось: хост, слух ([отчёт](iterations/21-sub-block.md))
-- ⬜ `21-sub-oct` — совместная работа Sub Mix и OCT, затем Sag и NFB
+- 🔄 `21-sub-oct` — совместная работа Sub Mix и OCT, затем Sag и NFB
 - ⬜ `21-dual-chain` — две независимые ветви Amp/Cab с выравниванием, панорамой, mute/solo
 - 🟡 `21-hm2` — HM-2 подключена в раскладке Studio, по умолчанию выключена; осталось: хост, слух; гармоники — `21-hm2-fit` ([отчёт](iterations/21-hm2.md))
-- ⬜ `21-hm2-fit` — доработка гармоник и интермодуляции HM-2
+- 🔄 `21-hm2-fit` — доработка гармоник и интермодуляции HM-2
 </details>
 
 <details>
@@ -438,7 +440,7 @@
 <summary><b>26 · Прототипы 2.0</b> — 0/3 готово, 2 частично</summary>
 
 - 🟡 `26-shift` — Прототип Frequency Shifter ([отчёт](iterations/26-shift.md))
-- ⬜ `26-crush` — Прототип Bitcrusher
+- 🔄 `26-crush` — Прототип Bitcrusher
 - 🟡 `26-formant` — Прототип формантного фильтра ([отчёт](iterations/26-formant.md))
 
 </details>
