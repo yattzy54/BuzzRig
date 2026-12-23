@@ -443,7 +443,7 @@ inline void drawAmpNamePlate(juce::Graphics& g, juce::Rectangle<float> area, int
     g.drawRoundedRectangle(area.reduced(0.5f), cr, 0.8f);
     g.setColour(col.withMultipliedAlpha(brightness));
     g.setFont(tokens::typography::displayFont(fontSize, true, tokens::typography::labelTracking));
-    g.drawText(channelIdx == 1 ? "RHYTHM" : "SOLO", area, juce::Justification::centred, false);
+    g.drawText(channelIdx == 1 ? "RHYTHM" : "LEAD", area, juce::Justification::centred, false);
 }
 
 inline void drawChannelPlateBadge(juce::Graphics& g, juce::Rectangle<float> bounds,

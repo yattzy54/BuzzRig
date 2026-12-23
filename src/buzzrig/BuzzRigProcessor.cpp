@@ -183,7 +183,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     addFloat(param::kChrMix,    "CHR Mix",    0.0f, 10.0f, 0.1f, 4.5f);
 
     // Amp Section
-    addChoice(param::kAmpChannel, "Amp Channel", {"CLEAN", "RHYTHM", "SOLO", "BUZZ"}, 2);
+    addChoice(param::kAmpChannel, "Amp Channel", {"CLEAN", "RHYTHM", "LEAD", "BUZZ"}, 2);
     addFloat (param::kAmpGain,    "Amp Gain",     0.0f, 10.0f, 0.05f, 6.2f);
     addFloat (param::kAmpBass,    "Amp Bass",     0.0f, 10.0f, 0.05f, 5.2f);
     addFloat (param::kAmpMid,     "Amp Mid",      0.0f, 10.0f, 0.05f, 5.4f);
@@ -2752,7 +2752,7 @@ void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
             ++missingRevision_;
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams();
-                const char* chNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
+                const char* chNames[4] = {"CLEAN", "RHYTHM", "LEAD", "BUZZ"};
                 const auto name = displayName.isNotEmpty() ? displayName : namFile.getFileNameWithoutExtension();
                 if (! superseded) // a newer pick or a clear: its own message stays
                     setStatusMessage("Loaded NAM into Amp " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + ": " + name
@@ -2814,7 +2814,7 @@ void BuzzRigProcessor::clearPedalNam() {
 void BuzzRigProcessor::clearNamSlot(int ampChannel) {
     ampEngine_.clearNamModel(ampChannel);
     setMissing("NAM" + juce::String(ampChannel), nullptr);
-    const char* chNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
+    const char* chNames[4] = {"CLEAN", "RHYTHM", "LEAD", "BUZZ"};
     setStatusMessage("Cleared NAM on Amp " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + " (using Built-in Tube Amp)");
 }
 
@@ -3025,7 +3025,7 @@ void BuzzRigProcessor::downloadAndLoadT3KModel(const t3k::Tone& tone,
             [this, label, kind, targetSlot, onStatus](const juce::String& err) {
                 if (! onStatus) return;
                 if (err.isNotEmpty()) { onStatus(err, true); return; }
-                const char* amps[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
+                const char* amps[4] = {"CLEAN", "RHYTHM", "LEAD", "BUZZ"};
                 switch (kind) {
                     case ModelKind::IR:     onStatus("Loaded IR into Cab " + juce::String(std::clamp(targetSlot, 0, 1) == 0 ? "A" : "B") + ": " + label, false); break;
                     case ModelKind::Pedal:  onStatus("Loaded Pedal NAM: " + label, false); break;
@@ -3196,7 +3196,7 @@ void putFingerprint(juce::XmlElement& e, const FileFingerprint& f) {
 // Every reference to a file in a rig: (is an IR, slot as in missing_, shown place, element).
 template <typename Fn>
 void forEachReference(juce::XmlElement& rig, Fn&& fn) {
-    static constexpr const char* kChannels[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
+    static constexpr const char* kChannels[4] = {"CLEAN", "RHYTHM", "LEAD", "BUZZ"};
     if (auto* nam = rig.getChildByName("NAM_SLOTS"))
         for (auto* e : nam->getChildIterator())
             if (const int ch = e->getIntAttribute("channel", -1); ch >= 0 && ch < NamAmpEngine::kNumChannels && e->getBoolAttribute("hasModel"))

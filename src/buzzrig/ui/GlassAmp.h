@@ -45,7 +45,7 @@ inline constexpr std::array<Amp, kAmps> kAmp {{
      "M37 16V13.5c-1.8 -1 -2.5 -2.5 -2.5 -4.5c0 -2.8 1.5 -4.3 4 -4.5V2.5h3V4.500c2.500 .2 4 1.700 4 4.500c0 2 -.7 3.500 -2.500 4.500V16z"},
     {"rhythm", "RHYTHM", 0xff3d7dff, 0xffcdd7ff, 0xff8fa9ff,
      "M5 16V6a3 3 0 0 1 6 0V16zM14 16V6a3 3 0 0 1 6 0V16zM23 16V6a3 3 0 0 1 6 0V16zM32 16V6a3 3 0 0 1 6 0V16zM43 7h9v9h-9z"},
-    {"solo", "SOLO", 0xffb44dff, 0xffead3ff, 0xffc58dff,
+    {"solo", "LEAD", 0xffb44dff, 0xffead3ff, 0xffc58dff,
      "M4 16V12.5a2 2 0 0 1 4 0V16zM13 16V10.9a2 2 0 0 1 4 0V16zM22 16V9.3a2 2 0 0 1 4 0V16z"
      "M31 16V7.7a2 2 0 0 1 4 0V16zM40 16V6.1a2 2 0 0 1 4 0V16zM49 16V4.5a2 2 0 0 1 4 0V16z"},
     {"buzz", "BUZZ", 0xff19e3ff, 0xffe6d0ff, 0xff8df1ff,

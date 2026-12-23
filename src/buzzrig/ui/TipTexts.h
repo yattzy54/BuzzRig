@@ -87,7 +87,7 @@ inline constexpr Tip kParams[] = {
     {"chugAdv_focus_freq", "FOCUS FREQ: the range where lows are ducked on each hit. Turn right to move the ducking up toward the low mids"},
     {"chugAdv_out_trim", "OUT TRIM: output level of the Advanced CHUG block. Turn right to compensate if the shaping made it quieter"},
     {"chugAdv_bypass", "BYPASS on = the guitar passes the Advanced CHUG unchanged, the latency stays. Off = it works"},
-    {"ampChannel", "AMP: click a head: Amp Clean, Amp Rhythm, Amp Solo or Amp Buzz. Each has its own NAM capture, the knobs are shared by all four"},
+    {"ampChannel", "AMP: click a head: Amp Clean, Amp Rhythm, Amp Lead or Amp Buzz. Each has its own NAM capture, the knobs are shared by all four"},
     {"ampGain", "GAIN: how hard the amp is driven. Turn right for more distortion and sustain"},
     {"ampBass", "BASS: low end of the amp. Turn right for a fuller bottom; left for a tighter low end"},
     {"ampMid", "MID: middle frequencies of the amp. Turn right to push the guitar forward; left to scoop the mids"},
