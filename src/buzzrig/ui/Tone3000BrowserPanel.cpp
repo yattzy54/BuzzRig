@@ -614,9 +614,9 @@ void Tone3000BrowserPanel::resized() {
     targetRow1.removeFromLeft(6);
     loadRustBtn_.setBounds(targetRow1.removeFromLeft(bw4));
     targetRow1.removeFromLeft(6);
-    loadHotBtn_.setBounds(targetRow1.removeFromLeft(bw4));
+    loadBuzzBtn_.setBounds(targetRow1.removeFromLeft(bw4)); // the order of the amp selector (R39)
     targetRow1.removeFromLeft(6);
-    loadBuzzBtn_.setBounds(targetRow1);
+    loadHotBtn_.setBounds(targetRow1);
 
     const int bw = (targetRow2.getWidth() - 12) / 3;
     loadCabABtn_.setBounds(targetRow2.removeFromLeft(bw));

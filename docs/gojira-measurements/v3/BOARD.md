@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 215** · ✅ 51 · 🟡 125 · 🔄 1 · ➡️ 0 · ⬜ 38 · ⛔ 0
+**Всего 217** · ✅ 51 · 🟡 125 · 🔄 1 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
 ## Сейчас в работе (1)
 
@@ -63,7 +63,7 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (14)
+## Ждут зависимости или решения (16)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -71,6 +71,8 @@
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cab-96k`](TASKS.md) | 1.0 R3 | громкость встроенных кабинетов на 96 кГц | 11-mir-dsp |
+| ⬜ [`11-amp-voices`](TASKS.md) | 1.0 R3 | четыре усилителя с разным характером | 11-mir-dsp |
+| ⬜ [`11-buzz-mzero`](TASKS.md) | 1.0 R3 | BUZZ под Mezzabarba MZero Overdrive | 11-mir-dsp |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей | 24-t3k-remove |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
@@ -78,7 +80,7 @@
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
-| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 19-synth-int, 20-multi-int |
+| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 19-synth-int, 20-multi-int, 11-amp-voices, 11-buzz-mzero |
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 
@@ -260,12 +262,14 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 3/16 готово, 7 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 3/18 готово, 7 частично</summary>
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
 - 🟡 `11-cln-cab` — новый кабинет Clean в новых проектах и программах 15–17, старые побитно прежние; осталось: слух, хост ([отчёт](iterations/11-cln-cab.md))
 - ⬜ `11-cab-96k` — громкость встроенных кабинетов на 96 кГц
+- ⬜ `11-amp-voices` — четыре усилителя с разным характером: сейчас LEAD и BUZZ почти один звук
+- ⬜ `11-buzz-mzero` — BUZZ под Mezzabarba MZero Overdrive, только в новых проектах
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
 - 🟡 `11-cab-align` — кнопка ALIGN на CAB: предложить, применить, отменить; шаг задержки 0,01 мс; осталось: хост, слух ([отчёт](iterations/11-cab-align.md))

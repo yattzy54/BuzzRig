@@ -36,11 +36,13 @@ public:
         return hover_.cab ? tips::forControl("rigCab") : tips::forParam("ampChannel");
     }
     juce::Rectangle<int> tipArea() const override {
-        return hover_.link ? juce::Rectangle<int>(0, 0, kLinkW, getHeight()) : slotArea(0).getUnion(slotArea(3)); // one text for all four
+        return hover_.link ? juce::Rectangle<int>(0, 0, kLinkW, getHeight()) : slotArea(0).getUnion(slotArea(2)); // one text for all four: from the first place to the last
     }
 
+    // Places from left to right: CLEAN, RHYTHM, BUZZ, LEAD (R39). The numbers of the amps stay: automation and projects use them.
+    static constexpr std::array<int, glass::kAmps> kPlace{0, 1, 3, 2};
     // In this component: the part of a slot that selects the amp, and the part that selects the cabinet.
-    static juce::Rectangle<int> slotArea(int i) { return {48 + 76 * i, 5, 68, 60}; }
+    static juce::Rectangle<int> slotArea(int i) { return {48 + 76 * kPlace[static_cast<size_t>(i)], 5, 68, 60}; }
     static juce::Rectangle<int> ampArea(int i) { return slotArea(i).withHeight(kSplit); }
     static juce::Rectangle<int> cabArea(int i) { return slotArea(i).withTrimmedTop(kSplit); }
 

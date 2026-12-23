@@ -362,6 +362,15 @@ int main(int argc, char** argv) {
     }
     bench.selector.mouseDown(mouseAt(bench.selector, {20, 30}));
     check(calls == "a0c0a1c1a2c2a3c3L", "clicks: head = amp, cabinet = cab, chain = link", calls);
+    juce::StringArray order;
+    for (int x = 0; x < GlassAmpSelector::bounds().getWidth(); ++x)
+        for (int i = 0; i < glass::kAmps; ++i)
+            if (GlassAmpSelector::slotArea(i).getX() == x) order.add(glass::kAmp[static_cast<size_t>(i)].name);
+    check(order.joinIntoString(" ") == "CLEAN RHYTHM BUZZ LEAD", "the amps from left to right (R39)", order.joinIntoString(" "));
+    bench.selector.mouseMove(mouseAt(bench.selector, GlassAmpSelector::ampArea(2).getCentre()));
+    check(bench.selector.tipArea().contains(GlassAmpSelector::slotArea(0)) && bench.selector.tipArea().contains(GlassAmpSelector::slotArea(2))
+          && bench.selector.tipArea().contains(GlassAmpSelector::slotArea(3)), "the tip keeps clear of all four places");
+    bench.selector.mouseExit(mouseAt(bench.selector, {-1, -1}));
     const auto rest = bench.shot(2.0f);
     bench.selector.mouseMove(mouseAt(bench.selector, GlassAmpSelector::ampArea(2).getCentre()));
     check(compare(rest, bench.shot(2.0f)).pixels > 50 && bench.selector.getTooltip() == tips::forParam("ampChannel"), "hover marks a head and has the tip of the amp");
