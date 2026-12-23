@@ -948,6 +948,10 @@ target_include_directories(buzzrig_input_comp_test PRIVATE src)
 add_executable(buzzrig_flanger_test tests/buzzrig_flanger_test.cpp)
 target_include_directories(buzzrig_flanger_test PRIVATE src)
 
+# Bitcrusher core (v3 26-crush) and its comparison with RadioLoFi; no host or JUCE dependencies.
+add_executable(buzzrig_bitcrusher_test tests/buzzrig_bitcrusher_test.cpp)
+target_include_directories(buzzrig_bitcrusher_test PRIVATE src)
+
 # SUB block core (v3 21-sub-block): the voice is the Splice engine of polypitch_dsp.
 add_executable(buzzrig_sub_block_test tests/buzzrig_sub_block_test.cpp)
 target_link_libraries(buzzrig_sub_block_test PRIVATE polypitch_dsp)
