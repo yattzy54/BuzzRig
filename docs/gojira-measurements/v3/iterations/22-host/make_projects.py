@@ -28,6 +28,8 @@ VST3_TAIL = bytes(8) + b"JUCEPrivateData\x00\x01\x01Bypass\x00\x01\x01\x03\x00\x
 B, P = "BzRg", "PShf"
 OFF = dict(pitchSecOn=0, preFxSecOn=0, ampSecOn=0, eqSecOn=0, cabSecOn=0, postFxSecOn=0, odOn=0, gateThresh=-96, stereoIn=1, ampCabLink=0)
 DRYPITCH = dict(OFF, pitchSecOn=1, wowMix=0, octDry=100, oct1=0, oct2=0)
+# The guitar plays at 5-8, 17-20, 29-32 and 41-44 s in "di" (DI_A01) and from 8 to 35 s without a pause in "low" (DI_B01): put what has to be
+# heard there, and what has to be silent into the pauses.
 # number and name, plug-in, parameters, source, envelopes {parameter: [(second, normalized value, shape)]}, extra
 ramp = [(0, 0, 0), (4, 0, 0), (8, 1, 0), (12, 1, 0), (16, 0, 0)]
 onoff = [(0, 0, 1), (6, 1, 1), (12, 0, 1), (18, 1, 1)]
@@ -36,7 +38,7 @@ PAIR2 = dict(drtOn=1, drtDist=8, phsrOn=1, phsrMix=10)       # DRIVE distorts, M
 STUDIO = dict(DRYPITCH, preFxSecOn=1, driveLayout=1)
 LISTEN = [
     ("01 BuzzRig по умолчанию", B, {}, "di", {}, ""),
-    ("02 BuzzRig WOW педаль", B, dict(wowOn=1), "di", {"wowPedal": [(0, 1, 0), (2, 1, 0), (3, 0, 0), (4, 1, 0), (4.3, 0, 0), (4.6, 1, 0), (10, 1, 0), (18, 0, 0)]}, ""),
+    ("02 BuzzRig WOW педаль", B, dict(wowOn=1), "di", {"wowPedal": [(0, 1, 0), (5, 1, 0), (6, 0, 0), (7, 1, 0), (7.3, 0, 0), (7.6, 1, 0), (10, 1, 0), (18, 0, 0)]}, ""),
     ("03 BuzzRig Gate от ключа", B, dict(OFF, kgOn=1, kgDetector=1), "tone", {}, "key"),
     ("04 BuzzRig ритм от темпа", B, dict(tremOn=1, tremSync=1, tremNote=5, tremDepth=80, dlyOn=1, dlySync=1, dlyNote=5), "di", {}, ""),
     ("05 BuzzRig Chug и низ", B, dict(chugAdv_engine=1, chug=50, transpose=-5), "low", {"chugAdv_sub_mix": [(0, 0, 0), (6, 0, 0), (10, 0.5, 0), (20, 0.5, 0), (24, 0, 0)]}, ""),
@@ -62,10 +64,15 @@ LISTEN = [
     ("22 PolyShift", P, dict(transpose=-5), "low", {}, ""),
     ("23 BuzzRig SUB", B, {}, "low", {"subLevel": [(0, 0, 0), (6, 0, 0), (7, 0.5, 0), (14, 0.5, 0), (15, 1, 0), (24, 1, 0), (25, 0, 0)]}, ""),
     ("24 BuzzRig HM-2 против OD", B, dict(driveLayout=1), "low", {"hm2On": onoff}, ""),
-    ("25 BuzzRig Radio", B, {}, "di", {"radio_bypass": [(0, 1, 1), (6, 0, 1), (12, 1, 1), (18, 0, 1)], "radio_mode": [(0, 1, 1), (24, 0, 1), (30, 0.5, 1), (36, 1, 1)]}, ""),
+    ("25 BuzzRig Radio", B, {}, "low", {"radio_bypass": [(0, 1, 1), (10, 0, 1), (14, 1, 1), (18, 0, 1)], "radio_mode": [(0, 1, 1), (22, 0, 1), (26, 0.5, 1), (30, 1, 1)]}, ""),
     # Amp, EQ, Cab and the default rest are linear: the place of the EQ is heard only with something between the two places (SUB)
     ("26 BuzzRig EQ до и после Cab", B, dict(subLevel=60, eq65=-9, eq125=-9), "low", {"eqPosition": onoff}, ""),
-    ("27 BuzzRig два рига A и B", B, dict(_b=dict(ampChannel=0, dlyOn=1), _active=0), "di", {}, ""),
+    ("27 BuzzRig два рига A и B", B, dict(_b=dict(ampChannel=0, dlyOn=1), _active=0), "low", {}, ""),
+    ("28 BuzzRig программы", B, {}, "low", {}, ""),
+    # 07-od-stale, 05-amp-stale, 24-mute-stale: each switch goes off inside a phrase of DI_A01 and comes back in the pause after it
+    ("29 BuzzRig выключатели в паузе", B, dict(drtOn=1, driveSel=3), "di", {"ampSecOn": [(0, 1, 1), (7, 0, 1), (11, 1, 1)], "cabSecOn": [(0, 1, 1), (19, 0, 1), (23, 1, 1)],
+     "preFxSecOn": [(0, 1, 1), (31, 0, 1), (35, 1, 1)], "driveLayout": [(0, 0, 1), (43, 1, 1), (45.5, 0, 1)]}, ""),
+    ("30 BuzzRig тюнер с эхом", B, dict(dlyOn=1, dlyMix=40, revOn=1, revMix=40), "di", {"tunerMute": [(0, 0, 1), (7, 1, 1), (11, 0, 1), (31, 1, 1), (35, 0, 1)]}, ""),
 ]
 PDC = [("BuzzRig Live", B, DRYPITCH), ("BuzzRig HQ", B, dict(DRYPITCH, pitchHq=1)), ("BuzzRig HQ WOW OCT", B, dict(DRYPITCH, pitchHq=1, wowOn=1, octOn=1)),
        ("BuzzRig Studio Drive", B, STUDIO), ("BuzzRig SUB, PITCH выкл", B, dict(DRYPITCH, subLevel=100, secPitchOn=0)),
