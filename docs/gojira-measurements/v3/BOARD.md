@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 208** · ✅ 49 · 🟡 116 · 🔄 8 · ➡️ 0 · ⬜ 35 · ⛔ 0
+**Всего 209** · ✅ 50 · 🟡 116 · 🔄 7 · ➡️ 0 · ⬜ 36 · ⛔ 0
 
-## Сейчас в работе (8)
+## Сейчас в работе (7)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -24,7 +24,6 @@
 | 🔄 [`05-pedal-swap`](TASKS.md) | 1.0 R3 | рывок при смене модели Pedal NAM под звуком |
 | 🔄 [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
-| 🔄 [`16-sanitizers`](TASKS.md) | MVP M6 | полный набор тестов под ASan, UBSan и TSan |
 | 🔄 [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | 🔄 [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
@@ -67,10 +66,11 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 24-relink, 18-tracker!, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (14)
+## Ждут зависимости или решения (15)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
+| ⬜ [`05-nam-retire`](TASKS.md) | 1.0 R3 | старые модели NAM при опоздавшей уборке | 05-pedal-swap |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp |
@@ -171,7 +171,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/19 готово, 15 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/20 готово, 15 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -189,6 +189,7 @@
 - 🔄 `05-pedal-swap` — рывок при смене модели Pedal NAM под звуком
 - 🟡 `05-amp-stale` — усилитель после паузы начинает из тишины, возврат на тишине не выше −112 dBFS (было −3…−16); осталось: хост, слух ([отчёт](iterations/05-amp-stale.md))
 - 🟡 `05-nam-bad-file` — неполный или повреждённый .nam даёт ошибку, а не чтение чужой памяти; осталось: хост, WaveNet с нехваткой весов ([отчёт](iterations/05-nam-bad-file.md))
+- ⬜ `05-nam-retire` — не терять старые модели NAM, если уборка опаздывает
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 - 🟡 `05-pedal-block` — Pedal NAM при блоке больше подготовленного; осталось: хост, слух ([отчёт](iterations/05-pedal-block.md))
@@ -317,7 +318,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 2/15 готово, 10 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 3/15 готово, 10 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -331,7 +332,7 @@
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
 - 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))
-- 🔄 `16-sanitizers` — полный набор тестов под ASan, UBSan и TSan
+- ✅ `16-sanitizers` — ASan, UBSan и TSan на всех тестах и стрессе: ошибка битого .nam исправлена, гонка задержки обезврежена ([отчёт](iterations/16-sanitizers.md))
 - 🟡 `16-race-fix` — задержка у хоста исправляется сама, последнее положение MIDI-педали не теряется; осталось: хост ([отчёт](iterations/16-race-fix.md))
 - ✅ `16-test-tails` — остатки тестовой оснастки ([отчёт](iterations/16-test-tails.md))
 </details>

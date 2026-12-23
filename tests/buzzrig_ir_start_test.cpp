@@ -662,7 +662,10 @@ void cabSwapCases(const juce::File& dir, const Files& f) {
             sleepMs(200);
             stop = true;
             audio.join();
-            live.run(settle);
+            for (int k = 0; k < 3; ++k) { // the last pick may wait for room to retire the old one: the housekeeping makes it
+                live.cab.collectGarbage();
+                live.run(settle);
+            }
             CabRig want(block, f.irA);
             want.b.enabled = true;
             want.cab.loadBuiltinIR(1, 0);

@@ -360,7 +360,7 @@ int main(int argc, char** argv) {
             if (k == 1) p.selectAbSide(1);
             for (int i = 0; i < 60; ++i) {
                 player.render(480, 256);
-                if (k == 1) pumpFor(p, 2);
+                if (k == 1) pumpFor(p, p.getAbStatus().busy ? 40 : 2); // a broken IR is refused after it was read
             }
             got[k] = player.out;
             if (k == 1) {

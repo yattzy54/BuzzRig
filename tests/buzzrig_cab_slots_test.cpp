@@ -481,7 +481,10 @@ void raceCase(int block) {
     }
     for (auto& t : loaders) t.join();
     for (int i = 0; i < kSlots; ++i) r.on(i);
-    r.run(48000);
+    for (int k = 0; k < 8; ++k) { // the last pick may wait for room to retire the old one: the housekeeping of the plugin makes it
+        r.cab.collectGarbage();
+        r.run(6000);
+    }
     Rig want({0, 1, 2, 3, 4, 5}, 48000.0, block);
     want.noise = true;
     want.pos = r.pos;
