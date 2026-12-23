@@ -462,6 +462,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
                                    std::pair{param::kHm2Treble, "HM-2 Treble"}, std::pair{param::kHm2Level, "HM-2 Level"}})
         p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id, 8}, name,
             juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 50.0f, juce::AudioParameterFloatAttributes().withLabel("%")));
+
+    // 21-sub-block: same series, version hint 8. 0 % = off, so there is no switch of its own.
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{param::kSubLevel, 8}, "SUB Level",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f, juce::AudioParameterFloatAttributes().withLabel("%")));
     return {p.begin(), p.end()};
 }
 
@@ -887,6 +891,8 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     eqSsl_.prepare(sampleRate_);
     eqNeve_.prepare(sampleRate_);
     cabEngine_.prepare(sampleRate_, maxBlockSize_);
+    sub_.prepare(sampleRate_, maxBlockSize_);
+    subGate_.assign(static_cast<std::size_t>(sub_.maxCaptureSamples()), 1.0f);
     doubler_.prepare(sampleRate_);
     doublerEnd_.prepare(sampleRate_);
     tremolo_.prepare(sampleRate_);
@@ -967,6 +973,7 @@ void BuzzRigProcessor::releaseResources() {
     eqSsl_.reset();
     eqNeve_.reset();
     cabEngine_.reset();
+    sub_.reset();
     doubler_.reset();
     doublerEnd_.reset();
     tremolo_.reset();
@@ -1276,11 +1283,24 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         buffer.clear();
         uiOutDb_.store(-96.0f, std::memory_order_relaxed);
         uiCompGrDb_.store(0.0f, std::memory_order_relaxed);
+        if (sub_.isRunning()) { // forget the audio; it fades in again after the mute
+            sub_.setParameters({});
+            sub_.reset();
+        }
         auto noProcessing = [](const HostTransport&, int, int) {}; // the tempo history must not get holes
         gateTransport_.forEachPart(transport, gateLatency, numSamples, noProcessing);
         tremTransport_.forEachPart(transport, tremLatency, numSamples, noProcessing);
         return;
     }
+
+    // 21-sub-block. At 0 %, with PITCH off and after the 15 ms fade nothing below runs.
+    const float subLevel = getRaw(param::kSubLevel);
+    const bool subOn = subLevel > 0.0f && isSectionOn(Area::Pitch);
+    sub_.setParameters({subOn, subLevel});
+    if (rampSnap_ && subOn)
+        sub_.reset(); // first block after prepare: on at once, as the other effects
+    const bool subRuns = subOn || sub_.isRunning();
+    float* subGate = subRuns && static_cast<std::size_t>(numSamples) <= subGate_.size() ? subGate_.data() : nullptr;
 
     // 3. Noise gate. Studio Gate (kgOn) replaces the Legacy gate: its detector listens to this DI tap or to the
     //    External Key, and its gain is applied after the Amp (step 7) so that it follows the PDC delay.
@@ -1291,12 +1311,14 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
             std::fill(keyGainHist_.begin(), keyGainHist_.end(), 1.0f);
         }
         runKeyGateDetector(buffer, numSamples);
+        for (int i = 0; subGate != nullptr && i < numSamples; ++i)
+            subGate[i] = keyGainHist_[(keyBlockStart_ + static_cast<std::size_t>(i)) & keyHistMask_];
     } else {
         if (keyGateWasOn_) {
             gate_.reset();
             uiKeyExternal_.store(false, std::memory_order_relaxed);
         }
-        gate_.process(buffer, getRaw(param::kGateThresh));
+        gate_.process(buffer, getRaw(param::kGateThresh), subGate);
         uiGateOpen_.store(gate_.getGateOpenAmount(), std::memory_order_relaxed);
     }
     keyGateWasOn_ = keyGateActive_;
@@ -1371,6 +1393,14 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                 }
             }
         }
+    }
+
+    // 4a. SUB, first half: the signal as it leaves Transpose. Its octave is held back to meet the main path at the Cab output.
+    if (subRuns) {
+        const int transposeLatency = pitchHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples();
+        sub_.setAlignment(lastReportedLatency_.load(std::memory_order_relaxed) - transposeLatency, transposeLatency);
+        const float* in[2] = {buffer.getReadPointer(0), buffer.getReadPointer(std::min(1, procCh - 1))};
+        sub_.capture(in, procCh, numSamples, subGate);
     }
 
     // 4b. Global CHUG Tightener & Dynamic Palm-Mute Shaper (zero-latency, works at any transpose incl. 0 st)
@@ -1688,6 +1718,12 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         cB.micDist     = getRaw(param::kCabBMicDist);
 
         cabEngine_.process(buffer, cA, cB, true);
+    }
+
+    // 9b. SUB, second half: added past the Amp and the Cab, also with their sections off; Doubler and Post-FX act on it.
+    if (subRuns) {
+        float* out[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
+        sub_.mix(out, procCh, numSamples);
     }
 
     // 10. Global Stereo Doubler
@@ -2334,6 +2370,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kDoublerOn, 0.0f);
     set(param::kWowOn, 0.0f);
     set(param::kOctOn, 0.0f);
+    set(param::kSubLevel, 0.0f);
     set(param::kGrindOn, 0.0f);
     // 16-tabs: factory presets are voiced for the Legacy graph; newer switches with editor controls are reset too.
     set(param::kDriveLayout, 0.0f);
@@ -2706,7 +2743,8 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
                            param::kTgSwing, param::kTgMix, param::kTgTrigger, param::kTgThresh,
                            param::kSecPreFxOn, param::kSecPitchOn, param::kSecDriveOn, param::kSecModOn,
                            param::kLimOn, param::kLimCeiling, param::kPreEqOn,
-                           param::kHm2On, param::kHm2Drive, param::kHm2Bass, param::kHm2Treble, param::kHm2Level};
+                           param::kHm2On, param::kHm2Drive, param::kHm2Bass, param::kHm2Treble, param::kHm2Level,
+                           param::kSubLevel};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (const char* id : added) {
@@ -2850,7 +2888,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             break;
         case Area::Pitch:
             if (!isSectionOn(area)) return "SECTION OFF";
-            if (getBool(param::kWowOn) || getBool(param::kOctOn)) parts.add("PITCH 1x");
+            if (getBool(param::kWowOn) || getBool(param::kOctOn) || getRaw(param::kSubLevel) > 0.0f) parts.add("PITCH 1x");
             break;
         case Area::Mod:
             if (!isSectionOn(area)) return "SECTION OFF";

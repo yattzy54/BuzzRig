@@ -220,7 +220,7 @@ void NoiseGate::reset() {
     lastGain_ = 1.0f;
 }
 
-void NoiseGate::process(juce::AudioBuffer<float>& buffer, float thresholdDb) {
+void NoiseGate::process(juce::AudioBuffer<float>& buffer, float thresholdDb, float* gainOut) {
     const int numSamples = buffer.getNumSamples();
     const int numCh = std::min(buffer.getNumChannels(), 2);
     float* ch0 = numCh > 0 ? buffer.getWritePointer(0) : nullptr;
@@ -237,6 +237,7 @@ void NoiseGate::process(juce::AudioBuffer<float>& buffer, float thresholdDb) {
         }
         ctrlCount_ = 0;
         lastGain_ = 1.0f;
+        if (gainOut != nullptr) std::fill_n(gainOut, numSamples, 1.0f);
         return;
     }
 
@@ -259,6 +260,7 @@ void NoiseGate::process(juce::AudioBuffer<float>& buffer, float thresholdDb) {
 
         ch0[i] *= gain_;
         if (ch1) ch1[i] *= gain_;
+        if (gainOut != nullptr) gainOut[i] = gain_;
     }
     if (off && gain_ > 0.9999f) gain_ = 1.0f;   // ramp to unity finished -> bypass path next block
     lastGain_ = gain_;

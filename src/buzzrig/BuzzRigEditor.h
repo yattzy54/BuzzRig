@@ -107,6 +107,7 @@ private:
     // Attaches one control of a module card (Knob or Button) to a parameter: value, default on double click, menu, MIDI Learn.
     void connectControl(EffectCard& card, const juce::String& controlId, const char* paramId);
     void refreshPreEqCard();
+    void refreshSubCard();
     void refreshHm2Card(); // state and the two lines that say what HM-2 replaces or why it is silent
     void setMidiLearnActive(bool on);
     void refreshLearnLayer();
@@ -398,7 +399,7 @@ private:
     EffectCard radioCard_{radioCardSpec()};
     EffectCard multivoicerCard_{multivoicerCardSpec()};
 
-    // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but PRE-EQ and HM-2 planned, not connected
+    // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ and HM-2 planned, not connected
     EffectCard subCard_{subCardSpec()}, preEqCard_{preEqCardSpec()};
     EffectCard hm2Card_{hm2CardSpec()}, namCaptureCard_{namCaptureCardSpec()}, pedalChainCard_{pedalChainCardSpec()};
     EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};

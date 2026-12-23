@@ -19,6 +19,7 @@
 #include "dsp/PreEq.h"
 #include "dsp/ReverseDelay.h"
 #include "dsp/SplicePitchEngine.h"
+#include "dsp/SubBlock.h"
 #include "dsp/TranceGate.h"
 #include "dsp/Tremolo.h"
 #include "MidiLearn.h"
@@ -317,6 +318,9 @@ inline constexpr const char* kHm2Drive     = "hm2Drive";     // these four 0..10
 inline constexpr const char* kHm2Bass      = "hm2Bass";
 inline constexpr const char* kHm2Treble    = "hm2Treble";
 inline constexpr const char* kHm2Level     = "hm2Level";
+
+// SUB (21-sub-block): octave down below 125 Hz, taken after Gate and Transpose, added after the Cab. Section PITCH. 0 % = off.
+inline constexpr const char* kSubLevel     = "subLevel";     // 0..100 %
 } // namespace param
 
 // 05-routing-ux: where a loaded capture goes. Derived from the TONE3000 gear type (or chosen by the user for a local file).
@@ -639,6 +643,8 @@ private:
     Ssl4000EQ eqSsl_;
     Neve1073EQ eqNeve_;
     DualCabIR cabEngine_;
+    SubBlock sub_;                // 21-sub-block: capture() after Transpose, mix() after the Cab
+    std::vector<float> subGate_;  // gain of the running gate, one value per sample of the block; sized as the core's buffer
     StereoDoubler doubler_;       // Legacy position: after Cab, before Delay/Reverb
     StereoDoubler doublerEnd_;    // Studio position (12-doubler): after Delay/Reverb; the layout switch crossfades the two (10 ms each)
     InputComp inputComp_;         // 10-comp-connect: between Chug and WOW

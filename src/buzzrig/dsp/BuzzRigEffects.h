@@ -135,7 +135,8 @@ public:
 
     void prepare(double sampleRate);
     void reset();
-    void process(juce::AudioBuffer<float>& buffer, float thresholdDb);
+    // gainOut (optional): the applied gain of every sample of this block, for the SUB (21-sub-block). Does not change the sound.
+    void process(juce::AudioBuffer<float>& buffer, float thresholdDb, float* gainOut = nullptr);
     float getGateOpenAmount() const noexcept { return lastGain_; }
 
     // Static characteristic (exposed for tests/docs): knee position for a knob value and gain in dB

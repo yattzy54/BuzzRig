@@ -884,6 +884,12 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setupSectionButton(pitchPage_, pitchSecBtn_, BuzzRigProcessor::Area::Pitch, palette::kGold);
     setupSectionButton(modPage_, modSecBtn_, BuzzRigProcessor::Area::Mod, palette::kTeal);
 
+    // ---- PITCH: SUB (21-sub-block) ----
+    connectControl(subCard_, "sub", param::kSubLevel);
+    if (auto* knob = dynamic_cast<juce::Slider*>(subCard_.control("sub")))
+        knob->setTooltip("SUB: clean octave down below 125 Hz, added after the Cab, past the Amp. Closes with the gate. 0 % = off");
+    refreshSubCard();
+
     // ---- MOD: Pre-EQ (10-eq-connect) ----
     connectControl(preEqCard_, param::kPreEqOn, param::kPreEqOn);
     for (int i = 0; i < PreEq::kBands; ++i)
@@ -1194,7 +1200,7 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
                                        juce::Colour accent) {
     using Area = BuzzRigProcessor::Area;
     const juce::String name = area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
-    const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "WOW, OCT"
+    const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "WOW, OCT, SUB"
                                : area == Area::Drive ? "Pedal NAM, Grind, OD, DRT, Fuzz, HM-2" : "Phaser, Chorus, Pre-EQ";
     const bool first = area == Area::PreFx || area == Area::Pitch;
     const auto ids = BuzzRigProcessor::sectionIds(area);
@@ -1248,6 +1254,13 @@ void BuzzRigEditor::refreshPreEqCard() {
                     && processor_.isSectionOn(BuzzRigProcessor::Area::Mod);
     const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
     if (preEqCard_.getState() != state) preEqCard_.setState(state);
+}
+
+void BuzzRigEditor::refreshSubCard() {
+    const bool on = processor_.getAPVTS().getRawParameterValue(param::kSubLevel)->load() > 0.0f
+                    && processor_.isSectionOn(BuzzRigProcessor::Area::Pitch);
+    const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
+    if (subCard_.getState() != state) subCard_.setState(state);
 }
 
 void BuzzRigEditor::refreshHm2Card() {
@@ -1814,6 +1827,7 @@ void BuzzRigEditor::timerCallback() {
             break;
         }
         case ActiveTab::Pitch: {
+            refreshSubCard();
             const char* ids[] = {param::kWowOn, param::kOctOn, param::kOct1, param::kOct2, param::kOctDry};
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
             values[std::size(ids)] = processor_.isSectionOn(BuzzRigProcessor::Area::Pitch) ? 1.0f : 0.0f;

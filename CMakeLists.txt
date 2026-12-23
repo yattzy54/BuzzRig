@@ -501,6 +501,17 @@ target_link_libraries(buzzrig_pre_eq_connect_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# SUB block in the real processor (v3 21-sub-block).
+add_executable(buzzrig_sub_connect_test tests/buzzrig_sub_connect_test.cpp)
+target_include_directories(buzzrig_sub_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_sub_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_sub_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # HM-2 as a mode of the Studio Drive in the real processor (v3 21-hm2).
 add_executable(buzzrig_hm2_connect_test tests/buzzrig_hm2_connect_test.cpp)
 target_include_directories(buzzrig_hm2_connect_test PRIVATE

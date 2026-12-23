@@ -320,7 +320,7 @@ juce::String pageLayout(BuzzRigEditor& editor) {
         learn->setToggleState(true, juce::sendNotificationSync);
         for (const auto& t : layer->targets()) {
             const auto a = editor.getLocalArea(layer, t.area);
-            if (t.paramId.startsWith("preEq") || t.paramId.startsWith("hm2")) continue; // on cards added by 16-ui-tract, connected later
+            if (t.paramId.startsWith("preEq") || t.paramId.startsWith("hm2") || t.paramId == "subLevel") continue; // on cards added by 16-ui-tract, connected later
             if (a.getCentreY() > 154 && a.getCentreY() < 678) out.add("learn " + t.paramId + " " + a.toString());
         }
         learn->setToggleState(false, juce::sendNotificationSync);
@@ -358,7 +358,7 @@ struct TractCard {
 // The map of 16-ui-shell, written out from the task cards and the DSP headers (not from ui/TractCards.h).
 std::vector<TractCard> tractCards() {
     std::vector<TractCard> cards;
-    cards.push_back({Nav::Pitch, nullptr, "card.sub", {928, 78, 188, 368}, {{"sub", "knob"}}}); // 21-sub-block, R17
+    cards.push_back({Nav::Pitch, nullptr, "card.sub", {928, 78, 188, 368}, {{"sub", "knob 0..100 0 %"}}, true}); // 21-sub-block, R17
     TractCard pre{Nav::Mod, nullptr, "card.preEq", {797, 52, 319, 396}, {{"preEqOn", "button PRE-EQ ON"}}}; // 10-eq-connect
     const char* centre[] = {"200", "1500", "4500"};
     for (int i = 0; i < 3; ++i) {
@@ -583,7 +583,7 @@ int main(int argc, char** argv) {
             {Nav::PreFx, {"secPreFx", P::kCompOn, P::kCompMode, P::kCompThresh, P::kCompRatio, P::kCompAttack,
                           P::kCompRelease, P::kCompMix, P::kCompMakeup, "tgStepEditor", P::kTgOn, P::kTgSteps, P::kTgRate,
                           P::kTgTrigger, P::kTgAttack, P::kTgRelease, P::kTgSwing, P::kTgMix, P::kTgThresh}},
-            {Nav::Pitch, {"secPitch", P::kWowPedal, P::kWowMode, P::kWowMix, P::kWowOn, P::kOct1, P::kOct2, P::kOctDry, P::kOctOn}},
+            {Nav::Pitch, {"secPitch", P::kWowPedal, P::kWowMode, P::kWowMix, P::kWowOn, P::kOct1, P::kOct2, P::kOctDry, P::kOctOn, P::kSubLevel}},
             {Nav::Drive, {"secDrive", P::kOdOn, P::kOdDrive, P::kDrtOn, P::kDrtDist, P::kGrindOn, P::kFuzzOn, "pedalNamOn", "pedalNamIn"}},
             {Nav::Mod, {"secMod", P::kPhsrOn, P::kPhsrRate, P::kPhsrDepth, P::kPhsrFb, P::kPhsrMix,
                         P::kChrOn, P::kChrRate, P::kChrDepth, P::kChrFb, P::kChrMix, P::kPreEqOn, P::kPreEqFreq[0], P::kPreEqQ[1], P::kPreEqGain[2]}},
@@ -879,7 +879,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place; only PRE-EQ and HM-2 are connected",
+        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place; only SUB, PRE-EQ and HM-2 are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -1015,6 +1015,37 @@ int main(int argc, char** argv) {
             for (auto* prm : proc.getParameters())
                 if (auto* own = dynamic_cast<juce::RangedAudioParameter*>(prm); own && own->paramID.startsWith("preEq")) own->setValueNotifyingHost(own->getDefaultValue());
             tick(*editor);
+        }
+
+        { // SUB (21-sub-block): one knob, one parameter; lit above 0 % while PITCH runs
+            close();
+            open(Nav::Pitch, nullptr);
+            tick(*editor);
+            auto* card = dynamic_cast<EffectCard*>(byId(*editor, "card.sub"));
+            auto* knob = dynamic_cast<juce::Slider*>(card->control("sub"));
+            learn->setToggleState(true, juce::sendNotificationSync);
+            bool target = false;
+            for (const auto& t : layer->targets()) target = target || t.paramId == P::kSubLevel;
+            learn->setToggleState(false, juce::sendNotificationSync);
+            juce::String seen = card->stateText();
+            const auto was = parameterValues(proc);
+            knob->setValue(40.0, juce::sendNotificationSync);
+            const auto now = parameterValues(proc);
+            int moved2 = 0;
+            for (size_t i = 0; i < now.size(); ++i) moved2 += now[i] != was[i];
+            tick(*editor);
+            seen << " " << card->stateText();
+            if (shots != juce::File()) writePng(*editor, shots.getChildFile("sub-on.png"));
+            proc.setSectionOn(BuzzRigProcessor::Area::Pitch, false);
+            tick(*editor);
+            seen << " " << card->stateText();
+            proc.setSectionOn(BuzzRigProcessor::Area::Pitch, true);
+            set(proc, P::kSubLevel, 70.0f);
+            const bool follows = knob->getValue() == 70.0;
+            set(proc, P::kSubLevel, 0.0f);
+            tick(*editor);
+            seen << " " << card->stateText();
+            check(target && moved2 == 1 && follows && seen == "OFF ON OFF OFF", "V15 SUB: one knob, its own parameter, learnable; ON above 0 % while PITCH runs", seen);
         }
 
         { // HM-2 (21-hm2): its controls, and that a switched-on but silent pedal says why, on both pages of DRIVE
@@ -1706,7 +1737,7 @@ int main(int argc, char** argv) {
               juce::String(position) + " / " + juce::String(ids.hashCode64()));
         check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;limOn;limCeiling;preEqOn;"
                        "preEq1Freq;preEq1Q;preEq1Gain;preEq2Freq;preEq2Q;preEq2Gain;preEq3Freq;preEq3Q;preEq3Gain;"
-                       "hm2On;hm2Drive;hm2Bass;hm2Treble;hm2Level;", "T10b new parameters only at the end", added);
+                       "hm2On;hm2Drive;hm2Bass;hm2Treble;hm2Level;subLevel;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales

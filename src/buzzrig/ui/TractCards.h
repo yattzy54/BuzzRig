@@ -1,5 +1,5 @@
 // TractCards — the planned modules of the PITCH, DRIVE, MOD, AMP, EQ and CAB tabs as data (16-ui-tract). Only
-// PRE-EQ (10-eq-connect) and HM-2 (21-hm2) are connected, by the editor; nothing here processes audio. The connecting tasks attach to control(id);
+// SUB (21-sub-block), PRE-EQ (10-eq-connect) and HM-2 (21-hm2) are connected, by the editor; nothing here processes audio. The connecting tasks attach to control(id);
 // card ids and control ids are stable. A control set holds only what the task card or the DSP header names; ranges and
 // defaults are shown only where one of them defines them.
 #pragma once
@@ -95,9 +95,9 @@ inline double logSkew(double lo, double hi) { return std::log(0.5) / std::log((s
 
 } // namespace tract
 
-// ---- PITCH: 21-sub-block (R17). One knob; its range is chosen by measurement and by ear: none shown. ----
+// ---- PITCH: 21-sub-block (R17). One knob, 0 % = off. ----
 inline EffectCard::Spec subCardSpec() {
-    return {"card.sub", "SUB", "PITCH", {tract::knob("sub", "SUB", {54, 180, 80, 80})}};
+    return {"card.sub", "SUB", "PITCH", {tract::knob("sub", "SUB", {50, 180, 88, 88}, {0.0, 100.0, 0.0, 1.0, 1.0, "%"})}};
 }
 
 // ---- MOD: 10-eq-connect. preEqOn (off) and three bell bands; ranges and defaults of dsp/PreEq.h. ----
