@@ -1063,6 +1063,19 @@ target_link_libraries(buzzrig_glass_amp_ui_test PRIVATE
 add_executable(buzzrig_ir_multi_test tests/buzzrig_ir_multi_test.cpp)
 target_include_directories(buzzrig_ir_multi_test PRIVATE src)
 
+# IR ball (v3 11-ir-sphere): the core without JUCE, and the view alone, without the processor. For the view, optional argv[1]:
+# folder for the PNGs.
+add_executable(buzzrig_ir_sphere_test tests/buzzrig_ir_sphere_test.cpp)
+target_include_directories(buzzrig_ir_sphere_test PRIVATE src)
+add_executable(buzzrig_ir_sphere_ui_test tests/buzzrig_ir_sphere_ui_test.cpp)
+target_include_directories(buzzrig_ir_sphere_ui_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_ir_sphere_ui_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_ir_sphere_ui_test PRIVATE
+    BuzzRigAssets
+    juce::juce_gui_extra
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Cabinet IR alignment (v3 11-cab-align): the core alone and on the IRs of the real DualCabIR.
 add_executable(buzzrig_ir_align_test tests/buzzrig_ir_align_test.cpp src/buzzrig/dsp/DualCabIR.cpp)
 target_include_directories(buzzrig_ir_align_test PRIVATE src)
