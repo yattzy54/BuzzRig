@@ -11,6 +11,9 @@
 
 #include <atomic>
 #include <CoreFoundation/CoreFoundation.h>
+#include <CoreGraphics/CoreGraphics.h>
+#include <objc/message.h>
+#include <objc/runtime.h>
 
 #include <cmath>
 #include <cstdlib>
@@ -418,6 +421,26 @@ std::vector<TractCard> tractCards() {
                      {{"open", "caption IR SOURCE: NOT DECIDED"}}});
     return cards;
 }
+// 16-tooltips: everything on screen that shows a tip and that the pointer reaches at its centre.
+std::vector<juce::Component*> tipOwners(juce::Component& editor) {
+    std::vector<juce::Component*> all, out;
+    collectAll(editor, all);
+    for (auto* c : all) {
+        if (!shownUnder(c, &editor) || buzzrig::TipWindow::ownerOf(c, &editor) != c) continue;
+        auto* top = editor.getComponentAt(editor.getLocalArea(c, c->getLocalBounds()).getCentre());
+        if (top != nullptr && (top == c || c->isParentOf(top))) out.push_back(c);
+    }
+    return out;
+}
+int printedGlyphs(const juce::TextLayout& layout) { // spaces may count too
+    int n = 0;
+    for (const auto& line : layout)
+        for (const auto* run : line.runs)
+            for (const auto& glyph : run->glyphs) n += glyph.width > 0.0f ? 1 : 0;
+    return n;
+}
+juce::String tipOf(juce::Component& c) { return dynamic_cast<juce::TooltipClient&>(c).getTooltip(); }
+
 // Stage pixels of the window, and where the components of the shown page's cards are.
 juce::RectangleList<int> cardAreas(juce::Component& editor, const std::vector<TractCard>& cards) {
     juce::RectangleList<int> areas;
@@ -2304,6 +2327,209 @@ int main(int argc, char** argv) {
             }
             check(cut.isEmpty(), "AB7 hit and free of overlaps at 100, 150 and 200 %", cut.joinIntoString("; "));
         }
+    }
+
+    // ---------------- 16-tooltips ----------------
+    {
+        using buzzrig::TipWindow;
+        BuzzRigProcessor proc;
+        prepare(proc);
+        const auto before = stateOf(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true); // for the hit test
+        auto& canvas = *editor->getChildComponent(0);
+        std::vector<juce::Component*> all;
+        collectAll(*editor, all);
+        int windows = 0;
+        for (auto* c : all) windows += dynamic_cast<juce::TooltipWindow*>(c) != nullptr ? 1 : 0;
+        auto* tips = firstOf<TipWindow>(*editor);
+        check(windows == 1 && tips != nullptr && tips->getParentComponent() == &canvas && !tips->isVisible(),
+              "TT1 one tooltip window inside the editor, hidden until needed", juce::String(windows));
+        if (tips != nullptr) {
+            auto press = [&](const char* id) {
+                auto* b = dynamic_cast<juce::Button*>(byId(*editor, id));
+                if (b == nullptr) return;
+                if (b->getClickingTogglesState()) b->setToggleState(!b->getToggleState(), juce::dontSendNotification);
+                b->onClick();
+            };
+            juce::StringArray seen, faults, jargon;
+            auto* nav = firstOf<Nav>(*editor);
+            auto checkShown = [&](int pct, const juce::String& where) {
+                for (auto* c : tipOwners(*editor)) {
+                    const auto text = tipOf(*c);
+                    const auto name = where + " " + juce::String(pct) + ": " + text.substring(0, 40);
+                    const auto spot = c->localPointToGlobal(c->getLocalBounds().getCentre());
+                    tips->displayTip(spot, text);
+                    const auto tip = tips->getBounds();
+                    if (!tips->isVisible() || !canvas.getLocalBounds().contains(tip)) faults.add("outside " + name + " " + tip.toString());
+                    if (tip.intersects(canvas.getLocalArea(c, c->getLocalBounds()))) faults.add("covers its control " + name);
+                    // the printed text, laid out again in the room it has
+                    const auto text_ = TipWindow::layout(text);
+                    if (text_.getWidth() > static_cast<float>(tip.getWidth() - 2 * TipWindow::kPadX) + 0.5f
+                        || text_.getHeight() > static_cast<float>(tip.getHeight() - 2 * TipWindow::kPadY) + 0.5f
+                        || printedGlyphs(text_) < text.removeCharacters(" ").length()) faults.add("cut " + name);
+                    if (editor->getLocalArea(&canvas, tip).getWidth() < tip.getWidth() * pct / 100 - 1) faults.add("not scaled " + name);
+                    if (canvas.getComponentAt(tip.getCentre()) == tips) faults.add("takes the pointer " + name);
+                    tips->hideTip();
+                    if (tips->isVisible()) faults.add("stays " + name);
+                    if (seen.addIfNotAlreadyThere(text))
+                        for (const char* word : {"chugAdv", "smp", "<->", "STFT", "HPF", "LFO", "hysteresis", "processBlock", "PDC and", "dry"})
+                            if (text.contains(word)) jargon.add(juce::String(word) + " in " + text);
+                }
+            };
+            for (int pct : {100, 150, 200}) {
+                editor->setUiScale(pct);
+                for (int tab = 0; tab < Nav::kTabs; ++tab) {
+                    nav->onSelectTab(tab);
+                    tick(*editor);
+                    juce::StringArray pages;
+                    for (auto* id : {"drivePageMore", "ampPageMore", "cabPageMore", "eqPageMore", "postFxPageMod",
+                                     "drivePageMain", "ampPageMain", "cabPageMain", "eqPageMain", "postFxPageTime"})
+                        if (auto* b = byId(*editor, id); b != nullptr && shownUnder(b, editor.get())) pages.add(id);
+                    if (pages.isEmpty()) pages.add({});
+                    for (const auto& page : pages) {
+                        if (auto* b = dynamic_cast<juce::Button*>(byId(*editor, page)); b != nullptr && page.isNotEmpty()) b->onClick();
+                        checkShown(pct, Nav::tabLabel(tab) + juce::String(" ") + page);
+                    }
+                }
+                nav->onSelectTab(Nav::Amp);
+                for (auto* panel : {"chugAdv", "gateAdv"}) {
+                    press(panel);
+                    checkShown(pct, panel);
+                    press(panel);
+                }
+            }
+            editor->setUiScale(100);
+            check(faults.isEmpty(), "TT2 every tip whole, inside the window and off its control at 100, 150 and 200 %", faults.joinIntoString("; ").substring(0, 900));
+            check(seen.size() >= 70, "TT3 all tabs, pages and both panels were visited", juce::String(seen.size()) + " texts");
+            check(jargon.isEmpty(), "TT4 no internal names in the texts", jargon.joinIntoString("; "));
+            if (argc > 1) shots.getChildFile("tooltips.txt").replaceWithText(seen.joinIntoString("\n"));
+
+            // corners of the window, a tall control and a control with no room under or over it
+            const juce::Rectangle<int> area{0, 0, 1140, 780};
+            juce::StringArray bad;
+            for (const auto avoid : {juce::Rectangle<int>(0, 0, 40, 40), {1100, 0, 40, 40}, {0, 740, 40, 40}, {1100, 740, 40, 40},
+                                     {500, 10, 40, 760}, {10, 10, 60, 760}, {1080, 10, 50, 760}}) {
+                const auto r = TipWindow::place({318, 60}, avoid, avoid.getCentreX(), area);
+                if (!area.contains(r) || r.intersects(avoid)) bad.add(avoid.toString() + " -> " + r.toString());
+            }
+            check(bad.isEmpty(), "TT5 placement at the edges", bad.joinIntoString("; "));
+
+            // a long file name without spaces (a failed load shows the whole reason)
+            const auto longText = "IR file does not exist: /Users/someone/" + juce::String::repeatedString("Oversized_V30_SM57_", 9) + ".wav";
+            const auto size = TipWindow::sizeOf(longText);
+            check(size.x <= TipWindow::kMaxTextWidth + 2 * TipWindow::kPadX
+                      && printedGlyphs(TipWindow::layout(longText)) >= longText.removeCharacters(" ").length(),
+                  "TT6 a long file name is broken into lines and printed whole", juce::Point<int>(size).toString());
+
+            if (argc > 1) {
+                tips->displayTip(canvas.localPointToGlobal(juce::Point<int>(400, 300)), longText);
+                writePng(*tips, shots.getChildFile("tip-long.png"));
+                tips->hideTip();
+                auto picture = [&](const char* name, int tab, const char* page, const char* id) {
+                    nav->onSelectTab(tab);
+                    if (auto* b = dynamic_cast<juce::Button*>(byId(*editor, page))) b->onClick();
+                    tick(*editor);
+                    for (int pct : {100, 150, 200}) {
+                        editor->setUiScale(pct);
+                        if (auto* c = byId(*editor, id)) tips->displayTip(c->localPointToGlobal(c->getLocalBounds().getCentre()), tipOf(*c));
+                        writePng(*editor, shots.getChildFile(juce::String("tip-") + name + "-" + juce::String(pct) + ".png"));
+                        tips->hideTip();
+                    }
+                    editor->setUiScale(100);
+                };
+                picture("section", Nav::Drive, "drivePageMain", "secDrive");
+                picture("knob", Nav::PreFx, "", P::kCompMakeup);
+                picture("steps", Nav::PreFx, "", "tgStepEditor");
+                picture("corner", Nav::Amp, "ampPageMain", "midiLearn");
+            }
+
+            // The real way: a pointer that rests. The editor sits in a view, as in a host, but the view is in no window:
+            // nothing appears on the screen, and the pointer is made up.
+            nav->onSelectTab(Nav::PreFx);
+            TipWindow::ignoreForeground = true;
+            const auto send = [](id object, const char* message) {
+                return reinterpret_cast<id (*)(id, SEL)>(objc_msgSend)(object, sel_registerName(message));
+            };
+            const id host = reinterpret_cast<id (*)(id, SEL, CGRect)>(objc_msgSend)(
+                send(reinterpret_cast<id>(objc_getClass("NSView")), "alloc"), sel_registerName("initWithFrame:"), CGRectMake(0, 0, 1140, 780));
+            const juce::ScopeGuard releaseHost{[&] { send(host, "release"); }};
+            editor->addToDesktop(0, host);
+            editor->setVisible(true);
+            auto run = [](double s) { CFRunLoopRunInMode(kCFRunLoopDefaultMode, s, false); };
+            auto move = [&](juce::Component& c, juce::Point<int> off = {}) {
+                editor->getPeer()->handleMouseEvent(juce::MouseInputSource::InputSourceType::mouse,
+                    editor->getLocalPoint(&c, c.getLocalBounds().getCentre() + off).toFloat(), juce::ModifierKeys(), 0.0f, 0.0f,
+                    juce::Time::currentTimeMillis());
+            };
+            // JUCE starts the 0.7 s again while the real mouse of this machine moves: wait for the tip, up to 10 s.
+            const auto mouse = juce::Desktop::getMousePosition();
+            auto wait = [&] {
+                for (int i = 0; i < 100 && !tips->isVisible(); ++i) run(0.1);
+                return tips->isVisible();
+            };
+            auto hover = [&](bool ok, const juce::String& name, const juce::String& detail = {}) {
+                if (!ok && juce::Desktop::getMousePosition() != mouse) std::cout << "NOT CHECKED (the mouse of this machine was moving)  " << name << "\n";
+                else check(ok, name, detail);
+            };
+            auto* ratio = byId(*editor, P::kCompRatio);
+            auto* mode = byId(*editor, P::kCompMode);
+            if (editor->getPeer() == nullptr || ratio == nullptr || mode == nullptr)
+                check(false, "TT7 a window to hover in");
+            else {
+                run(0.8); // JUCE shows the next tip at once within half a second of the last one
+                move(*ratio);
+                run(0.4);
+                const bool early = tips->isVisible();
+                const bool came = wait();
+                hover(!early && came, "TT7 a resting pointer: nothing after 0.4 s, then the tip",
+                      juce::String(static_cast<int>(early)) + " " + juce::String(static_cast<int>(came)));
+                const auto held = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier);
+                juce::ModifierKeys::currentModifiers = held; // the native window does this for a real click
+                editor->getPeer()->handleMouseEvent(juce::MouseInputSource::InputSourceType::mouse, editor->getLocalPoint(ratio, ratio->getLocalBounds().getCentre()).toFloat(),
+                    held, 0.5f, 0.0f, juce::Time::currentTimeMillis());
+                check(!tips->isVisible(), "TT8 pressing the button hides it at once");
+                run(0.9);
+                check(!tips->isVisible(), "TT8b and it stays away while a control is held");
+                juce::ModifierKeys::currentModifiers = {};
+                move(*ratio);
+                auto rest = [&](juce::Component& c) {
+                    tips->hideTip();
+                    move(*nav);
+                    run(0.7);
+                    move(c, {2, 0});
+                    return wait();
+                };
+                const bool overBox = rest(*mode);
+                nav->onSelectTab(Nav::Pitch);
+                tick(*editor);
+                hover(overBox && !tips->isVisible(), "TT9 another tab under the resting pointer hides it", juce::String(static_cast<int>(overBox)));
+                nav->onSelectTab(Nav::PreFx);
+                const bool overKnob = rest(*ratio);
+                press("midiLearn");
+                tick(*editor);
+                const bool hidden = !tips->isVisible();
+                move(*ratio, {4, 0});
+                run(1.2);
+                hover(overKnob && hidden && !tips->isVisible(), "TT10 MIDI Learn covers the controls: the tip goes and none comes",
+                      juce::String(static_cast<int>(overKnob)) + " " + juce::String(static_cast<int>(hidden)));
+                press("midiLearn");
+                const bool open = rest(*mode);
+                static_cast<juce::ComboBox*>(mode)->showPopup();
+                tick(*editor);
+                hover(open && !tips->isVisible(), "TT11 an open menu hides it", juce::String(static_cast<int>(open)));
+                juce::PopupMenu::dismissAllActiveMenus();
+                run(0.3);
+                const bool last = rest(*ratio);
+                editor->removeFromDesktop();
+                hover(last, "TT12 a tip is open when the editor closes");
+            }
+            TipWindow::ignoreForeground = false;
+        }
+        editor.reset();
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.3, false);
+        proc.setUiScalePercent(100);
+        check(stateOf(proc) == before, "TT13 the tips change nothing in the saved state");
     }
 
     // ---------------- user presets ----------------

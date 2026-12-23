@@ -257,7 +257,7 @@ PolyShiftAudioProcessorEditor::PolyShiftAudioProcessorEditor(PolyShiftAudioProce
     chugBtn_.setColour(juce::TextButton::textColourOffId, kTextMuted);
     chugBtn_.setColour(juce::TextButton::textColourOnId, kTextPrimary);
     chugBtn_.getProperties().set("accent", kChugAccent.toString());
-    chugBtn_.setTooltip("CHUG: Tightens sub-bass (68 Hz HPF), dynamically tames palm-mute low-mid boom (185 Hz), and sharpens pick attack");
+    chugBtn_.setTooltip("CHUG: tightens palm mutes. Cuts the lowest bass, tames the boom and sharpens the pick attack");
     addAndMakeVisible(chugBtn_);
     chugAttach_ = std::make_unique<ButtonAttach>(processor_.getAPVTS(), PolyShiftAudioProcessor::kParamChug, chugBtn_);
 
@@ -354,6 +354,7 @@ juce::String PolyShiftAudioProcessorEditor::getTuningHint(float semitones) const
 }
 
 void PolyShiftAudioProcessorEditor::timerCallback() {
+    tips_.hideIfStale();
     meterInDb_ = processor_.getInputLevelDb();
     meterOutDb_ = processor_.getOutputLevelDb();
     transientGlow_ = processor_.getTransientActivity();

@@ -14,6 +14,7 @@
 #include "ui/SynthCard.h"
 #include "ui/TractCards.h"
 #include "ui/PageSwitch.h"
+#include "ui/TipWindow.h"
 #include "ui/Tone3000BrowserPanel.h"
 #include "ui/TranceGateSteps.h"
 
@@ -122,6 +123,7 @@ private:
     void timerCallback() override;
     void switchTab(ActiveTab tab);
     void refreshRigLabels();
+    void showStatus(const juce::String& text); // footer; the tooltip carries the whole text
     void handleTapTempo();
 
     KnobUnit& addKnob(juce::Component& parent,
@@ -418,19 +420,19 @@ private:
     // Pages (window state only). Page 1 of DRIVE, AMP, CAB and EQ holds the working controls.
     PageSwitch drivePages_{drivePage_, canvas_,
         {{"drivePageMain", "OD / DRT / GRIND / FUZZ", "DRIVE page 1: the four pedals and Pedal NAM"},
-         {"drivePageMore", "HM-2 / NAM / CHAIN", "DRIVE page 2: HM-2 (Studio layout). NAM capture and Pedal NAM chain are not connected yet"}},
+         {"drivePageMore", "HM-2 / NAM / CHAIN", "DRIVE page 2: HM-2 for the Studio layout. NAM capture and the pedal chain are planned and do nothing yet"}},
         2302};
     PageSwitch ampPages_{ampPage_, canvas_,
-        {{"ampPageMain", "AMP HEAD", "AMP page 1: the amp channels"},
-         {"ampPageMore", "NAM / PIEZO / 2ND AMP", "AMP page 2: NAM Amp, Piezo, second amp. Not connected yet"}},
+        {{"ampPageMain", "AMP HEAD", "AMP page 1: the amp and its NAM captures"},
+         {"ampPageMore", "NAM / PIEZO / 2ND AMP", "AMP page 2: NAM Amp, Piezo and a second amp. Planned, they do nothing yet"}},
         2303};
     PageSwitch cabPages_{cabPage_, canvas_,
-        {{"cabPageMain", "CAB A / B", "CAB page 1: Cab A and B"},
-         {"cabPageMore", "IR C-F / ALIGN / 2ND", "CAB page 2: IR slots C-F, Align, second cab. Not connected yet"}},
+        {{"cabPageMain", "CAB A / B", "CAB page 1: cabinets A and B"},
+         {"cabPageMore", "IR C-F / ALIGN / 2ND", "CAB page 2: IR slots C to F, Align and a second cab. Planned, they do nothing yet"}},
         2304};
     PageSwitch eqPages_{eqPage_, canvas_,
-        {{"eqPageMain", "CONSOLE EQ", "EQ page 1: the four console equalisers"},
-         {"eqPageMore", "PALM EQ", "EQ page 2: Palm EQ. Not connected yet"}},
+        {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, API, SSL and Neve, and the place of the EQ"},
+         {"eqPageMore", "PALM EQ", "EQ page 2: Palm EQ. Planned, it does nothing yet"}},
         2305};
     juce::Component& driveMain_ = drivePages_.page(0);
     juce::Component& ampMain_ = ampPages_.page(0);
@@ -440,7 +442,7 @@ private:
     // POST-FX pages and the Tremolo card (23-tremolo)
     PageSwitch postFxPages_{postFxPage_, canvas_,
         {{"postFxPageTime", "DELAY / REV / SHIMMER", "POST-FX page 1: Delay, Reverb, Shimmer"},
-         {"postFxPageMod", "TREMOLO / REVERSE", "POST-FX page 2: Tremolo (runs before the Delay), Reverse Delay (runs after it)"}},
+         {"postFxPageMod", "TREMOLO / REVERSE", "POST-FX page 2: Tremolo (before the Delay) and Reverse Delay (after it)"}},
         2301};
     juce::Component& postFxTimePage_ = postFxPages_.page(0);
     juce::Component& postFxModPage_ = postFxPages_.page(1);
@@ -492,6 +494,8 @@ private:
     juce::String lastCabAName_;
     juce::String lastCabBName_;
     ChromaticTuner::Reading tunerReading_;
+
+    TipWindow tips_{canvas_}; // 16-tooltips: after everything it can point to
 
     // Layout rects
     juce::Rectangle<float> inMeterRect_;

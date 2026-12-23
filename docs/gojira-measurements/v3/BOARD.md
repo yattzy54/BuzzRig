@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 198** · ✅ 48 · 🟡 103 · 🔄 10 · ➡️ 0 · ⬜ 37 · ⛔ 0
+**Всего 198** · ✅ 48 · 🟡 104 · 🔄 9 · ➡️ 0 · ⬜ 37 · ⛔ 0
 
-## Сейчас в работе (10)
+## Сейчас в работе (9)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -25,7 +25,6 @@
 | 🔄 [`07-od-stale`](TASKS.md) | MVP M1 | OD доигрывает старый звук |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
-| 🔄 [`16-tooltips`](TASKS.md) | MVP M5 | показать всплывающие подсказки |
 | 🔄 [`16-sanitizers`](TASKS.md) | MVP M6 | полный набор тестов под ASan, UBSan и TSan |
 | 🔄 [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB |
 | 🔄 [`21-hm2-fit`](TASKS.md) | 1.5 E1 | доработка гармоник HM-2 |
@@ -316,7 +315,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 2/14 готово, 8 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 2/14 готово, 9 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -326,7 +325,7 @@
 - 🟡 `16-ui-creative` — полные карточки Glitch, Radio, Multivoicer, не подключены; осталось: живое окно ([отчёт](iterations/16-ui-creative.md))
 - 🟡 `16-ui-synth` — полная карточка Guitar Synth, не подключена; осталось: живое окно ([отчёт](iterations/16-ui-synth.md))
 - 🟡 `16-ui-tract` — 12 карточек на PITCH, DRIVE, MOD, AMP, EQ, CAB, вторые страницы; осталось: живое окно ([отчёт](iterations/16-ui-tract.md))
-- 🔄 `16-tooltips` — показать всплывающие подсказки
+- 🟡 `16-tooltips` — подсказки видны в BuzzRig и PolyShift, тексты переписаны; осталось: REAPER, подсказки у ручек, где их не было ([отчёт](iterations/16-tooltips.md))
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
 - 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))

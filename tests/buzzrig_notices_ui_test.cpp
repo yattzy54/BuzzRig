@@ -41,6 +41,11 @@ juce::Component* byId(juce::Component& c, const juce::String& id) {
     return nullptr;
 }
 juce::Rectangle<int> areaIn(juce::Component& root, juce::Component& c) { return root.getLocalArea(&c, c.getLocalBounds()); }
+juce::Component* lastShown(juce::Component& parent) { // the tooltip window (16-tooltips) comes after everything, hidden
+    for (int i = parent.getNumChildComponents(); --i >= 0;)
+        if (parent.getChildComponent(i)->isVisible()) return parent.getChildComponent(i);
+    return nullptr;
+}
 juce::MemoryBlock stateOf(juce::AudioProcessor& p) {
     juce::MemoryBlock m;
     p.getStateInformation(m);
@@ -161,6 +166,26 @@ int main(int argc, char** argv) {
 
 #ifdef NOTICES_TEST_POLYSHIFT
     checkPlugin<PolyShiftAudioProcessor>("PolyShift");
+    {   // 16-tooltips: its only tooltip needs a tooltip window too
+        PolyShiftAudioProcessor proc;
+        std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
+        ed->setVisible(true);
+        buzzrig::TipWindow* tips = nullptr;
+        juce::Component* chug = nullptr;
+        for (auto* c : ed->getChildren()) {
+            if (auto* t = dynamic_cast<buzzrig::TipWindow*>(c)) tips = t;
+            if (auto* b = dynamic_cast<juce::TextButton*>(c); b != nullptr && b->getButtonText() == "CHUG") chug = b;
+        }
+        check(tips != nullptr && chug != nullptr && !tips->isVisible(), "PolyShift: a tooltip window exists");
+        if (tips != nullptr && chug != nullptr) {
+            const auto text = dynamic_cast<juce::TooltipClient&>(*chug).getTooltip();
+            tips->displayTip(chug->localPointToGlobal(chug->getLocalBounds().getCentre()), text);
+            check(text.startsWith("CHUG") && tips->isVisible() && ed->getLocalBounds().contains(tips->getBounds())
+                      && !tips->getBounds().intersects(chug->getBounds()), "PolyShift: the CHUG tip is inside the window and off the button",
+                  tips->getBounds().toString());
+            shot(*ed, "PolyShift-tip");
+        }
+    }
 #else
     for (int pct : {100, 150, 200}) {
         buzzrig::BuzzRigProcessor proc;
@@ -173,7 +198,7 @@ int main(int argc, char** argv) {
         dynamic_cast<buzzrig::BuzzRigEditor&>(*ed).setUiScale(100);
         auto* panel = byId(*ed, "noticesPanel");
         check(panel != nullptr && panel->isVisible() && areaIn(*ed, *panel) == ed->getLocalBounds()
-                  && panel->getParentComponent()->getChildComponent(panel->getParentComponent()->getNumChildComponents() - 1) == panel,
+                  && lastShown(*panel->getParentComponent()) == panel,
               "BuzzRig: an open panel follows a change of the scale and stays on top");
     }
     using namespace buzzrig::satellite;

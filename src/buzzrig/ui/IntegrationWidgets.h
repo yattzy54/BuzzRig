@@ -63,8 +63,8 @@ public:
     void setCells(const std::array<juce::String, kCells>& values) {
         if (values != values_) {
             values_ = values;
-            setTooltip("CPU: processBlock time / block time, average and peak. PDC: latency reported to the host. "
-                       "OS: internal oversampling of the running blocks on this tab (" + values[2] + "). DI / KEY: input peak");
+            setTooltip("CPU: load of this plug-in, average and peak. PDC: latency the host compensates. OS: oversampling of the effects "
+                       "that run on this tab (" + values[2] + "). IN: peaks of the guitar (DI) and the Key input, dBFS");
             repaint();
         }
     }

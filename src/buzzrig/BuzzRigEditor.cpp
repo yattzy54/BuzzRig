@@ -105,20 +105,20 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kGate_          = &addKnob(canvas_, param::kGateThresh,  "GATE",      palette::kTextPrimary, false, " dB", 1);
     kTranspose_     = &addKnob(canvas_, param::kTranspose,   "TRANSPOSE", palette::kTextPrimary, true,  " st", 0);
     setupToggle(canvas_, pitchHqBtn_, param::kPitchHq, palette::kCyan);
-    pitchHqBtn_.setTooltip("PITCH HQ: Ultra STFT engine (~21 ms latency, mild formant preservation) vs Live low-latency engine (~1.2 ms)");
+    pitchHqBtn_.setTooltip("HQ: a cleaner engine for TRANSPOSE that adds about 21 ms of latency. Off = Live, about 1.2 ms");
     kChug_          = &addKnob(canvas_, param::kChug,        "CHUG",      palette::kChug,        false, "%",   0, false, true, "hexGain");
     kChug_->slider->getProperties().set("glowArc", true);
-    kChug_->slider->setTooltip("CHUG: Filters subsonic rumble (20 Hz HPF) and dynamically controls palm-mute boom (115 Hz)");
+    kChug_->slider->setTooltip("CHUG: tightens palm mutes. Each hit ducks the lows below about 230 Hz, and rumble below 20 Hz is cut. Works with the Legacy engine (ADV)");
     kDoublerSpread_ = &addKnob(canvas_, param::kDoublerSprd, "DOUBLER",   palette::kTextPrimary, false, " ms", 1);
-    kDoublerSpread_->slider->setTooltip("DOUBLER SPREAD: R = delayed copy (3-20 ms), L stays dry. Mono input mode only");
+    kDoublerSpread_->slider->setTooltip("DOUBLER: the right channel plays a copy 3 to 20 ms late, the left stays as it is. Only with INPUT MODE set to Mono");
     kOutput_        = &addKnob(canvas_, param::kOutputGain,  "OUTPUT",    palette::kTextPrimary, true,  " dB", 1);
 
     // 24-limiter: switch, ceiling and gain reduction, left of OUTPUT
     setupToggle(canvas_, limOnBtn_, param::kLimOn, palette::kAmber, "mini");
-    limOnBtn_.setTooltip("LIMITER on / off: after OUTPUT, no latency. It holds the sample peak at the ceiling; peaks between samples can be higher");
+    limOnBtn_.setTooltip("LIMIT on / off: keeps the sample peak after OUTPUT below CEILING. Adds no latency. Peaks between samples can be a little higher");
     kLimCeiling_ = &addKnob(canvas_, param::kLimCeiling, "CEILING", palette::kTextPrimary, false, " dBFS", 1);
-    kLimCeiling_->slider->setTooltip("LIMITER CEILING: highest sample peak, dBFS. Above -1 dBFS the safety clipper behind it starts to round the peaks");
-    limMeter_.setTooltip("LIMITER gain reduction, dB (largest of the last half second)");
+    kLimCeiling_->slider->setTooltip("CEILING: the highest level the limiter lets through, dBFS. Above -1 dBFS the peaks also get slightly clipped");
+    limMeter_.setTooltip("GR: how far the limiter turns the level down, dB. Shows the largest value of the last half second");
     canvas_.addAndMakeVisible(limMeter_);
 
     // 23-autogain: LEARN next to the INPUT knob. Only this button starts a measurement.
@@ -131,7 +131,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     }
     learnBtn_.setComponentID("inputLearn");
     learnBtn_.setTitle("Learn input level");
-    learnBtn_.setTooltip("LEARN: play palm mutes and chords for 4 s, then INPUT is set to the target peak level. "
+    learnBtn_.setTooltip("LEARN: play palm mutes and chords for 4 seconds, and INPUT is set so that your peaks reach the target. "
                          "Click again to cancel");
     learnBtn_.onClick = [this] {
         if (processor_.isInputLearning()) processor_.cancelInputLearn();
@@ -205,16 +205,16 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // Studio Gate strip (08-gate-ui). Parameters are bound through APVTS, so host automation and editor stay in sync.
     setupToggle(canvas_, kgOnBtn_, param::kKgOn, palette::kCyan);
-    kgOnBtn_.setTooltip("STUDIO GATE: independent-detector gate after the Amp (replaces the GATE knob gate)");
+    kgOnBtn_.setTooltip("STUDIO GATE on / off: listens to the clean guitar and mutes the sound after the Amp. While it is on, the GATE knob does nothing");
     if (auto* modeP = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kKgMode)))
         kgModeBox_.addItemList(modeP->choices, 1);
     registerLearnable(kgModeBox_, param::kKgMode);
-    kgModeBox_.setTooltip("GATE MODE: Gate = hysteresis gate with Range; Expander = soft 2:1 expander, no hysteresis");
+    kgModeBox_.setTooltip("GATE MODE: Gate shuts down to RANGE when you stop. Expander turns quiet playing down gradually, 2 : 1");
     canvas_.addAndMakeVisible(kgModeBox_);
     comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
         processor_.getAPVTS(), param::kKgMode, kgModeBox_));
-    keyStatus_.setTooltip("Detector source. Click: Internal (DI) <-> Key-Input. KEY SILENT = Key bus connected but silent "
-                          "(the gate stays closed); NO KEY - DI = no Key bus routed, the DI drives the detector");
+    keyStatus_.setTooltip("What opens the gate: your guitar (DI) or the Key input of the plug-in. Click to switch. KEY SILENT: nothing plays "
+                          "on the Key input, the gate stays shut. NO KEY: the host sends no Key input, the guitar is used");
     keyStatus_.onClick = [this] {
         if (auto* prm = processor_.getAPVTS().getParameter(param::kKgDetector))
             prm->setValueNotifyingHost(prm->getValue() >= 0.5f ? 0.0f : 1.0f);
@@ -364,7 +364,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     ampLoadBtn_.onClick = [this] { showLocalLoadMenu(); };
     styleAmpAction(ampCabChoiceBtn_, palette::kTeal);
     ampCabChoiceBtn_.setComponentID("ampCabChoice");
-    ampCabChoiceBtn_.setTooltip("What to do with the Cab section when an Amp + Cab capture is loaded: ask, always switch it off, or always keep it");
+    ampCabChoiceBtn_.setTooltip("When a loaded capture already contains a cabinet: ask, always switch the CAB section off, or always keep it on");
     ampCabChoiceBtn_.onClick = [this] { showAmpCabChoiceMenu(); };
     refreshAmpCabChoiceUI();
 
@@ -722,10 +722,10 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     // 6. POST-FX PAGE (DLY + REV)
     setupToggle(postFxTimePage_, dlyPingPongBtn_, param::kDlyPingPong, palette::kTextPrimary, "metalToggle");
     setupToggle(postFxTimePage_, dlySyncBtn_, param::kDlySync, palette::kAmber, "metalToggle");
-    dlySyncBtn_.setTooltip("DLY SYNC: off = Free (TIME knob / TAP TEMPO), on = host tempo x note value");
+    dlySyncBtn_.setTooltip("DELAY SYNC: on = the echo follows the host tempo and the note value. Off = the TIME knob or TAP");
     if (auto* noteP = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kDlyNote)))
         dlyNoteBox_.addItemList(noteP->choices, 1);
-    dlyNoteBox_.setTooltip("DLY NOTE: note value used when SYNC = host tempo");
+    dlyNoteBox_.setTooltip("DELAY NOTE: time between echoes as a note value. Used while SYNC is on");
     dlyNoteBox_.setComponentID(param::kDlyNote);
     postFxTimePage_.addAndMakeVisible(dlyNoteBox_);
     comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
@@ -747,7 +747,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     if (auto* mode = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kRevMode)))
         revModeBox_.addItemList(mode->choices, 1);
-    revModeBox_.setTooltip("REV algorithm: Legacy includes Shimmer; Room, Hall and Plate are base reverbs");
+    revModeBox_.setTooltip("REVERB TYPE. The SHIMMER knob of this pedal works only with Legacy");
     revModeBox_.setComponentID(param::kRevMode);
     postFxTimePage_.addAndMakeVisible(revModeBox_);
     comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
@@ -819,7 +819,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     chugAdvOpenBtn_.setColour(juce::TextButton::textColourOffId, palette::kTextMuted);
     chugAdvOpenBtn_.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
     chugAdvOpenBtn_.getProperties().set("accent", palette::kChug.toString());
-    chugAdvOpenBtn_.setTooltip("CHUG ADVANCED: Chug / Low Cut / Focus Freq / Out Trim / Tight-Wide, engine select and PDC");
+    chugAdvOpenBtn_.setTooltip("CHUG settings: choose the Legacy or the Advanced engine and set up the Advanced one");
     chugAdvOpenBtn_.onClick = [this] {
         chugAdvPanel_.setVisible(chugAdvOpenBtn_.getToggleState());
         if (chugAdvPanel_.isVisible()) chugAdvPanel_.toFront(false);
@@ -834,15 +834,15 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kAdvSubMix_  = &addKnob(chugAdvPanel_, param::kChugAdvSubMix, "SUB MIX",    palette::kChug, false, "%",   0, false, true, "hexGain");
     for (auto* k : { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ })
         k->slider->getProperties().set("glowArc", true);
-    kAdvSubMix_->slider->setTooltip("SUB MIX: lower-octave voice used by this project (0 % = off). Takes effect with the Advanced engine");
+    kAdvSubMix_->slider->setTooltip("SUB MIX: a lower octave that this project uses. 0 % = off. Works only with the Advanced engine");
     // R8: the knob covers 0..50 % while the parameter keeps 0..100. The attachment is already in place, and narrowing
     // the slider afterwards does not notify, so a stored value above 50 % stays untouched until the user moves the knob.
     kAdvSubMix_->slider->setNormalisableRange({0.0, kChugSubMixMaxPct, 1.0});
     kAdvSubMix_->customFormat = [](float v) { return juce::String(juce::jmin(v, kChugSubMixMaxPct), 0) + "%"; };
     setupToggle(chugAdvPanel_, chugAdvEngineBtn_, param::kChugAdvEngine, palette::kChug);
-    chugAdvEngineBtn_.setTooltip("Engine: off = Legacy Chug (chug), on = Advanced (chugAdv_*, adds latency 53/58/115 smp at 44.1/48/96 kHz)");
+    chugAdvEngineBtn_.setTooltip("ADVANCED on = the knobs of this panel shape the palm mutes, latency grows by about 1.2 ms. Off = Legacy, the CHUG knob of the top bar");
     setupToggle(chugAdvPanel_, chugAdvModeBtn_, param::kChugAdvMode, palette::kChug, "pill");
-    chugAdvModeBtn_.setTooltip("Tight (off) / Wide (on)");
+    chugAdvModeBtn_.setTooltip("How wide the band around FOCUS FREQ is: Tight or Wide");
     setupToggle(chugAdvPanel_, chugAdvBypassBtn_, param::kChugAdvBypass, palette::kCrimson);
     chugAdvCloseBtn_.getProperties().set("btnStyle", "ghost");
     chugAdvCloseBtn_.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
@@ -857,7 +857,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // ---- 16-tabs: DRIVE (Grind, Fuzz, Studio layout) ----
     bindCombo(driveMain_, driveLayoutBox_, param::kDriveLayout);
-    driveLayoutBox_.setTooltip("Legacy: Grind, OD and DRT in series, each with its own switch. Studio: one of OD / DRT / GRIND / FUZZ, or HM-2 (page 2)");
+    driveLayoutBox_.setTooltip("LAYOUT: Legacy = GRIND, OD and DRT one after another, each with its own switch. Studio = only the pedal chosen in the next list, or HM-2 (page 2)");
     bindCombo(driveMain_, driveSelBox_, param::kDriveSel);
     setupSectionButton(driveMain_, driveSecBtn_, BuzzRigProcessor::Area::Drive, palette::kEmerald);
     setupToggle(driveMain_, grindOnBtn_, param::kGrindOn, palette::kAmber, "footswitch");
@@ -878,7 +878,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         connectControl(hm2Card_, control, id);
     if (auto* b = dynamic_cast<juce::TextButton*>(hm2Card_.control("hm2On"))) {
         b->getProperties().set("ledPos", "top");
-        b->setTooltip("HM-2 on / off. Studio layout: it replaces the pedal selected on page 1; off brings that pedal back. Legacy layout: no sound");
+        b->setTooltip("HM-2 on / off. It takes the place of the pedal selected on page 1. Works only in the Studio layout");
     }
     refreshHm2Card();
 
@@ -889,7 +889,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     // ---- PITCH: SUB (21-sub-block) ----
     connectControl(subCard_, "sub", param::kSubLevel);
     if (auto* knob = dynamic_cast<juce::Slider*>(subCard_.control("sub")))
-        knob->setTooltip("SUB: clean octave down below 125 Hz, added after the Cab, past the Amp. Closes with the gate. 0 % = off");
+        knob->setTooltip("SUB: a clean octave below your guitar, added after the CAB without distortion. The gate closes it too. 0 % = off");
     refreshSubCard();
 
     // ---- CREATIVE: Radio (15-radio-int) ----
@@ -905,12 +905,12 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         for (const char* id : {param::kPreEqFreq[i], param::kPreEqQ[i], param::kPreEqGain[i]})
             connectControl(preEqCard_, id, id);
     if (auto* b = dynamic_cast<juce::TextButton*>(preEqCard_.control(param::kPreEqOn)))
-        b->setTooltip("PRE-EQ on / off: three bell bands after the Chorus, before the Amp. At 0 dB a band changes nothing");
+        b->setTooltip("PRE-EQ on / off: three bands in front of the Amp. A band at 0 dB changes nothing");
     refreshPreEqCard();
 
     // ---- PRE-FX: input compressor (10-comp-connect) ----
     bindCombo(preFxPage_, compModeBox_, param::kCompMode);
-    compModeBox_.setTooltip("COMP MODE: VCA = fixed release, Opt = release grows with the length of the compression");
+    compModeBox_.setTooltip("COMP MODE: VCA lets go at the set RELEASE. Opt lets go more slowly after long compression");
     setupToggle(preFxPage_, compOnBtn_, param::kCompOn, palette::kGold, "footswitch");
     compOnBtn_.setComponentID(param::kCompOn);
     compOnBtn_.getProperties().set("ledPos", "top");
@@ -921,12 +921,12 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kCompAttack_  = &addKnob(preFxPage_, param::kCompAttack,  "ATTACK",    palette::kGold, false, " ms", 1, false, true);
     kCompRelease_ = &addKnob(preFxPage_, param::kCompRelease, "RELEASE",   palette::kGold, false, " ms", 0, false, true);
     kCompMakeup_  = &addKnob(preFxPage_, param::kCompMakeup,  "MAKEUP",    palette::kGold, true,  " dB", 1, false, true);
-    kCompThresh_->slider->setTooltip("COMP THRESHOLD: level where compression starts");
-    kCompRatio_->slider->setTooltip("COMP RATIO: how much the level above the threshold is reduced");
-    kCompMix_->slider->setTooltip("COMP MIX: 0 % = dry only, 100 % = compressed only (parallel compression)");
-    kCompAttack_->slider->setTooltip("COMP ATTACK: how fast the gain goes down");
-    kCompRelease_->slider->setTooltip("COMP RELEASE: how fast the gain comes back");
-    kCompMakeup_->slider->setTooltip("COMP MAKEUP: gain of the compressed signal only");
+    kCompThresh_->slider->setTooltip("THRESHOLD: the level above which the compressor works");
+    kCompRatio_->slider->setTooltip("RATIO: how strongly everything above THRESHOLD is turned down");
+    kCompMix_->slider->setTooltip("MIX: 0 % = only the clean guitar, 100 % = only the compressed one");
+    kCompAttack_->slider->setTooltip("ATTACK: how fast the compressor turns the level down");
+    kCompRelease_->slider->setTooltip("RELEASE: how fast the level comes back");
+    kCompMakeup_->slider->setTooltip("MAKEUP: level of the compressed sound. The clean part of MIX stays as it is");
     for (auto* k : {kCompThresh_, kCompRatio_, kCompMix_, kCompAttack_, kCompRelease_, kCompMakeup_})
         k->slider->setComponentID(k->paramId);
     setupTranceGate();
@@ -959,14 +959,14 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
 
     bindCombo(postFxModPage_, tremModeBox_, param::kTremMode);
-    tremModeBox_.setTooltip("TREM MODE: Standard = volume, Harmonic = lows and highs in turns (700 Hz), Stereo = L / R offset");
+    tremModeBox_.setTooltip("TREMOLO MODE: Standard moves the volume, Harmonic moves lows and highs in turns, Stereo moves left and right apart by PHASE");
     bindCombo(postFxModPage_, tremShapeBox_, param::kTremShape);
-    tremShapeBox_.setTooltip("TREM SHAPE: LFO waveform");
+    tremShapeBox_.setTooltip("TREMOLO SHAPE: how the level moves. Sine is smooth, Square switches, Saw fades out and jumps back");
     bindCombo(postFxModPage_, tremNoteBox_, param::kTremNote);
-    tremNoteBox_.setTooltip("TREM NOTE: LFO period when SYNC = host tempo");
+    tremNoteBox_.setTooltip("TREMOLO NOTE: length of one swing as a note value. Used while SYNC is on");
     setupToggle(postFxModPage_, tremSyncBtn_, param::kTremSync, palette::kAmber, "metalToggle");
     tremSyncBtn_.setComponentID(param::kTremSync);
-    tremSyncBtn_.setTooltip("TREM SYNC: off = Free (RATE knob), on = host tempo x note value");
+    tremSyncBtn_.setTooltip("TREMOLO SYNC: on = follows the host tempo and the note value. Off = the RATE knob");
     setupToggle(postFxModPage_, tremOnBtn_, param::kTremOn, palette::kTeal, "footswitch");
     tremOnBtn_.setComponentID(param::kTremOn);
     tremOnBtn_.getProperties().set("ledPos", "top");
@@ -975,19 +975,19 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kTremDepth_ = &addKnob(postFxModPage_, param::kTremDepth, "DEPTH", palette::kTeal, false, "%",   0, false, true);
     kTremPhase_ = &addKnob(postFxModPage_, param::kTremPhase, "PHASE", palette::kTeal, false,
                            juce::String::fromUTF8("\xc2\xb0"), 0, false, true);
-    kTremRate_->slider->setTooltip("TREM RATE: LFO frequency when SYNC = Free");
-    kTremDepth_->slider->setTooltip("TREM DEPTH: 0 % = dry, 100 % = down to silence");
-    kTremPhase_->slider->setTooltip("TREM PHASE: how far the right channel runs ahead (Stereo mode)");
+    kTremRate_->slider->setTooltip("RATE: swings per second. Used while SYNC is off");
+    kTremDepth_->slider->setTooltip("DEPTH: how far the level drops. 100 % = down to silence");
+    kTremPhase_->slider->setTooltip("PHASE: how far the right channel runs ahead of the left. Only in Stereo mode");
     for (auto* k : {kTremRate_, kTremDepth_, kTremPhase_})
         k->slider->setComponentID(k->paramId);
     refreshTremoloUI();
 
     // ---- POST-FX page 2: Reverse Delay (23-reverse-delay) ----
     bindCombo(postFxModPage_, rdlNoteBox_, param::kRdlNote);
-    rdlNoteBox_.setTooltip("REVERSE NOTE: fragment length when SYNC = host tempo (limited to 100..2000 ms)");
+    rdlNoteBox_.setTooltip("REVERSE NOTE: length of one reversed piece as a note value, 100 to 2000 ms. Used while SYNC is on");
     setupToggle(postFxModPage_, rdlSyncBtn_, param::kRdlSync, palette::kAmber, "metalToggle");
     rdlSyncBtn_.setComponentID(param::kRdlSync);
-    rdlSyncBtn_.setTooltip("REVERSE SYNC: off = Free (TIME knob), on = host tempo x note value");
+    rdlSyncBtn_.setTooltip("REVERSE SYNC: on = follows the host tempo and the note value. Off = the TIME knob");
     setupToggle(postFxModPage_, rdlOnBtn_, param::kRdlOn, palette::kTeal, "footswitch");
     rdlOnBtn_.setComponentID(param::kRdlOn);
     rdlOnBtn_.getProperties().set("ledPos", "top");
@@ -997,11 +997,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kRdlMix_     = &addKnob(postFxModPage_, param::kRdlMix,     "MIX",      palette::kTeal, false, "%",   0, false, true);
     kRdlLowCut_  = &addKnob(postFxModPage_, param::kRdlLowCut,  "LO CUT",   palette::kTeal, false, " Hz", 0, false, true);
     kRdlHighCut_ = &addKnob(postFxModPage_, param::kRdlHighCut, "HI CUT",   palette::kTeal, false, " Hz", 0, false, true);
-    kRdlTime_->slider->setTooltip("REVERSE TIME: length of one reversed fragment when SYNC = Free");
-    kRdlFb_->slider->setTooltip("REVERSE FEEDBACK: each repeat is reversed again");
-    kRdlMix_->slider->setTooltip("REVERSE MIX: dry stays at full level up to 75 %, 100 % = wet only");
-    kRdlLowCut_->slider->setTooltip("REVERSE LO CUT: high-pass inside the repeats");
-    kRdlHighCut_->slider->setTooltip("REVERSE HI CUT: low-pass inside the repeats");
+    kRdlTime_->slider->setTooltip("TIME: length of one reversed piece. Used while SYNC is off");
+    kRdlFb_->slider->setTooltip("FEEDBACK: how many times it repeats. Each repeat is reversed again");
+    kRdlMix_->slider->setTooltip("MIX: the guitar keeps its level up to 75 %. 100 % = only the reversed sound");
+    kRdlLowCut_->slider->setTooltip("LO CUT: removes lows from the repeats");
+    kRdlHighCut_->slider->setTooltip("HI CUT: removes highs from the repeats");
     for (auto* k : {kRdlTime_, kRdlFb_, kRdlMix_, kRdlLowCut_, kRdlHighCut_})
         k->slider->setComponentID(k->paramId);
     refreshReverseUI();
@@ -1013,13 +1013,13 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     doublerLayoutBox_.changeItemText(1, "Doubler: after Cab (Legacy)"); // choice names alone do not say what moves
     doublerLayoutBox_.changeItemText(2, "Doubler: end of chain (Studio)");
     doublerLayoutBox_.setSelectedId(doublerChoice, juce::dontSendNotification); // refresh the shown text
-    doublerLayoutBox_.setTooltip("DOUBLER position: Legacy = after the Cab, Studio = end of the chain (after Delay / Reverb)");
+    doublerLayoutBox_.setTooltip("Where the DOUBLER stands: right after the CAB, or at the end of the chain after Delay and Reverb");
 
     // ---- Studio Gate overlay ----
     gateAdvOpenBtn_.setClickingTogglesState(true);
     gateAdvOpenBtn_.setComponentID("gateAdv");
     chugAdvOpenBtn_.setComponentID("chugAdv");
-    gateAdvOpenBtn_.setTooltip("STUDIO GATE settings: threshold, release, hold, range, detector HPF, bypass");
+    gateAdvOpenBtn_.setTooltip("STUDIO GATE settings: threshold, release, hold, range and the filter of the detector");
     gateAdvOpenBtn_.onClick = [this] {
         gatePanel_.setVisible(gateAdvOpenBtn_.getToggleState());
         if (gatePanel_.isVisible()) {
@@ -1054,10 +1054,10 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // ---- User presets ----
     presetSaveBtn_.setComponentID("presetSave");
-    presetSaveBtn_.setTooltip("Save the whole rig as a preset file");
+    presetSaveBtn_.setTooltip("SAVE: write the whole rig to a preset file");
     presetSaveBtn_.onClick = [this] { launchPresetChooser(true); };
     presetLoadBtn_.setComponentID("presetLoad");
-    presetLoadBtn_.setTooltip("Load a preset file. MIDI Learn and window scale are kept");
+    presetLoadBtn_.setTooltip("LOAD: open a preset file. MIDI Learn and the window size stay as they are");
     presetLoadBtn_.onClick = [this] { launchPresetChooser(false); };
     canvas_.addAndMakeVisible(presetSaveBtn_);
     canvas_.addAndMakeVisible(presetLoadBtn_);
@@ -1069,7 +1069,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     }
     for (auto [button, id, side] : {std::tuple{&rigCopyAbBtn_, "rigCopyAB", 0}, std::tuple{&rigCopyBaBtn_, "rigCopyBA", 1}}) {
         button->setComponentID(id);
-        button->setTooltip("Copy rig " + juce::String(side == 0 ? "A to B" : "B to A") + ": knobs, NAM and IR. Replaces rig " + (side == 0 ? "B" : "A"));
+        button->setTooltip("Copy rig " + juce::String(side == 0 ? "A to B" : "B to A") + ": knobs, NAM and IR. This overwrites rig " + (side == 0 ? "B" : "A"));
         button->onClick = [this, side = side] { processor_.copyAbSide(side); refreshAbUI(); };
     }
     for (auto* b : {&rigABtn_, &rigBBtn_, &rigCopyAbBtn_, &rigCopyBaBtn_}) {
@@ -1085,7 +1085,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addAndMakeVisible(statusStrip_);
     midiLearnBtn_.setClickingTogglesState(true);
     midiLearnBtn_.setComponentID("midiLearn");
-    midiLearnBtn_.setTooltip("MIDI LEARN: click a framed control, then move a controller. Right-click removes. CC1 / CC11 stay on WOW");
+    midiLearnBtn_.setTooltip("MIDI LEARN: click a framed control, then move a controller. A right-click on a frame removes its controller. CC 1 and CC 11 always move WOW");
     midiLearnBtn_.onClick = [this] { setMidiLearnActive(midiLearnBtn_.getToggleState()); };
     canvas_.addAndMakeVisible(midiLearnBtn_);
     learnLayer_.onPick = [this](const juce::String& id, bool forget) {
@@ -1094,7 +1094,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
     canvas_.addChildComponent(learnLayer_);
     uiScaleBtn_.setComponentID("uiScale");
-    uiScaleBtn_.setTooltip("Window scale: 100 / 150 / 200 %");
+    uiScaleBtn_.setTooltip("Window size. Click: 100, 150 or 200 %");
     uiScaleBtn_.onClick = [this] {
         const int cur = processor_.getUiScalePercent();
         setUiScale(cur == 100 ? 150 : cur == 150 ? 200 : 100);
@@ -1240,8 +1240,8 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
     btn.setHasFocusOutline(true);
     btn.setComponentID(first ? (area == Area::PreFx ? "secPreFx" : "secPitch") : (area == Area::Drive ? "secDrive" : "secMod"));
     btn.setTooltip(name + " section on / off: " + content + ". PAIR OFF: " + (first ? "PRE-FX and PITCH" : "DRIVE and MOD")
-                   + " are both off by their shared switch (host parameter " + (first ? "Pitch Section" : "Pre-FX Section")
-                   + "), as older projects and their automation do; a click turns on this section only");
+                   + " are switched off together, as older projects do (host parameter " + (first ? "Pitch Section" : "Pre-FX Section")
+                   + "). A click then turns on only this one");
     parent.addAndMakeVisible(btn);
     registerLearnable(btn, ids.own);
 
@@ -1431,6 +1431,11 @@ void BuzzRigEditor::changeListenerCallback(juce::ChangeBroadcaster*) {
     refreshRigLabels();
 }
 
+void BuzzRigEditor::showStatus(const juce::String& text) {
+    rigSummaryLabel_.setText(text, juce::dontSendNotification);
+    rigSummaryLabel_.setTooltip(text); // the label is short
+}
+
 void BuzzRigEditor::refreshRigLabels() {
     const auto& apvts = processor_.getAPVTS();
     const int ampCh = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kAmpChannel))), 0, 3);
@@ -1519,7 +1524,7 @@ void BuzzRigEditor::refreshRigLabels() {
 
     rigSwitcher_.setState(ampCh, cabAInfo.isCustomIr ? 3 : cabAInfo.builtinPreset,
                           *apvts.getRawParameterValue(param::kAmpCabLink) >= 0.5f);
-    rigSummaryLabel_.setText(processor_.getLastStatusMessage(), juce::dontSendNotification);
+    showStatus(processor_.getLastStatusMessage());
 
     lastSyncedAmpCh_ = ampCh;
     lastCabAName_ = cabAInfo.displayName;
@@ -1737,6 +1742,7 @@ void BuzzRigEditor::timerCallback() {
     processor_.performHousekeeping();
     refreshInputLearnUI();
     refreshAbUI();
+    tips_.hideIfStale();
 
     if (getWidth() != kBaseW * processor_.getUiScalePercent() / 100)
         setUiScale(processor_.getUiScalePercent()); // restored state while the window is open
@@ -2503,11 +2509,11 @@ void BuzzRigEditor::setupTranceGate() {
     };
 
     bindCombo(preFxPage_, tgStepsBox_, param::kTgSteps);
-    tgStepsBox_.setTooltip("STEPS: length of the pattern");
+    tgStepsBox_.setTooltip("STEPS: length of the pattern, 16 or 32 steps");
     bindCombo(preFxPage_, tgRateBox_, param::kTgRate);
-    tgRateBox_.setTooltip("RATE: note value of one step, at the host tempo");
+    tgRateBox_.setTooltip("RATE: length of one step as a note value, at the host tempo");
     bindCombo(preFxPage_, tgTriggerBox_, param::kTgTrigger);
-    tgTriggerBox_.setTooltip("TRIGGER: Host = the pattern follows the song position; Input = it restarts on each attack of the guitar");
+    tgTriggerBox_.setTooltip("TRIGGER: Host = the pattern follows the song. Input = it starts again with each note you pick");
     setupToggle(preFxPage_, tgOnBtn_, param::kTgOn, palette::kGold, "footswitch");
     tgOnBtn_.setComponentID(param::kTgOn);
     tgOnBtn_.getProperties().set("ledPos", "top");
@@ -2517,11 +2523,11 @@ void BuzzRigEditor::setupTranceGate() {
     kTgSwing_   = &addKnob(preFxPage_, param::kTgSwing,   "SWING",     palette::kGold, false, "%",   0, false, true);
     kTgMix_     = &addKnob(preFxPage_, param::kTgMix,     "MIX",       palette::kGold, false, "%",   0, false, true);
     kTgThresh_  = &addKnob(preFxPage_, param::kTgThresh,  "THRESHOLD", palette::kGold, false, " dB", 1, false, true);
-    kTgAttack_->slider->setTooltip("GATE ATTACK: how fast a step opens (never longer than the step)");
-    kTgRelease_->slider->setTooltip("GATE RELEASE: how fast a step closes (never longer than the step)");
-    kTgSwing_->slider->setTooltip("GATE SWING: delays every second step");
-    kTgMix_->slider->setTooltip("GATE MIX: 0 % = no gating, 100 % = the step levels as drawn");
-    kTgThresh_->slider->setTooltip("GATE THRESHOLD: level of an attack that restarts the pattern (Trigger = Input)");
+    kTgAttack_->slider->setTooltip("ATTACK: how fast a step opens");
+    kTgRelease_->slider->setTooltip("RELEASE: how fast a step closes");
+    kTgSwing_->slider->setTooltip("SWING: plays every second step later");
+    kTgMix_->slider->setTooltip("MIX: 0 % = the pattern is not heard, 100 % = the steps as drawn");
+    kTgThresh_->slider->setTooltip("THRESHOLD: how hard you have to pick to start the pattern again. Only with TRIGGER set to Input");
     for (auto* k : {kTgAttack_, kTgRelease_, kTgSwing_, kTgMix_, kTgThresh_})
         k->slider->setComponentID(k->paramId);
 }
@@ -3952,7 +3958,7 @@ void BuzzRigEditor::refreshInputLearnUI() {
     learnBtn_.setToggleState(learning, juce::dontSendNotification);
     const int target = processor_.getInputLearnTarget();
     learnTargetBtn_.setButtonText(juce::String(target));
-    learnTargetBtn_.setTooltip("LEARN target: peaks at " + juce::String(target) + " dBFS. Click: -18 / -12 / -6");
+    learnTargetBtn_.setTooltip("Target of LEARN: your peaks reach " + juce::String(target) + " dBFS. Click: -18, -12 or -6");
     learnTargetBtn_.setEnabled(!learning);
 
     auto show = [this] {
@@ -4018,8 +4024,8 @@ void BuzzRigEditor::refreshAbUI() {
     auto show = [](juce::TextButton& b, bool active, bool empty, const juce::String& name) {
         b.setToggleState(active, juce::dontSendNotification);
         b.setAlpha(empty ? 0.55f : 1.0f);
-        b.setTooltip(empty ? "Rig " + name + " is empty. Click: it starts as a copy of the playing rig"
-                           : "Rig " + name + ": knobs, NAM and IR. INPUT, GATE, OUTPUT, LIMIT and the tuner stay common");
+        b.setTooltip(empty ? "Rig " + name + " is empty. Click to start it as a copy of the rig you hear"
+                           : "Rig " + name + ": knobs, NAM and IR. INPUT, both gates, OUTPUT, LIMIT and the tuner mute are shared by A and B");
     };
     show(rigABtn_, ab.active == 0, emptyA, "A");
     show(rigBBtn_, ab.active == 1, emptyB, "B");
@@ -4046,15 +4052,14 @@ void BuzzRigEditor::setUiScale(int percent) {
 
 void BuzzRigEditor::saveUserPresetFile(const juce::File& file) {
     const auto error = processor_.saveUserPreset(file);
-    if (error.isNotEmpty()) rigSummaryLabel_.setText(error, juce::dontSendNotification);
+    if (error.isNotEmpty()) showStatus(error);
     else presetBox_.setText(file.getFileNameWithoutExtension(), juce::dontSendNotification);
 }
 
 void BuzzRigEditor::loadUserPresetFile(const juce::File& file) {
     const auto error = processor_.loadUserPreset(file);
     if (error.isNotEmpty()) {
-        rigSummaryLabel_.setText(error, juce::dontSendNotification);
-        rigSummaryLabel_.setTooltip(error);
+        showStatus(error);
         return;
     }
     refreshRigLabels();
