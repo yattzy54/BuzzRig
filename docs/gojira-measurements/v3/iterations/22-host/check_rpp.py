@@ -15,8 +15,13 @@ Criteria, fixed before the first run:
   C5 state (AU)  the installed AU loads the state taken back out of the project: every parameter equals the requested one
                  (relative difference <= 1e-4) and the marks of the state element survive
   C6 latency     (pdc projects, AU) measured delay == latency the AU declares, +-1 sample; gain 1 +-0.001; everything else < 1e-3
-  C7 active      SUB and HM-2 switched on: the declared latency at 48 kHz is the one of the same rig without them and the peak of
-                 an impulse is within 1 sample of it (they are not transparent, so there is no null test)
+  C7 active      SUB, HM-2, Radio and EQ at the end switched on: the declared latency at 48 kHz is the one of the same rig without
+                 them and the peak of an impulse is within 1 sample of it (not transparent, so there is no null test). Radio: within
+                 1 sample of it plus the peak of the Radio satellite with the same knobs. The first wording for Radio, 2 samples
+                 without the satellite, FAILED with 5: the 8 kHz filter itself moves the peak
+  C8 sides (AU)  a state with two rigs: the installed AU gives back the same playing side and, for the rig that is not playing,
+                 every requested parameter (relative difference <= 1e-4) and the marks of its element; states without a second
+                 rig come back without one. Fixed 23.12.2026 before its first run
 The VST3 state holds the same JUCE block as the AU one; loading it in the VST3 itself is НЕ ПРОВЕРЕНО here.
 """
 import argparse, base64, collections, glob, os, plistlib, re, shlex, struct, subprocess, sys, tempfile
@@ -134,7 +139,7 @@ def main():
             if not any(str(v["hash"]) == h and v["name"] + " / " + q["name"] == n[1][5] and str(v[fmt]) == idx for v in q["params"].values()): e4.append(n[1])
         if env: say(not e4, "C4 " + b, f"{len(env)} огибающих {e4}")
         if a.probe and "-AU" in b:
-            worst, changed, miss, lines6, bad6 = 0, 0, [], [], []
+            worst, changed, miss, lines6, bad6, sides, miss8 = 0, 0, [], [], [], 0, []
             for t, n in fx:
                 code = next(c for c, q in mp.PLUGINS.items() if q["name"] + " (BuzzOuter)" == n[1][1].split(": ")[1]); x = decode(n); i = x.index(b"<?xml"); name = [fields(l)[1] for l in t[2] if isinstance(l, str) and l.startswith("NAME")][0]
                 want = dict(next(s[2] for s in (mp.PDC if "pdc" in b else mp.LISTEN) if s[0] == (name.split(" · ")[1] if "pdc" in b else name)))
@@ -143,26 +148,34 @@ def main():
                     out = subprocess.run([a.probe, mp.PLUGINS[code]["au_type"], code, "48000", d + "/i", d + "/o"], capture_output=True, text=True).stdout
                     if "ERR" in out or "LAT" not in out: miss.append((name, out[:80])); continue
                     get = lambda s: {k: float(v) for k, v in re.findall(r'<PARAM id="([^"]+)" value="([^"]+)"', s)}
-                    got = get(back := plistlib.load(open(d + "/o", "rb"))["jucePluginState"][8:].rstrip(b"\0").decode()); base = get(mp.PLUGINS[code]["state"])
-                head = lambda s: re.search(r"<(?!\?)[^>]*>", s)[0]
+                    back, other, active = mp.split_sides(plistlib.load(open(d + "/o", "rb"))["jucePluginState"][8:].rstrip(b"\0").decode()); got = get(back); base = get(mp.PLUGINS[code]["state"])
+                head = lambda s: sorted(re.search(r"<(?!\?)[^>]*>", s)[0].strip("<>").split())     # JUCE may reorder the attributes
                 if head(back) != head(mp.state_xml(code, want)): miss.append((name, head(back)))
                 for k in base:
                     w = float(want.get(k, base[k])); e = abs(got[k] - w) / max(1, abs(w)); worst = max(worst, e)
                     if e > 1e-4: miss.append((name, k, got[k], w))
                     if k in want and w != base[k]: changed += 1
+                if bool(other) != ("_b" in want): miss8.append((name, "второй риг", bool(other)))
+                elif other:
+                    sides += 1; o = get(other); w = {k: float(want["_b"].get(k, base[k])) for k in base}
+                    miss8 += [(name, "B", k, o.get(k), w[k]) for k in w if k not in o or abs(o[k] - w[k]) / max(1, abs(w[k])) > 1e-4]
+                    if active != want["_active"] or head(other) != head(mp.state_xml(code, want["_b"])): miss8.append((name, active, head(other)))
                 lat = float(re.search(r"LAT (\S+)", out)[1]); m = re.search(r"IMP (\S+) (\S+) (\S+)", out)
                 if "pdc" in b:
                     ok = abs(int(m[1]) - lat) <= 1 and abs(float(m[2]) - 1) <= 1e-3 and float(m[3]) < 1e-3; bad6 += [name] * (not ok)
                     lines6.append(f"      {'PASS' if ok else 'FAIL'} {name:32s} заявлено {lat:7.1f}  измерено {m[1]:>6s}  усиление {m[2]}  остальное {m[3]}")
             say(not miss, "C5 " + b, f"{len(fx)} состояний загружено установленными AU, изменённых параметров {changed}, наибольшее отклонение {worst:.1e} {miss[:4]}")
+            if sides or miss8: say(not miss8, "C8 " + b, f"состояний с двумя ригами {sides}, второй риг и играющая сторона сохранились {miss8[:4]}")
             if lines6: say(not bad6, "C6 " + b, f"{len(lines6) - len(bad6)} из {len(lines6)}"); print("\n".join(lines6))
     if a.probe:
-        for name, params, base in mp.ACTIVE:
+        def impulse(code, params):
             with tempfile.TemporaryDirectory() as d:
-                open(d + "/i", "wb").write(mp.au_plist(mp.B, mp.state_xml(mp.B, params)))
-                out = subprocess.run([a.probe, "aufx", mp.B, "48000", d + "/i", "-"], capture_output=True, text=True).stdout
-            lat = re.search(r"LAT (\S+)", out); pk = re.search(r"IMP (\S+)", out)
-            say(bool(lat) and float(lat[1]) == base and abs(int(pk[1]) - base) <= 1, "C7 " + name, f"без модуля {base}, заявлено {lat and lat[1]}, пик импульса {pk and pk[1]}")
+                open(d + "/i", "wb").write(mp.au_plist(code, mp.state_xml(code, params)))
+                out = subprocess.run([a.probe, mp.PLUGINS[code]["au_type"], code, "48000", d + "/i", "-"], capture_output=True, text=True).stdout
+            lat = re.search(r"LAT (\S+)", out); pk = re.search(r"IMP (\S+)", out); return (float(lat[1]), int(pk[1])) if lat and pk else (-1, -1)
+        for name, params, base, sat in mp.ACTIVE:
+            lat, pk = impulse(mp.B, params); own = impulse("BzRd", sat)[1] if sat else 0
+            say(lat == base and abs(pk - own - base) <= 1, "C7 " + name, f"без модуля {base}, заявлено {lat:g}, пик импульса {pk}" + (f", у сателлита {own}" if sat else ""))
     say(not more, "C2 grammar", f"{total - sum(map(len, unknown.values()))} из {total} сочетаний блок/ключ есть в рабочих проектах; лишние поля: {sorted(more)}")
     for k, v in sorted(unknown.items()): print(f"НЕ ПРОВЕРЕНО  нет образца: блок {k[0] or '-'}, строка {k[1]} ({len(v)} проекта)")
     print("НЕ ПРОВЕРЕНО  нет образца чанка от REAPER:", ", ".join(q["name"] for q in mp.PLUGINS.values() if q["name"] not in seen_chunk))

@@ -62,17 +62,28 @@ LISTEN = [
     ("22 PolyShift", P, dict(transpose=-5), "low", {}, ""),
     ("23 BuzzRig SUB", B, {}, "low", {"subLevel": [(0, 0, 0), (6, 0, 0), (7, 0.5, 0), (14, 0.5, 0), (15, 1, 0), (24, 1, 0), (25, 0, 0)]}, ""),
     ("24 BuzzRig HM-2 против OD", B, dict(driveLayout=1), "low", {"hm2On": onoff}, ""),
+    ("25 BuzzRig Radio", B, {}, "di", {"radio_bypass": [(0, 1, 1), (6, 0, 1), (12, 1, 1), (18, 0, 1)], "radio_mode": [(0, 1, 1), (24, 0, 1), (30, 0.5, 1), (36, 1, 1)]}, ""),
+    # Amp, EQ, Cab and the default rest are linear: the place of the EQ is heard only with something between the two places (SUB)
+    ("26 BuzzRig EQ до и после Cab", B, dict(subLevel=60, eq65=-9, eq125=-9), "low", {"eqPosition": onoff}, ""),
+    ("27 BuzzRig два рига A и B", B, dict(_b=dict(ampChannel=0, dlyOn=1), _active=0), "di", {}, ""),
 ]
 PDC = [("BuzzRig Live", B, DRYPITCH), ("BuzzRig HQ", B, dict(DRYPITCH, pitchHq=1)), ("BuzzRig HQ WOW OCT", B, dict(DRYPITCH, pitchHq=1, wowOn=1, octOn=1)),
        ("BuzzRig Studio Drive", B, STUDIO), ("BuzzRig SUB, PITCH выкл", B, dict(DRYPITCH, subLevel=100, secPitchOn=0)),
-       ("BuzzRig HM-2, DRIVE выкл", B, dict(STUDIO, hm2On=1, secDriveOn=0))] + \
+       ("BuzzRig HM-2, DRIVE выкл", B, dict(STUDIO, hm2On=1, secDriveOn=0)),
+       ("BuzzRig EQ в конце, EQ выкл", B, dict(DRYPITCH, eqPosition=1)), ("BuzzRig Radio, Mix 0", B, dict(DRYPITCH, radio_bypass=0, radio_mix=0)),
+       ("BuzzRig A Live и B HQ, играет A", B, dict(DRYPITCH, _b=dict(DRYPITCH, pitchHq=1), _active=0)),
+       ("BuzzRig A Live и B HQ, играет B", B, dict(DRYPITCH, pitchHq=1, _b=DRYPITCH, _active=1))] + \
       [(n, c, dict(bypass=1)) for n, c in (("Chug", "BzCh"), ("Grind", "BzGr"), ("Gate", "BzGt"), ("Transpose Live", "BzTr"))] + \
       [("Transpose HQ", "BzTr", dict(bypass=1, quality=1))] + \
       [(n, c, dict(bypass=1)) for n, c in (("Shimmer", "BzSh"), ("Radio", "BzRd"), ("Glitch", "BzGl"), ("Synth", "BzSy"), ("Multivoicer", "BzMv"))] + \
       [("PolyShift", P, dict(mix=0))]
-# not transparent, so not in the pdc project: check_rpp.py measures them through the AU only
-ACTIVE = [("BuzzRig SUB 100 %", dict(DRYPITCH, subLevel=100), 58), ("BuzzRig SUB 100 %, HQ", dict(DRYPITCH, subLevel=100, pitchHq=1), 1023),
-          ("BuzzRig HM-2", dict(STUDIO, hm2On=1), 62), ("BuzzRig HM-2 + SUB", dict(STUDIO, hm2On=1, subLevel=100), 62)]
+# not transparent, so not in the pdc project: check_rpp.py measures them through the AU only. Last item: parameters
+# of the Radio satellite whose own peak is the reference (its filters move the peak)
+WIDE = dict(bypass=0, low_cut=80, high_cut=8000, drive=0); RADIO = {"radio_" + k: v for k, v in WIDE.items()}
+ACTIVE = [("BuzzRig SUB 100 %", dict(DRYPITCH, subLevel=100), 58, None), ("BuzzRig SUB 100 %, HQ", dict(DRYPITCH, subLevel=100, pitchHq=1), 1023, None),
+          ("BuzzRig HM-2", dict(STUDIO, hm2On=1), 62, None), ("BuzzRig HM-2 + SUB", dict(STUDIO, hm2On=1, subLevel=100), 62, None),
+          ("BuzzRig Radio", dict(DRYPITCH, **RADIO), 58, WIDE), ("BuzzRig Radio, HQ", dict(DRYPITCH, pitchHq=1, **RADIO), 1023, WIDE),
+          ("BuzzRig EQ в конце, +9 дБ на 2 кГц", dict(DRYPITCH, eqSecOn=1, eqPosition=1, eq2k=9), 58, None)]
 MIDI = [(0, 4, (57, 60, 64)), (4, 4, (53, 57, 60)), (8, 2, (48,)), (10, 2, (55,)), (12, 4, (45, 52, 57))]   # beat, length, notes; repeated every 16 beats
 
 
@@ -86,7 +97,15 @@ def state_xml(code, params):
         if k[0] == "_": continue
         xml, n = re.subn(rf'(<PARAM id="{re.escape(k)}" value=")[^"]*"', rf'\g<1>{float(val)}"', xml)
         if n != 1: raise SystemExit(f"{code}: no parameter {k} in the installed state")
+    if "_b" in params:          # 24-rig-ab: the rig that is not playing, a state of the same kind without a side of its own
+        other = re.sub(r"^<\?xml[^>]*\?>\s*", "", state_xml(code, params["_b"]).strip()); i = xml.rindex("</")
+        xml = f'{xml[:i]}<AB_SIDES active="{params["_active"]}">{other}</AB_SIDES>{xml[i:]}'
     return xml
+
+
+def split_sides(xml):           # -> state of the playing rig, state of the other one or "", number of the playing side
+    m = re.search(r'<AB_SIDES active="(\d)">(.*)</AB_SIDES>', xml, re.S)
+    return (xml[:m.start()] + xml[m.end():], m[2].strip(), int(m[1])) if m else (xml, "", 0)
 
 
 def juce_blob(xml): b = xml.encode(); return b"VC2!" + struct.pack("<I", len(b)) + b + b"\0"
