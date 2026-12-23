@@ -92,7 +92,7 @@ int main(int argc, char** argv) {
                   && std::abs(getPlain(a, "out_trim") + 1.5f) < 1e-6f && getPlain(a, "mode") == 0 && getPlain(a, "clip") == 1
                   && getPlain(a, "bypass") == 0, "defaults of the spec table", snapshot(a));
         auto* mode = dynamic_cast<juce::AudioParameterChoice*>(a.getParameter("mode"));
-        check(mode != nullptr && mode->choices == juce::StringArray{"Grind", "Tight Mid", "Pre-EQ"}, "mode choice order");
+        check(mode != nullptr && mode->choices == juce::StringArray{"Grit", "Tight Mid", "Pre-EQ"}, "mode choice order");
         check(p.getBypassParameter() == a.getParameter("bypass"), "host bypass parameter is 'bypass'");
         check(p.getLatencySamples() == 0, "latency 0 before prepare");
 

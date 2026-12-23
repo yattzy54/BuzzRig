@@ -243,7 +243,7 @@ void moved() {
     {
         BuzzRigProcessor p;
         load(p, project.state);
-        check(listed(p) == "Amp One @ RIG A AMP HOT+RIG B AMP HOT, Pedal @ RIG A PEDAL+RIG B PEDAL, Cab A @ RIG A CAB A, "
+        check(listed(p) == "Amp One @ RIG A AMP SOLO+RIG B AMP SOLO, Pedal @ RIG A PEDAL+RIG B PEDAL, Cab A @ RIG A CAB A, "
                            "Cab B @ RIG A CAB B+RIG B CAB B, Cab C @ RIG B CAB A",
               "R2 the list: one line per file, with every place of both sides", listed(p));
         p.startRelink(g_temp.getChildFile("r-new"), p.getMissingFiles());

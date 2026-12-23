@@ -81,7 +81,7 @@ public:
         setLookAndFeel(&laf_);
         auto& apvts = p.getValueTreeState();
         struct K { const char* id; const char* title; const char* suffix; };
-        const K knobs[kKnobs] = {{"grind", "GRIND", " %"}, {"low_cut", "LOW CUT", " Hz"},
+        const K knobs[kKnobs] = {{"grind", "GRIT", " %"}, {"low_cut", "LOW CUT", " Hz"},
                                  {"mid_boost", "MID BOOST", " dB"}, {"out_trim", "OUT TRIM", " dB"}};
         for (size_t i = 0; i < kKnobs; ++i) {
             auto& s = sliders_[i];
@@ -103,7 +103,7 @@ public:
             addAndMakeVisible(labels_[i]);
         }
         // Grind | Tight Mid | Pre-EQ: radio buttons over the 'mode' choice parameter, card order.
-        const char* modeNames[kModes] = {"GRIND", "TIGHT MID", "PRE-EQ"};
+        const char* modeNames[kModes] = {"GRIT", "TIGHT MID", "PRE-EQ"};
         modeAttach_ = std::make_unique<juce::ParameterAttachment>(*apvts.getParameter("mode"),
                                                                   [this](float v) { showMode(juce::roundToInt(v)); });
         for (int i = 0; i < kModes; ++i) {
@@ -158,7 +158,7 @@ public:
         g.drawRoundedRectangle(panel, t::radii::lg, 1.2f);
         g.setColour(t::text::primary);
         g.setFont(t::typography::displayFont(22.0f, true, t::typography::labelTracking));
-        g.drawText("BOOST // GRIND", 24, 14, 240, 28, juce::Justification::centredLeft);
+        g.drawText("BOOST // GRIT", 24, 14, 240, 28, juce::Justification::centredLeft);
         g.setColour(t::text::muted);
         g.setFont(t::typography::displayFont(12.0f, false, t::typography::labelTracking));
         g.drawText("BUZZOUTER  /  SATELLITE", 24, 40, 240, 16, juce::Justification::centredLeft);
@@ -215,9 +215,9 @@ private:
     void timerCallback() override { refreshPdc(); }
 
     void doExport() {
-        chooser_ = std::make_unique<juce::FileChooser>("Export Grind preset",
+        chooser_ = std::make_unique<juce::FileChooser>("Export Grit preset",
                                                        juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
-                                                           .getChildFile("grind-preset.json"),
+                                                           .getChildFile("grit-preset.json"),
                                                        "*.json");
         chooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                   | juce::FileBrowserComponent::warnAboutOverwriting,
@@ -229,7 +229,7 @@ private:
                               });
     }
     void doImport() {
-        chooser_ = std::make_unique<juce::FileChooser>("Import Grind preset", juce::File(), "*.json");
+        chooser_ = std::make_unique<juce::FileChooser>("Import Grit preset", juce::File(), "*.json");
         chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                               [this](const juce::FileChooser& fc) {
                                   const auto f = fc.getResult();

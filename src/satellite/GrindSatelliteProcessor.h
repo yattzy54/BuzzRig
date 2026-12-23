@@ -42,7 +42,7 @@ public:
         return cardMode == 1 ? GrindPedal::TightMid : cardMode == 2 ? GrindPedal::PreEq : GrindPedal::Grind;
     }
 
-    const juce::String getName() const override { return "Grind"; }
+    const juce::String getName() const override { return "Grit"; }
     void prepareToPlay(double sampleRate, int) override { pedal_.prepare(sampleRate); }
     void releaseResources() override {}
     void reset() override { pedal_.reset(); }

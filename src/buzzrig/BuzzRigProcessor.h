@@ -655,6 +655,9 @@ public:
     static constexpr float kHm2MakeupDb = 13.0f;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+    // 24-names: the names the choices of a parameter had before they were renamed, in the same order; empty = never renamed.
+    // Hosts and scripts may still send them as text.
+    static juce::StringArray getOldChoiceNames(const juce::String& paramId);
     static juce::StringArray getFactoryPresetNames();
     static ProgramGroup getProgramGroup(int index); // of a factory program, for the list in the editor
     // 24-program-state: the program the playing rig came from. Saved with the project, with each side and with a user preset;

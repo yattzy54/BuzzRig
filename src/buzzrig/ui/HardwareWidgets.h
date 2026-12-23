@@ -544,7 +544,7 @@ public:
 
     void paint(juce::Graphics& g) override {
         static constexpr const char* kLabels[5] = {
-            "BLADE +2", "OCT +1", "FATSO -1", "SUB -2", "FIFTH +7"
+            "+2 OCT", "+1 OCT", "-1 OCT", "-2 OCT", "FIFTH +7"
         };
 
         // Machined industrial mini toggle switch on left
@@ -644,14 +644,13 @@ public:
     }
 
     void paint(juce::Graphics& g) override {
-        static constexpr const char* kLabels[4] = {"CLASSIC", "API 550B", "SSL 4000", "NEVE 1073"};
+        static constexpr const char* kLabels[4] = {"CLASSIC", "AMERICAN EQ", "BRITISH CONSOLE", "BRITISH VINTAGE"};
         const auto bounds = getLocalBounds().toFloat().reduced(0.5f);
         drawInsetPanel(g, bounds, tokens::radii::md, tokens::surface::bgBase, tokens::border::strong, false);
 
-        const float segW = bounds.getWidth() / 4.0f;
         for (int i = 0; i < 4; ++i) {
-            const auto seg = juce::Rectangle<float>(bounds.getX() + segW * static_cast<float>(i),
-                                                    bounds.getY(), segW, bounds.getHeight()).reduced(1.5f);
+            const float left = bounds.getWidth() * kEdges[i], right = bounds.getWidth() * kEdges[i + 1];
+            const auto seg = juce::Rectangle<float>(bounds.getX() + left, bounds.getY(), right - left, bounds.getHeight()).reduced(1.5f);
             const bool active = (i == mode_);
             const bool hovered = (i == hovered_);
             const auto accent = accentForMode(i);
@@ -670,19 +669,18 @@ public:
 
             if (i > 0) {
                 g.setColour(tokens::border::subtle.withAlpha(0.65f));
-                g.drawVerticalLine(static_cast<int>(std::round(bounds.getX() + segW * static_cast<float>(i))),
+                g.drawVerticalLine(static_cast<int>(std::round(bounds.getX() + left)),
                                    bounds.getY() + 4.0f, bounds.getBottom() - 4.0f);
             }
 
             g.setColour(active ? tokens::text::primary : (hovered ? tokens::text::secondary : tokens::text::muted));
-            g.setFont(tokens::typography::displayFont(10.0f, active, 0.08f));
+            g.setFont(tokens::typography::displayFont(9.5f, active, 0.03f));
             g.drawText(kLabels[i], seg.toNearestInt(), juce::Justification::centred);
         }
     }
 
     void mouseDown(const juce::MouseEvent& e) override {
-        const float segW = std::max(1.0f, static_cast<float>(getWidth()) / 4.0f);
-        const int next = std::clamp(static_cast<int>(static_cast<float>(e.x) / segW), 0, 3);
+        const int next = segmentAt(e.x);
         if (next != mode_) {
             mode_ = next;
             repaint();
@@ -691,8 +689,7 @@ public:
     }
 
     void mouseMove(const juce::MouseEvent& e) override {
-        const float segW = std::max(1.0f, static_cast<float>(getWidth()) / 4.0f);
-        const int next = std::clamp(static_cast<int>(static_cast<float>(e.x) / segW), 0, 3);
+        const int next = segmentAt(e.x);
         if (next != hovered_) {
             hovered_ = next;
             repaint();
@@ -707,6 +704,12 @@ public:
     }
 
 private:
+    static constexpr float kEdges[5] = {0.0f, 0.165f, 0.405f, 0.71f, 1.0f}; // as wide as the names need
+    int segmentAt(int x) const noexcept {
+        int i = 3;
+        while (i > 0 && static_cast<float>(x) < static_cast<float>(getWidth()) * kEdges[i]) --i;
+        return i;
+    }
     int mode_ = 1;
     int hovered_ = -1;
 };
@@ -801,7 +804,7 @@ public:
             } else {
                 drawHexMeshFill(g, grille, 3.0f, 78.0f, 0.85f, 0.18f, glowCol);
             }
-            static constexpr const char* kChNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+            static constexpr const char* kChNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
             g.setColour(glowCol.withAlpha(0.95f));
             g.setFont(tokens::typography::displayFont(14.0f, true, tokens::typography::labelTracking));
             g.drawText(kChNames[ampChannel_], grille, juce::Justification::centred);
@@ -1138,7 +1141,7 @@ public:
     std::function<void()> onToggleLink;
 
     void paint(juce::Graphics& g) override {
-        static constexpr const char* kNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+        static constexpr const char* kNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
 
         // Chain-link icon on left
         const float lx = 22.0f;

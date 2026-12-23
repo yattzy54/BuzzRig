@@ -377,8 +377,11 @@ bool setParamPlain(juce::AudioProcessorValueTreeState& apvts, const juce::String
             int found = -1;
             for (int i = 0; i < c->choices.size() && found < 0; ++i)
                 if (c->choices[i].equalsIgnoreCase(s)) found = i;
-            for (int i = 0; i < c->choices.size() && found < 0; ++i)
-                if (c->choices[i].startsWithIgnoreCase(s)) found = i;
+            const auto old = buzzrig::BuzzRigProcessor::getOldChoiceNames(id); // scripts written before 24-names
+            if (found < 0) found = old.indexOf(s, true);
+            for (const auto& names : {c->choices, old})
+                for (int i = 0; i < names.size() && found < 0; ++i)
+                    if (names[i].startsWithIgnoreCase(s)) found = i;
             if (found < 0) { std::cerr << "ERROR: unknown choice '" << s << "' for " << id << "\n"; return false; }
             plain = found;
         } else {

@@ -109,8 +109,8 @@ int main() {
         check(std::string(P::kGrindOn) == "grindOn" && std::string(P::kGrindMode) == "grindMode" && std::string(P::kGrindBoost) == "grindBoost" &&
               std::string(P::kGrindSat) == "grindSat" && std::string(P::kGrindTrim) == "grindTrim", "parameter ids");
         auto* mode = dynamic_cast<juce::AudioParameterChoice*>(a.getParameter(P::kGrindMode));
-        check(mode && mode->choices.size() == 3 && mode->choices[0] == "Pre-EQ" && mode->choices[1] == "Grind" && mode->choices[2] == "Tight Mid",
-              "grindMode choices: Pre-EQ, Grind, Tight Mid");
+        check(mode && mode->choices.size() == 3 && mode->choices[0] == "Pre-EQ" && mode->choices[1] == "Grit" && mode->choices[2] == "Tight Mid",
+              "grindMode choices: Pre-EQ, Grit, Tight Mid");
         juce::MemoryBlock b; p.getStateInformation(b); auto x = xmlOf(b);
         check(x && x->getIntAttribute("t3kStateVersion") == BuzzRigProcessor::kStateVersion, "state version unchanged", std::to_string(BuzzRigProcessor::kStateVersion));
     }

@@ -15,7 +15,7 @@ inline ModuleDesc grindModuleDesc() {
         {"low_cut",   ParamKind::Float, 40,  280, 110,  {}},
         {"mid_boost", ParamKind::Float, -6,  12,  4.5,  {}},
         {"out_trim",  ParamKind::Float, -12, 12,  -1.5, {}},
-        {"mode",      ParamKind::Enum,  0,   2,   0,    {"Grind", "Tight Mid", "Pre-EQ"}},
+        {"mode",      ParamKind::Enum,  0,   2,   0,    {"Grit", "Tight Mid", "Pre-EQ"}, {"Grind", "Tight Mid", "Pre-EQ"}},
         {"clip",      ParamKind::Bool,  0,   1,   1,    {}},
         {"bypass",    ParamKind::Bool,  0,   1,   0,    {}},
     };
@@ -27,7 +27,7 @@ inline RegisterOptions grindRegisterOptions(const std::string& idPrefix, int ver
     o.idPrefix = idPrefix;
     o.versionHint = versionHint;
     o.info = {
-        {"Grind",     "%",  1.0, 1.0},
+        {"Grit",      "%",  1.0, 1.0},
         {"Low Cut",   "Hz", 1.0, 1.0},
         {"Mid Boost", "dB", 0.1, 1.0},
         {"Out Trim",  "dB", 0.1, 1.0},

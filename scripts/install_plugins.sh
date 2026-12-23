@@ -34,20 +34,43 @@ fi
 L="${DEST:-$HOME/Library/Audio/Plug-Ins}"
 APPS="${DEST:-/Applications}"
 failed=0
+# Renamed plugins: old bundle name | new one | bundle id. Both have the same plug-in codes, so a host must not see the two.
+RENAMED=("BuzzRig Grind|BuzzRig Grit|com.BuzzOuter.BuzzRigGrind")
+has_old_name() { # bundle left in the build folder from before the renaming
+    local r name
+    name="$(basename "$1")"
+    for r in "${RENAMED[@]}"; do if [ "${name%.*}" = "${r%%|*}" ]; then return 0; fi; done
+    return 1
+}
+remove_old_name() { # installed and verified bundle, its folder
+    local r old new id path ext="${1##*.}"
+    for r in "${RENAMED[@]}"; do
+        IFS='|' read -r old new id <<< "$r"
+        path="$2/$old.$ext"
+        if [ "${1%.*}" != "$new" ] || [ ! -d "$path" ] || [ -L "$path" ]; then continue; fi
+        if [ "$(plutil -extract CFBundleIdentifier raw "$path/Contents/Info.plist" 2> /dev/null)" = "$id" ]; then
+            rm -rf "${2:?}/${old:?}.${ext:?}"
+            echo "removed   $old.$ext (now $new)"
+        else
+            echo "KEPT      $old.$ext: not our bundle id"
+        fi
+    done
+}
 install_bundle() { # bundle, destination folder
     local src="$1" dir="$2" name new
     name="$(basename "$src")"
     new="$dir/$name"
+    if has_old_name "$src"; then return; fi
     if diff -rq "$src/Contents/MacOS" "$new/Contents/MacOS" > /dev/null 2>&1 \
        && codesign --verify "$new" 2> /dev/null; then
-        echo "same      $name"; return
+        echo "same      $name"; remove_old_name "$name" "$dir"; return
     fi
     mkdir -p "$dir"
     codesign --force --deep --sign - "$src" 2> /dev/null
     # Remove, then copy: an open host keeps the old file mapped, it is never overwritten in place.
     if [ -e "$new" ]; then rm -rf "${dir:?}/${name:?}"; fi
     ditto "$src" "$new"
-    if codesign --verify --deep --strict "$new" 2> /dev/null; then echo "installed $name"
+    if codesign --verify --deep --strict "$new" 2> /dev/null; then echo "installed $name"; remove_old_name "$name" "$dir"
     else echo "BAD SIGNATURE $name"; failed=1; fi
 }
 shopt -s nullglob

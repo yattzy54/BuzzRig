@@ -187,7 +187,7 @@ public:
         g.fillRoundedRectangle(hint, 4.0f);
         g.setColour(tokens::text::primary);
         g.setFont(tokens::typography::monoFont(10.0f, true));
-        g.drawText("MIDI LEARN: click a frame, move a controller. Right-click removes. CC1/11 = WOW.", hint, juce::Justification::centred);
+        g.drawText("MIDI LEARN: click a frame, move a controller. Right-click removes. CC1/11 = BEND.", hint, juce::Justification::centred);
     }
     void mouseDown(const juce::MouseEvent& e) override {
         for (auto it = targets_.rbegin(); it != targets_.rend(); ++it)

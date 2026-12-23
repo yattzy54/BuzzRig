@@ -29,6 +29,7 @@ struct ParamDesc {
     double max = 1.0;
     double def = 0.0;                    // Float/Int: value; Bool: 0/1; Enum: index
     std::vector<std::string> enumKeys;   // Enum: stable keys, order == host choice order
+    std::vector<std::string> oldKeys = {}; // Enum: the keys before a renaming, same order; read, never written
 };
 
 struct ModuleDesc {

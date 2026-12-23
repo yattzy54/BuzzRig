@@ -62,6 +62,22 @@ PARTS = [
   "code Copyright 2018 The Abseil Authors, all marked in json.hpp. The bundled copy has no license file: the text below is "
   "LICENSE.MIT of the upstream tag v3.12.0.", []),
 ]
+# 24-names: the interface uses neutral names; the devices are named only here.
+MARKS = """## Trademarks
+
+Some modules follow the behaviour of well-known devices. The devices are named only to say what the modules are modelled on:
+
+| Module | Device |
+|---|---|
+| American EQ | API 550B |
+| British Console, types E and G | Solid State Logic SL 4000 series, equaliser cards 242 and 292 |
+| British Vintage | Neve 1073 |
+| Saw | BOSS HM-2 |
+| Grit | Fortin Grind |
+| Octave Blend (PolyShift preset) | Electro-Harmonix POG |
+
+All product names and trademarks belong to their respective owners. BuzzOuter is not affiliated with, sponsored by or endorsed by any of them.
+"""
 APACHE = J + "juce_graphics/unicode/sheenbidi/LICENSE"
 MPL = E + "COPYING.MPL2"
 JSON_MIT = """MIT License
@@ -90,6 +106,7 @@ def build(tp):
         if title.startswith("JSON"):
             out += block("LICENSE.MIT", JSON_MIT + text(tp, N + "LICENSE", r"^Permission is hereby"))
         while out[-1] == "": out.pop()
+    out += ["", *MARKS.splitlines()]
     out += ["", "## Full license texts", ""] + block("Apache License 2.0", text(tp, APACHE)) + block("Mozilla Public License 2.0", text(tp, MPL))
     return "\n".join(out).rstrip() + "\n"
 

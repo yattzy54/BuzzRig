@@ -439,8 +439,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         cabMain_.addAndMakeVisible(nextB);
 
         builtinBox.addItem("Clean 2x12 Open", 1);
-        builtinBox.addItem("Rust 4x12 Modern", 2);
-        builtinBox.addItem("Hot 4x12 Oversized", 3);
+        builtinBox.addItem("4x12 Modern", 2);
+        builtinBox.addItem("4x12 Oversized", 3);
         builtinBox.addItem("BuzzOuter Custom IR", 4);
         builtinBox.setSelectedId(idx == 0 ? 3 : 2, juce::dontSendNotification);
         builtinBox.onChange = [this, idx, &builtinBox] {
@@ -864,7 +864,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // ---- 16-tabs: DRIVE (Grind, Fuzz, Studio layout) ----
     bindCombo(driveMain_, driveLayoutBox_, param::kDriveLayout);
-    driveLayoutBox_.setTooltip("LAYOUT: Legacy = GRIND, OD and DRT one after another, each with its own switch. Studio = only the pedal chosen in the next list, or HM-2 (page 2)");
+    driveLayoutBox_.setTooltip("LAYOUT: Legacy = GRIT, OD and DIRT one after another, each with its own switch. Studio = only the pedal chosen in the next list, or SAW (page 2)");
     bindCombo(driveMain_, driveSelBox_, param::kDriveSel);
     setupSectionButton(driveMain_, driveSecBtn_, BuzzRigProcessor::Area::Drive, palette::kEmerald);
     setupToggle(driveMain_, grindOnBtn_, param::kGrindOn, palette::kAmber, "footswitch");
@@ -885,7 +885,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         connectControl(hm2Card_, control, id);
     if (auto* b = dynamic_cast<juce::TextButton*>(hm2Card_.control("hm2On"))) {
         b->getProperties().set("ledPos", "top");
-        b->setTooltip("HM-2 on / off. It takes the place of the pedal selected on page 1. Works only in the Studio layout");
+        b->setTooltip("SAW on / off. It takes the place of the pedal selected on page 1. Works only in the Studio layout");
     }
     refreshHm2Card();
 
@@ -1110,7 +1110,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addAndMakeVisible(statusStrip_);
     midiLearnBtn_.setClickingTogglesState(true);
     midiLearnBtn_.setComponentID("midiLearn");
-    midiLearnBtn_.setTooltip("MIDI LEARN: click a framed control, then move a controller. A right-click on a frame removes its controller. CC 1 and CC 11 always move WOW");
+    midiLearnBtn_.setTooltip("MIDI LEARN: click a framed control, then move a controller. A right-click on a frame removes its controller. CC 1 and CC 11 always move BEND");
     midiLearnBtn_.onClick = [this] { setMidiLearnActive(midiLearnBtn_.getToggleState()); };
     canvas_.addAndMakeVisible(midiLearnBtn_);
     learnLayer_.onPick = [this](const juce::String& id, bool forget) {
@@ -1288,8 +1288,8 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
                                        juce::Colour accent) {
     using Area = BuzzRigProcessor::Area;
     const juce::String name = area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
-    const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "WOW, OCT, SUB"
-                               : area == Area::Drive ? "Pedal NAM, Grind, OD, DRT, Fuzz, HM-2" : "Phaser, Chorus, Pre-EQ";
+    const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "Bend, OCT, SUB"
+                               : area == Area::Drive ? "Pedal NAM, Grit, OD, Dirt, Fuzz, Saw" : "Phaser, Chorus, Pre-EQ";
     const bool first = area == Area::PreFx || area == Area::Pitch;
     const auto ids = BuzzRigProcessor::sectionIds(area);
     btn.setClickingTogglesState(true);
@@ -1453,7 +1453,7 @@ void BuzzRigEditor::refreshAlignCard() {
 void BuzzRigEditor::refreshHm2Card() {
     const auto& apvts = processor_.getAPVTS();
     auto read = [&](const char* id) { return apvts.getRawParameterValue(id)->load(); };
-    static constexpr const char* kNames[4] = {"OD", "DRT", "GRIND", "FUZZ"};
+    static constexpr const char* kNames[4] = {"OD", "DIRT", "GRIT", "FUZZ"};
     const juce::String pedal = kNames[std::clamp(static_cast<int>(std::lround(read(param::kDriveSel))), 0, 3)];
     const bool on = read(param::kHm2On) >= 0.5f, studio = read(param::kDriveLayout) >= 0.5f;
     const bool section = processor_.isSectionOn(BuzzRigProcessor::Area::Drive);
@@ -1589,7 +1589,7 @@ void BuzzRigEditor::refreshRigLabels() {
 
     const auto namInfo = processor_.getNamSlotInfo(ampCh);
     const bool useNam = *apvts.getRawParameterValue(param::kAmpUseNam) >= 0.5f;
-    const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+    const char* chNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
 
     if (namInfo.hasModel && useNam) {
         ampSlotNameLabel_.setText("NAM: " + namInfo.displayName + "  [" + juce::String(namInfo.expectedSampleRate / 1000.0, 1)
@@ -1597,11 +1597,11 @@ void BuzzRigEditor::refreshRigLabels() {
                                   juce::dontSendNotification);
         ampSlotNameLabel_.setColour(juce::Label::textColourId, isBuzz ? palette::kBuzzYellow : palette::kCyan);
     } else if (namInfo.hasModel && !useNam) {
-        ampSlotNameLabel_.setText(juce::String(chNames[ampCh]) + " TUBE  (NAM bypassed: " + namInfo.displayName + ")",
+        ampSlotNameLabel_.setText("AMP " + juce::String(chNames[ampCh]) + " TUBE  (NAM bypassed: " + namInfo.displayName + ")",
                                   juce::dontSendNotification);
         ampSlotNameLabel_.setColour(juce::Label::textColourId, palette::kAmber);
     } else {
-        ampSlotNameLabel_.setText((isBuzz ? "BUZZOUTER CUSTOM  /  " : ("BUILT-IN " + juce::String(chNames[ampCh]) + " ENGINE  /  "))
+        ampSlotNameLabel_.setText((isBuzz ? "BUZZOUTER CUSTOM  /  " : ("BUILT-IN AMP " + juce::String(chNames[ampCh]) + " ENGINE  /  "))
                                   + "Load TONE3000 or .nam",
                                   juce::dontSendNotification);
         ampSlotNameLabel_.setColour(juce::Label::textColourId, isBuzz ? palette::kBuzzYellow.withAlpha(0.88f) : palette::kTextSecondary);
@@ -1774,10 +1774,10 @@ void BuzzRigEditor::launchLocalModelChooser(ModelKind kind, int slot) {
 
 void BuzzRigEditor::showLocalLoadMenu() {
     const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
-    const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+    const char* chNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
     juce::PopupMenu m;
-    m.addItem(1, juce::String("Amp head (.nam)  >  ") + chNames[ch]);
-    m.addItem(2, juce::String("Amp + Cab capture (.nam)  >  ") + chNames[ch]);
+    m.addItem(1, juce::String("Amp head (.nam)  >  Amp ") + chNames[ch]);
+    m.addItem(2, juce::String("Amp + Cab capture (.nam)  >  Amp ") + chNames[ch]);
     m.addItem(3, "Pedal (.nam)  >  Pedal NAM");
     m.addSeparator();
     m.addItem(4, "Cab IR (.wav)  >  Cab A");
@@ -2187,7 +2187,7 @@ void BuzzRigEditor::syncEqModeUI(int eqMode, bool sslIsG) {
     apiHfPeakBtn_.setButtonText(hfP ? "PEAK" : "SHELF");
 
     sslTypeBtn_.setToggleState(sslIsG, juce::dontSendNotification);
-    sslTypeBtn_.setButtonText(juce::String::fromUTF8(sslIsG ? "G · 292" : "E · 242"));
+    sslTypeBtn_.setButtonText(juce::String::fromUTF8(sslIsG ? "G · PINK" : "E · BLACK"));
 
     const juce::String lfStyle = sslIsG ? "sslPink" : "sslBlack";
     if (kSslLfFreq_ && kSslLfFreq_->slider) {
@@ -2214,9 +2214,9 @@ void BuzzRigEditor::syncEqModeUI(int eqMode, bool sslIsG) {
 juce::String BuzzRigEditor::eqCurveStatus(int eqMode, bool sslIsG) {
     // fromUTF8: a narrow literal with a middle dot would be read byte by byte and show a stray "A" before it
     return juce::String::fromUTF8(eqMode == 0 ? "CLASSIC · CONST-Q"
-                                : eqMode == 1 ? "API 550B · PROP-Q"
-                                : eqMode == 3 ? "NEVE 1073 · MARINAIR"
-                                : sslIsG ? "SSL 4000 · G-292 PINK" : "SSL 4000 · E-242 BLACK");
+                                : eqMode == 1 ? "AMERICAN EQ · PROP-Q"
+                                : eqMode == 3 ? "BRITISH VINTAGE · 3-BAND"
+                                : sslIsG ? "BRITISH CONSOLE · G PINK" : "BRITISH CONSOLE · E BLACK");
 }
 
 void BuzzRigEditor::invalidateEqCurve() {
@@ -2495,7 +2495,7 @@ void BuzzRigEditor::paintPitchStage(juce::Graphics& g) { // PITCH: WOW + OCT
     drawInsetPanel(g, juce::Rectangle<float>(wowBox.getX() + 224.0f, wowBox.getY() + 128.0f, 158.0f, 140.0f),
                    5.0f, tokens::surface::bgBase, tokens::border::strong.withAlpha(0.6f), false);
     drawIndustrialNameplate(g, juce::Rectangle<float>(wowBox.getX() + 228.0f, wowBox.getBottom() - 34.0f, 150.0f, 22.0f),
-                            "WOW", wowOn, "PITCH");
+                            "BEND", wowOn, "PITCH");
 
     // OCT Sub-Octave Pedal
     drawStompboxChassis(g, octBox, juce::Colour{0xff272a30}, juce::Colour{0xff121418}, 10.0f, false, true);
@@ -2586,10 +2586,10 @@ void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
 
     g.setColour(tokens::text::secondary);
     g.setFont(tokens::typography::monoFont(10.f, true));
-    g.drawText(hm2 ? "STUDIO: HM-2 (PAGE 2) REPLACES THE SELECTED PEDAL" : studio ? "STUDIO: ONE PEDAL OF FOUR (ITS SWITCH MUST BE ON)" : "LEGACY SERIES ORDER: GRIND > OD > DRT",
+    g.drawText(hm2 ? "STUDIO: SAW (PAGE 2) REPLACES THE SELECTED PEDAL" : studio ? "STUDIO: ONE PEDAL OF FOUR (ITS SWITCH MUST BE ON)" : "LEGACY SERIES ORDER: GRIT > OD > DIRT",
                juce::Rectangle<float>(440.f, sy + 12.f, 470.f, 26.f), juce::Justification::centred);
 
-    static constexpr const char* kNames[4] = {"OD", "DRT", "GRIND", "FUZZ"};
+    static constexpr const char* kNames[4] = {"OD", "DIRT", "GRIT", "FUZZ"};
     static constexpr const char* kSubs[4] = {"OVERDRIVE", "DISTORTION", "BOOST", "STUDIO"};
     static constexpr const char* kOns[4] = {param::kOdOn, param::kDrtOn, param::kGrindOn, param::kFuzzOn};
     const juce::Colour inks[4] = {tokens::accent::neonCyan, juce::Colour{0xffff7542}, juce::Colour{0xffffb84d}, juce::Colour{0xffbc9cff}};
@@ -2598,7 +2598,7 @@ void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
         const bool runs = sec && on && (studio ? sel == i && !hm2 : i != 3);
         juce::String state = on ? "ON" : "OFF";
         if (studio && sel != i) state = "STANDBY";
-        else if (hm2) state = "HM-2 INSTEAD";
+        else if (hm2) state = "SAW INSTEAD";
         if (!studio && i == 3) state = "STUDIO ONLY";
         paintPedalCard(g, {static_cast<float>(kDriveCardX + i * (kDriveCardW + kDriveCardGap)), sy + kDriveCardY,
                            static_cast<float>(kDriveCardW), static_cast<float>(kDriveCardH)},
@@ -2906,6 +2906,7 @@ void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
         g.drawImage(bandImg,
                     static_cast<int>(dst.getX()), static_cast<int>(dst.getY()), static_cast<int>(dst.getWidth()), static_cast<int>(dst.getHeight()),
                     0, 0, bandImg.getWidth(), std::max(1, bandImg.getHeight() - 4));
+        if (ampCh != 0) drawAmpBandName(g, dst, ampCh);
     }
 
     // Lower recessed obsidian cyber control strip (crisp high contrast for all 7 knobs & labels)
@@ -3007,11 +3008,11 @@ void BuzzRigEditor::paintEqApiFaceplate(juce::Graphics& g, juce::Rectangle<float
     // API 550B Header badge
     g.setColour(juce::Colour{0xffeef4fa});
     g.setFont(tokens::typography::displayFont(15.0f, true, 0.14f));
-    g.drawText("API 550B", static_cast<int>(eqBox.getX() + 30.0f), static_cast<int>(eqBox.getY() + 10.0f), 140, 22,
+    g.drawText("AMERICAN EQ", static_cast<int>(eqBox.getX() + 30.0f), static_cast<int>(eqBox.getY() + 10.0f), 140, 22,
                juce::Justification::centredLeft);
     g.setColour(juce::Colour{0xff8db8e6});
     g.setFont(tokens::typography::monoFont(9.0f, true));
-    g.drawText(juce::String::fromUTF8("4-BAND PROPORTIONAL-Q  ·  2520 DISCRETE"), static_cast<int>(eqBox.getX() + 152.0f), static_cast<int>(eqBox.getY() + 14.0f), 340, 16,
+    g.drawText(juce::String::fromUTF8("4-BAND PROPORTIONAL-Q"), static_cast<int>(eqBox.getX() + 152.0f), static_cast<int>(eqBox.getY() + 14.0f), 340, 16,
                juce::Justification::centredLeft);
 
     // 5 Column dividers (LF | LMF | HMF | HF | MASTER)
@@ -3086,12 +3087,12 @@ void BuzzRigEditor::paintEqSslFaceplate(juce::Graphics& g, juce::Rectangle<float
     // Header title
     g.setColour(juce::Colour{0xfff0f4f8});
     g.setFont(tokens::typography::displayFont(15.0f, true, 0.14f));
-    g.drawText("SSL 4000", static_cast<int>(eqBox.getX() + 30.0f), static_cast<int>(eqBox.getY() + 10.0f), 120, 22,
+    g.drawText("BRITISH CONSOLE", static_cast<int>(eqBox.getX() + 30.0f), static_cast<int>(eqBox.getY() + 10.0f), 190, 22,
                juce::Justification::centredLeft);
     g.setColour(sslIsG ? juce::Colour{0xffe85b9e} : juce::Colour{0xfff2c94c});
     g.setFont(tokens::typography::monoFont(9.0f, true));
-    g.drawText(juce::String::fromUTF8(sslIsG ? "G-SERIES · 292 PINK KNOB" : "E-SERIES · 242 BLACK KNOB"),
-               static_cast<int>(eqBox.getX() + 148.0f), static_cast<int>(eqBox.getY() + 14.0f), 260, 16,
+    g.drawText(juce::String::fromUTF8(sslIsG ? "G-SERIES · PINK KNOB" : "E-SERIES · BLACK KNOB"),
+               static_cast<int>(eqBox.getX() + 224.0f), static_cast<int>(eqBox.getY() + 14.0f), 260, 16,
                juce::Justification::centredLeft);
 
     // 5 Color-coded SSL console section frames (FILTERS | LF | LMF | HMF | HF)
@@ -3135,12 +3136,12 @@ void BuzzRigEditor::paintEqNeveFaceplate(juce::Graphics& g, juce::Rectangle<floa
     // Header: model plate + transformer badge
     g.setColour(silk);
     g.setFont(tokens::typography::displayFont(17.0f, true, 0.18f));
-    g.drawText("NEVE 1073", static_cast<int>(eqBox.getX() + 30.0f), static_cast<int>(eqBox.getY() + 8.0f), 150, 24,
+    g.drawText("BRITISH VINTAGE", static_cast<int>(eqBox.getX() + 30.0f), static_cast<int>(eqBox.getY() + 8.0f), 220, 24,
                juce::Justification::centredLeft);
     g.setColour(silk.withAlpha(0.78f));
     g.setFont(tokens::typography::monoFont(9.0f, true));
-    g.drawText(juce::String::fromUTF8("MIC / LINE AMPLIFIER  ·  3-BAND EQUALISER  ·  MARINAIR TRANSFORMERS"),
-               static_cast<int>(eqBox.getX() + 186.0f), static_cast<int>(eqBox.getY() + 14.0f), 400, 16,
+    g.drawText(juce::String::fromUTF8("MIC / LINE AMPLIFIER  ·  3-BAND EQUALISER"),
+               static_cast<int>(eqBox.getX() + 254.0f), static_cast<int>(eqBox.getY() + 14.0f), 332, 16,
                juce::Justification::centredLeft);
 
     struct Sec { float cx, w; const char* title; juce::Colour strip; };

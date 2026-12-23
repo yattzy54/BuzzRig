@@ -377,7 +377,7 @@ private:
     KnobUnit *kNeveInput_ = nullptr, *kNeveOut_ = nullptr;
 
     // SSL 4000 E/G 4-Band Console EQ
-    juce::TextButton sslInBtn_{"EQ IN"}, sslTypeBtn_{juce::String::fromUTF8("E · 242")};
+    juce::TextButton sslInBtn_{"EQ IN"}, sslTypeBtn_{juce::String::fromUTF8("E · BLACK")};
     juce::TextButton sslLfBellBtn_{"BELL"}, sslHfBellBtn_{"BELL"}, sslLmfDiv3Btn_{"/ 3"}, sslHmfMul3Btn_{"x 3"};
     KnobUnit *kSslHpf_ = nullptr, *kSslLpf_ = nullptr;
     KnobUnit *kSslLfFreq_ = nullptr, *kSslLfGain_ = nullptr;
@@ -431,8 +431,8 @@ private:
 
     // Pages (window state only). Page 1 of DRIVE, AMP, CAB and EQ holds the working controls.
     PageSwitch drivePages_{drivePage_, canvas_,
-        {{"drivePageMain", "OD / DRT / GRIND / FUZZ", "DRIVE page 1: the four pedals and Pedal NAM"},
-         {"drivePageMore", "HM-2 / NAM / CHAIN", "DRIVE page 2: HM-2 for the Studio layout. NAM capture and the pedal chain are planned and do nothing yet"}},
+        {{"drivePageMain", "OD / DIRT / GRIT / FUZZ", "DRIVE page 1: the four pedals and Pedal NAM"},
+         {"drivePageMore", "SAW / NAM / CHAIN", "DRIVE page 2: SAW for the Studio layout. NAM capture and the pedal chain are planned and do nothing yet"}},
         2302};
     PageSwitch ampPages_{ampPage_, canvas_,
         {{"ampPageMain", "AMP HEAD", "AMP page 1: the amp and its NAM captures"},
@@ -443,7 +443,7 @@ private:
          {"cabPageMore", "IR C-F / ALIGN / 2ND", "CAB page 2: Align for cabinets A and B. IR slots C to F and a second cab are planned and do nothing yet"}},
         2304};
     PageSwitch eqPages_{eqPage_, canvas_,
-        {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, API, SSL and Neve, and the place of the EQ"},
+        {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, American EQ, British Console and British Vintage, and the place of the EQ"},
          {"eqPageMore", "PALM EQ", "EQ page 2: Palm EQ. Planned, it does nothing yet"}},
         2305};
     juce::Component& driveMain_ = drivePages_.page(0);

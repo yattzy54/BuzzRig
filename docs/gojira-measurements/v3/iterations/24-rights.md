@@ -93,7 +93,7 @@
 
 | Файл | SHA-256, начало | Что это |
 |---|---|---|
-| `THIRD_PARTY_NOTICES.md` | `107be2f3e086` | уведомления сторонних компонентов |
+| `THIRD_PARTY_NOTICES.md` | `6285e27fbc08` | уведомления сторонних компонентов |
 
 ## Прочее содержимое
 
@@ -117,6 +117,8 @@
 | Пресет PolyShift «Octave Blend (POG -12)» | `PluginProcessor.cpp` | Electro-Harmonix |
 | Пресеты «TONE3000 Neutral Rig», «BuzzOuter Signature (T3K Amp + Custom IR)» | `BuzzRigProcessor.cpp` | TONE3000 |
 | Усилители CLEAN, RUST, HOT; секции WOW, OCT, OD, DRT, PHSR, CHR; режим WOW «Fatso», «Blade» | процессор, редактор, изображения | те же усилители и секции перечислены на [странице Archetype: Gojira](https://neuraldsp.com/plugins/archetype-gojira); «Fatso», «Blade 1/2» — в замерах `docs/archive/RESULTS.md` |
+
+**23.12.2026:** названия железа и секций заменены в [24-names](24-names.md), таблица описывает состояние до замены. Остались пресеты с TONE3000.
 
 Имена исполнителей и Neural DSP в интерфейс не выведены, только в комментарии кода и документы. Регистрация марок по странам не проверялась. Замену видимых имён можно сделать без смены ID параметров и порядка вариантов, но имена параметров в хосте изменятся.
 

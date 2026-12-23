@@ -526,6 +526,25 @@ inline void drawLedJewel(juce::Graphics& g, juce::Point<float> c, float radius,
     g.fillEllipse(finish::disc(c.translated(-0.3f*radius,-0.4f*radius),radius*0.2f));
 }
 
+// 24-names: the pictures of amp channels 1 and 2 carry their old names. Until 16-amp-glass brings new pictures, an opaque plate
+// with the present name covers the old one. `area` is the part of the picture to cover.
+inline void drawAmpNamePlate(juce::Graphics& g, juce::Rectangle<float> area, int channelIdx, float fontSize, float brightness) {
+    const auto col = channelIdx == 1 ? juce::Colour{0xff2ec5ff} : juce::Colour{0xffb04dff};
+    const float cr = std::min(4.0f, area.getHeight() * 0.15f);
+    g.setColour(juce::Colour{0xff080a10});
+    g.fillRoundedRectangle(area, cr);
+    g.setColour(col.withAlpha(0.28f * brightness));
+    g.drawRoundedRectangle(area.reduced(0.5f), cr, 0.8f);
+    g.setColour(col.withMultipliedAlpha(brightness));
+    g.setFont(tokens::typography::displayFont(fontSize, true, tokens::typography::labelTracking));
+    g.drawText(channelIdx == 1 ? "RHYTHM" : "SOLO", area, juce::Justification::centred, false);
+}
+// `band`: where the whole badge band of the head is drawn.
+inline void drawAmpBandName(juce::Graphics& g, juce::Rectangle<float> band, int channelIdx) {
+    drawAmpNamePlate(g, {band.getX() + band.getWidth() * 0.306f, band.getY() + band.getHeight() * 0.13f,
+                         band.getWidth() * 0.41f, band.getHeight() * 0.72f}, channelIdx, 19.0f, 1.0f);
+}
+
 inline void drawChannelPlateBadge(juce::Graphics& g, juce::Rectangle<float> bounds,
                                   const juce::String& label, int channelIdx,
                                   bool isActive, bool isHovered = false) {
@@ -543,6 +562,9 @@ inline void drawChannelPlateBadge(juce::Graphics& g, juce::Rectangle<float> boun
         g.setOpacity(isActive ? 1.0f : (isHovered ? 0.88f : 0.65f));
         g.drawImage(plateImg, bounds, juce::RectanglePlacement::stretchToFit);
         g.setOpacity(1.0f);
+        if (channelIdx == 1 || channelIdx == 2)
+            drawAmpNamePlate(g, bounds.withSizeKeepingCentre(bounds.getWidth() * 0.84f, bounds.getHeight() * 0.66f), channelIdx,
+                             std::min(14.0f, bounds.getHeight() * 0.42f), isActive ? 1.0f : (isHovered ? 0.88f : 0.65f));
     } else {
         drawHexMeshFill(g, bounds.reduced(1.5f), cr, 64.0f, 0.75f, isActive ? 0.5f : 0.1f, chCol);
     }

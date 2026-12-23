@@ -75,15 +75,25 @@ bool appendModuleParams(ParamList& list, const ModuleDesc& desc, const RegisterO
             if (p.enumKeys.size() < 2) return fail(error, "enum needs >= 2 keys: " + id);
             const int di = static_cast<int>(p.def);
             if (di < 0 || di >= static_cast<int>(p.enumKeys.size())) return fail(error, "enum default out of range: " + id);
-            juce::StringArray ch;
+            juce::StringArray ch, old;
             for (const auto& k : p.enumKeys) ch.add(k);
-            staged.push_back(std::make_unique<juce::AudioParameterChoice>(pid, name, ch, di));
+            for (const auto& k : p.oldKeys) old.add(k);
+            staged.push_back(std::make_unique<juce::AudioParameterChoice>(pid, name, ch, di, readsOldNames(ch, old)));
             break;
         }
         }
     }
     for (auto& s : staged) list.push_back(std::move(s));
     return true;
+}
+
+juce::AudioParameterChoiceAttributes readsOldNames(const juce::StringArray& now, const juce::StringArray& old) {
+    juce::AudioParameterChoiceAttributes attributes;
+    if (old.isEmpty()) return attributes;
+    return attributes.withValueFromStringFunction([now, old](const juce::String& text) {
+        const int i = now.indexOf(text);
+        return i >= 0 ? i : old.indexOf(text);
+    });
 }
 
 float cardValueToNormalised(const juce::RangedAudioParameter& host, double value) {

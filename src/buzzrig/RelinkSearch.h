@@ -36,7 +36,7 @@ struct FileFingerprint {
 struct MissingFile {
     bool ir = false;             // else a NAM model
     juce::String name, path;     // shown name, saved path
-    juce::StringArray places;    // where it is used: "AMP HOT", "PEDAL", "CAB A", with "RIG B " in front on two sides
+    juce::StringArray places;    // where it is used: "AMP SOLO", "PEDAL", "CAB A", with "RIG B " in front on two sides
     FileFingerprint fingerprint; // unknown in projects saved before 24-relink
     bool sameFile(const MissingFile& o) const { return ir == o.ir && path == o.path && fingerprint == o.fingerprint; }
     juce::String fileName() const { return path.replaceCharacter('\\', '/').fromLastOccurrenceOf("/", false, false); }

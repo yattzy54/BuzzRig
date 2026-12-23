@@ -141,7 +141,7 @@ ParseResult parseCard(const juce::String& json, const ModuleDesc& desc) {
                     const auto key = v.toString().toStdString();
                     size_t idx = p.enumKeys.size();
                     for (size_t k = 0; k < p.enumKeys.size(); ++k)
-                        if (p.enumKeys[k] == key) { idx = k; break; }
+                        if (p.enumKeys[k] == key || (k < p.oldKeys.size() && p.oldKeys[k] == key)) { idx = k; break; }
                     if (idx == p.enumKeys.size()) return fail("param '" + p.id + "': unknown enum key '" + key + "'");
                     res.card.values[i] = static_cast<double>(idx);
                     break;

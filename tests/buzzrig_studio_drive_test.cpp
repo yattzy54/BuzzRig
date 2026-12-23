@@ -122,7 +122,7 @@ int main() {
               getPlain(a, P::kFuzzAmount) == 50 && std::abs(getPlain(a, P::kFuzzBass)) < 1e-6 && std::abs(getPlain(a, P::kFuzzTreble)) < 1e-6 &&
               std::abs(getPlain(a, P::kFuzzLevel)) < 1e-6, "S8 defaults: Legacy, OD, Fuzz off/Vintage/50 %/0/0/0");
         auto choices = [&](const char* id) { auto* c = dynamic_cast<juce::AudioParameterChoice*>(a.getParameter(id)); return c ? c->choices : juce::StringArray{}; };
-        check(choices(P::kDriveLayout) == juce::StringArray{"Legacy", "Studio"} && choices(P::kDriveSel) == juce::StringArray{"OD", "DRT", "Grind", "Fuzz"} &&
+        check(choices(P::kDriveLayout) == juce::StringArray{"Legacy", "Studio"} && choices(P::kDriveSel) == juce::StringArray{"OD", "Dirt", "Grit", "Fuzz"} &&
               choices(P::kFuzzMode) == juce::StringArray{"Vintage", "Modern"}, "S8 choice order");
         const auto& all = p.getParameters();
         // The eight new ids directly follow kgMode, in order; later cards append after them (05-pedal-nam, ...).

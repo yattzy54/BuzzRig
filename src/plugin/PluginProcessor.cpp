@@ -13,7 +13,7 @@ const std::array<PolyShiftAudioProcessor::FactoryPreset, 11>& PolyShiftAudioProc
         {"Drop -5 st (B Baritone)",      -5.0f,   0.0f, 100.0f, 72.0f, 90.0f, 1, true,  true},
         {"Drop -7 st (A 7-String)",      -7.0f,   0.0f, 100.0f, 75.0f, 90.0f, 2, true,  true},
         {"Sub Octave (-12 st Bass)",    -12.0f,   0.0f, 100.0f, 70.0f, 85.0f, 2, true,  false},
-        {"Octave Blend (POG -12)",      -12.0f,   0.0f,  45.0f, 55.0f, 80.0f, 1, true,  false},
+        {"Octave Blend (-12)",      -12.0f,   0.0f,  45.0f, 55.0f, 80.0f, 1, true,  false},
         {"12-String Shimmer (+12)",      12.0f,   4.0f,  35.0f, 60.0f, 80.0f, 1, true,  false},
         {"Fifth Harmonizer (+7)",         7.0f,   0.0f,  45.0f, 65.0f, 85.0f, 1, true,  false},
         {"432 Hz Concert (-32c)",         0.0f, -32.0f, 100.0f, 50.0f, 85.0f, 1, true,  false}

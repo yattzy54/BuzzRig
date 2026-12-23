@@ -41,6 +41,9 @@ using ParamList = std::vector<std::unique_ptr<juce::RangedAudioParameter>>;
 // Appends all params of `desc` to the end of `list`. Returns false (error filled, `list` untouched) on failure.
 bool appendModuleParams(ParamList& list, const ModuleDesc& desc, const RegisterOptions& opt, std::string& error);
 
+// Choice parameter that also accepts the names its choices had before a renaming (same order) when a host sends text.
+juce::AudioParameterChoiceAttributes readsOldNames(const juce::StringArray& now, const juce::StringArray& old);
+
 // Host-side id of one descriptor param.
 std::string hostParamId(const RegisterOptions& opt, const ParamDesc& p);
 

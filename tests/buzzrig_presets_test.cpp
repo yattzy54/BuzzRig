@@ -127,8 +127,8 @@ void pump(const std::function<bool()>& done) {
 }
 
 void names() {
-    const juce::StringArray released{"Modern Hot Rhythm (High-Gain)", "Rust Crunch (Tight Rhythm)", "Frozen Shimmer (Ambient Clean)",
-        "Octave Dive (WOW +2 Oct)", "Drop C Chug (-4 st + Doubler)", "Octave Doom Wall (OCT Sub)", "Soaring Tape Lead (Hot + DLY/REV)",
+    const juce::StringArray released{"Modern Rhythm (High-Gain)", "Crunch Rhythm (Tight)", "Frozen Shimmer (Ambient Clean)",
+        "Octave Dive (Bend +2 Oct)", "Drop C Chug (-4 st + Doubler)", "Octave Doom Wall (OCT Sub)", "Soaring Tape Lead (DLY/REV)",
         "TONE3000 Neutral Rig (Noon EQ)", "BuzzOuter Signature (T3K Amp + Custom IR)"};
     BuzzRigProcessor p;
     juce::StringArray all;
@@ -139,7 +139,7 @@ void names() {
     }
     bool same = p.getNumPrograms() >= 9;
     for (int i = 0; same && i < 9; ++i) same = p.getProgramName(i) == released[i];
-    check(same, "N1 the first nine keep their numbers and names");
+    check(same, "N1 the first nine keep their numbers and names (four renamed by 24-names)");
     check(p.getNumPrograms() == kCount && all.size() == kCount && p.getProgramName(kCount).isEmpty(), "N2 number of programs, names differ", juce::String(all.size()));
     check(groups[0] >= 3 && groups[1] >= 3 && groups[2] >= 3 && groups[3] >= 2 && groups[4] >= 2 && groups[5] == 2, "N3 every section is filled");
 }

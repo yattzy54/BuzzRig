@@ -104,8 +104,8 @@ void DualCabIR::BiquadOf<Sample>::setPeak(double sr, double freq, double q, doub
 juce::String DualCabIR::getBuiltinName(int idx) {
     switch (std::clamp(idx, 0, kNumBuiltinPresets - 1)) {
         case 0: return "Built-in: Clean 2x12 Open (Dynamic 57)";
-        case 1: return "Built-in: Rust 4x12 Modern (Dynamic 57 + 421)";
-        case 2: return "Built-in: Hot 4x12 Oversized (Modern 4x12)";
+        case 1: return "Built-in: 4x12 Modern (Dynamic 57 + 421)";
+        case 2: return "Built-in: 4x12 Oversized";
         default: return "Built-in: BuzzOuter 4x12 Custom (Load .WAV IR)";
     }
 }

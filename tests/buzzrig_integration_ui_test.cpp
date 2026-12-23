@@ -378,10 +378,10 @@ std::vector<TractCard> tractCards() {
                      {{"status", "readout"}, {"hm2On", "foot"}, {"drive", "knob 0..100 50 %"}, {"level", "knob 0..100 50 %"},
                       {"bass", "knob 0..100 50 %"}, {"treble", "knob 0..100 50 %"}}, true});
     TractCard capture{Nav::Drive, "drivePageMore", "card.namCapture", {340, 24, 368, 480}, {}}; // 07-nam-capture
-    for (auto* pedal : {"od", "drt", "grind", "fuzz"}) {
+    for (const auto& [pedal, caption] : {std::pair{"od", "OD"}, {"drt", "DIRT"}, {"grind", "GRIT"}, {"fuzz", "FUZZ"}}) {
         const juce::String id(pedal);
         capture.controls.insert(capture.controls.end(),
-            {{id + "Name", "caption " + id.toUpperCase()}, {id + "Mode", "switch DSP|NAM 0"}, {id + "Model", "readout"},
+            {{id + "Name", juce::String("caption ") + caption}, {id + "Mode", "switch DSP|NAM 0"}, {id + "Model", "readout"},
              {id + "Load", "button LOAD"}, {id + "Clear", "button CLEAR"}, {id + "In", "knob"}, {id + "Out", "knob"}});
     }
     cards.push_back(capture);
@@ -868,7 +868,8 @@ int main(int argc, char** argv) {
                 .replace(juce::String("learn ") + P::kSecPreFxOn, juce::String("learn ") + P::kPitchSecOn)
                 .replace(juce::String("learn ") + P::kSecPitchOn, juce::String("learn ") + P::kPitchSecOn)
                 .replace(juce::String("learn ") + P::kSecDriveOn, juce::String("learn ") + P::kPreFxSecOn)
-                .replace(juce::String("learn ") + P::kSecModOn, juce::String("learn ") + P::kPreFxSecOn);
+                .replace(juce::String("learn ") + P::kSecModOn, juce::String("learn ") + P::kPreFxSecOn)
+                .replace("BUILT-IN AMP CLEAN ENGINE", "BUILT-IN CLEAN ENGINE"); // 24-names: the caption only, same place
             const int count = juce::StringArray::fromLines(text).size();
             if (count != page.count || text.hashCode64() != page.hash)
                 moved.add(juce::String(page.name) + " " + juce::String(count) + " " + juce::String(text.hashCode64()));
@@ -1189,8 +1190,8 @@ int main(int argc, char** argv) {
             look2(1.0f, 1.0f, 0.0f, "section-off");
             look2(1.0f, 0.0f, 1.0f, "studio-off");
             check(seen.joinIntoString("|") == "OFF: STUDIO LAYOUT ONLY / SELECT STUDIO ON PAGE 1|OFF: NO SOUND: LAYOUT IS LEGACY / SELECT STUDIO ON PAGE 1|"
-                                              "ON: REPLACES GRIND OF PAGE 1 / OFF: BACK TO GRIND|OFF: NO SOUND: DRIVE SECTION IS OFF / SWITCH IT ON ON PAGE 1|"
-                                              "OFF: ON: REPLACES GRIND / SELECTED ON PAGE 1",
+                                              "ON: REPLACES GRIT OF PAGE 1 / OFF: BACK TO GRIT|OFF: NO SOUND: DRIVE SECTION IS OFF / SWITCH IT ON ON PAGE 1|"
+                                              "OFF: ON: REPLACES GRIT / SELECTED ON PAGE 1",
                   "V13 HM-2 says what it replaces, or why it is silent; lit only while it sounds", seen.joinIntoString("|"));
             open(Nav::Drive, "drivePageMain");
             set(proc, P::kGrindOn, 1.0f);
@@ -2072,7 +2073,7 @@ int main(int argc, char** argv) {
         std::function<void(juce::Component&)> find = [&](juce::Component& c) {
             for (auto* child : c.getChildren()) {
                 if (auto* button = dynamic_cast<juce::Button*>(child))
-                    if (button->getButtonText().endsWith("242")) type = button;
+                    if (button->getButtonText().endsWith("BLACK")) type = button;
                 find(*child);
             }
         };
@@ -3049,17 +3050,17 @@ int main(int argc, char** argv) {
         prepare(proc);
         set(proc, P::kOdOn, 1.0f);
         set(proc, P::kDrtOn, 1.0f);
-        check(proc.describeOversampling(Area::Drive) == "OD 4x + DRT 4x", "R1 Legacy drive", proc.describeOversampling(Area::Drive));
+        check(proc.describeOversampling(Area::Drive) == "OD 4x + DIRT 4x", "R1 Legacy drive", proc.describeOversampling(Area::Drive));
         set(proc, P::kDriveLayout, 1.0f);
         set(proc, P::kDriveSel, 2.0f);
         set(proc, P::kGrindOn, 1.0f);
         set(proc, P::kGrindMode, 0.0f);
-        check(proc.describeOversampling(Area::Drive) == "GRIND 1x", "R2 Studio: only the selected pedal; Pre-EQ has no OS",
+        check(proc.describeOversampling(Area::Drive) == "GRIT 1x", "R2 Studio: only the selected pedal; Pre-EQ has no OS",
               proc.describeOversampling(Area::Drive));
         set(proc, P::kGrindMode, 1.0f);
-        check(proc.describeOversampling(Area::Drive) == "GRIND 4x", "R3 saturating Grind", proc.describeOversampling(Area::Drive));
+        check(proc.describeOversampling(Area::Drive) == "GRIT 4x", "R3 saturating Grind", proc.describeOversampling(Area::Drive));
         set(proc, P::kEqMode, 2.0f);
-        check(proc.describeOversampling(Area::Eq) == "SSL 2x", "R4 console EQ");
+        check(proc.describeOversampling(Area::Eq) == "CONSOLE 2x", "R4 console EQ");
         check(proc.describeOversampling(Area::Amp) == "AMP 1x", "R5 built-in amp");
 
         set(proc, P::kPitchHq, 1.0f);

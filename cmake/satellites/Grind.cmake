@@ -1,4 +1,5 @@
 # BuzzRigGrind — BOOST // GRIND satellite (v3 stage 07) on the shared buzzrig/dsp/GrindPedal.h.
+# 24-names: shown as "BuzzRig Grit". The codes and the bundle id keep the old name: hosts find the plugin by them.
 # Codes: manufacturer BzOt, plugin BzGr. COPY_PLUGIN_AFTER_BUILD stays FALSE until verified in a host.
 juce_add_plugin(BuzzRigGrind
     COMPANY_NAME "BuzzOuter"
@@ -13,7 +14,7 @@ juce_add_plugin(BuzzRigGrind
     COPY_PLUGIN_AFTER_BUILD FALSE
     MICROPHONE_PERMISSION_ENABLED TRUE
     FORMATS VST3 AU Standalone
-    PRODUCT_NAME "BuzzRig Grind"
+    PRODUCT_NAME "BuzzRig Grit"
     AU_MAIN_TYPE kAudioUnitType_Effect
 )
 

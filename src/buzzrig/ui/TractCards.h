@@ -129,7 +129,7 @@ inline EffectCard::Spec preEqCardSpec() {
 // 21-hm2: the four knobs of the reference in percent, its own switch, and what it replaces or why it is silent (filled by the editor).
 inline EffectCard::Spec hm2CardSpec() {
     const EffectCard::Range percent{0.0, 100.0, 50.0, 0.1, 1.0, "%"};
-    return {"card.hm2", "HM-2", "DRIVE",
+    return {"card.hm2", "SAW", "DRIVE",
             {tract::text("status", {20, 98, 260, 40}, {"STUDIO LAYOUT ONLY"}),
              tract::knob("drive", "DRIVE", {48, 158, 84, 84}, percent), tract::knob("level", "LEVEL", {168, 158, 84, 84}, percent),
              tract::knob("bass", "BASS", {48, 270, 84, 84}, percent), tract::knob("treble", "TREBLE", {168, 270, 84, 84}, percent),
@@ -141,7 +141,7 @@ inline EffectCard::Spec hm2CardSpec() {
 inline EffectCard::Spec namCaptureCardSpec() {
     EffectCard::Spec spec{"card.namCapture", "NAM CAPTURE", "DRIVE", {}};
     const char* ids[] = {"od", "drt", "grind", "fuzz"};
-    const char* names[] = {"OD", "DRT", "GRIND", "FUZZ"};
+    const char* names[] = {"OD", "DIRT", "GRIT", "FUZZ"};
     for (int i = 0; i < 4; ++i) {
         const juce::String id = ids[i];
         const int x = 12 + 86 * i;

@@ -302,7 +302,7 @@ int main() {
         check(off, "Z3 every factory preset decides about HM-2 itself, the first nine turn it off");
         set(a, P::kDriveLayout, 1.0f);
         set(a, P::kHm2On, 1.0f);
-        check(a.describeOversampling(BuzzRigProcessor::Area::Drive).contains("HM-2 4x") && !a.describeOversampling(BuzzRigProcessor::Area::Drive).contains("OD"),
+        check(a.describeOversampling(BuzzRigProcessor::Area::Drive).contains("SAW 4x") && !a.describeOversampling(BuzzRigProcessor::Area::Drive).contains("OD"),
               "Z4 oversampling readout names HM-2 only", a.describeOversampling(BuzzRigProcessor::Area::Drive));
     }
 

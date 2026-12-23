@@ -695,6 +695,21 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Trademarks
+
+Some modules follow the behaviour of well-known devices. The devices are named only to say what the modules are modelled on:
+
+| Module | Device |
+|---|---|
+| American EQ | API 550B |
+| British Console, types E and G | Solid State Logic SL 4000 series, equaliser cards 242 and 292 |
+| British Vintage | Neve 1073 |
+| Saw | BOSS HM-2 |
+| Grit | Fortin Grind |
+| Octave Blend (PolyShift preset) | Electro-Harmonix POG |
+
+All product names and trademarks belong to their respective owners. BuzzOuter is not affiliated with, sponsored by or endorsed by any of them.
+
 ## Full license texts
 
 **Apache License 2.0**

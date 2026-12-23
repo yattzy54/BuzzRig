@@ -99,8 +99,8 @@ private:
 
     // Load target buttons (right pane bottom)
     juce::TextButton loadCleanBtn_{"-> CLEAN"};
-    juce::TextButton loadRustBtn_{"-> RUST"};
-    juce::TextButton loadHotBtn_{"-> HOT"};
+    juce::TextButton loadRustBtn_{"-> RHYTHM"};
+    juce::TextButton loadHotBtn_{"-> SOLO"};
     juce::TextButton loadBuzzBtn_{"-> BUZZ"};
     juce::TextButton loadCabABtn_{"LOAD -> CAB A"};
     juce::TextButton loadCabBBtn_{"LOAD -> CAB B"};

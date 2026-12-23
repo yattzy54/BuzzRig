@@ -71,6 +71,16 @@ juce::StringArray kNoteChoices() { return {"1/2", "1/4D", "1/4", "1/4T", "1/8D",
 // Parameter Layout
 // ============================================================================
 
+juce::StringArray BuzzRigProcessor::getOldChoiceNames(const juce::String& paramId) {
+    if (paramId == param::kAmpChannel) return {"CLEAN", "RUST", "HOT", "BUZZ"};
+    if (paramId == param::kEqMode)     return {"Classic", "API 550B", "SSL 4000", "Neve 1073"};
+    if (paramId == param::kSslType)    return {"E (242 Black)", "G (292 Pink)"};
+    if (paramId == param::kWowMode)    return {"Blade (+2 Oct)", "Octave (+1 Oct)", "Fatso (-1 Oct)", "Sub (-2 Oct)", "Fifth (+7 st)"};
+    if (paramId == param::kDriveSel)   return {"OD", "DRT", "Grind", "Fuzz"};
+    if (paramId == param::kGrindMode)  return {"Pre-EQ", "Grind", "Tight Mid"};
+    return {};
+}
+
 juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createParameterLayout() {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
 
@@ -102,7 +112,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{id, 1}, name, def));
     };
     auto addChoice = [&](const char* id, const char* name, juce::StringArray choices, int def) {
-        p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{id, 1}, name, choices, def));
+        p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{id, 1}, name, choices, def,
+                                                                 card::readsOldNames(choices, getOldChoiceNames(id))));
     };
 
     // Global
@@ -130,10 +141,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     addBool(param::kPostFxSecOn,  "Post-FX Section",true);
 
     // Pitch Pedals: WOW + OCT
-    addBool  (param::kWowOn,    "WOW On",     false);
-    addChoice(param::kWowMode,  "WOW Mode",   {"Blade (+2 Oct)", "Octave (+1 Oct)", "Fatso (-1 Oct)", "Sub (-2 Oct)", "Fifth (+7 st)"}, 1);
-    addFloat (param::kWowPedal, "WOW Pedal",  0.0f, 100.0f, 0.0f, 100.0f, "%");
-    addFloat (param::kWowMix,   "WOW Mix",    0.0f, 100.0f, 1.0f, 100.0f, "%");
+    addBool  (param::kWowOn,    "Bend On",     false);
+    addChoice(param::kWowMode,  "Bend Mode",   {"+2 Oct", "+1 Oct", "-1 Oct", "-2 Oct", "Fifth (+7 st)"}, 1);
+    addFloat (param::kWowPedal, "Bend Pedal",  0.0f, 100.0f, 0.0f, 100.0f, "%");
+    addFloat (param::kWowMix,   "Bend Mix",    0.0f, 100.0f, 1.0f, 100.0f, "%");
 
     addBool (param::kOctOn,     "OCT On",     false);
     addFloat(param::kOctDry,    "OCT Dry",    0.0f, 100.0f, 1.0f, 100.0f, "%");
@@ -143,20 +154,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
 
     // Pre-FX
     // Grind (07-grind). New parameters, off by default: sessions saved before them load with Grind off (see setStateInformation).
-    addBool  (param::kGrindOn,    "Grind On",     false);
-    addChoice(param::kGrindMode,  "Grind Mode",   {"Pre-EQ", "Grind", "Tight Mid"}, 0);
-    addFloat (param::kGrindBoost, "Grind Boost",  0.0f, 100.0f, 1.0f, 50.0f, "%");
-    addBool  (param::kGrindSat,   "Grind Saturation", true);
-    addFloat (param::kGrindTrim,  "Grind Trim",   -24.0f, 12.0f, 0.1f, 0.0f, "dB");
+    addBool  (param::kGrindOn,    "Grit On",     false);
+    addChoice(param::kGrindMode,  "Grit Mode",   {"Pre-EQ", "Grit", "Tight Mid"}, 0);
+    addFloat (param::kGrindBoost, "Grit Boost",  0.0f, 100.0f, 1.0f, 50.0f, "%");
+    addBool  (param::kGrindSat,   "Grit Saturation", true);
+    addFloat (param::kGrindTrim,  "Grit Trim",   -24.0f, 12.0f, 0.1f, 0.0f, "dB");
     addBool (param::kOdOn,      "OD On",      true);
     addFloat(param::kOdDrive,   "OD Drive",   0.0f, 10.0f, 0.1f, 1.5f);
     addFloat(param::kOdTone,    "OD Tone",    0.0f, 10.0f, 0.1f, 6.2f);
     addFloat(param::kOdLevel,   "OD Level",   0.0f, 10.0f, 0.1f, 7.5f);
 
-    addBool (param::kDrtOn,     "DRT On",     false);
-    addFloat(param::kDrtDist,   "DRT Dist",   0.0f, 10.0f, 0.1f, 5.5f);
-    addFloat(param::kDrtFilter, "DRT Filter", 0.0f, 10.0f, 0.1f, 6.0f);
-    addFloat(param::kDrtLevel,  "DRT Level",  0.0f, 10.0f, 0.1f, 5.5f);
+    addBool (param::kDrtOn,     "Dirt On",     false);
+    addFloat(param::kDrtDist,   "Dirt Dist",   0.0f, 10.0f, 0.1f, 5.5f);
+    addFloat(param::kDrtFilter, "Dirt Filter", 0.0f, 10.0f, 0.1f, 6.0f);
+    addFloat(param::kDrtLevel,  "Dirt Level",  0.0f, 10.0f, 0.1f, 5.5f);
 
     addBool (param::kPhsrOn,    "PHSR On",    false);
     // Knob law of the reference: f(x) = 0.12 + 9.88 * x^4.87 (skew 1/4.87); was 0.05..10 Hz, skew 0.25 (state keeps Hz)
@@ -172,7 +183,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     addFloat(param::kChrMix,    "CHR Mix",    0.0f, 10.0f, 0.1f, 4.5f);
 
     // Amp Section
-    addChoice(param::kAmpChannel, "Amp Channel", {"CLEAN", "RUST", "HOT", "BUZZ"}, 2);
+    addChoice(param::kAmpChannel, "Amp Channel", {"CLEAN", "RHYTHM", "SOLO", "BUZZ"}, 2);
     addFloat (param::kAmpGain,    "Amp Gain",     0.0f, 10.0f, 0.05f, 6.2f);
     addFloat (param::kAmpBass,    "Amp Bass",     0.0f, 10.0f, 0.05f, 5.2f);
     addFloat (param::kAmpMid,     "Amp Mid",      0.0f, 10.0f, 0.05f, 5.4f);
@@ -195,50 +206,50 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     // Knob law as in the reference: f = min + (max − min)·x^(5/3) (skew 0.6); LPF from 1 kHz (was 2 kHz, skew 0.45).
     addFloat(param::kEqHpf, "EQ HPF", 20.0f, 500.0f, 1.0f, 65.0f, "Hz", 0.6f);
     addFloat(param::kEqLpf, "EQ LPF", 1000.0f, 20000.0f, 10.0f, 14500.0f, "Hz", 0.6f);
-    addChoice(param::kEqMode, "EQ Mode", {"Classic", "API 550B", "SSL 4000", "Neve 1073"}, 0);
+    addChoice(param::kEqMode, "EQ Mode", {"Classic", "American EQ", "British Console", "British Vintage"}, 0);
 
     // API 550B 4-Band Stepped Proportional-Q EQ
-    addChoice(param::kApiLfFreq,  "API LF Freq",  {"30 Hz", "40 Hz", "50 Hz", "100 Hz", "200 Hz", "300 Hz", "400 Hz"}, 3);
-    addFloat (param::kApiLfGain,  "API LF Gain",  -12.0f, 12.0f, 0.1f, 0.0f, "dB");
-    addBool  (param::kApiLfPeak,  "API LF Peak",  false);
-    addChoice(param::kApiLmfFreq, "API LMF Freq", {"75 Hz", "150 Hz", "180 Hz", "240 Hz", "500 Hz", "700 Hz", "1 kHz"}, 3);
-    addFloat (param::kApiLmfGain, "API LMF Gain", -12.0f, 12.0f, 0.1f, 0.0f, "dB");
-    addChoice(param::kApiHmfFreq, "API HMF Freq", {"800 Hz", "1.5 kHz", "3 kHz", "5 kHz", "8 kHz", "10 kHz", "12.5 kHz"}, 2);
-    addFloat (param::kApiHmfGain, "API HMF Gain", -12.0f, 12.0f, 0.1f, 0.0f, "dB");
-    addChoice(param::kApiHfFreq,  "API HF Freq",  {"2.5 kHz", "5 kHz", "7 kHz", "10 kHz", "12.5 kHz", "15 kHz", "20 kHz"}, 3);
-    addFloat (param::kApiHfGain,  "API HF Gain",  -12.0f, 12.0f, 0.1f, 0.0f, "dB");
-    addBool  (param::kApiHfPeak,  "API HF Peak",  false);
-    addBool  (param::kApiFilter,  "API Filter",   false);
-    addFloat (param::kApiOut,     "API Output",   -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+    addChoice(param::kApiLfFreq,  "American EQ LF Freq",  {"30 Hz", "40 Hz", "50 Hz", "100 Hz", "200 Hz", "300 Hz", "400 Hz"}, 3);
+    addFloat (param::kApiLfGain,  "American EQ LF Gain",  -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+    addBool  (param::kApiLfPeak,  "American EQ LF Peak",  false);
+    addChoice(param::kApiLmfFreq, "American EQ LMF Freq", {"75 Hz", "150 Hz", "180 Hz", "240 Hz", "500 Hz", "700 Hz", "1 kHz"}, 3);
+    addFloat (param::kApiLmfGain, "American EQ LMF Gain", -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+    addChoice(param::kApiHmfFreq, "American EQ HMF Freq", {"800 Hz", "1.5 kHz", "3 kHz", "5 kHz", "8 kHz", "10 kHz", "12.5 kHz"}, 2);
+    addFloat (param::kApiHmfGain, "American EQ HMF Gain", -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+    addChoice(param::kApiHfFreq,  "American EQ HF Freq",  {"2.5 kHz", "5 kHz", "7 kHz", "10 kHz", "12.5 kHz", "15 kHz", "20 kHz"}, 3);
+    addFloat (param::kApiHfGain,  "American EQ HF Gain",  -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+    addBool  (param::kApiHfPeak,  "American EQ HF Peak",  false);
+    addBool  (param::kApiFilter,  "American EQ Filter",   false);
+    addFloat (param::kApiOut,     "American EQ Output",   -12.0f, 12.0f, 0.1f, 0.0f, "dB");
 
     // Neve 1073 3-Band Console EQ
-    addChoice(param::kNeveHpf,     "Neve HPF",      {"OUT", "50 Hz", "80 Hz", "160 Hz", "300 Hz"}, 0);
-    addChoice(param::kNeveLfFreq,  "Neve LF Freq",  {"35 Hz", "60 Hz", "110 Hz", "220 Hz"}, 1);
-    addFloat (param::kNeveLfGain,  "Neve LF Gain",  -16.0f, 16.0f, 2.0f, 0.0f, "dB");
-    addChoice(param::kNeveMidFreq, "Neve Mid Freq", {"360 Hz", "700 Hz", "1.6 kHz", "3.2 kHz", "4.8 kHz", "7.2 kHz"}, 2);
-    addFloat (param::kNeveMidGain, "Neve Mid Gain", -18.0f, 18.0f, 3.0f, 0.0f, "dB");
-    addFloat (param::kNeveHfGain,  "Neve HF Gain",  -16.0f, 16.0f, 2.0f, 0.0f, "dB");
-    addFloat (param::kNeveInput,   "Neve Input",    -12.0f, 18.0f, 0.1f, 0.0f, "dB");
-    addFloat (param::kNeveOut,     "Neve Output",   -12.0f, 12.0f, 0.1f, 0.0f, "dB");
+    addChoice(param::kNeveHpf,     "British Vintage HPF",      {"OUT", "50 Hz", "80 Hz", "160 Hz", "300 Hz"}, 0);
+    addChoice(param::kNeveLfFreq,  "British Vintage LF Freq",  {"35 Hz", "60 Hz", "110 Hz", "220 Hz"}, 1);
+    addFloat (param::kNeveLfGain,  "British Vintage LF Gain",  -16.0f, 16.0f, 2.0f, 0.0f, "dB");
+    addChoice(param::kNeveMidFreq, "British Vintage Mid Freq", {"360 Hz", "700 Hz", "1.6 kHz", "3.2 kHz", "4.8 kHz", "7.2 kHz"}, 2);
+    addFloat (param::kNeveMidGain, "British Vintage Mid Gain", -18.0f, 18.0f, 3.0f, 0.0f, "dB");
+    addFloat (param::kNeveHfGain,  "British Vintage HF Gain",  -16.0f, 16.0f, 2.0f, 0.0f, "dB");
+    addFloat (param::kNeveInput,   "British Vintage Input",    -12.0f, 18.0f, 0.1f, 0.0f, "dB");
+    addFloat (param::kNeveOut,     "British Vintage Output",   -12.0f, 12.0f, 0.1f, 0.0f, "dB");
 
     // SSL 4000 E/G 4-Band Console EQ
-    addChoice(param::kSslType,    "SSL Type",     {"E (242 Black)", "G (292 Pink)"}, 0);
-    addFloat (param::kSslHpf,     "SSL HPF",      16.0f, 350.0f, 1.0f, 16.0f, "Hz", 0.45f);
-    addFloat (param::kSslLpf,     "SSL LPF",      3000.0f, 22000.0f, 10.0f, 22000.0f, "Hz", 0.55f);
-    addFloat (param::kSslLfFreq,  "SSL LF Freq",  30.0f, 450.0f, 1.0f, 100.0f, "Hz", 0.42f);
-    addFloat (param::kSslLfGain,  "SSL LF Gain",  -15.0f, 15.0f, 0.1f, 0.0f, "dB");
-    addBool  (param::kSslLfBell,  "SSL LF Bell",  false);
-    addFloat (param::kSslLmfFreq, "SSL LMF Freq", 200.0f, 2500.0f, 1.0f, 600.0f, "Hz", 0.40f);
-    addFloat (param::kSslLmfGain, "SSL LMF Gain", -15.0f, 15.0f, 0.1f, 0.0f, "dB");
-    addFloat (param::kSslLmfQ,    "SSL LMF Q",    0.5f, 3.5f, 0.01f, 1.2f, "", 0.65f);
-    addBool  (param::kSslLmfDiv3, "SSL LMF /3",   false);
-    addFloat (param::kSslHmfFreq, "SSL HMF Freq", 600.0f, 7000.0f, 1.0f, 2200.0f, "Hz", 0.40f);
-    addFloat (param::kSslHmfGain, "SSL HMF Gain", -15.0f, 15.0f, 0.1f, 0.0f, "dB");
-    addFloat (param::kSslHmfQ,    "SSL HMF Q",    0.5f, 3.5f, 0.01f, 1.2f, "", 0.65f);
-    addBool  (param::kSslHmfMul3, "SSL HMF x3",   false);
-    addFloat (param::kSslHfFreq,  "SSL Hf Freq",  1500.0f, 16000.0f, 10.0f, 8000.0f, "Hz", 0.42f);
-    addFloat (param::kSslHfGain,  "SSL HF Gain",  -15.0f, 15.0f, 0.1f, 0.0f, "dB");
-    addBool  (param::kSslHfBell,  "SSL HF Bell",  false);
+    addChoice(param::kSslType,    "British Console Type",     {"E Black", "G Pink"}, 0);
+    addFloat (param::kSslHpf,     "British Console HPF",      16.0f, 350.0f, 1.0f, 16.0f, "Hz", 0.45f);
+    addFloat (param::kSslLpf,     "British Console LPF",      3000.0f, 22000.0f, 10.0f, 22000.0f, "Hz", 0.55f);
+    addFloat (param::kSslLfFreq,  "British Console LF Freq",  30.0f, 450.0f, 1.0f, 100.0f, "Hz", 0.42f);
+    addFloat (param::kSslLfGain,  "British Console LF Gain",  -15.0f, 15.0f, 0.1f, 0.0f, "dB");
+    addBool  (param::kSslLfBell,  "British Console LF Bell",  false);
+    addFloat (param::kSslLmfFreq, "British Console LMF Freq", 200.0f, 2500.0f, 1.0f, 600.0f, "Hz", 0.40f);
+    addFloat (param::kSslLmfGain, "British Console LMF Gain", -15.0f, 15.0f, 0.1f, 0.0f, "dB");
+    addFloat (param::kSslLmfQ,    "British Console LMF Q",    0.5f, 3.5f, 0.01f, 1.2f, "", 0.65f);
+    addBool  (param::kSslLmfDiv3, "British Console LMF /3",   false);
+    addFloat (param::kSslHmfFreq, "British Console HMF Freq", 600.0f, 7000.0f, 1.0f, 2200.0f, "Hz", 0.40f);
+    addFloat (param::kSslHmfGain, "British Console HMF Gain", -15.0f, 15.0f, 0.1f, 0.0f, "dB");
+    addFloat (param::kSslHmfQ,    "British Console HMF Q",    0.5f, 3.5f, 0.01f, 1.2f, "", 0.65f);
+    addBool  (param::kSslHmfMul3, "British Console HMF x3",   false);
+    addFloat (param::kSslHfFreq,  "British Console HF Freq",  1500.0f, 16000.0f, 10.0f, 8000.0f, "Hz", 0.42f);
+    addFloat (param::kSslHfGain,  "British Console HF Gain",  -15.0f, 15.0f, 0.1f, 0.0f, "dB");
+    addBool  (param::kSslHfBell,  "British Console HF Bell",  false);
 
     // Dual Cab IR
     addBool (param::kCabAOn,      "Cab A On",       true);
@@ -328,7 +339,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     p.push_back(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{param::kDriveLayout, 2}, "Drive Layout", juce::StringArray{"Legacy", "Studio"}, 0));
     p.push_back(std::make_unique<juce::AudioParameterChoice>(
-        juce::ParameterID{param::kDriveSel, 2}, "Drive Select", juce::StringArray{"OD", "DRT", "Grind", "Fuzz"}, 0));
+        juce::ParameterID{param::kDriveSel, 2}, "Drive Select", juce::StringArray{"OD", "Dirt", "Grit", "Fuzz"}, 0, card::readsOldNames({"OD", "Dirt", "Grit", "Fuzz"}, getOldChoiceNames(param::kDriveSel))));
     p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kFuzzOn, 2}, "Fuzz On", false));
     p.push_back(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{param::kFuzzMode, 2}, "Fuzz Mode", juce::StringArray{"Vintage", "Modern"}, 0));
@@ -477,9 +488,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     }
 
     // 21-hm2: first of the series with version hint 8. Off by default.
-    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kHm2On, 8}, "HM-2 On", false));
-    for (const auto& [id, name] : {std::pair{param::kHm2Drive, "HM-2 Drive"}, std::pair{param::kHm2Bass, "HM-2 Bass"},
-                                   std::pair{param::kHm2Treble, "HM-2 Treble"}, std::pair{param::kHm2Level, "HM-2 Level"}})
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kHm2On, 8}, "Saw On", false));
+    for (const auto& [id, name] : {std::pair{param::kHm2Drive, "Saw Drive"}, std::pair{param::kHm2Bass, "Saw Bass"},
+                                   std::pair{param::kHm2Treble, "Saw Treble"}, std::pair{param::kHm2Level, "Saw Level"}})
         p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id, 8}, name,
             juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 50.0f, juce::AudioParameterFloatAttributes().withLabel("%")));
 
@@ -554,12 +565,12 @@ ParamValues operator+(ParamValues a, const ParamValues& b) {
 const std::vector<FactoryProgram>& factoryPrograms() {
     using G = ProgramGroup;
     static const std::vector<FactoryProgram> programs{
-        {"Modern Hot Rhythm (High-Gain)", G::Rhythm, 0.3f,
+        {"Modern Rhythm (High-Gain)", G::Rhythm, 0.3f,
          {{param::kOdOn, 1.0f}, {param::kOdDrive, 1.2f}, {param::kOdTone, 6.4f}, {param::kOdLevel, 7.8f},
           {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.2f}, {param::kAmpBass, 5.2f}, {param::kAmpMid, 5.5f},
           {param::kAmpTreble, 6.2f}, {param::kAmpPresence, 6.0f}, {param::kAmpDepth, 5.6f}, {param::kAmpMaster, 5.5f},
           {param::kEqBand[1], -1.8f}, {param::kEqBand[4], 1.5f}, {param::kEqBand[6], 1.8f}}},
-        {"Rust Crunch (Tight Rhythm)", G::Rhythm, -1.0f,
+        {"Crunch Rhythm (Tight)", G::Rhythm, -1.0f,
          {{param::kOdOn, 1.0f}, {param::kOdDrive, 2.0f}, {param::kOdTone, 5.8f}, {param::kOdLevel, 7.0f},
           {param::kAmpChannel, 1.0f}, {param::kAmpGain, 5.8f}, {param::kAmpBass, 5.6f}, {param::kAmpMid, 6.2f},
           {param::kAmpTreble, 5.8f}, {param::kAmpPresence, 5.5f}, {param::kAmpDepth, 5.4f}, {param::kAmpMaster, 5.8f}}},
@@ -570,7 +581,7 @@ const std::vector<FactoryProgram>& factoryPrograms() {
           {param::kAmpBright, 1.0f},
           {param::kDlyOn, 1.0f}, {param::kDlyTime, 440.0f}, {param::kDlyFb, 62.0f}, {param::kDlyMix, 24.0f},
           {param::kRevOn, 1.0f}, {param::kRevDecay, 7.8f}, {param::kRevMix, 44.0f}, {param::kRevShimmer, 52.0f}}},
-        {"Octave Dive (WOW +2 Oct)", G::Lead, -0.2f,
+        {"Octave Dive (Bend +2 Oct)", G::Lead, -0.2f,
          {{param::kWowOn, 1.0f}, {param::kWowMode, 0.0f},
           {param::kOdOn, 1.0f}, {param::kOdDrive, 1.5f}, {param::kOdLevel, 8.0f},
           {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.8f}, {param::kAmpMid, 6.0f}, {param::kAmpTreble, 6.2f}}},
@@ -585,7 +596,7 @@ const std::vector<FactoryProgram>& factoryPrograms() {
           {param::kDrtOn, 1.0f}, {param::kDrtDist, 5.8f}, {param::kDrtFilter, 6.0f}, {param::kDrtLevel, 6.2f},
           {param::kAmpChannel, 1.0f}, {param::kAmpGain, 6.2f}, {param::kAmpDepth, 6.8f},
           {param::kRevOn, 1.0f}, {param::kRevDecay, 6.0f}, {param::kRevMix, 22.0f}, {param::kRevShimmer, 15.0f}}},
-        {"Soaring Tape Lead (Hot + DLY/REV)", G::Lead, 0.5f,
+        {"Soaring Tape Lead (DLY/REV)", G::Lead, 0.5f,
          {{param::kOdOn, 1.0f}, {param::kOdDrive, 2.4f}, {param::kOdTone, 6.0f}, {param::kOdLevel, 7.6f},
           {param::kAmpChannel, 2.0f}, {param::kAmpGain, 7.4f}, {param::kAmpMid, 6.5f}, {param::kAmpTreble, 6.2f},
           {param::kDlyOn, 1.0f}, {param::kDlyTime, 410.0f}, {param::kDlyFb, 58.0f}, {param::kDlyDrive, 5.5f}, {param::kDlyMix, 22.0f},
@@ -2741,10 +2752,10 @@ void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
             ++missingRevision_;
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams();
-                const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+                const char* chNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
                 const auto name = displayName.isNotEmpty() ? displayName : namFile.getFileNameWithoutExtension();
                 if (! superseded) // a newer pick or a clear: its own message stays
-                    setStatusMessage("Loaded NAM into " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + ": " + name
+                    setStatusMessage("Loaded NAM into Amp " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + ": " + name
                                  + (cabNote.isNotEmpty() ? " (" + cabNote + ")" : juce::String()));
             } else {
                 setStatusMessage(err);
@@ -2803,8 +2814,8 @@ void BuzzRigProcessor::clearPedalNam() {
 void BuzzRigProcessor::clearNamSlot(int ampChannel) {
     ampEngine_.clearNamModel(ampChannel);
     setMissing("NAM" + juce::String(ampChannel), nullptr);
-    const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
-    setStatusMessage("Cleared NAM on " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + " (using Built-in Tube Amp)");
+    const char* chNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
+    setStatusMessage("Cleared NAM on Amp " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + " (using Built-in Tube Amp)");
 }
 
 void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
@@ -3014,11 +3025,11 @@ void BuzzRigProcessor::downloadAndLoadT3KModel(const t3k::Tone& tone,
             [this, label, kind, targetSlot, onStatus](const juce::String& err) {
                 if (! onStatus) return;
                 if (err.isNotEmpty()) { onStatus(err, true); return; }
-                const char* amps[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+                const char* amps[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
                 switch (kind) {
                     case ModelKind::IR:     onStatus("Loaded IR into Cab " + juce::String(std::clamp(targetSlot, 0, 1) == 0 ? "A" : "B") + ": " + label, false); break;
                     case ModelKind::Pedal:  onStatus("Loaded Pedal NAM: " + label, false); break;
-                    default:                onStatus("Loaded NAM into " + juce::String(amps[std::clamp(targetSlot, 0, 3)]) + ": " + label
+                    default:                onStatus("Loaded NAM into Amp " + juce::String(amps[std::clamp(targetSlot, 0, 3)]) + ": " + label
                                                      + (isAmpCabOfferPending() ? " (Amp+Cab capture: switch the Cab off?)" : ""), false); break;
                 }
             });
@@ -3185,7 +3196,7 @@ void putFingerprint(juce::XmlElement& e, const FileFingerprint& f) {
 // Every reference to a file in a rig: (is an IR, slot as in missing_, shown place, element).
 template <typename Fn>
 void forEachReference(juce::XmlElement& rig, Fn&& fn) {
-    static constexpr const char* kChannels[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+    static constexpr const char* kChannels[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
     if (auto* nam = rig.getChildByName("NAM_SLOTS"))
         for (auto* e : nam->getChildIterator())
             if (const int ch = e->getIntAttribute("channel", -1); ch >= 0 && ch < NamAmpEngine::kNumChannels && e->getBoolAttribute("hasModel"))
@@ -3974,7 +3985,11 @@ bool BuzzRigProcessor::isRigLive(const juce::XmlElement& rig) {
             auto strip = [](juce::XmlElement& x) { x.removeAttribute(kShaAttribute); x.removeAttribute(kSizeAttribute); };
             if (copy != nullptr) {
                 strip(*copy);
-                for (auto* child : copy->getChildIterator()) strip(*child);
+                for (auto* child : copy->getChildIterator()) {
+                    strip(*child);
+                    if (child->hasTagName("CAB") && !child->getBoolAttribute("isCustomIr"))
+                        child->removeAttribute("displayName"); // builtinPreset says which; older projects hold its old name (24-names)
+                }
             }
             return copy;
         };
@@ -4098,11 +4113,11 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             const bool hm2 = studio && getBool(param::kHm2On);
             auto runs = [&](int k, const char* on) { return getBool(on) && (!studio || (sel == k && !hm2)); };
             if (runs(2, param::kGrindOn))
-                parts.add(std::lround(getRaw(param::kGrindMode)) != 0 && getBool(param::kGrindSat) ? "GRIND 4x" : "GRIND 1x");
+                parts.add(std::lround(getRaw(param::kGrindMode)) != 0 && getBool(param::kGrindSat) ? "GRIT 4x" : "GRIT 1x");
             if (runs(0, param::kOdOn)) parts.add("OD 4x");
-            if (runs(1, param::kDrtOn)) parts.add("DRT 4x");
+            if (runs(1, param::kDrtOn)) parts.add("DIRT 4x");
             if (studio && runs(3, param::kFuzzOn)) parts.add("FUZZ 4x");
-            if (hm2) parts.add("HM-2 4x");
+            if (hm2) parts.add("SAW 4x");
             break;
         }
         case Area::PreFx:
@@ -4138,7 +4153,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             break;
         case Area::Eq: {
             if (!getBool(param::kEqSecOn)) return "SECTION OFF";
-            static constexpr const char* kEq[4] = {"EQ 1x", "API 2x", "SSL 2x", "NEVE 2x"};
+            static constexpr const char* kEq[4] = {"EQ 1x", "AMERICAN 2x", "CONSOLE 2x", "VINTAGE 2x"};
             parts.add(kEq[std::clamp(static_cast<int>(std::lround(getRaw(param::kEqMode))), 0, 3)]);
             break;
         }
