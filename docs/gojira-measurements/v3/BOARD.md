@@ -14,15 +14,16 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 209** · ✅ 50 · 🟡 117 · 🔄 6 · ➡️ 0 · ⬜ 36 · ⛔ 0
+**Всего 210** · ✅ 50 · 🟡 117 · 🔄 7 · ➡️ 0 · ⬜ 36 · ⛔ 0
 
-## Сейчас в работе (6)
+## Сейчас в работе (7)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`00d-chug-research`](TASKS.md) | Резерв X2 | Chug: как устроена технология |
 | 🔄 [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
+| 🔄 [`16-tooltips-fill`](TASKS.md) | 1.0 R4 | подсказки у всех ручек |
 | 🔄 [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | 🔄 [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
@@ -317,7 +318,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 3/15 готово, 10 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 3/16 готово, 10 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -328,6 +329,7 @@
 - 🟡 `16-ui-synth` — полная карточка Guitar Synth, не подключена; осталось: живое окно ([отчёт](iterations/16-ui-synth.md))
 - 🟡 `16-ui-tract` — 12 карточек на PITCH, DRIVE, MOD, AMP, EQ, CAB, вторые страницы; осталось: живое окно ([отчёт](iterations/16-ui-tract.md))
 - 🟡 `16-tooltips` — подсказки видны в BuzzRig и PolyShift, тексты переписаны; осталось: REAPER, подсказки у ручек, где их не было ([отчёт](iterations/16-tooltips.md))
+- 🔄 `16-tooltips-fill` — подсказки у всех ручек, черновик сверить с кодом
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
 - 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))
