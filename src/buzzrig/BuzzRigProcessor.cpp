@@ -610,7 +610,7 @@ const std::vector<FactoryProgram>& factoryPrograms() {
           {param::kAmpTreble, 5.0f}, {param::kAmpPresence, 5.0f}, {param::kAmpDepth, 5.0f}, {param::kAmpMaster, 5.0f},
           {param::kAmpUseNam, 1.0f}}, true, 3},
 
-        {"Chainsaw Rhythm (Saw Drive)", G::Rhythm, 0.7f,
+        {"Saw Rhythm", G::Rhythm, 0.7f,
          {{param::kDriveLayout, 1.0f}, {param::kHm2On, 1.0f}, {param::kHm2Drive, 85.0f}, {param::kHm2Bass, 80.0f},
           {param::kHm2Treble, 85.0f}, {param::kHm2Level, 60.0f},
           {param::kAmpChannel, 1.0f}, {param::kAmpGain, 3.0f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 6.0f},
