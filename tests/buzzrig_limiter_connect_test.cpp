@@ -293,12 +293,14 @@ int main(int argc, char** argv) {
         check(removed == 2 && get(b, P::kLimOn) == 0.0f && std::abs(get(b, P::kLimCeiling) + 1.0f) < 1.0e-5f, "Z2 an old project over an instance with the limiter on: off, -1 dBFS",
               juce::String(removed) + " / " + juce::String(get(b, P::kLimCeiling), 7));
         bool off = true;
+        set(a, P::kLimCeiling, -7.0f);
+        const float ceiling = get(a, P::kLimCeiling);
         for (int i = 0; i < a.getNumPrograms(); ++i) {
             set(a, P::kLimOn, 1.0f);
             a.setCurrentProgram(i);
-            off = off && get(a, P::kLimOn) == 0.0f;
+            off = off && get(a, P::kLimOn) == 1.0f && get(a, P::kLimCeiling) == ceiling;
         }
-        check(off, "Z3 every factory preset turns the limiter off");
+        check(off, "Z3 the limiter is the user's: no factory preset touches it (24-presets, R29)");
 
         Rig used, fresh;
         used.limiter(true, -20.0f);

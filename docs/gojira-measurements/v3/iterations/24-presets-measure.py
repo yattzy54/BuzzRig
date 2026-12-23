@@ -11,13 +11,16 @@ Criteria, written before the first measurement:
                 against ffmpeg ebur128 on the DI: <= 0.1 LU
   M2 repeat     two buzzrig_render runs of one program: identical SHA-256
   M3 indep      Q -> P in one instance, at rest (warm-up, reset, render) against P in a new instance: identical samples
-  M4 dirty      every parameter moved off its default, then P: every parameter that shapes the sound of P is back
+  M4 dirty      every parameter moved off its default, then P: every parameter that shapes the sound of P is back,
+                except those that belong to the user (R29, kAbSharedParams)
   M5 tail       Q plays, P is applied between two blocks, then silence: 0.5-2.0 s after the switch <= -70 dBFS RMS
   M6 hot        the same, but the DI goes on: |LUFS - LUFS of P in a new instance| <= 0.2 LU
   M7 offline    network denied: identical samples
   M8 local      a NAM / IR file of the user in the slots does not change the program: identical samples
   M10 limiter   second table, limOn=1, Ceiling -1 dBFS: the meter agrees with the output ratio (limiter on / off) at the
                 loudest sample to 0.1 dB, checked where it works (control: Output Gain +18 dB)
+  M11 level     (with the bank, before its first run) mean LUFS-I of the four DI -23.5 +/- 0.5 for the driven programs; clean and
+                ambient -25.5 +/- 1.5 as the mean of A01 and B01; inside a category at most 2 LU on every DI; true peak <= -3 dBTP
   M9 cold       first render without warm-up: |dLUFS| <= 0.1 LU
 """
 import argparse, collections, concurrent.futures, hashlib, os, re, subprocess, sys
@@ -27,8 +30,10 @@ from scipy.signal import lfilter, resample_poly
 DIS = ["A01", "A04", "B01", "B02"]
 SEG = (5.0, 20.0)          # start, length in seconds
 TAIL = 4.0
-CATEGORY = {0: "rhythm", 1: "rhythm", 2: "ambient/clean", 3: "lead/effect", 4: "breakdown", 5: "breakdown/doom",
-            6: "lead", 7: "rhythm", 8: "rhythm"}
+CATEGORY = {0: "rhythm", 1: "rhythm", 2: "ambient", 3: "lead", 4: "breakdown", 5: "breakdown", 6: "lead", 7: "user model", 8: "user model",
+            9: "rhythm", 10: "rhythm", 11: "breakdown", 12: "breakdown", 13: "lead", 14: "lead", 15: "clean", 16: "clean", 17: "ambient"}
+SOFT = {"clean", "ambient"}   # they follow the level of the playing
+USER = {7, 8}                 # play the NAM and the IR of the user
 KNEE = 0.98                # replaced in main() by kClipKnee of the source
 
 
@@ -86,7 +91,7 @@ class Bench:
         s.home = os.path.join(s.work, "home"); os.makedirs(s.home + "/tmp", exist_ok=True)
         # An empty home: no TONE3000 token, no settings.json, no cached models.
         s.env = dict(os.environ, HOME=s.home, CFFIXED_USER_HOME=s.home, TMPDIR=s.home + "/tmp/")
-        s.pool = concurrent.futures.ThreadPoolExecutor(2)
+        s.pool = concurrent.futures.ThreadPoolExecutor(5)
         s.fresh = {}
         s.verdicts = []
 
@@ -142,8 +147,8 @@ class Bench:
 
     def names(s):
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../src/buzzrig/BuzzRigProcessor.cpp")).read()
-        body = src.split("getFactoryPresetNames() {", 1)[1].split("}", 1)[0]
-        return re.findall(r'"([^"]+)"', body)
+        body = src.split("factoryPrograms() {", 1)[1].split("return programs;", 1)[0]
+        return re.findall(r'\{"([^"]+)", G::', body)
 
 
 def ffmpeg_i(path):
@@ -195,7 +200,7 @@ def base(s):
     try:
         s.cmd([s.probe, "--seq", str(len(names))]); s.verdict("count", False, "the processor accepts one program more")
     except RuntimeError:
-        s.state(str(len(names) - 1)); s.verdict("count", len(names) == 9, f"{len(names)} programs, 0..{len(names) - 1}")
+        s.state(str(len(names) - 1)); s.verdict("count", len(names) == len(CATEGORY), f"{len(names)} programs, 0..{len(names) - 1}")
     def one(job):
         n, d, kind = job; out = s.p(f"b_{n}_{d}_{kind}.wav")
         extra = ["--warmup-sec", "0"] if kind == "cold" else []
@@ -214,7 +219,7 @@ def base(s):
     if s.prev:
         old = {}
         for l in open(s.prev):
-            m = re.match(r"(\d) .{42} (\w\d\d) .*\s([0-9a-f]{12})$", l.rstrip())
+            m = re.match(r"(\d+) .{42} (\w\d\d) .*\s([0-9a-f]{12})$", l.rstrip())
             if m: old[int(m[1]), m[2]] = m[3]
         ch = [j for j in sorted(old) if r[(*j, "a")]["sha"][:12] != old[j]]
         s.verdict("same as previous build", len(old) == len(names) * len(DIS) and not ch, f"{len(old) - len(ch)} of {len(old)} renders identical to {os.path.basename(s.prev)} {ch or ''}")
@@ -225,7 +230,16 @@ def base(s):
     for n, name in enumerate(names):
         s.say(f"{n} {name:42s} " + " ".join(f"{v:+7.2f}" for v in rel[n]) + f" {rel[n].mean():+7.2f}  {CATEGORY[n]}")
     s.say(f"{'spread max-min, LU':44s} " + " ".join(f"{v:7.2f}" for v in np.ptp(I, axis=0)) + f" {np.ptp(rel.mean(1)):7.2f}")
-    s.say(f"{'spread among rhythm (0, 1, 7, 8), LU':44s} " + " ".join(f"{v:7.2f}" for v in np.ptp(I[[0, 1, 7, 8]], axis=0)))
+    wide, off = [], []
+    for c in dict.fromkeys(CATEGORY[n] for n in range(len(names))):
+        idx = [n for n in CATEGORY if CATEGORY[n] == c]; sp = np.ptp(I[idx], axis=0)
+        s.say(f"{'spread in ' + c + ' ' + str(idx) + ', LU':44s} " + " ".join(f"{v:7.2f}" for v in sp))
+        wide += [f"{c} {d} {v:.2f}" for d, v in zip(DIS, sp) if v > 2]
+        for n in idx:
+            got, want, tol = (I[n][[0, 2]].mean(), -25.5, 1.5) if c in SOFT else (I[n].mean(), -23.5, 0.5)
+            tp = max(r[n, d, "a"]["tp"] for d in DIS)
+            if abs(got - want) > tol or tp > -3: off.append(f"{n}: {got:.2f} LUFS, {tp:.1f} dBTP")
+    s.verdict("M11", not wide and not off, f"off the target: {off or 'none'}; more than 2 LU inside a category: {wide or 'none'}")
     s.say(f"{'median program, LUFS':44s} " + " ".join(f"{v:7.2f}" for v in np.median(I, axis=0)))
     jb = [(n, d) for n in range(len(names)) for d in DIS]
     bad = [j for j in jb if r[(*j, "a")]["sha"] != r[(*j, "b")]["sha"]]
@@ -297,7 +311,12 @@ def dirty(s):
         a, b = s.fresh_state(p), s.state(str(p), "--dirty"); st[p] = b
         d = {k for k in a if a[k] != b[k]}; keep = d if keep is None else keep & d
         s.say(f"P={p}: {len(d)} of {len(a)} parameters not set by the program")
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../src/buzzrig/BuzzRigProcessor.h")
+    h = open(root).read(); ids = dict(re.findall(r'constexpr const char\* (k\w+)\s*= "(\w+)"', h))
+    user = {ids[k] for k in re.findall(r"param::(k\w+)", h.split("kAbSharedParams[] = {", 1)[1].split("};", 1)[0])}
     s.say(f"never set by any program ({len(keep)}): {', '.join(sorted(keep))}")
+    s.verdict("M4 list", keep == user, f"exactly the {len(user)} parameters of the user, kAbSharedParams (R29) {sorted(keep ^ user) or ''}")
+    keep -= user
     jobs = [(p, k) for p in (0, 2) for k in sorted(k for k in keep if not k.startswith('slot:'))]
     ref = {p: s.run("A01", str(p), length=6.0) for p in (0, 2)}
     hit = collections.defaultdict(list)
@@ -331,7 +350,7 @@ def hot(s):
 
 
 def limiter(s):
-    n = len(s.names()); s.say("\n## M10 limiter: limOn=1, limCeiling=-1 (separate renders; the programs themselves keep it off)")
+    n = len(s.names()); s.say("\n## M10 limiter: limOn=1, limCeiling=-1 (separate renders; the programs leave the switch to the user)")
     s.say("GR: largest getLimiterReductionDb() of the render, performHousekeeping() after every block.")
     s.say("ratio: largest of 20 log10 |off / on| at the samples of the unlimited render above the ceiling.")
     # Hot DI: the same excerpt normalised to -1 dBFS sample peak, the loudest a clean converter can deliver.
@@ -386,10 +405,10 @@ def local(s):
         row = []
         for p, y in zip(range(n), s.pool.map(lambda p: s.run("A01", str(p), *extra, length=6.0), range(n))):
             same = diff(y, ref[p]) == 0
-            if not same: hits.append((name, p))
+            if not same and p not in USER: hits.append((name, p))
             row.append(f"P{p}:" + ("=" if same else f"{lufs(y, 48000) - lufs(ref[p], 48000):+.1f}"))
         s.say(f"{name}: " + "  ".join(row) + "  (dLUFS)")
-    s.verdict("M8", not hits, f"{2 * n - len(hits)} of {2 * n} unchanged")
+    s.verdict("M8", not hits, f"{2 * (n - len(USER)) - len(hits)} of {2 * (n - len(USER))} unchanged; 7 and 8 are made for these files")
 
 
 def main():

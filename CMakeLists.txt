@@ -819,6 +819,19 @@ target_link_libraries(buzzrig_stale_sections_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Factory programs: independent of what was there before, no click and no old tail when chosen while playing (v3 24-presets).
+add_executable(buzzrig_presets_test tests/buzzrig_presets_test.cpp)
+target_include_directories(buzzrig_presets_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_presets_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>
+    BUZZRIG_NAM_EXAMPLE_MODEL="${CMAKE_CURRENT_SOURCE_DIR}/third_party/NeuralAmpModelerCore/example_models/wavenet_a1_standard.nam")
+target_link_libraries(buzzrig_presets_test PRIVATE
+    BuzzRig
+    buzzrig_card_params
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Studio Gate DSP core has no host or JUCE dependencies.
 add_executable(buzzrig_key_gate_test tests/buzzrig_key_gate_test.cpp)
 target_include_directories(buzzrig_key_gate_test PRIVATE src)

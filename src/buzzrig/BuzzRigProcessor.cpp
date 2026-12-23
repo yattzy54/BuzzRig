@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <map>
 
 namespace buzzrig {
 
@@ -505,18 +506,167 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     return {p.begin(), p.end()};
 }
 
-juce::StringArray BuzzRigProcessor::getFactoryPresetNames() {
-    return {
-        "Modern Hot Rhythm (High-Gain)",
-        "Rust Crunch (Tight Rhythm)",
-        "Frozen Shimmer (Ambient Clean)",
-        "Octave Dive (WOW +2 Oct)",
-        "Drop C Chug (-4 st + Doubler)",
-        "Octave Doom Wall (OCT Sub)",
-        "Soaring Tape Lead (Hot + DLY/REV)",
-        "TONE3000 Neutral Rig (Noon EQ)",
-        "BuzzOuter Signature (T3K Amp + Custom IR)"
+// ============================================================================
+// Factory programs (24-presets)
+// ============================================================================
+// The order is the host's program number: append only. A program sets every parameter except kAbSharedParams: what is not
+// written here gets the value of kProgramCommon or, without one there, the default of the parameter.
+namespace {
+using ParamValues = std::vector<std::pair<const char*, float>>;
+struct FactoryProgram {
+    const char* name;
+    ProgramGroup group;
+    float levelDb;     // brings the program to the common loudness: added to the Amp Output (iterations/24-presets.md)
+    ParamValues values;
+    bool userModels = false; // plays the NAM model and the IRs of the user if there are any
+    int cabA = 2, cabB = 1;  // built-in cabinets
+};
+
+const ParamValues kProgramCommon{{param::kOdOn, 0.0f}, {param::kAmpUseNam, 0.0f}};
+
+ParamValues gatePattern(std::initializer_list<float> steps) { // 16 steps, repeated for 17..32
+    ParamValues v;
+    for (int k = 0; k < TranceGate::kMaxSteps; ++k)
+        v.push_back({param::kTgStep[k], std::data(steps)[static_cast<size_t>(k) % steps.size()]});
+    return v;
+}
+
+ParamValues operator+(ParamValues a, const ParamValues& b) {
+    a.insert(a.end(), b.begin(), b.end());
+    return a;
+}
+
+const std::vector<FactoryProgram>& factoryPrograms() {
+    using G = ProgramGroup;
+    static const std::vector<FactoryProgram> programs{
+        {"Modern Hot Rhythm (High-Gain)", G::Rhythm, 0.3f,
+         {{param::kOdOn, 1.0f}, {param::kOdDrive, 1.2f}, {param::kOdTone, 6.4f}, {param::kOdLevel, 7.8f},
+          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.2f}, {param::kAmpBass, 5.2f}, {param::kAmpMid, 5.5f},
+          {param::kAmpTreble, 6.2f}, {param::kAmpPresence, 6.0f}, {param::kAmpDepth, 5.6f}, {param::kAmpMaster, 5.5f},
+          {param::kEqBand[1], -1.8f}, {param::kEqBand[4], 1.5f}, {param::kEqBand[6], 1.8f}}},
+        {"Rust Crunch (Tight Rhythm)", G::Rhythm, -1.0f,
+         {{param::kOdOn, 1.0f}, {param::kOdDrive, 2.0f}, {param::kOdTone, 5.8f}, {param::kOdLevel, 7.0f},
+          {param::kAmpChannel, 1.0f}, {param::kAmpGain, 5.8f}, {param::kAmpBass, 5.6f}, {param::kAmpMid, 6.2f},
+          {param::kAmpTreble, 5.8f}, {param::kAmpPresence, 5.5f}, {param::kAmpDepth, 5.4f}, {param::kAmpMaster, 5.8f}}},
+        {"Frozen Shimmer (Ambient Clean)", G::Ambient, 6.0f,
+         {{param::kChrOn, 1.0f}, {param::kChrRate, 0.65f}, {param::kChrDepth, 5.0f}, {param::kChrMix, 4.2f},
+          {param::kAmpChannel, 0.0f}, {param::kAmpGain, 3.2f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 4.6f},
+          {param::kAmpTreble, 6.4f}, {param::kAmpPresence, 6.2f}, {param::kAmpDepth, 4.8f}, {param::kAmpMaster, 6.2f},
+          {param::kAmpBright, 1.0f},
+          {param::kDlyOn, 1.0f}, {param::kDlyTime, 440.0f}, {param::kDlyFb, 62.0f}, {param::kDlyMix, 24.0f},
+          {param::kRevOn, 1.0f}, {param::kRevDecay, 7.8f}, {param::kRevMix, 44.0f}, {param::kRevShimmer, 52.0f}}},
+        {"Octave Dive (WOW +2 Oct)", G::Lead, -0.2f,
+         {{param::kWowOn, 1.0f}, {param::kWowMode, 0.0f},
+          {param::kOdOn, 1.0f}, {param::kOdDrive, 1.5f}, {param::kOdLevel, 8.0f},
+          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.8f}, {param::kAmpMid, 6.0f}, {param::kAmpTreble, 6.2f}}},
+        {"Drop C Chug (-4 st + Doubler)", G::Breakdown, -0.6f,
+         {{param::kTranspose, -4.0f}, {param::kChug, 100.0f}, {param::kDoublerOn, 1.0f}, {param::kDoublerSprd, 13.4f},
+          {param::kOdOn, 1.0f}, {param::kOdDrive, 1.0f}, {param::kOdTone, 6.8f}, {param::kOdLevel, 8.2f},
+          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.4f}, {param::kAmpBass, 4.8f}, {param::kAmpMid, 5.8f},
+          {param::kAmpTreble, 6.4f}, {param::kAmpPresence, 6.5f},
+          {param::kEqBand[0], -2.5f}, {param::kEqBand[2], -2.0f}, {param::kEqBand[5], 2.2f}}},
+        {"Octave Doom Wall (OCT Sub)", G::Breakdown, -0.7f,
+         {{param::kOctOn, 1.0f}, {param::kOctDry, 95.0f}, {param::kOct1, 51.0f}, {param::kOct2, 23.0f},
+          {param::kDrtOn, 1.0f}, {param::kDrtDist, 5.8f}, {param::kDrtFilter, 6.0f}, {param::kDrtLevel, 6.2f},
+          {param::kAmpChannel, 1.0f}, {param::kAmpGain, 6.2f}, {param::kAmpDepth, 6.8f},
+          {param::kRevOn, 1.0f}, {param::kRevDecay, 6.0f}, {param::kRevMix, 22.0f}, {param::kRevShimmer, 15.0f}}},
+        {"Soaring Tape Lead (Hot + DLY/REV)", G::Lead, 0.5f,
+         {{param::kOdOn, 1.0f}, {param::kOdDrive, 2.4f}, {param::kOdTone, 6.0f}, {param::kOdLevel, 7.6f},
+          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 7.4f}, {param::kAmpMid, 6.5f}, {param::kAmpTreble, 6.2f},
+          {param::kDlyOn, 1.0f}, {param::kDlyTime, 410.0f}, {param::kDlyFb, 58.0f}, {param::kDlyDrive, 5.5f}, {param::kDlyMix, 22.0f},
+          {param::kRevOn, 1.0f}, {param::kRevDecay, 6.2f}, {param::kRevMix, 26.0f}, {param::kRevShimmer, 20.0f}}},
+        {"TONE3000 Neutral Rig (Noon EQ)", G::UserModel, 3.1f,
+         {{param::kAmpChannel, 2.0f}, {param::kAmpGain, 5.0f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 5.0f},
+          {param::kAmpTreble, 5.0f}, {param::kAmpPresence, 5.0f}, {param::kAmpDepth, 5.0f}, {param::kAmpMaster, 5.0f},
+          {param::kAmpUseNam, 1.0f}}, true},
+        {"BuzzOuter Signature (T3K Amp + Custom IR)", G::UserModel, 2.3f,
+         {{param::kAmpChannel, 3.0f}, {param::kAmpGain, 5.0f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 5.0f},
+          {param::kAmpTreble, 5.0f}, {param::kAmpPresence, 5.0f}, {param::kAmpDepth, 5.0f}, {param::kAmpMaster, 5.0f},
+          {param::kAmpUseNam, 1.0f}}, true, 3},
+
+        {"Chainsaw Rhythm (Saw Drive)", G::Rhythm, 0.7f,
+         {{param::kDriveLayout, 1.0f}, {param::kHm2On, 1.0f}, {param::kHm2Drive, 85.0f}, {param::kHm2Bass, 80.0f},
+          {param::kHm2Treble, 85.0f}, {param::kHm2Level, 60.0f},
+          {param::kAmpChannel, 1.0f}, {param::kAmpGain, 3.0f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 6.0f},
+          {param::kAmpTreble, 5.2f}, {param::kAmpPresence, 5.0f}, {param::kEqBand[2], -2.0f}, {param::kEqLpf, 9500.0f}}},
+        {"Low Tight Rhythm (Pre-EQ)", G::Rhythm, 0.9f,
+         {{param::kTranspose, -2.0f}, {param::kChug, 35.0f},
+          {param::kPreEqOn, 1.0f}, {param::kPreEqFreq[0], 110.0f}, {param::kPreEqQ[0], 0.7f}, {param::kPreEqGain[0], -7.0f},
+          {param::kPreEqFreq[1], 750.0f}, {param::kPreEqQ[1], 0.8f}, {param::kPreEqGain[1], 4.0f},
+          {param::kPreEqFreq[2], 2400.0f}, {param::kPreEqQ[2], 1.0f}, {param::kPreEqGain[2], 3.0f},
+          {param::kAmpChannel, 3.0f}, {param::kAmpGain, 5.6f}, {param::kAmpBass, 5.4f}, {param::kAmpMid, 5.2f},
+          {param::kAmpTreble, 5.8f}, {param::kAmpPresence, 5.8f}, {param::kAmpDepth, 5.8f}}},
+        {"Sub Drop Breakdown (SUB)", G::Breakdown, -0.2f,
+         {{param::kTranspose, -5.0f}, {param::kChug, 85.0f}, {param::kSubLevel, 55.0f},
+          {param::kDoublerOn, 1.0f}, {param::kDoublerSprd, 11.0f}, {param::kDoublerLayout, 1.0f},
+          {param::kOdOn, 1.0f}, {param::kOdDrive, 0.8f}, {param::kOdTone, 6.6f}, {param::kOdLevel, 8.4f},
+          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.0f}, {param::kAmpBass, 4.6f}, {param::kAmpMid, 5.6f},
+          {param::kAmpTreble, 6.2f}, {param::kAmpPresence, 6.4f},
+          {param::kEqPosition, 1.0f}, {param::kEqBand[2], -2.0f}, {param::kEqBand[6], 1.5f}}},
+        {"Stutter Breakdown (Gate Pattern)", G::Breakdown, 1.5f,
+         ParamValues{{param::kTgOn, 1.0f}, {param::kTgTrigger, 1.0f}, {param::kTgThresh, -36.0f}, {param::kTgRate, 1.0f},
+          {param::kTgAttack, 2.0f}, {param::kTgRelease, 8.0f}, {param::kTranspose, -3.0f},
+          {param::kOdOn, 1.0f}, {param::kOdDrive, 1.0f}, {param::kOdTone, 6.6f}, {param::kOdLevel, 8.0f},
+          {param::kAmpChannel, 3.0f}, {param::kAmpGain, 5.6f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 5.4f},
+          {param::kAmpTreble, 6.0f}, {param::kAmpPresence, 6.0f}}
+          + gatePattern({1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f})},
+        {"Smooth Lead (Comp + Hall)", G::Lead, 1.1f,
+         {{param::kCompOn, 1.0f}, {param::kCompMode, 1.0f}, {param::kCompThresh, -34.0f}, {param::kCompRatio, 4.0f},
+          {param::kCompAttack, 12.0f}, {param::kCompRelease, 180.0f}, {param::kCompMix, 80.0f}, {param::kCompMakeup, 4.0f},
+          {param::kOdOn, 1.0f}, {param::kOdDrive, 3.2f}, {param::kOdTone, 5.0f}, {param::kOdLevel, 7.0f},
+          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.6f}, {param::kAmpBass, 5.4f}, {param::kAmpMid, 7.0f},
+          {param::kAmpTreble, 5.2f}, {param::kAmpPresence, 5.2f},
+          {param::kDlyOn, 1.0f}, {param::kDlyTime, 460.0f}, {param::kDlyFb, 36.0f}, {param::kDlyMix, 20.0f}, {param::kDlyDuck, 45.0f},
+          {param::kRevOn, 1.0f}, {param::kRevMode, 2.0f}, {param::kRevDecay, 5.0f}, {param::kRevMix, 22.0f},
+          {param::kRevShimmer, 0.0f}, {param::kRevDark, 0.0f}, {param::kRevDuck, 35.0f}}},
+        {"Old Radio Solo (Lo-Fi)", G::Lead, 1.2f,
+         {{param::kOdOn, 1.0f}, {param::kOdDrive, 3.0f}, {param::kOdTone, 6.0f}, {param::kOdLevel, 7.0f},
+          {param::kAmpChannel, 1.0f}, {param::kAmpGain, 5.0f}, {param::kAmpMid, 6.6f},
+          {param::kDlyOn, 1.0f}, {param::kDlyTime, 130.0f}, {param::kDlyFb, 18.0f}, {param::kDlyMix, 18.0f},
+          {param::kRadioBypass, 0.0f}, {param::kRadioLowCut, 380.0f}, {param::kRadioHighCut, 3200.0f}, {param::kRadioDrive, 35.0f},
+          {param::kRadioMix, 100.0f}}},
+        {"Glass Clean (Comp + Chorus)", G::Clean, 8.5f,
+         {{param::kCompOn, 1.0f}, {param::kCompThresh, -36.0f}, {param::kCompRatio, 4.0f}, {param::kCompAttack, 3.0f},
+          {param::kCompRelease, 160.0f}, {param::kCompMix, 100.0f}, {param::kCompMakeup, 8.0f},
+          {param::kChrOn, 1.0f}, {param::kChrRate, 0.5f}, {param::kChrDepth, 4.0f}, {param::kChrMix, 3.4f},
+          {param::kAmpChannel, 0.0f}, {param::kAmpGain, 3.0f}, {param::kAmpBass, 4.8f}, {param::kAmpMid, 4.8f},
+          {param::kAmpTreble, 7.4f}, {param::kAmpPresence, 7.2f}, {param::kAmpBright, 1.0f},
+          {param::kEqBand[2], -2.5f}, {param::kEqBand[5], 3.0f}, {param::kEqBand[6], 4.5f},
+          {param::kRevOn, 1.0f}, {param::kRevMode, 1.0f}, {param::kRevDecay, 3.0f}, {param::kRevMix, 18.0f},
+          {param::kRevShimmer, 0.0f}, {param::kRevDark, 0.0f}, {param::kRevHighCut, 9000.0f}}, false, 0, 1},
+        {"Pulse Clean (Tremolo + Plate)", G::Clean, 11.0f,
+         {{param::kCompOn, 1.0f}, {param::kCompMode, 1.0f}, {param::kCompThresh, -36.0f}, {param::kCompRatio, 3.0f},
+          {param::kCompMix, 100.0f}, {param::kCompMakeup, 7.0f},
+          {param::kAmpChannel, 0.0f}, {param::kAmpGain, 4.4f}, {param::kAmpBass, 5.2f}, {param::kAmpMid, 5.6f},
+          {param::kAmpTreble, 6.6f}, {param::kAmpPresence, 6.2f},
+          {param::kEqBand[2], -1.5f}, {param::kEqBand[5], 3.0f}, {param::kEqBand[6], 4.0f},
+          {param::kTremOn, 1.0f}, {param::kTremMode, 1.0f}, {param::kTremRate, 4.6f}, {param::kTremDepth, 62.0f},
+          {param::kRevOn, 1.0f}, {param::kRevMode, 3.0f}, {param::kRevDecay, 4.2f}, {param::kRevMix, 24.0f},
+          {param::kRevShimmer, 0.0f}, {param::kRevDark, 0.0f}, {param::kRevHighCut, 7500.0f}}, false, 0, 1},
+        {"Backwards Bloom (Reverse)", G::Ambient, 8.6f,
+         {{param::kCompOn, 1.0f}, {param::kCompMode, 1.0f}, {param::kCompThresh, -34.0f}, {param::kCompRatio, 3.0f}, {param::kCompMix, 18.0f}, {param::kCompMakeup, 5.0f},
+          {param::kAmpChannel, 0.0f}, {param::kAmpGain, 3.6f}, {param::kAmpBass, 4.8f}, {param::kAmpMid, 5.0f},
+          {param::kAmpTreble, 6.8f}, {param::kAmpPresence, 6.4f},
+          {param::kRdlOn, 1.0f}, {param::kRdlTime, 620.0f}, {param::kRdlFb, 38.0f}, {param::kRdlMix, 55.0f},
+          {param::kRevOn, 1.0f}, {param::kRevMode, 2.0f}, {param::kRevDecay, 7.5f}, {param::kRevMix, 38.0f},
+          {param::kRevShimmer, 0.0f}, {param::kRevHighCut, 7000.0f},
+          {param::kShimmerOn, 1.0f}, {param::kShimmerMix, 18.0f}, {param::kShimmerDecay, 5.0f},
+          {param::kEqPosition, 1.0f}, {param::kEqBand[2], -3.0f}, {param::kEqBand[5], 3.0f}, {param::kEqBand[6], 3.5f}}, false, 0, 1},
     };
+    return programs;
+}
+} // namespace
+
+juce::StringArray BuzzRigProcessor::getFactoryPresetNames() {
+    juce::StringArray names;
+    for (const auto& program : factoryPrograms())
+        names.add(program.name);
+    return names;
+}
+
+ProgramGroup BuzzRigProcessor::getProgramGroup(int index) {
+    const auto& programs = factoryPrograms();
+    return programs[static_cast<size_t>(std::clamp(index, 0, static_cast<int>(programs.size()) - 1))].group;
 }
 
 // A small JSON object next to the TONE3000 config; it holds no secrets. Never touched from the audio thread.
@@ -1435,6 +1585,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     }
 
     beginAbBlock(); // 24-rig-ab
+    const bool newProgram = beginProgramBlock();
     const bool stereoIn = getBool(param::kStereoIn) && (totalIn >= 2);
     if (!stereoIn && totalOut >= 2) {
         if (totalIn >= 2) {
@@ -1479,11 +1630,11 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 
     // 2. Feed Live Chromatic Tuner directly from clean DI input
     tuner_.pushSamples(buffer.getReadPointer(0), numSamples);
-    if (getBool(param::kTunerMute)) {
+    if (getBool(param::kTunerMute) || newProgram) {
         buffer.clear();
         uiOutDb_.store(-96.0f, std::memory_order_relaxed);
         uiCompGrDb_.store(0.0f, std::memory_order_relaxed);
-        if (!std::exchange(tunerWasMuted_, true))
+        if (!std::exchange(wasSilenced_, true))
             forgetAudio();
         // These two forget by themselves, given time: the Amp off the audio thread, the Cab as with its section off.
         ampEngine_.skipped(numSamples);
@@ -1495,10 +1646,11 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         gateTransport_.forEachPart(transport, gateLatency, numSamples, noProcessing);
         tremTransport_.forEachPart(transport, tremLatency, numSamples, noProcessing);
         applyAbGain(buffer, numSamples, true); // silence already; a switch of the sides must not wait for the end of the mute
+        addProgramRelease(buffer, numSamples);
         return;
     }
 
-    tunerWasMuted_ = false;
+    wasSilenced_ = false;
 
     // 21-sub-block. At 0 %, with PITCH off and after the 15 ms fade nothing below runs.
     const float subLevel = getRaw(param::kSubLevel);
@@ -2024,6 +2176,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
             ptr[i] = softClip(ptr[i]);
     }
     applyAbGain(buffer, numSamples, true);
+    addProgramRelease(buffer, numSamples);
     outGainSm_ = outGain;
     rampSnap_ = false;
 
@@ -2136,10 +2289,62 @@ void BuzzRigProcessor::beginAbBlock() noexcept {
     abMuteNow_ = abMute_.load(std::memory_order_acquire);
     if (!wasMuted || abMuteNow_ || abGain_ > 0.0f)
         return;
-    // The exchange is done. How long the new side runs unheard: the longest fade inside is that of an IR (50 ms), Transpose HQ
-    // also has to fill its frames. Asked here, not during the mute: until now the parameters were those of the old side.
+    abSettleLeft_ = settleSamples(); // asked here, not during the mute: until now the parameters were those of the old side
+}
+
+// How long a new rig runs unheard: the longest fade inside is that of an IR (50 ms), Transpose HQ also has to fill its frames.
+int BuzzRigProcessor::settleSamples() const noexcept {
     const double ms = getBool(param::kPitchHq) ? 150.0 : 60.0;
-    abSettleLeft_ = static_cast<int>(sampleRate_ * ms * 0.001) + std::max(0, lastReportedLatency_.load(std::memory_order_relaxed));
+    return static_cast<int>(sampleRate_ * ms * 0.001) + std::max(0, lastReportedLatency_.load(std::memory_order_relaxed));
+}
+
+// ============================================================================
+// 24-presets: a factory program chosen while audio is running (audio thread)
+// ============================================================================
+// Its values are in at once, so the old sound cannot play on: the output lets go of its last sample over 10 ms, every effect
+// forgets the old note, and the new program fades in after the pause of a RIG A/B switch. True: this block is silent.
+bool BuzzRigProcessor::beginProgramBlock() noexcept {
+    if (!programPending())
+        return false;
+    const bool writing = programWrites_.load(std::memory_order_acquire) > 0; // before the epoch: see setCurrentProgram()
+    if (!writing)
+        programSeen_ = programEpoch_.load(std::memory_order_acquire);
+    if (rampSnap_ && !writing) // first block after prepare: nothing has been heard yet
+        return false;
+    startProgramRelease();
+    abGain_ = 0.0f;
+    abSettleLeft_ = settleSamples();
+    return true;
+}
+
+bool BuzzRigProcessor::programPending() const noexcept {
+    return programWrites_.load(std::memory_order_acquire) > 0 || programEpoch_.load(std::memory_order_acquire) != programSeen_;
+}
+
+void BuzzRigProcessor::startProgramRelease() noexcept {
+    if (std::exchange(programSilent_, true))
+        return;
+    programRelease_ = lastOut_;
+    programReleaseLeft_ = abFadeSamples_;
+}
+
+// Last in the block: also keeps the sample the next program has to start from.
+void BuzzRigProcessor::addProgramRelease(juce::AudioBuffer<float>& buffer, int numSamples) noexcept {
+    const int channels = std::min(buffer.getNumChannels(), 2);
+    if (!programSilent_ && !rampSnap_ && programPending()) { // chosen while this block was being computed: a mixture of two programs
+        buffer.clear();
+        startProgramRelease();
+    }
+    for (int i = 0; i < numSamples && programReleaseLeft_ > 0; ++i) {
+        const float u = static_cast<float>(--programReleaseLeft_) / static_cast<float>(abFadeSamples_);
+        const float g = u * u * (3.0f - 2.0f * u);
+        for (int c = 0; c < channels; ++c)
+            buffer.getWritePointer(c)[i] += g * programRelease_[static_cast<size_t>(c)];
+    }
+    for (int c = 0; c < channels; ++c)
+        lastOut_[static_cast<size_t>(c)] = buffer.getSample(c, numSamples - 1);
+    if (programReleaseLeft_ == 0 && !programPending())
+        programSilent_ = false;
 }
 
 // Called twice per block with the same gains; the last call keeps where they ended.
@@ -2174,6 +2379,9 @@ void BuzzRigProcessor::resetAbFade() noexcept {
     const bool mute = abMuteNow_ = abMute_.load(std::memory_order_acquire);
     abGain_ = mute ? 0.0f : 1.0f;
     abSettleLeft_ = 0;
+    lastOut_ = {};
+    programReleaseLeft_ = 0;
+    programSilent_ = false;
     abPhase_.store(mute ? kAbSilent : kAbOpen, std::memory_order_release);
 }
 
@@ -2749,160 +2957,59 @@ const juce::String BuzzRigProcessor::getProgramName(int index) {
 void BuzzRigProcessor::setCurrentProgram(int index) {
     if (index < 0 || index >= getNumPrograms())
         return;
+    const auto& program = factoryPrograms()[static_cast<size_t>(index)];
+    ++programWrites_; // the audio thread plays silence until the last value is in
     ++learnEpoch_; // 23-autogain: a preset discards a running LEARN
     ++rigEpoch_;
     currentProgram_ = index;
-    midiLearn_.dropPendingValues(); // the preset wins over CC values not published yet
+    midiLearn_.dropPendingValues(); // the preset wins over values not published yet: of a CC, of the pedal, of a loader
+    midiWowDirty_.store(false, std::memory_order_release);
+    for (auto* pending : {&ampUseNamOverride_, &pedalNamOnOverride_, &cabSecOnOverride_, &cabAOnOverride_, &cabBOnOverride_})
+        pending->store(-1, std::memory_order_release);
 
-    auto set = [&](const char* id, float val) {
-        if (auto* p = apvts_.getParameter(id))
-            p->setValueNotifyingHost(p->convertTo0to1(val));
+    // The same rounding for a default and for a value of the table. What is right already is not sent to the host again.
+    auto set = [this](const char* id, float val) {
+        auto* p = apvts_.getParameter(id);
+        jassert(p != nullptr);
+        const float normalised = p->convertTo0to1(val);
+        if (!juce::exactlyEqual(p->convertFrom0to1(normalised), apvts_.getRawParameterValue(id)->load()))
+            p->setValueNotifyingHost(normalised);
     };
+    std::map<juce::String, float> own;
+    for (const auto* values : {&kProgramCommon, &program.values})
+        for (const auto& [id, val] : *values) own[id] = val;
+    const auto trim = [](size_t channel) { return NamAmpEngine::kBuiltinTrimDb[channel]; };
+    own[param::kAmpOutput] = trim(2) - trim(static_cast<size_t>(own.at(param::kAmpChannel))) + program.levelDb;
+    for (auto* base : getParameters())
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(base)) {
+            const auto& id = p->getParameterID();
+            if (std::any_of(std::begin(kAbSharedParams), std::end(kAbSharedParams), [&id](const char* s) { return id == s; }))
+                continue;
+            const auto it = own.find(id);
+            set(id.toRawUTF8(), it != own.end() ? it->second : p->convertFrom0to1(p->getDefaultValue()));
+        }
+    setProgramCab(0, program.cabA, program.userModels);
+    setProgramCab(1, program.cabB, program.userModels);
 
-    // Reset common toggles first
-    set(param::kTranspose, 0.0f);
-    set(param::kChug, 0.0f);
-    set(param::kChugAdvEngine, 0.0f);   // factory presets are voiced with the Legacy Chug law
-    set(param::kChugAdvSubMix, 0.0f);
-    set(param::kDoublerOn, 0.0f);
-    set(param::kWowOn, 0.0f);
-    set(param::kOctOn, 0.0f);
-    set(param::kSubLevel, 0.0f);
-    set(param::kGrindOn, 0.0f);
-    // 16-tabs: factory presets are voiced for the Legacy graph; newer switches with editor controls are reset too.
-    set(param::kDriveLayout, 0.0f);
-    set(param::kFuzzOn, 0.0f);
-    set(param::kHm2On, 0.0f);
-    set(param::kPedalNamOn, 0.0f);
-    set(param::kKgOn, 0.0f);
-    set(param::kDoublerLayout, 0.0f);
-    set(param::kOdOn, 0.0f);
-    set(param::kDrtOn, 0.0f);
-    set(param::kPhsrOn, 0.0f);
-    set(param::kChrOn, 0.0f);
-    set(param::kTremOn, 0.0f);
-    set(param::kRdlOn, 0.0f);
-    set(param::kCompOn, 0.0f);
-    set(param::kLimOn, 0.0f);
-    set(param::kPreEqOn, 0.0f);
-    set(param::kTgOn, 0.0f); // the pattern and its settings stay, as the values of the other new effects do
-    set(param::kDlyOn, 0.0f);
-    set(param::kDlyDuck, 0.0f);
-    set(param::kDlySync, 0.0f); // presets set DLY time in ms (Free)
-    set(param::kShimmerOn, 0.0f);
-    set(param::kShimmerPitch, 4.0f);
-    set(param::kShimmerDecay, 4.5f);
-    set(param::kShimmerDamping, 6500.0f);
-    set(param::kShimmerDuck, 35.0f);
-    set(param::kShimmerMix, 30.0f);
-    set(param::kShimmerFreeze, 0.0f);
-    set(param::kRevMode, 0.0f);
-    set(param::kRevDuck, 0.0f);
-    set(param::kRevOn, 0.0f);
-    set(param::kAmpBright, 0.0f);
-    set(param::kCabSecOn, 1.0f);
-    for (int i = 0; i < 9; ++i) set(param::kEqBand[i], 0.0f);
-    set(param::kEqPosition, 0.0f);
-    set(param::kRadioBypass, 1.0f);
-    set(param::kEqMode, 0.0f);
-    set(param::kApiLfGain, 0.0f); set(param::kApiLmfGain, 0.0f); set(param::kApiHmfGain, 0.0f); set(param::kApiHfGain, 0.0f);
-    set(param::kApiLfPeak, 0.0f); set(param::kApiHfPeak, 0.0f); set(param::kApiFilter, 0.0f); set(param::kApiOut, 0.0f);
-    set(param::kSslLfGain, 0.0f); set(param::kSslLmfGain, 0.0f); set(param::kSslHmfGain, 0.0f); set(param::kSslHfGain, 0.0f);
-    set(param::kSslHpf, 16.0f); set(param::kSslLpf, 22000.0f);
-    set(param::kNeveHpf, 0.0f); set(param::kNeveLfFreq, 1.0f); set(param::kNeveMidFreq, 2.0f);
-    set(param::kNeveLfGain, 0.0f); set(param::kNeveMidGain, 0.0f); set(param::kNeveHfGain, 0.0f);
-    set(param::kNeveInput, 0.0f); set(param::kNeveOut, 0.0f);
-    set(param::kSslLfBell, 0.0f); set(param::kSslHfBell, 0.0f); set(param::kSslLmfDiv3, 0.0f); set(param::kSslHmfMul3, 0.0f);
-
-    switch (index) {
-        case 0: // Modern Hot Rhythm
-            set(param::kGateThresh, -56.0f);
-            set(param::kOdOn, 1.0f); set(param::kOdDrive, 1.2f); set(param::kOdTone, 6.4f); set(param::kOdLevel, 7.8f);
-            set(param::kAmpChannel, 2.0f); set(param::kAmpGain, 6.2f); set(param::kAmpBass, 5.2f);
-            set(param::kAmpMid, 5.5f); set(param::kAmpTreble, 6.2f); set(param::kAmpPresence, 6.0f);
-            set(param::kAmpDepth, 5.6f); set(param::kAmpMaster, 5.5f);
-            set(param::kEqBand[1], -1.8f); set(param::kEqBand[4], 1.5f); set(param::kEqBand[6], 1.8f);
-            break;
-
-        case 1: // Rust Crunch
-            set(param::kGateThresh, -60.0f);
-            set(param::kOdOn, 1.0f); set(param::kOdDrive, 2.0f); set(param::kOdTone, 5.8f); set(param::kOdLevel, 7.0f);
-            set(param::kAmpChannel, 1.0f); set(param::kAmpGain, 5.8f); set(param::kAmpBass, 5.6f);
-            set(param::kAmpMid, 6.2f); set(param::kAmpTreble, 5.8f); set(param::kAmpPresence, 5.5f);
-            set(param::kAmpDepth, 5.4f); set(param::kAmpMaster, 5.8f);
-            break;
-
-        case 2: // Frozen Shimmer (Ambient Clean)
-            set(param::kGateThresh, -74.0f);
-            set(param::kChrOn, 1.0f); set(param::kChrRate, 0.65f); set(param::kChrDepth, 5.0f); set(param::kChrMix, 4.2f);
-            set(param::kAmpChannel, 0.0f); set(param::kAmpGain, 3.2f); set(param::kAmpBass, 5.0f);
-            set(param::kAmpMid, 4.6f); set(param::kAmpTreble, 6.4f); set(param::kAmpPresence, 6.2f);
-            set(param::kAmpDepth, 4.8f); set(param::kAmpMaster, 6.2f); set(param::kAmpBright, 1.0f);
-            set(param::kDlyOn, 1.0f); set(param::kDlyTime, 440.0f); set(param::kDlyFb, 62.0f); set(param::kDlyMix, 24.0f); // was fb 42 / mix 28 before the DLY recalibration
-            set(param::kRevOn, 1.0f); set(param::kRevDecay, 7.8f); set(param::kRevMix, 44.0f); set(param::kRevShimmer, 52.0f);
-            set(param::kRevDark, 1.0f);
-            break;
-
-        case 3: // Octave Dive (WOW +2 Oct)
-            set(param::kGateThresh, -54.0f);
-            set(param::kWowOn, 1.0f); set(param::kWowMode, 0.0f); set(param::kWowPedal, 100.0f); set(param::kWowMix, 100.0f);
-            set(param::kOdOn, 1.0f); set(param::kOdDrive, 1.5f); set(param::kOdLevel, 8.0f);
-            set(param::kAmpChannel, 2.0f); set(param::kAmpGain, 6.8f); set(param::kAmpMid, 6.0f); set(param::kAmpTreble, 6.2f);
-            break;
-
-        case 4: // Drop C Chug (-4 st + Doubler)
-            set(param::kTranspose, -4.0f);
-            set(param::kChug, 100.0f);
-            set(param::kGateThresh, -52.0f);
-            set(param::kDoublerOn, 1.0f); set(param::kDoublerSprd, 13.4f); // was 62 % (7.5 + 0.095*62 ms)
-            set(param::kOdOn, 1.0f); set(param::kOdDrive, 1.0f); set(param::kOdTone, 6.8f); set(param::kOdLevel, 8.2f);
-            set(param::kAmpChannel, 2.0f); set(param::kAmpGain, 6.4f); set(param::kAmpBass, 4.8f);
-            set(param::kAmpMid, 5.8f); set(param::kAmpTreble, 6.4f); set(param::kAmpPresence, 6.5f);
-            set(param::kEqBand[0], -2.5f); set(param::kEqBand[2], -2.0f); set(param::kEqBand[5], 2.2f);
-            break;
-
-        case 5: // Octave Doom Wall
-            set(param::kGateThresh, -55.0f);
-            set(param::kOctOn, 1.0f); set(param::kOctDry, 95.0f); set(param::kOct1, 51.0f); set(param::kOct2, 23.0f); // was 68/35 with 0.75/0.65 trims
-            set(param::kDrtOn, 1.0f); set(param::kDrtDist, 5.8f); set(param::kDrtFilter, 6.0f); set(param::kDrtLevel, 6.2f);
-            set(param::kAmpChannel, 1.0f); set(param::kAmpGain, 6.2f); set(param::kAmpDepth, 6.8f);
-            set(param::kRevOn, 1.0f); set(param::kRevDecay, 6.0f); set(param::kRevMix, 22.0f); set(param::kRevShimmer, 15.0f);
-            break;
-
-        case 6: // Soaring Tape Lead
-            set(param::kGateThresh, -58.0f);
-            set(param::kOdOn, 1.0f); set(param::kOdDrive, 2.4f); set(param::kOdTone, 6.0f); set(param::kOdLevel, 7.6f);
-            set(param::kAmpChannel, 2.0f); set(param::kAmpGain, 7.4f); set(param::kAmpMid, 6.5f); set(param::kAmpTreble, 6.2f);
-            set(param::kDlyOn, 1.0f); set(param::kDlyTime, 410.0f); set(param::kDlyFb, 58.0f); set(param::kDlyDrive, 5.5f); set(param::kDlyMix, 22.0f); // was fb 38 / mix 26
-            set(param::kRevOn, 1.0f); set(param::kRevDecay, 6.2f); set(param::kRevMix, 26.0f); set(param::kRevShimmer, 20.0f);
-            break;
-
-        case 7: // TONE3000 Neutral Rig (Noon EQ for transparent NAM auditioning)
-            set(param::kGateThresh, -62.0f);
-            set(param::kAmpChannel, 2.0f);
-            set(param::kAmpGain, 5.0f); set(param::kAmpBass, 5.0f); set(param::kAmpMid, 5.0f);
-            set(param::kAmpTreble, 5.0f); set(param::kAmpPresence, 5.0f); set(param::kAmpDepth, 5.0f);
-            set(param::kAmpMaster, 5.0f); set(param::kAmpUseNam, 1.0f); set(param::kAmpNormNam, 1.0f);
-            set(param::kEqMode, 0.0f);
-            break;
-
-        case 8: // BuzzOuter Signature (T3K Amp + Custom IR)
-            set(param::kGateThresh, -56.0f);
-            set(param::kAmpChannel, 3.0f);
-            set(param::kAmpGain, 5.0f); set(param::kAmpBass, 5.0f); set(param::kAmpMid, 5.0f);
-            set(param::kAmpTreble, 5.0f); set(param::kAmpPresence, 5.0f); set(param::kAmpDepth, 5.0f);
-            set(param::kAmpMaster, 5.0f); set(param::kAmpUseNam, 1.0f); set(param::kAmpNormNam, 1.0f);
-            selectCabPreset(0, 3);
-            break;
-    }
-
-    // Amp Output: presets keep their previous relative balance after the v5 built-in amp trims
-    // (HOT/BUZZ 0 dB, RUST +3.1 dB, CLEAN −1.6 dB; fixes/amp-level.md).
-    {
-        const int ch = std::clamp(static_cast<int>(std::lround(apvts_.getRawParameterValue(param::kAmpChannel)->load())), 0, 3);
-        set(param::kAmpOutput, NamAmpEngine::kBuiltinTrimDb[2] - NamAmpEngine::kBuiltinTrimDb[static_cast<size_t>(ch)]);
-    }
     pendingPostFxReset_.store(true, std::memory_order_release);
+    ++programEpoch_;
+    --programWrites_;
+}
+
+// The IR of the user stays remembered in the slot (item 4 of the CAB list brings it back).
+void BuzzRigProcessor::setProgramCab(int cabIndex, int builtinPresetIndex, bool preferUserIr) {
+    const auto info = cabEngine_.getSlotInfo(cabIndex);
+    const bool settled = !cabEngine_.isLoadPending(cabIndex);
+    if (preferUserIr) {
+        if (info.isCustomIr && info.error.isEmpty())
+            return;
+        if (const juce::File ir(info.lastCustomIrPath); info.lastCustomIrPath.isNotEmpty() && ir.existsAsFile()) {
+            loadCabIrFileAsync(cabIndex, ir, info.lastCustomIrName, info.lastCustomToneId, info.lastCustomModelId);
+            return;
+        }
+    }
+    if (!settled || info.isCustomIr || info.builtinPreset != builtinPresetIndex)
+        cabEngine_.loadBuiltinIR(cabIndex, builtinPresetIndex);
 }
 
 // ============================================================================

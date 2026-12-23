@@ -405,7 +405,8 @@ int main(int argc, char** argv) {
         gone("R4 preset change, effect switched on again before the next block", [&](Rig& r) {
             r.p.setCurrentProgram(1);
             neutralChain(r);
-            apply(r.p, rdl(300.0f, 95.0f, 100.0f)); });
+            apply(r.p, rdl(300.0f, 95.0f, 100.0f));
+            r.render(512, 512); }); // 24-presets: the 10 ms in which the output lets go of its last sample
         gone("R5 releaseResources + prepareToPlay", [](Rig& r) {
             r.p.releaseResources(); r.p.prepareToPlay(48000.0, 512); });
     }
@@ -546,9 +547,11 @@ int main(int argc, char** argv) {
         for (int i = 0; i < c.getNumPrograms(); ++i) {
             set(c, P::kRdlOn, 1.0f);
             c.setCurrentProgram(i);
-            presets = presets && get(c, P::kRdlOn) < 0.5f;
+            BuzzRigProcessor fresh;
+            fresh.setCurrentProgram(i);
+            presets = presets && get(c, P::kRdlOn) == get(fresh, P::kRdlOn) && (i >= 9 || get(c, P::kRdlOn) == 0.0f);
         }
-        check(presets, "S4 every factory preset turns the effect off");
+        check(presets, "S4 every factory preset decides about the effect itself, the first nine turn it off");
     }
 
     // ---------------- editor ----------------

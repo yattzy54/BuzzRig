@@ -1,0 +1,408 @@
+// buzzrig_presets_test — v3 card 24-presets: factory programs in the real processor.
+//   Written before the first run:
+//   N   numbers and names of the first nine programs as released; 18 in all, each in a section of the list
+//   P   a program after any other state (every parameter moved, or another program) gives the parameters and the cabinets of the
+//       same program in a new instance, to the bit, and leaves every parameter of kAbSharedParams alone; the same for its sound
+//   U   a NAM model and IRs of the user stay in their slots or remembered; only 7 and 8 play them
+//   S   chosen under a steady tone: no step above 1.25 x the larger step of the two programs playing + 1e-4 (as RIG A/B);
+//       pause at most 120 ms (250 ms with Transpose HQ); chosen on a ringing note and then silence: at most -70 dBFS RMS from 0.5 s on
+//   T   chosen from another thread while audio runs: finite, no step above 1.25 x the largest of the programs playing + 1e-4, no
+//       operator new; chosen in the middle of a block (added after the first run): that block is silent but for the release
+//   A   RIG A/B: a program goes into the playing side, the other side stays; a saved project gives back the same sound
+#include <juce_audio_formats/juce_audio_formats.h>
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_events/juce_events.h>
+
+#include "buzzrig/BuzzRigProcessor.h"
+
+#include <CoreFoundation/CoreFoundation.h>
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+#include <new>
+#include <thread>
+#include <vector>
+
+using buzzrig::BuzzRigProcessor;
+using buzzrig::ProgramGroup;
+namespace P = buzzrig::param;
+
+namespace {
+std::atomic<long long> g_allocs{0};
+thread_local bool g_armed = false;
+}
+void* operator new(std::size_t n) {
+    if (g_armed) g_allocs.fetch_add(1);
+    if (void* p = std::malloc(n ? n : 1)) return p;
+    throw std::bad_alloc();
+}
+void* operator new[](std::size_t n) { return operator new(n); }
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete[](void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
+
+namespace {
+int g_pass = 0, g_fail = 0;
+void check(bool ok, const juce::String& name, const juce::String& detail = {}) {
+    (ok ? g_pass : g_fail)++;
+    std::printf("%s  %s%s\n", ok ? "PASS" : "FAIL", name.toRawUTF8(), detail.isEmpty() ? "" : ("  [" + detail + "]").toRawUTF8());
+    std::fflush(stdout);
+}
+constexpr int kCount = 18;
+constexpr double kPi = juce::MathConstants<double>::pi;
+
+float get(BuzzRigProcessor& p, const char* id) { return p.getAPVTS().getRawParameterValue(id)->load(); }
+void set(BuzzRigProcessor& p, const juce::String& id, float v) {
+    auto* prm = p.getAPVTS().getParameter(id);
+    prm->setValueNotifyingHost(prm->convertTo0to1(v));
+}
+bool shared(const juce::String& id) {
+    return std::any_of(std::begin(buzzrig::kAbSharedParams), std::end(buzzrig::kAbSharedParams), [&](const char* s) { return id == s; });
+}
+std::vector<std::pair<juce::String, float>> values(BuzzRigProcessor& p, bool ofUser) {
+    std::vector<std::pair<juce::String, float>> v;
+    for (auto* base : p.getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(base))
+            if (shared(r->getParameterID()) == ofUser) v.push_back({r->getParameterID(), get(p, r->getParameterID().toRawUTF8())});
+    if (!ofUser)
+        for (int c = 0; c < 2; ++c) {
+            const auto i = p.getCabSlotInfo(c);
+            v.push_back({"cab" + juce::String(c), i.isCustomIr ? 100.0f : static_cast<float>(i.builtinPreset)});
+        }
+    return v;
+}
+void disturb(BuzzRigProcessor& p) {
+    for (auto* prm : p.getParameters()) prm->setValueNotifyingHost(prm->getDefaultValue() < 0.5f ? 0.9f : 0.1f);
+}
+void start(BuzzRigProcessor& p, double sr = 48000.0, int block = 512) {
+    p.setNonRealtime(true);
+    p.setRateAndBufferSizeDetails(sr, block);
+    p.prepareToPlay(sr, block);
+    p.performHousekeeping();
+}
+using Input = std::function<float(long long)>;
+struct Player {
+    BuzzRigProcessor& p;
+    double sr = 48000.0;
+    int block = 512;
+    long long pos = 0;
+    std::vector<float> out[2];
+    void run(double seconds, const Input& in) {
+        juce::AudioBuffer<float> buf(2, block);
+        juce::MidiBuffer midi;
+        for (int left = static_cast<int>(std::ceil(seconds * sr / block)); left > 0; --left) {
+            for (int i = 0; i < block; ++i)
+                for (int c = 0; c < 2; ++c) buf.setSample(c, i, in(pos + i));
+            g_armed = true;
+            p.processBlock(buf, midi);
+            g_armed = false;
+            for (int c = 0; c < 2; ++c) out[c].insert(out[c].end(), buf.getReadPointer(c), buf.getReadPointer(c) + block);
+            pos += block;
+        }
+    }
+    std::size_t size() const { return out[0].size(); }
+    double step(std::size_t from, std::size_t to) const {
+        double m = 0.0;
+        for (const auto& y : out)
+            for (std::size_t i = std::max<std::size_t>(from, 1); i < std::min(to, y.size()); ++i)
+                m = std::isfinite(y[i]) ? std::max(m, static_cast<double>(std::abs(y[i] - y[i - 1]))) : 1.0e9;
+        return m;
+    }
+    double rmsDb(std::size_t from, std::size_t to) const {
+        double e = 0.0;
+        for (std::size_t i = from; i < to; ++i) e += 0.5 * (out[0][i] * out[0][i] + out[1][i] * out[1][i]);
+        return 10.0 * std::log10(std::max(e / static_cast<double>(to - from), 1.0e-30));
+    }
+};
+Input tone(double sr) { return [sr](long long n) { return static_cast<float>(0.2 * std::sin(2.0 * kPi * 197.0 * static_cast<double>(n) / sr)); }; }
+float quiet(long long) { return 0.0f; }
+void pump(const std::function<bool()>& done) {
+    for (int i = 0; i < 4000 && !done(); ++i) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.005, true);
+}
+
+void names() {
+    const juce::StringArray released{"Modern Hot Rhythm (High-Gain)", "Rust Crunch (Tight Rhythm)", "Frozen Shimmer (Ambient Clean)",
+        "Octave Dive (WOW +2 Oct)", "Drop C Chug (-4 st + Doubler)", "Octave Doom Wall (OCT Sub)", "Soaring Tape Lead (Hot + DLY/REV)",
+        "TONE3000 Neutral Rig (Noon EQ)", "BuzzOuter Signature (T3K Amp + Custom IR)"};
+    BuzzRigProcessor p;
+    juce::StringArray all;
+    int groups[6] = {};
+    for (int i = 0; i < p.getNumPrograms(); ++i) {
+        all.addIfNotAlreadyThere(p.getProgramName(i));
+        ++groups[static_cast<int>(BuzzRigProcessor::getProgramGroup(i))];
+    }
+    bool same = p.getNumPrograms() >= 9;
+    for (int i = 0; same && i < 9; ++i) same = p.getProgramName(i) == released[i];
+    check(same, "N1 the first nine keep their numbers and names");
+    check(p.getNumPrograms() == kCount && all.size() == kCount && p.getProgramName(kCount).isEmpty(), "N2 number of programs, names differ", juce::String(all.size()));
+    check(groups[0] >= 3 && groups[1] >= 3 && groups[2] >= 3 && groups[3] >= 2 && groups[4] >= 2 && groups[5] == 2, "N3 every section is filled");
+}
+
+void parameters() {
+    int badValue = 0, badUser = 0, pairs = 0, badPairs = 0;
+    juce::StringArray which;
+    BuzzRigProcessor walk;
+    const auto userDefaults = values(walk, true);
+    std::vector<std::vector<std::pair<juce::String, float>>> fresh;
+    for (int i = 0; i < kCount; ++i) {
+        BuzzRigProcessor a, b;
+        a.setCurrentProgram(i);
+        fresh.push_back(values(a, false));
+        disturb(b);
+        const auto user = values(b, true);
+        b.setCurrentProgram(i);
+        const auto got = values(b, false);
+        for (std::size_t k = 0; k < got.size(); ++k)
+            if (got[k] != fresh.back()[k]) { ++badValue; which.addIfNotAlreadyThere(got[k].first); }
+        badUser += values(b, true) != user || values(a, true) != userDefaults;
+    }
+    check(badValue == 0, "P1 every parameter moved before: the program sets all of them but the user's", which.joinIntoString(" "));
+    check(badUser == 0, "P2 input, output, both gates, tuner and limiter stay as they were");
+    for (int q = 0; q < kCount; ++q)
+        for (int i = 0; i < kCount; ++i) {
+            walk.setCurrentProgram(q);
+            walk.setCurrentProgram(i);
+            ++pairs;
+            badPairs += values(walk, false) != fresh[static_cast<std::size_t>(i)];
+        }
+    check(badPairs == 0 && pairs == kCount * kCount, "P3 every program after every other", juce::String(badPairs) + " of " + juce::String(pairs));
+    bool ampOn = true;
+    for (int i = 0; i < kCount; ++i) {
+        walk.setCurrentProgram(i);
+        ampOn = ampOn && (get(walk, P::kAmpUseNam) > 0.5f) == (i == 7 || i == 8) && get(walk, P::kPedalNamOn) < 0.5f
+                && get(walk, P::kAmpSecOn) > 0.5f && get(walk, P::kCabSecOn) > 0.5f;
+    }
+    check(ampOn, "P4 the built-in amp in all but 7 and 8, amp and cab switched on");
+}
+
+std::vector<float> sound(BuzzRigProcessor& p, int program) {
+    p.setCurrentProgram(program);
+    p.performHousekeeping();
+    start(p);
+    Player r{p};
+    r.run(0.4, tone(48000.0));
+    auto y = r.out[0];
+    y.insert(y.end(), r.out[1].begin(), r.out[1].end());
+    return y;
+}
+
+void userModels(const juce::File& dir) {
+    const auto model = dir.getChildFile("user.nam"), ir = dir.getChildFile("user.wav");
+    juce::File(BUZZRIG_NAM_EXAMPLE_MODEL).copyFileTo(model);
+    {
+        juce::AudioBuffer<float> b(1, 512);
+        for (int i = 0; i < 512; ++i) b.setSample(0, i, std::exp(-0.05f * static_cast<float>(i)) * (i % 2 ? -0.5f : 0.5f));
+        juce::WavAudioFormat wav;
+        std::unique_ptr<juce::OutputStream> os(ir.createOutputStream());
+        std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(os.get(), 48000.0, 1, 24, {}, 0));
+        if (w) { os.release(); w->writeFromAudioSampleBuffer(b, 0, 512); }
+    }
+    BuzzRigProcessor p;
+    int done = 0;
+    auto onDone = [&](const juce::String& e) { if (e.isEmpty()) ++done; };
+    for (int c = 0; c < 4; ++c) p.loadNamFileAsync(c, model, {}, 0, 0, "amp", onDone);
+    p.loadPedalNamFileAsync(model, {}, 0, 0, onDone);
+    for (int c = 0; c < 2; ++c) p.loadCabIrFileAsync(c, ir, {}, 0, 0, onDone);
+    pump([&] { return done == 7; });
+    p.performHousekeeping();
+    check(done == 7, "U0 fixture: four models, a pedal and two IRs loaded", juce::String(done));
+    auto kept = [&] {
+        bool ok = p.getPedalNamInfo().hasModel;
+        for (int c = 0; c < 4; ++c) ok = ok && p.getNamSlotInfo(c).filePath == model.getFullPathName();
+        for (int c = 0; c < 2; ++c) ok = ok && p.getCabSlotInfo(c).lastCustomIrPath == ir.getFullPathName();
+        return ok;
+    };
+    juce::StringArray lost, changed, builtin;
+    for (int i = 0; i < kCount; ++i) {
+        BuzzRigProcessor plain;
+        const auto want = sound(plain, i);
+        p.releaseResources();
+        p.setCurrentProgram(i);
+        const bool mine = i == 7 || i == 8;
+        if (mine) {
+            pump([&] { return p.getCabSlotInfo(0).isCustomIr && p.getCabSlotInfo(1).isCustomIr && !p.isCabIrLoadPending(0) && !p.isCabIrLoadPending(1); });
+            if (!p.getCabSlotInfo(0).isCustomIr || !p.getCabSlotInfo(1).isCustomIr) builtin.add(juce::String(i));
+        } else if (p.getCabSlotInfo(0).isCustomIr || p.getCabSlotInfo(1).isCustomIr) {
+            builtin.add(juce::String(i));
+        }
+        if (!kept()) lost.add(juce::String(i));
+        if ((sound(p, i) == want) == mine) changed.add(juce::String(i));
+    }
+    check(lost.isEmpty(), "U1 models stay in their slots, IRs stay remembered", lost.joinIntoString(" "));
+    check(builtin.isEmpty(), "U2 the IRs of the user play in 7 and 8 only", builtin.joinIntoString(" "));
+    check(changed.isEmpty(), "U3 with files of the user in every slot: the sound of a new instance, except 7 and 8", changed.joinIntoString(" "));
+}
+
+void switching(double sr, int block) {
+    juce::StringArray clicks, late, tails;
+    double worst = 0.0, longest = 0.0, loudest = -300.0;
+    std::vector<double> own(kCount);
+    for (int i = 0; i < kCount; ++i) {
+        BuzzRigProcessor p;
+        p.setCurrentProgram(i);
+        start(p, sr, block);
+        Player r{p, sr, block};
+        r.run(1.6, tone(sr));
+        own[static_cast<std::size_t>(i)] = r.step(static_cast<std::size_t>(0.1 * sr), r.size());
+    }
+    for (int q = 0; q < kCount; ++q)
+        for (int k : {1, 5, 8, 13}) {
+            const int i = (q + k) % kCount;
+            BuzzRigProcessor p;
+            p.setCurrentProgram(q);
+            start(p, sr, block);
+            Player r{p, sr, block};
+            r.run(0.6, tone(sr));
+            const auto at = r.size();
+            p.setCurrentProgram(i);
+            r.run(0.7, tone(sr));
+            const auto name = juce::String(q) + ">" + juce::String(i);
+            const double limit = 1.25 * std::max(own[static_cast<std::size_t>(q)], own[static_cast<std::size_t>(i)]) + 1.0e-4;
+            const double step = r.step(at, r.size()) / limit;
+            worst = std::max(worst, step);
+            if (step > 1.0) clicks.add(name + " " + juce::String(step, 2));
+            std::size_t first = r.size();
+            for (std::size_t n = at + static_cast<std::size_t>(0.012 * sr); n < r.size(); ++n)
+                if (std::abs(r.out[0][n]) > 1.0e-3f) { first = n; break; }
+            const double ms = 1000.0 * static_cast<double>(first - at) / sr;
+            longest = std::max(longest, ms);
+            if (ms > 120.0) late.add(name + " " + juce::String(ms, 0));
+
+            r.run(0.1, tone(sr)); // the note still rings
+            p.setCurrentProgram(q);
+            const auto stop = r.size();
+            r.run(2.0, quiet);
+            const double tail = r.rmsDb(stop + static_cast<std::size_t>(0.5 * sr), r.size());
+            loudest = std::max(loudest, tail);
+            if (tail > -70.0) tails.add(juce::String(i) + ">" + juce::String(q) + " " + juce::String(tail, 1));
+        }
+    const auto at = juce::String(sr / 1000.0, 1) + " kHz, " + juce::String(block);
+    check(clicks.isEmpty(), "S1 no click, " + at, "worst " + juce::String(worst, 2) + " of the limit; " + clicks.joinIntoString(", "));
+    check(late.isEmpty(), "S2 pause, " + at, "longest " + juce::String(longest, 0) + " ms " + late.joinIntoString(", "));
+    check(tails.isEmpty(), "S3 nothing of the note before is left after 0.5 s, " + at, "loudest " + juce::String(loudest, 1) + " dBFS " + tails.joinIntoString(", "));
+}
+
+void otherThread() {
+    BuzzRigProcessor p;
+    p.setCurrentProgram(0);
+    start(p, 48000.0, 64);
+    Player r{p, 48000.0, 64};
+    double limit = 0.0;
+    for (int i = 0; i < kCount; ++i) {
+        BuzzRigProcessor one;
+        one.setCurrentProgram(i);
+        start(one, 48000.0, 64);
+        Player y{one, 48000.0, 64};
+        y.run(1.0, tone(48000.0));
+        limit = std::max(limit, y.step(4800, y.size()));
+    }
+    r.run(0.3, tone(48000.0));
+    const auto from = r.size();
+    g_allocs = 0;
+    std::atomic<bool> stop{false};
+    std::thread host([&] {
+        for (int i = 1; !stop; ++i) {
+            p.setCurrentProgram(i % kCount);
+            juce::Thread::sleep(23 + 7 * (i % 13));
+        }
+    });
+    r.run(20.0, tone(48000.0));
+    stop = true;
+    host.join();
+    check(r.step(from, r.size()) <= 1.25 * limit + 1.0e-4, "T1 programs chosen from another thread at any moment: no click",
+          juce::String(r.step(from, r.size()), 4) + " against " + juce::String(limit, 4));
+    check(g_allocs.load() == 0, "T2 no operator new in processBlock", juce::String(g_allocs.load()));
+}
+
+// The play head is asked in the middle of processBlock(): a program chosen there lands in a block that has read half of the old one.
+void insideBlock() {
+    struct Head : juce::AudioPlayHead {
+        std::function<void()> once;
+        juce::Optional<PositionInfo> getPosition() const override {
+            if (auto f = std::exchange(const_cast<Head*>(this)->once, nullptr)) f();
+            return {};
+        }
+    } head;
+    juce::StringArray bad;
+    for (int q = 0; q < kCount; ++q) {
+        BuzzRigProcessor p;
+        p.setPlayHead(&head);
+        p.setCurrentProgram(q);
+        start(p, 48000.0, 512);
+        Player r{p, 48000.0, 512};
+        r.run(0.6, tone(48000.0));
+        const auto at = r.size();
+        const double limit = 1.25 * r.step(at - 9600, at) + 1.0e-4;
+        head.once = [&] { p.setCurrentProgram((q + 5) % kCount); };
+        r.run(0.01, tone(48000.0)); // one block: 480 samples of release, then nothing
+        float left = 0.0f;
+        for (std::size_t n = at + 480; n < r.size(); ++n) left = std::max({left, std::abs(r.out[0][n]), std::abs(r.out[1][n])});
+        if (r.size() != at + 512 || left > 0.0f || r.step(at, r.size()) > limit) bad.add(juce::String(q));
+        p.setPlayHead(nullptr);
+    }
+    check(bad.isEmpty(), "T3 chosen in the middle of a block: the mixture of two programs is not played", bad.joinIntoString(" "));
+}
+
+void sides(const juce::File& dir) {
+    BuzzRigProcessor p;
+    p.setCurrentProgram(4);
+    p.selectAbSide(1); // B starts as a copy of A
+    pump([&] { p.performHousekeeping(); return !p.getAbStatus().busy; });
+    p.setCurrentProgram(9);
+    const auto b = values(p, false);
+    p.selectAbSide(0);
+    pump([&] { p.performHousekeeping(); return !p.getAbStatus().busy; });
+    BuzzRigProcessor four;
+    four.setCurrentProgram(4);
+    const bool a4 = p.getAbStatus().active == 0 && values(p, false) == values(four, false);
+    p.selectAbSide(1);
+    pump([&] { p.performHousekeeping(); return !p.getAbStatus().busy; });
+    check(a4 && p.getAbStatus().active == 1 && values(p, false) == b, "A1 a program goes into the playing side, the other one keeps its own");
+
+    juce::StringArray differ, presets;
+    const auto file = dir.getChildFile("program.buzzpreset");
+    for (int i = 0; i < kCount; ++i) {
+        BuzzRigProcessor from, project, preset;
+        const auto want = sound(from, i);
+        juce::MemoryBlock state;
+        from.getStateInformation(state);
+        for (auto* to : {&project, &preset}) to->setCurrentProgram((i + 7) % kCount);
+        project.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        const bool ok = from.saveUserPreset(file).isEmpty() && preset.loadUserPreset(file).isEmpty();
+        auto play = [](BuzzRigProcessor& x) {
+            start(x);
+            Player r{x};
+            r.run(0.4, tone(48000.0));
+            auto y = r.out[0];
+            y.insert(y.end(), r.out[1].begin(), r.out[1].end());
+            return y;
+        };
+        if (play(project) != want) differ.add(juce::String(i));
+        if (!ok || play(preset) != want) presets.add(juce::String(i));
+    }
+    file.deleteFile();
+    check(differ.isEmpty(), "A2 a project saved with a program sounds the same when it is opened over another program", differ.joinIntoString(" "));
+    check(presets.isEmpty(), "A3 the same through SAVE and LOAD", presets.joinIntoString(" "));
+}
+} // namespace
+
+int main() {
+    juce::ScopedJuceInitialiser_GUI juceInit;
+    const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig-presets-test-" + juce::Uuid().toString());
+    dir.createDirectory();
+    names();
+    parameters();
+    userModels(dir);
+    switching(48000.0, 512);
+    switching(44100.0, 64);
+    otherThread();
+    insideBlock();
+    sides(dir);
+    dir.deleteRecursively();
+    std::printf("%d passed, %d failed\n", g_pass, g_fail);
+    return g_fail == 0 ? 0 : 1;
+}

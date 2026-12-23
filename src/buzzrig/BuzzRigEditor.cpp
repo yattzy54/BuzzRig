@@ -193,14 +193,22 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     styleGhost(presetPrevBtn_);
     styleGhost(presetNextBtn_);
 
-    auto presetNames = BuzzRigProcessor::getFactoryPresetNames();
-    for (int i = 0; i < presetNames.size(); ++i)
-        presetBox_.addItem(presetNames[i], i + 1);
+    // Sorted into sections; the item id stays the program number of the host + 1.
+    const auto presetNames = BuzzRigProcessor::getFactoryPresetNames();
+    for (const auto& [group, title] : {std::pair{ProgramGroup::Rhythm, "RHYTHM"}, std::pair{ProgramGroup::Breakdown, "BREAKDOWN"},
+                                       std::pair{ProgramGroup::Lead, "LEAD"}, std::pair{ProgramGroup::Clean, "CLEAN"},
+                                       std::pair{ProgramGroup::Ambient, "AMBIENT"}, std::pair{ProgramGroup::UserModel, "YOUR NAM / IR"}}) {
+        presetBox_.addSectionHeading(title);
+        for (int i = 0; i < presetNames.size(); ++i)
+            if (BuzzRigProcessor::getProgramGroup(i) == group)
+                presetBox_.addItem(presetNames[i], i + 1);
+    }
     presetBox_.setSelectedId(processor_.getCurrentProgram() + 1, juce::dontSendNotification);
     presetBox_.onChange = [this] {
         const int idx = presetBox_.getSelectedId() - 1;
         if (idx >= 0) processor_.setCurrentProgram(idx);
     };
+    presetBox_.getProperties().set("menuRowHeight", 24);
     canvas_.addAndMakeVisible(presetBox_);
 
     // Studio Gate strip (08-gate-ui). Parameters are bound through APVTS, so host automation and editor stay in sync.
@@ -221,20 +229,17 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
     canvas_.addAndMakeVisible(keyStatus_);
 
-    presetPrevBtn_.onClick = [this] {
+    // In the order of the list, which is not that of the program numbers.
+    auto stepPreset = [this](int by) {
         const int count = presetBox_.getNumItems();
         if (count <= 0) return;
-        const int next = (processor_.getCurrentProgram() - 1 + count) % count;
-        processor_.setCurrentProgram(next);
-        presetBox_.setSelectedId(next + 1, juce::dontSendNotification);
+        const int at = std::max(0, presetBox_.indexOfItemId(processor_.getCurrentProgram() + 1));
+        const int id = presetBox_.getItemId((at + by + count) % count);
+        processor_.setCurrentProgram(id - 1);
+        presetBox_.setSelectedId(id, juce::dontSendNotification);
     };
-    presetNextBtn_.onClick = [this] {
-        const int count = presetBox_.getNumItems();
-        if (count <= 0) return;
-        const int next = (processor_.getCurrentProgram() + 1) % count;
-        processor_.setCurrentProgram(next);
-        presetBox_.setSelectedId(next + 1, juce::dontSendNotification);
-    };
+    presetPrevBtn_.onClick = [stepPreset] { stepPreset(-1); };
+    presetNextBtn_.onClick = [stepPreset] { stepPreset(1); };
 
     setupToggle(canvas_, doublerBtn_, param::kDoublerOn, palette::kTextPrimary, "pill");
 

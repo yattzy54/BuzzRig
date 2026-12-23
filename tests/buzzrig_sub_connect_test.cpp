@@ -410,9 +410,11 @@ int main() {
         for (int i = 0; i < a.getNumPrograms(); ++i) {
             set(a, P::kSubLevel, 50.0f);
             a.setCurrentProgram(i);
-            off = off && get(a, P::kSubLevel) == 0.0f;
+            BuzzRigProcessor fresh;
+            fresh.setCurrentProgram(i);
+            off = off && get(a, P::kSubLevel) == get(fresh, P::kSubLevel) && (i >= 9 || get(a, P::kSubLevel) == 0.0f);
         }
-        check(off, "Z3 every factory preset turns SUB off");
+        check(off, "Z3 every factory preset sets SUB itself, the first nine to 0 %");
     }
 
     { // ---------------- real time

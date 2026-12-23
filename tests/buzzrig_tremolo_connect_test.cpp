@@ -622,9 +622,11 @@ int main(int argc, char** argv) {
         for (int i = 0; i < c.getNumPrograms(); ++i) {
             set(c, P::kTremOn, 1.0f);
             c.setCurrentProgram(i);
-            presets = presets && get(c, P::kTremOn) < 0.5f;
+            BuzzRigProcessor fresh;
+            fresh.setCurrentProgram(i);
+            presets = presets && get(c, P::kTremOn) == get(fresh, P::kTremOn) && (i >= 9 || get(c, P::kTremOn) == 0.0f);
         }
-        check(presets, "S4 every factory preset turns the tremolo off");
+        check(presets, "S4 every factory preset decides about the tremolo itself, the first nine turn it off");
 
         // a state load is a POST-FX reset: the LFO restarts at phase 0
         Rig off, on;

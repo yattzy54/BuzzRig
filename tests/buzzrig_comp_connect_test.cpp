@@ -553,9 +553,11 @@ int main(int argc, char** argv) {
         for (int i = 0; i < c.getNumPrograms(); ++i) {
             set(c, P::kCompOn, 1.0f);
             c.setCurrentProgram(i);
-            presets = presets && get(c, P::kCompOn) < 0.5f;
+            BuzzRigProcessor fresh;
+            fresh.setCurrentProgram(i);
+            presets = presets && get(c, P::kCompOn) == get(fresh, P::kCompOn) && (i >= 9 || get(c, P::kCompOn) == 0.0f);
         }
-        check(presets, "S4 every factory preset turns the compressor off");
+        check(presets, "S4 every factory preset decides about the compressor itself, the first nine turn it off");
     }
 
     // ---------------- editor ----------------

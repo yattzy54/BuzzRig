@@ -843,15 +843,16 @@ int main(int argc, char** argv) {
         check(same(used, fresh), "V3 after the old session the sound equals a fresh instance");
 
         BuzzRigProcessor c;
-        bool presets = true, kept = true;
+        bool presets = true, pattern = true;
         for (int i = 0; i < c.getNumPrograms(); ++i) {
             apply(c, g);
-            const float level = get(c, P::kTgStep[7]);
             c.setCurrentProgram(i);
-            presets = presets && get(c, P::kTgOn) < 0.5f;
-            kept = kept && get(c, P::kTgStep[7]) == level;
+            BuzzRigProcessor fresh;
+            fresh.setCurrentProgram(i);
+            presets = presets && get(c, P::kTgOn) == get(fresh, P::kTgOn) && (i >= 9 || get(c, P::kTgOn) < 0.5f);
+            for (const char* id : P::kTgStep) pattern = pattern && get(c, id) == get(fresh, id);
         }
-        check(presets && kept, "V4 every factory preset turns the gate off and keeps the pattern");
+        check(presets && pattern, "V4 every factory preset sets the gate and the pattern itself, the first nine turn it off");
     }
 
     // ---------------- editor ----------------

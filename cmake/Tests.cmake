@@ -11,7 +11,7 @@ set(BUZZRIG_NON_TESTS
 # Tests that drive the CoreFoundation run loop: not built and not registered outside macOS.
 set(BUZZRIG_MACOS_TESTS
     buzzrig_amp_cab_choice_test buzzrig_cab_align_connect_test buzzrig_chug_satellite_test buzzrig_gate_ui_test
-    buzzrig_integration_ui_test buzzrig_nam_start_test buzzrig_notices_ui_test buzzrig_pedal_ui_test
+    buzzrig_integration_ui_test buzzrig_nam_start_test buzzrig_notices_ui_test buzzrig_pedal_ui_test buzzrig_presets_test
     buzzrig_rig_ab_test buzzrig_routing_test buzzrig_stale_sections_test polyshift_notices_ui_test)
 
 # Timeouts in seconds, at least 5x the time measured on an M-series Mac with 4 tests in parallel (22.12.2026).
@@ -19,6 +19,7 @@ set(BUZZRIG_DEFAULT_TIMEOUT 120)
 set(BUZZRIG_TIMEOUT_buzzrig_doubler_layout_test 600)      # 109 s
 set(BUZZRIG_TIMEOUT_buzzrig_eq_position_test 400)         # 36 s
 set(BUZZRIG_TIMEOUT_buzzrig_multivoicer_test 400)         # 55 s
+set(BUZZRIG_TIMEOUT_buzzrig_presets_test 400)             # 36 s
 set(BUZZRIG_TIMEOUT_buzzrig_radio_connect_test 200)       # 15 s
 set(BUZZRIG_TIMEOUT_buzzrig_radio_connect_test_di 400)    # 48 s
 set(BUZZRIG_TIMEOUT_buzzrig_rig_ab_test 600)              # 70 s

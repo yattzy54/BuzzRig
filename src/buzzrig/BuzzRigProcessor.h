@@ -342,7 +342,8 @@ inline constexpr const char* kRadioBypass  = "radio_bypass";
 } // namespace param
 
 // 24-rig-ab: the parameters that belong to the project, not to side A or B: a side switch or a side copy leaves them alone.
-// This is the only place that decides it (owner's question R29). Every parameter not listed is part of a side. The stored
+// A factory program leaves the same ones alone and sets every other (24-presets). This is the only place that decides it
+// (owner's decision R29). Every parameter not listed is part of a side. The stored
 // side still contains the listed ones, so taking an entry out later gives them back their own values in old projects.
 // Not parameters, never part of a side: MIDI Learn map, window scale, LEARN target, remembered Amp+Cab answer, TONE3000
 // account, number of the factory program.
@@ -368,6 +369,9 @@ ModelKind modelKindFromGear(const juce::String& gear) noexcept;
 // What to do with the Cab section after an Amp+Cab capture is loaded. Ask = offer (default; a new instance takes the
 // user's value for new projects).
 enum class AmpCabChoice { Ask = 0, DisableCab = 1, KeepCab = 2 };
+
+// 24-presets: sections of the program list. UserModel: programs made for the NAM model and the IRs of the user.
+enum class ProgramGroup { Rhythm, Breakdown, Lead, Clean, Ambient, UserModel };
 
 class BuzzRigProcessor : public juce::AudioProcessor,
                               public juce::ChangeBroadcaster,
@@ -612,6 +616,7 @@ public:
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     static juce::StringArray getFactoryPresetNames();
+    static ProgramGroup getProgramGroup(int index); // of a factory program, for the list in the editor
 
 private:
     float getRaw(const char* paramId) const noexcept;
@@ -677,6 +682,19 @@ private:
     void beginAbBlock() noexcept;
     void applyAbGain(juce::AudioBuffer<float>& buffer, int numSamples, bool last) noexcept;
     void resetAbFade() noexcept;
+    int settleSamples() const noexcept;
+    // 24-presets: a factory program chosen while audio is running
+    void setProgramCab(int cabIndex, int builtinPresetIndex, bool preferUserIr);
+    bool beginProgramBlock() noexcept;
+    bool programPending() const noexcept;
+    void startProgramRelease() noexcept;
+    void addProgramRelease(juce::AudioBuffer<float>& buffer, int numSamples) noexcept;
+    std::atomic<int> programWrites_{0};            // > 0 while setCurrentProgram() is writing
+    std::atomic<std::uint32_t> programEpoch_{0};   // +1 when it is done
+    std::uint32_t programSeen_ = 0;                // audio thread, as the rest
+    bool programSilent_ = false;
+    std::array<float, 2> lastOut_{}, programRelease_{};
+    int programReleaseLeft_ = 0;
     bool abMuteNow_ = false;
     float abGain_ = 1.0f;
     int abFadeSamples_ = 480, abSettleLeft_ = 0;
@@ -757,7 +775,7 @@ private:
     SectionFade driveFade_, modFade_;
     bool drivePairWasOn_ = false; // 07-od-stale: preFxSecOn in the previous block
     // 24-mute-stale: the same for tunerMute and driveLayout
-    bool tunerWasMuted_ = false, studioDriveWas_ = false;
+    bool wasSilenced_ = false, studioDriveWas_ = false;
     void forgetAudio() noexcept;
     PreEq preEq_;                 // 10-eq-connect
     int preEqRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going

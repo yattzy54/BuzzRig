@@ -287,9 +287,11 @@ int main() {
         for (int i = 0; i < a.getNumPrograms(); ++i) {
             set(a, P::kPreEqOn, 1.0f);
             a.setCurrentProgram(i);
-            off = off && get(a, P::kPreEqOn) == 0.0f;
+            BuzzRigProcessor fresh;
+            fresh.setCurrentProgram(i);
+            off = off && get(a, P::kPreEqOn) == get(fresh, P::kPreEqOn) && (i >= 9 || get(a, P::kPreEqOn) == 0.0f);
         }
-        check(off, "Z3 every factory preset turns the Pre-EQ off");
+        check(off, "Z3 every factory preset decides about the Pre-EQ itself, the first nine turn it off");
     }
 
     { // ---------------- real time

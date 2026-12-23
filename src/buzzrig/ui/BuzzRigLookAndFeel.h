@@ -1175,6 +1175,13 @@ public:
                          juce::Justification::centred, 1);
     }
 
+    // A box may ask for lower rows ("menuRowHeight"), so that a long list needs no scrolling.
+    juce::PopupMenu::Options getOptionsForComboBoxPopupMenu(juce::ComboBox& box, juce::Label& label) override {
+        const auto options = juce::LookAndFeel_V4::getOptionsForComboBoxPopupMenu(box, label);
+        const int rows = box.getProperties().getWithDefault("menuRowHeight", 0);
+        return rows > 0 ? options.withStandardItemHeight(rows) : options;
+    }
+
     void drawComboBox(juce::Graphics& g, int width, int height, bool isDown,
                       int buttonX, int, int buttonW, int, juce::ComboBox& box) override {
         const auto r = juce::Rectangle<float>(0.5f, 0.5f, static_cast<float>(width) - 1.0f, static_cast<float>(height) - 1.0f);

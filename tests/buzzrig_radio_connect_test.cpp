@@ -384,9 +384,11 @@ int main(int argc, char** argv) {
         for (int i = 0; i < a.getNumPrograms(); ++i) {
             set(a, P::kRadioBypass, 0.0f);
             a.setCurrentProgram(i);
-            off = off && get(a, P::kRadioBypass) == 1.0f;
+            BuzzRigProcessor fresh;
+            fresh.setCurrentProgram(i);
+            off = off && get(a, P::kRadioBypass) == get(fresh, P::kRadioBypass) && (i >= 9 || get(a, P::kRadioBypass) == 1.0f);
         }
-        check(off, "Z3 every factory preset bypasses Radio");
+        check(off, "Z3 every factory preset decides about Radio itself, the first nine bypass it");
         BuzzRigProcessor p;
         p.selectAbSide(1); // B starts as a copy of A
         radioOn(p, {500, 1000, 71, 1, 0, 2, 44});

@@ -2671,12 +2671,75 @@ int main(int argc, char** argv) {
         rejected("missing-model", good.replace("<CAB_SLOTS>",
                  "<PEDAL_NAM filePath=\"/no/such/model.nam\" displayName=\"gone\"/><CAB_SLOTS>"));
 
-        // a factory preset must not inherit Studio drive / Fuzz / Studio gate from the previous rig
+        { // 24-presets: the list
+            auto editor = std::make_unique<BuzzRigEditor>(proc);
+            const auto names = BuzzRigProcessor::getFactoryPresetNames();
+            juce::ComboBox* list = nullptr;
+            std::function<void(juce::Component&)> search = [&](juce::Component& c) {
+                if (auto* box = dynamic_cast<juce::ComboBox*>(&c); box != nullptr && box->indexOfItemId(names.size()) >= 0 && box->getItemText(box->indexOfItemId(1)) == names[0]) list = box;
+                for (auto* child : c.getChildren()) search(*child);
+            };
+            search(*editor);
+            check(list != nullptr && list->getNumItems() == names.size(), "PL1 every program is in the list once");
+            if (list != nullptr) {
+                bool ids = true, sorted = true;
+                juce::StringArray cut;
+                for (int i = 0; i < list->getNumItems(); ++i) {
+                    const int program = list->getItemId(i) - 1;
+                    ids = ids && list->getItemText(i) == names[program];
+                    sorted = sorted && (i == 0 || BuzzRigProcessor::getProgramGroup(program) >= BuzzRigProcessor::getProgramGroup(list->getItemId(i - 1) - 1));
+                    juce::Label* label = nullptr;
+                    for (auto* child : list->getChildren()) if (auto* l = dynamic_cast<juce::Label*>(child)) label = l;
+                    list->setSelectedId(program + 1, juce::sendNotificationSync);
+                    ids = ids && proc.getCurrentProgram() == program;
+                    const auto font = list->getLookAndFeel().getComboBoxFont(*list);
+                    const auto room = label != nullptr ? label->getBorderSize().subtractedFrom(label->getLocalBounds()).getWidth() : 0;
+                    if (juce::GlyphArrangement::getStringWidth(font, names[program]) > static_cast<float>(room) && program >= 9) cut.add(names[program]);
+                }
+                check(ids, "PL2 a line of the list selects the program of its name, the numbers are those of the host");
+                check(sorted, "PL3 the list is sorted by section");
+                check(cut.isEmpty(), "PL4 every new name fits the box (6 and 8 of the released ones never did)", cut.joinIntoString(", "));
+                juce::Button *prev = nullptr, *next = nullptr;
+                for (auto* child : list->getParentComponent()->getChildren())
+                    if (auto* b = dynamic_cast<juce::Button*>(child)) {
+                        if (b->getButtonText() == "<") prev = b;
+                        if (b->getButtonText() == ">") next = b;
+                    }
+                juce::Array<int> walked;
+                bool back = prev != nullptr && next != nullptr;
+                if (back) {
+                    list->setSelectedId(list->getItemId(0), juce::sendNotificationSync);
+                    for (int i = 0; i < names.size(); ++i) { walked.addIfNotAlreadyThere(proc.getCurrentProgram()); next->onClick(); }
+                    back = proc.getCurrentProgram() == list->getItemId(0) - 1 && walked.size() == names.size();
+                    prev->onClick();
+                    back = back && proc.getCurrentProgram() == list->getItemId(names.size() - 1) - 1 && list->getSelectedId() == proc.getCurrentProgram() + 1;
+                }
+                check(back, "PL5 the arrows walk through the whole list in its order", juce::String(walked.size()));
+                if (shots != juce::File()) {
+                    list->setSelectedId(10, juce::sendNotificationSync);
+                    for (int pct : {100, 150, 200}) {
+                        proc.setUiScalePercent(pct);
+                        tick(*editor);
+                        writePng(*editor, shots.getChildFile("presets-box-" + juce::String(pct) + ".png"));
+                        // Inside the window instead of on the desktop: only so it can be painted here.
+                        juce::Label label;
+                        label.setSize(list->getWidth(), list->getHeight());
+                        list->getRootMenu()->showMenuAsync(list->getLookAndFeel().getOptionsForComboBoxPopupMenu(*list, label).withParentComponent(editor.get()), [](int) {});
+                        writePng(*editor, shots.getChildFile("presets-menu-" + juce::String(pct) + ".png"));
+                        juce::PopupMenu::dismissAllActiveMenus();
+                        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
+                    }
+                    proc.setUiScalePercent(100);
+                }
+            }
+        }
+
+        // a factory preset must not inherit Studio drive / Fuzz from the previous rig
         set(proc, P::kKgOn, 1.0f);
         set(proc, P::kDoublerLayout, 1.0f);
         proc.setCurrentProgram(0);
-        check(get(proc, P::kDriveLayout) < 0.5f && get(proc, P::kFuzzOn) < 0.5f && get(proc, P::kKgOn) < 0.5f
-                  && get(proc, P::kDoublerLayout) < 0.5f, "P9 factory preset resets the new switches");
+        check(get(proc, P::kDriveLayout) < 0.5f && get(proc, P::kFuzzOn) < 0.5f && get(proc, P::kKgOn) >= 0.5f
+                  && get(proc, P::kDoublerLayout) < 0.5f, "P9 factory preset resets the new switches, the Studio Gate stays as the user set it");
     }
 
     // ---------------- readouts ----------------

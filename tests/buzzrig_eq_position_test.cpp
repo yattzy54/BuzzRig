@@ -357,9 +357,11 @@ int main() {
         for (int i = 0; i < a.getNumPrograms(); ++i) {
             set(a, P::kEqPosition, 1.0f);
             a.setCurrentProgram(i);
-            pre = pre && get(a, P::kEqPosition) == 0.0f;
+            BuzzRigProcessor fresh;
+            fresh.setCurrentProgram(i);
+            pre = pre && get(a, P::kEqPosition) == get(fresh, P::kEqPosition) && (i >= 9 || get(a, P::kEqPosition) == 0.0f);
         }
-        check(pre, "Z3 every factory preset puts the EQ before the Cab");
+        check(pre, "Z3 every factory preset places the EQ itself, the first nine before the Cab");
 
         BuzzRigProcessor p;
         p.selectAbSide(1); // B starts as a copy of A

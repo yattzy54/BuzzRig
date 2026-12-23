@@ -295,9 +295,11 @@ int main() {
         for (int i = 0; i < a.getNumPrograms(); ++i) {
             set(a, P::kHm2On, 1.0f);
             a.setCurrentProgram(i);
-            off = off && get(a, P::kHm2On) == 0.0f;
+            BuzzRigProcessor fresh;
+            fresh.setCurrentProgram(i);
+            off = off && get(a, P::kHm2On) == get(fresh, P::kHm2On) && (i >= 9 || get(a, P::kHm2On) == 0.0f);
         }
-        check(off, "Z3 every factory preset turns HM-2 off");
+        check(off, "Z3 every factory preset decides about HM-2 itself, the first nine turn it off");
         set(a, P::kDriveLayout, 1.0f);
         set(a, P::kHm2On, 1.0f);
         check(a.describeOversampling(BuzzRigProcessor::Area::Drive).contains("HM-2 4x") && !a.describeOversampling(BuzzRigProcessor::Area::Drive).contains("OD"),

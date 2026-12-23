@@ -382,7 +382,8 @@ int main() {
         setParam(*p, kEqSecOn, 0.0f);
         setParam(*p, kPreFxSecOn, 0.0f);
         appendSamples(*p, r, static_cast<int>(1.0 * SR), BS, SR);
-        const auto sil = measureRange(r, static_cast<int>(1.1 * SR), static_cast<int>(2.1 * SR));
+        // 24-presets: the output lets go of its last sample over 10 ms, so that the change does not click
+        const auto sil = measureRange(r, static_cast<int>(1.111 * SR), static_cast<int>(2.1 * SR));
         const bool ok = sil.finite && toDb(sil.peakL) < kFloorDb && toDb(sil.peakR) < kFloorDb;
         rep.check(targetProg == 6 ? "program-switch-shimmer-to-lead" : "program-switch-shimmer-to-dry", ok,
                   "sil=" + std::to_string(toDb(sil.peakL)) + "/" + std::to_string(toDb(sil.peakR)) + " dBFS");

@@ -340,7 +340,8 @@ int main() {
               "Z2 an old project over an instance with the sections off: own switches on, the shared one decides");
         set(b, P::kSecModOn, 0.0f);
         b.setCurrentProgram(2);
-        check(!b.isSectionOn(Area::Mod), "Z3 a factory preset leaves section switches alone, as it always did with the shared ones");
+        check(b.isSectionOn(Area::Mod) && b.isSectionOn(Area::PreFx) && b.isSectionOn(Area::Pitch) && b.isSectionOn(Area::Drive),
+              "Z3 a factory preset switches its sections on (24-presets, R29)");
     }
 
     { // ---------------- real time: everything on, all six switches moving
