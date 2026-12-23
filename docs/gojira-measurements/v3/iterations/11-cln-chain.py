@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """11-cln / 11-rust · вклад Amp, Cab и эффектов против Archetype Gojira X (AU, офлайн-хост 11-cln-auhost.mm, без REAPER).
-usage: 11-cln-chain.py {cln|rst} WORKDIR --render BUZZRIG_RENDER --host AUHOST --archive DOCS_ARCHIVE [--keep] [--jobs 5]
+usage: 11-cln-chain.py {cln|rst} WORKDIR --render BUZZRIG_RENDER --host AUHOST --archive DOCS_ARCHIVE [--keep] [--jobs 5] [--our-rate 48000]
+--our-rate: частота рендера BuzzRig (11-cln-cab); вход и выход передискретизируются, эталон остаётся на 48 кГц.
 Окружение: numpy, scipy, soundfile, pyloudnorm, ffmpeg. Архив только читается; WAV и CSV пишутся в WORKDIR."""
 import argparse, csv, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np, soundfile as sf
+from scipy.signal import resample_poly
 sys.dont_write_bytecode = True
 
 ap = argparse.ArgumentParser()
 ap.add_argument('mode', choices=['cln', 'rst']); ap.add_argument('work', type=Path)
 ap.add_argument('--render', type=Path, required=True); ap.add_argument('--host', type=Path, required=True)
 ap.add_argument('--archive', type=Path, required=True); ap.add_argument('--keep', action='store_true')
-ap.add_argument('--jobs', type=int, default=5)
+ap.add_argument('--jobs', type=int, default=5); ap.add_argument('--our-rate', type=int, default=48000)
 a = ap.parse_args()
 W = a.work.resolve(); W.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(a.archive / 'v2/ab-verification'))
@@ -49,7 +51,13 @@ def goj(tag, x, params, auto=''):
 
 def ours(tag, x, params, extra=()):
     i, o = W / f'{tag}.in.wav', W / f'{tag}.wav'
-    sf.write(i, x.astype(np.float32), SR, subtype='FLOAT'); C.br(i, o, params, extra); y = C.load(o); i.unlink(); o.unlink()
+    if a.our_rate != SR: x = resample_poly(x, a.our_rate, SR, axis=0)
+    sf.write(i, x.astype(np.float32), a.our_rate, subtype='FLOAT'); C.br(i, o, params, extra)
+    if a.our_rate == SR: y = C.load(o)
+    else:
+        y, r = sf.read(str(o), always_2d=True); assert r == a.our_rate
+        y = resample_poly(y[:, :2], SR, r, axis=0)
+    i.unlink(); o.unlink()
     return y
 
 

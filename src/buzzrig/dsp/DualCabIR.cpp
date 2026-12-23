@@ -110,7 +110,7 @@ juce::String DualCabIR::getBuiltinName(int idx) {
     }
 }
 
-juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double sampleRate) {
+juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double sampleRate, CleanLaw cleanLaw) {
     // Match reference IR decay duration (~21 ms)
     const int irLen = std::max(512, static_cast<int>(std::lround(sampleRate * 0.021)));
     juce::AudioBuffer<float> ir(1, irLen);
@@ -162,7 +162,18 @@ juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double 
     //  - 4th-order LPF (paper cone roll-off 5.2-6.8 kHz)
     IrBiquad hpf1, hpf2, lpf1, lpf2, lowRes, midDip, bitePeak, notch1, airCut;
 
-    if (presetIndex == 0) {
+    if (presetIndex == 0 && cleanLaw == CleanLaw::fit) {
+        // Clean 2x12 for new projects (v3 11-cln-cab): within 0.3 dB (80 Hz-6.3 kHz) of the variant that won the blind
+        // test, without its +10.6 dB bite against two low LPFs. bitePeak is not used.
+        hpf1.setHPF(sampleRate, 72.0, 0.72);
+        hpf2.setHPF(sampleRate, 72.0, 0.72);
+        lowRes.setPeak(sampleRate, 118.0, 1.8, 3.2);
+        midDip.setPeak(sampleRate, 1040.0, 1.06, -7.7);
+        notch1.setPeak(sampleRate, 3510.0, 3.85, -9.5);
+        airCut.setHighShelf(sampleRate, 8800.0, 0.8, -15.0);
+        lpf1.setLPF(sampleRate, 4850.0, 1.25);
+        lpf2.setLPF(sampleRate, 4850.0, 1.25);
+    } else if (presetIndex == 0) {
         // Clean 2x12 Open Back: airy, smooth mids, sparkling top
         hpf1.setHPF(sampleRate, 72.0, 0.72);
         hpf2.setHPF(sampleRate, 72.0, 0.72);
@@ -261,7 +272,9 @@ juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double 
         energy += static_cast<double>(data[i]) * static_cast<double>(data[i]);
 
     // Normalize RMS energy for consistent cab loudness
-    const double target = 0.38 * std::pow(10.0, static_cast<double>(kBuiltinLevelTrimDb) / 20.0);
+    double target = 0.38 * std::pow(10.0, static_cast<double>(kBuiltinLevelTrimDb) / 20.0);
+    if (presetIndex == 0 && cleanLaw == CleanLaw::fit)
+        target *= std::pow(10.0, -0.2 / 20.0); // the clean chain stays within 1 LU of the old cabinet (DI A03, B02)
     const float norm = (energy > 1e-9) ? static_cast<float>(target / std::sqrt(energy)) : 1.0f;
     for (int i = 0; i < irLen; ++i)
         data[i] *= norm;
@@ -449,7 +462,8 @@ juce::String DualCabIR::readIr(const juce::File& irFile, IrData& out) {
 }
 
 DualCabIR::IrData DualCabIR::builtinIr(int builtinPresetIndex) const {
-    return {synthesizeCabinetIR(builtinPresetIndex, sampleRate_), sampleRate_, false};
+    const auto law = cleanLaw_.load();
+    return {synthesizeCabinetIR(builtinPresetIndex, sampleRate_, law), sampleRate_, false, law};
 }
 
 // A new convolution with its engine already in: Convolution::prepare() builds it from the IR loaded just before,
@@ -690,6 +704,24 @@ void DualCabIR::loadBuiltinIR(int cabIndex, int builtinPresetIndex) {
     std::lock_guard<std::mutex> loadLock(cab.loadMutex);
     loadBuiltinLocked(cab, builtinPresetIndex);
     ++cab.revision;
+}
+
+// Every slot reads the law under its loadMutex: a pick made at the same time is either seen here or built with it.
+// Queued files and the remembered IR stay.
+void DualCabIR::reloadClean() {
+    for (auto& cab : cabs_) {
+        std::lock_guard<std::mutex> loadLock(cab.loadMutex);
+        if (!prepared_ || cab.source.fromFile || cab.source.buffer.getNumSamples() == 0 || cab.source.cleanLaw == cleanLaw_.load())
+            continue; // before prepare(): it builds everything itself
+        const auto info = [&cab] {
+            std::lock_guard<std::mutex> lock(cab.infoMutex);
+            return cab.info;
+        }();
+        if (info.isEmpty || info.isCustomIr || info.builtinPreset != 0)
+            continue;
+        publishLocked(cab, builtinIr(0));
+        ++cab.revision;
+    }
 }
 
 // A pick without a file is the newest one: files still queued for this slot must not land on top of it.

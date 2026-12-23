@@ -454,6 +454,60 @@ void fileCases() {
 }
 
 // Picks on all six slots from three threads, with switching, under sound.
+// The law of the built-in Clean cabinet (11-cln-cab) is one for A..F.
+void cleanLawCase() {
+    using Law = DualCabIR::CleanLaw;
+    const auto same = [](Rig& r, int i) {
+        for (int k = 0; k < kSlots; ++k) r.on(k, k == i);
+        r.slot(i) = r.slot(0); // the settings of A, on
+        r.slot(i).enabled = true;
+        r.cab.prepare(r.sr, r.block);
+        return r.run(8192);
+    };
+    std::array<std::vector<Vec>, 2> out;
+    for (const auto law : {Law::legacy, Law::fit}) {
+        auto& all = out[law == Law::fit ? 1 : 0];
+        for (int i = 0; i < kSlots; ++i) {
+            Rig r;
+            r.noise = true;
+            r.cab.setCleanLaw(law);
+            r.cab.loadBuiltinIR(i, 0);
+            all.push_back(same(r, i));
+        }
+        // C..F have no mic EQ, so they are compared with each other; the IR of all six is compared below.
+        check(all[1] == all[0] && std::all_of(all.begin() + 2, all.end(), [&all](const Vec& v) { return v == all[2]; }),
+              "one law: Clean gives the same samples in A and B, and in C..F");
+    }
+    check(out[0][0] != out[1][0], "the laws differ");
+
+    Rig r({1}); // B a file, D empty, the others Clean
+    for (int i : {0, 2, 4, 5}) r.cab.loadBuiltinIR(i, 0);
+    std::array<juce::uint32, kSlots> before{};
+    for (int i = 0; i < kSlots; ++i) before[static_cast<size_t>(i)] = r.cab.getIrRevision(i);
+    r.cab.setCleanLaw(Law::legacy);
+    r.cab.reloadClean();
+    r.cab.reloadClean(); // nothing left to do
+    bool counts = true;
+    for (int i = 0; i < kSlots; ++i)
+        counts = counts && r.cab.getIrRevision(i) - before[static_cast<size_t>(i)] == (i == 1 || i == 3 ? 0u : 1u);
+    check(counts && r.cab.getSlotInfo(1).isCustomIr && r.cab.getSlotInfo(3).isEmpty, "reloadClean() exchanges every Clean slot once, no file and no empty slot");
+
+    Rig fast;
+    fast.cab.setCleanLaw(Law::fit);
+    for (int i = 0; i < kSlots; ++i) fast.cab.loadBuiltinIR(i, 0);
+    std::vector<juce::AudioBuffer<float>> irs(static_cast<size_t>(kSlots));
+    double rate = 0.0;
+    fast.cab.setCleanLaw(Law::legacy);
+    fast.cab.reloadClean();
+    bool equal = true;
+    for (int i = 0; i < kSlots; ++i) {
+        auto& ir = irs[static_cast<size_t>(i)];
+        equal = equal && fast.cab.getConvolvedIr(i, ir, rate) && ir.getNumSamples() == irs[0].getNumSamples()
+             && std::equal(ir.getReadPointer(0), ir.getReadPointer(0) + ir.getNumSamples(), irs[0].getReadPointer(0));
+    }
+    check(equal, "after a change of the law in a prepared engine all six slots hold the same IR");
+}
+
 void raceCase(int block) {
     Rig r({0, 1, 2, 3, 4, 5}, 48000.0, block);
     r.noise = true;
@@ -548,6 +602,8 @@ int main() {
     switchCases(48000.0, 4096);
     idleCases();
     fileCases();
+    std::cout << "== Clean law\n";
+    cleanLawCase();
     std::cout << "== Threads\n";
     raceCase(64);
     raceCase(512);

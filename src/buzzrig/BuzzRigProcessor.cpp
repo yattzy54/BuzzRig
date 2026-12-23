@@ -3055,8 +3055,10 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     for (const auto& [p, normalised] : programTargets(index))
         if (!juce::exactlyEqual(p->convertFrom0to1(normalised), apvts_.getRawParameterValue(p->getParameterID())->load()))
             p->setValueNotifyingHost(normalised);
+    cabEngine_.setCleanLaw(DualCabIR::CleanLaw::fit); // the cabinets belong to the program, also in an old project (11-cln-cab)
     setProgramCab(0, program.cabA, program.userModels);
     setProgramCab(1, program.cabB, program.userModels);
+    cabEngine_.reloadClean();
 
     pendingPostFxReset_.store(true, std::memory_order_release);
     ++programEpoch_;
@@ -3101,6 +3103,8 @@ BuzzRigProcessor::ProgramStatus BuzzRigProcessor::getProgramStatus() {
         const bool same = info.isCustomIr || missingElement("CAB" + juce::String(cab)) != nullptr ? program.userModels : info.builtinPreset == (cab == 0 ? program.cabA : program.cabB);
         status.modified = !same && !cabEngine_.isLoadPending(cab);
     }
+    if ((program.cabA == 0 || program.cabB == 0) && cabEngine_.getCleanLaw() != DualCabIR::CleanLaw::fit)
+        status.modified = true; // saved when this program had the old Clean cabinet, and it still plays that one
     return status;
 }
 
@@ -3358,6 +3362,8 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
         xml->setAttribute("odToneLaw", "bank");
     if (odLaw == OverdrivePedal::Law::feedback)
         xml->setAttribute("odClipLaw", "feedback");
+    if (cabEngine_.getCleanLaw() == DualCabIR::CleanLaw::fit)
+        xml->setAttribute("cabCleanLaw", "fit"); // absent = the Clean cabinet before 11-cln-cab
     if (const int program = currentProgram_.load(std::memory_order_relaxed); program >= 0)
         xml->setAttribute(kProgramAttribute, program); // absent = none: such states stay byte-identical to before
 
@@ -3649,6 +3655,9 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
         xmlState->removeChildElement(re, true);
     }
 
+    // Clean cabinet (11-cln-cab): before the slots, which are built with it.
+    cabEngine_.setCleanLaw(xmlState->getStringAttribute("cabCleanLaw") == "fit" ? DualCabIR::CleanLaw::fit : DualCabIR::CleanLaw::legacy);
+    xmlState->removeAttribute("cabCleanLaw");
     if (auto* cabXml = xmlState->getChildByName("CAB_SLOTS")) {
         for (auto* slotEl : cabXml->getChildIterator()) {
             const int idx = slotEl->getIntAttribute("index", -1);
@@ -3688,6 +3697,7 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
         }
         xmlState->removeChildElement(cabXml, true);
     }
+    cabEngine_.reloadClean(); // slots the state has not picked again
 
     // DRT Filter law (07-drt-filter): only states written by this law carry the marker; all older ones keep the old filter.
     drtLegacyFilter_.store(xmlState->getStringAttribute("drtFilterLaw") != "rc", std::memory_order_relaxed);
@@ -3954,7 +3964,7 @@ bool BuzzRigProcessor::isRigLive(const juce::XmlElement& rig) {
             return false;
     }
     const auto live = createRigXml(false);
-    for (const char* law : {"drtFilterLaw", "odToneLaw", "odClipLaw"})
+    for (const char* law : {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw"})
         if (rig.getStringAttribute(law) != live->getStringAttribute(law))
             return false;
     for (const char* slots : {"NAM_SLOTS", "PEDAL_NAM", "CAB_SLOTS"}) {

@@ -69,6 +69,10 @@ public:
     // (V2 stage 3, S1 impulse, 80 Hz–8 kHz energy within ±0.2 dB). States < v5 get +2.5 dB on Cab A/B Level.
     static constexpr float kBuiltinLevelTrimDb = -2.5f;
 
+    // Filters of built-in preset 0 (11-cln-cab): fit = the cabinet the owner chose by ear for new projects,
+    // legacy = the one before it, bit for bit. One law for all slots, so that they cannot differ.
+    enum class CleanLaw { legacy, fit };
+
     DualCabIR();
     ~DualCabIR();
 
@@ -108,6 +112,13 @@ public:
 
     // Load one of the 4 built-in synthetic studio cabinet IRs (0=Clean 2x12, 1=Rust 4x12 Modern, 2=Hot 4x12 OS, 3=BuzzOuter 4x12 Custom)
     void loadBuiltinIR(int cabIndex, int builtinPresetIndex);
+
+    // setCleanLaw() decides what the next builds of preset 0 sound like; reloadClean() then exchanges, with the usual
+    // crossfade, the IR of every slot that still plays preset 0 of the other law. Separate, so that a state restore
+    // that picks the cabinets in between does not play one it is about to replace. Not for the audio thread.
+    void setCleanLaw(CleanLaw law) noexcept { cleanLaw_.store(law); }
+    CleanLaw getCleanLaw() const noexcept { return cleanLaw_.load(); }
+    void reloadClean();
 
     // Clear any remembered custom IR on a cab slot. A and B revert to BuzzOuter 4x12 built-in, C..F become empty
     void clearCustomIR(int cabIndex);
@@ -173,6 +184,7 @@ private:
         juce::AudioBuffer<float> buffer;
         double sampleRate = 0.0;
         bool fromFile = false; // files are trimmed and normalised by JUCE, the built-in IRs already are
+        CleanLaw cleanLaw = CleanLaw::fit; // of a built-in IR
     };
 
     struct CabUnit {
@@ -252,7 +264,7 @@ private:
     void loadBuiltinLocked(CabUnit& cab, int builtinPresetIndex);
     void loadActiveLocked(CabUnit& cab);
 
-    static juce::AudioBuffer<float> synthesizeCabinetIR(int presetIndex, double sampleRate);
+    static juce::AudioBuffer<float> synthesizeCabinetIR(int presetIndex, double sampleRate, CleanLaw cleanLaw);
     void updateCabFilters(CabUnit& cab, float hpfHz, float lpfHz, float pos, float dist);
 
     static constexpr int kFilterUpdateInterval = 32;
@@ -275,6 +287,7 @@ private:
     float paramSmoothCoef_ = 0.002f;
     float filterGlideCoef_ = 0.04f; // per kFilterUpdateInterval samples, ~15 ms
     std::atomic<bool> prepared_{false};
+    std::atomic<CleanLaw> cleanLaw_{CleanLaw::fit};
 };
 
 } // namespace buzzrig
