@@ -168,6 +168,15 @@ private:
                 pos = 1.0;
                 std::fill(fifo.begin(), fifo.end(), 0.0f);
             }
+            // reset() + prime(primed), but as if the constant x had been streaming through until now. Audio thread too.
+            void settle(float x, int primed) noexcept {
+                reset();
+                std::array<float, 8> in, out; // more than the interpolator remembers; ratio 1 leaves its position alone
+                in.fill(x);
+                interp.process(1.0, in.data(), out.data(), static_cast<int>(in.size()));
+                std::fill(fifo.begin(), fifo.end(), x);
+                prime(primed);
+            }
             void prime(int zeros) noexcept { count = std::min(zeros, static_cast<int>(fifo.size()) / 2); }
             void push(const float* in, int n) noexcept {
                 n = std::min(n, static_cast<int>(fifo.size()) - 8 - count);
@@ -229,6 +238,7 @@ private:
         int resamplerLatency = 0;
         double runRate = 48000.0;  // rate the NAM cores run at (model rate when resampling, else host rate)
         int maxRunBlock = 0;       // capacity passed to nam::DSP::Reset (reused by resetState)
+        float silentLevel = 0.0f;  // constant output of the core at zero input, before the loudness gain (buildModel)
         int downPrime = 0;         // zeros priming the model -> host FIFO (see prepareForHost)
         std::vector<float> resampIn;
         std::vector<float> resampOut;
@@ -241,7 +251,15 @@ private:
         // Control thread only, while process() is not running: nam::DSP::Reset rebuilds and pre-warms the core and
         // therefore allocates.
         void resetState();
+        // The channel starts playing after the built-in amp (05-nam-switch-click). Restarts its converters as if the
+        // core had been silent until now and returns the constant level processMono() puts out on silence.
+        // Audio thread: constant time, no allocation; the core itself is not touched.
+        float startFromSilence(bool isRight, bool applyLoudnessNorm) noexcept;
         void processMono(float* data, int numSamples, bool isRight, bool applyLoudnessNorm);
+        float normGain(bool applyLoudnessNorm) const noexcept {
+            return (applyLoudnessNorm && info.hasLoudness) ? loudnessScale : 1.0f;
+        }
+        static float cleanOutput(float y) noexcept { return std::isfinite(y) ? std::clamp(y, -8.0f, 8.0f) : 0.0f; }
     };
 
     // Coefficients and state in double: in float the low-frequency filters add roundoff noise that grows with the sample
@@ -285,6 +303,7 @@ private:
         Biquad dcBlock;
         Biquad fizzLpf;
 
+        bool dcFromBuiltin = false; // dcBlock holds the constant level of the built-in stages, not that of a NAM model
         bool coeffsValid = false;
         double lastSr = 0.0;
         int lastChannel = -1;

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace buzzrig {
 
@@ -14,7 +15,8 @@ constexpr double kTargetLoudnessDb = -18.0;
 
 // Run on a disposable model on the loading thread, before the slot is published.
 // Inspect raw NAM output: processMono's finite check and clamp would hide a defective model.
-bool validateNamOutput(nam::DSP& dsp, double hostRate) {
+// silentLevel: the constant output it settles to at zero input.
+bool validateNamOutput(nam::DSP& dsp, double hostRate, double& silentLevel) {
     constexpr int block = 512;
     constexpr int blocksPerSignal = 8;
     constexpr double maxOutput = 128.0;
@@ -41,6 +43,8 @@ bool validateNamOutput(nam::DSP& dsp, double hostRate) {
         for (const double sample : output)
             if (!std::isfinite(sample) || std::abs(sample) > maxOutput)
                 return false;
+        if (b == blocksPerSignal - 1) // the end of the silence that comes first
+            silentLevel = output.back();
     }
     return true;
 }
@@ -156,6 +160,7 @@ void NamAmpEngine::ToneStack::reset() noexcept {
     depthShelf.reset();
     dcBlock.reset();
     fizzLpf.reset();
+    dcFromBuiltin = false;
     coeffsValid = false;
 }
 
@@ -433,12 +438,21 @@ void NamAmpEngine::LoadedNam::resetState() {
     }
 }
 
+float NamAmpEngine::LoadedNam::startFromSilence(bool isRight, bool applyLoudnessNorm) noexcept {
+    const float level = cleanOutput(silentLevel * normGain(applyLoudnessNorm));
+    if (needsResample) {
+        (isRight ? upR : upL).reset();
+        (isRight ? downR : downL).settle(level, downPrime);
+    }
+    return level;
+}
+
 void NamAmpEngine::LoadedNam::processMono(float* data, int numSamples, bool isRight, bool applyLoudnessNorm) {
     auto* dsp = (isRight && dspR) ? dspR.get() : dspL.get();
     if (!dsp || numSamples <= 0)
         return;
 
-    const float normGain = (applyLoudnessNorm && info.hasLoudness) ? loudnessScale : 1.0f;
+    const float gain = normGain(applyLoudnessNorm);
 
     if (!needsResample) {
         const int maxChunk = static_cast<int>(namIn.size());
@@ -455,9 +469,7 @@ void NamAmpEngine::LoadedNam::processMono(float* data, int numSamples, bool isRi
             dsp->process(&inPtr, &outPtr, n);
 
             for (int i = 0; i < n; ++i) {
-                float y = static_cast<float>(namOut[static_cast<size_t>(i)]) * normGain;
-                if (!std::isfinite(y)) y = 0.0f;
-                chunkData[i] = std::clamp(y, -8.0f, 8.0f);
+                chunkData[i] = cleanOutput(static_cast<float>(namOut[static_cast<size_t>(i)]) * gain);
             }
         }
         return;
@@ -490,9 +502,7 @@ void NamAmpEngine::LoadedNam::processMono(float* data, int numSamples, bool isRi
             dsp->process(&inPtr, &outPtr, modelSamples);
 
             for (int i = 0; i < modelSamples; ++i) {
-                float y = static_cast<float>(namOut[static_cast<size_t>(i)]) * normGain;
-                if (!std::isfinite(y)) y = 0.0f;
-                resampOut[static_cast<size_t>(i)] = std::clamp(y, -8.0f, 8.0f);
+                resampOut[static_cast<size_t>(i)] = cleanOutput(static_cast<float>(namOut[static_cast<size_t>(i)]) * gain);
             }
             down.push(resampOut.data(), modelSamples);
         }
@@ -797,7 +807,8 @@ juce::String NamAmpEngine::buildModel(const NamRequest& request, double hostRate
         // The wrapper sends one input and one output to each NAM instance.
         if (validationDsp->NumInputChannels() != 1 || validationDsp->NumOutputChannels() != 1)
             return "NAM model must have one input and one output.";
-        if (!validateNamOutput(*validationDsp, hostRate))
+        double silentLevel = 0.0;
+        if (!validateNamOutput(*validationDsp, hostRate, silentLevel))
             return "NAM model produced non-finite or excessive output during validation.";
         validationDsp.reset();
 
@@ -814,6 +825,7 @@ juce::String NamAmpEngine::buildModel(const NamRequest& request, double hostRate
         if (loaded->expectedSampleRate <= 0.0)
             loaded->expectedSampleRate = 48000.0;
 
+        loaded->silentLevel = static_cast<float>(silentLevel);
         loaded->info = requestedInfo(request);
         loaded->info.hasLoudness = dspL->HasLoudness();
         loaded->info.loudnessDb = dspL->HasLoudness() ? dspL->GetLoudness() : kTargetLoudnessDb;
@@ -1059,6 +1071,11 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
     // Core Amp Stage: NAM Neural Inference OR Built-in Multi-Stage Tube Amp
     if (runNam) {
         for (int c = 0; c < procCh; ++c) {
+            // After the built-in amp the DC blocker holds the constant level of its stages. A NAM start, a model swap
+            // and a channel that never played the built-in amp keep their state.
+            auto& ts = toneStack_[static_cast<size_t>(c)];
+            if (std::exchange(ts.dcFromBuiltin, false))
+                ts.dcBlock.settle(static_cast<double>(activeNam->startFromSilence(c == 1, params.normalizeNam)));
             activeNam->processMono(buffer.getWritePointer(c), numSamples, c == 1, params.normalizeNam);
         }
         smoothedTubeGain_ = gain01;
@@ -1074,6 +1091,7 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
                 toneStack_[static_cast<size_t>(c)].dcBlock.settle(
                     static_cast<double>(tb.settle(activeAmpChannel, smoothedTubeGain_, params.bright)));
             }
+            toneStack_[static_cast<size_t>(c)].dcFromBuiltin = true;
             float gTube = smoothedTubeGain_;
             for (int i = 0; i < numSamples; ++i) {
                 gTube += coef * (gain01 - gTube);

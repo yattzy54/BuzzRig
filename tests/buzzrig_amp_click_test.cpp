@@ -8,6 +8,9 @@
 //   * a note from sample 0 sounds as after a long silence: no fade-in, no missing energy in the first 5 ms;
 //   * reset() while playing gives the samples of a fresh engine; a channel change under a sine makes no step;
 //   * nothing is allocated in process();
+//   * built-in -> NAM and back (05-nam-switch-click) is as silent: models of 44.1 and 48 kHz with and without a constant
+//     output of their own, normalised or not, also together with a channel change, a load into the playing channel, a
+//     clear, and mono / stereo changes in between. After a reset() NAM starts as in a fresh engine;
 //   * the full processor with its default settings is silent as well.
 // Exit code 0 = all PASS, 1 = one or more FAIL.
 
@@ -205,6 +208,101 @@ void silentChanges(double sr, int ch, const juce::File& tap) {
     }
 }
 
+// One LSTM cell with a short memory plus a constant output. Unlike a Linear model it runs at its own rate only, so another
+// host rate brings in the stream converters. Loudness -12 dB: the normalisation halves the output.
+juce::File writeBiased(const juce::File& dir, int rate, double bias) {
+    const auto f = dir.getChildFile("biased" + juce::String(rate) + (bias != 0.0 ? "b" : "z") + ".nam");
+    // Gate rows (input weight, state weight) x 4, gate biases, initial state h and c, head weight, head bias.
+    f.replaceWithText("{\"version\":\"0.5.4\",\"metadata\":{\"loudness\":-12.0},\"architecture\":\"LSTM\","
+                      "\"config\":{\"num_layers\":1,\"input_size\":1,\"hidden_size\":1},"
+                      "\"weights\":[0,0,0,0,1,0,0,0, 2,-3,0,2, 0,0, 0.5," + juce::String(bias, 4)
+                      + "],\"sample_rate\":" + juce::String(rate) + "}");
+    return f;
+}
+
+void silentNamSwitches(double sr, int ch, const juce::File& dir) {
+    const auto at = std::string(kNames[ch]) + " " + fmt(sr / 1000.0) + "k ";
+    AmpChannelParams builtin;
+    builtin.useNam = false;
+    const AmpChannelParams nam;
+    for (int rate : {44100, 48000})
+        for (double bias : {0.0, 0.05}) {
+            const auto model = writeBiased(dir, rate, bias);
+            const auto what = at + "NAM " + std::to_string(rate) + (bias != 0.0 ? " with a constant output: " : ": ");
+            int allocs = 0;
+            double worst = 0;
+            for (int block : {1, 64, 512})
+                for (bool stereo : {false, true})
+                    for (bool normalise : {false, true}) {
+                        auto p = nam;
+                        p.normalizeNam = normalise;
+                        Eng e(sr, block);
+                        e.stereo = stereo;
+                        check(e.e.loadNamModel(ch, model).isEmpty(), what + "fixture loads");
+                        e.silence(100.0, ch, builtin);
+                        for (int i = 0; i < 2; ++i) {
+                            worst = std::max(worst, peak(e.silence(100.0, ch, p)));
+                            worst = std::max(worst, peak(e.silence(100.0, ch, builtin)));
+                        }
+                        allocs += e.allocs;
+                    }
+            quiet(what + "built-in -> NAM -> built-in, twice", worst);
+            check(allocs == 0, what + "no allocations", std::to_string(allocs));
+
+            {
+                Eng e(sr, 64);
+                e.e.loadNamModel(ch, model);
+                e.silence(300.0, ch, builtin);
+                worst = peak(e.silence(300.0, ch, knobs(9.0f, 8.0f, 7.0f, true)));
+                quiet(what + "together with other knobs", worst);
+            }
+
+            worst = 0;
+            for (int to = 0; to < 4; ++to) {
+                if (to == ch) continue;
+                Eng e(sr, 64);
+                e.stereo = true;
+                e.e.loadNamModel(to, model); // only the other channel has a model
+                e.silence(300.0, ch, nam);
+                worst = std::max(worst, peak(e.silence(300.0, to, nam)));
+                worst = std::max(worst, peak(e.silence(300.0, ch, nam)));
+            }
+            quiet(what + "together with a channel change, there and back", worst);
+            {
+                Eng e(sr, 64);
+                e.silence(300.0, ch, nam);
+                e.e.loadNamModel(ch, model);
+                worst = peak(e.silence(300.0, ch, nam));
+                e.e.clearNamModel(ch);
+                quiet(what + "loaded into the playing channel, then cleared", std::max(worst, peak(e.silence(300.0, ch, nam))));
+            }
+            for (bool monoBuiltin : {false, true}) { // the right channel sleeps in between, first as NAM, then as built-in
+                Eng e(sr, 64);
+                e.e.loadNamModel(ch, model);
+                e.stereo = true;
+                e.silence(100.0, ch, builtin);
+                e.stereo = false;
+                worst = peak(e.silence(100.0, ch, monoBuiltin ? builtin : nam));
+                e.stereo = true;
+                worst = std::max(worst, peak(e.silence(300.0, ch, nam)));
+                quiet(what + (monoBuiltin ? "stereo built-in -> mono built-in -> stereo NAM" : "stereo built-in -> mono NAM -> stereo NAM"), worst);
+            }
+            for (bool prepare : {false, true}) {
+                Eng fresh(sr, 64), used(sr, 64);
+                fresh.stereo = used.stereo = true;
+                fresh.e.loadNamModel(ch, model);
+                used.e.loadNamModel(ch, model);
+                used.run(static_cast<int>(sr * 0.2), ch, builtin, 0.2);
+                if (prepare) used.e.prepare(sr, 64);
+                else used.e.reset();
+                used.pos = 0;
+                const int n = static_cast<int>(sr * 0.1);
+                check(used.run(n, ch, nam, 0.2) == fresh.run(n, ch, nam, 0.2),
+                      what + (prepare ? "prepare()" : "reset()") + " after the built-in amp: NAM starts as in a fresh engine");
+            }
+        }
+}
+
 void notes(double sr, int ch) {
     const auto at = std::string(kNames[ch]) + " " + fmt(sr / 1000.0) + "k ";
     const int n = static_cast<int>(sr * 0.1), ms5 = static_cast<int>(sr * 0.005);
@@ -283,6 +381,7 @@ int main() {
         for (int ch = 0; ch < 4; ++ch) {
             silentStart(sr, ch);
             silentChanges(sr, ch, tap);
+            silentNamSwitches(sr, ch, dir);
             notes(sr, ch);
             for (bool stereo : {false, true}) processorStart(sr, ch, stereo);
         }
