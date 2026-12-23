@@ -248,9 +248,9 @@ void NamAmpEngine::BuiltinTubeState::prepare(double sr) {
     lastVoicingChannel_ = -1;
 }
 
-void NamAmpEngine::BuiltinTubeState::updateVoicing(int ampChannel) noexcept {
+bool NamAmpEngine::BuiltinTubeState::updateVoicing(int ampChannel) noexcept {
     if (ampChannel == lastVoicingChannel_)
-        return;
+        return false;
 
     // Inter-stage coupling HPF: 95 Hz, RUST 40 Hz (see below).
     stage1Hpf.setHPF(sr_, ampChannel == 1 ? 40.0 : 95.0, 0.707);
@@ -276,12 +276,22 @@ void NamAmpEngine::BuiltinTubeState::updateVoicing(int ampChannel) noexcept {
         voicingMid.setPeak(sr_, 850.0, 0.80, -5.0);
     }
     lastVoicingChannel_ = ampChannel;
+    return true;
 }
 
-float NamAmpEngine::BuiltinTubeState::processSample(float x, int ampChannel, float gain01, bool bright) noexcept {
+// One sample through the stages, or (Settle) the filters set to their steady state for a constant input x.
+template <bool Settle>
+float NamAmpEngine::BuiltinTubeState::runStages(float x, int ampChannel, float gain01, bool bright) noexcept {
+    const auto run = [](Biquad& filter, double in) noexcept {
+        if constexpr (Settle) return filter.settle(in);
+        else return filter.process(in);
+    };
+
     // Power supply sag envelope
-    const float ax = std::abs(x);
-    sagEnv += (ax > sagEnv ? 0.004f : 0.0003f) * (ax - sagEnv);
+    if constexpr (!Settle) {
+        const float ax = std::abs(x);
+        sagEnv += (ax > sagEnv ? 0.004f : 0.0003f) * (ax - sagEnv);
+    }
     const float sagComp = 1.0f / (1.0f + 0.35f * sagEnv);
 
     float out = 0.0f;
@@ -295,38 +305,46 @@ float NamAmpEngine::BuiltinTubeState::processSample(float x, int ampChannel, flo
     } else if (ampChannel == 1) {
         // RUST: Aggressive high-gain crunch / tight metal rhythm
         const float drive1 = 1.2f + gain01 * 15.0f;
-        const float xp = static_cast<float>(rstPreHpf.process(static_cast<double>(x))) * rstPreGain;   // pre-emphasis (see updateVoicing)
+        const float xp = static_cast<float>(run(rstPreHpf, static_cast<double>(x))) * rstPreGain;   // pre-emphasis (see updateVoicing)
         float s = softTriode(xp * drive1, 0.14f, 0.25f);
-        s = static_cast<float>(stage1Hpf.process(static_cast<double>(s)));
+        s = static_cast<float>(run(stage1Hpf, static_cast<double>(s)));
         s = softTriode(s * (1.5f + gain01 * 5.2f), -0.18f, 0.32f);
-        s = static_cast<float>(stage3Lpf.process(static_cast<double>(s)));
+        s = static_cast<float>(run(stage3Lpf, static_cast<double>(s)));
         s = std::tanh(s * (1.4f + gain01 * 2.4f) * sagComp);
         out = s * 0.30f;
     } else if (ampChannel == 3) {
         // BUZZ: Raw, gritty BuzzÖuter alt-metal / punk-metal multi-stage asymmetric saturation
         const float drive1 = 1.6f + gain01 * 20.0f;
         float s = softTriode(x * drive1, 0.20f, 0.34f);
-        s = static_cast<float>(stage1Hpf.process(static_cast<double>(s)));
+        s = static_cast<float>(run(stage1Hpf, static_cast<double>(s)));
         s = softTriode(s * (1.6f + gain01 * 7.0f), -0.24f, 0.40f);
-        s = static_cast<float>(stage2Hpf.process(static_cast<double>(s)));
+        s = static_cast<float>(run(stage2Hpf, static_cast<double>(s)));
         s = softTriode(s * (1.5f + gain01 * 4.5f), 0.14f, 0.26f);
-        s = static_cast<float>(stage3Lpf.process(static_cast<double>(s)));
+        s = static_cast<float>(run(stage3Lpf, static_cast<double>(s)));
         s = std::tanh(s * (1.5f + gain01 * 2.1f) * sagComp);
         out = s * 0.29f;
     } else {
         // HOT: Ultra-high-gain modern tight lead & chug (asymmetric power stage retains even harmonics)
         const float drive1 = 1.6f + gain01 * 24.5f;
         float s = softTriode(x * drive1, 0.18f, 0.28f);
-        s = static_cast<float>(stage1Hpf.process(static_cast<double>(s)));
+        s = static_cast<float>(run(stage1Hpf, static_cast<double>(s)));
         s = softTriode(s * (1.6f + gain01 * 8.5f), -0.22f, 0.38f);
-        s = static_cast<float>(stage2Hpf.process(static_cast<double>(s)));
+        s = static_cast<float>(run(stage2Hpf, static_cast<double>(s)));
         s = softTriode(s * (1.6f + gain01 * 5.0f), 0.22f, 0.35f);
-        s = static_cast<float>(stage3Lpf.process(static_cast<double>(s)));
+        s = static_cast<float>(run(stage3Lpf, static_cast<double>(s)));
         s = softTriode(s * (1.5f + gain01 * 2.1f) * sagComp, 0.14f, 0.24f);
         out = s * 0.28f;
     }
 
-    return static_cast<float>(powerLpf.process(voicingMid.process(voicingLow.process(static_cast<double>(out)))));
+    return static_cast<float>(run(powerLpf, run(voicingMid, run(voicingLow, static_cast<double>(out)))));
+}
+
+float NamAmpEngine::BuiltinTubeState::processSample(float x, int ampChannel, float gain01, bool bright) noexcept {
+    return runStages<false>(x, ampChannel, gain01, bright);
+}
+
+float NamAmpEngine::BuiltinTubeState::settle(int ampChannel, float gain01, bool bright) noexcept {
+    return runStages<true>(0.0f, ampChannel, gain01, bright);
 }
 
 // ============================================================================
@@ -1044,11 +1062,18 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
             activeNam->processMono(buffer.getWritePointer(c), numSamples, c == 1, params.normalizeNam);
         }
         smoothedTubeGain_ = gain01;
+        for (auto& tb : tubeState_) tb.bypassed();
     } else {
+        if (procCh < 2) tubeState_[1].bypassed();
         for (int c = 0; c < procCh; ++c) {
             float* ptr = buffer.getWritePointer(c);
             auto& tb = tubeState_[static_cast<size_t>(c)];
-            tb.updateVoicing(activeAmpChannel);
+            // First block after prepare() / reset(), another channel, or these stages were not in use until now.
+            if (tb.updateVoicing(activeAmpChannel)) {
+                if (c == 0) smoothedTubeGain_ = gain01; // a new sound: no glide from the gain of the previous one
+                toneStack_[static_cast<size_t>(c)].dcBlock.settle(
+                    static_cast<double>(tb.settle(activeAmpChannel, smoothedTubeGain_, params.bright)));
+            }
             float gTube = smoothedTubeGain_;
             for (int i = 0; i < numSamples; ++i) {
                 gTube += coef * (gain01 - gTube);

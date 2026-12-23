@@ -14,21 +14,21 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 190** · ✅ 48 · 🟡 96 · 🔄 4 · ➡️ 0 · ⬜ 42 · ⛔ 0
+**Всего 191** · ✅ 48 · 🟡 97 · 🔄 3 · ➡️ 0 · ⬜ 43 · ⛔ 0
 
-## Сейчас в работе (4)
+## Сейчас в работе (3)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`05-amp-click`](TASKS.md) | MVP M1 | щелчок усилителя при старте на тишине |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`24-rig-ab`](TASKS.md) | MVP M5 | Сравнение A/B всего рига |
 
-## Можно брать по порядку волн (12)
+## Можно брать по порядку волн (13)
 
 | ID | Волна | Задача |
 |---|---|---|
+| ⬜ [`05-nam-switch-click`](TASKS.md) | MVP M1 | щелчок при переходе со встроенного усилителя на NAM в тишине |
 | ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости |
 | ⬜ [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
 | ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
@@ -172,7 +172,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/12 готово, 8 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/13 готово, 9 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -182,7 +182,8 @@
 - 🟡 `05-amp-cab-choice` — кнопка `CAB: ASK/OFF/KEEP`, 22/22; осталось: живое окно ([отчёт](iterations/05-amp-cab-choice.md))
 - 🟡 `05-nam-start` — модель NAM готова с первого отсчёта; осталось: хост, слух ([отчёт](iterations/05-nam-start.md))
 - 🟡 `05-amp-start` — первые 15 мс усилителя; осталось: хост, слух ([отчёт](iterations/05-amp-start.md))
-- 🔄 `05-amp-click` — щелчок усилителя при старте на тишине
+- 🟡 `05-amp-click` — щелчка при старте, сбросе и смене канала нет, на тишине ниже −290 dBFS; осталось: хост, слух ([отчёт](iterations/05-amp-click.md))
+- ⬜ `05-nam-switch-click` — щелчок при переходе со встроенного усилителя на NAM в тишине
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 - 🟡 `05-pedal-block` — Pedal NAM при блоке больше подготовленного; осталось: хост, слух ([отчёт](iterations/05-pedal-block.md))

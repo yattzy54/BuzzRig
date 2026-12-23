@@ -264,6 +264,13 @@ private:
             z2 = b2 * x - a2 * y;
             return y;
         }
+        // The state an endless constant input x leaves behind; returns the output it has settled to.
+        inline Sample settle(Sample x) noexcept {
+            const Sample y = x * (b0 + b1 + b2) / (Sample(1) + a1 + a2);
+            z2 = b2 * x - a2 * y;
+            z1 = b1 * x - a1 * y + z2;
+            return y;
+        }
     };
     using Biquad = BiquadOf<double>;
 
@@ -314,8 +321,16 @@ private:
         float sagEnv = 0.0f;
         void reset() noexcept;
         void prepare(double sr);
-        void updateVoicing(int ampChannel) noexcept;
+        // True if the stages now belong to another channel than their state does: settle() has to follow.
+        bool updateVoicing(int ampChannel) noexcept;
+        // Not in use (NAM or mono input): what the stages hold is out of date when they are used again.
+        void bypassed() noexcept { lastVoicingChannel_ = -1; }
         float processSample(float x, int ampChannel, float gain01, bool bright) noexcept;
+        // Biased stages put out a constant level at zero input. Starts every filter between them from the state long
+        // silence leaves (from zero they click, 05-amp-click) and returns the constant output level. Constant time.
+        float settle(int ampChannel, float gain01, bool bright) noexcept;
+        template <bool Settle>
+        float runStages(float x, int ampChannel, float gain01, bool bright) noexcept;
     };
 
     struct Slot {

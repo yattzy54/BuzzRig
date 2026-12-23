@@ -385,6 +385,17 @@ target_link_libraries(buzzrig_ir_start_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Built-in amp silent on silence from sample 0 (v3 card 05-amp-click): engine and full processor.
+add_executable(buzzrig_amp_click_test tests/buzzrig_amp_click_test.cpp)
+target_include_directories(buzzrig_amp_click_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_amp_click_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_amp_click_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # NAM models ready from sample 0 (v3 card 05-nam-start): real processor, one WaveNet capture from the NAM Core examples.
 add_executable(buzzrig_nam_start_test tests/buzzrig_nam_start_test.cpp)
 target_include_directories(buzzrig_nam_start_test PRIVATE
