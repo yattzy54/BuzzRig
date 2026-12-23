@@ -1,5 +1,5 @@
 // TractCards — the planned modules of the PITCH, DRIVE, MOD, AMP, EQ and CAB tabs as data (16-ui-tract). Only
-// SUB (21-sub-block), PRE-EQ (10-eq-connect) and HM-2 (21-hm2) are connected, by the editor; nothing here processes audio. The connecting tasks attach to control(id);
+// SUB (21-sub-block), PRE-EQ (10-eq-connect), HM-2 (21-hm2) and the EQ position (12-eq-position) are connected, by the editor; nothing here processes audio. The connecting tasks attach to control(id);
 // card ids and control ids are stable. A control set holds only what the task card or the DSP header names; ranges and
 // defaults are shown only where one of them defines them.
 #pragma once
@@ -35,36 +35,41 @@ private:
     juce::StringArray lines_;
 };
 
-// 12-eq-position: {Pre-Cab, End}, default Pre-Cab. One row beside the Doubler list, so not a card; it looks and behaves
-// like the controls of a card that is not connected.
-class EqPositionStub : public juce::Component {
+// 12-eq-position: where the EQ stands, and what that means with the present Doubler position. One row beside the Doubler
+// list, so not a card.
+class EqPositionRow : public juce::Component {
 public:
-    static constexpr const char* kText = "EQ POSITION: NOT CONNECTED";
-
-    EqPositionStub() {
-        setComponentID("eqPositionStub");
-        caption_.setText(kText, juce::dontSendNotification);
-        caption_.setFont(tokens::typography::displayFont(10.0f, true, tokens::typography::labelTracking));
-        caption_.setColour(juce::Label::textColourId, juce::Colour{0xffffb84d});
-        caption_.setJustificationType(juce::Justification::centredLeft);
-        caption_.setInterceptsMouseClicks(false, false);
-        addAndMakeVisible(caption_);
-        choice_.setComponentID("eqPosition");
+    EqPositionRow() {
+        setComponentID("eqPositionRow");
+        for (auto* l : {&caption_, &place_}) {
+            l->setFont(tokens::typography::displayFont(10.0f, true, tokens::typography::labelTracking));
+            l->setColour(juce::Label::textColourId, tokens::text::secondary);
+            l->setJustificationType(juce::Justification::centredLeft);
+            l->setInterceptsMouseClicks(false, false);
+            addAndMakeVisible(*l);
+        }
+        caption_.setText("EQ POSITION", juce::dontSendNotification);
         choice_.setTitle("EQ position");
-        choice_.setEnabled(false);
-        choice_.setAlpha(0.55f);
+        choice_.setWantsKeyboardFocus(true);
+        choice_.setHasFocusOutline(true);
         addAndMakeVisible(choice_);
-        setInterceptsMouseClicks(false, false);
+        showPlace(false);
     }
     EffectCard::Segments& choice() noexcept { return choice_; }
+    void showPlace(bool doublerAtEnd) {
+        place_.setText(choice_.getSelectedIndex() == 0 ? "BETWEEN AMP AND CAB"
+                       : doublerAtEnd ? "END OF CHAIN, BEFORE THE DOUBLER" : "END OF CHAIN, AFTER THE DOUBLER", juce::dontSendNotification);
+    }
+    juce::String placeText() const { return place_.getText(); }
     void resized() override {
         auto area = getLocalBounds();
-        choice_.setBounds(area.removeFromRight(140));
-        caption_.setBounds(area);
+        caption_.setBounds(area.removeFromLeft(100));
+        choice_.setBounds(area.removeFromLeft(140));
+        place_.setBounds(area.withTrimmedLeft(8));
     }
 
 private:
-    juce::Label caption_;
+    juce::Label caption_, place_;
     EffectCard::Segments choice_{"eqPosition", {"PRE-CAB", "END"}};
 };
 

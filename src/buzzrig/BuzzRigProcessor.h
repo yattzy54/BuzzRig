@@ -321,6 +321,10 @@ inline constexpr const char* kHm2Level     = "hm2Level";
 
 // SUB (21-sub-block): octave down below 125 Hz, taken after Gate and Transpose, added after the Cab. Section PITCH. 0 % = off.
 inline constexpr const char* kSubLevel     = "subLevel";     // 0..100 %
+
+// EQ position (12-eq-position, R1): 0 = Pre-Cab (default, the only place of older builds), 1 = End: behind the time effects, before the
+// Doubler in its Studio position.
+inline constexpr const char* kEqPosition   = "eqPosition";
 } // namespace param
 
 // 24-rig-ab: the parameters that belong to the project, not to side A or B: a side switch or a side copy leaves them alone.
@@ -708,10 +712,37 @@ private:
     PhaserPedal phsrPedal_;
     ChorusPedal chrPedal_;
     NamAmpEngine ampEngine_;
-    GraphicEQ9 eq9_;
-    Api550bEQ eqApi_;
-    Ssl4000EQ eqSsl_;
-    Neve1073EQ eqNeve_;
+    // 12-eq-position: one set of the four models for each place. Only the selected set runs. A change runs the other set unheard
+    // for 30 ms, so that its filters are settled, and then crossfades the two over 10 ms.
+    // Two half-open EQs in series would raise the level (up to 6 dB with strong settings), so the law of the fade follows the gain g
+    // the EQ has on the signal just before it: the two places give g^(1-w) and g^w.
+    struct EqSettings {
+        bool on = false; // section switch
+        int mode = 0;
+        std::array<float, 9> gains{};
+        float hpfHz = 0.0f, lpfHz = 0.0f;
+        Api550bParams api;
+        Ssl4000Params ssl;
+        Neve1073Params neve;
+    };
+    struct EqSet {
+        GraphicEQ9 classic;
+        Api550bEQ api;
+        Ssl4000EQ ssl;
+        Neve1073EQ neve;
+        void prepare(double sampleRate);
+        void reset();
+        void process(juce::AudioBuffer<float>& buffer, const EqSettings& s, bool run); // run = false: clears the models once, no audio
+    };
+    EqSettings readEqSettings() const noexcept;
+    void processEqAt(bool end, juce::AudioBuffer<float>& buffer, const EqSettings& s) noexcept;
+    int eqPositionAt(int samples) const noexcept; // eqPos_ that many samples after the start of the block
+    EqSet eqPreCab_, eqEnd_;
+    // Audio thread: 0 = Pre-Cab, eqFadeLength_ = End, in between both are heard.
+    int eqPos_ = 0, eqFadeLength_ = 480;
+    int eqTarget_ = 0, eqWarmupLeft_ = 0; // samples before eqPos_ starts to move
+    double eqDryEnergy_ = 0.0, eqWetEnergy_ = 0.0; // at the Pre-Cab place, last 20 ms of the 30
+    float eqFadeGain_ = 1.0f;
     DualCabIR cabEngine_;
     SubBlock sub_;                // 21-sub-block: capture() after Transpose, mix() after the Cab
     std::vector<float> subGate_;  // gain of the running gate, one value per sample of the block; sized as the core's buffer

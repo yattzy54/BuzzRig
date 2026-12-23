@@ -104,8 +104,9 @@ private:
     }
     // 24-sections: the button of PRE-FX, PITCH, DRIVE or MOD. Shows whether the section runs, switches this section only.
     void setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area, juce::Colour accent);
-    // Attaches one control of a module card (Knob or Button) to a parameter: value, default on double click, menu, MIDI Learn.
+    // Attaches one control of a module card (Knob, Button or Switch) to a parameter: value, default on double click, menu, MIDI Learn.
     void connectControl(EffectCard& card, const juce::String& controlId, const char* paramId);
+    void connectSegments(EffectCard::Segments& control, const char* paramId);
     void refreshPreEqCard();
     void refreshSubCard();
     void refreshHm2Card(); // state and the two lines that say what HM-2 replaces or why it is silent
@@ -168,6 +169,7 @@ private:
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> comboAttachments_;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> cardSliderAttachments_;
     std::vector<std::unique_ptr<juce::ParameterAttachment>> sectionAttachments_;
+    std::vector<std::unique_ptr<juce::ParameterAttachment>> segmentAttachments_; // switches of module cards, EQ position
 
     // ---- Zone 1: Top Icon Signal-Chain Bar ----
     SignalChainNavBar navBar_;
@@ -404,13 +406,13 @@ private:
     EffectCard radioCard_{radioCardSpec()};
     EffectCard multivoicerCard_{multivoicerCardSpec()};
 
-    // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ and HM-2 planned, not connected
+    // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2 and the EQ position planned, not connected
     EffectCard subCard_{subCardSpec()}, preEqCard_{preEqCardSpec()};
     EffectCard hm2Card_{hm2CardSpec()}, namCaptureCard_{namCaptureCardSpec()}, pedalChainCard_{pedalChainCardSpec()};
     EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};
     EffectCard palmEqCard_{palmEqCardSpec()};
     EffectCard irSlotsCard_{irSlotsCardSpec()}, alignCard_{alignCardSpec()}, secondCabCard_{secondCabCardSpec()};
-    EqPositionStub eqPositionStub_;
+    EqPositionRow eqPositionRow_; // 12-eq-position
 
     // Pages (window state only). Page 1 of DRIVE, AMP, CAB and EQ holds the working controls.
     PageSwitch drivePages_{drivePage_, canvas_,

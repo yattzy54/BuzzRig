@@ -466,6 +466,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     // 21-sub-block: same series, version hint 8. 0 % = off, so there is no switch of its own.
     p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{param::kSubLevel, 8}, "SUB Level",
         juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f, juce::AudioParameterFloatAttributes().withLabel("%")));
+
+    // 12-eq-position: first of the series with version hint 9. Pre-Cab = every older session.
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{param::kEqPosition, 9}, "EQ Position",
+        juce::StringArray{"Pre-Cab", "End"}, 0));
     return {p.begin(), p.end()};
 }
 
@@ -886,10 +890,9 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     chrPedal_.prepare(sampleRate_);
     preEqRunSamples_ = 0;
     ampEngine_.prepare(sampleRate_, maxBlockSize_);
-    eq9_.prepare(sampleRate_);
-    eqApi_.prepare(sampleRate_);
-    eqSsl_.prepare(sampleRate_);
-    eqNeve_.prepare(sampleRate_);
+    eqPreCab_.prepare(sampleRate_);
+    eqEnd_.prepare(sampleRate_);
+    eqFadeLength_ = std::max(1, static_cast<int>(std::lround(0.010 * sampleRate_)));
     cabEngine_.prepare(sampleRate_, maxBlockSize_);
     sub_.prepare(sampleRate_, maxBlockSize_);
     subGate_.assign(static_cast<std::size_t>(sub_.maxCaptureSamples()), 1.0f);
@@ -970,10 +973,8 @@ void BuzzRigProcessor::releaseResources() {
     preEqRunSamples_ = 0;
     ampEngine_.reset();
     pedalWasOn_ = false;
-    eq9_.reset();
-    eqApi_.reset();
-    eqSsl_.reset();
-    eqNeve_.reset();
+    eqPreCab_.reset();
+    eqEnd_.reset();
     cabEngine_.reset();
     sub_.reset();
     doubler_.reset();
@@ -1138,6 +1139,130 @@ void BuzzRigProcessor::processInputComp(juce::AudioBuffer<float>& buffer, int ch
         reduction = std::max(reduction, inputComp_.currentReductionDb());
     }
     uiCompGrDb_.store(on ? reduction : 0.0f, std::memory_order_relaxed);
+}
+
+// 12-eq-position. Read once per block for both places.
+BuzzRigProcessor::EqSettings BuzzRigProcessor::readEqSettings() const noexcept {
+    EqSettings s;
+    s.on = getBool(param::kEqSecOn);
+    s.mode = std::clamp(static_cast<int>(std::lround(getRaw(param::kEqMode))), 0, 3);
+    auto index = [this](const char* id, int last) { return std::clamp(static_cast<int>(std::lround(getRaw(id))), 0, last); };
+    if (!s.on)
+        return s;
+    if (s.mode == 0) {
+        for (int i = 0; i < 9; ++i)
+            s.gains[static_cast<size_t>(i)] = getRaw(param::kEqBand[i]);
+        s.hpfHz = getRaw(param::kEqHpf);
+        s.lpfHz = getRaw(param::kEqLpf);
+    } else if (s.mode == 1) {
+        auto& ap = s.api;
+        ap.freqIdx = {index(param::kApiLfFreq, 6), index(param::kApiLmfFreq, 6), index(param::kApiHmfFreq, 6), index(param::kApiHfFreq, 6)};
+        ap.gainDb = {getRaw(param::kApiLfGain), getRaw(param::kApiLmfGain), getRaw(param::kApiHmfGain), getRaw(param::kApiHfGain)};
+        ap.lfPeak     = getBool(param::kApiLfPeak);
+        ap.hfPeak     = getBool(param::kApiHfPeak);
+        ap.filterOn   = getBool(param::kApiFilter);
+        ap.outputDb   = getRaw(param::kApiOut);
+    } else if (s.mode == 2) {
+        auto& sp = s.ssl;
+        sp.isGSeries = static_cast<int>(std::lround(getRaw(param::kSslType))) != 0;
+        sp.hpfHz     = getRaw(param::kSslHpf);
+        sp.lpfHz     = getRaw(param::kSslLpf);
+        sp.lfFreqHz  = getRaw(param::kSslLfFreq);
+        sp.lfGainDb  = getRaw(param::kSslLfGain);
+        sp.lfBell    = getBool(param::kSslLfBell);
+        sp.lmfFreqHz = getRaw(param::kSslLmfFreq);
+        sp.lmfGainDb = getRaw(param::kSslLmfGain);
+        sp.lmfQ      = getRaw(param::kSslLmfQ);
+        sp.lmfDiv3   = getBool(param::kSslLmfDiv3);
+        sp.hmfFreqHz = getRaw(param::kSslHmfFreq);
+        sp.hmfGainDb = getRaw(param::kSslHmfGain);
+        sp.hmfQ      = getRaw(param::kSslHmfQ);
+        sp.hmfMul3   = getBool(param::kSslHmfMul3);
+        sp.hfFreqHz  = getRaw(param::kSslHfFreq);
+        sp.hfGainDb  = getRaw(param::kSslHfGain);
+        sp.hfBell    = getBool(param::kSslHfBell);
+    } else {
+        auto& np = s.neve;
+        np.hpfIdx    = index(param::kNeveHpf, 4);
+        np.lfIdx     = index(param::kNeveLfFreq, 3);
+        np.lfGainDb  = getRaw(param::kNeveLfGain);
+        np.midIdx    = index(param::kNeveMidFreq, 5);
+        np.midGainDb = getRaw(param::kNeveMidGain);
+        np.hfGainDb  = getRaw(param::kNeveHfGain);
+        np.inputDb   = getRaw(param::kNeveInput);
+        np.outputDb  = getRaw(param::kNeveOut);
+    }
+    return s;
+}
+
+void BuzzRigProcessor::EqSet::prepare(double sampleRate) {
+    classic.prepare(sampleRate);
+    api.prepare(sampleRate);
+    ssl.prepare(sampleRate);
+    neve.prepare(sampleRate);
+}
+
+void BuzzRigProcessor::EqSet::reset() {
+    classic.reset();
+    api.reset();
+    ssl.reset();
+    neve.reset();
+}
+
+void BuzzRigProcessor::EqSet::process(juce::AudioBuffer<float>& buffer, const EqSettings& s, bool run) {
+    classic.process(buffer, run && s.mode == 0, s.gains, s.hpfHz, s.lpfHz, EqMode::Classic, false);
+    api.process(buffer, run && s.mode == 1, s.api);
+    ssl.process(buffer, run && s.mode == 2, s.ssl);
+    neve.process(buffer, run && s.mode == 3, s.neve);
+}
+
+int BuzzRigProcessor::eqPositionAt(int samples) const noexcept {
+    const int moved = std::max(0, samples - eqWarmupLeft_);
+    return eqTarget_ > eqPos_ ? std::min(eqTarget_, eqPos_ + moved) : std::max(eqTarget_, eqPos_ - moved);
+}
+
+// Both places start from the same eqPos_; processBlock moves it on after the second one.
+void BuzzRigProcessor::processEqAt(bool end, juce::AudioBuffer<float>& buffer, const EqSettings& s) noexcept {
+    auto& eq = end ? eqEnd_ : eqPreCab_;
+    if (eqPos_ == eqTarget_) {
+        eq.process(buffer, s, s.on && (eqTarget_ > 0) == end);
+        return;
+    }
+    const int channels = std::min(buffer.getNumChannels(), 2), total = buffer.getNumSamples();
+    const float scale = 1.0f / static_cast<float>(eqFadeLength_);
+    for (int start = 0; start < total;) {
+        const int n = std::min(sectionDry_.getNumSamples(), total - start);
+        juce::AudioBuffer<float> io(buffer.getArrayOfWritePointers(), channels, start, n);
+        for (int c = 0; c < channels; ++c)
+            sectionDry_.copyFrom(c, 0, io, c, 0, n);
+        eq.process(io, s, true);
+        for (int i = 0; i < n; ++i) {
+            const int at = start + i;
+            if (!end && at < eqWarmupLeft_) {
+                if (at >= eqWarmupLeft_ - 2 * eqFadeLength_)
+                    for (int c = 0; c < channels; ++c) {
+                        const double x = sectionDry_.getSample(c, i), y = io.getSample(c, i);
+                        eqDryEnergy_ += x * x;
+                        eqWetEnergy_ += y * y;
+                    }
+                if (at == eqWarmupLeft_ - 1)
+                    eqFadeGain_ = eqDryEnergy_ > 1.0e-9 && eqWetEnergy_ > 1.0e-9
+                        ? static_cast<float>(std::clamp(std::sqrt(eqWetEnergy_ / eqDryEnergy_), 0.05, 20.0)) : 1.0f;
+            }
+            const int pos = eqPositionAt(at + 1);
+            const int own = end ? pos : eqFadeLength_ - pos;
+            if (own == eqFadeLength_)
+                continue;
+            float w = scale * static_cast<float>(own);
+            if (own > 0 && std::abs(eqFadeGain_ - 1.0f) > 1.0e-3f)
+                w = (std::pow(eqFadeGain_, w) - 1.0f) / (eqFadeGain_ - 1.0f);
+            for (int c = 0; c < channels; ++c) {
+                const float dry = sectionDry_.getSample(c, i);
+                io.setSample(c, i, own > 0 ? dry + w * (io.getSample(c, i) - dry) : dry);
+            }
+        }
+        start += n;
+    }
 }
 
 // 10-eq-connect. As the compressor: off, it fades out over the 15 ms of the core and is then not run at all. The next
@@ -1621,79 +1746,22 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     if (keyGateActive_)
         applyKeyGateGain(buffer, procCh, numSamples);
 
-    // 8. EQ Section (Classic 9-Band / API 550B / SSL 4000 E/G / Neve 1073)
-    if (getBool(param::kEqSecOn)) {
-        const int eqMode = std::clamp(static_cast<int>(std::lround(getRaw(param::kEqMode))), 0, 3);
-        if (eqMode == 0) {
-            std::array<float, 9> eqGains{};
-            for (int i = 0; i < 9; ++i)
-                eqGains[static_cast<size_t>(i)] = getRaw(param::kEqBand[i]);
-            eq9_.process(buffer, true, eqGains, getRaw(param::kEqHpf), getRaw(param::kEqLpf), EqMode::Classic, false);
-            eqApi_.process(buffer, false, {});
-            eqSsl_.process(buffer, false, {});
-            eqNeve_.process(buffer, false, {});
-        } else if (eqMode == 1) {
-            Api550bParams ap;
-            ap.freqIdx[0] = std::clamp(static_cast<int>(std::lround(getRaw(param::kApiLfFreq))), 0, 6);
-            ap.freqIdx[1] = std::clamp(static_cast<int>(std::lround(getRaw(param::kApiLmfFreq))), 0, 6);
-            ap.freqIdx[2] = std::clamp(static_cast<int>(std::lround(getRaw(param::kApiHmfFreq))), 0, 6);
-            ap.freqIdx[3] = std::clamp(static_cast<int>(std::lround(getRaw(param::kApiHfFreq))), 0, 6);
-            ap.gainDb[0]  = getRaw(param::kApiLfGain);
-            ap.gainDb[1]  = getRaw(param::kApiLmfGain);
-            ap.gainDb[2]  = getRaw(param::kApiHmfGain);
-            ap.gainDb[3]  = getRaw(param::kApiHfGain);
-            ap.lfPeak     = getBool(param::kApiLfPeak);
-            ap.hfPeak     = getBool(param::kApiHfPeak);
-            ap.filterOn   = getBool(param::kApiFilter);
-            ap.outputDb   = getRaw(param::kApiOut);
-            eq9_.process(buffer, false, {}, 0.0f, 0.0f);
-            eqApi_.process(buffer, true, ap);
-            eqSsl_.process(buffer, false, {});
-            eqNeve_.process(buffer, false, {});
-        } else if (eqMode == 2) {
-            Ssl4000Params sp;
-            sp.isGSeries = static_cast<int>(std::lround(getRaw(param::kSslType))) != 0;
-            sp.hpfHz     = getRaw(param::kSslHpf);
-            sp.lpfHz     = getRaw(param::kSslLpf);
-            sp.lfFreqHz  = getRaw(param::kSslLfFreq);
-            sp.lfGainDb  = getRaw(param::kSslLfGain);
-            sp.lfBell    = getBool(param::kSslLfBell);
-            sp.lmfFreqHz = getRaw(param::kSslLmfFreq);
-            sp.lmfGainDb = getRaw(param::kSslLmfGain);
-            sp.lmfQ      = getRaw(param::kSslLmfQ);
-            sp.lmfDiv3   = getBool(param::kSslLmfDiv3);
-            sp.hmfFreqHz = getRaw(param::kSslHmfFreq);
-            sp.hmfGainDb = getRaw(param::kSslHmfGain);
-            sp.hmfQ      = getRaw(param::kSslHmfQ);
-            sp.hmfMul3   = getBool(param::kSslHmfMul3);
-            sp.hfFreqHz  = getRaw(param::kSslHfFreq);
-            sp.hfGainDb  = getRaw(param::kSslHfGain);
-            sp.hfBell    = getBool(param::kSslHfBell);
-            eq9_.process(buffer, false, {}, 0.0f, 0.0f);
-            eqApi_.process(buffer, false, {});
-            eqSsl_.process(buffer, true, sp);
-            eqNeve_.process(buffer, false, {});
-        } else {
-            Neve1073Params np;
-            np.hpfIdx    = std::clamp(static_cast<int>(std::lround(getRaw(param::kNeveHpf))), 0, 4);
-            np.lfIdx     = std::clamp(static_cast<int>(std::lround(getRaw(param::kNeveLfFreq))), 0, 3);
-            np.lfGainDb  = getRaw(param::kNeveLfGain);
-            np.midIdx    = std::clamp(static_cast<int>(std::lround(getRaw(param::kNeveMidFreq))), 0, 5);
-            np.midGainDb = getRaw(param::kNeveMidGain);
-            np.hfGainDb  = getRaw(param::kNeveHfGain);
-            np.inputDb   = getRaw(param::kNeveInput);
-            np.outputDb  = getRaw(param::kNeveOut);
-            eq9_.process(buffer, false, {}, 0.0f, 0.0f);
-            eqApi_.process(buffer, false, {});
-            eqSsl_.process(buffer, false, {});
-            eqNeve_.process(buffer, true, np);
+    // 8. EQ Section (Classic 9-Band / API 550B / SSL 4000 E/G / Neve 1073), here or at the end of the chain (step 11b)
+    const auto eq = readEqSettings();
+    const int eqTarget = std::lround(getRaw(param::kEqPosition)) == 1 ? eqFadeLength_ : 0;
+    if (rampSnap_ || !eq.on || sectionDry_.getNumSamples() <= 0)
+        eqPos_ = eqTarget;
+    if (eqTarget != eqTarget_) {
+        eqTarget_ = eqTarget;
+        // turned back within the fade: both sets run already
+        eqWarmupLeft_ = 0;
+        if (eqPos_ == 0 || eqPos_ == eqFadeLength_) {
+            eqWarmupLeft_ = 3 * eqFadeLength_;
+            eqDryEnergy_ = eqWetEnergy_ = 0.0;
+            (eqTarget > 0 ? eqEnd_ : eqPreCab_).reset(); // a block longer than the last fade has not cleared it yet
         }
-    } else {
-        eq9_.process(buffer, false, {}, 0.0f, 0.0f);
-        eqApi_.process(buffer, false, {});
-        eqSsl_.process(buffer, false, {});
-            eqNeve_.process(buffer, false, {});
     }
+    processEqAt(false, buffer, eq);
 
     // 9. Dual Cabinet / IR Loader Section
     const int cabSecOvr = cabSecOnOverride_.load(std::memory_order_acquire);
@@ -1733,7 +1801,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 
     // 10. Global Stereo Doubler
     // Mono mode only: L dry, R = (L+R)/2 delayed by Spread ms; bypassed in Stereo mode (as the reference).
-    // Legacy: here, before Delay/Reverb. Studio (12-doubler): the last stage, after Delay/Reverb (step 11b). Each position has its own
+    // Legacy: here, before Delay/Reverb. Studio (12-doubler): the last stage, after Delay/Reverb (step 11c). Each position has its own
     // instance; the one that is not selected fades out / stays bypassed (keeps its line filled), so a layout switch is a 10 ms crossfade.
     const bool doublerStudio = getBool(param::kDoublerLayout);
     const bool doublerOn = getBool(param::kDoublerOn);
@@ -1825,7 +1893,12 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                               getBool(param::kShimmerFreeze));
     }
 
-    // 11b. Studio layout: Doubler after the time effects, before the output trim (no latency, PDC unchanged).
+    // 11b. EQ at the end (12-eq-position): behind every effect, so that it shapes the finished sound. No latency.
+    processEqAt(true, buffer, eq);
+    eqPos_ = eqPositionAt(numSamples);
+    eqWarmupLeft_ = std::max(0, eqWarmupLeft_ - numSamples);
+
+    // 11c. Studio layout: Doubler after the time effects, before the output trim (no latency, PDC unchanged).
     doublerEnd_.process(buffer, doublerOn && doublerStudio, doublerSpread, stereoIn);
 
     // 12. Output Gain + Soft Safety Clipper: linear up to the knee, then a tanh curve that joins it
@@ -2474,6 +2547,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     set(param::kAmpBright, 0.0f);
     set(param::kCabSecOn, 1.0f);
     for (int i = 0; i < 9; ++i) set(param::kEqBand[i], 0.0f);
+    set(param::kEqPosition, 0.0f);
     set(param::kEqMode, 0.0f);
     set(param::kApiLfGain, 0.0f); set(param::kApiLmfGain, 0.0f); set(param::kApiHmfGain, 0.0f); set(param::kApiHfGain, 0.0f);
     set(param::kApiLfPeak, 0.0f); set(param::kApiHfPeak, 0.0f); set(param::kApiFilter, 0.0f); set(param::kApiOut, 0.0f);
@@ -2767,7 +2841,7 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kSecPreFxOn, param::kSecPitchOn, param::kSecDriveOn, param::kSecModOn,
                            param::kLimOn, param::kLimCeiling, param::kPreEqOn,
                            param::kHm2On, param::kHm2Drive, param::kHm2Bass, param::kHm2Treble, param::kHm2Level,
-                           param::kSubLevel};
+                           param::kSubLevel, param::kEqPosition};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (const char* id : added) {

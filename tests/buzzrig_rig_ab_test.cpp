@@ -175,7 +175,7 @@ juce::File model(const char* source, const char* name) {
     return to;
 }
 
-// Side A: built-in Hot, Drive, IR 1. Side B: a WaveNet capture on RUST, another as the pedal, IR 2, WOW, Delay, more latency.
+// Side A: built-in Hot, Drive, IR 1. Side B: a WaveNet capture on RUST, another as the pedal, IR 2, WOW, Delay, EQ at the end, more latency.
 void fillA(BuzzRigProcessor& p, const juce::File& ir) {
     set(p, P::kOdOn, 1.0f);
     set(p, P::kAmpGain, 6.0f);
@@ -195,6 +195,8 @@ void fillB(BuzzRigProcessor& p, const juce::File& amp, const juce::File& pedal, 
     set(p, P::kWowPedal, 20.0f);
     set(p, P::kDlyOn, 1.0f);
     set(p, P::kTranspose, -2.0f);
+    set(p, P::kEqPosition, 1.0f); // 12-eq-position: A has it before the Cab
+    set(p, P::kEqBand[3], 5.0f);
 }
 } // namespace
 

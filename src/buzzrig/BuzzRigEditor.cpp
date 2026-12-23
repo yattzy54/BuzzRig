@@ -258,7 +258,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     for (auto* card : {&namAmpCard_, &piezoCard_, &secondAmpCard_}) ampPages_.page(1).addAndMakeVisible(*card);
     eqPages_.page(1).addAndMakeVisible(palmEqCard_);
     for (auto* card : {&irSlotsCard_, &alignCard_, &secondCabCard_}) cabPages_.page(1).addAndMakeVisible(*card);
-    eqMain_.addAndMakeVisible(eqPositionStub_);
+    eqMain_.addAndMakeVisible(eqPositionRow_);
+    connectSegments(eqPositionRow_.choice(), param::kEqPosition);
+    eqPositionRow_.showPlace(apvts.getRawParameterValue(param::kDoublerLayout)->load() >= 0.5f);
 
     synthPage_.addAndMakeVisible(synthCard_);
     for (auto* card : {&glitchCard_, &radioCard_, &multivoicerCard_})
@@ -1264,9 +1266,23 @@ void BuzzRigEditor::connectControl(EffectCard& card, const juce::String& control
         knob->onContextMenu = [this, knob, id = juce::String(paramId)] { showParamMenu(id, *knob, knob->getScreenBounds(), nullptr); };
     } else if (auto* button = dynamic_cast<juce::Button*>(control)) {
         btnAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(apvts, paramId, *button));
+    } else if (auto* segments = dynamic_cast<EffectCard::Segments*>(control)) {
+        connectSegments(*segments, paramId);
+        return;
     }
     control->setComponentID(paramId);
     registerLearnable(*control, paramId);
+}
+
+void BuzzRigEditor::connectSegments(EffectCard::Segments& control, const char* paramId) {
+    auto* prm = processor_.getAPVTS().getParameter(paramId);
+    jassert(prm != nullptr && prm->getNumSteps() == control.items().size());
+    auto attachment = std::make_unique<juce::ParameterAttachment>(*prm, [&control](float v) { control.setSelectedIndex(juce::roundToInt(v)); });
+    control.onChange = [a = attachment.get()](int index) { a->setValueAsCompleteGesture(static_cast<float>(index)); };
+    attachment->sendInitialUpdate();
+    segmentAttachments_.push_back(std::move(attachment));
+    control.setComponentID(paramId);
+    registerLearnable(control, paramId);
 }
 
 void BuzzRigEditor::refreshPreEqCard() {
@@ -1872,6 +1888,7 @@ void BuzzRigEditor::timerCallback() {
             break;
         case ActiveTab::Eq:
             values[0] = static_cast<float>(eqMode);
+            eqPositionRow_.showPlace(read(param::kDoublerLayout) >= 0.5f);
             values[1] = read(param::kEqSecOn);
             if (eqMode == 0) {
                 for (size_t i = 0; i < 9; ++i) values[2 + i] = read(param::kEqBand[i]);
@@ -3405,7 +3422,7 @@ void BuzzRigEditor::resized() {
     irSlotsCard_.setBox({24, 24, 740, 480});
     alignCard_.setBox({780, 24, 336, 236});
     secondCabCard_.setBox({780, 268, 336, 236});
-    eqPositionStub_.setBounds(356, 498, 330, 22); // beside the Doubler list
+    eqPositionRow_.setBounds(356, 498, 520, 22); // beside the Doubler list
 
     // PRE-FX page: section switch, the compressor card {20, 52, 400, 420} and the Trance Gate card {440, 52, 680, 420}
     {

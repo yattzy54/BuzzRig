@@ -320,7 +320,7 @@ juce::String pageLayout(BuzzRigEditor& editor) {
         learn->setToggleState(true, juce::sendNotificationSync);
         for (const auto& t : layer->targets()) {
             const auto a = editor.getLocalArea(layer, t.area);
-            if (t.paramId.startsWith("preEq") || t.paramId.startsWith("hm2") || t.paramId == "subLevel") continue; // on cards added by 16-ui-tract, connected later
+            if (t.paramId.startsWith("preEq") || t.paramId.startsWith("hm2") || t.paramId == "subLevel" || t.paramId == "eqPosition") continue; // on cards added by 16-ui-tract, connected later
             if (a.getCentreY() > 154 && a.getCentreY() < 678) out.add("learn " + t.paramId + " " + a.toString());
         }
         learn->setToggleState(false, juce::sendNotificationSync);
@@ -904,7 +904,7 @@ int main(int argc, char** argv) {
         check(layout.isEmpty(), "V3 captions whole, nothing overlaps or leaves its card", layout.joinIntoString("; "));
 
         // the EQ position selector: page 1 of EQ, under all four consoles
-        auto* stub = byId(*editor, "eqPositionStub");
+        auto* stub = byId(*editor, "eqPositionRow");
         auto* where = dynamic_cast<EffectCard::Segments*>(byId(*editor, "eqPosition"));
         juce::StringArray position;
         close();
@@ -925,14 +925,14 @@ int main(int argc, char** argv) {
             }
             set(proc, P::kEqMode, 0.0f);
             tick(*editor);
-            if (where->isEnabled() || where->getSelectedIndex() != 0 || where->items().joinIntoString("|") != "PRE-CAB|END")
-                position.add("not the inert PRE-CAB default");
+            if (!where->isEnabled() || where->getSelectedIndex() != 0 || where->items().joinIntoString("|") != "PRE-CAB|END")
+                position.add("not PRE-CAB by default");
             for (auto* child : stub->getChildren())
                 if (auto* l = dynamic_cast<juce::Label*>(child))
                     if (juce::GlyphArrangement::getStringWidth(l->getFont(), l->getText()) > static_cast<float>(l->getWidth() - 8))
                         position.add("cut caption");
         }
-        check(position.isEmpty(), "V4 the EQ position selector stands on EQ page 1 only, disabled at PRE-CAB",
+        check(position.isEmpty(), "V4 the EQ position selector stands on EQ page 1 only, under all four consoles, at PRE-CAB",
               position.joinIntoString("; "));
 
         close();
@@ -967,16 +967,63 @@ int main(int argc, char** argv) {
             learnOn(box, c.id);
         }
         close();
-        open(Nav::Eq, nullptr);
-        if (where != nullptr) {
-            operate(*editor, *where);
-            if (where->getSelectedIndex() != 0) moved.add("eqPosition");
-            learnOn(editor->getLocalArea(where, where->getLocalBounds()), "eqPosition");
-        }
         proc.performHousekeeping();
         check(moved.isEmpty() && parameterValues(proc) == values && stateOf(proc) == before && proc.getMidiLearn().armedParam().isEmpty(),
               "V5 mouse, wheel and keys on the planned modules change no control, parameter or state", moved.joinIntoString(" "));
         check(learnable.isEmpty(), "V6 no planned module is a MIDI Learn target", learnable.joinIntoString("; "));
+
+        if (where != nullptr) { // 12-eq-position: click, arrow keys, MIDI Learn, automation, two hits of the pointer
+            close();
+            open(Nav::Eq, nullptr);
+            juce::StringArray faults;
+            auto only = [&](const std::vector<float>& was, float expected, const char* what) {
+                const auto now = parameterValues(proc);
+                int changed = 0;
+                for (size_t i = 0; i < now.size(); ++i) changed += now[i] != was[i];
+                if (changed != 1 || get(proc, P::kEqPosition) != expected) faults.add(what);
+            };
+            Gestures gestures;
+            proc.getAPVTS().getParameter(P::kEqPosition)->addListener(&gestures);
+            auto was = parameterValues(proc);
+            auto* endBtn = dynamic_cast<juce::Button*>(byId(*where, "eqPosition.1"));
+            if (editor->getComponentAt(editor->getLocalArea(endBtn, endBtn->getLocalBounds()).getCentre()) != endBtn) faults.add("END is covered");
+            endBtn->onClick();
+            only(was, 1.0f, "click");
+            auto* row = dynamic_cast<buzzrig::EqPositionRow*>(stub);
+            juce::StringArray told;
+            for (const float layout2 : {1.0f, 0.0f}) {
+                set(proc, P::kDoublerLayout, layout2);
+                tick(*editor);
+                told.add(row->placeText());
+                for (auto* child : row->getChildren())
+                    if (auto* l = dynamic_cast<juce::Label*>(child); l && juce::GlyphArrangement::getStringWidth(l->getFont(), l->getText()) > static_cast<float>(l->getWidth() - 8))
+                        faults.add("cut " + l->getText());
+            }
+            if (told.joinIntoString("|") != "END OF CHAIN, BEFORE THE DOUBLER|END OF CHAIN, AFTER THE DOUBLER") faults.add(told.joinIntoString("|"));
+            if (shots != juce::File())
+                for (int pct : {100, 150, 200}) {
+                    editor->setUiScale(pct);
+                    tick(*editor);
+                    writePng(*editor, shots.getChildFile("eq-position-end-" + juce::String(pct) + ".png"));
+                    editor->setUiScale(100);
+                }
+            was = parameterValues(proc);
+            where->keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
+            only(was, 0.0f, "left key");
+            if (gestures.begun != 2 || gestures.ended != 2) faults.add("gestures");
+            proc.getAPVTS().getParameter(P::kEqPosition)->removeListener(&gestures);
+            set(proc, P::kEqPosition, 1.0f);
+            if (where->getSelectedIndex() != 1) faults.add("does not follow the host");
+            set(proc, P::kEqPosition, 0.0f);
+            tick(*editor);
+            if (row->placeText() != "BETWEEN AMP AND CAB") faults.add(row->placeText());
+            learnable.clear();
+            learnOn(editor->getLocalArea(where, where->getLocalBounds()), "eq");
+            if (learnable != juce::StringArray("eq eqPosition")) faults.add("MIDI Learn: " + learnable.joinIntoString(","));
+            const auto scaled = scaleFaults(*editor, juce::File(), {});
+            if (!scaled.isEmpty()) faults.add(scaled.joinIntoString("; "));
+            check(faults.isEmpty(), "V16 EQ position: one parameter, click, keys, automation, MIDI Learn, clear at 100, 150 and 200 %", faults.joinIntoString("; "));
+        }
 
         { // the connected card: every control moves its own parameter, is a MIDI Learn target and follows automation
             close();
@@ -1737,7 +1784,7 @@ int main(int argc, char** argv) {
               juce::String(position) + " / " + juce::String(ids.hashCode64()));
         check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;limOn;limCeiling;preEqOn;"
                        "preEq1Freq;preEq1Q;preEq1Gain;preEq2Freq;preEq2Q;preEq2Gain;preEq3Freq;preEq3Q;preEq3Gain;"
-                       "hm2On;hm2Drive;hm2Bass;hm2Treble;hm2Level;subLevel;", "T10b new parameters only at the end", added);
+                       "hm2On;hm2Drive;hm2Bass;hm2Treble;hm2Level;subLevel;eqPosition;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales
