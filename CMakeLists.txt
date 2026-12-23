@@ -1059,6 +1059,10 @@ target_link_libraries(buzzrig_glass_amp_ui_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Offline cabinet suggestions (11-cab-multi).
+add_executable(buzzrig_ir_multi_test tests/buzzrig_ir_multi_test.cpp)
+target_include_directories(buzzrig_ir_multi_test PRIVATE src)
+
 # Cabinet IR alignment (v3 11-cab-align): the core alone and on the IRs of the real DualCabIR.
 add_executable(buzzrig_ir_align_test tests/buzzrig_ir_align_test.cpp src/buzzrig/dsp/DualCabIR.cpp)
 target_include_directories(buzzrig_ir_align_test PRIVATE src)
