@@ -158,7 +158,7 @@ private:
             enum State : int { Playing, Stale, Cleaning, Clean };
             std::atomic<int> state{Playing};
             // Audio thread only (or a control thread while process() is not running)
-            bool played = false; // has a history
+            bool played = false; // has a history; false: as after resetState()
             bool used = false;   // in the current block
             juce::int64 idleSamples = 0;
             double idleSinceMs = 0.0;
@@ -288,7 +288,7 @@ private:
         // Control thread only, while process() is not running: nam::DSP::Reset rebuilds and pre-warms the core and
         // therefore allocates.
         void resetState();
-        // The channel starts playing after the built-in amp (05-nam-switch-click). Restarts its converters as if the
+        // The channel starts playing (05-nam-switch-click, 05-nam-start-click). Restarts its converters as if the
         // core had been silent until now and returns the constant level processMono() puts out on silence.
         // Audio thread: constant time, no allocation; the core itself is not touched.
         float startFromSilence(bool isRight, bool applyLoudnessNorm) noexcept;
@@ -327,6 +327,13 @@ private:
             z1 = b1 * x - a1 * y + z2;
             return y;
         }
+        // As if the constant dx had always been added to the input: moves to another constant level, keeps the rest.
+        inline void shift(Sample dx) noexcept {
+            auto constant = *this;
+            constant.settle(dx);
+            z1 += constant.z1;
+            z2 += constant.z2;
+        }
     };
     using Biquad = BiquadOf<double>;
 
@@ -343,6 +350,7 @@ private:
 
         bool paused = false;        // not run in the previous block: the filters hold old sound
         bool dcFromBuiltin = false; // dcBlock holds the constant level of the built-in stages, not that of a NAM model
+        double dcLevel = 0.0;       // the constant level of the NAM model dcBlock has settled to
         bool coeffsValid = false;
         double lastSr = 0.0;
         int lastChannel = -1;

@@ -15,6 +15,8 @@
 //     section off, another NAM channel and mono in between, the Pedal NAM switched off or its section off; live with the
 //     housekeeping, and rendered with or without it to the same samples. A return before the pause counts as one stays as it
 //     was, a return while the core is being cleaned is silent and does not wait. `--stress` runs only the threads, for TSan;
+//   * NAM is silent from its first sample as well (05-nam-start-click): after prepare() and reset(), on the first change to
+//     its channel, after a model swap, mono -> stereo and in the Pedal NAM. A note from sample 0 is not weakened;
 //   * the full processor with its default settings is silent as well.
 // Exit code 0 = all PASS, 1 = one or more FAIL.
 
@@ -265,7 +267,7 @@ void silentChanges(double sr, int ch, const juce::File& tap) {
 // One LSTM cell with a short memory plus a constant output. Unlike a Linear model it runs at its own rate only, so another
 // host rate brings in the stream converters. Loudness -12 dB: the normalisation halves the output.
 juce::File writeBiased(const juce::File& dir, int rate, double bias) {
-    const auto f = dir.getChildFile("biased" + juce::String(rate) + (bias != 0.0 ? "b" : "z") + ".nam");
+    const auto f = dir.getChildFile("biased" + juce::String(rate) + "_" + juce::String(juce::roundToInt(bias * 100.0)) + ".nam");
     // Gate rows (input weight, state weight) x 4, gate biases, initial state h and c, head weight, head bias.
     f.replaceWithText("{\"version\":\"0.5.4\",\"metadata\":{\"loudness\":-12.0},\"architecture\":\"LSTM\","
                       "\"config\":{\"num_layers\":1,\"input_size\":1,\"hidden_size\":1},"
@@ -365,6 +367,71 @@ juce::File writeLong(const juce::File& dir, double sr) {
     f.replaceWithText("{\"version\":\"0.5.4\",\"architecture\":\"Linear\",\"config\":{\"receptive_field\":2000,\"bias\":false},"
                       "\"weights\":[" + w.joinIntoString(",") + "],\"sample_rate\":" + juce::String(int(sr)) + "}");
     return f;
+}
+
+void silentNamStarts(double sr, const juce::File& dir) {
+    constexpr int ch = 2;
+    const int n5 = static_cast<int>(sr * 0.005), n20 = static_cast<int>(sr * 0.02);
+    for (int rate : {44100, 48000}) {
+        const auto model = writeBiased(dir, rate, 0.05), other = writeBiased(dir, rate, -0.03);
+        const auto at = "NAM start " + fmt(sr / 1000.0) + "k, model " + std::to_string(rate) + ": ";
+        double start = 0, swap = 0, channel = 0, wide = 0, pedal = 0, lo = 1.0e9, hi = 0, fade = 1.0e9;
+        int allocs = 0;
+        for (int block : {1, 64, 512})
+            for (bool stereo : {false, true})
+                for (bool normalise : {false, true}) {
+                    AmpChannelParams p;
+                    p.normalizeNam = normalise;
+                    Eng e(sr, block);
+                    e.stereo = stereo;
+                    e.e.loadNamModel(ch, model);
+                    e.e.loadNamModel(0, other);
+                    start = std::max(start, peak(e.silence(100.0, ch, p)));
+                    e.run(static_cast<int>(sr * 0.1), ch, p, 0.5);
+                    e.e.reset();
+                    start = std::max(start, peak(e.silence(100.0, ch, p)));
+                    e.e.prepare(sr, block);
+                    start = std::max(start, peak(e.silence(100.0, ch, p)));
+                    e.e.loadNamModel(ch, other);
+                    swap = std::max(swap, peak(e.silence(100.0, ch, p)));
+                    e.e.loadNamModel(ch, model);
+                    e.silence(100.0, ch, p);
+                    channel = std::max(channel, peak(e.silence(100.0, 0, p)));
+                    if (!stereo) {
+                        e.stereo = true;
+                        wide = std::max(wide, peak(e.silence(100.0, 0, p)));
+                    }
+                    allocs += e.allocs;
+
+                    Eng fresh(sr, block), warm(sr, block);
+                    fresh.stereo = warm.stereo = stereo;
+                    fresh.e.loadNamModel(ch, model);
+                    warm.e.loadNamModel(ch, model);
+                    warm.silence(3000.0, ch, p);
+                    warm.pos = 0;
+                    const auto a = fresh.run(2 * n20, ch, p, 0.3), b = warm.run(2 * n20, ch, p, 0.3);
+                    for (int n : {n5, n20}) {
+                        lo = std::min(lo, energy(a, n) / energy(b, n));
+                        hi = std::max(hi, energy(a, n) / energy(b, n));
+                    }
+                    fade = std::min(fade, double(*std::max_element(a.begin(), a.begin() + n5)) / *std::max_element(b.begin(), b.begin() + n5));
+
+                    Eng pe(sr, block);
+                    pe.stereo = stereo;
+                    pe.e.loadPedalModel(model);
+                    const auto out = pe.pedal(300.0, true, true, 0.0);
+                    pedal = std::max(pedal, peak(out) - std::abs(double(out.back())));
+                    allocs += fresh.allocs + pe.allocs;
+                }
+        quiet(at + "after prepare() and reset()", start);
+        quiet(at + "model swapped while playing", swap);
+        quiet(at + "first change to another NAM channel", channel);
+        quiet(at + "mono -> stereo", wide);
+        quiet(at + "pedal, above the constant output of its model", pedal);
+        check(lo > 0.99 && hi < 1.01, at + "first 5 and 20 ms of a note: energy as after 3 s of silence", fmt(lo, 4) + " .. " + fmt(hi, 4));
+        check(fade > 0.99, at + "no fade-in", fmt(fade, 4));
+        check(allocs == 0, at + "no allocations", std::to_string(allocs));
+    }
 }
 
 enum class Mode { Live, Render, RenderServed }; // served: the housekeeping of a host that renders while its window is open
@@ -793,6 +860,7 @@ int main(int argc, char** argv) {
     stress(dir, 2.0);
     returnWhileCleaning(dir);
     for (double sr : kRates) {
+        silentNamStarts(sr, dir);
         silentReturns(sr, dir);
         for (bool stereo : {false, true}) processorReturns(sr, stereo, dir);
         const auto tap = dir.getChildFile("tap" + juce::String(int(sr)) + ".nam"); // y = 0.5 x, no state of its own

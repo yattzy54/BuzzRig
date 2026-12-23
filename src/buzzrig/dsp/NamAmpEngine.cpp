@@ -165,6 +165,7 @@ void NamAmpEngine::ToneStack::clearFilters() noexcept {
     presencePeak.reset();
     depthShelf.reset();
     dcBlock.reset();
+    dcLevel = 0.0;
     fizzLpf.reset();
 }
 
@@ -477,7 +478,8 @@ NamAmpEngine::CoreStart NamAmpEngine::LoadedNam::takeCore(bool isRight) noexcept
         state = Core::Playing;
     if (state == Core::Cleaning)
         return CoreStart::Busy;
-    core.played = true;
+    if (!std::exchange(core.played, true)) // loaded or reset: pre-warmed with silence (05-nam-start-click)
+        return CoreStart::FromSilence;
     if (state == Core::Clean) {
         core.state.store(Core::Playing, std::memory_order_relaxed);
         return CoreStart::FromSilence;
@@ -1227,19 +1229,25 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
     // Core Amp Stage: NAM Neural Inference OR Built-in Multi-Stage Tube Amp
     if (runNam) {
         for (int c = 0; c < procCh; ++c) {
-            // After the built-in amp the DC blocker holds the constant level of its stages, and a cleaned core has been
-            // silent. A NAM start, a model swap and a channel that never played the built-in amp keep their state.
+            // A new, reset or cleaned core starts with its constant output. The DC blocker moves there from the level it
+            // holds, zero or that of another model, and keeps what it remembers of the sound. After the built-in amp it
+            // starts over: it holds the level of those stages.
             auto& ts = toneStack_[static_cast<size_t>(c)];
             const bool fromBuiltin = std::exchange(ts.dcFromBuiltin, false);
             const auto start = coreStart[static_cast<size_t>(c)];
             if (start == CoreStart::Busy) { // the core is being cleaned: silence for these few blocks, then a fade-in
                 const float level = activeNam->silentOutput(params.normalizeNam);
                 ts.dcBlock.settle(static_cast<double>(level));
+                ts.dcLevel = static_cast<double>(level);
                 juce::FloatVectorOperations::fill(buffer.getWritePointer(c), level, numSamples);
                 continue;
             }
-            if (fromBuiltin || start == CoreStart::FromSilence)
-                ts.dcBlock.settle(static_cast<double>(activeNam->startFromSilence(c == 1, params.normalizeNam)));
+            if (fromBuiltin || start == CoreStart::FromSilence) {
+                const auto level = static_cast<double>(activeNam->startFromSilence(c == 1, params.normalizeNam));
+                if (fromBuiltin) ts.dcBlock.settle(level);
+                else ts.dcBlock.shift(level - ts.dcLevel);
+            }
+            ts.dcLevel = static_cast<double>(activeNam->silentOutput(params.normalizeNam));
             activeNam->processMono(buffer.getWritePointer(c), numSamples, c == 1, params.normalizeNam);
         }
         smoothedTubeGain_ = gain01;

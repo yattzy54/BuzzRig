@@ -14,21 +14,21 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 194** · ✅ 48 · 🟡 102 · 🔄 4 · ➡️ 0 · ⬜ 40 · ⛔ 0
+**Всего 196** · ✅ 48 · 🟡 103 · 🔄 3 · ➡️ 0 · ⬜ 42 · ⛔ 0
 
-## Сейчас в работе (4)
+## Сейчас в работе (3)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`05-nam-start-click`](TASKS.md) | MVP M1 | щелчок при старте сразу с NAM |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`16-tooltips`](TASKS.md) | MVP M5 | показать всплывающие подсказки |
 
-## Можно брать по порядку волн (13)
+## Можно брать по порядку волн (14)
 
 | ID | Волна | Задача |
 |---|---|---|
+| ⬜ [`07-od-stale`](TASKS.md) | MVP M1 | OD доигрывает старый звук |
 | ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости |
 | ⬜ [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
@@ -64,10 +64,11 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (17)
+## Ждут зависимости или решения (18)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
+| ⬜ [`05-pedal-dc`](TASKS.md) | 1.0 R3 | постоянный уровень Pedal NAM | после решения R31 |
 | ⬜ [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста | 24-presets |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
@@ -170,7 +171,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 2/15 готово, 11 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 2/16 готово, 12 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -183,7 +184,8 @@
 - 🟡 `05-amp-click` — щелчка при старте, сбросе и смене канала нет, на тишине ниже −290 dBFS; осталось: хост, слух ([отчёт](iterations/05-amp-click.md))
 - 🟡 `05-nam-switch-click` — переход встроенный → NAM на тишине не выше −108 dBFS (было −28); осталось: хост, слух ([отчёт](iterations/05-nam-switch-click.md))
 - 🟡 `05-nam-stale` — после паузы от 0,5 с возврат NAM не выше −107 dBFS (было −10,7); осталось: хост, слух ([отчёт](iterations/05-nam-stale.md))
-- 🔄 `05-nam-start-click` — щелчок при старте сразу с NAM
+- 🟡 `05-nam-start-click` — старт с NAM на тишине не выше −107 dBFS (было −39…−57); осталось: хост, слух ([отчёт](iterations/05-nam-start-click.md))
+- ⬜ `05-pedal-dc` — Pedal NAM добавляет постоянный уровень модели
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
 - ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
 - 🟡 `05-pedal-block` — Pedal NAM при блоке больше подготовленного; осталось: хост, слух ([отчёт](iterations/05-pedal-block.md))
@@ -201,12 +203,13 @@
 </details>
 
 <details open>
-<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/10 готово, 8 частично</summary>
+<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/11 готово, 8 частично</summary>
 
 - ✅ `07-s4` — сверка АЧХ S4 OD/DRT с Gojira X ([отчёт](iterations/07-s4.md))
 - 🟡 `07-drt-filter` — закон ручки Filter DRT; осталось: слух, хост ([отчёт](iterations/07-drt-filter.md))
 - 🟡 `07-drt-lf` — НЧ-закон DRT; осталось: слух, хост ([отчёт](iterations/07-drt-lf.md))
 - 🟡 `07-od-tone` — закон ручки Tone OD; осталось: слух, хост ([отчёт](iterations/07-od-tone.md))
+- ⬜ `07-od-stale` — OD доигрывает старый звук после выключенной пары DRIVE/MOD
 - 🟡 `07-od-drive-lf` — НЧ-закон OD при малом Drive; осталось: слух, хост ([отчёт](iterations/07-od-drive-lf.md))
 - 🟡 `07-od-small-signal` — мягкое насыщение OD; осталось: H2 на 1 кГц, 2 точки на 44,1/96 кГц, слух, хост ([отчёт](iterations/07-od-small-signal.md))
 - 🟡 `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
