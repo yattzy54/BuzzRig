@@ -1,15 +1,19 @@
-// buzzrig_stale_sections_test — v3 card 07-od-stale: an effect that was switched off in the middle of a note must not play the rest
-// of it when it returns on silence. The real processor, one effect at a time, every switch that acts on it.
+// buzzrig_stale_sections_test — v3 card 07-od-stale and 24-mute-stale: an effect that was switched off, muted for the tuner or left out by
+// the other DRIVE layout in the middle of a note must not play the rest of it when it returns on silence. The real processor, one effect at a time, every switch that acts on it.
 //   (no arguments)    the checks; exit 0 = all PASS
 //   --table           peak on return for every case, dBFS, no verdict on the exit code
-//   --extra           the same for switches outside the card (tunerMute, driveLayout, driveSel)
+//   --extra           the same for a change of driveSel
+//   --layout [dir]    driveLayout there and back under a sine: largest sample step over 16 phases, raw float dumps of phase 0
+//   --mute-bench      cost of the block that mutes for the tuner, everything on, against the blocks around it
 //   --jump [dir]      return under a steady 110 Hz sine: largest sample step over 16 phases; dir = raw float dumps of phase 0
 //   --bench           cost of a block with the pair off, and of the block that switches it off
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_events/juce_events.h>
 
 #include "buzzrig/BuzzRigProcessor.h"
+#include "buzzrig/dsp/NamAmpEngine.h"
 
+#include <CoreFoundation/CoreFoundation.h>
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -110,7 +114,22 @@ std::vector<Case> cases() {
     c.push_back({"Delay (02a)", {{P::kDlyFb, 70.0f}, {P::kDlyMix, 60.0f}, {P::kDlyTime, 300.0f}}, P::kDlyOn, 1, 0, {post}});
     c.push_back({"Reverb", {{P::kRevMix, 60.0f}, {P::kRevDecay, 8.0f}}, P::kRevOn, 1, 0, {post}});
     c.push_back({"Shimmer", {{P::kShimmerMix, 60.0f}}, P::kShimmerOn, 1, 0, {post}});
+    c.push_back({"Transpose", {}, P::kTranspose, -5, 0, {}});
+    c.push_back({"Transpose HQ", {{P::kPitchHq, 1.0f}}, P::kTranspose, -5, 0, {}});
+    c.push_back({"Transpose HQ, 0 st", {}, P::kPitchHq, 1, 0, {}});
+    c.push_back({"Chug", {}, P::kChug, 100, 0, {}, false}); // a knob, no switch: at 0 it goes on fading with the time
+    c.push_back({"Chug Advanced", {{P::kChugAdvChug, 100.0f}, {P::kChugAdvSubMix, 100.0f}}, P::kChugAdvEngine, 1, 0, {}});
     c.push_back({"Whole rig: OD, HOT, Cab", {{P::kAmpSecOn, 1.0f}, {P::kCabSecOn, 1.0f}, {P::kEqSecOn, 1.0f}}, P::kOdOn, 1, 0, {drive, pre}});
+    for (auto& x : c) {
+        const bool studioCase = std::any_of(x.knobs.begin(), x.knobs.end(), [](const auto& k) { return k.first == P::kDriveLayout; });
+        if (studioCase) {
+            x.ways.push_back({"driveLayout", P::kDriveLayout, 1.0f, 0.0f});
+        } else if (x.name == "OD" || x.name == "DRT" || x.name.rfind("Grind", 0) == 0) {
+            x.knobs.push_back({P::kDriveSel, 3.0f}); // Studio plays the (switched off) Fuzz meanwhile
+            x.ways.push_back({"driveLayout", P::kDriveLayout, 0.0f, 1.0f});
+        }
+        x.ways.push_back({"tunerMute", P::kTunerMute, 0.0f, 1.0f});
+    }
     return c;
 }
 
@@ -198,7 +217,8 @@ void table(bool checks) {
             double worst[2] = {-300.0, -300.0};
             for (int k = 0; k < 2; ++k)
                 for (double sr : rates)
-                    for (int b : blocks) worst[k] = std::max(worst[k], once(c, w, sr, b, pauses[k]).back);
+                    for (int b : blocks)
+                        if (k == 0 || b == 512) worst[k] = std::max(worst[k], once(c, w, sr, b, pauses[k]).back);
             const auto with = once(c, w, 48000.0, 512, 0.5), without = once(c, w, 48000.0, 512, 0.5, false), mute = once(c, w, 48000.0, 512, 0.5, true, false);
             double diff = 0.0;
             for (std::size_t i = 0; i < with.played.size(); ++i) diff = std::max(diff, static_cast<double>(std::abs(with.played[i] - without.played[i])));
@@ -213,22 +233,156 @@ void table(bool checks) {
 }
 
 void extra() {
-    for (const auto& c : cases()) {
-        std::printf("%s | tunerMute | %s dBFS\n", c.name.c_str(), num(once(c, {"tunerMute", P::kTunerMute, 0, 1}, 48000.0, 512, 0.5).back).c_str());
-        const bool studio = std::any_of(c.knobs.begin(), c.knobs.end(), [](const auto& k) { return k.first == P::kDriveLayout; });
-        const bool legacy = c.name == "OD" || c.name == "DRT" || c.name.rfind("Grind", 0) == 0;
-        if (studio || legacy) {
-            auto d = c;
-            if (!studio) d.knobs.push_back({P::kDriveSel, 3.0f}); // Studio plays the (switched off) Fuzz meanwhile
-            const float home = studio ? 1.0f : 0.0f;
-            std::printf("%s | driveLayout | %s dBFS\n", c.name.c_str(), num(once(d, {"driveLayout", P::kDriveLayout, home, 1.0f - home}, 48000.0, 512, 0.5).back).c_str());
-            if (studio && c.name != "HM-2, Studio") {
-                float mine = 0;
-                for (const auto& [id, v] : c.knobs) if (id == P::kDriveSel) mine = v;
+    for (const auto& c : cases())
+        for (const auto& [id, mine] : c.knobs)
+            if (id == P::kDriveSel && c.name.find("Studio") != std::string::npos)
                 std::printf("%s | driveSel | %s dBFS\n", c.name.c_str(), num(once(c, {"driveSel", P::kDriveSel, mine, mine > 0 ? 0.0f : 1.0f}, 48000.0, 512, 0.5).back).c_str());
-            }
+}
+
+const Case& find(const std::vector<Case>& all, const std::string& name) {
+    return *std::find_if(all.begin(), all.end(), [&](const Case& c) { return c.name == name; });
+}
+
+// Nothing is switched: the state must not be touched, whatever the block length.
+void steady() {
+    const auto all = cases();
+    for (const char* name : {"OD", "DRT", "Grind", "OD, Studio", "Fuzz, Studio", "HM-2, Studio", "Phaser", "Chorus"}) {
+        const auto& c = find(all, name);
+        std::vector<float> got[2];
+        for (int k = 0; k < 2; ++k) {
+            Rig r(48000.0, k ? 512 : 64, c.knobs);
+            r.set(c.onId, 1.0f);
+            r.start();
+            r.run(0.512, note);
+            got[k] = r.out;
         }
+        double d = 0.0;
+        for (std::size_t i = 0; i < got[0].size(); ++i) d = std::max(d, static_cast<double>(std::abs(got[0][i] - got[1][i])));
+        check(got[0].size() == got[1].size() && db(d) <= kLimitDb, c.name + ": nothing switched, blocks of 64 and 512 sound the same", num(db(d)));
     }
+}
+
+// Models: the amp and the pedal clean themselves off the audio thread, given the pause of the card.
+double g_clockMs = 0.0;
+void models() {
+    const auto file = juce::File::createTempFile(".nam");
+    juce::File(BUZZRIG_NAM_EXAMPLE_MODEL).copyFileTo(file);
+    auto* const clock = buzzrig::NamAmpEngine::wallClockMs;
+    buzzrig::NamAmpEngine::wallClockMs = []() noexcept { return g_clockMs; };
+    for (bool pedal : {false, true})
+        for (double sr : {44100.0, 48000.0, 96000.0})
+            for (int block : {64, 512})
+                for (double pause : {0.5, 2.0}) {
+                    std::vector<float> back[2]; // [1]: without the note. A pedal model has its own constant level (05-pedal-dc)
+                    double heard = 0.0;
+                    for (int k = 0; k < 2; ++k) {
+                        Rig r(sr, block, {{pedal ? P::kPedalNamOn : P::kAmpSecOn, 1.0f}, {P::kAmpUseNam, 1.0f}, {P::kAmpChannel, 0.0f}});
+                        std::atomic<bool> done{false};
+                        auto onDone = [&done](const juce::String&) { done = true; };
+                        if (pedal) r.p.loadPedalNamFileAsync(file, {}, 0, 0, onDone);
+                        else r.p.loadNamFileAsync(0, file, {}, 0, 0, "amp", onDone);
+                        for (int i = 0; i < 5000 && !done; ++i) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.002, true);
+                        r.start();
+                        auto run = [&](double seconds, float (*in)(double)) {
+                            for (double t = 0.0; t < seconds - 1.0e-6; t += 0.05) { // the 20 Hz housekeeping
+                                r.run(0.05, in);
+                                g_clockMs += 50.0;
+                                r.p.performHousekeeping();
+                            }
+                        };
+                        run(0.7, k ? silence : note);
+                        if (k == 0) heard = r.peak(0);
+                        r.set(P::kTunerMute, 1.0f);
+                        run(pause, silence);
+                        const auto from = r.out.size();
+                        r.set(P::kTunerMute, 0.0f);
+                        run(0.6, silence);
+                        back[k].assign(r.out.begin() + static_cast<std::ptrdiff_t>(from), r.out.end());
+                    }
+                    double left = 0.0, quiet = 0.0;
+                    for (std::size_t i = 0; i < back[0].size(); ++i) {
+                        left = std::max(left, static_cast<double>(std::abs(back[0][i] - back[1][i])));
+                        quiet = std::max(quiet, static_cast<double>(std::abs(back[1][i])));
+                    }
+                    check(db(left) <= kLimitDb && heard > 1.0e-3 && (pedal || db(quiet) <= kLimitDb), std::string(pedal ? "NAM pedal" : "NAM amp") + " | tunerMute | " + num(sr) + " / " + std::to_string(block) + " / " + num(pause) + " s",
+                          "of the note " + num(db(left)) + " dBFS; without a note " + num(db(quiet)) + "; heard " + num(db(heard)));
+                }
+    buzzrig::NamAmpEngine::wallClockMs = clock;
+    file.deleteFile();
+}
+
+// The largest step of the guitar on the way there and back, and what is left of a held note afterwards.
+void layout(const char* dir) {
+    const double w = 2.0 * juce::MathConstants<double>::pi * 110.0;
+    for (const auto& c : cases())
+        for (const auto& way : c.ways) {
+            if (way.name != "driveLayout" && way.name != "tunerMute") continue;
+            double there = 0.0, back = 0.0, plain = 0.0;
+            for (int phase = 0; phase < 16; ++phase) {
+                auto sine = [&](double t) { return static_cast<float>(0.3 * std::sin(w * t + phase * juce::MathConstants<double>::pi / 8.0)); };
+                Rig r(48000.0, 64, c.knobs);
+                r.set(c.onId, c.on);
+                r.start();
+                r.run(0.5, sine);
+                auto step = [&](std::size_t from) {
+                    double m = 0.0;
+                    for (std::size_t i = std::max<std::size_t>(from, 2); i < r.out.size(); ++i) m = std::max(m, static_cast<double>(std::abs(r.out[i] - r.out[i - 2])));
+                    return m;
+                };
+                plain = std::max(plain, step(r.out.size() * 3 / 5));
+                auto from = r.out.size();
+                r.set(way.id, way.off);
+                r.run(0.5, sine);
+                there = std::max(there, step(from));
+                from = r.out.size();
+                r.set(way.id, way.on);
+                r.run(0.5, sine);
+                back = std::max(back, step(from));
+                if (phase == 0 && dir != nullptr) {
+                    auto name = c.name + "_" + way.name;
+                    for (auto& ch : name) if (!std::isalnum(static_cast<unsigned char>(ch))) ch = '_';
+                    if (auto* f = std::fopen((std::string(dir) + "/" + name + ".f32").c_str(), "wb")) {
+                        std::fwrite(r.out.data(), sizeof(float), r.out.size(), f);
+                        std::fclose(f);
+                    }
+                }
+            }
+            std::printf("%s | %s | steady %.4f | there %.4f | back %.4f\n", c.name.c_str(), way.name.c_str(), plain, there, back);
+            std::fflush(stdout);
+        }
+}
+
+void muteBench() {
+    for (bool hq : {false, true})
+        for (double sr : {48000.0, 96000.0})
+            for (int block : {64, 512}) {
+                Rig r(sr, block, {{P::kPitchHq, hq ? 1.0f : 0.0f}, {P::kTranspose, -5.0f}, {P::kChug, 60.0f}, {P::kSubLevel, 60.0f}, {P::kCompOn, 1.0f},
+                                  {P::kWowOn, 1.0f}, {P::kWowPedal, 60.0f}, {P::kOctOn, 1.0f}, {P::kOct2, 50.0f}, {P::kOdOn, 1.0f}, {P::kDrtOn, 1.0f}, {P::kGrindOn, 1.0f},
+                                  {P::kPhsrOn, 1.0f}, {P::kChrOn, 1.0f}, {P::kPreEqOn, 1.0f}, {P::kAmpSecOn, 1.0f}, {P::kEqSecOn, 1.0f}, {P::kCabSecOn, 1.0f},
+                                  {P::kDoublerOn, 1.0f}, {P::kTremOn, 1.0f}, {P::kDlyOn, 1.0f}, {P::kRdlOn, 1.0f}, {P::kRevOn, 1.0f}, {P::kShimmerOn, 1.0f}, {P::kLimOn, 1.0f}});
+                r.start();
+                juce::AudioBuffer<float> buf(2, block);
+                juce::MidiBuffer midi;
+                auto timed = [&] {
+                    for (int i = 0; i < block; ++i) { const float v = note(0.001 * i); buf.setSample(0, i, v); buf.setSample(1, i, v); }
+                    const auto a = std::chrono::steady_clock::now();
+                    r.p.processBlock(buf, midi);
+                    return std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - a).count();
+                };
+                std::vector<double> play, edge, muted;
+                for (int k = 0; k < 60; ++k) {
+                    r.set(P::kTunerMute, 0.0f);
+                    for (int i = 0; i < 24000 / block; ++i) play.push_back(timed());
+                    r.set(P::kTunerMute, 1.0f);
+                    edge.push_back(timed());
+                    for (int i = 0; i < 12000 / block; ++i) muted.push_back(timed());
+                }
+                for (auto* v : {&play, &edge, &muted}) std::sort(v->begin(), v->end());
+                auto at = [](const std::vector<double>& v, double q) { return v[static_cast<std::size_t>(q * static_cast<double>(v.size() - 1))]; };
+                std::printf("%s | %.0f / %d | budget %.0f us | playing: median %.1f p99 %.1f | the block that mutes: median %.1f p90 %.1f | muted: median %.1f p99 %.1f\n",
+                            hq ? "HQ" : "live", sr, block, 1.0e6 * block / sr, at(play, 0.5), at(play, 0.99), at(edge, 0.5), at(edge, 0.9), at(muted, 0.5), at(muted, 0.99));
+                std::fflush(stdout);
+            }
 }
 
 // HM-2 belongs to the Studio layout: in Legacy its switch must change nothing.
@@ -341,9 +495,13 @@ int main(int argc, char** argv) {
     const std::string mode = argc > 1 ? argv[1] : "";
     if (mode == "--table") { table(false); return 0; }
     if (mode == "--extra") { extra(); return 0; }
+    if (mode == "--layout") { layout(argc > 2 ? argv[2] : nullptr); return 0; }
+    if (mode == "--mute-bench") { muteBench(); return 0; }
     if (mode == "--jump") { jump(argc > 2 ? argv[2] : nullptr); return 0; }
     if (mode == "--bench") { bench(); return 0; }
     table(true);
+    steady();
+    models();
     hm2Legacy();
     hardBypass();
     check(g_allocs.load() == 0, "no operator new in processBlock");

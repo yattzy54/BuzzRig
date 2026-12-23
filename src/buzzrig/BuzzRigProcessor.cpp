@@ -1483,16 +1483,22 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         buffer.clear();
         uiOutDb_.store(-96.0f, std::memory_order_relaxed);
         uiCompGrDb_.store(0.0f, std::memory_order_relaxed);
-        if (sub_.isRunning()) { // forget the audio; it fades in again after the mute
-            sub_.setParameters({});
-            sub_.reset();
-        }
+        if (!std::exchange(tunerWasMuted_, true))
+            forgetAudio();
+        // These two forget by themselves, given time: the Amp off the audio thread, the Cab as with its section off.
+        ampEngine_.skipped(numSamples);
+        CabChannelParams off;
+        off.enabled = false;
+        cabEngine_.process(buffer, off, off, true);
+        buffer.clear(); // the Cab was fading out
         auto noProcessing = [](const HostTransport&, int, int) {}; // the tempo history must not get holes
         gateTransport_.forEachPart(transport, gateLatency, numSamples, noProcessing);
         tremTransport_.forEachPart(transport, tremLatency, numSamples, noProcessing);
         applyAbGain(buffer, numSamples, true); // silence already; a switch of the sides must not wait for the end of the mute
         return;
     }
+
+    tunerWasMuted_ = false;
 
     // 21-sub-block. At 0 %, with PITCH off and after the 15 ms fade nothing below runs.
     const float subLevel = getRaw(param::kSubLevel);
@@ -1752,13 +1758,20 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         }
       }
       const bool studioDrive = getBool(param::kDriveLayout);
+      if (std::exchange(studioDriveWas_, studioDrive) != studioDrive) {
+        // 24-mute-stale. Into Studio: the pedals Legacy may have run count as running, so the ones Studio does not select are
+        // reset by its first block and the selected one plays on. Out of it: Legacy never runs Fuzz and HM-2, and resets
+        // a pedal that is off itself; the alignment lines are left empty.
+        if (!studioDrive) fuzzPedal_.reset();
+        sdMix_.fill(0.0f);
+        sdRunning_ = {studioDrive, studioDrive, studioDrive, false, false};
+        for (auto& l : sdAccDelay_) l.fill(0.0f);
+        for (auto& l : sdDryDelay_) l.fill(0.0f);
+      }
       if (studioDrive) {
         processStudioDrive(buffer); // fades the section switch itself
         driveFade_.settle(driveOwn);
       } else {
-        if (sdRunning_[3]) fuzzPedal_.reset();   // leaving Studio: Legacy never runs Fuzz
-        sdMix_.fill(0.0f);
-        sdRunning_.fill(false);
         {
             GrindPedal::Parameters gp;
             gp.on = driveOwn && getBool(param::kGrindOn);
@@ -2015,6 +2028,47 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     rampSnap_ = false;
 
     uiOutDb_.store(computePeakDb(buffer), std::memory_order_relaxed);
+}
+
+// 24-mute-stale. The first block of the tuner mute: nothing below the mute runs from here on, so whatever it holds would be
+// heard after it. Tails of Delay, Reverb, Shimmer and Reverse Delay go too: after tuning, only what is played then.
+// Clearing only, no allocation, no lock. Everything goes on where it is: what was on is on, without a new fade.
+// The gates hold no audio and stay as they are: a closed one must not let the hum through again. Rhythm goes on too (tempo
+// history, Trance Gate pattern).
+void BuzzRigProcessor::forgetAudio() noexcept {
+    sub_.setParameters({}); // it fades in again after the mute
+    sub_.reset();
+    if (hqBlend_ < 1.0f) transposeStage_.forget(transposeEngine_); // a crossfade resets the one it starts
+    if (hqBlend_ > 0.0f) transposeHqStage_.forget(transposeHqEngine_);
+    chugShaper_.reset();
+    chugAdvanced_.reset();
+    chugLegacyDelay_.reset();
+    if (compRunSamples_ > 0) inputComp_.reset(); // these three are reset by every start
+    if (preEqRunSamples_ > 0) preEq_.reset();
+    if (radioRunSamples_ > 0) radio_.reset();
+    wowStage_.forget(wowEngine_);
+    oct1Stage_.forget(oct1Engine_);
+    oct2Stage_.forget(oct2Engine_);
+    octDryDelay_.reset();
+    grindPedal_.reset();
+    odPedal_.reset();
+    drtPedal_.reset();
+    if (sdRunning_[3]) fuzzPedal_.reset();
+    if (sdRunning_[4]) hm2Pedal_.reset();
+    for (auto& l : sdAccDelay_) l.fill(0.0f);
+    for (auto& l : sdDryDelay_) l.fill(0.0f);
+    phsrPedal_.reset();
+    chrPedal_.reset();
+    eqPreCab_.reset();
+    eqEnd_.reset();
+    doubler_.reset();
+    doublerEnd_.reset();
+    tremolo_.reset();
+    delayPedal_.reset();
+    reverseDelay_.reset();
+    reverbPedal_.reset();
+    shimmerPedal_.reset();
+    outputLimiter_.reset();
 }
 
 void BuzzRigProcessor::processChug(juce::AudioBuffer<float>& buffer, int numSamples, bool advanced) {

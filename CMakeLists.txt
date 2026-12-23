@@ -811,7 +811,8 @@ add_executable(buzzrig_stale_sections_test tests/buzzrig_stale_sections_test.cpp
 target_include_directories(buzzrig_stale_sections_test PRIVATE
     $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
 target_compile_definitions(buzzrig_stale_sections_test PRIVATE
-    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>
+    BUZZRIG_NAM_EXAMPLE_MODEL="${CMAKE_CURRENT_SOURCE_DIR}/third_party/NeuralAmpModelerCore/example_models/wavenet_a1_standard.nam")
 target_link_libraries(buzzrig_stale_sections_test PRIVATE
     BuzzRig
     buzzrig_card_params

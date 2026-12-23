@@ -81,6 +81,13 @@ public:
         enableGain_ = 0.0f;
     }
 
+    // Drops the audio of the stage and of its engine but goes on where it is: a running engine starts from silence, with no
+    // dry signal in its place. An engine that is not running is reset when it is started.
+    void forget(Engine& engine) {
+        dry_.reset();
+        if (state_ != State::Off) engine.reset();
+    }
+
     // Start already enabled/disabled without the initial fade (call after prepare/reset).
     void setEnabledImmediately(bool enabled) noexcept { enableGain_ = enabled ? 1.0f : 0.0f; }
 

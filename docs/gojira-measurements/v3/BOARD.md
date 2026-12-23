@@ -14,13 +14,12 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 200** · ✅ 48 · 🟡 108 · 🔄 7 · ➡️ 0 · ⬜ 37 · ⛔ 0
+**Всего 200** · ✅ 48 · 🟡 109 · 🔄 6 · ➡️ 0 · ⬜ 37 · ⛔ 0
 
-## Сейчас в работе (7)
+## Сейчас в работе (6)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`24-mute-stale`](TASKS.md) | MVP M1 | старый звук после тюнера и смены раскладки DRIVE |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`16-sanitizers`](TASKS.md) | MVP M6 | полный набор тестов под ASan, UBSan и TSan |
 | 🔄 [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB |
@@ -204,14 +203,14 @@
 </details>
 
 <details open>
-<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/12 готово, 9 частично</summary>
+<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/12 готово, 10 частично</summary>
 
 - ✅ `07-s4` — сверка АЧХ S4 OD/DRT с Gojira X ([отчёт](iterations/07-s4.md))
 - 🟡 `07-drt-filter` — закон ручки Filter DRT; осталось: слух, хост ([отчёт](iterations/07-drt-filter.md))
 - 🟡 `07-drt-lf` — НЧ-закон DRT; осталось: слух, хост ([отчёт](iterations/07-drt-lf.md))
 - 🟡 `07-od-tone` — закон ручки Tone OD; осталось: слух, хост ([отчёт](iterations/07-od-tone.md))
 - 🟡 `07-od-stale` — педали DRIVE и MOD и Cab после выключения не доигрывают старый звук; осталось: хост, слух ([отчёт](iterations/07-od-stale.md))
-- 🔄 `24-mute-stale` — старый звук после тюнера с приглушением и смены раскладки DRIVE
+- 🟡 `24-mute-stale` — после тюнера и смены раскладки DRIVE тишина (было до −2,6 dBFS), хвосты эффектов тоже гаснут; осталось: хост, слух ([отчёт](iterations/24-mute-stale.md))
 - 🟡 `07-od-drive-lf` — НЧ-закон OD при малом Drive; осталось: слух, хост ([отчёт](iterations/07-od-drive-lf.md))
 - 🟡 `07-od-small-signal` — мягкое насыщение OD; осталось: H2 на 1 кГц, 2 точки на 44,1/96 кГц, слух, хост ([отчёт](iterations/07-od-small-signal.md))
 - 🟡 `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
