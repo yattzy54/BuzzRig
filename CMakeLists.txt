@@ -1166,5 +1166,12 @@ target_link_libraries(buzzrig_note_tracker_eval PRIVATE BuzzRig buzzrig_card_par
 # Third-party notices: every plugin bundle and interface (after all plugin targets).
 include(cmake/Notices.cmake)
 
+# 19-synth-int: stage parity against the real Synth satellite.
+add_executable(buzzrig_synth_int_test tests/buzzrig_synth_int_test.cpp)
+target_include_directories(buzzrig_synth_int_test PRIVATE $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_synth_int_test PRIVATE $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_synth_int_test PRIVATE BuzzRig BuzzRigNotices juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # CTest: registers every test target above (keep this last).
 include(cmake/Tests.cmake)
