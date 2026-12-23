@@ -960,6 +960,15 @@ target_include_directories(buzzrig_grain_cloud_test PRIVATE src)
 add_executable(buzzrig_sub_block_test tests/buzzrig_sub_block_test.cpp)
 target_link_libraries(buzzrig_sub_block_test PRIVATE polypitch_dsp)
 
+# Local library of .nam models (v3 11-nam-library): juce_core and the JSON header of the NAM core, no nam_core.
+add_executable(buzzrig_nam_library_test tests/buzzrig_nam_library_test.cpp)
+target_include_directories(buzzrig_nam_library_test PRIVATE src third_party/NeuralAmpModelerCore/Dependencies/nlohmann)
+target_compile_definitions(buzzrig_nam_library_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_nam_library_test PRIVATE
+    juce::juce_core
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Spectral Freeze core (v3 25-freeze). RealFFT.h uses Accelerate on macOS; no host or JUCE dependencies.
 add_executable(buzzrig_spectral_freeze_test tests/buzzrig_spectral_freeze_test.cpp)
 target_include_directories(buzzrig_spectral_freeze_test PRIVATE src)
