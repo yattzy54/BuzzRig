@@ -29,11 +29,13 @@
 | 🔄 [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
-## Можно брать по порядку волн (9)
+## Можно брать по порядку волн (11)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
+| ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig |
+| ⬜ [`20-multi-int`](TASKS.md) | 1.0 R2 | Multivoicer в BuzzRig |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
 | ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead |
@@ -61,10 +63,10 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 18-tracker!, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (16)
+## Ждут зависимости или решения (14)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -73,13 +75,11 @@
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira | после решения R22 |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
-| ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig | 18-tracker! |
-| ⬜ [`20-multi-int`](TASKS.md) | 1.0 R2 | Multivoicer в BuzzRig | 18-tracker! |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-mir-dsp |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях | 21-sag |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
-| ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect! |
+| ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 17-glitch-int, 19-synth-int, 20-multi-int |
 | ⬜ [`24-names`](TASKS.md) | 1.0 R4 | Замена чужих названий | после решения R21 |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
@@ -285,7 +285,7 @@
 - 🟡 `12-palm-eq` — ядро и тест 44/44; критерий не выполнен — `12-palm-eq-detect` ([отчёт](iterations/12-palm-eq.md))
 - 🟡 `12-doubler` — `doublerLayout` Legacy/Studio, 18/19; осталось: D6 в `16-test-debt`, слух, хост ([отчёт](iterations/12-doubler.md))
 - 🟡 `12-eq-position` — EQ перед Cab или в конце тракта, по умолчанию как раньше; осталось: хост, слух ([отчёт](iterations/12-eq-position.md))
-- 🟡 `12-palm-eq-detect` — спад и ручная чувствительность классы не разделяют, критерий FAIL; ждёт решения владельца ([отчёт](iterations/12-palm-eq-detect.md))
+- 🟡 `12-palm-eq-detect` — спад и ручная чувствительность классы не разделяют, критерий FAIL; в «Резерве» по R32 ([отчёт](iterations/12-palm-eq-detect.md))
 - ⬜ `12-palm-eq-connect` — Подключение Palm EQ
 
 </details>
