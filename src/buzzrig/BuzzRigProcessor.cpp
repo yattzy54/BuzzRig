@@ -1713,6 +1713,15 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         driveFade_.settle(driveOwn);
         modFade_.settle(modOwn);
     }
+    if (std::exchange(drivePairWasOn_, drivePair) && !drivePair) {
+        // 07-od-stale: these are not called while the pair is off, so they cannot forget the old note themselves.
+        grindPedal_.reset();
+        resetStudioDrive();
+        odPedal_.reset();
+        drtPedal_.reset();
+        phsrPedal_.reset();
+        chrPedal_.reset();
+    }
     if (drivePair) {
       {   // 05-pedal-nam: model pedal, in series before the Drive pedals; an off pedal does not touch the buffer
         const int pOvr = pedalNamOnOverride_.load(std::memory_order_acquire);
@@ -1845,6 +1854,12 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         cB.micDist     = getRaw(param::kCabBMicDist);
 
         cabEngine_.process(buffer, cA, cB, true);
+    } else {
+        // 07-od-stale: both slots off instead of no call. They fade out, forget the note and are then not run at all;
+        // with nothing left to fade the buffer is not touched.
+        CabChannelParams off;
+        off.enabled = false;
+        cabEngine_.process(buffer, off, off, true);
     }
 
     // 9b. SUB, second half: added past the Amp and the Cab, also with their sections off; Doubler and Post-FX act on it.

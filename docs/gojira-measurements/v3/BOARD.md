@@ -14,15 +14,14 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 198** · ✅ 48 · 🟡 104 · 🔄 9 · ➡️ 0 · ⬜ 37 · ⛔ 0
+**Всего 199** · ✅ 48 · 🟡 105 · 🔄 8 · ➡️ 0 · ⬜ 38 · ⛔ 0
 
-## Сейчас в работе (9)
+## Сейчас в работе (8)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`05-pedal-dc`](TASKS.md) | 1.0 R3 | постоянный уровень Pedal NAM |
 | 🔄 [`05-amp-stale`](TASKS.md) | MVP M1 | встроенный усилитель доигрывает старый звук |
-| 🔄 [`07-od-stale`](TASKS.md) | MVP M1 | OD доигрывает старый звук |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`16-sanitizers`](TASKS.md) | MVP M6 | полный набор тестов под ASan, UBSan и TSan |
@@ -30,10 +29,11 @@
 | 🔄 [`21-hm2-fit`](TASKS.md) | 1.5 E1 | доработка гармоник HM-2 |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
-## Можно брать по порядку волн (10)
+## Можно брать по порядку волн (11)
 
 | ID | Волна | Задача |
 |---|---|---|
+| ⬜ [`24-mute-stale`](TASKS.md) | MVP M1 | старый звук после тюнера и смены раскладки DRIVE |
 | ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
@@ -205,13 +205,14 @@
 </details>
 
 <details open>
-<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/11 готово, 8 частично</summary>
+<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/12 готово, 9 частично</summary>
 
 - ✅ `07-s4` — сверка АЧХ S4 OD/DRT с Gojira X ([отчёт](iterations/07-s4.md))
 - 🟡 `07-drt-filter` — закон ручки Filter DRT; осталось: слух, хост ([отчёт](iterations/07-drt-filter.md))
 - 🟡 `07-drt-lf` — НЧ-закон DRT; осталось: слух, хост ([отчёт](iterations/07-drt-lf.md))
 - 🟡 `07-od-tone` — закон ручки Tone OD; осталось: слух, хост ([отчёт](iterations/07-od-tone.md))
-- 🔄 `07-od-stale` — OD доигрывает старый звук после выключенной пары DRIVE/MOD
+- 🟡 `07-od-stale` — педали DRIVE и MOD и Cab после выключения не доигрывают старый звук; осталось: хост, слух ([отчёт](iterations/07-od-stale.md))
+- ⬜ `24-mute-stale` — старый звук после тюнера с приглушением и смены раскладки DRIVE
 - 🟡 `07-od-drive-lf` — НЧ-закон OD при малом Drive; осталось: слух, хост ([отчёт](iterations/07-od-drive-lf.md))
 - 🟡 `07-od-small-signal` — мягкое насыщение OD; осталось: H2 на 1 кГц, 2 точки на 44,1/96 кГц, слух, хост ([отчёт](iterations/07-od-small-signal.md))
 - 🟡 `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ

@@ -795,6 +795,18 @@ target_link_libraries(buzzrig_od_state_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Nothing old is played when a switched off section returns on silence, in the real processor (v3 07-od-stale).
+add_executable(buzzrig_stale_sections_test tests/buzzrig_stale_sections_test.cpp)
+target_include_directories(buzzrig_stale_sections_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_stale_sections_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_stale_sections_test PRIVATE
+    BuzzRig
+    buzzrig_card_params
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Studio Gate DSP core has no host or JUCE dependencies.
 add_executable(buzzrig_key_gate_test tests/buzzrig_key_gate_test.cpp)
 target_include_directories(buzzrig_key_gate_test PRIVATE src)

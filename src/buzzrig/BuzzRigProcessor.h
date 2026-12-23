@@ -712,6 +712,7 @@ private:
     template <typename Run>
     void runSwitched(juce::AudioBuffer<float>& buffer, SectionFade& fade, bool on, float warmupMs, Run&& run);
     SectionFade driveFade_, modFade_;
+    bool drivePairWasOn_ = false; // 07-od-stale: preFxSecOn in the previous block
     PreEq preEq_;                 // 10-eq-connect
     int preEqRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processPreEq(juce::AudioBuffer<float>& buffer, bool on) noexcept;
