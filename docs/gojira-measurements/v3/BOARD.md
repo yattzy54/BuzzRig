@@ -14,15 +14,16 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 213** · ✅ 50 · 🟡 120 · 🔄 4 · ➡️ 0 · ⬜ 39 · ⛔ 0
+**Всего 213** · ✅ 50 · 🟡 120 · 🔄 5 · ➡️ 0 · ⬜ 38 · ⛔ 0
 
-## Сейчас в работе (4)
+## Сейчас в работе (5)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`16-tooltips-fill`](TASKS.md) | 1.0 R4 | подсказки у всех ручек |
+| 🔄 [`16-amp-glass`](TASKS.md) | 1.0 R4 | усилители Glass Core |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
 ## Можно брать по порядку волн (16)
@@ -67,7 +68,7 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 16-amp-glass, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (14)
+## Ждут зависимости или решения (13)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -83,7 +84,6 @@
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 19-synth-int, 20-multi-int |
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
-| ⬜ [`16-amp-glass`](TASKS.md) | 1.0 R4 | усилители Glass Core | 24-names |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 
 <!-- overview:end -->
@@ -331,7 +331,7 @@
 - 🟡 `16-tooltips` — подсказки видны в BuzzRig и PolyShift, тексты переписаны; осталось: REAPER, подсказки у ручек, где их не было ([отчёт](iterations/16-tooltips.md))
 - 🔄 `16-tooltips-fill` — подсказки у всех ручек, черновик сверить с кодом
 - ⬜ `16-panel-fixes` — панели ADV ложатся друг на друга, DOUBLER на моновходе нельзя выключить
-- ⬜ `16-amp-glass` — усилители Glass Core и встроенные шрифты
+- 🔄 `16-amp-glass` — усилители Glass Core и встроенные шрифты
 - ⬜ `16-gestures` — запись автоматизации от кнопок и микрофонов
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
