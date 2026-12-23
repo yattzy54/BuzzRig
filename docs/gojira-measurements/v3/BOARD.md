@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 207** · ✅ 48 · 🟡 115 · 🔄 9 · ➡️ 0 · ⬜ 35 · ⛔ 0
+**Всего 208** · ✅ 48 · 🟡 115 · 🔄 9 · ➡️ 0 · ⬜ 36 · ⛔ 0
 
 ## Сейчас в работе (9)
 
@@ -30,7 +30,7 @@
 | 🔄 [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
-## Можно брать по порядку волн (12)
+## Можно брать по порядку волн (11)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -41,7 +41,6 @@
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
 | ⬜ [`24-lead`](TASKS.md) | 1.0 R4 | Переключение Rhythm/Lead |
 | ⬜ [`24-names`](TASKS.md) | 1.0 R4 | Замена чужих названий |
-| ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
 | ⬜ [`25-air`](TASKS.md) | 1.5 E2 | Air Mix |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 | ⬜ [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
@@ -65,10 +64,10 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-simple, 24-bank, 24-relink, 18-tracker!, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 24-relink, 18-tracker!, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (14)
+## Ждут зависимости или решения (16)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -76,6 +75,7 @@
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
 | ⬜ [`11-mir-ui`](TASKS.md) | 1.0 R3 | страница CAB и drag and drop | 11-mir-dsp |
 | ⬜ [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira | после решения R22 |
+| ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей | 24-t3k-remove |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | 00d-chug-research |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-mir-dsp |
@@ -84,6 +84,7 @@
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 17-glitch-int, 19-synth-int, 20-multi-int |
+| ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank, 24-relink |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`25-cloud`](TASKS.md) | 1.5 E2 | Гранулярное облако | 17-glitch-int |
 
@@ -279,7 +280,7 @@
 - ✅ `11-mir-cpu` — шесть слотов до 500 мс проходят, узкое место — цепочка с HQ ([отчёт](iterations/11-mir-cpu.md))
 - 🔄 `11-mir-dsp` — шесть слотов в DualCabIR, A+B побитно; осталось: параметры, состояние, CPU на свободной машине ([отчёт](iterations/11-mir-dsp.md))
 - ⬜ `11-mir-ui` — микшер слотов и drag and drop
-- ⬜ `11-nam-amp` — отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000
+- ⬜ `11-nam-amp` — отдельный NAM-усилитель и локальная библиотека моделей
 </details>
 
 <details>
@@ -412,7 +413,7 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 1/14 готово, 6 частично</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 1/15 готово, 6 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
@@ -427,6 +428,7 @@
 - ⬜ `24-bank` — Заводская библиотека 1.0
 - 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решение R20 ([отчёт](iterations/24-rights.md))
 - 🟡 `24-notices` — тексты вложены во все 32 бандла и открываются кнопкой LICENSES; осталось: живое окно в хосте ([отчёт](iterations/24-notices.md))
+- ⬜ `24-t3k-remove` — убрать TONE3000, оставить локальную загрузку NAM, включая A2
 - ⬜ `24-names` — замена чужих названий
 
 </details>
