@@ -1,17 +1,21 @@
 // buzzrig_pedal_nam_test — regression test for v3 card 05-pedal-nam: the Pedal NAM slot of NamAmpEngine (no tone stack,
 // input calibration + output trim, independent of the four amp slots). Self-contained (synthetic Linear/LSTM models).
 // P12 (05-pedal-dc): the constant level a model puts out at zero input is taken off, and nothing else is.
+// P13 (05-pedal-swap): another model, or none, under a sounding note: the old one fades into the dry signal, then the new one
+//   settles unheard and fades in. No step above 1.25 x the largest of dry, old and new playing steadily.
 #include <juce_core/juce_core.h>
 
 #include "buzzrig/dsp/NamAmpEngine.h"
 
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <new>
 #include <string>
+#include <thread>
 #include <vector>
 
 static thread_local bool gArmed = false;  // the processBlock thread only: JUCE timer / loader threads may allocate meanwhile
@@ -230,6 +234,167 @@ void constantLevel(const juce::File& dir) {
         }
     }
 }
+
+// P13. A steady 110 Hz tone in both channels, blocks of the given size; `at(n)` is called before the block that starts at n.
+struct Tone {
+    NamAmpEngine e;
+    double sr;
+    int block;
+    bool stereo;
+    long long pos = 0;
+    long allocs = 0;
+    std::vector<float> y[2];
+    Tone(double s, int b, bool st) : sr(s), block(b), stereo(st) { e.prepare(s, b); }
+    static float at(long long n, double rate) { return static_cast<float>(0.25 * std::sin(6.283185307179586 * 110.0 * static_cast<double>(n) / rate)); }
+    void run(double ms, bool called = true, bool enabled = true) {
+        for (int left = static_cast<int>(std::ceil(ms * 0.001 * sr / block)); left > 0; --left) {
+            Buf b(2, block);
+            for (int i = 0; i < block; ++i)
+                for (int c = 0; c < 2; ++c) b.setSample(c, i, at(pos + i, sr));
+            const long before = gAllocs;
+            gArmed = true;
+            if (called) e.processPedal(b, 0.0f, 0.0f, false, stereo, enabled);
+            e.skipped(block);
+            gArmed = false;
+            allocs += gAllocs - before;
+            for (int c = 0; c < 2; ++c) y[c].insert(y[c].end(), b.getReadPointer(c), b.getReadPointer(c) + block);
+            pos += block;
+        }
+    }
+    double step(size_t from) const {
+        double m = 0.0;
+        for (const auto& v : y)
+            for (size_t i = std::max<size_t>(from, 1); i < v.size(); ++i) m = std::max(m, std::abs(double(v[i]) - v[i - 1]));
+        return m;
+    }
+    bool isDry(size_t from) const {
+        for (const auto& v : y)
+            for (size_t i = from; i < v.size(); ++i) if (v[i] != at(static_cast<long long>(i), sr)) return false;
+        return true;
+    }
+};
+
+void swaps(const juce::File& dir) {
+    std::vector<juce::File> models;
+    for (const char* name : {"A2", "lstm", "my_model", "slimmable_container", "slimmable_wavenet", "wavenet", "wavenet_a1_standard",
+                             "wavenet_a2_feature_test", "wavenet_condition_dsp"})
+        models.push_back(juce::File(BUZZRIG_NAM_MODELS).getChildFile(juce::String(name) + ".nam"));
+    models.push_back(writeGainModel(dir, -1.0)); // the opposite of the dry signal
+    double worst = 0.0;
+    std::string worstAt;
+    for (double sr : {44100.0, 48000.0, 96000.0})
+    for (int block : {64, 512}) {
+        const bool stereo = block == 64;
+        const std::string tag = " sr=" + std::to_string(int(sr)) + " blk=" + std::to_string(block);
+        const double dry = 0.25 * 6.283185307179586 * 110.0 / sr;
+        std::vector<double> own;
+        for (const auto& m : models) {
+            Tone t(sr, block, stereo);
+            check(t.e.loadPedalModel(m).isEmpty(), "P13 load " + m.getFileName().toStdString() + tag);
+            t.run(150.0);
+            own.push_back(t.step(static_cast<size_t>(0.1 * sr)));
+        }
+        const auto judge = [&](const Tone& t, size_t from, double steady, const std::string& what) {
+            const double limit = 1.25 * std::max(dry, steady), got = t.step(from);
+            if (got / limit > worst) { worst = got / limit; worstAt = what + tag; }
+            check(got <= limit, "P13 " + what + ": step " + std::to_string(got) + ", limit " + std::to_string(limit) + tag);
+            check(t.allocs == 0, "P13 zero allocations, " + what + tag);
+        };
+        for (size_t a = 0; a < models.size(); ++a) {
+            const auto from = models[a].getFileNameWithoutExtension().toStdString();
+            for (size_t k : {size_t(1), size_t(4), size_t(7)}) {
+                const size_t b = (a + k) % models.size();
+                const auto what = from + " > " + models[b].getFileNameWithoutExtension().toStdString();
+                Tone t(sr, block, stereo);
+                t.e.loadPedalModel(models[a]);
+                t.run(120.0);
+                const size_t at = t.y[0].size();
+                t.e.loadPedalModel(models[b]);
+                t.run(90.0);
+                judge(t, at, std::max(own[a], own[b]), what);
+                // It is the new model that plays then: as in an engine that never had another one.
+                t.run(200.0);
+                Tone alone(sr, block, stereo);
+                alone.e.loadPedalModel(models[b]);
+                alone.pos = t.pos - static_cast<long long>(std::ceil(0.3 * sr / block)) * block;
+                alone.run(300.0);
+                const size_t tail = static_cast<size_t>(0.05 * sr), n = alone.y[0].size();
+                double diff = 0.0, peak = 0.0;
+                for (size_t i = 0; i < tail; ++i) {
+                    diff = std::max(diff, std::abs(double(t.y[0][t.y[0].size() - 1 - i]) - alone.y[0][n - 1 - i]));
+                    peak = std::max(peak, std::abs(double(alone.y[0][n - 1 - i])));
+                }
+                // 2 %: at another host rate the core samples the tone at other instants than in the engine it is compared with.
+                check(diff <= 2.0e-2 * peak + 1.0e-4, "P13 the new model plays after " + what + " (" + std::to_string(diff) + ")" + tag);
+            }
+            Tone t(sr, block, stereo); // the model taken out
+            t.e.loadPedalModel(models[a]);
+            t.run(120.0);
+            const size_t at = t.y[0].size();
+            t.e.clearPedalModel();
+            t.run(60.0);
+            judge(t, at, own[a], from + " > none");
+            check(t.isDry(at + static_cast<size_t>(0.016 * sr)), "P13 dry 16 ms after " + from + " is taken out" + tag);
+        }
+        double all = 0.0;
+        for (double o : own) all = std::max(all, o);
+        for (double every : {1.0, 6.0, 17.0, 23.0}) { // picks in quick succession, in every phase of the fades
+            Tone t(sr, block, stereo);
+            t.e.loadPedalModel(models[0]);
+            t.run(120.0);
+            const size_t at = t.y[0].size();
+            for (size_t k = 1; k <= 24; ++k) {
+                if (k % 7 == 0) t.e.clearPedalModel(); else t.e.loadPedalModel(models[k % models.size()]);
+                t.run(every);
+                if (k % 5 == 0) t.e.collectGarbage();
+            }
+            t.run(90.0);
+            judge(t, at, all, "quick picks every " + std::to_string(int(every)) + " ms");
+        }
+        { // Not called for a while (the section is off): the old model is not brought back only to fade out.
+            Tone t(sr, block, stereo), first(sr, block, stereo);
+            t.e.loadPedalModel(models[9]);
+            t.run(120.0);
+            t.run(40.0, false);
+            t.e.loadPedalModel(models[6]);
+            const size_t at = t.y[0].size();
+            first.pos = t.pos;
+            first.e.loadPedalModel(models[6]);
+            t.run(60.0);
+            first.run(60.0);
+            double d = 0.0;
+            for (size_t i = 0; i < first.y[0].size(); ++i) d = std::max(d, std::abs(double(t.y[0][at + i]) - first.y[0][i]));
+            check(d == 0.0, "P13 picked while the pedal was not running: only the new one is heard (" + std::to_string(d) + ")" + tag);
+        }
+    }
+    std::cout << "P13 worst step " << worst << " of the limit: " << worstAt << "\n";
+}
+
+// P14 (05-pedal-swap): picks and housekeeping on their own threads while the pedal plays, as in the plug-in. For TSan too.
+void threads(const juce::File& dir) {
+    const auto a = writeGainModel(dir, -1.0), b = writeLstmModel(dir, 8, 48000.0);
+    Tone t(48000.0, 64, true);
+    t.e.loadPedalModel(a);
+    t.run(100.0);
+    std::atomic<bool> stop{false};
+    std::thread loader([&] {
+        for (int k = 0; !stop; ++k) {
+            if (k % 5 == 4) t.e.clearPedalModel(); else t.e.loadPedalModel(k % 2 == 0 ? b : a);
+            std::this_thread::sleep_for(std::chrono::milliseconds(1 + k % 7));
+        }
+    });
+    std::thread housekeeping([&] { while (!stop) { t.e.collectGarbage(); std::this_thread::sleep_for(std::chrono::milliseconds(3)); } });
+    for (int k = 0; k < 1500; ++k) { // 2 s of sound in about as much time
+        t.run(1.0);
+        std::this_thread::sleep_for(std::chrono::microseconds(1000));
+    }
+    stop = true;
+    loader.join();
+    housekeeping.join();
+    const double limit = 1.25 * 0.25 * 6.283185307179586 * 110.0 / 48000.0, got = t.step(1);
+    check(got <= limit, "P14 picks from another thread: step " + std::to_string(got) + ", limit " + std::to_string(limit));
+    check(t.allocs == 0, "P14 zero allocations on the audio thread (" + std::to_string(t.allocs) + ")");
+}
 } // namespace
 
 int main() {
@@ -245,6 +410,8 @@ int main() {
     const auto huge = dir.getChildFile("huge.nam");
     huge.replaceWithText("{\"version\":\"0.5.4\",\"architecture\":\"Linear\",\"config\":{\"receptive_field\":2,\"bias\":false},\"weights\":[1e30,1e30],\"sample_rate\":48000.0}");
 
+    swaps(dir);
+    threads(dir);
     for (double sr : {44100.0, 48000.0, 96000.0})
     for (int block : {64, 512}) {
         const std::string tag = " sr=" + std::to_string(int(sr)) + " blk=" + std::to_string(block);

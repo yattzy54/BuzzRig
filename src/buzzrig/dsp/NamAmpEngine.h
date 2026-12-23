@@ -121,7 +121,8 @@ public:
     void resetPedal();
     bool isPedalFading() const noexcept { return std::max(pedalMix_[0], pedalMix_[1]) > 0.0f; }
     // Audio thread, zero allocations. inputDb is the calibration before the model, outputDb the trim after it.
-    // With no model loaded the buffer is untouched. A model swap or clear crossfades with the dry signal (15 ms).
+    // With no model loaded the buffer is untouched. A swap or a clear fades the old model into the dry signal (15 ms); a new
+    // one then plays unheard for kPedalSettleMs and fades in (15 ms). Only one of them runs at a time (05-pedal-swap).
     void processPedal(juce::AudioBuffer<float>& buffer, float inputDb, float outputDb, bool normalize, bool stereoInput, bool enabled = true);
 
     // Audio thread, instead of process() while the amp section is off: playback has begun without the amp, so switching
@@ -430,6 +431,10 @@ private:
     void installPublished(Slot& slot); // control thread only, while process() is not running
     void clearSlot(Slot& slot);
     void resetPedalLocked(); // under serviceMutex_
+    void takePendingPedal(bool settle) noexcept; // audio thread
+    // `numSamples` from `start` on with the model in the slot.
+    void runPedal(juce::AudioBuffer<float>& buffer, int start, int numSamples, float inputDb, float outputDb, bool normalize,
+                  bool stereoInput, bool enabled) noexcept;
     void endBlock() noexcept; // audio thread, once per host block, after everything that plays a core
 
     static constexpr size_t kRetiredCap = 64;
@@ -439,6 +444,9 @@ private:
     std::array<float, 2> pedalMix_{}; // per channel: one of them may have to wait for its core
     float pedalInGain_ = 1.0f, pedalOutGain_ = 1.0f;
     bool pedalSmoothInit_ = false;
+    // A model that takes over in the middle of a note answers with a jolt of its own before it settles: up to 30 ms (measured).
+    static constexpr double kPedalSettleMs = 30.0;
+    int pedalSettleLeft_ = 0;
     std::array<std::atomic<LoadedNam*>, kRetiredCap> retiredSlots_{};
     // Held by collectGarbage() and reset(): one thread at a time cleans, resets or frees models. Never the audio thread.
     std::mutex serviceMutex_;

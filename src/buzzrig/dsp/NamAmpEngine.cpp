@@ -649,6 +649,7 @@ void NamAmpEngine::prepare(double sampleRate, int maxBlockSize) {
 
     pedalDry_.assign(static_cast<size_t>(maxBlockSize_), 0.0f);
     pedalMix_.fill(0.0f);
+    pedalSettleLeft_ = 0;
     pedalSmoothInit_ = false;
 
     // Nothing is playing: the first block picks its channel as is, without the fade-in of a change.
@@ -1064,6 +1065,7 @@ void NamAmpEngine::resetPedalLocked() {
     if (auto* nam = pedalSlot_.active.load(std::memory_order_acquire))
         nam->resetState();
     pedalMix_.fill(0.0f);
+    pedalSettleLeft_ = 0;
     pedalInGain_ = pedalOutGain_ = 1.0f;
     pedalSmoothInit_ = false;
 }
@@ -1074,6 +1076,24 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
     if (numSamples <= 0 || numCh <= 0)
         return;
 
+    int done = 0;
+    if (pedalSlot_.pending.load(std::memory_order_acquire) != nullptr) {
+        // 05-pedal-swap: the model that is heard leaves first. One that did not play in the block before is not brought back.
+        const auto* nam = pedalSlot_.active.load(std::memory_order_acquire);
+        const bool playing = nam != nullptr && nam->dspL != nullptr && nam->cores[0].played && nam->cores[0].idleSamples == 0;
+        if (playing && isPedalFading()) {
+            const float left = std::max(pedalMix_[0], pedalMix_[1]) * static_cast<float>(crossfadeTotalSamples_);
+            done = std::min(numSamples, static_cast<int>(std::ceil(left)) + 1); // + 1: rounding of the steps
+            runPedal(buffer, 0, done, inputDb, outputDb, normalize, stereoInput, false);
+        }
+        if (!isPedalFading() || done == 0)
+            takePendingPedal(playing || (nam != nullptr && nam->dspL == nullptr)); // or the model was taken out before
+    }
+    if (done < numSamples)
+        runPedal(buffer, done, numSamples - done, inputDb, outputDb, normalize, stereoInput, enabled);
+}
+
+void NamAmpEngine::takePendingPedal(bool settle) noexcept {
     if (LoadedNam* incoming = pedalSlot_.pending.exchange(nullptr, std::memory_order_acq_rel)) {
         LoadedNam* old = pedalSlot_.active.exchange(incoming, std::memory_order_acq_rel);
         if (old != nullptr) {
@@ -1084,14 +1104,21 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
             }
         }
         pedalMix_.fill(0.0f); // swapped model fades in from the dry signal
+        pedalSettleLeft_ = settle ? static_cast<int>(sampleRate_ * kPedalSettleMs * 0.001) : 0;
     }
+}
 
+void NamAmpEngine::runPedal(juce::AudioBuffer<float>& buffer, int start, int numSamples, float inputDb, float outputDb, bool normalize,
+                            bool stereoInput, bool enabled) noexcept {
+    const int numCh = std::min(buffer.getNumChannels(), 2);
     auto* nam = pedalSlot_.active.load(std::memory_order_acquire);
     const bool run = nam != nullptr && nam->dspL != nullptr;
     const float targetMix = (run && enabled) ? 1.0f : 0.0f;
+    if (!run || !enabled)
+        pedalSettleLeft_ = 0;
     if ((!run || !enabled) && !isPedalFading())
         return; // nothing loaded or switched off and faded out: transparent
-    blockLength_ = numSamples;
+    blockLength_ = buffer.getNumSamples();
 
     const float tIn = dbToGain(std::clamp(inputDb, -36.0f, 36.0f));
     const float tOut = dbToGain(std::clamp(outputDb, -36.0f, 36.0f));
@@ -1111,10 +1138,10 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
     std::array<bool, 2> busy{};
     if (run) {
         for (int c = 0; c < procCh; ++c) {
-            const auto start = nam->takeCore(c == 1);
-            if (start == CoreStart::FromSilence)
+            const auto core = nam->takeCore(c == 1);
+            if (core == CoreStart::FromSilence)
                 nam->startFromSilence(c == 1, normalize);
-            if (start == CoreStart::Busy) { // dry until the core is clean, then the usual fade-in
+            if (core == CoreStart::Busy) { // dry until the core is clean, then the usual fade-in
                 busy[static_cast<size_t>(c)] = true;
                 pedalMix_[static_cast<size_t>(c)] = 0.0f;
             }
@@ -1126,7 +1153,7 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
         for (int c = 0; c < procCh; ++c) {
             if (busy[static_cast<size_t>(c)])
                 continue;
-            float* ptr = buffer.getWritePointer(c) + pos;
+            float* ptr = buffer.getWritePointer(c, start) + pos;
             std::copy(ptr, ptr + n, pedalDry_.begin());
             float gi = pedalInGain_;
             for (int i = 0; i < n; ++i) {
@@ -1139,17 +1166,19 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
             float go = pedalOutGain_, mix = pedalMix_[static_cast<size_t>(c)];
             for (int i = 0; i < n; ++i) {
                 go += coef * (tOut - go);
-                mix = mix < targetMix ? std::min(targetMix, mix + mixStep) : std::max(targetMix, mix - mixStep);
+                if (i >= pedalSettleLeft_)
+                    mix = mix < targetMix ? std::min(targetMix, mix + mixStep) : std::max(targetMix, mix - mixStep);
                 ptr[i] = pedalDry_[static_cast<size_t>(i)] + mix * ((ptr[i] - constant) * go - pedalDry_[static_cast<size_t>(i)]);
             }
             outEnd = go; pedalMix_[static_cast<size_t>(c)] = mix;
         }
         pedalInGain_ = inEnd; pedalOutGain_ = outEnd;
+        pedalSettleLeft_ = std::max(0, pedalSettleLeft_ - n);
     }
     if (procCh < 2)
         pedalMix_[1] = pedalMix_[0];
     if (!stereoInput && numCh > 1)
-        buffer.copyFrom(1, 0, buffer, 0, 0, numSamples);
+        buffer.copyFrom(1, start, buffer, 0, start, numSamples);
 }
 
 void NamAmpEngine::collectGarbage() {
