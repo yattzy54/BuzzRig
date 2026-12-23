@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 220** · ✅ 51 · 🟡 131 · 🔄 4 · ➡️ 0 · ⬜ 34 · ⛔ 0
+**Всего 220** · ✅ 51 · 🟡 132 · 🔄 4 · ➡️ 0 · ⬜ 33 · ⛔ 0
 
 ## Сейчас в работе (4)
 
@@ -25,13 +25,12 @@
 | 🔄 [`11-ir-sphere`](TASKS.md) | 1.0 R3 | шар для смешивания IR |
 | 🔄 [`11-mir-align6`](TASKS.md) | 1.0 R3 | ALIGN на шесть слотов |
 
-## Можно брать по порядку волн (14)
+## Можно брать по порядку волн (13)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
-| ⬜ [`19-synth-int`](TASKS.md) | 1.0 R2 | Guitar Synth в BuzzRig |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`11-cab-96k`](TASKS.md) | 1.0 R3 | громкость встроенных кабинетов на 96 кГц |
 | ⬜ [`05-nam-retire`](TASKS.md) | 1.0 R3 | старые модели NAM при опоздавшей уборке |
@@ -77,7 +76,7 @@
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
-| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 19-synth-int, 11-amp-voices, 11-buzz-mzero |
+| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 11-amp-voices, 11-buzz-mzero |
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 
@@ -362,12 +361,12 @@
 </details>
 
 <details>
-<summary><b>19 · Guitar Synth / Overlord</b> — 0/4 готово, 3 частично</summary>
+<summary><b>19 · Guitar Synth / Overlord</b> — 0/4 готово, 4 частично</summary>
 
 - 🟡 `19-mono` — Mono в сателлите `BuzzRig Synth`, 920/920; реальный DI и хост открыты ([отчёт](iterations/19-sat.md))
 - 🟡 `19-arp` — Arp по 1/8 от MIDI-нот; хост открыт ([отчёт](iterations/19-sat.md))
 - 🟡 `19-poly` — аудио Poly ≥99,4 % на синтетике, октавные двузвучия не распознаются; реальный DI открыт ([отчёт](iterations/19-sat.md))
-- ⬜ `19-synth-int` — Guitar Synth в BuzzRig
+- 🟡 `19-synth-int` — Guitar Synth на вкладке SYNTH, подмес между Chug и компрессором, паритет с сателлитом, по умолчанию выключен; осталось: хост, слух, CPU ([отчёт](iterations/19-synth-int.md))
 </details>
 
 <details>
@@ -399,7 +398,7 @@
 - ⬜ `22-host-sats` — сателлиты и вкладки в живом REAPER
 - 🟡 `22-host-prep` — офлайн-часть готова: проекты, auval 11/11, чек-листы; осталось: прогон в REAPER ([отчёт](iterations/22-host-prep.md))
 - ⬜ `22-listen` — прослушивание накопленных изменений
-- ⬜ `22-vst3-sdk` — JUCE с VST3 SDK 3.8 или новее, без договора со Steinberg
+- ⬜ `22-vst3-sdk` — JUCE 8.0.18-security с VST3 SDK 3.8 под MIT: замена проверена в клоне, 0 правок, звук и параметры те же ([разведка](iterations/22-vst3-scout.md)); осталось: перейти в `main`, форматы, хост
 - ⬜ `22-host-final` — повторная проверка в хосте и на слух после MVP
 </details>
 
