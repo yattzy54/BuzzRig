@@ -952,6 +952,10 @@ target_include_directories(buzzrig_flanger_test PRIVATE src)
 add_executable(buzzrig_bitcrusher_test tests/buzzrig_bitcrusher_test.cpp)
 target_include_directories(buzzrig_bitcrusher_test PRIVATE src)
 
+# Granular cloud core (v3 25-cloud) has no host or JUCE dependencies.
+add_executable(buzzrig_grain_cloud_test tests/buzzrig_grain_cloud_test.cpp)
+target_include_directories(buzzrig_grain_cloud_test PRIVATE src)
+
 # SUB block core (v3 21-sub-block): the voice is the Splice engine of polypitch_dsp.
 add_executable(buzzrig_sub_block_test tests/buzzrig_sub_block_test.cpp)
 target_link_libraries(buzzrig_sub_block_test PRIVATE polypitch_dsp)
