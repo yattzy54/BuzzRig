@@ -1149,6 +1149,20 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     for (auto* b : {&presetPrevBtn_, &presetNextBtn_, &presetSaveBtn_, &presetLoadBtn_, &midiLearnBtn_, &uiScaleBtn_})
         b->setHasFocusOutline(true);
 
+    // 16-tooltips-fill: controls without a parameter; those of a parameter get their text in registerLearnable()
+    for (const auto& [c, id] : std::initializer_list<std::pair<juce::Component*, const char*>>{
+             {&gateToggleBtn_, "gateToggle"}, {&presetPrevBtn_, "presetPrev"}, {&presetNextBtn_, "presetNext"},
+             {&chugAdvCloseBtn_, "chugAdvClose"}, {&gateAdvCloseBtn_, "gateAdvClose"}, {&footerTunerBtn_, "footerTuner"},
+             {&footerTapBtn_, "footerTap"}, {&footerBpmLabel_, "footerBpm"}, {&dlyTapBtn_, "dlyTap"}, {&eqFlatBtn_, "eqFlat"},
+             {&pedalNamLoadBtn_, "pedalNamLoad"}, {&pedalNamT3kBtn_, "pedalNamT3k"}, {&pedalNamClearBtn_, "pedalNamClear"},
+             {&ampLoadBtn_, "ampLoad"}, {&ampWebPickBtn_, "ampWebPick"}, {&ampClearNamBtn_, "ampClearNam"},
+             {&buzzT3kBtn_, "ampBrowse"}, {&buzzWebPickBtn_, "ampWebPick"},
+             {&cabABuiltinBox_, "cabA"}, {&cabAPrevBtn_, "cabAPrevNext"}, {&cabANextBtn_, "cabAPrevNext"},
+             {&cabAT3KBtn_, "cabT3K"}, {&cabAClearIrBtn_, "cabAClearIr"},
+             {&cabBBuiltinBox_, "cabB"}, {&cabBPrevBtn_, "cabBPrevNext"}, {&cabBNextBtn_, "cabBPrevNext"},
+             {&cabBT3KBtn_, "cabT3K"}, {&cabBClearIrBtn_, "cabBClearIr"}})
+        tips::fill(*c, tips::forControl(id));
+
     switchTab(ActiveTab::Amp);
     refreshInputLearnUI();
     refreshRigLabels();

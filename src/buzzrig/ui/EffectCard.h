@@ -35,7 +35,7 @@ public:
     };
 
     // One control for a parameter with a few options. Attach with a ParameterAttachment: setSelectedIndex / onChange.
-    class Segments : public juce::Component {
+    class Segments : public juce::Component, public juce::SettableTooltipClient {
     public:
         std::function<void(int)> onChange; // user input only
 

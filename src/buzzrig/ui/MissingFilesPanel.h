@@ -36,6 +36,7 @@ public:
         close_.setComponentID("missingClose");
         folder_.setTooltip("Choose a folder: it is searched with everything in it, for all files of the list");
         stop_.setTooltip("Leave everything as it is");
+        close_.setTooltip("CLOSE: closes the list and stops a search. The MISSING FILES button stays as long as a file is missing");
         folder_.onClick = [this] { if (onFolder) onFolder(); };
         stop_.onClick = [this] { if (onStop) onStop(); };
         close_.onClick = [this] { if (onClose) onClose(); };

@@ -1,4 +1,5 @@
 #include "Tone3000BrowserPanel.h"
+#include "TipTexts.h"
 
 namespace buzzrig {
 
@@ -20,6 +21,11 @@ Tone3000BrowserPanel::Tone3000BrowserPanel(BuzzRigProcessor& p)
     styleBtn(webPickCabBtn_, palette::kTeal);
     styleBtn(localNamBtn_, palette::kAmber);
     styleBtn(localIrBtn_, palette::kTeal);
+
+    tips::fill(webPickCabBtn_, tips::forControl("t3kWebPickCab"));
+    tips::fill(localIrBtn_, tips::forControl("t3kLocalIr"));
+    tips::fill(loadCabABtn_, tips::forControl("t3kLoadCabA"));
+    tips::fill(loadCabBBtn_, tips::forControl("t3kLoadCabB"));
 
     connectBtn_.onClick = [this] {
         auto& client = processor_.getT3KClient();

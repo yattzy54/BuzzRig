@@ -11,6 +11,12 @@
 
 namespace buzzrig {
 
+// A control painted as one component with several places: getTooltip() is the text of the place under the pointer, tipArea()
+// is that place inside the component.
+struct SpotTips : juce::TooltipClient {
+    virtual juce::Rectangle<int> tipArea() const = 0;
+};
+
 class TipWindow : public juce::TooltipWindow {
 public:
     static constexpr int kDelayMs = 700, kMaxTextWidth = 300;
@@ -70,7 +76,8 @@ public:
 
     // What the tip keeps clear of, in the coordinates of the parent.
     static juce::Rectangle<int> areaOf(juce::Component& owner, juce::Component& parent) {
-        const auto area = parent.getLocalArea(&owner, owner.getLocalBounds());
+        const auto* spots = dynamic_cast<SpotTips*>(&owner);
+        const auto area = parent.getLocalArea(&owner, spots != nullptr ? spots->tipArea() : owner.getLocalBounds());
         return dynamic_cast<juce::Slider*>(&owner) != nullptr ? area.expanded(0, kKnobText) : area;
     }
 

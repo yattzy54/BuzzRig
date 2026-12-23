@@ -15,6 +15,7 @@
 #include "ui/SynthCard.h"
 #include "ui/TractCards.h"
 #include "ui/PageSwitch.h"
+#include "ui/TipTexts.h"
 #include "ui/TipWindow.h"
 #include "ui/Tone3000BrowserPanel.h"
 #include "ui/TranceGateSteps.h"
@@ -104,6 +105,7 @@ private:
     void registerLearnable(juce::Component& c, const juce::String& paramId) {
         if (c.getComponentID().isEmpty()) c.setComponentID(paramId);
         learnables_.push_back({&c, paramId});
+        tips::fill(c, tips::forParam(paramId)); // 16-tooltips-fill: a setTooltip() after this one replaces it
     }
     // 24-sections: the button of PRE-FX, PITCH, DRIVE or MOD. Shows whether the section runs, switches this section only.
     void setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area, juce::Colour accent);

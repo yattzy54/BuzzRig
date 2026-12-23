@@ -4,6 +4,8 @@
 
 #include "BuzzRigLookAndFeel.h"
 #include "BuzzOuterBranding.h"
+#include "TipTexts.h"
+#include "TipWindow.h"
 #include "../dsp/BuzzRigEffects.h"
 #include "../KeyStatus.h"
 
@@ -19,7 +21,7 @@ namespace buzzrig {
 //    Order (R12): SYNTH | PRE-FX | PITCH | DRIVE | MOD | AMP | EQ | CAB | POST-FX | CREATIVE | divider | TONE3000.
 //    Navigation only: the signal chain does not follow the buttons.
 // ============================================================================
-class SignalChainNavBar : public juce::Component {
+class SignalChainNavBar : public juce::Component, public SpotTips {
 public:
     enum Tab : int { Synth = 0, PreFx, Pitch, Drive, Mod, Amp, Eq, Cab, PostFx, Creative, Tone3000 };
     static constexpr int kTabs = Tone3000 + 1;
@@ -77,6 +79,24 @@ public:
             repaint();
         }
     }
+
+    juce::String getTooltip() override {
+        switch (hoveredSlot_) {
+            case Synth:    return tips::forControl("tabSynth");
+            case PreFx:    return tips::forControl("tabPreFx");
+            case Pitch:    return tips::forControl("tabPitch");
+            case Drive:    return tips::forControl("tabDrive");
+            case Mod:      return tips::forControl("tabMod");
+            case Amp:      return tips::forParam("ampSecOn");
+            case Eq:       return tips::forParam("eqSecOn");
+            case Cab:      return tips::forParam("cabSecOn");
+            case PostFx:   return tips::forParam("postFxSecOn");
+            case Creative: return tips::forControl("tabCreative");
+            case Tone3000: return tips::forControl("tabTone3000");
+            default:       return {};
+        }
+    }
+    juce::Rectangle<int> tipArea() const override { return getSlotBounds(juce::jmax(0, hoveredSlot_)).toNearestInt(); }
 
     std::function<void(int tabIdx)> onSelectTab;
     std::function<void(int secIdx)> onToggleSectionBypass;
@@ -324,7 +344,7 @@ private:
 // ============================================================================
 // 2. InputModeSwitch — Vertical Stereo / Mono Toggle (Global Bar)
 // ============================================================================
-class InputModeSwitch : public juce::Component {
+class InputModeSwitch : public juce::Component, public juce::SettableTooltipClient {
 public:
     void setStereo(bool stereo) {
         if (stereo_ != stereo) {
@@ -415,7 +435,7 @@ private:
 // ============================================================================
 // 3. WowTreadleControl — Expression Pedal Rocker with Diamond-Plate Texture
 // ============================================================================
-class WowTreadleControl : public juce::Component {
+class WowTreadleControl : public juce::Component, public juce::SettableTooltipClient {
 public:
     WowTreadleControl() { setMouseCursor(juce::MouseCursor::UpDownResizeCursor); }
 
@@ -510,7 +530,7 @@ private:
 // ============================================================================
 // 4. WowModeSelector — 5-Position Mini Toggle + Mode Rows (WOW Pedal)
 // ============================================================================
-class WowModeSelector : public juce::Component {
+class WowModeSelector : public juce::Component, public juce::SettableTooltipClient {
 public:
     void setMode(int modeIdx) {
         const int clamped = std::clamp(modeIdx, 0, 4);
@@ -598,7 +618,7 @@ private:
 // ============================================================================
 // 4b. EqModeSelector — 4-Way Segmented Switch (CLASSIC / API / SSL / NEVE)
 // ============================================================================
-class EqModeSelector : public juce::Component {
+class EqModeSelector : public juce::Component, public juce::SettableTooltipClient {
 public:
     EqModeSelector() { setMouseCursor(juce::MouseCursor::PointingHandCursor); }
 
@@ -694,7 +714,7 @@ private:
 // ============================================================================
 // 5. DualSpeakerStack — Amp Head + 2x12 Dual Speaker Cabinet w/ Draggable Mics
 // ============================================================================
-class DualSpeakerStack : public juce::Component {
+class DualSpeakerStack : public juce::Component, public SpotTips {
 public:
     DualSpeakerStack() = default;
 
@@ -907,7 +927,28 @@ public:
         draggingMic_ = -1;
     }
 
+    void mouseMove(const juce::MouseEvent& e) override { hovered_ = spotAt(e.position); }
+    void mouseExit(const juce::MouseEvent&) override { hovered_ = Spot::None; }
+    juce::String getTooltip() override {
+        return hovered_ == Spot::None ? juce::String()
+             : tips::forControl(hovered_ == Spot::Head ? "stackHead" : hovered_ == Spot::MicA ? "stackMicA" : "stackMicB");
+    }
+    juce::Rectangle<int> tipArea() const override {
+        if (hovered_ == Spot::Head) return getAmpHeadRect().toNearestInt();
+        const float r = getSpeakerRadius();
+        return juce::Rectangle<float>(r * 2.0f, r * 2.0f).withCentre(getSpeakerCenter(hovered_ == Spot::MicB ? 1 : 0)).toNearestInt();
+    }
+
 private:
+    enum class Spot { None, Head, MicA, MicB };
+    Spot hovered_ = Spot::None;
+    Spot spotAt(juce::Point<float> at) const { // as mouseDown()
+        if (getAmpHeadRect().contains(at)) return Spot::Head;
+        const float dA = getSpeakerCenter(0).getDistanceFrom(at), dB = getSpeakerCenter(1).getDistanceFrom(at);
+        const float r = getSpeakerRadius() * 1.15f;
+        return dA <= r && dA <= dB ? Spot::MicA : dB <= r ? Spot::MicB : Spot::None;
+    }
+
     juce::Rectangle<float> getAmpHeadRect() const {
         const float W = static_cast<float>(getWidth());
         const float H = static_cast<float>(getHeight());
@@ -1066,7 +1107,7 @@ private:
 // ============================================================================
 // 6. RigQuickSwitcher — Bottom Floating 3-Amp / 3-Cab Linked Silhouette Strip
 // ============================================================================
-class RigQuickSwitcher : public juce::Component {
+class RigQuickSwitcher : public juce::Component, public SpotTips {
 public:
     RigQuickSwitcher() {
         setMouseCursor(juce::MouseCursor::PointingHandCursor);
@@ -1080,6 +1121,16 @@ public:
             linked_ = linked;
             repaint();
         }
+    }
+
+    juce::String getTooltip() override {
+        if (hoveredLink_) return tips::forParam("ampCabLink");
+        if (hoveredSlot_ < 0) return {};
+        return hoveredIsCab_ ? tips::forControl("rigCab") : tips::forParam("ampChannel");
+    }
+    juce::Rectangle<int> tipArea() const override {
+        return hoveredLink_ ? juce::Rectangle<int>(0, 0, 42, getHeight())
+                            : getSlotRect(0).getUnion(getSlotRect(3)).toNearestInt(); // one text for all four
     }
 
     std::function<void(int ampIdx)> onSelectAmp;
@@ -1226,6 +1277,7 @@ public:
             setVisible(false);
             if (onClose) onClose();
         };
+        tips::fill(closeBtn_, tips::forControl("tunerClose"));
         addAndMakeVisible(closeBtn_);
     }
 

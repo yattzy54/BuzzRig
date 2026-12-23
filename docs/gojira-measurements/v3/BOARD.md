@@ -14,14 +14,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 214** · ✅ 50 · 🟡 121 · 🔄 4 · ➡️ 0 · ⬜ 39 · ⛔ 0
+**Всего 214** · ✅ 50 · 🟡 122 · 🔄 3 · ➡️ 0 · ⬜ 39 · ⛔ 0
 
-## Сейчас в работе (4)
+## Сейчас в работе (3)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
-| 🔄 [`16-tooltips-fill`](TASKS.md) | 1.0 R4 | подсказки у всех ручек |
 | 🔄 [`16-amp-glass`](TASKS.md) | 1.0 R4 | усилители Glass Core |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
@@ -319,7 +318,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 3/19 готово, 10 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 3/19 готово, 11 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -329,8 +328,8 @@
 - 🟡 `16-ui-creative` — полные карточки Glitch, Radio, Multivoicer, не подключены; осталось: живое окно ([отчёт](iterations/16-ui-creative.md))
 - 🟡 `16-ui-synth` — полная карточка Guitar Synth, не подключена; осталось: живое окно ([отчёт](iterations/16-ui-synth.md))
 - 🟡 `16-ui-tract` — 12 карточек на PITCH, DRIVE, MOD, AMP, EQ, CAB, вторые страницы; осталось: живое окно ([отчёт](iterations/16-ui-tract.md))
-- 🟡 `16-tooltips` — подсказки видны в BuzzRig и PolyShift, тексты переписаны; осталось: REAPER, подсказки у ручек, где их не было ([отчёт](iterations/16-tooltips.md))
-- 🔄 `16-tooltips-fill` — подсказки у всех ручек, черновик сверить с кодом
+- 🟡 `16-tooltips` — подсказки видны в BuzzRig и PolyShift, тексты переписаны, недостающие добавлены в `16-tooltips-fill`; осталось: REAPER ([отчёт](iterations/16-tooltips.md))
+- 🟡 `16-tooltips-fill` — подсказки у всех подключённых органов, 240 текстов сверены с кодом; осталось: REAPER ([отчёт](iterations/16-tooltips-fill.md))
 - ⬜ `16-panel-fixes` — панели ADV ложатся друг на друга, DOUBLER на моновходе нельзя выключить
 - 🔄 `16-amp-glass` — усилители Glass Core и встроенные шрифты
 - ⬜ `16-gestures` — запись автоматизации от кнопок и микрофонов

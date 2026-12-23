@@ -433,6 +433,30 @@ std::vector<juce::Component*> tipOwners(juce::Component& editor) {
     }
     return out;
 }
+// 16-tooltips-fill: a control painted as one component can have places without a text of their own (the gaps between tabs):
+// the pointer goes over it in steps until a tip comes. `area` in canvas coordinates.
+bool hasTipIn(juce::Component& canvas, juce::Rectangle<int> area) {
+    std::vector<juce::Point<int>> at{area.getCentre()};
+    for (int y = 1; y < 8; ++y)
+        for (int x = 1; x < 16; ++x) at.push_back({area.getX() + area.getWidth() * x / 16, area.getY() + area.getHeight() * y / 8});
+    for (auto p : at) {
+        auto* c = canvas.getComponentAt(p);
+        if (c == nullptr || c == &canvas) continue;
+        c->mouseMove(mouseAt(*c, c->getLocalPoint(&canvas, p).toFloat()));
+        const bool found = buzzrig::TipWindow::ownerOf(c, &canvas) != nullptr;
+        c->mouseExit(mouseAt(*c, {}));
+        if (found) return true;
+    }
+    return false;
+}
+// Places of a planned card and the TONE3000 page (it goes away, R34) need no tip.
+bool needsNoTip(juce::Component* c) {
+    for (; c != nullptr; c = c->getParentComponent()) {
+        if (dynamic_cast<buzzrig::Tone3000BrowserPanel*>(c) != nullptr) return true;
+        if (auto* card = dynamic_cast<EffectCard*>(c); card != nullptr && card->getState() == EffectCard::State::NotConnected) return true;
+    }
+    return false;
+}
 int printedGlyphs(const juce::TextLayout& layout) { // spaces may count too
     int n = 0;
     for (const auto& line : layout)
@@ -2537,15 +2561,16 @@ int main(int argc, char** argv) {
             };
             juce::StringArray seen, faults, jargon;
             auto* nav = firstOf<Nav>(*editor);
+            juce::StringArray spotTexts, spotsDone;
             auto checkShown = [&](int pct, const juce::String& where) {
-                for (auto* c : tipOwners(*editor)) {
+                auto checkTip = [&](juce::Component* c, juce::Point<int> pointer, juce::Rectangle<int> place) {
                     const auto text = tipOf(*c);
                     const auto name = where + " " + juce::String(pct) + ": " + text.substring(0, 40);
-                    const auto spot = c->localPointToGlobal(c->getLocalBounds().getCentre());
+                    const auto spot = c->localPointToGlobal(pointer);
                     tips->displayTip(spot, text);
                     const auto tip = tips->getBounds();
                     if (!tips->isVisible() || !canvas.getLocalBounds().contains(tip)) faults.add("outside " + name + " " + tip.toString());
-                    if (tip.intersects(canvas.getLocalArea(c, c->getLocalBounds()))) faults.add("covers its control " + name);
+                    if (tip.intersects(canvas.getLocalArea(c, place))) faults.add("covers its control " + name);
                     // the printed text, laid out again in the room it has
                     const auto text_ = TipWindow::layout(text);
                     if (text_.getWidth() > static_cast<float>(tip.getWidth() - 2 * TipWindow::kPadX) + 0.5f
@@ -2555,9 +2580,29 @@ int main(int argc, char** argv) {
                     if (canvas.getComponentAt(tip.getCentre()) == tips) faults.add("takes the pointer " + name);
                     tips->hideTip();
                     if (tips->isVisible()) faults.add("stays " + name);
+                    // the lettering of a control is no jargon: "HPF: cuts lows ..."
                     if (seen.addIfNotAlreadyThere(text))
                         for (const char* word : {"chugAdv", "smp", "<->", "STFT", "HPF", "LFO", "hysteresis", "processBlock", "PDC and", "dry"})
-                            if (text.contains(word)) jargon.add(juce::String(word) + " in " + text);
+                            if (text.fromFirstOccurrenceOf(":", false, false).contains(word) || (text.contains(word) && !text.contains(":")))
+                                jargon.add(juce::String(word) + " in " + text);
+                };
+                for (auto* c : tipOwners(*editor)) checkTip(c, c->getLocalBounds().getCentre(), c->getLocalBounds());
+                // 16-tooltips-fill: the places inside controls that are painted as one component, once per scale: they are the same on every tab
+                for (auto* c : all) {
+                    auto* spots = dynamic_cast<buzzrig::SpotTips*>(c);
+                    if (spots == nullptr || !shownUnder(c, editor.get()) || !spotsDone.addIfNotAlreadyThere(juce::String(pct) + " " + c->getBounds().toString())) continue;
+                    juce::StringArray here;
+                    for (int y = 3; y < c->getHeight(); y += 8)
+                        for (int x = 3; x < c->getWidth(); x += 8) {
+                            if (editor->getComponentAt(editor->getLocalPoint(c, juce::Point<int>(x, y))) != c) continue; // under a panel
+                            c->mouseMove(mouseAt(*c, juce::Point<int>(x, y).toFloat()));
+                            if (const auto text = tipOf(*c); text.isEmpty() || !here.addIfNotAlreadyThere(text)) continue;
+                            if (spots->tipArea().isEmpty() || !c->getLocalBounds().contains(spots->tipArea())) faults.add("place " + tipOf(*c));
+                            checkTip(c, {x, y}, spots->tipArea());
+                            spotTexts.addIfNotAlreadyThere(tipOf(*c));
+                        }
+                    c->mouseExit(mouseAt(*c, {}));
+                    if (tipOf(*c).isNotEmpty()) faults.add("stays after the pointer has left " + tipOf(*c));
                 }
             };
             for (int pct : {100, 150, 200}) {
@@ -2574,6 +2619,15 @@ int main(int argc, char** argv) {
                         if (auto* b = dynamic_cast<juce::Button*>(byId(*editor, page)); b != nullptr && page.isNotEmpty()) b->onClick();
                         checkShown(pct, Nav::tabLabel(tab) + juce::String(" ") + page);
                     }
+                    // what only one choice shows: the panes of the EQ, the buttons of the BUZZ channel
+                    const char* choice = tab == Nav::Eq ? P::kEqMode : tab == Nav::Amp ? P::kAmpChannel : nullptr;
+                    const float was = choice != nullptr ? get(proc, choice) : 0.0f;
+                    for (int i = 0; choice != nullptr && i < 4; ++i) {
+                        set(proc, choice, static_cast<float>(i));
+                        tick(*editor);
+                        checkShown(pct, Nav::tabLabel(tab) + juce::String(" ") + juce::String(i));
+                    }
+                    if (choice != nullptr) set(proc, choice, was);
                 }
                 nav->onSelectTab(Nav::Amp);
                 for (auto* panel : {"chugAdv", "gateAdv"}) {
@@ -2581,12 +2635,79 @@ int main(int argc, char** argv) {
                     checkShown(pct, panel);
                     press(panel);
                 }
+                for (auto* overlay : {static_cast<juce::Component*>(firstOf<buzzrig::TunerOverlay>(*editor)), byId(*editor, "missingPanel")}) {
+                    overlay->setVisible(true);
+                    checkShown(pct, "overlay");
+                    overlay->setVisible(false);
+                }
             }
+            // 16-tooltips-fill: every connected control has a tip. The MIDI Learn layer knows the parameter of each one on screen.
+            editor->setUiScale(100);
+            juce::StringArray params, silent, mute;
+            auto lookFor = [&] {
+                tick(*editor);
+                auto* layer = firstOf<MidiLearnLayer>(*editor);
+                press("midiLearn");
+                const auto targets = layer->targets();
+                press("midiLearn");
+                for (const auto& t : targets) {
+                    params.addIfNotAlreadyThere(t.paramId);
+                    if (!hasTipIn(canvas, canvas.getLocalArea(layer, t.area))) silent.addIfNotAlreadyThere(t.paramId);
+                }
+            };
+            for (int tab = 0; tab < Nav::kTabs; ++tab) {
+                nav->onSelectTab(tab);
+                for (const char* page : {"drivePageMore", "cabPageMore", "postFxPageMod", "drivePageMain", "cabPageMain", "postFxPageTime"})
+                    if (auto* b = dynamic_cast<juce::Button*>(byId(*editor, page)); b != nullptr && shownUnder(b, editor.get())) {
+                        b->onClick();
+                        lookFor();
+                    }
+                for (int mode = 0; mode < (tab == Nav::Eq ? 4 : 1); ++mode) {
+                    if (tab == Nav::Eq) set(proc, P::kEqMode, static_cast<float>(mode));
+                    lookFor();
+                }
+            }
+            set(proc, P::kEqMode, 0.0f);
+            for (auto* panel : {"chugAdv", "gateAdv"}) {
+                press(panel);
+                lookFor();
+                press(panel);
+            }
+            check(params.size() > 200 && silent.isEmpty(), "TT14 every control on screen that stands for a parameter has a tip",
+                  juce::String(params.size()) + " parameters, without: " + silent.joinIntoString(" "));
+            // And all buttons, lists and knobs of the window, shown now or not.
+            for (auto* c : all) {
+                if (dynamic_cast<juce::Button*>(c) == nullptr && dynamic_cast<juce::Slider*>(c) == nullptr && dynamic_cast<juce::ComboBox*>(c) == nullptr) continue;
+                if (needsNoTip(c) || TipWindow::ownerOf(c, editor.get()) != nullptr) continue;
+                auto* b = dynamic_cast<juce::Button*>(c);
+                mute.add(c->getComponentID() + "/" + (b != nullptr ? b->getButtonText() : c->getTitle()));
+            }
+            check(spotTexts.size() == Nav::kTabs + 3 + 3, "TT15a the tabs, the amp / cabinet strip and the speakers have a tip for each place", spotTexts.joinIntoString(" | "));
+            check(mute.isEmpty(), "TT15 so has every other button, list and knob, shown or not", juce::String(mute.size()) + " without: " + mute.joinIntoString(" "));
             editor->setUiScale(100);
             check(faults.isEmpty(), "TT2 every tip whole, inside the window and off its control at 100, 150 and 200 %", faults.joinIntoString("; ").substring(0, 900));
             check(seen.size() >= 70, "TT3 all tabs, pages and both panels were visited", juce::String(seen.size()) + " texts");
             check(jargon.isEmpty(), "TT4 no internal names in the texts", jargon.joinIntoString("; "));
             if (argc > 1) shots.getChildFile("tooltips.txt").replaceWithText(seen.joinIntoString("\n"));
+
+            // 16-tooltips-fill: the table
+            juce::StringArray wrong, ids;
+            for (const auto& t : buzzrig::tips::kParams) {
+                const juce::String text(t.text);
+                if (proc.getAPVTS().getParameter(t.id) == nullptr) wrong.add(juce::String(t.id) + " is no parameter");
+                if (!params.contains(t.id) && !juce::StringArray{"ampSecOn", "cabSecOn", "postFxSecOn", "ampCabLink", "ampBright"}.contains(t.id)) wrong.add(juce::String(t.id) + " has no control on screen");
+                if (!seen.contains(text)) wrong.add(juce::String(t.id) + " never shown");
+            }
+            for (const auto& t : buzzrig::tips::kControls) ids.add(t.id);
+            for (const auto& t : buzzrig::tips::kParams) ids.add(t.id);
+            for (const auto& id : ids) {
+                const auto text = buzzrig::tips::find(buzzrig::tips::kParams, id) + buzzrig::tips::find(buzzrig::tips::kControls, id);
+                if (text.length() < 20 || text.length() > 135) wrong.add(id + " " + juce::String(text.length()) + " characters");
+            }
+            const int entries = ids.size();
+            ids.removeDuplicates(false);
+            check(wrong.isEmpty() && ids.size() == entries, "TT16 every ID of the table is a parameter, stands once and is shown",
+                  juce::String(entries) + " entries; " + wrong.joinIntoString("; "));
 
             // corners of the window, a tall control and a control with no room under or over it
             const juce::Rectangle<int> area{0, 0, 1140, 780};
@@ -2625,6 +2746,19 @@ int main(int argc, char** argv) {
                 picture("knob", Nav::PreFx, "", P::kCompMakeup);
                 picture("steps", Nav::PreFx, "", "tgStepEditor");
                 picture("corner", Nav::Amp, "ampPageMain", "midiLearn");
+                picture("glitch", Nav::Creative, "", P::kGlitchChaos);
+                picture("eq", Nav::Eq, "eqPageMain", "eq65");
+                nav->onSelectTab(Nav::Cab);
+                tick(*editor);
+                for (auto* c : {static_cast<juce::Component*>(nav), static_cast<juce::Component*>(firstOf<buzzrig::DualSpeakerStack>(*editor)),
+                                static_cast<juce::Component*>(firstOf<buzzrig::RigQuickSwitcher>(*editor))}) {
+                    const auto at = juce::Point<int>(c->getWidth() * 7 / 10, c->getHeight() * 6 / 10);
+                    c->mouseMove(mouseAt(*c, at.toFloat()));
+                    tips->displayTip(c->localPointToGlobal(at), tipOf(*c));
+                    writePng(*editor, shots.getChildFile("tip-place-" + juce::String(c == nav ? "tabs" : c->getHeight() > 100 ? "speakers" : "rig") + ".png"));
+                    tips->hideTip();
+                    c->mouseExit(mouseAt(*c, {}));
+                }
             }
 
             // The real way: a pointer that rests. The editor sits in a view, as in a host, but the view is in no window:
@@ -2655,6 +2789,7 @@ int main(int argc, char** argv) {
                 if (!ok && juce::Desktop::getMousePosition() != mouse) std::cout << "NOT CHECKED (the mouse of this machine was moving)  " << name << "\n";
                 else check(ok, name, detail);
             };
+            const float micBefore[2] = {get(proc, P::kCabAMicPos), get(proc, P::kCabAMicDist)};
             auto* ratio = byId(*editor, P::kCompRatio);
             auto* mode = byId(*editor, P::kCompMode);
             if (editor->getPeer() == nullptr || ratio == nullptr || mode == nullptr)
@@ -2678,7 +2813,7 @@ int main(int argc, char** argv) {
                 move(*ratio);
                 auto rest = [&](juce::Component& c) {
                     tips->hideTip();
-                    move(*nav);
+                    move(*nav, {530, 0}); // right of the tabs: no tip there
                     run(0.7);
                     move(c, {2, 0});
                     return wait();
@@ -2703,6 +2838,53 @@ int main(int argc, char** argv) {
                 hover(open && !tips->isVisible(), "TT11 an open menu hides it", juce::String(static_cast<int>(open)));
                 juce::PopupMenu::dismissAllActiveMenus();
                 run(0.3);
+                // 16-tooltips-fill: a tip over the speakers does not get in the way of the microphones
+                nav->onSelectTab(Nav::Cab);
+                tick(*editor);
+                run(0.1);
+                auto* stack = firstOf<buzzrig::DualSpeakerStack>(*editor);
+                auto pointer = [&](juce::Point<int> at, bool down) {
+                    juce::ModifierKeys::currentModifiers = down ? held : juce::ModifierKeys();
+                    editor->getPeer()->handleMouseEvent(juce::MouseInputSource::InputSourceType::mouse, editor->getLocalPoint(stack, at).toFloat(),
+                        juce::ModifierKeys::currentModifiers, down ? 0.5f : 0.0f, 0.0f, juce::Time::currentTimeMillis());
+                };
+                stack->mouseMove(mouseAt(*stack, {stack->getWidth() * 0.27f, stack->getHeight() * 0.65f}));
+                const auto cone = dynamic_cast<buzzrig::SpotTips*>(stack)->tipArea();
+                const auto grip = cone.getCentre().translated(10, 0);
+                tips->hideTip();
+                pointer({2, 2}, false);
+                run(0.7);
+                pointer(grip, false);
+                const bool overMic = wait();
+                const bool clear = !canvas.getLocalArea(tips, tips->getLocalBounds()).intersects(canvas.getLocalArea(stack, cone));
+                pointer(grip, true);
+                const bool gone = !tips->isVisible();
+                const float pos0 = get(proc, P::kCabAMicPos), dist0 = get(proc, P::kCabAMicDist);
+                pointer(grip.translated(30, 30), true);
+                run(0.9);
+                const bool quiet = !tips->isVisible();
+                pointer(grip.translated(30, 30), false);
+                const float pos1 = get(proc, P::kCabAMicPos), dist1 = get(proc, P::kCabAMicDist);
+                hover(overMic, "TT17 a tip over the microphone of CAB A");
+                check(clear && gone && quiet && pos1 > pos0 + 0.1f && dist1 > dist0 + 0.1f, "TT17b the drag moves it, no tip meanwhile",
+                      juce::String(pos0, 2) + "/" + juce::String(dist0, 2) + " -> " + juce::String(pos1, 2) + "/" + juce::String(dist1, 2)
+                          + (clear ? "" : " covered") + (gone ? "" : " stays") + (quiet ? "" : " comes back"));
+                set(proc, P::kCabAMicPos, micBefore[0]);
+                set(proc, P::kCabAMicDist, micBefore[1]);
+
+                // MIDI Learn: the click goes to the frame, not to the tip that was there
+                nav->onSelectTab(Nav::PreFx);
+                const bool overRatio = rest(*ratio);
+                press("midiLearn");
+                const auto at = editor->getLocalArea(ratio, ratio->getLocalBounds()).getCentre();
+                auto* layer = firstOf<MidiLearnLayer>(*editor);
+                auto* top = editor->getComponentAt(at);
+                if (top != nullptr) click(*top, top->getLocalPoint(editor.get(), at).toFloat());
+                bool armed = false;
+                for (const auto& t : layer->targets()) armed = armed || (t.paramId == P::kCompRatio && t.armed);
+                hover(overRatio && armed, "TT18 MIDI Learn takes a control that showed a tip", juce::String(static_cast<int>(overRatio)));
+                proc.getMidiLearn().disarm();
+                press("midiLearn");
                 const bool last = rest(*ratio);
                 editor->removeFromDesktop();
                 hover(last, "TT12 a tip is open when the editor closes");
