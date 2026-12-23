@@ -16,7 +16,7 @@ namespace buzzrig {
 //   x -> 4x oversampling (two polyphase all-pass half-bands)
 //     -> HP 117 Hz -> two real low-pass sections (4.4 and 9 kHz)
 //     -> stage 1: 1 + g1(Drive) * band-pass        Drive 0..0.5 raises this gain
-//     -> knee 1 : clips the negative half-wave only -> HP 18 Hz (the DC it removes shifts the duty cycle to about 0.4)
+//     -> knee 1 : compresses the negative half-wave and expands the positive one -> HP 18 Hz (the DC it removes shifts the duty cycle to about 0.4)
 //     -> stage 2: K * (1 + g2(Drive) * band-pass)  Drive 0.5..1 raises this gain
 //     -> knee 2 : exactly linear inside [-kn, kp], hyperbolic to unequal ceilings outside
 //     -> 4x down -> Bass bell (86 Hz) -> Treble bell (1.0..1.2 kHz)
@@ -73,7 +73,7 @@ public:
         for (int i = 0; i < n; ++i) {
             if (ctl_ == 0) { ctl_ = kCtlStep; design(false); }
             --ctl_;
-            g1_ += g1Step_; k_ += kStep_; g2_ += g2Step_; level_ += levelStep_;
+            scale_ += scaleStep_; g1_ += g1Step_; k_ += kStep_; g2_ += g2Step_; level_ += levelStep_;
             const float before = dryMix_;
             dryMix_ = mixTarget > dryMix_ ? std::min(mixTarget, dryMix_ + ramp_) : std::max(mixTarget, dryMix_ - ramp_);
             const bool idle = before >= 1.0f && dryMix_ >= 1.0f;
@@ -98,7 +98,7 @@ private:
     struct Knobs { double drive = 0.5, bass = 0.5, treble = 0.5, level = 0.5; };
     // Knee: linear up to k, then k + a v + (1 - a) v / (1 + v / c), v = |u| - k; separate constants per sign.
     struct Side { double k, c, a; };
-    static constexpr Side kPos1{0.2929015, 0.2872243, 1.4078665}, kNeg1{0.0492425, 0.0286542, 0.0};
+    static constexpr Side kPos1{0.05077111, 1.20633825, 1.52649384}, kNeg1{0.02806547, 0.04722535, 0.0};
     static constexpr Side kPos2{0.00606048, 0.00686561, 0.0}, kNeg2{0.00181908, 0.00614682, 0.0};
     static constexpr double kInputGain = 0.838389;  // -1.5308 dB
 
@@ -182,7 +182,9 @@ private:
     double core(Channel& s, double x) const noexcept {
         double u = run(inLp2_, run(inLp1_, run(inHp_, x * kInputGain, s.hp), s.lp1), s.lp2);
         u += g1_ * run(s1Lp_, run(s1Hp_, u, s.s1h), s.s1l);
-        u = run(midHp_, knee(u, s.u1, s.f1, kPos1, kNeg1), s.mid);
+        // Scale both sides of the same knee. Keep the ADAA history in normalised coordinates
+        // so a Drive change never subtracts integrals of two different curves.
+        u = run(midHp_, scale_ * knee(u / scale_, s.u1, s.f1, kPos1, kNeg1), s.mid);
         u = k_ * (u + g2_ * run(s2Lp_, run(s2Hp_, u, s.s2h), s.s2l));
         return knee(u, s.u2, s.f2, kPos2, kNeg2);
     }
@@ -268,6 +270,9 @@ private:
             s1Lp_ = poleZero(curveAt(kDrive, kP1, d), curveAt(kDrive, kZ1, d), fs);
             s2Hp_ = highPass(curveAt(kDrive, kF2, d), fs);
             s2Lp_ = poleZero(curveAt(kDrive, kP2, d), curveAt(kDrive, kZ2, d), fs);
+            // 21-hm2-fit: at low Drive the first stage clips later. Above 12.5%
+            // the fitted threshold stays fixed.
+            scaleTo_ = 1.0 + 0.65706899 * std::max(0.0, 1.0 - d / 0.125);
             g1To_ = curveAt(kDrive, kG1, d);
             const double kDb = curveAt(kDrive, kKDb, d);
             kTo_ = gain(kDb);
@@ -279,6 +284,7 @@ private:
             dip_ = tone(kDipHz, kDipDb * curveAt(kKnob, kBoost, cur_.bass) * curveAt(kKnob, kBoost, cur_.treble), kDipW, rate_);
         if (snap || cur_.level != old.level) levelTo_ = gain(curveAt(kKnob, kLevelDb, cur_.level));
         if (snap) {
+            scale_ = scaleTo_; scaleStep_ = 0.0;
             g1_ = g1To_; k_ = kTo_; g2_ = g2To_; level_ = levelTo_;
             g1Step_ = kStep_ = g2Step_ = levelStep_ = 0.0;
         } else {
@@ -287,12 +293,14 @@ private:
                 prevTo = to;
                 st = (to - now) / kCtlStep;
             };
+            step(scale_, scaleAt_, scaleTo_, scaleStep_);
             step(g1_, g1At_, g1To_, g1Step_);
             step(k_, kAt_, kTo_, kStep_);
             step(g2_, g2At_, g2To_, g2Step_);
             step(level_, levelAt_, levelTo_, levelStep_);
             return;
         }
+        scaleAt_ = scaleTo_;
         g1At_ = g1To_; kAt_ = kTo_; g2At_ = g2To_; levelAt_ = levelTo_;
     }
 
@@ -303,6 +311,7 @@ private:
     int ctl_ = 0, pos_ = 0;
     First inHp_, inLp1_, inLp2_, midHp_, s1Hp_, s1Lp_, s2Hp_, s2Lp_;
     Second bass_, treble_, dip_;
+    double scale_ = 1, scaleAt_ = 1, scaleTo_ = 1, scaleStep_ = 0;
     double g1_ = 0, k_ = 1, g2_ = 0, level_ = 1, g1To_ = 0, kTo_ = 1, g2To_ = 0, levelTo_ = 1;
     double g1At_ = 0, kAt_ = 1, g2At_ = 0, levelAt_ = 1, g1Step_ = 0, kStep_ = 0, g2Step_ = 0, levelStep_ = 0;
     std::array<Channel, 2> ch_{};

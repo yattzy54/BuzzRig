@@ -1,7 +1,7 @@
 // 21-hm2: checks of the HM-2 style core, measured on its output only.
 //   clang++ -O2 -std=c++20 -Isrc tests/buzzrig_hm2_test.cpp -o buzzrig_hm2_test        (add --bench for the CPU figure)
 // The reference rows are measurements of Swedish Chainsaw (Helix Stadium Native 1.3.3) at knob positions that no fit has seen.
-// Criteria H3 (single harmonics) and H5 (intermodulation) of 21-hm2.md are FAIL in the offline comparison and are not repeated here.
+// The two regression cases below do not replace the full H3 and H5 grids (still FAIL, see 21-hm2-fit.md).
 #include "buzzrig/dsp/Hm2Drive.h"
 
 #include <algorithm>
@@ -141,6 +141,32 @@ void reference() {
     check(wf <= kFrTolDb, "H1 small-signal response", wf);
     check(wl <= kLevelTolDb, "H2 fundamental", wl);
     check(wt <= kThdTolDb, "H4 THD", wt);
+}
+
+// Swedish Chainsaw, second held-out set (w), 21-hm2-compare.py. Check every
+// reported line in each case, relative to the strongest input tone at the output.
+void clippingRegression() {
+    constexpr double rad = 2 * kPi / 48000;
+    auto amplitude = [](const Buf& y, int hz) { return bin(y, 6720 + kLat, 4800, rad * hz); };
+    const Buf tone = render(refParams(kRef[3]), 48000, sine(12000, 48000, 180, std::pow(10., -30. / 20)));
+    constexpr double harmonics[]{.28095603, .67084926, .61369792, .62916523, .93286988, .20760406, .52121899, .03281254};
+    const double fundamental = amplitude(tone, 180);
+    for (int h = 2; h <= 9; ++h) {
+        const double e = std::abs(amplitude(tone, 180 * h) / fundamental - harmonics[h - 2]);
+        check(e <= .06, "H3 180 Hz at -30 dBFS", e);
+    }
+
+    Buf pair = sine(12000, 48000, 440, .005);
+    const Buf other = sine(12000, 48000, 560, .005);
+    for (std::size_t i = 0; i < pair.size(); ++i) pair[i] += other[i];
+    const Buf imd = render(refParams(kRef[6]), 48000, pair);
+    const double norm = std::max(amplitude(imd, 440), amplitude(imd, 560));
+    constexpr int hz[]{120, 1000, 320, 680};
+    constexpr double products[]{.46415626, .03786034, .43524480, .19946743};
+    for (int j = 0; j < 4; ++j) {
+        const double e = std::abs(amplitude(imd, hz[j]) / norm - products[j]);
+        check(e <= .06, "H5 440/560 Hz at -40 dBFS", e);
+    }
 }
 
 void aliasing() {
@@ -337,7 +363,7 @@ void bench() {
 
 int main(int argc, char** argv) {
     if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) { bench(); return 0; }
-    reference(); aliasing(); rates(); blocks(); bypass(); robustness(); silenceAndTail(); clicks(); allocations();
+    reference(); clippingRegression(); aliasing(); rates(); blocks(); bypass(); robustness(); silenceAndTail(); clicks(); allocations();
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }

@@ -4,7 +4,7 @@
   clang++ -std=c++20 -O2 -fobjc-arc 21-hm2-auhost.mm -framework Cocoa -framework AudioToolbox -o WORK/host
   WORK/host dump WORK/helix_state.plist
   python3 21-hm2-capture.py WORK rig                 (numpy, cbor2)
-  python3 21-hm2-capture.py WORK ir ir2 bt s1 s2 imd v1 w x r44100 r96000 [--di DI_A01.wav, needed by x]
+  python3 21-hm2-capture.py WORK ir ir2 bt s1 s2 imd v1 w v3 flat x r44100 r96000 [--di DI_A01.wav, needed by x]
 WORK/d_<set>.pkl = (rate, [(input, knobs)], [output]). The plug-in state carries the preset as CBOR: one block is inserted, its four
 knobs are set there. The plug-in runs at 48 kHz inside; its latency (16 / 57 / 93 samples at 48 / 44.1 / 96 kHz) is left in the output."""
 import hashlib, json, pickle, plistlib, struct, subprocess, sys
@@ -19,6 +19,9 @@ DT = [0, .05, .1, .15, .2, .25, .35, .5, .6, .75, .85, 1]
 KT = [0, .1, .25, .4, .6, .75, .9, 1]
 V1 = [(.07, .33, .67, .4), (.18, .8, .2, .6), (.3, .62, .85, .7), (.42, .05, .55, .35), (.55, .95, .95, .55), (.68, .45, .3, .8), (.8, .7, .72, .5), (.93, .2, .05, .65)]
 V2 = [(.04, .72, .38, .45), (.22, .93, .88, .58), (.38, .15, .17, .33), (.57, .56, .93, .62), (.62, .97, .82, .52), (.72, .3, .45, .72), (.88, .85, .12, .38), (.96, .08, .78, .68)]
+# 21-hm2-fit: held out before changing the clipper.
+V3 = [(.06, .44, .87, .47), (.16, .91, .14, .61), (.28, .18, .58, .34), (.46, .77, .27, .53),
+      (.54, .59, .96, .66), (.69, .06, .63, .41), (.83, .81, .08, .57), (.94, .26, .81, .73)]
 BT = [(1, 1), (0, 0), (1, 0), (0, 1), (.75, .75), (.25, .25), (.9, .75), (.25, .9)]
 knobs = lambda v: dict(zip(('drive', 'bass', 'treble', 'level'), v))
 
@@ -64,6 +67,8 @@ def jobs(name):
     if name == 'bt': return s, [(imp(s), dict(bass=b, treble=t)) for b, t in BT]
     if name in ('s1', 's2'): return s, [(levels(f, s), dict(drive=d)) for d in ((0, .1, .25) if name == 's1' else (.5, .75, 1)) for f in (110, 440, 1500, 4000)]
     if name == 'imd': return s, [(imd(s), dict(drive=d)) for d in (0, .25, .5, 1)]
+    if name == 'v3': return s, held(V3)
+    if name == 'flat': return s, held([(d, .5, .5, level) for d, _, _, level in V3])
     if name in ('v1', 'w'): return s, held(V1 if name == 'v1' else V2)
     if name.startswith('r') and name[1:].isdigit():
         r = int(name[1:]); return r, [(imp(r), dict(drive=d)) for d in (0, .25, .5, 1)]+[(imp(r), dict(bass=1)), (imp(r), dict(treble=1))]+[(10**(-12/20)*np.sin(2*np.pi*7310*np.arange(r)/r), {})]
