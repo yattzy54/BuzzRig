@@ -74,6 +74,10 @@ SHA-256 — первые 12 знаков. Подпись ad hoc, проверк�
 
 Предложение: пусть `install_plugins.sh` после установки пишет `git rev-parse HEAD` и SHA-256 бандлов в файл рядом с `build-install`. В самом бандле это потребует правки до подписи.
 
+## Обновление до `362ad75`, 24.12.2026 00:23
+
+`20-multi-int`, `16-panel-fixes`, `16-gestures`. BuzzRig AU `1d65ab7faf6e`, VST3 `a53b4bf77fcb`, Standalone `2be0db12179b`. `check_bundles.py --auval`: все строки PASS, auval 11 из 11. `plugins.json`: у BuzzRig 340 параметров, девять `mv_*` после слотов IR. `check_upgrade.py` против прежнего файла: 57 PASS, 0 FAIL. Полный CTest 102 из 102. В чек-листе строки 0.21–0.25.
+
 ## Обновление до `7338c6f`, 23.12.2026 22:04
 
 Шесть IR (`11-mir-dsp`, `11-mir-ui`) и страница CAB; `11-cab-dynamics` установлен в 21:05 из `11ef2eb`. Сменились только BuzzRig AU `ee66f63ec77d`, VST3 `f6798dc7de01` и Standalone `6a8685600f30`. `check_bundles.py --auval`: все строки PASS, auval 11 из 11. `plugins.json` пересобран: у BuzzRig 331 параметр (290 + `cabDynamics` + 40 слотов). `check_upgrade.py` против `a8ee338`: 57 PASS, 0 FAIL. `cabDynamics` стоит под номером 290 в AU и VST3, как в сборке от 21:05, параметры слотов идут после. Проекты не менялись. В чек-листах строки 0.13–0.20 и 0.6–0.7.
