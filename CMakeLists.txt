@@ -520,6 +520,17 @@ target_link_libraries(buzzrig_radio_connect_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Glitch in the real processor against the BuzzRig Glitch satellite (v3 17-glitch-int).
+add_executable(buzzrig_glitch_connect_test tests/buzzrig_glitch_connect_test.cpp)
+target_include_directories(buzzrig_glitch_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_glitch_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_glitch_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # ALIGN of Cab A and B in the real processor: suggestion, apply, undo, what ends them (v3 11-cab-align).
 add_executable(buzzrig_cab_align_connect_test tests/buzzrig_cab_align_connect_test.cpp)
 target_include_directories(buzzrig_cab_align_connect_test PRIVATE

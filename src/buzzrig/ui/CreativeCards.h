@@ -1,7 +1,7 @@
 // CreativeCards — the three cards of the CREATIVE tab as data (16-ui-creative): Glitch, Radio, Multivoicer.
 // Every parameter of a module description (src/card/) has exactly one control whose id is that parameter id; ranges,
 // defaults, units and choices are read from the description. "band", "lanes" and "steps" are read-outs, not parameters.
-// Radio is connected (15-radio-int), by the editor; 17-glitch-int and 20-multi-int attach the parameters of the other two.
+// Radio (15-radio-int) and Glitch (17-glitch-int) are connected by the editor; 20-multi-int attaches the parameters of the third.
 //
 // Not taken from the satellites: preset export/import and factory presets (BuzzRig has its own presets), the PDC line
 // (the footer shows the latency), the satellite's standalone title and status line.

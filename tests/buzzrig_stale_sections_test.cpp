@@ -106,6 +106,7 @@ std::vector<Case> cases() {
         }
     c.push_back({"Cab A+B", {}, P::kCabSecOn, 1, 0, {{"cabSecOn", P::kCabSecOn}}, false});
     c.push_back({"Cab A, 20 ms", {{P::kCabBOn, 0.0f}, {P::kCabADelay, 20.0f}, {P::kCabSecOn, 1.0f}}, P::kCabAOn, 1, 0, {{"cabSecOn", P::kCabSecOn}}});
+    c.push_back({"Glitch", {{P::kGlitchMode, 1.0f}, {P::kGlitchChaos, 100.0f}}, P::kGlitchBypass, 0, 1, {}});
     c.push_back({"Radio", {}, P::kRadioBypass, 0, 1, {}});
     c.push_back({"Doubler", {}, P::kDoublerOn, 1, 0, {}});
     c.push_back({"Doubler, Studio", {{P::kDoublerLayout, 1.0f}}, P::kDoublerOn, 1, 0, {}});

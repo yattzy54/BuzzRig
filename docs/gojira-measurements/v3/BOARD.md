@@ -14,19 +14,18 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 212** · ✅ 50 · 🟡 119 · 🔄 5 · ➡️ 0 · ⬜ 38 · ⛔ 0
+**Всего 212** · ✅ 50 · 🟡 120 · 🔄 4 · ➡️ 0 · ⬜ 38 · ⛔ 0
 
-## Сейчас в работе (5)
+## Сейчас в работе (4)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`11-cln-cab`](TASKS.md) | 1.0 R3 | Кабинет Clean ближе к Gojira |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`16-tooltips-fill`](TASKS.md) | 1.0 R4 | подсказки у всех ручек |
-| 🔄 [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | 🔄 [`26-crush`](TASKS.md) | 2.0 X1 | Прототип Bitcrusher |
 
-## Можно брать по порядку волн (15)
+## Можно брать по порядку волн (16)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -44,6 +43,7 @@
 | ⬜ [`25-air`](TASKS.md) | 1.5 E2 | Air Mix |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 | ⬜ [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
+| ⬜ [`25-cloud`](TASKS.md) | 1.5 E2 | Гранулярное облако |
 | ⬜ [`25-freeze`](TASKS.md) | 1.5 E2 | Спектральный Freeze |
 
 ## Резерв по запросу (1)
@@ -64,10 +64,10 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 17-glitch-int, 11-mir-ui, 11-cab-mics |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (14)
+## Ждут зависимости или решения (13)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -81,10 +81,9 @@
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank, 24-names |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
-| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 17-glitch-int, 19-synth-int, 20-multi-int |
+| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 19-synth-int, 20-multi-int |
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
-| ⬜ [`25-cloud`](TASKS.md) | 1.5 E2 | Гранулярное облако | 17-glitch-int |
 
 <!-- overview:end -->
 
@@ -343,11 +342,11 @@
 ### P2 · творческие функции, расширения и поставка
 
 <details>
-<summary><b>17 · Glitch / Stutter</b> — 0/3 готово, 2 частично</summary>
+<summary><b>17 · Glitch / Stutter</b> — 0/3 готово, 3 частично</summary>
 
 - 🟡 `17-stutter` — Stutter/Texture: сателлит `BuzzRig Glitch`, 79/79; в BuzzRig не подключён, хост и слух открыты ([отчёт](iterations/17-sat.md))
 - 🟡 `17-laser` — Laser по временной огибающей шага, pitch(t) ≤13 центов; слух открыт ([отчёт](iterations/17-sat.md))
-- 🔄 `17-glitch-int` — Glitch в BuzzRig
+- 🟡 `17-glitch-int` — Glitch на CREATIVE между Shimmer и Radio, побитно как сателлит, шаги на сетке с учётом задержки, щелчок при смене режима убран; осталось: хост, слух ([отчёт](iterations/17-glitch-int.md))
 </details>
 
 <details>

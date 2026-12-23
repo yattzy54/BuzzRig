@@ -90,7 +90,9 @@ public:
         reset();
     }
 
-    void reset() noexcept {
+    // fadeIn: the effect was switched on while the sound goes on. It then starts from the dry signal, as after a settled bypass.
+    void reset(bool fadeIn = false) noexcept {
+        fadeIn_ = fadeIn;
         now_ = 0;
         minValid_ = 0;
         internalPpq_ = 0.0;
@@ -148,7 +150,7 @@ public:
         const float bypassT = p.bypass ? 0.0f : 1.0f;
         const float laserT = p.mode == Laser ? 1.0f : 0.0f;
         if (! smoothInit_) {
-            mix_ = mixT; filter_ = filterT; engaged_ = bypassT; laserAmt_ = laserT;
+            mix_ = mixT; filter_ = filterT; engaged_ = fadeIn_ ? 0.0f : bypassT; laserAmt_ = laserT;
             coeffFor_ = 2.0f;
             smoothInit_ = true;
         }
@@ -227,6 +229,11 @@ public:
                     wet[c] = from + (wet[c] - from) * g;
                 }
             }
+            if (residualLeft_ > 0) {
+                const float k = static_cast<float>(residualLeft_) / static_cast<float>(residualLen_);
+                for (int c = 0; c < channels; ++c) wet[c] += residual_[c] * k;
+                --residualLeft_;
+            }
             const double ratio = cur_.ratio();
             cur_.advance();
             if (g < 1.0f) { old_.advance(); ++fadePos_; }
@@ -286,6 +293,9 @@ public:
     }
 
 private:
+    bool fadeIn_ = false;
+    float residual_[2] = {0.0f, 0.0f};
+    int residualLeft_ = 0, residualLen_ = 1;
     static constexpr int kGroup = 4;
     static constexpr double kHistorySeconds = 10.0;
     static constexpr double kSeekToleranceBeats = 0.02;
@@ -363,10 +373,19 @@ private:
         step_ = INT64_MIN;
         rate_ = -1;
         loopLen_ = 0;
+        residualLeft_ = 0;
         for (auto& f : laserState_) f = {};
     }
 
     void switchTo(const Voice& v, int fade) noexcept {
+        // Mode or Rate changed just before a step: the crossfade under way loses its first reader. What that reader still added
+        // dies away instead of being cut (17-glitch-int). The steps of a steady setting never come this close.
+        if (curValid_ && fade > 0 && fadePos_ < fadeLen_) {
+            const float rest = 1.0f - static_cast<float>(fadePos_ + 1) / static_cast<float>(fadeLen_);
+            const float left = residualLeft_ > 0 ? static_cast<float>(residualLeft_) / static_cast<float>(residualLen_) : 0.0f;
+            for (int c = 0; c < 2; ++c) residual_[c] = residual_[c] * left + (read(c, old_) - read(c, cur_)) * rest;
+            residualLeft_ = residualLen_ = fade;
+        }
         if (curValid_ && fade > 0 && ! v.sameReadAs(cur_)) {
             old_ = cur_;
             fadeLen_ = fade;

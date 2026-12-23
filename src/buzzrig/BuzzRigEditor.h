@@ -112,6 +112,7 @@ private:
     void connectSegments(EffectCard::Segments& control, const char* paramId);
     void refreshPreEqCard();
     void refreshSubCard();
+    void refreshGlitchCard(); // state, steps; PITCH DROP is dim where it does nothing
     void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
     void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
     void refreshHm2Card(); // state and the two lines that say what HM-2 replaces or why it is silent
@@ -411,9 +412,10 @@ private:
     juce::TextButton shimmerOnBtn_, shimmerFreezeBtn_;
     KnobUnit *kShimDecay_ = nullptr, *kShimDamp_ = nullptr, *kShimDuck_ = nullptr, *kShimMix_ = nullptr;
 
-    // 16-ui-shell: cards of modules that are planned but not connected (SYNTH, CREATIVE); Radio works (15-radio-int)
+    // 16-ui-shell: cards of modules that are planned but not connected (SYNTH, CREATIVE); Radio (15-radio-int) and Glitch (17-glitch-int) work
     EffectCard synthCard_{synthCardSpec()}; // 16-ui-synth: ui/SynthCard.h
     EffectCard glitchCard_{glitchCardSpec()}; // 16-ui-creative: ui/CreativeCards.h
+    std::array<std::int64_t, 4> glitchShown_{-1, -1, -1, -1}; // mode, seed, chaos, step on show
     EffectCard radioCard_{radioCardSpec()};
     EffectCard multivoicerCard_{multivoicerCardSpec()};
 

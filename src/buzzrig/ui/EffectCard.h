@@ -90,6 +90,7 @@ public:
 
         explicit StepView(int n) : steps_(static_cast<size_t>(juce::jmax(1, n))) { setInterceptsMouseClicks(false, false); }
         int size() const noexcept { return static_cast<int>(steps_.size()); }
+        int active() const noexcept { return active_; }
         void set(std::vector<Step> steps, int active) {
             steps.resize(steps_.size());
             steps_ = std::move(steps);

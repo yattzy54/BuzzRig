@@ -7,6 +7,7 @@
 #include "dsp/InputComp.h"
 #include "dsp/ChugShaper.h"
 #include "dsp/FuzzVintage.h"
+#include "dsp/GlitchCore.h"
 #include "dsp/GrindPedal.h"
 #include "dsp/Hm2Drive.h"
 #include "dsp/InputCalibrator.h"
@@ -342,6 +343,22 @@ inline constexpr const char* kRadioMono    = "radio_mono";
 inline constexpr const char* kRadioNoise   = "radio_noise";
 inline constexpr const char* kRadioMix     = "radio_mix";
 inline constexpr const char* kRadioBypass  = "radio_bypass";
+
+// Glitch / Stutter / Laser (17-glitch-int): the module card (src/card/GlitchCard.h) registered with the prefix "glitch_". Between
+// Shimmer and Radio. As Radio, bypassed by default.
+inline constexpr const char* kGlitchPrefix = "glitch_";
+inline constexpr const char* kGlitchMode   = "glitch_mode";
+inline constexpr const char* kGlitchRate   = "glitch_rate";
+inline constexpr const char* kGlitchGrain  = "glitch_grain_len";
+inline constexpr const char* kGlitchPitch  = "glitch_pitch_drop";
+inline constexpr const char* kGlitchChaos  = "glitch_chaos";
+inline constexpr const char* kGlitchFilter = "glitch_filter";
+inline constexpr const char* kGlitchMix    = "glitch_mix";
+inline constexpr const char* kGlitchSync   = "glitch_sync_daw";
+inline constexpr const char* kGlitchBypass = "glitch_bypass";
+inline constexpr const char* kGlitchBpm    = "glitch_free_bpm";
+inline constexpr const char* kGlitchSmooth = "glitch_smooth";
+inline constexpr const char* kGlitchSeed   = "glitch_seed";
 } // namespace param
 
 // 24-rig-ab: the parameters that belong to the project, not to side A or B: a side switch or a side copy leaves them alone.
@@ -561,6 +578,9 @@ public:
     juce::String describeOversampling(Area area) const;
     // 15-radio-int: the knobs as the core gets them; the editor asks its own core for the band that results.
     RadioLoFi::Parameters readRadioParameters() const noexcept;
+    // 17-glitch-int: the knobs as the core gets them, and the grid step it plays (-1: none), for the indicators of the card.
+    GlitchCore::Params readGlitchParameters() const noexcept;
+    std::int64_t getGlitchStep() const noexcept { return glitch_.uiStep(); }
     // 24-sections: PreFx, Pitch, Drive, Mod only. On = own switch and the switch shared by the pair (see kSecPreFxOn).
     struct SectionIds { const char* own; const char* shared; const char* siblingOwn; };
     static SectionIds sectionIds(Area area) noexcept;
@@ -830,6 +850,9 @@ private:
     int preEqRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processPreEq(juce::AudioBuffer<float>& buffer, bool on) noexcept;
     juce::AudioBuffer<float> sectionDry_;
+    GlitchCore glitch_;           // 17-glitch-int
+    int glitchRunSamples_ = 0;    // > 0 while it runs: it is on, or its bypass fade is still going
+    void processGlitch(juce::AudioBuffer<float>& buffer, int channels, int numSamples, const HostTransport& transport, int latency) noexcept;
     RadioLoFi radio_;             // 15-radio-int
     int radioRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processRadio(juce::AudioBuffer<float>& buffer, int channels, int numSamples) noexcept;
@@ -888,7 +911,7 @@ private:
     // 23-trance-gate: between the Compressor and the WOW. Each tempo-synced effect behind latent stages has its own
     // delayed copy of the host transport.
     TranceGate tranceGate_;
-    TransportDelay gateTransport_, tremTransport_;
+    TransportDelay gateTransport_, tremTransport_, glitchTransport_;
     std::array<std::atomic<float>*, TranceGate::kMaxSteps> tgStepRaw_{};
     Tremolo tremolo_;             // 23-tremolo: between the Legacy Doubler and the Delay
     TapeDelayPedal delayPedal_;

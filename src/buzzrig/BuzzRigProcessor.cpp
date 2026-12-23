@@ -1,6 +1,7 @@
 #include "BuzzRigProcessor.h"
 #include "dsp/IrAlign.h"
 #include "BuzzRigEditor.h"
+#include "card/GlitchCard.h"
 #include "card/ModuleParams.h"
 #include "card/StateMigration.h"
 #include "card/modules/RadioDesc.h"
@@ -503,6 +504,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         jassert(ok && error.empty());
         juce::ignoreUnused(ok);
     }
+
+    // 17-glitch-int: first of the series with version hint 10. Bypassed by default: older sessions and new instances sound as before.
+    {
+        auto desc = card::glitchModuleDesc();
+        auto options = card::glitchRegisterOptions(param::kGlitchPrefix, 10);
+        for (std::size_t i = 0; i < desc.params.size(); ++i) {
+            options.info[i].name = "GLITCH " + options.info[i].name;
+            if (desc.params[i].id == "bypass") desc.params[i].def = 1;
+        }
+        std::string error;
+        const bool ok = card::appendModuleParams(p, desc, options, error);
+        jassert(ok && error.empty());
+        juce::ignoreUnused(ok);
+    }
     return {p.begin(), p.end()};
 }
 
@@ -759,6 +774,8 @@ double BuzzRigProcessor::getTailLengthSeconds() const {
     // A reverb behind it rings on after the last repeat: the two tails add up.
     if (getBool(param::kRevOn) || getBool(param::kShimmerOn))
         tail += kBaseTail;
+    if (!getBool(param::kGlitchBypass))
+        tail += glitch_.tailSeconds(); // it repeats what it has recorded
     return std::max(kBaseTail, tail);
 }
 
@@ -1078,6 +1095,8 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     ampEngine_.prepare(sampleRate_, maxBlockSize_);
     eqPreCab_.prepare(sampleRate_);
     eqEnd_.prepare(sampleRate_);
+    glitch_.prepare(sampleRate_);
+    glitchRunSamples_ = 0;
     radio_.prepare(sampleRate_);
     radioRunSamples_ = 0;
     eqFadeLength_ = std::max(1, static_cast<int>(std::lround(0.010 * sampleRate_)));
@@ -1090,6 +1109,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     tranceGate_.prepare(sampleRate_);
     gateTransport_.prepare(sampleRate_);
     tremTransport_.prepare(sampleRate_);
+    glitchTransport_.prepare(sampleRate_);
     delayPedal_.prepare(sampleRate_);
     reverseDelay_.prepare(sampleRate_);
     reverbPedal_.prepare(sampleRate_, maxBlockSize_);
@@ -1163,6 +1183,8 @@ void BuzzRigProcessor::releaseResources() {
     pedalWasOn_ = false;
     eqPreCab_.reset();
     eqEnd_.reset();
+    glitch_.reset();
+    glitchRunSamples_ = 0;
     radio_.reset();
     radioRunSamples_ = 0;
     cabEngine_.reset();
@@ -1173,6 +1195,7 @@ void BuzzRigProcessor::releaseResources() {
     tranceGate_.reset();
     gateTransport_.reset();
     tremTransport_.reset();
+    glitchTransport_.reset();
     delayPedal_.reset();
     reverseDelay_.reset();
     reverbPedal_.reset();
@@ -1329,6 +1352,47 @@ void BuzzRigProcessor::processInputComp(juce::AudioBuffer<float>& buffer, int ch
         reduction = std::max(reduction, inputComp_.currentReductionDb());
     }
     uiCompGrDb_.store(on ? reduction : 0.0f, std::memory_order_relaxed);
+}
+
+// 17-glitch-int. Read as in the satellite: the two then sound the same bit for bit.
+GlitchCore::Params BuzzRigProcessor::readGlitchParameters() const noexcept {
+    auto whole = [this](const char* id) { return static_cast<int>(std::lround(getRaw(id))); };
+    GlitchCore::Params gp;
+    gp.mode = whole(param::kGlitchMode);
+    gp.rate = whole(param::kGlitchRate);
+    gp.grainMs = getRaw(param::kGlitchGrain);
+    gp.pitchDrop = getRaw(param::kGlitchPitch);
+    gp.chaos = getRaw(param::kGlitchChaos);
+    gp.filter = getRaw(param::kGlitchFilter);
+    gp.mix = getRaw(param::kGlitchMix);
+    gp.syncDaw = getBool(param::kGlitchSync);
+    gp.bypass = getBool(param::kGlitchBypass);
+    gp.freeBpm = getRaw(param::kGlitchBpm);
+    gp.smoothMs = getRaw(param::kGlitchSmooth);
+    gp.seed = static_cast<std::uint32_t>(whole(param::kGlitchSeed));
+    return gp;
+}
+
+// As Radio: bypassed, it fades out and is then not run at all. The next switch-on knows nothing of what was played before and
+// joins the grid of the host at its next step. The tempo history goes on meanwhile.
+void BuzzRigProcessor::processGlitch(juce::AudioBuffer<float>& buffer, int channels, int numSamples,
+                                     const HostTransport& transport, int latency) noexcept {
+    const bool on = !getBool(param::kGlitchBypass);
+    if (!on && glitchRunSamples_ <= 0) {
+        glitchTransport_.forEachPart(transport, latency, numSamples, [](const HostTransport&, int, int) {});
+        return;
+    }
+    if (glitchRunSamples_ <= 0)
+        glitch_.reset(!rampSnap_);
+    glitchRunSamples_ = on ? static_cast<int>(0.05 * sampleRate_) // longer than the fade of the core (37 ms to 1e-4)
+                           : glitchRunSamples_ - numSamples;
+    const auto gp = readGlitchParameters();
+    float* l = buffer.getWritePointer(0);
+    float* r = channels > 1 ? buffer.getWritePointer(1) : nullptr;
+    glitchTransport_.forEachPart(transport, latency, numSamples, [&](const HostTransport& t, int pos, int n) {
+        glitch_.process(l + pos, r != nullptr ? r + pos : nullptr, n, gp,
+                        {t.playing, t.hasPpq, t.ppq, t.hasBpm, t.bpm, t.looping, t.loopStart, t.loopEnd});
+    });
 }
 
 // 15-radio-int. Float parameters have a step of 1, but their skewed mapping leaves the raw value a few ULP off the whole number
@@ -1648,6 +1712,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         auto noProcessing = [](const HostTransport&, int, int) {}; // the tempo history must not get holes
         gateTransport_.forEachPart(transport, gateLatency, numSamples, noProcessing);
         tremTransport_.forEachPart(transport, tremLatency, numSamples, noProcessing);
+        glitchTransport_.forEachPart(transport, tremLatency, numSamples, noProcessing);
         applyAbGain(buffer, numSamples, true); // silence already; a switch of the sides must not wait for the end of the mute
         addProgramRelease(buffer, numSamples);
         return;
@@ -2148,6 +2213,9 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                               getBool(param::kShimmerFreeze));
     }
 
+    // 11a1. Glitch (17-glitch-int): tab CREATIVE as Radio. No latency behind it, so it hears the same delayed transport as the Tremolo.
+    processGlitch(buffer, procCh, numSamples, transport, tremLatency);
+
     // 11a2. Radio (15-radio-int): tab CREATIVE, so POST-FX does not switch it. No latency, no tail.
     processRadio(buffer, procCh, numSamples);
 
@@ -2202,6 +2270,7 @@ void BuzzRigProcessor::forgetAudio() noexcept {
     chugLegacyDelay_.reset();
     if (compRunSamples_ > 0) inputComp_.reset(); // these three are reset by every start
     if (preEqRunSamples_ > 0) preEq_.reset();
+    if (glitchRunSamples_ > 0) glitch_.reset();
     if (radioRunSamples_ > 0) radio_.reset();
     wowStage_.forget(wowEngine_);
     oct1Stage_.forget(oct1Engine_);
@@ -3451,7 +3520,10 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kHm2On, param::kHm2Drive, param::kHm2Bass, param::kHm2Treble, param::kHm2Level,
                            param::kSubLevel, param::kEqPosition,
                            param::kRadioLowCut, param::kRadioHighCut, param::kRadioDrive, param::kRadioMode, param::kRadioMono,
-                           param::kRadioNoise, param::kRadioMix, param::kRadioBypass};
+                           param::kRadioNoise, param::kRadioMix, param::kRadioBypass,
+                           param::kGlitchMode, param::kGlitchRate, param::kGlitchGrain, param::kGlitchPitch, param::kGlitchChaos,
+                           param::kGlitchFilter, param::kGlitchMix, param::kGlitchSync, param::kGlitchBypass, param::kGlitchBpm,
+                           param::kGlitchSmooth, param::kGlitchSeed};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (const char* id : added) {
@@ -4061,6 +4133,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             break;
         }
         case Area::Creative:
+            if (!getBool(param::kGlitchBypass)) parts.add("GLITCH 1x");
             if (!getBool(param::kRadioBypass)) parts.add("RADIO 2x");
             break;
         case Area::None:

@@ -911,7 +911,13 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         knob->setTooltip("SUB: a clean octave below your guitar, added after the CAB without distortion. The gate closes it too. 0 % = off");
     refreshSubCard();
 
-    // ---- CREATIVE: Radio (15-radio-int) ----
+    // ---- CREATIVE: Glitch (17-glitch-int), Radio (15-radio-int) ----
+    for (const auto& [control, id] : {std::pair{"mode", param::kGlitchMode}, std::pair{"rate", param::kGlitchRate}, std::pair{"grain_len", param::kGlitchGrain},
+                                      std::pair{"pitch_drop", param::kGlitchPitch}, std::pair{"chaos", param::kGlitchChaos}, std::pair{"filter", param::kGlitchFilter},
+                                      std::pair{"mix", param::kGlitchMix}, std::pair{"sync_daw", param::kGlitchSync}, std::pair{"bypass", param::kGlitchBypass},
+                                      std::pair{"free_bpm", param::kGlitchBpm}, std::pair{"smooth", param::kGlitchSmooth}, std::pair{"seed", param::kGlitchSeed}})
+        connectControl(glitchCard_, control, id);
+    refreshGlitchCard();
     for (const auto& [control, id] : {std::pair{"low_cut", param::kRadioLowCut}, std::pair{"high_cut", param::kRadioHighCut},
                                       std::pair{"drive", param::kRadioDrive}, std::pair{"mix", param::kRadioMix}, std::pair{"mode", param::kRadioMode},
                                       std::pair{"noise", param::kRadioNoise}, std::pair{"mono", param::kRadioMono}, std::pair{"bypass", param::kRadioBypass}})
@@ -1312,6 +1318,8 @@ void BuzzRigEditor::connectControl(EffectCard& card, const juce::String& control
         knob->onContextMenu = [this, knob, id = juce::String(paramId)] { showParamMenu(id, *knob, knob->getScreenBounds(), nullptr); };
     } else if (auto* button = dynamic_cast<juce::Button*>(control)) {
         btnAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(apvts, paramId, *button));
+    } else if (auto* box = dynamic_cast<juce::ComboBox*>(control)) {
+        comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(apvts, paramId, *box));
     } else if (auto* segments = dynamic_cast<EffectCard::Segments*>(control)) {
         connectSegments(*segments, paramId);
         return;
@@ -1343,6 +1351,34 @@ void BuzzRigEditor::refreshSubCard() {
                     && processor_.isSectionOn(BuzzRigProcessor::Area::Pitch);
     const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
     if (subCard_.getState() != state) subCard_.setState(state);
+}
+
+void BuzzRigEditor::refreshGlitchCard() {
+    const auto p = processor_.readGlitchParameters();
+    const auto state = p.bypass ? EffectCard::State::Off : EffectCard::State::Working;
+    if (glitchCard_.getState() != state) glitchCard_.setState(state);
+    glitchCard_.control("pitch_drop")->setAlpha(p.mode == GlitchCore::Laser ? 1.0f : 0.45f);
+
+    auto* view = dynamic_cast<EffectCard::StepView*>(glitchCard_.control("steps"));
+    const auto step = p.bypass ? std::int64_t{-1} : processor_.getGlitchStep();
+    const std::array<std::int64_t, 4> shown{p.mode, static_cast<std::int64_t>(p.seed), juce::roundToInt(p.chaos), step};
+    if (view == nullptr || shown == glitchShown_) return;
+    glitchShown_ = shown;
+    // The sixteen steps around the one that plays: height and colour say what each of them does, as in the satellite.
+    const int active = step < 0 ? -1 : static_cast<int>(step % 16);
+    std::vector<EffectCard::StepView::Step> steps;
+    for (int i = 0; i < view->size(); ++i) {
+        using A = GlitchCore::Action;
+        switch (GlitchCore::stepAction(p.mode, p.seed, p.chaos, (step < 0 ? 0 : step - active) + i)) {
+            case A::Capture: steps.push_back({1.0f, tokens::accent::neonCyan}); break;
+            case A::Repeat:
+            case A::Jump:    steps.push_back({0.6f, tokens::accent::cyberPurple}); break;
+            case A::Reverse: steps.push_back({0.85f, tokens::accent::electricBlue}); break;
+            case A::Zap:     steps.push_back({0.8f, tokens::accent::cyberPurple}); break;
+            case A::Live:    steps.push_back({0.25f, tokens::accent::neonCyan}); break;
+        }
+    }
+    view->set(std::move(steps), active);
 }
 
 void BuzzRigEditor::refreshRadioCard() {
@@ -2063,6 +2099,7 @@ void BuzzRigEditor::timerCallback() {
             values[14] = reverseShownMs();
             break;
         case ActiveTab::Creative:
+            refreshGlitchCard();
             refreshRadioCard();
             return;
         case ActiveTab::Cab:
