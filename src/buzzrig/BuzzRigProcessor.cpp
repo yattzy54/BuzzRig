@@ -2963,20 +2963,27 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     ++programWrites_; // the audio thread plays silence until the last value is in
     ++learnEpoch_; // 23-autogain: a preset discards a running LEARN
     ++rigEpoch_;
-    currentProgram_ = index;
+    currentProgram_.store(index, std::memory_order_relaxed);
     midiLearn_.dropPendingValues(); // the preset wins over values not published yet: of a CC, of the pedal, of a loader
     midiWow_.store(-1.0f, std::memory_order_release);
     for (auto* pending : {&ampUseNamOverride_, &pedalNamOnOverride_, &cabSecOnOverride_, &cabAOnOverride_, &cabBOnOverride_})
         pending->store(-1, std::memory_order_release);
 
-    // The same rounding for a default and for a value of the table. What is right already is not sent to the host again.
-    auto set = [this](const char* id, float val) {
-        auto* p = apvts_.getParameter(id);
-        jassert(p != nullptr);
-        const float normalised = p->convertTo0to1(val);
-        if (!juce::exactlyEqual(p->convertFrom0to1(normalised), apvts_.getRawParameterValue(id)->load()))
+    // What is right already is not sent to the host again.
+    for (const auto& [p, normalised] : programTargets(index))
+        if (!juce::exactlyEqual(p->convertFrom0to1(normalised), apvts_.getRawParameterValue(p->getParameterID())->load()))
             p->setValueNotifyingHost(normalised);
-    };
+    setProgramCab(0, program.cabA, program.userModels);
+    setProgramCab(1, program.cabB, program.userModels);
+
+    pendingPostFxReset_.store(true, std::memory_order_release);
+    ++programEpoch_;
+    --programWrites_;
+}
+
+BuzzRigProcessor::ProgramTargets BuzzRigProcessor::programTargets(int index) const {
+    const auto& program = factoryPrograms()[static_cast<size_t>(index)];
+    ProgramTargets targets;
     std::map<juce::String, float> own;
     for (const auto* values : {&kProgramCommon, &program.values})
         for (const auto& [id, val] : *values) own[id] = val;
@@ -2988,14 +2995,31 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
             if (std::any_of(std::begin(kAbSharedParams), std::end(kAbSharedParams), [&id](const char* s) { return id == s; }))
                 continue;
             const auto it = own.find(id);
-            set(id.toRawUTF8(), it != own.end() ? it->second : p->convertFrom0to1(p->getDefaultValue()));
+            // The same rounding for a default and for a value of the table.
+            targets.push_back({p, p->convertTo0to1(it != own.end() ? it->second : p->convertFrom0to1(p->getDefaultValue()))});
         }
-    setProgramCab(0, program.cabA, program.userModels);
-    setProgramCab(1, program.cabB, program.userModels);
+    return targets;
+}
 
-    pendingPostFxReset_.store(true, std::memory_order_release);
-    ++programEpoch_;
-    --programWrites_;
+BuzzRigProcessor::ProgramStatus BuzzRigProcessor::getProgramStatus() {
+    ProgramStatus status{currentProgram_.load(std::memory_order_relaxed), false, rigEpoch_.load()};
+    if (status.index < 0)
+        return status;
+    if (programTargetsOf_ != status.index) {
+        programTargets_ = programTargets(status.index);
+        programTargetsOf_ = status.index;
+    }
+    // Far below one step of any knob, above the rounding of a value that went through the text of a saved state.
+    status.modified = std::any_of(programTargets_.begin(), programTargets_.end(), [](const auto& t) {
+        return std::abs(t.first->getValue() - t.first->convertTo0to1(t.first->convertFrom0to1(t.second))) > 1.0e-5f;
+    });
+    const auto& program = factoryPrograms()[static_cast<size_t>(status.index)];
+    for (int cab = 0; cab < DualCabIR::kNumCabs && !status.modified; ++cab) {
+        const auto info = cabEngine_.getSlotInfo(cab);
+        const bool same = info.isCustomIr ? program.userModels : info.builtinPreset == (cab == 0 ? program.cabA : program.cabB);
+        status.modified = !same && !cabEngine_.isLoadPending(cab);
+    }
+    return status;
 }
 
 // The IR of the user stays remembered in the slot (item 4 of the CAB list brings it back).
@@ -3049,6 +3073,15 @@ bool BuzzRigProcessor::writeAmpCabChoiceSetting() const {
 // State Persistence (Parameters + Loaded NAM & IR Paths/Metadata)
 // ============================================================================
 
+namespace {
+constexpr const char* kProgramAttribute = "program"; // 24-program-state
+int programOf(const juce::XmlElement& rig) { // -1: none, or one this build does not have
+    const auto text = rig.getStringAttribute(kProgramAttribute);
+    const int index = text.isNotEmpty() && text.length() < 6 && text.containsOnly("0123456789") ? text.getIntValue() : -1;
+    return index < static_cast<int>(factoryPrograms().size()) ? index : -1;
+}
+} // namespace
+
 std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProject) {
     auto state = apvts_.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
@@ -3060,6 +3093,8 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
         xml->setAttribute("odToneLaw", "bank");
     if (odLaw == OverdrivePedal::Law::feedback)
         xml->setAttribute("odClipLaw", "feedback");
+    if (const int program = currentProgram_.load(std::memory_order_relaxed); program >= 0)
+        xml->setAttribute(kProgramAttribute, program); // absent = none: such states stay byte-identical to before
 
     // Persist NAM slot assignments
     auto* namXml = xml->createNewChildElement("NAM_SLOTS");
@@ -3359,6 +3394,8 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
                  std::memory_order_relaxed);
     xmlState->removeAttribute("odToneLaw");
     xmlState->removeAttribute("odClipLaw");
+    currentProgram_.store(programOf(rig), std::memory_order_relaxed); // a label: the values are those of the state
+    rig.removeAttribute(kProgramAttribute);
 
     if (fromSide)
         for (const char* id : kAbSharedParams)
@@ -3650,6 +3687,8 @@ void BuzzRigProcessor::advanceAb() {
                 abOther_ = std::move(leaving);
                 abActive_ = abWanted_;
             }
+            if (abTarget_ != nullptr) // the same sound may have come from another program
+                currentProgram_.store(programOf(*abTarget_), std::memory_order_relaxed);
             abStage_ = AbStage::Settling;
         } else {
             abMute_.store(true, std::memory_order_release);

@@ -9,6 +9,8 @@
 //   T   chosen from another thread while audio runs: finite, no step above 1.25 x the largest of the programs playing + 1e-4, no
 //       operator new; chosen in the middle of a block (added after the first run): that block is silent but for the release
 //   A   RIG A/B: a program goes into the playing side, the other side stays; a saved project gives back the same sound
+//   R   24-program-state: the number of the program comes back with a project, a side, a user preset and an undo of the host, and
+//       restoring it applies nothing
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_events/juce_events.h>
@@ -388,6 +390,138 @@ void sides(const juce::File& dir) {
     check(differ.isEmpty(), "A2 a project saved with a program sounds the same when it is opened over another program", differ.joinIntoString(" "));
     check(presets.isEmpty(), "A3 the same through SAVE and LOAD", presets.joinIntoString(" "));
 }
+juce::MemoryBlock stateOf(BuzzRigProcessor& p) {
+    juce::MemoryBlock m;
+    p.getStateInformation(m);
+    return m;
+}
+void load(BuzzRigProcessor& p, const juce::MemoryBlock& m) { p.setStateInformation(m.getData(), static_cast<int>(m.getSize())); }
+
+void restored() {
+    juce::StringArray wrong, applied, resaved;
+    for (int i = 0; i < kCount; ++i) {
+        BuzzRigProcessor from, to;
+        from.setCurrentProgram(i);
+        set(from, P::kAmpGain, 9.7f);
+        const auto want = values(from, false);
+        const auto state = stateOf(from);
+        to.setCurrentProgram((i + 7) % kCount);
+        load(to, state);
+        if (to.getCurrentProgram() != i) wrong.add(juce::String(i));
+        // What the VST3 wrapper does next: the number goes to the host as a value of 0..1 and comes back as "choose this program"
+        // unless it is the current one.
+        const double v = static_cast<double>(to.getCurrentProgram()) / (kCount - 1);
+        const int again = std::min(kCount - 1, static_cast<int>(v * kCount));
+        if (again != to.getCurrentProgram()) to.setCurrentProgram(again);
+        if (values(to, false) != want) applied.add(juce::String(i));
+        if (stateOf(to) != state) resaved.add(juce::String(i));
+    }
+    check(wrong.isEmpty(), "R1 the number of the program is in the project", wrong.joinIntoString(" "));
+    check(applied.isEmpty(), "R2 opening applies nothing: a changed knob stays changed, also after the VST3 round trip", applied.joinIntoString(" "));
+    check(resaved.isEmpty(), "R3 save, load, save: the same bytes", resaved.joinIntoString(" "));
+
+    auto is = [](BuzzRigProcessor& p, int index, bool modified) {
+        const auto s = p.getProgramStatus();
+        return s.index == index && s.modified == modified;
+    };
+    juce::StringArray fresh, turned, back, userOnly;
+    for (int i = 0; i < kCount; ++i) {
+        BuzzRigProcessor from, to;
+        from.setCurrentProgram(i);
+        for (const char* id : {P::kInputGain, P::kOutputGain}) set(from, id, 3.0f);
+        set(from, P::kTunerMute, 1.0f);
+        if (!is(from, i, false)) userOnly.add(juce::String(i));
+        load(to, stateOf(from));
+        if (!is(to, i, false)) fresh.add(juce::String(i));
+        const float gain = get(from, P::kAmpGain);
+        set(from, P::kAmpGain, gain > 5.0f ? gain - 0.1f : gain + 0.1f);
+        load(to, stateOf(from));
+        if (!is(from, i, true) || !is(to, i, true)) turned.add(juce::String(i));
+        set(to, P::kAmpGain, gain);
+        if (!is(to, i, false)) back.add(juce::String(i));
+    }
+    check(userOnly.isEmpty(), "R4 INPUT, OUTPUT and the tuner do not mark a program as changed", userOnly.joinIntoString(" "));
+    check(fresh.isEmpty(), "R5 opened as saved: not marked", fresh.joinIntoString(" "));
+    check(turned.isEmpty(), "R6 one knob turned by 0.1: marked, also after opening", turned.joinIntoString(" "));
+    check(back.isEmpty(), "R7 turned back: the mark goes", back.joinIntoString(" "));
+    {
+        BuzzRigProcessor p;
+        p.setCurrentProgram(3);
+        p.selectCabPreset(0, 0);
+        pump([&] { return !p.isCabIrLoadPending(0); });
+        check(is(p, 3, true), "R8 another built-in cabinet: marked");
+    }
+
+    // Old projects carry no number. The bytes of a new instance are those of the build before this card.
+    BuzzRigProcessor blank, old;
+    const auto none = stateOf(blank);
+    old.setCurrentProgram(5);
+    load(old, none);
+    check(is(blank, -1, false) && is(old, -1, false) && old.getCurrentProgram() == 0 && stateOf(old) == none,
+          "R9 a project without a number: no program, the wrappers get 0, saved again to the same bytes");
+    auto withNumber = [&](const juce::String& text) {
+        BuzzRigProcessor p;
+        const auto xml = juce::AudioProcessor::getXmlFromBinary(none.getData(), static_cast<int>(none.getSize()));
+        xml->setAttribute("program", text);
+        juce::MemoryBlock m;
+        juce::AudioProcessor::copyXmlToBinary(*xml, m);
+        load(p, m);
+        return p.getProgramStatus().index;
+    };
+    check(withNumber("17") == 17 && withNumber("18") == -1 && withNumber("-1") == -1 && withNumber("x") == -1 && withNumber("4294967299") == -1
+              && withNumber("") == -1, "R10 a number this build does not have, or no number at all: no program");
+
+    { // sides
+        BuzzRigProcessor p, q;
+        auto side = [](BuzzRigProcessor& x, int s) {
+            x.selectAbSide(s);
+            pump([&] { x.performHousekeeping(); return !x.getAbStatus().busy; });
+        };
+        p.setCurrentProgram(4);
+        side(p, 1);
+        const bool copied = is(p, 4, false);
+        p.setCurrentProgram(9);
+        set(p, P::kAmpGain, 9.7f);
+        side(p, 0);
+        const bool a = is(p, 4, false);
+        load(q, stateOf(p)); // saved while A plays
+        const bool qa = is(q, 4, false);
+        side(q, 1);
+        side(p, 1);
+        check(copied && a && is(p, 9, true) && qa && is(q, 9, true), "R11 each side keeps its program, also in a saved project");
+        p.copyAbSide(0);
+        pump([&] { p.performHousekeeping(); return !p.getAbStatus().busy; });
+        check(p.getAbStatus().active == 1 && is(p, 4, false), "R12 A copied onto B: B is that program too");
+        // The same rig without a number on the other side: an exchange without a gap still changes the name.
+        BuzzRigProcessor r;
+        r.setCurrentProgram(6);
+        side(r, 1);
+        const auto xml = juce::AudioProcessor::getXmlFromBinary(stateOf(r).getData(), static_cast<int>(stateOf(r).getSize()));
+        xml->getChildByName("AB_SIDES")->getFirstChildElement()->removeAttribute("program");
+        juce::MemoryBlock m;
+        juce::AudioProcessor::copyXmlToBinary(*xml, m);
+        load(r, m);
+        side(r, 0);
+        const bool nameless = is(r, -1, false);
+        side(r, 1);
+        check(nameless && is(r, 6, false), "R13 equal sides, one without a number");
+    }
+    { // user presets and undo of the host (it restores a whole state)
+        const auto file = juce::File::createTempFile(".buzzpreset");
+        BuzzRigProcessor p, q;
+        p.setCurrentProgram(11);
+        const auto before = stateOf(p);
+        set(p, P::kAmpGain, 9.7f);
+        const bool ok = p.saveUserPreset(file).isEmpty() && q.loadUserPreset(file).isEmpty();
+        check(ok && is(q, 11, true), "R14 SAVE and LOAD");
+        p.setCurrentProgram(2);
+        load(p, before);
+        check(is(p, 11, false), "R15 undo of the host: the program before, not marked");
+        file.replaceWithText(file.loadFileAsString().replace("version", "x").replace("value=\"", "value=\"nan"));
+        check(p.loadUserPreset(file).isNotEmpty() && is(p, 11, false), "R16 a refused preset leaves the program alone");
+        file.deleteFile();
+    }
+}
 } // namespace
 
 int main() {
@@ -395,6 +529,7 @@ int main() {
     const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig-presets-test-" + juce::Uuid().toString());
     dir.createDirectory();
     names();
+    restored();
     parameters();
     userModels(dir);
     switching(48000.0, 512);

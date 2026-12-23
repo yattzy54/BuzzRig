@@ -20,6 +20,7 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace buzzrig {
@@ -116,7 +117,9 @@ private:
     void setMidiLearnActive(bool on);
     void refreshLearnLayer();
     void refreshStatusStrip();
+    void refreshProgramUI(); // 24-program-state: name of the program, "* " in front once something was changed
     void launchPresetChooser(bool save);
+    void showPresetFileName(const juce::File& file);
 
     Canvas canvas_{*this};
     juce::Image backdrop_;
@@ -216,6 +219,7 @@ private:
     juce::TextButton presetPrevBtn_{"<"};
     juce::TextButton presetNextBtn_{">"};
     juce::ComboBox presetBox_;
+    std::optional<std::uint32_t> presetFileRig_; // the box shows the name of a preset file as long as this rig plays
 
     // 24-rig-ab: the two sides of the whole rig, below the preset
     juce::TextButton rigABtn_{"RIG A"}, rigBBtn_{"RIG B"}, rigCopyAbBtn_{"A > B"}, rigCopyBaBtn_{"B > A"};

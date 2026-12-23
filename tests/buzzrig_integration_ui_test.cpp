@@ -2715,6 +2715,41 @@ int main(int argc, char** argv) {
                     back = back && proc.getCurrentProgram() == list->getItemId(names.size() - 1) - 1 && list->getSelectedId() == proc.getCurrentProgram() + 1;
                 }
                 check(back, "PL5 the arrows walk through the whole list in its order", juce::String(walked.size()));
+                { // 24-program-state: the name in the box
+                    auto shows = [&](const juce::String& text) { tick(*editor); return list->getText() == text; };
+                    list->setSelectedId(4, juce::sendNotificationSync);
+                    const bool plain = shows(names[3]);
+                    const auto saved = stateOf(proc);
+                    set(proc, P::kAmpGain, get(proc, P::kAmpGain) > 5.0f ? 2.0f : 8.0f);
+                    const bool marked = shows("* " + names[3]);
+                    const auto changed = stateOf(proc);
+                    list->setSelectedId(4, juce::sendNotificationSync);
+                    check(plain && marked && shows(names[3]) && stateOf(proc) == saved, "PL6 a turned knob marks the name, choosing the program again brings it back");
+                    BuzzRigProcessor other, old;
+                    const auto blank = stateOf(old);
+                    other.setCurrentProgram(12);
+                    editor->loadUserPresetFile(file);
+                    const bool fileName = shows("rig");
+                    proc.setStateInformation(changed.getData(), static_cast<int>(changed.getSize()));
+                    const bool reopened = shows("* " + names[3]) && stateOf(proc) == changed;
+                    proc.setStateInformation(blank.getData(), static_cast<int>(blank.getSize()));
+                    const bool nameless = shows("") && list->getSelectedId() == 0 && list->getTextWhenNothingSelected() == "NO PROGRAM";
+                    check(fileName && reopened && nameless, "PL7 the box follows a preset file, a project and an old project; showing it changes nothing",
+                          juce::String(static_cast<int>(fileName)) + juce::String(static_cast<int>(reopened)) + juce::String(static_cast<int>(nameless)));
+                    if (shots != juce::File()) writePng(*editor, shots.getChildFile("program-none.png"));
+                    if (next != nullptr && prev != nullptr) {
+                        next->onClick();
+                        const bool first = proc.getCurrentProgram() == list->getItemId(0) - 1;
+                        proc.setStateInformation(blank.getData(), static_cast<int>(blank.getSize()));
+                        prev->onClick();
+                        check(first && proc.getCurrentProgram() == list->getItemId(names.size() - 1) - 1, "PL8 from no program the arrows start at the ends of the list");
+                    }
+                    if (shots != juce::File()) {
+                        proc.setStateInformation(changed.getData(), static_cast<int>(changed.getSize()));
+                        tick(*editor);
+                        writePng(*editor, shots.getChildFile("program-changed.png"));
+                    }
+                }
                 if (shots != juce::File()) {
                     list->setSelectedId(10, juce::sendNotificationSync);
                     for (int pct : {100, 150, 200}) {

@@ -346,7 +346,7 @@ inline constexpr const char* kRadioBypass  = "radio_bypass";
 // (owner's decision R29). Every parameter not listed is part of a side. The stored
 // side still contains the listed ones, so taking an entry out later gives them back their own values in old projects.
 // Not parameters, never part of a side: MIDI Learn map, window scale, LEARN target, remembered Amp+Cab answer, TONE3000
-// account, number of the factory program.
+// account. The number of the factory program is kept per side (24-program-state).
 inline constexpr const char* kAbSharedParams[] = {
     param::kInputGain, param::kStereoIn,                                                   // input
     param::kGateThresh, param::kKgOn, param::kKgThresh, param::kKgRelease, param::kKgHold, // both gates
@@ -408,7 +408,8 @@ public:
     double getTailLengthSeconds() const override;
 
     int getNumPrograms() override;
-    int getCurrentProgram() override { return currentProgram_; }
+    // 24-program-state: 0 also for a rig that came from no program: the wrappers of JUCE need a valid number. See getProgramStatus().
+    int getCurrentProgram() override { return std::max(0, currentProgram_.load(std::memory_order_relaxed)); }
     void setCurrentProgram(int index) override;
     const juce::String getProgramName(int index) override;
     void changeProgramName(int, const juce::String&) override {}
@@ -617,6 +618,15 @@ public:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     static juce::StringArray getFactoryPresetNames();
     static ProgramGroup getProgramGroup(int index); // of a factory program, for the list in the editor
+    // 24-program-state: the program the playing rig came from. Saved with the project, with each side and with a user preset;
+    // restoring it applies nothing. `modified` is found by comparing with the program, so it follows undo and a knob turned back.
+    // kAbSharedParams do not count, nor does which NAM and IR of the user programs 7 and 8 play. Message thread.
+    struct ProgramStatus {
+        int index = -1;         // -1: none (a new instance, a project saved before this)
+        bool modified = false;
+        std::uint32_t rig = 0;  // another number: another rig was put in place of the playing one
+    };
+    ProgramStatus getProgramStatus();
 
 private:
     float getRaw(const char* paramId) const noexcept;
@@ -685,6 +695,10 @@ private:
     int settleSamples() const noexcept;
     // 24-presets: a factory program chosen while audio is running
     void setProgramCab(int cabIndex, int builtinPresetIndex, bool preferUserIr);
+    using ProgramTargets = std::vector<std::pair<juce::RangedAudioParameter*, float>>; // normalised values
+    ProgramTargets programTargets(int index) const;
+    int programTargetsOf_ = -1; // message thread: the program programTargets_ belongs to
+    ProgramTargets programTargets_;
     bool beginProgramBlock() noexcept;
     bool programPending() const noexcept;
     void startProgramRelease() noexcept;
@@ -900,7 +914,7 @@ private:
 
     double sampleRate_ = 48000.0;
     int maxBlockSize_ = 512;
-    int currentProgram_ = 0;
+    std::atomic<int> currentProgram_{-1}; // -1: none
 
     // RT-safe MIDI CC #1 / CC #11 override for WOW pedal (synced to APVTS in performHousekeeping)
     std::atomic<float> midiWow_{-1.0f}; // CC1 / CC11 not yet written to the parameter, 0..1; < 0: none

@@ -203,10 +203,12 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
             if (BuzzRigProcessor::getProgramGroup(i) == group)
                 presetBox_.addItem(presetNames[i], i + 1);
     }
-    presetBox_.setSelectedId(processor_.getCurrentProgram() + 1, juce::dontSendNotification);
+    presetBox_.setTextWhenNothingSelected("NO PROGRAM");
+    refreshProgramUI();
     presetBox_.onChange = [this] {
         const int idx = presetBox_.getSelectedId() - 1;
         if (idx >= 0) processor_.setCurrentProgram(idx);
+        refreshProgramUI();
     };
     presetBox_.getProperties().set("menuRowHeight", 24);
     canvas_.addAndMakeVisible(presetBox_);
@@ -233,10 +235,10 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     auto stepPreset = [this](int by) {
         const int count = presetBox_.getNumItems();
         if (count <= 0) return;
-        const int at = std::max(0, presetBox_.indexOfItemId(processor_.getCurrentProgram() + 1));
-        const int id = presetBox_.getItemId((at + by + count) % count);
-        processor_.setCurrentProgram(id - 1);
-        presetBox_.setSelectedId(id, juce::dontSendNotification);
+        const int now = processor_.getProgramStatus().index; // none: "next" starts with the first line, "previous" with the last
+        const int at = now >= 0 ? presetBox_.indexOfItemId(now + 1) : by > 0 ? -1 : 0;
+        processor_.setCurrentProgram(presetBox_.getItemId((at + by + count) % count) - 1);
+        refreshProgramUI();
     };
     presetPrevBtn_.onClick = [stepPreset] { stepPreset(-1); };
     presetNextBtn_.onClick = [stepPreset] { stepPreset(1); };
@@ -1798,6 +1800,7 @@ void BuzzRigEditor::timerCallback() {
     processor_.performHousekeeping();
     refreshInputLearnUI();
     refreshAbUI();
+    refreshProgramUI();
     tips_.hideIfStale();
 
     if (getWidth() != kBaseW * processor_.getUiScalePercent() / 100)
@@ -4108,10 +4111,33 @@ void BuzzRigEditor::setUiScale(int percent) {
     setSize(kBaseW * pct / 100, kBaseH * pct / 100);
 }
 
+void BuzzRigEditor::refreshProgramUI() {
+    const auto status = processor_.getProgramStatus();
+    if (presetFileRig_ == status.rig)
+        return;
+    presetFileRig_.reset();
+    if (!status.modified) { // also "none": id 0
+        if (presetBox_.getSelectedId() != status.index + 1 || (status.index < 0 && presetBox_.getText().isNotEmpty()))
+            presetBox_.setSelectedId(status.index + 1, juce::dontSendNotification);
+    } else if (const auto text = "* " + processor_.getProgramName(status.index); presetBox_.getText() != text) {
+        presetBox_.setText(text, juce::dontSendNotification); // the mark first: a long name is cut at its end
+    }
+    const juce::String tip = status.index < 0 ? "PROGRAM: this rig was not made from a factory program. Choose one to replace it"
+                           : status.modified  ? "PROGRAM: * means changed since the program was chosen. Choose it again to get the original back"
+                                              : "PROGRAM: factory sounds. INPUT, both gates, OUTPUT and LIMIT stay as you set them";
+    if (presetBox_.getTooltip() != tip)
+        presetBox_.setTooltip(tip);
+}
+
+void BuzzRigEditor::showPresetFileName(const juce::File& file) {
+    presetFileRig_ = processor_.getProgramStatus().rig;
+    presetBox_.setText(file.getFileNameWithoutExtension(), juce::dontSendNotification);
+}
+
 void BuzzRigEditor::saveUserPresetFile(const juce::File& file) {
     const auto error = processor_.saveUserPreset(file);
     if (error.isNotEmpty()) showStatus(error);
-    else presetBox_.setText(file.getFileNameWithoutExtension(), juce::dontSendNotification);
+    else showPresetFileName(file);
 }
 
 void BuzzRigEditor::loadUserPresetFile(const juce::File& file) {
@@ -4121,7 +4147,7 @@ void BuzzRigEditor::loadUserPresetFile(const juce::File& file) {
         return;
     }
     refreshRigLabels();
-    presetBox_.setText(file.getFileNameWithoutExtension(), juce::dontSendNotification);
+    showPresetFileName(file);
 }
 
 void BuzzRigEditor::launchPresetChooser(bool save) {
