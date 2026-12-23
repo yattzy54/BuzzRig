@@ -94,6 +94,12 @@ ACTIVE = [("BuzzRig SUB 100 %", dict(DRYPITCH, subLevel=100), 58, None), ("BuzzR
 MIDI = [(0, 4, (57, 60, 64)), (4, 4, (53, 57, 60)), (8, 2, (48,)), (10, 2, (55,)), (12, 4, (45, 52, 57))]   # beat, length, notes; repeated every 16 beats
 
 
+def declared_names():
+    """Intended renames, code -> {parameter ID: (old name, new name)}; "" is the plug-in itself. BuzzRig: the table of 24-names.md."""
+    rows = re.findall(r"^\| `(\w+)` \| ([^|]+?) → ([^|]+?) \|", open(HERE + "/../24-names.md").read(), re.M)
+    return {B: {k: (o, n) for k, o, n in rows}, "BzGr": {"": ("BuzzRig Grind", "BuzzRig Grit"), "grind": ("Grind", "Grit")}}
+
+
 # ------------------------------------------------------------------ plug-in chunks
 def state_xml(code, params):
     xml = PLUGINS[code]["state"]

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """22-host-prep · offline check of the projects written by make_projects.py. REAPER is not started.
 
-    python3 -I check_rpp.py PROJECT_DIR --ref OLD.rpp [OLD2.rpp ...] [--probe AU_PROBE]
+    python3 -I check_rpp.py PROJECT_DIR --ref OLD.rpp [OLD2.rpp ...] [--probe AU_PROBE] [--made-with OLD_plugins.json]
 
 --ref: projects that REAPER itself wrote or rendered earlier (01-host, 04-sub-c-host, 08-key-host, 10-wow-host).
+--made-with: the plugins.json of the build the projects were made for. What a project must hold (plug-in names, states, marks) is then
+taken from it, and what the installed plug-ins offer (addresses, names) from the plugins.json next to this file.
 
 Criteria, fixed before the first run:
   C1 structure   every block closes, one <REAPER_PROJECT, every FILE exists, GUIDs are unique, AUXRECV points to an existing track
@@ -11,7 +13,10 @@ Criteria, fixed before the first run:
                  there or lower; whatever has no reference is listed and stays "НЕ ПРОВЕРЕНО"
   C3 chunk bytes from the state XML of a reference VST3 chunk our writer rebuilds the chunk byte for byte; for AU the header,
                  the tail and the JUCE state inside the property list are identical
-  C4 parameters  hash and name of every PARMENV exist in the installed plug-in and the index is the one of plugins.json
+  C4 parameters  hash and name of every PARMENV exist in the installed plug-in and the index is the one of plugins.json. From 23.12.2026
+                 the names are counted apart (C4n): a name in a project may be the old one only if 24-names declares the change
+  C9 same plug-in every VST/AU block carries the codes (AU type, subtype, manufacturer; VST3 REAPER id and class ID) of an installed
+                 plug-in, whatever its name. Which of name, file and code REAPER searches by is НЕ ПРОВЕРЕНО here
   C5 state (AU)  the installed AU loads the state taken back out of the project: every parameter equals the requested one
                  (relative difference <= 1e-4) and the marks of the state element survive
   C6 latency     (pdc projects, AU) measured delay == latency the AU declares, +-1 sample; gain 1 +-0.001; everything else < 1e-3
@@ -24,7 +29,7 @@ Criteria, fixed before the first run:
                  rig come back without one. Fixed 23.12.2026 before its first run
 The VST3 state holds the same JUCE block as the AU one; loading it in the VST3 itself is НЕ ПРОВЕРЕНО here.
 """
-import argparse, base64, collections, glob, os, plistlib, re, shlex, struct, subprocess, sys, tempfile
+import argparse, base64, collections, glob, json, os, plistlib, re, shlex, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_projects as mp   # noqa: E402
 
@@ -90,7 +95,9 @@ def decode(n):
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument("dir"); a.add_argument("--ref", nargs="+", required=True); a.add_argument("--probe"); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument("dir"); a.add_argument("--ref", nargs="+", required=True); a.add_argument("--probe"); a.add_argument("--made-with"); a = a.parse_args()
+    now = mp.PLUGINS; names = mp.declared_names()
+    if a.made_with: mp.PLUGINS = json.load(open(a.made_with))
     refs = {p: parse(p) for p in a.ref}; rg = collections.defaultdict(set)
     for r in refs.values():
         for k, v in grammar(r).items(): rg[k] |= v
@@ -133,11 +140,22 @@ def main():
             total += 1
             if k not in rg: unknown[k].add(b)
             elif max(v) > max(rg[k]): more.add((k, max(v), max(rg[k])))
-        env = [(t, n) for t in tr for _, n in walk(t) if n[0] == "PARMENV"]; e4 = []
+        odd = {n[1][1] for _, n in fx} - {f"{f}: {q['name']} (BuzzOuter)" for f in ("AU", "VST3") for q in mp.PLUGINS.values()}
+        if odd: say(False, "C9 " + b, f"имён {sorted(odd)} нет в plugins.json: проект другой сборки, нужен --made-with"); continue
+        env = [(t, n) for t in tr for _, n in walk(t) if n[0] == "PARMENV"]; e4 = []; new4 = {}; bad4 = []; e9 = []; new9 = set()
+        for _, n in fx:
+            nm = n[1][1].split(": ")[1].removesuffix(" (BuzzOuter)")
+            c = next((c for c, q in now.items() if (n[1][5] == f"{q['vst3_uid']}{{{q['vst3_cid']}}}" if n[0] == "VST" else n[1][4:7] == [str(mp.fourcc(s)) for s in (q["au_type"], c, mp.MANU)])), None)
+            if not c or nm != now[c]["name"] and names.get(c, {}).get("") != (nm, now[c]["name"]): e9.append(n[1])
+            elif nm != now[c]["name"]: new9.add(f"{nm} → {now[c]['name']}")
+        say(not e9, "C9 " + b, f"{len(fx) - len(e9)} из {len(fx)} с кодами установленных плагинов; под другим именем: {sorted(new9) or 'нет'} {e9[:3]}")
         for t, n in env:
-            idx, h = n[1][1].split(":"); q = next(q for q in mp.PLUGINS.values() if n[1][5].endswith(" / " + q["name"])); fmt = "vst3_index" if "VST3" in b else "au_index"
-            if not any(str(v["hash"]) == h and v["name"] + " / " + q["name"] == n[1][5] and str(v[fmt]) == idx for v in q["params"].values()): e4.append(n[1])
-        if env: say(not e4, "C4 " + b, f"{len(env)} огибающих {e4}")
+            idx, h = n[1][1].split(":"); c = next(c for c, q in mp.PLUGINS.items() if n[1][5].endswith(" / " + q["name"])); fmt = "vst3_index" if "VST3" in b else "au_index"
+            k = next((k for k, v in now[c]["params"].items() if str(v["hash"]) == h and str(v[fmt]) == idx), None)
+            if not k: e4.append(n[1]); continue
+            was, is_ = n[1][5].removesuffix(" / " + mp.PLUGINS[c]["name"]), now[c]["params"][k]["name"]
+            if was != is_: new4[was] = is_; bad4 += [n[1]] * (names.get(c, {}).get(k) != (was, is_))
+        if env: say(not e4, "C4 " + b, f"{len(env) - len(e4)} из {len(env)} огибающих: хеш и индекс есть в установленном плагине {e4}"); say(not bad4, "C4n " + b, f"новые имена {new4 or 'нет'}, не объявлено {bad4}")
         if a.probe and "-AU" in b:
             worst, changed, miss, lines6, bad6, sides, miss8 = 0, 0, [], [], [], 0, []
             for t, n in fx:
