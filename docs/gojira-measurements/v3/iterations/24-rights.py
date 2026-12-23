@@ -15,6 +15,7 @@ J = "JUCE/modules/"
 V = J + "juce_audio_processors/format_types/VST3_SDK/"
 N = "NeuralAmpModelerCore/"
 E = N + "Dependencies/eigen/"
+FONTS = ROOT / "scripts/amp-glass/fonts"
 ALL = "All packages"
 BR = "BuzzRig (AU, VST3, Standalone)"
 
@@ -61,6 +62,11 @@ PARTS = [
   "Contains the Grisu2 implementation, Copyright (c) 2009 Florian Loitsch (MIT), Hedley, Copyright 2016-2021 Evan Nemerson, and "
   "code Copyright 2018 The Abseil Authors, all marked in json.hpp. The bundled copy has no license file: the text below is "
   "LICENSE.MIT of the upstream tag v3.12.0.", []),
+ ("Barlow Condensed", "1.408, Medium and SemiBold", ALL, "Unmodified fonts under the SIL Open Font License 1.1.",
+  [("OFL-BarlowCondensed.txt", FONTS / "OFL-BarlowCondensed.txt", None, None)]),
+ ("JetBrains Mono", "2.211, variable file and a static Bold", ALL,
+  "Fonts under the SIL Open Font License 1.1. The static Bold is made from the variable file with fontTools.",
+  [("OFL-JetBrainsMono.txt", FONTS / "OFL-JetBrainsMono.txt", None, None)]),
 ]
 # 24-names: the interface uses neutral names; the devices are named only here.
 MARKS = """## Trademarks

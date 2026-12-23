@@ -1,0 +1,108 @@
+{
+  "about": "Размеры страницы AMP. Рендер читает файл напрямую, числа в src/buzzrig/ui/GlassAmp*.h сверяет с ним buzzrig_glass_amp_ui_test. Все величины в пикселях холста 1140 x 780 при 100 %. У текста y означает базовую линию, size — кегль (em), как в CSS.",
+  "canvas": {"w": 1140, "h": 780, "stageY": 154, "note": "Дети страницы AMP в resized() отсчитываются от stageY: y компонента = y холста - 154."},
+  "stage": {"x": 0, "y": 154, "w": 1140, "h": 588},
+  "knobs": {
+    "order": ["GAIN", "BASS", "MID", "TREBLE", "MASTER", "PRESENCE", "DEPTH", "OUTPUT"],
+    "firstX": 255,
+    "step": 90,
+    "y": 500,
+    "count": 8,
+    "diameter": 55,
+    "capDiameter": 41,
+    "skirtDiameter": 65,
+    "angleFromDeg": -140.4,
+    "angleToDeg": 140.4,
+    "hit": {"dx": -44, "y": 434, "w": 88, "h": 124},
+    "plateZ": -0.06,
+    "faceZ": 0.322,
+    "strip": {"x": 207, "y": 446, "w": 726, "h": 104},
+    "centres": [[255, 500], [345, 500], [435, 500], [525, 500], [615, 500], [705, 500], [795, 500], [885, 500]],
+    "arcCentres": [[255.63, 498.8], [345.45, 498.8], [435.27, 498.8], [525.09, 498.8], [614.91, 498.8], [704.73, 498.8], [794.55, 498.8], [884.37, 498.8]],
+    "pointerCentres": [[251.58, 506.51], [342.56, 506.51], [433.54, 506.51], [524.51, 506.51], [615.49, 506.51], [706.46, 506.51], [797.44, 506.51], [888.42, 506.51]],
+    "note": "centres — ось ручки на панели (для попадания мыши и расстановки). Камера смотрит чуть сверху, поэтому шкала и дуга строятся вокруг arcCentres, а риска и подсветка вокруг pointerCentres."
+  },
+  "scale": {"marks": 11, "majorEvery": 5, "r0": 39.2, "r1": 42.5, "r1Major": 44.7, "width": 1.1, "glow": [[7, 0.02], [5.6, 0.03], [4.4, 0.05], [3.2, 0.08], [2.2, 0.12]], "offColour": "#626466"},
+  "arc": {"r": 36, "width": 2.6, "glowWidth": 7, "glowAlpha": 0.28, "offAlpha": 0.16},
+  "pointer": {"r0": 4, "r1": 19, "width": 2.6, "colour": "#f4fbff", "glowWidth": 7, "glowAlpha": 0.32, "offColour": "#8b939e"},
+  "hover": {"r": 28.5, "fillAlpha": 0.07, "width": 1.4},
+  "label": {"y": 448.5, "size": 14, "tracking": 0.7, "font": "display", "colour": "#f2f4f7", "offAlpha": 0.62},
+  "value": {"y": 545, "size": 12, "tracking": 0, "font": "mono", "colour": "#f2f4f7", "offAlpha": 0.62, "chip": {"y": 532, "h": 17, "w": 38, "wOutput": 58, "r": 3}},
+  "input": {"x": 138, "y": 500, "d": 35, "label": {"x": 138, "y": 448.5, "size": 12.5, "tracking": 0.7}},
+  "power": {"x": 1012, "y": 500, "d": 34, "layer": {"x": 932, "y": 420, "w": 160, "h": 160}, "label": {"x": 1012, "y": 448.5, "size": 12.5, "tracking": 0.7}},
+  "bright": {
+    "amp": 0,
+    "x": 193,
+    "y": 500,
+    "nutR": 12,
+    "socketR": 5,
+    "travel": 11,
+    "hoverR": 17,
+    "hit": {"x": 172, "y": 434, "w": 42, "h": 124},
+    "label": {"x": 193, "y": 448.5},
+    "value": {"x": 193, "y": 545},
+    "centre": [193.75, 498.8]
+  },
+  "badge": {
+    "plate": {"x": 916, "y": 391.5, "w": 112, "h": 31, "chamfer": 5},
+    "text": {"x": 972, "y": 414, "size": 20, "tracking": 3.4, "font": "display"},
+    "glow": [[10, 0.02], [8.4, 0.03], [6.8, 0.04], [5.2, 0.06], [3.6, 0.08], [2, 0.12]],
+    "offColour": "#464a52",
+    "offEdge": "#0a0b0d"
+  },
+  "namBar": {"rect": {"x": 68, "y": 164, "w": 1004, "h": 34}},
+  "cabinetText": {"text": "BUZZOUTER", "x": 570, "y": 655.5, "size": 21, "trackingEm": 0.34, "colour": "#aab3c0", "shadow": "#00000088"},
+  "selector": {
+    "panel": {"x": 396, "y": 675, "w": 352, "h": 67, "r": 7},
+    "link": {"x": 406, "y": 701, "w": 13, "h": 8, "dx": 9},
+    "slotX": 440,
+    "slotStep": 76,
+    "slotW": 68,
+    "hit": {"y": 680, "h": 60},
+    "head": {"dx": 3, "y": 681, "w": 62, "h": 20, "r": 3},
+    "cab": {"dx": 0, "y": 704, "w": 68, "h": 20, "r": 3, "speakerDx": 11, "speakerR": 5.6},
+    "name": {"dx": 34, "y": 737, "size": 12.5, "tracking": 0.6},
+    "glyphOrigin": {"dx": 6, "y": 682},
+    "glyphStroke": 1.7
+  },
+  "amps": [
+    {
+      "id": "clean",
+      "name": "CLEAN",
+      "neon": "#19e3ff",
+      "text": "#cbfbff",
+      "scale": "#8df1ff",
+      "glyph": "M13 16V13.5c-1.8 -1 -2.5 -2.5 -2.5 -4.5c0 -2.8 1.5 -4.3 4 -4.5V2.5h3V4.500c2.500 .2 4 1.700 4 4.500c0 2 -.7 3.500 -2.500 4.500V16zM37 16V13.5c-1.8 -1 -2.5 -2.5 -2.5 -4.5c0 -2.8 1.5 -4.3 4 -4.5V2.5h3V4.500c2.500 .2 4 1.700 4 4.500c0 2 -.7 3.500 -2.500 4.500V16z"
+    },
+    {
+      "id": "rhythm",
+      "name": "RHYTHM",
+      "neon": "#3d7dff",
+      "text": "#cdd7ff",
+      "scale": "#8fa9ff",
+      "glyph": "M5 16V6a3 3 0 0 1 6 0V16zM14 16V6a3 3 0 0 1 6 0V16zM23 16V6a3 3 0 0 1 6 0V16zM32 16V6a3 3 0 0 1 6 0V16zM43 7h9v9h-9z"
+    },
+    {
+      "id": "solo",
+      "name": "SOLO",
+      "neon": "#b44dff",
+      "text": "#ead3ff",
+      "scale": "#c58dff",
+      "glyph": "M4 16V12.5a2 2 0 0 1 4 0V16zM13 16V10.9a2 2 0 0 1 4 0V16zM22 16V9.3a2 2 0 0 1 4 0V16zM31 16V7.7a2 2 0 0 1 4 0V16zM40 16V6.1a2 2 0 0 1 4 0V16zM49 16V4.5a2 2 0 0 1 4 0V16z"
+    },
+    {
+      "id": "buzz",
+      "name": "BUZZ",
+      "neon": "#19e3ff",
+      "text": "#e6d0ff",
+      "scale": "#8df1ff",
+      "gradient": {"from": "#19e3ff", "to": "#b44dff", "x0": 430, "x1": 760, "scaleFrom": "#8df1ff", "scaleTo": "#c58dff"},
+      "glyph": "M2 16V5.5a3 3 0 0 1 6 0V16zM17 16V5.5a3 3 0 0 1 6 0V16zM32 16V5.5a3 3 0 0 1 6 0V16zM47 16V5.5a3 3 0 0 1 6 0V16zM10.5 16V11a2 2 0 0 1 4 0V16zM25.5 16V11a2 2 0 0 1 4 0V16zM40.5 16V11a2 2 0 0 1 4 0V16z"
+    }
+  ],
+  "fonts": {
+    "display": {"family": "Barlow Condensed", "weight": 600, "file": "BarlowCondensed-SemiBold.ttf", "juceHeightPerEm": 1.2},
+    "mono": {"family": "JetBrains Mono", "weight": 700, "file": "JetBrainsMono-Bold.ttf", "juceHeightPerEm": 1.32},
+    "note": "У текста x — центр видимых букв: после последней буквы разрядка не считается. JUCE принимает высоту строки, а не кегль: height = size * juceHeightPerEm; setExtraKerningFactor = tracking / height."
+  }
+}

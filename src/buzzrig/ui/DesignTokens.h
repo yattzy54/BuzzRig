@@ -2,6 +2,8 @@
 
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include <BuzzRigFonts.h>
+
 #include <array>
 
 namespace buzzrig::tokens {
@@ -75,41 +77,33 @@ inline constexpr float knobShadowAlpha  = 0.65f;
 namespace typography {
 inline constexpr float labelTracking = 0.12f;
 
-inline juce::String resolveDisplayTypeface() {
-    static const juce::String kName = [] {
-        const auto all = juce::Font::findAllTypefaceNames();
-        for (const char* candidate : {"Rajdhani", "Barlow Condensed", "DIN Alternate", "Avenir Next Condensed"}) {
-            if (all.contains(candidate, true))
-                return juce::String(candidate);
-        }
-        return juce::Font::getDefaultSansSerifFontName();
-    }();
-    return kName;
+// Embedded faces (BuzzRigFonts in CMakeLists.txt): the look does not depend on the fonts of the system. Barlow Condensed has
+// no Cyrillic; characters a face lacks still come from a system font.
+// The plain mono face is the variable file: without axis settings it is its default instance, Regular 400.
+enum class Face { displayPlain, displayBold, monoPlain, monoBold };
+
+inline juce::Typeface::Ptr typeface(Face face) {
+    const auto load = [](const char* data, int size) {
+        return juce::Typeface::createSystemTypefaceFor(data, static_cast<size_t>(size));
+    };
+    static const std::array<juce::Typeface::Ptr, 4> faces {
+        load(buzzrig_fonts::BarlowCondensedMedium_ttf, buzzrig_fonts::BarlowCondensedMedium_ttfSize),
+        load(buzzrig_fonts::BarlowCondensedSemiBold_ttf, buzzrig_fonts::BarlowCondensedSemiBold_ttfSize),
+        load(buzzrig_fonts::JetBrainsMonowght_ttf, buzzrig_fonts::JetBrainsMonowght_ttfSize),
+        load(buzzrig_fonts::JetBrainsMonoBold_ttf, buzzrig_fonts::JetBrainsMonoBold_ttfSize),
+    };
+    return faces[static_cast<size_t>(face)];
 }
 
-inline juce::String resolveMonoTypeface() {
-    static const juce::String kName = [] {
-        const auto all = juce::Font::findAllTypefaceNames();
-        for (const char* candidate : {"JetBrains Mono", "Roboto Mono", "SF Mono", "Menlo"}) {
-            if (all.contains(candidate, true))
-                return juce::String(candidate);
-        }
-        return juce::Font::getDefaultMonospacedFontName();
-    }();
-    return kName;
-}
-
+// `size` is the JUCE height of a line, not the em size: 1.2 em for Barlow Condensed, 1.32 em for JetBrains Mono.
 inline juce::Font displayFont(float size, bool bold = true, float tracking = 0.0f) {
-    auto opts = juce::FontOptions(resolveDisplayTypeface(), size, bold ? juce::Font::bold : juce::Font::plain);
-    juce::Font f(opts);
-    if (tracking != 0.0f)
-        f.setExtraKerningFactor(tracking);
-    return f;
+    return juce::Font(juce::FontOptions(typeface(bold ? Face::displayBold : Face::displayPlain))
+                          .withHeight(size)
+                          .withKerningFactor(tracking));
 }
 
 inline juce::Font monoFont(float size, bool bold = false) {
-    auto opts = juce::FontOptions(resolveMonoTypeface(), size, bold ? juce::Font::bold : juce::Font::plain);
-    return juce::Font(opts);
+    return juce::Font(juce::FontOptions(typeface(bold ? Face::monoBold : Face::monoPlain)).withHeight(size));
 }
 } // namespace typography
 

@@ -14,7 +14,7 @@
 |---|---|---|
 | Б1 | Нет подтверждения, по какой лицензии используется JUCE | все пакеты |
 | Б2 | Нет подтверждения подписанного договора Steinberg на VST3 SDK 3.7.12 | все VST3 |
-| Б3 | Не записаны автор, источник и лицензия 17 изображений и логотипа в векторе | BuzzRig |
+| Б3 | Не записаны автор, источник и лицензия 17 прежних изображений и логотипа в векторе | BuzzRig |
 | Б4 | В интерфейсе и в именах параметров стоят чужие марки (SSL, Neve, API и другие) | BuzzRig, PolyShift |
 | Б5 | Названия и состав секций совпадают с Archetype: Gojira | BuzzRig |
 | Б6 | Законы DSP подогнаны по замерам чужих плагинов; условия их EULA не проверены. С `21-hm2` к ним добавлен Helix Stadium Native | BuzzRig, сателлиты Chug, Grind, Shimmer |
@@ -25,7 +25,7 @@
 
 | Цель | Форматы | Состав сверх общего |
 |---|---|---|
-| `BuzzRig` | AU, VST3, Standalone | NeuralAmpModelerCore, Eigen, JSON for Modern C++, FLAC, Ogg Vorbis, клиент TONE3000, 17 изображений |
+| `BuzzRig` | AU, VST3, Standalone | NeuralAmpModelerCore, Eigen, JSON for Modern C++, FLAC, Ogg Vorbis, клиент TONE3000, 35 изображений |
 | `PolyShift` | AU, VST3 | нет |
 | `BuzzRigChug` | AU, VST3, Standalone | в Standalone — FLAC, Ogg Vorbis |
 | `BuzzRigGate` | AU, VST3, Standalone | в Standalone — FLAC, Ogg Vorbis |
@@ -62,12 +62,14 @@
 | NeuralAmpModelerCore | `98e6836` | BuzzRig | MIT, `N/LICENSE` | копирайт и текст | текст лицензии |
 | Eigen | 5.0.1, `bc3b398` | BuzzRig | MPL 2.0, `N/Dependencies/eigen/COPYING.MPL2`; в отдельных заголовках BSD, Apache 2.0, Intel | сообщить, где взять исходники этой версии; тексты вложений | текст лицензии; правок в Eigen нет |
 | JSON for Modern C++ | 3.12.0 | BuzzRig | MIT, только метка SPDX в `N/Dependencies/nlohmann/json.hpp` | копирайт и текст | текст взят из `LICENSE.MIT` тега v3.12.0 |
+| Barlow Condensed | 1.408 | все | SIL OFL 1.1, `scripts/amp-glass/fonts/OFL-BarlowCondensed.txt` | копирайт и текст | текст лицензии |
+| JetBrains Mono | 2.211 | все | SIL OFL 1.1, `scripts/amp-glass/fonts/OFL-JetBrainsMono.txt` | копирайт и текст | текст лицензии; Bold выделен из переменного файла |
 
 Есть в `third_party/`, но в пакеты не входит: AudioDSPTools (`0827c6c`), примеры моделей и звука NAM Core, QuickJS/CHOC, Box2D, LV2, AAX SDK, Oboe, GLEW, ASIO. Среди зависимостей компиляции целей поставки и в символах бинарников их нет. Системные библиотеки macOS (Accelerate, CoreAudio, WebKit и другие) подключаются динамически и не поставляются.
 
 ## Встроенные изображения
 
-Все 17 файлов собирает `juce_add_binary_data(BuzzRigAssets)`; из пакетов поставки они есть только в BuzzRig. Источник по Git: `5d77cd4` — первый коммит, `ff639fe` — перекраска 21.12.2026. **Автор, программа, исходник и лицензия нигде не записаны**, в метаданных их тоже нет, поэтому каждая строка блокирует распространение, решение владельца (Б3).
+Прежние 17 файлов собирает `juce_add_binary_data(BuzzRigAssets)`; из пакетов поставки они есть только в BuzzRig. Источник по Git: `5d77cd4` — первый коммит, `ff639fe` — перекраска 21.12.2026. **Автор, программа, исходник и лицензия нигде не записаны**, в метаданных их тоже нет, поэтому каждая строка блокирует распространение, решение владельца (Б3).
 
 | Файл | SHA-256, начало | Коммиты | Что на изображении |
 |---|---|---|---|
@@ -89,18 +91,56 @@
 | `src/buzzrig/assets/pedal_wow_treadle.png` | `fd98c1f24017` | `5d77cd4` | площадка педали WOW |
 | `src/buzzrig/assets/pedal_drt_window.png` | `c2281ad24f07` | `5d77cd4` | окно педали DRT со знаком в пятиугольнике, **происхождение знака неизвестно** |
 
-Кроме изображений, во все 11 целей встроен текст уведомлений для окна LICENSES ([24-notices](24-notices.md)). Файл собран `24-rights.py --write` из файлов лицензий, прав владельца не требует. После пересборки текста обнови начало SHA-256.
+### Усилители Glass Core (`16-amp-glass`, 23.12.2026)
+
+18 картинок нового вида страницы AMP, тоже в `BuzzRigAssets`. **Происхождение записано:** процедурный рендер, геометрия, материалы и свет описаны кодом `scripts/amp-glass/render/`, собираются командой `scripts/amp-glass/build.sh`, полные суммы в `scripts/amp-glass/SHA256SUMS`. Код рендера написан в этом проекте с помощью Claude (Anthropic). По записям автора макета, фотографий, чужих моделей, текстур, стоков, логотипов и картинок из генеративных моделей изображений нет, прежние картинки плагина не использованы. Перед выпуском ответственный за юридические вопросы проверяет условия использования кода от Claude и сходство с Hughes & Kettner (R35).
+
+| Файл | SHA-256, начало | Что на изображении |
+|---|---|---|
+| `src/buzzrig/assets/amp-body-clean-on.jpg` | `20c3935f20e4` | CLEAN, включён: корпус, стекло, лампы, пустая табличка |
+| `src/buzzrig/assets/amp-body-clean-off.jpg` | `feb1e53af5cf` | CLEAN, выключен: корпус, стекло, лампы, пустая табличка |
+| `src/buzzrig/assets/amp-body-rhythm-on.jpg` | `417cfe78baaf` | RHYTHM, включён: корпус, стекло, лампы, пустая табличка |
+| `src/buzzrig/assets/amp-body-rhythm-off.jpg` | `0751e0aef424` | RHYTHM, выключен: корпус, стекло, лампы, пустая табличка |
+| `src/buzzrig/assets/amp-body-solo-on.jpg` | `dd5cc4c41bfe` | SOLO, включён: корпус, стекло, лампы, пустая табличка |
+| `src/buzzrig/assets/amp-body-solo-off.jpg` | `9db4b618d941` | SOLO, выключен: корпус, стекло, лампы, пустая табличка |
+| `src/buzzrig/assets/amp-body-buzz-on.jpg` | `d332091ed5d9` | BUZZ, включён: корпус, стекло, лампы, пустая табличка |
+| `src/buzzrig/assets/amp-body-buzz-off.jpg` | `cf57acbea5b7` | BUZZ, выключен: корпус, стекло, лампы, пустая табличка |
+| `src/buzzrig/assets/amp-knobs-clean-on.png` | `752b73a43ce5` | CLEAN, включён: колпаки ручек без рисок |
+| `src/buzzrig/assets/amp-knobs-rhythm-on.png` | `631c6b90c261` | RHYTHM, включён: колпаки ручек без рисок |
+| `src/buzzrig/assets/amp-knobs-solo-on.png` | `95214f457465` | SOLO, включён: колпаки ручек без рисок |
+| `src/buzzrig/assets/amp-knobs-buzz-on.png` | `5314b157e49c` | BUZZ, включён: колпаки ручек без рисок |
+| `src/buzzrig/assets/amp-knobs-off.png` | `5abf9fc49a19` | все усилители, выключен: колпаки ручек без рисок |
+| `src/buzzrig/assets/amp-lamp-clean-on.png` | `19532d1326dd` | CLEAN, включён: индикатор POWER |
+| `src/buzzrig/assets/amp-lamp-rhythm-on.png` | `ca3a8526fddb` | RHYTHM, включён: индикатор POWER |
+| `src/buzzrig/assets/amp-lamp-solo-on.png` | `2ae3ff3db836` | SOLO, включён: индикатор POWER |
+| `src/buzzrig/assets/amp-lamp-buzz-on.png` | `fda6e130ddb0` | BUZZ, включён: индикатор POWER |
+| `src/buzzrig/assets/amp-lamp-off.png` | `aaa270681f5e` | все усилители, выключен: индикатор POWER |
+
+### Шрифты
+
+Собирает `juce_add_binary_data(BuzzRigFonts)`, входят во все 11 целей: ими пользуется `DesignTokens.h`. Лицензия обоих семейств — SIL OFL 1.1: копирайт и текст обязательны (они в `THIRD_PARTY_NOTICES.md`), продавать шрифт отдельно нельзя. Зарезервированных имён в текстах лицензий нет.
+
+| Файл | SHA-256, начало | Источник |
+|---|---|---|
+| `src/buzzrig/assets/BarlowCondensed-Medium.ttf` | `262bd143292c` | Barlow Condensed 1.408, без изменений |
+| `src/buzzrig/assets/BarlowCondensed-SemiBold.ttf` | `7b619d14bc23` | Barlow Condensed 1.408, без изменений |
+| `src/buzzrig/assets/JetBrainsMono-wght.ttf` | `48715a42ec24` | JetBrains Mono 2.211, исходный переменный файл, в интерфейсе это начертание Regular |
+| `src/buzzrig/assets/JetBrainsMono-Bold.ttf` | `737dfb623d53` | статичный Bold из этого файла, `scripts/amp-glass/tools/static_font.py` |
+
+### Текст уведомлений
+
+Кроме изображений и шрифтов, во все 11 целей встроен текст уведомлений для окна LICENSES ([24-notices](24-notices.md)). Файл собран `24-rights.py --write` из файлов лицензий, прав владельца не требует. После пересборки текста обнови начало SHA-256.
 
 | Файл | SHA-256, начало | Что это |
 |---|---|---|
-| `THIRD_PARTY_NOTICES.md` | `6285e27fbc08` | уведомления сторонних компонентов |
+| `THIRD_PARTY_NOTICES.md` | `eb60334a8220` | уведомления сторонних компонентов |
 
 ## Прочее содержимое
 
 | Объект | Где | Состояние |
 |---|---|---|
 | Логотип BUZZOUTER и знак с пчелой, контуры SVG | `src/buzzrig/ui/BuzzOuterBranding.h`, с `5d77cd4` | автор и права не записаны: **БЛОКИРУЕТ (Б3)** |
-| Шрифты | `DesignTokens.h` | файлов шрифтов нет. Rajdhani, JetBrains Mono и другие ищутся по имени в системе |
+| Шрифты | `DesignTokens.h` | с `16-amp-glass` встроены Barlow Condensed и JetBrains Mono, см. выше. Надписи без токенов (`juce::FontOptions(размер)`) берут шрифт системы |
 | Модели NAM | — | не встроены |
 | IR | `DualCabIR.cpp` | файлов нет, четыре кабинета считает код. Кабинет Rust подогнан к «reference RST Dynamic 57»: Б6. В названиях есть «Dynamic 57 + 421» (намёк на микрофоны): Б4 |
 | Заводские пресеты | BuzzRig 9, PolyShift 11, Synth, Glitch | только значения параметров. Имена с чужими марками — в Б4 |

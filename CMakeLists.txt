@@ -143,8 +143,41 @@ juce_add_binary_data(BuzzRigAssets
         src/buzzrig/assets/eq_rack_ear_r.png
         src/buzzrig/assets/pedal_wow_treadle.png
         src/buzzrig/assets/pedal_drt_window.png
+        # Glass Core amps (16-amp-glass), rendered by scripts/amp-glass/build.sh
+        src/buzzrig/assets/amp-body-clean-on.jpg
+        src/buzzrig/assets/amp-body-clean-off.jpg
+        src/buzzrig/assets/amp-body-rhythm-on.jpg
+        src/buzzrig/assets/amp-body-rhythm-off.jpg
+        src/buzzrig/assets/amp-body-solo-on.jpg
+        src/buzzrig/assets/amp-body-solo-off.jpg
+        src/buzzrig/assets/amp-body-buzz-on.jpg
+        src/buzzrig/assets/amp-body-buzz-off.jpg
+        src/buzzrig/assets/amp-knobs-clean-on.png
+        src/buzzrig/assets/amp-knobs-rhythm-on.png
+        src/buzzrig/assets/amp-knobs-solo-on.png
+        src/buzzrig/assets/amp-knobs-buzz-on.png
+        src/buzzrig/assets/amp-knobs-off.png
+        src/buzzrig/assets/amp-lamp-clean-on.png
+        src/buzzrig/assets/amp-lamp-rhythm-on.png
+        src/buzzrig/assets/amp-lamp-solo-on.png
+        src/buzzrig/assets/amp-lamp-buzz-on.png
+        src/buzzrig/assets/amp-lamp-off.png
 )
 set_target_properties(BuzzRigAssets PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+
+# Fonts of src/buzzrig/ui/DesignTokens.h (16-amp-glass). A library of its own: the satellites and PolyShift use the tokens
+# without the BuzzRig pictures. It comes along with BuzzRigAssets and BuzzRigNotices, one of which every interface links.
+juce_add_binary_data(BuzzRigFonts
+    NAMESPACE buzzrig_fonts
+    HEADER_NAME BuzzRigFonts.h
+    SOURCES
+        src/buzzrig/assets/BarlowCondensed-Medium.ttf
+        src/buzzrig/assets/BarlowCondensed-SemiBold.ttf
+        src/buzzrig/assets/JetBrainsMono-wght.ttf
+        src/buzzrig/assets/JetBrainsMono-Bold.ttf
+)
+set_target_properties(BuzzRigFonts PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+target_link_libraries(BuzzRigAssets INTERFACE BuzzRigFonts)
 
 # Third-party notices shown by src/buzzrig/ui/NoticesPanel.h in every plugin (linked by cmake/Notices.cmake).
 juce_add_binary_data(BuzzRigNotices
@@ -154,6 +187,7 @@ juce_add_binary_data(BuzzRigNotices
         THIRD_PARTY_NOTICES.md
 )
 set_target_properties(BuzzRigNotices PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+target_link_libraries(BuzzRigNotices INTERFACE BuzzRigFonts)
 
 # ============================================================================
 # BuzzRig (BuzzOuter Guitar Rig + TONE3000 NAM/IR)
@@ -194,6 +228,8 @@ target_sources(BuzzRig PRIVATE
     src/buzzrig/ui/BuzzRigLookAndFeel.h
     src/buzzrig/ui/BuzzOuterBranding.h
     src/buzzrig/ui/HardwareWidgets.h
+    src/buzzrig/ui/GlassAmp.h
+    src/buzzrig/ui/GlassAmpSelector.h
     src/buzzrig/ui/Tone3000BrowserPanel.h
     src/buzzrig/ui/Tone3000BrowserPanel.cpp
     src/card/StateMigration.h
@@ -959,6 +995,17 @@ add_executable(buzzrig_trance_steps_ui_test tests/buzzrig_trance_steps_ui_test.c
 target_include_directories(buzzrig_trance_steps_ui_test PRIVATE src src/buzzrig)
 target_compile_definitions(buzzrig_trance_steps_ui_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
 target_link_libraries(buzzrig_trance_steps_ui_test PRIVATE
+    BuzzRigAssets
+    juce::juce_gui_extra
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+# Glass Core amp page (v3 16-amp-glass): the components alone, without the processor. Optional argv[1]: folder for the PNGs.
+add_executable(buzzrig_glass_amp_ui_test tests/buzzrig_glass_amp_ui_test.cpp)
+target_include_directories(buzzrig_glass_amp_ui_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_glass_amp_ui_test PRIVATE JUCE_STANDALONE_APPLICATION=1
+    GLASS_GEOMETRY="${CMAKE_CURRENT_SOURCE_DIR}/scripts/amp-glass/geometry.json")
+target_link_libraries(buzzrig_glass_amp_ui_test PRIVATE
     BuzzRigAssets
     juce::juce_gui_extra
     juce::juce_recommended_config_flags
