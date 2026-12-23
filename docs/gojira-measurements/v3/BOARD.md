@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 193** · ✅ 48 · 🟡 99 · 🔄 4 · ➡️ 0 · ⬜ 42 · ⛔ 0
+**Всего 193** · ✅ 48 · 🟡 99 · 🔄 6 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (4)
+## Сейчас в работе (6)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -24,14 +24,14 @@
 | 🔄 [`05-nam-start-click`](TASKS.md) | MVP M1 | щелчок при старте сразу с NAM |
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
+| 🔄 [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
+| 🔄 [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
 
-## Можно брать по порядку волн (14)
+## Можно брать по порядку волн (12)
 
 | ID | Волна | Задача |
 |---|---|---|
 | ⬜ [`24-presets`](TASKS.md) | MVP M5 | Банк MVP и баланс громкости |
-| ⬜ [`12-eq-position`](TASKS.md) | 1.0 R1 | выбор позиции EQ |
-| ⬜ [`15-radio-int`](TASKS.md) | 1.0 R1 | Radio в BuzzRig |
 | ⬜ [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB |
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR |
@@ -281,7 +281,7 @@
 
 - 🟡 `12-palm-eq` — ядро и тест 44/44; критерий не выполнен — `12-palm-eq-detect` ([отчёт](iterations/12-palm-eq.md))
 - 🟡 `12-doubler` — `doublerLayout` Legacy/Studio, 18/19; осталось: D6 в `16-test-debt`, слух, хост ([отчёт](iterations/12-doubler.md))
-- ⬜ `12-eq-position` — выбор позиции EQ: перед Cab / в конце тракта
+- 🔄 `12-eq-position` — выбор позиции EQ: перед Cab / в конце тракта
 - 🟡 `12-palm-eq-detect` — спад и ручная чувствительность классы не разделяют, критерий FAIL; ждёт решения владельца ([отчёт](iterations/12-palm-eq-detect.md))
 - ⬜ `12-palm-eq-connect` — Подключение Palm EQ
 
@@ -308,7 +308,7 @@
 
 - ✅ `15-core` — ядро Radio, A1–A9 PASS; слух и хост ведутся в `15-sat` ([отчёт](iterations/15-core.md))
 - 🟡 `15-sat` — плагин `BuzzRig Radio`: 64/64; хост и слух не проверены ([отчёт](iterations/15-radio-satellite.md))
-- ⬜ `15-radio-int` — Radio в BuzzRig
+- 🔄 `15-radio-int` — Radio в BuzzRig
 </details>
 
 <details>
