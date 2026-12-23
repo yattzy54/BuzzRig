@@ -12,6 +12,7 @@
 #include "dsp/Hm2Drive.h"
 #include "dsp/InputCalibrator.h"
 #include "dsp/KeyGate.h"
+#include "dsp/MultivoicerStage.h"
 #include "dsp/ReverbEngine.h"
 #include "dsp/NamAmpEngine.h"
 #include "dsp/OutputLimiter.h"
@@ -361,6 +362,19 @@ inline constexpr const char* kGlitchBpm    = "glitch_free_bpm";
 inline constexpr const char* kGlitchSmooth = "glitch_smooth";
 inline constexpr const char* kGlitchSeed   = "glitch_seed";
 
+// Multivoicer (20-multi-int): the module card (src/card/MultivoicerCard.h) registered with the prefix "mv_". In front of the drive
+// or behind Radio. Bypassed by default.
+inline constexpr const char* kMvPrefix   = "mv_";
+inline constexpr const char* kMvKey      = "mv_key";
+inline constexpr const char* kMvScale    = "mv_scale";
+inline constexpr const char* kMvVoices   = "mv_voices";
+inline constexpr const char* kMvDetune   = "mv_detune";
+inline constexpr const char* kMvMix      = "mv_mix";
+inline constexpr const char* kMvMode     = "mv_mode";
+inline constexpr const char* kMvHumanize = "mv_humanize";
+inline constexpr const char* kMvBypass   = "mv_bypass";
+inline constexpr const char* kMvPosition = "mv_position";
+
 // Cab slots A..F (11-mir-dsp), one row per slot. Only A and B have Mic Position / Distance.
 template <typename T>
 struct CabSlotOf { T on, level, pan, delay, phase, hpf, lpf, mute, solo, micPos, micDist; };
@@ -605,6 +619,11 @@ public:
     // 17-glitch-int: the knobs as the core gets them, and the grid step it plays (-1: none), for the indicators of the card.
     GlitchCore::Params readGlitchParameters() const noexcept;
     std::int64_t getGlitchStep() const noexcept { return glitch_.uiStep(); }
+    // 20-multi-int: the knobs as the core gets them, and the notes that sound, for the lanes of the card.
+    MultivoicerStage::Params readMultivoicerParameters() const noexcept {
+        return MultivoicerStage::snapshot([this](const char* id) { return getRaw(id); });
+    }
+    MultivoicerStage::Notes getMultivoicerNotes() const noexcept { return multivoicer_.notes(); }
     // 24-sections: PreFx, Pitch, Drive, Mod only. On = own switch and the switch shared by the pair (see kSecPreFxOn).
     struct SectionIds { const char* own; const char* shared; const char* siblingOwn; };
     static SectionIds sectionIds(Area area) noexcept;
@@ -834,7 +853,7 @@ private:
     std::atomic<float> uiKeyPeak_{0.0f};       // max |Key| since the editor last took it
     void captureKeyBus(juce::AudioBuffer<float>& host, int numSamples);
     void runKeyGateDetector(const juce::AudioBuffer<float>& di, int numSamples);
-    void applyKeyGateGain(juce::AudioBuffer<float>& main, int channels, int numSamples);
+    void applyKeyGateGain(juce::AudioBuffer<float>& main, int channels, int numSamples, int latency);
     polypitch::SplicePitchEngine transposeEngine_;
     polypitch::PolyPitchEngine transposeHqEngine_;
     ChugShaper chugShaper_;
@@ -929,6 +948,7 @@ private:
     double eqDryEnergy_ = 0.0, eqWetEnergy_ = 0.0; // at the Pre-Cab place, last 20 ms of the 30
     float eqFadeGain_ = 1.0f;
     DualCabIR cabEngine_;
+    MultivoicerStage multivoicer_; // 20-multi-int: capture() on the DI, process() after OCT and behind Radio
     SubBlock sub_;                // 21-sub-block: capture() after Transpose, mix() after the Cab
     std::vector<float> subGate_;  // gain of the running gate, one value per sample of the block; sized as the core's buffer
     StereoDoubler doubler_;       // Legacy position: after Cab, before Delay/Reverb
@@ -994,6 +1014,7 @@ private:
     float octLvlSm_[3] = {1.0f, 1.0f, 0.0f}; // dry, -1 oct, -2 oct
     bool rampSnap_ = true;
     std::atomic<int>  lastReportedLatency_{0};
+    std::atomic<int>  chainLatency_{0}; // the same without the Multivoicer: what is in front of its POST place
     std::atomic<bool> pendingPostFxReset_{false};
     // Audio thread only, once per block: the play head at the first sample (tempo-synced post-FX).
     HostTransport readHostTransport() const noexcept;

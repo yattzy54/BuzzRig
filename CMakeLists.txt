@@ -573,6 +573,17 @@ target_link_libraries(buzzrig_multivoicer_int_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Multivoicer in the real processor (v3 20-multi-int).
+add_executable(buzzrig_multivoicer_connect_test tests/buzzrig_multivoicer_connect_test.cpp)
+target_include_directories(buzzrig_multivoicer_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_multivoicer_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_multivoicer_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # ALIGN of Cab A and B in the real processor: suggestion, apply, undo, what ends them (v3 11-cab-align).
 add_executable(buzzrig_cab_align_connect_test tests/buzzrig_cab_align_connect_test.cpp)
 target_include_directories(buzzrig_cab_align_connect_test PRIVATE

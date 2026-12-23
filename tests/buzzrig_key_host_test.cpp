@@ -574,6 +574,9 @@ int main(int argc, char** argv) {
     }, true);
     testAlignment("HQ Transpose", [](BuzzRigProcessor& p) { setParam(p, P::kPitchHq, 1.0f); }, true);
     // 08-gate-expander: Expander mode through the same PDC alignment / mutation check.
+    for (const float place : {0.0f, 1.0f}) // 20-multi-int, Mix 0: the gain follows the guitar at both places
+        testAlignment(place > 0.5f ? "Multivoicer POST" : "Multivoicer PRE", [place](BuzzRigProcessor& p) {
+            setParam(p, P::kMvBypass, 0.0f); setParam(p, P::kMvMix, 0.0f); setParam(p, P::kMvPosition, place); }, true);
     testAlignment("Expander, Key-Input", [](BuzzRigProcessor& p) { setParam(p, P::kKgMode, 1.0f); }, true);
     testAlignment("Expander, DI detector", [](BuzzRigProcessor& p) { setParam(p, P::kKgMode, 1.0f); }, false,
                 125.0 / 1000.0);   // the 2:1 law only reaches ~-30 dB on the DI test signal (pauses are not silent): swing precondition -18 dB

@@ -918,6 +918,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
                                       std::pair{"noise", param::kRadioNoise}, std::pair{"mono", param::kRadioMono}, std::pair{"bypass", param::kRadioBypass}})
         connectControl(radioCard_, control, id);
     refreshRadioCard();
+    for (const char* id : {"key", "scale", "voices", "detune", "mix", "mode", "humanize", "bypass", "position"}) // 20-multi-int
+        connectControl(multivoicerCard_, id, (juce::String(param::kMvPrefix) + id).toRawUTF8());
+    refreshMultivoicerCard();
 
     // ---- MOD: Pre-EQ (10-eq-connect) ----
     connectControl(preEqCard_, param::kPreEqOn, param::kPreEqOn);
@@ -1412,6 +1415,30 @@ void BuzzRigEditor::refreshRadioCard() {
         band->setBand(p.lowCutHz, high, p.highCutHz, limited);
     if (auto* title = radioCard_.caption("high_cut"))
         title->setColour(juce::Label::textColourId, limited ? tokens::status::clipRed : tokens::text::secondary);
+}
+
+void BuzzRigEditor::refreshMultivoicerCard() {
+    const auto p = processor_.readMultivoicerParameters();
+    const auto state = p.bypass ? EffectCard::State::Off : EffectCard::State::Working;
+    if (multivoicerCard_.getState() != state) multivoicerCard_.setState(state);
+
+    auto* lanes = dynamic_cast<VoiceLanes*>(multivoicerCard_.control("lanes"));
+    const auto notes = processor_.getMultivoicerNotes();
+    const std::array<int, 8> shown{static_cast<int>(p.mode), static_cast<int>(p.scale), p.voices, notes.voice[0], notes.voice[1], notes.voice[2], notes.voice[3], 1};
+    if (lanes == nullptr || shown == voicesShown_) return;
+    voicesShown_ = shown;
+    const auto interval = [&p](int k) -> juce::String {
+        if (p.mode == multivoice::Mode::Midi) return "KEY " + juce::String(k + 1);
+        if (k >= 2) return k == 2 ? "+12 ST" : "-12 ST";
+        if (p.mode == multivoice::Mode::Diatonic) return k == 0 ? "+3RD" : "+5TH";
+        return "+" + juce::String(multivoice::scaleSemitones(p.scale)[k == 0 ? 2 : 4]) + " ST"; // Chordal: a fixed interval
+    };
+    std::array<VoiceLanes::Voice, VoiceLanes::kVoices> voices;
+    for (int k = 0; k < VoiceLanes::kVoices; ++k) {
+        const int note = notes.voice[static_cast<size_t>(k)];
+        voices[static_cast<size_t>(k)] = {interval(k), note < 0 ? juce::String("--") : juce::MidiMessage::getMidiNoteName(note, true, true, 4), k < p.voices};
+    }
+    lanes->setVoices(std::move(voices));
 }
 
 void BuzzRigEditor::refreshAlignCard() {
@@ -2303,6 +2330,7 @@ void BuzzRigEditor::timerCallback() {
         case ActiveTab::Creative:
             refreshGlitchCard();
             refreshRadioCard();
+            refreshMultivoicerCard();
             return;
         case ActiveTab::Cab:
             refreshAlignCard();

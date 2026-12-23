@@ -252,6 +252,15 @@ inline constexpr Tip kParams[] = {
     {"glitch_smooth", "SMOOTH: how softly one slice blends into the next. Turn left for harder edges, right for softer ones"},
     {"glitch_seed", "SEED: another number gives another random pattern, the same number always the same one. No effect at CHAOS 0 %"},
     {"glitch_bypass", "BYPASS: lit = the glitch effect is off. Click to switch it on"},
+    {"mv_mode", "MODE: Diatonic adds notes of your key, Chordal keeps the same interval on every note, MIDI sings the keys you hold"},
+    {"mv_position", "POSITION: PRE = the voices go through the drive and the amp with the guitar; POST = clean voices after all effects"},
+    {"mv_key", "KEY: the key of your part as it sounds, with TRANSPOSE included. Diatonic uses it to pick the notes. No effect in Chordal and MIDI"},
+    {"mv_scale", "SCALE: Diatonic takes the third and the fifth from this scale. Chordal takes the size of its fixed third and fifth from it"},
+    {"mv_voices", "VOICES: how many voices sing: third, fifth, octave up, octave down, in this order. In MIDI: how many held keys sound"},
+    {"mv_detune", "DETUNE / SPREAD: turn right for a wider, looser choir: the voices drift off pitch and move left and right"},
+    {"mv_mix", "MIX: balance of the guitar and the voices. 100 % = only the voices, 0 % = only the guitar. Play single notes, not chords"},
+    {"mv_humanize", "HUMANIZE: lets the voices come in slightly late, each by its own amount: OFF, LOW up to 5 ms, HIGH up to 15 ms"},
+    {"mv_bypass", "BYPASS: lit = the voices are off. Click to switch them on. This adds about 11 ms of latency"},
 };
 
 // Controls and places without a parameter of their own.
@@ -289,7 +298,7 @@ inline constexpr Tip kControls[] = {
     {"t3kWebPickCab", "WEB PICK CAB IR: opens the TONE3000 site. The cabinet IR you pick there is loaded into CAB A"},
     {"t3kLocalIr", "LOCAL .WAV IR: loads an IR file from your disk into CAB A"},
     {"tabSynth", "SYNTH: opens the page of the guitar synth. It is planned and makes no sound yet"},
-    {"tabCreative", "CREATIVE: opens the page with Glitch and Radio. The Multivoicer there is planned and does nothing yet"},
+    {"tabCreative", "CREATIVE: opens the page with Glitch, Radio and the Multivoicer, which adds harmony voices to single notes"},
     {"tabTone3000", "TONE3000: opens the online library of amp and pedal captures and cabinet IRs"},
     {"cabA", "CAB A: chooses the cabinet. BuzzOuter Custom IR brings back your last loaded IR, or a built-in one if there is none"},
     {"cabB", "CAB B: chooses the cabinet. BuzzOuter Custom IR brings back your last loaded IR, or a built-in one if there is none"},

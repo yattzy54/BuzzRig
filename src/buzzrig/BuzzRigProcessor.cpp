@@ -558,6 +558,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         toggle(id.mute, " Mute");
         toggle(id.solo, " Solo");
     }
+
+    // 20-multi-int: version hint 13. Bypassed by default: older sessions and new instances sound as before.
+    {
+        std::string error;
+        const bool ok = MultivoicerStage::append(p, param::kMvPrefix, 13, error);
+        jassert(ok && error.empty());
+        juce::ignoreUnused(ok);
+    }
     return {p.begin(), p.end()};
 }
 
@@ -775,6 +783,7 @@ BuzzRigProcessor::BuzzRigProcessor(juce::File userSettingsFile)
     transposeEngine_.prepare(48000.0, 2);
     transposeHqEngine_.prepare(48000.0, 2, polypitch::QualityMode::Ultra);
     chugAdvanced_.prepare(48000.0, ChugShaper::Topology::Advanced);
+    multivoicer_.prepare(48000.0, 512);
     updateReportedLatency();
     midiLearn_.attach(apvts_);
     for (int i = 0; i < TranceGate::kMaxSteps; ++i)
@@ -1083,6 +1092,9 @@ void BuzzRigProcessor::updateReportedLatency() {
                 want += info.resamplerLatencySamples;
         }
     }
+    chainLatency_.store(want, std::memory_order_relaxed);
+    if (!getBool(param::kMvBypass)) // 20-multi-int: the same at PRE and at POST
+        want += multivoicer_.latencySamples();
     // 16-race-fix: a project restored while the host prepares the plugin runs this on two threads. If they cross, the
     // number the host has differs from the one remembered here; the next call (30 Hz housekeeping) puts it right.
     if (lastReportedLatency_.exchange(want) != want || getLatencySamples() != want)
@@ -1148,6 +1160,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     eqFadeLength_ = std::max(1, static_cast<int>(std::lround(0.010 * sampleRate_)));
     cabEngine_.prepare(sampleRate_, maxBlockSize_);
     ++missingRevision_; // it takes an IR of C..F that has come back
+    multivoicer_.prepare(sampleRate_, maxBlockSize_);
     sub_.prepare(sampleRate_, maxBlockSize_);
     subGate_.assign(static_cast<std::size_t>(sub_.maxCaptureSamples()), 1.0f);
     doubler_.prepare(sampleRate_);
@@ -1235,6 +1248,7 @@ void BuzzRigProcessor::releaseResources() {
     radio_.reset();
     radioRunSamples_ = 0;
     cabEngine_.reset();
+    multivoicer_.reset();
     sub_.reset();
     doubler_.reset();
     doublerEnd_.reset();
@@ -1348,11 +1362,11 @@ void BuzzRigProcessor::runKeyGateDetector(const juce::AudioBuffer<float>& di, in
 }
 
 // Applies the detector gain at the post-Amp point. The signal there is the DI delayed by the reported PDC
-// (Transpose/WOW/OCT/NAM resampler; Chug is zero-latency), and so is the gain read from the history.
-void BuzzRigProcessor::applyKeyGateGain(juce::AudioBuffer<float>& main, int channels, int numSamples) {
+// (Transpose/WOW/OCT/NAM resampler; Chug is zero-latency) without a Multivoicer behind this point, and so is the gain read from the history.
+void BuzzRigProcessor::applyKeyGateGain(juce::AudioBuffer<float>& main, int channels, int numSamples, int latency) {
     const std::size_t size = keyHistMask_ + 1;
     const int maxLat = static_cast<int>(size) - numSamples - 1;
-    const auto lat = static_cast<std::size_t>(std::clamp(lastReportedLatency_.load(std::memory_order_relaxed), 0, std::max(0, maxLat)));
+    const auto lat = static_cast<std::size_t>(std::clamp(latency, 0, std::max(0, maxLat)));
     for (int c = 0; c < channels; ++c) {
         float* ptr = main.getWritePointer(c);
         for (int i = 0; i < numSamples; ++i)
@@ -1764,7 +1778,10 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     const bool chugAdvancedOn = getBool(param::kChugAdvEngine);
     const int gateLatency = (pitchHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples())
                             + (chugAdvancedOn ? chugAdvanced_.latencySamples() : 0);
-    const int tremLatency = lastReportedLatency_.load(std::memory_order_relaxed); // nothing latent after the Tremolo
+    // 20-multi-int: on, it delays what follows its place; at POST it is behind everything that is aligned here.
+    const auto mvParams = readMultivoicerParameters();
+    const int mvAhead = !mvParams.bypass && mvParams.position == MultivoicerStage::Position::Pre ? multivoicer_.latencySamples() : 0;
+    const int tremLatency = chainLatency_.load(std::memory_order_relaxed) + mvAhead; // after the Tremolo only a Multivoicer at POST is latent
 
     // 2. Feed Live Chromatic Tuner directly from clean DI input
     tuner_.pushSamples(buffer.getReadPointer(0), numSamples);
@@ -1790,6 +1807,11 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     }
 
     wasSilenced_ = false;
+
+    const float transposeSt = std::round(getRaw(param::kTranspose));
+    // 20-multi-int: notes from the DI, before the gates; MIDI notes beside BEND (CC1, CC11) and MIDI Learn, which have read the buffer above.
+    multivoicer_.capture(buffer.getReadPointer(0), buffer.getReadPointer(buffer.getNumChannels() - 1), numSamples, midiMessages,
+                         mvParams, juce::roundToInt(transposeSt), transport.playing);
 
     // 21-sub-block. At 0 %, with PITCH off and after the 15 ms fade nothing below runs.
     const float subLevel = getRaw(param::kSubLevel);
@@ -1824,7 +1846,6 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     // 4. Global Transpose: live mode uses low-latency SplicePitchEngine (0 st = latency-matched dry).
     //    When pitchHq is true, routes through PolyPitchEngine (Ultra) with mild formant preservation (0.35).
     //    Transitions between live and HQ crossfade smoothly over pitchFadeSamples_ (10 ms).
-    const float transposeSt = std::round(getRaw(param::kTranspose));
     const float hqTarget = pitchHq ? 1.0f : 0.0f;
     const int procCh = std::min(buffer.getNumChannels(), 2);
     {
@@ -1896,7 +1917,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     // 4a. SUB, first half: the signal as it leaves Transpose. Its octave is held back to meet the main path at the Cab output.
     if (subRuns) {
         const int transposeLatency = pitchHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples();
-        sub_.setAlignment(lastReportedLatency_.load(std::memory_order_relaxed) - transposeLatency, transposeLatency);
+        sub_.setAlignment(tremLatency - transposeLatency, transposeLatency);
         const float* in[2] = {buffer.getReadPointer(0), buffer.getReadPointer(std::min(1, procCh - 1))};
         sub_.capture(in, procCh, numSamples, subGate);
     }
@@ -2020,6 +2041,14 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
             octLvlSm_[k] = lvlTarget[k];
     }
 
+    // 5b. Multivoicer, place PRE (20-multi-int). In mono the amp reads one channel: the voices are then summed.
+    {
+        float* io[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
+        const int ahead = gateLatency + (pitchSec && getBool(param::kWowOn) ? wowEngine_.getLatencySamples() : 0)
+                          + (pitchSec && getBool(param::kOctOn) ? oct1Engine_.getLatencySamples() : 0);
+        multivoicer_.process(MultivoicerStage::Position::Pre, io, procCh, numSamples, ahead, !stereoIn);
+    }
+
     // 6. Pre-FX Stompboxes: OD -> DRT -> PHSR -> CHR -> Pre-EQ
     // 24-sections: preFxSecOn off skips the whole block, as ever. The own switches of DRIVE and MOD switch the pedals off.
     const bool driveOwn = getBool(param::kSecDriveOn), modOwn = getBool(param::kSecModOn);
@@ -2129,7 +2158,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         ampEngine_.skipped(numSamples);
     }
     if (keyGateActive_)
-        applyKeyGateGain(buffer, procCh, numSamples);
+        applyKeyGateGain(buffer, procCh, numSamples, tremLatency);
 
     // 8. EQ Section (Classic 9-Band / API 550B / SSL 4000 E/G / Neve 1073), here or at the end of the chain (step 11b)
     const auto eq = readEqSettings();
@@ -2267,6 +2296,12 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     // 11a2. Radio (15-radio-int): tab CREATIVE, so POST-FX does not switch it. No latency, no tail.
     processRadio(buffer, procCh, numSamples);
 
+    // 11a3. Multivoicer, place POST (20-multi-int).
+    {
+        float* io[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
+        multivoicer_.process(MultivoicerStage::Position::Post, io, procCh, numSamples, chainLatency_.load(std::memory_order_relaxed), false);
+    }
+
     // 11b. EQ at the end (12-eq-position): behind every effect, so that it shapes the finished sound. No latency.
     processEqAt(true, buffer, eq);
     eqPos_ = eqPositionAt(numSamples);
@@ -2309,6 +2344,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 // The gates hold no audio and stay as they are: a closed one must not let the hum through again. Rhythm goes on too (tempo
 // history, Trance Gate pattern).
 void BuzzRigProcessor::forgetAudio() noexcept {
+    multivoicer_.reset();
     sub_.setParameters({}); // it fades in again after the mute
     sub_.reset();
     if (hqBlend_ < 1.0f) transposeStage_.forget(transposeEngine_); // a crossfade resets the one it starts
@@ -3622,7 +3658,9 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kRadioNoise, param::kRadioMix, param::kRadioBypass,
                            param::kGlitchMode, param::kGlitchRate, param::kGlitchGrain, param::kGlitchPitch, param::kGlitchChaos,
                            param::kGlitchFilter, param::kGlitchMix, param::kGlitchSync, param::kGlitchBypass, param::kGlitchBpm,
-                           param::kGlitchSmooth, param::kGlitchSeed, param::kCabDynamics};
+                           param::kGlitchSmooth, param::kGlitchSeed, param::kCabDynamics,
+                           param::kMvKey, param::kMvScale, param::kMvVoices, param::kMvDetune, param::kMvMix, param::kMvMode,
+                           param::kMvHumanize, param::kMvBypass, param::kMvPosition};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (size_t i = 0; i < param::kCabSlots.size(); ++i) {
@@ -3833,6 +3871,7 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     routingWrite_.store(true, std::memory_order_release); // restoring cabSecOn is not a user change either
     apvts_.replaceState(juce::ValueTree::fromXml(*xmlState));
     routingWrite_.store(false, std::memory_order_release);
+    multivoicer_.requestRelease(); // no voice of the old project
     if (!fromSide)
         setAmpCabChoice(restoredChoice);
     cabAutoOff_.store(restoredAutoOff && getRaw(param::kCabSecOn) < 0.5f, std::memory_order_relaxed);
@@ -4262,6 +4301,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
         case Area::Creative:
             if (!getBool(param::kGlitchBypass)) parts.add("GLITCH 1x");
             if (!getBool(param::kRadioBypass)) parts.add("RADIO 2x");
+            if (!getBool(param::kMvBypass)) parts.add("VOICES 1x");
             break;
         case Area::None:
             return "-";

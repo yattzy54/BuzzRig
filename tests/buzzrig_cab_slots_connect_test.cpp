@@ -227,13 +227,14 @@ void parameters() {
     const auto& all = p.getParameters();
     for (int i = 0; i < all.size(); ++i) {
         const auto* prm = dynamic_cast<juce::RangedAudioParameter*>(all[i]);
-        if (i >= all.size() - 40) {
+        if (prm->getParameterID().startsWith("mv_")) continue; // 20-multi-int, behind them
+        if (i >= all.size() - 40 - 9) {
             got.add(prm->getParameterID());
             if (prm->getVersionHint() != 12) wrong.add(prm->getParameterID());
         } else
             highest = std::max(highest, prm->getVersionHint());
     }
-    check(got == want && wrong.isEmpty() && highest == 11, "P1 40 parameters at the very end, in the order of the report, hint 12 behind 11", got.joinIntoString(" "));
+    check(got == want && wrong.isEmpty() && highest == 11, "P1 40 parameters in the order of the report, hint 12 behind 11, in front of the Multivoicer", got.joinIntoString(" "));
     for (int i = 2; i < kSlots; ++i)
         for (const auto& [own, a] : {std::pair{slot(i).level, slot(0).level}, std::pair{slot(i).pan, slot(0).pan},
                                      std::pair{slot(i).hpf, slot(0).hpf}, std::pair{slot(i).lpf, slot(0).lpf}}) {

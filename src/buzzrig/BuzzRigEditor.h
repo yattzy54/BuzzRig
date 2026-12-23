@@ -123,6 +123,7 @@ private:
     void refreshPreEqCard();
     void refreshSubCard();
     void refreshGlitchCard(); // state, steps; PITCH DROP is dim where it does nothing
+    void refreshMultivoicerCard(); // state, the interval of each voice and the note it sings now
     void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
     void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
     void setupIrSlots();
@@ -449,6 +450,7 @@ private:
     EffectCard glitchCard_{glitchCardSpec()}; // 16-ui-creative: ui/CreativeCards.h
     std::array<std::int64_t, 4> glitchShown_{-1, -1, -1, -1}; // mode, seed, chaos, step on show
     EffectCard radioCard_{radioCardSpec()};
+    std::array<int, 8> voicesShown_{}; // mode, scale, voices, the four notes, 1 = shown once
     EffectCard multivoicerCard_{multivoicerCardSpec()};
 
     // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN, the IR slots and the EQ position planned, not connected
