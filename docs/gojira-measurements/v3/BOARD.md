@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 190** · ✅ 48 · 🟡 94 · 🔄 5 · ➡️ 0 · ⬜ 43 · ⛔ 0
+**Всего 190** · ✅ 48 · 🟡 95 · 🔄 4 · ➡️ 0 · ⬜ 43 · ⛔ 0
 
-## Сейчас в работе (5)
+## Сейчас в работе (4)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -24,9 +24,8 @@
 | 🔄 [`11-cab-align`](TASKS.md) | 1.0 R3 | авто-выравнивание фазы IR |
 | 🔄 [`11-mir-dsp`](TASKS.md) | 1.0 R3 | слоты C–F и состояние |
 | 🔄 [`21-sub-block`](TASKS.md) | 1.0 R1 | отдельный блок SUB |
-| 🔄 [`21-hm2`](TASKS.md) | 1.5 E1 | профиль Drive HM-2 |
 
-## Можно брать по порядку волн (10)
+## Можно брать по порядку волн (11)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -37,6 +36,7 @@
 | ⬜ [`17-glitch-int`](TASKS.md) | 1.0 R2 | Glitch в BuzzRig |
 | ⬜ [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель, выбор модели и убрать дубли TONE3000 |
+| ⬜ [`21-hm2-fit`](TASKS.md) | 1.5 E1 | доработка гармоник HM-2 |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 | ⬜ [`25-flanger`](TASKS.md) | 1.5 E2 | Flanger в MOD |
 | ⬜ [`25-freeze`](TASKS.md) | 1.5 E2 | Спектральный Freeze |
@@ -62,7 +62,7 @@
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 24-simple, 24-bank, 24-relink, 12-palm-eq-connect, 21-sub-oct, 22-host-sats, 22-listen, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 
-## Ждут зависимости или решения (23)
+## Ждут зависимости или решения (22)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -78,7 +78,6 @@
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`21-sub-oct`](TASKS.md) | 1.0 R1 | Sub Mix с OCT, Sag и NFB | 21-sub-block |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab | 11-cab-align, 11-mir-dsp |
-| ⬜ [`21-hm2-fit`](TASKS.md) | 1.5 E1 | доработка гармоник HM-2 | 21-hm2 |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | 1.0 R1 | Подключение Palm EQ | 12-palm-eq-detect!, 15-radio-int, 12-eq-position |
 | ⬜ [`24-relink`](TASKS.md) | 1.0 R3 | Восстановление перемещённых моделей и IR | 24-rig-ab |
@@ -363,12 +362,12 @@
 </details>
 
 <details>
-<summary><b>21 · Расширения</b> — 0/5 готово</summary>
+<summary><b>21 · Расширения</b> — 0/5 готово, 1 частично</summary>
 
 - 🔄 `21-sub-block` — ядро SUB готово, 108 проверок; осталось: усиление обычного GATE для саба (R27), подключение, хост, слух ([отчёт](iterations/21-sub-block.md))
 - ⬜ `21-sub-oct` — совместная работа Sub Mix и OCT, затем Sag и NFB
 - ⬜ `21-dual-chain` — две независимые ветви Amp/Cab с выравниванием, панорамой, mute/solo
-- 🔄 `21-hm2` — HM-2: ядро готово, подключаю (R28); осталось: подключение, хост, слух ([отчёт](iterations/21-hm2.md))
+- 🟡 `21-hm2` — HM-2 подключена в раскладке Studio, по умолчанию выключена; осталось: хост, слух; гармоники — `21-hm2-fit` ([отчёт](iterations/21-hm2.md))
 - ⬜ `21-hm2-fit` — доработка гармоник и интермодуляции HM-2
 </details>
 

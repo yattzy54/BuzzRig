@@ -1,5 +1,5 @@
 // TractCards — the planned modules of the PITCH, DRIVE, MOD, AMP, EQ and CAB tabs as data (16-ui-tract). Only
-// PRE-EQ is connected (10-eq-connect, by the editor); nothing here processes audio. The connecting tasks attach to control(id);
+// PRE-EQ (10-eq-connect) and HM-2 (21-hm2) are connected, by the editor; nothing here processes audio. The connecting tasks attach to control(id);
 // card ids and control ids are stable. A control set holds only what the task card or the DSP header names; ranges and
 // defaults are shown only where one of them defines them.
 #pragma once
@@ -121,11 +121,14 @@ inline EffectCard::Spec preEqCardSpec() {
 }
 
 // ---- DRIVE page 2 ----
-// 21-hm2: the four knobs of the reference. How it is switched on or selected is not decided; no ranges.
+// 21-hm2: the four knobs of the reference in percent, its own switch, and what it replaces or why it is silent (filled by the editor).
 inline EffectCard::Spec hm2CardSpec() {
+    const EffectCard::Range percent{0.0, 100.0, 50.0, 0.1, 1.0, "%"};
     return {"card.hm2", "HM-2", "DRIVE",
-            {tract::knob("drive", "DRIVE", {52, 160, 76, 76}), tract::knob("level", "LEVEL", {172, 160, 76, 76}),
-             tract::knob("bass", "BASS", {52, 300, 76, 76}), tract::knob("treble", "TREBLE", {172, 300, 76, 76})}};
+            {tract::text("status", {20, 98, 260, 40}, {"STUDIO LAYOUT ONLY"}),
+             tract::knob("drive", "DRIVE", {48, 158, 84, 84}, percent), tract::knob("level", "LEVEL", {168, 158, 84, 84}, percent),
+             tract::knob("bass", "BASS", {48, 270, 84, 84}, percent), tract::knob("treble", "TREBLE", {168, 270, 84, 84}, percent),
+             tract::footswitch("hm2On", {113, 374, 74, 60})}};
 }
 
 // 07-nam-capture: per pedal DSP / NAM capture (default DSP), load, clear, name and status, input and output trim in dB

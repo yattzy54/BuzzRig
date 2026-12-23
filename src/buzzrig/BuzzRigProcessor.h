@@ -8,6 +8,7 @@
 #include "dsp/ChugShaper.h"
 #include "dsp/FuzzVintage.h"
 #include "dsp/GrindPedal.h"
+#include "dsp/Hm2Drive.h"
 #include "dsp/InputCalibrator.h"
 #include "dsp/KeyGate.h"
 #include "dsp/ReverbEngine.h"
@@ -308,6 +309,14 @@ inline constexpr const char* kPreEqOn      = "preEqOn";
 inline constexpr const char* kPreEqFreq[PreEq::kBands] = {"preEq1Freq", "preEq2Freq", "preEq3Freq"}; // 40..16000 Hz
 inline constexpr const char* kPreEqQ[PreEq::kBands]    = {"preEq1Q", "preEq2Q", "preEq3Q"};          // 0.3..8
 inline constexpr const char* kPreEqGain[PreEq::kBands] = {"preEq1Gain", "preEq2Gain", "preEq3Gain"}; // -12..12 dB
+
+// HM-2 (21-hm2): fifth mode of the Studio Drive. While hm2On is set it replaces the pedal chosen by driveSel, which keeps its value
+// (a fifth choice there would move the recorded automation to other pedals). The Legacy layout never runs it. Off by default.
+inline constexpr const char* kHm2On        = "hm2On";
+inline constexpr const char* kHm2Drive     = "hm2Drive";     // these four 0..100 %, 50 = centre of the reference knob
+inline constexpr const char* kHm2Bass      = "hm2Bass";
+inline constexpr const char* kHm2Treble    = "hm2Treble";
+inline constexpr const char* kHm2Level     = "hm2Level";
 } // namespace param
 
 // 05-routing-ux: where a loaded capture goes. Derived from the TONE3000 gear type (or chosen by the user for a local file).
@@ -522,6 +531,10 @@ public:
     int getInputLearnTarget() const noexcept { return learnTargetDb_.load(std::memory_order_relaxed); }
     void setInputLearnTarget(int db) noexcept { learnTargetDb_.store(db <= -15 ? -18 : db >= -9 ? -6 : -12, std::memory_order_relaxed); }
 
+    // 21-hm2: the core keeps the quiet output of its reference. This constant puts it, all knobs at the centre, at the mean
+    // loudness of the four other pedals at their defaults (iterations/21-hm2-level.py).
+    static constexpr float kHm2MakeupDb = 13.0f;
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     static juce::StringArray getFactoryPresetNames();
 
@@ -590,7 +603,8 @@ private:
 
     GrindPedal grindPedal_;
     FuzzVintage fuzzPedal_;
-    // Studio Drive (07-studio-drive): per-pedal mix 0..1 (OD, DRT, Grind, Fuzz), ramped over 15 ms; scratch sized in prepareToPlay.
+    Hm2Drive hm2Pedal_;
+    // Studio Drive (07-studio-drive): per-pedal mix 0..1 (OD, DRT, Grind, Fuzz, HM-2), ramped over 15 ms; scratch sized in prepareToPlay.
     void processStudioDrive(juce::AudioBuffer<float>& buffer);
     void resetStudioDrive();
     // 24-sections: 10 ms crossfade of a section's own switch around pedals that start and stop at once. 1 = section on;
@@ -609,9 +623,10 @@ private:
     int preEqRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processPreEq(juce::AudioBuffer<float>& buffer, bool on) noexcept;
     juce::AudioBuffer<float> sectionDry_;
-    std::array<float, 4> sdMix_ {};
-    std::array<bool, 4> sdRunning_ {};
-    juce::AudioBuffer<float> sdDry_, sdWet_, sdAcc_;
+    static constexpr int kStudioPedals = 5;
+    std::array<float, kStudioPedals> sdMix_ {};
+    std::array<bool, kStudioPedals> sdRunning_ {};
+    juce::AudioBuffer<float> sdDry_, sdWet_, sdAcc_, sdHm2_;
     std::array<std::array<float, 8>, 2> sdAccDelay_ {}, sdDryDelay_ {};   // 4-sample output alignment lines (Fuzz latency)
     int sdDelayPos_ = 0;
     OverdrivePedal odPedal_;

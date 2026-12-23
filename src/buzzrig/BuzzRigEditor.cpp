@@ -855,7 +855,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // ---- 16-tabs: DRIVE (Grind, Fuzz, Studio layout) ----
     bindCombo(driveMain_, driveLayoutBox_, param::kDriveLayout);
-    driveLayoutBox_.setTooltip("Legacy: Grind, OD and DRT in series, each with its own switch. Studio: one of OD / DRT / GRIND / FUZZ");
+    driveLayoutBox_.setTooltip("Legacy: Grind, OD and DRT in series, each with its own switch. Studio: one of OD / DRT / GRIND / FUZZ, or HM-2 (page 2)");
     bindCombo(driveMain_, driveSelBox_, param::kDriveSel);
     setupSectionButton(driveMain_, driveSecBtn_, BuzzRigProcessor::Area::Drive, palette::kEmerald);
     setupToggle(driveMain_, grindOnBtn_, param::kGrindOn, palette::kAmber, "footswitch");
@@ -869,6 +869,16 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kFuzzLevel_  = &addKnob(driveMain_, param::kFuzzLevel,  "LEVEL",  palette::kViolet, true,  " dB", 1, false, true, "hexGain");
     kFuzzBass_   = &addKnob(driveMain_, param::kFuzzBass,   "BASS",   palette::kViolet, true,  " dB", 1, false, true, "hexGain");
     kFuzzTreble_ = &addKnob(driveMain_, param::kFuzzTreble, "TREBLE", palette::kViolet, true,  " dB", 1, false, true, "hexGain");
+
+    // ---- DRIVE page 2: HM-2 (21-hm2) ----
+    for (const auto& [control, id] : {std::pair{"hm2On", param::kHm2On}, std::pair{"drive", param::kHm2Drive}, std::pair{"level", param::kHm2Level},
+                                      std::pair{"bass", param::kHm2Bass}, std::pair{"treble", param::kHm2Treble}})
+        connectControl(hm2Card_, control, id);
+    if (auto* b = dynamic_cast<juce::TextButton*>(hm2Card_.control("hm2On"))) {
+        b->getProperties().set("ledPos", "top");
+        b->setTooltip("HM-2 on / off. Studio layout: it replaces the pedal selected on page 1; off brings that pedal back. Legacy layout: no sound");
+    }
+    refreshHm2Card();
 
     setupSectionButton(preFxPage_, preFxSecBtn_, BuzzRigProcessor::Area::PreFx, palette::kGold);
     setupSectionButton(pitchPage_, pitchSecBtn_, BuzzRigProcessor::Area::Pitch, palette::kGold);
@@ -1185,7 +1195,7 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
     using Area = BuzzRigProcessor::Area;
     const juce::String name = area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
     const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "WOW, OCT"
-                               : area == Area::Drive ? "Pedal NAM, Grind, OD, DRT, Fuzz" : "Phaser, Chorus, Pre-EQ";
+                               : area == Area::Drive ? "Pedal NAM, Grind, OD, DRT, Fuzz, HM-2" : "Phaser, Chorus, Pre-EQ";
     const bool first = area == Area::PreFx || area == Area::Pitch;
     const auto ids = BuzzRigProcessor::sectionIds(area);
     btn.setClickingTogglesState(true);
@@ -1238,6 +1248,24 @@ void BuzzRigEditor::refreshPreEqCard() {
                     && processor_.isSectionOn(BuzzRigProcessor::Area::Mod);
     const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
     if (preEqCard_.getState() != state) preEqCard_.setState(state);
+}
+
+void BuzzRigEditor::refreshHm2Card() {
+    const auto& apvts = processor_.getAPVTS();
+    auto read = [&](const char* id) { return apvts.getRawParameterValue(id)->load(); };
+    static constexpr const char* kNames[4] = {"OD", "DRT", "GRIND", "FUZZ"};
+    const juce::String pedal = kNames[std::clamp(static_cast<int>(std::lround(read(param::kDriveSel))), 0, 3)];
+    const bool on = read(param::kHm2On) >= 0.5f, studio = read(param::kDriveLayout) >= 0.5f;
+    const bool section = processor_.isSectionOn(BuzzRigProcessor::Area::Drive);
+    juce::StringArray lines;
+    if (!studio) lines = {on ? "NO SOUND: LAYOUT IS LEGACY" : "STUDIO LAYOUT ONLY", "SELECT STUDIO ON PAGE 1"};
+    else if (on && !section) lines = {"NO SOUND: DRIVE SECTION IS OFF", "SWITCH IT ON ON PAGE 1"};
+    else if (on) lines = {"REPLACES " + pedal + " OF PAGE 1", "OFF: BACK TO " + pedal};
+    else lines = {"ON: REPLACES " + pedal, "SELECTED ON PAGE 1"};
+    if (auto* text = dynamic_cast<TextReadout*>(hm2Card_.control("status")); text != nullptr && text->lines() != lines)
+        text->setLines(lines);
+    const auto state = on && studio && section ? EffectCard::State::Working : EffectCard::State::Off;
+    if (hm2Card_.getState() != state) hm2Card_.setState(state);
 }
 
 void BuzzRigEditor::handleTapTempo() {
@@ -1778,8 +1806,9 @@ void BuzzRigEditor::timerCallback() {
     std::array<float, 24> values {};
     switch (activeTab_) {
         case ActiveTab::Drive: {
+            refreshHm2Card();
             const char* ids[] = {param::kOdOn, param::kDrtOn, param::kGrindOn, param::kFuzzOn, param::kDriveLayout,
-                                 param::kDriveSel, param::kPedalNamOn};
+                                 param::kDriveSel, param::kPedalNamOn, param::kHm2On};
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
             values[std::size(ids)] = processor_.isSectionOn(BuzzRigProcessor::Area::Drive) ? 1.0f : 0.0f;
             break;
@@ -2336,11 +2365,12 @@ void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
     const bool studio = read(param::kDriveLayout) >= 0.5f;
     const bool sec = processor_.isSectionOn(BuzzRigProcessor::Area::Drive);
     const int sel = static_cast<int>(std::lround(read(param::kDriveSel)));
+    const bool hm2 = studio && read(param::kHm2On) >= 0.5f; // 21-hm2: takes the place of the selected pedal
     const float sy = static_cast<float>(kStageY);
 
     g.setColour(tokens::text::secondary);
     g.setFont(tokens::typography::monoFont(10.f, true));
-    g.drawText(studio ? "STUDIO: ONE PEDAL OF FOUR (ITS SWITCH MUST BE ON)" : "LEGACY SERIES ORDER: GRIND > OD > DRT",
+    g.drawText(hm2 ? "STUDIO: HM-2 (PAGE 2) REPLACES THE SELECTED PEDAL" : studio ? "STUDIO: ONE PEDAL OF FOUR (ITS SWITCH MUST BE ON)" : "LEGACY SERIES ORDER: GRIND > OD > DRT",
                juce::Rectangle<float>(440.f, sy + 12.f, 470.f, 26.f), juce::Justification::centred);
 
     static constexpr const char* kNames[4] = {"OD", "DRT", "GRIND", "FUZZ"};
@@ -2349,9 +2379,10 @@ void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
     const juce::Colour inks[4] = {tokens::accent::neonCyan, juce::Colour{0xffff7542}, juce::Colour{0xffffb84d}, juce::Colour{0xffbc9cff}};
     for (int i = 0; i < 4; ++i) {
         const bool on = read(kOns[i]) >= 0.5f;
-        const bool runs = sec && on && (studio ? sel == i : i != 3);
+        const bool runs = sec && on && (studio ? sel == i && !hm2 : i != 3);
         juce::String state = on ? "ON" : "OFF";
         if (studio && sel != i) state = "STANDBY";
+        else if (hm2) state = "HM-2 INSTEAD";
         if (!studio && i == 3) state = "STUDIO ONLY";
         paintPedalCard(g, {static_cast<float>(kDriveCardX + i * (kDriveCardW + kDriveCardGap)), sy + kDriveCardY,
                            static_cast<float>(kDriveCardW), static_cast<float>(kDriveCardH)},

@@ -320,7 +320,7 @@ juce::String pageLayout(BuzzRigEditor& editor) {
         learn->setToggleState(true, juce::sendNotificationSync);
         for (const auto& t : layer->targets()) {
             const auto a = editor.getLocalArea(layer, t.area);
-            if (t.paramId.startsWith("preEq")) continue; // on a card added by 16-ui-tract, connected by 10-eq-connect
+            if (t.paramId.startsWith("preEq") || t.paramId.startsWith("hm2")) continue; // on cards added by 16-ui-tract, connected later
             if (a.getCentreY() > 154 && a.getCentreY() < 678) out.add("learn " + t.paramId + " " + a.toString());
         }
         learn->setToggleState(false, juce::sendNotificationSync);
@@ -371,7 +371,8 @@ std::vector<TractCard> tractCards() {
     pre.connected = true;
     cards.push_back(pre);
     cards.push_back({Nav::Drive, "drivePageMore", "card.hm2", {24, 24, 300, 480}, // 21-hm2
-                     {{"drive", "knob"}, {"level", "knob"}, {"bass", "knob"}, {"treble", "knob"}}});
+                     {{"status", "readout"}, {"hm2On", "foot"}, {"drive", "knob 0..100 50 %"}, {"level", "knob 0..100 50 %"},
+                      {"bass", "knob 0..100 50 %"}, {"treble", "knob 0..100 50 %"}}, true});
     TractCard capture{Nav::Drive, "drivePageMore", "card.namCapture", {340, 24, 368, 480}, {}}; // 07-nam-capture
     for (auto* pedal : {"od", "drt", "grind", "fuzz"}) {
         const juce::String id(pedal);
@@ -533,6 +534,7 @@ int main(int argc, char** argv) {
                 second->onClick();
                 std::vector<juce::Component*> page2;
                 collectControls(*editor, *editor, page2);
+                shownIds(*editor, everywhere);
                 inspect(tab, juce::String(kNames[tab]) + "2", page2);
                 first->onClick();
             }
@@ -877,7 +879,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place; only PRE-EQ is connected",
+        check(wrong.isEmpty() && cards.size() == 12, "V1 twelve planned modules, each shown in exactly one place; only PRE-EQ and HM-2 are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -1012,6 +1014,74 @@ int main(int argc, char** argv) {
             proc.setSectionOn(BuzzRigProcessor::Area::Mod, true);
             for (auto* prm : proc.getParameters())
                 if (auto* own = dynamic_cast<juce::RangedAudioParameter*>(prm); own && own->paramID.startsWith("preEq")) own->setValueNotifyingHost(own->getDefaultValue());
+            tick(*editor);
+        }
+
+        { // HM-2 (21-hm2): its controls, and that a switched-on but silent pedal says why, on both pages of DRIVE
+            close();
+            open(Nav::Drive, "drivePageMore");
+            tick(*editor);
+            auto* card = dynamic_cast<EffectCard*>(byId(*editor, "card.hm2"));
+            learn->setToggleState(true, juce::sendNotificationSync);
+            juce::StringArray targets, faults;
+            for (const auto& t : layer->targets()) targets.add(t.paramId);
+            learn->setToggleState(false, juce::sendNotificationSync);
+            const std::pair<const char*, const char*> own[] = {{"hm2On", P::kHm2On}, {"drive", P::kHm2Drive}, {"bass", P::kHm2Bass},
+                                                               {"treble", P::kHm2Treble}, {"level", P::kHm2Level}};
+            for (const auto& [control, id] : own) {
+                auto* prm = proc.getAPVTS().getParameter(id);
+                const auto was = parameterValues(proc);
+                auto* k = card->control(control);
+                if (!targets.contains(id)) faults.add(juce::String(id) + " cannot be learned");
+                if (auto* slider = dynamic_cast<juce::Slider*>(k)) slider->setValue(80.0, juce::sendNotificationSync);
+                else if (auto* button2 = dynamic_cast<juce::Button*>(k)) button2->setToggleState(true, juce::sendNotificationSync);
+                const auto now = parameterValues(proc);
+                for (int i = 0; i < static_cast<int>(now.size()); ++i)
+                    if ((now[static_cast<size_t>(i)] != was[static_cast<size_t>(i)]) != (proc.getParameters()[i] == prm)) faults.add(juce::String(id) + " moves " + juce::String(i));
+                prm->setValueNotifyingHost(0.25f);
+                if (auto* slider = dynamic_cast<juce::Slider*>(k); slider && std::abs(slider->getValue() - 25.0) > 0.051) faults.add(juce::String(id) + " does not follow");
+            }
+            check(faults.isEmpty(), "V12 HM-2: five controls, five parameters, all learnable", faults.joinIntoString("; "));
+
+            auto* status = dynamic_cast<buzzrig::TextReadout*>(card->control("status"));
+            juce::StringArray seen;
+            auto look2 = [&](float layout, float on, float section, const char* shot) {
+                set(proc, P::kDriveLayout, layout);
+                set(proc, P::kHm2On, on);
+                set(proc, P::kSecDriveOn, section);
+                tick(*editor);
+                seen.add(card->stateText() + ": " + status->lines().joinIntoString(" / "));
+                for (const auto& line : status->lines())
+                    if (juce::GlyphArrangement::getStringWidth(buzzrig::tokens::typography::monoFont(11.0f, true), line) > static_cast<float>(status->getWidth() - 12)) seen.add("cut " + line);
+                if (shots != juce::File()) writePng(*editor, shots.getChildFile(juce::String("hm2-") + shot + ".png"));
+            };
+            set(proc, P::kDriveSel, 2.0f);
+            look2(0.0f, 0.0f, 1.0f, "legacy-off");
+            look2(0.0f, 1.0f, 1.0f, "legacy-on");
+            look2(1.0f, 1.0f, 1.0f, "studio-on");
+            look2(1.0f, 1.0f, 0.0f, "section-off");
+            look2(1.0f, 0.0f, 1.0f, "studio-off");
+            check(seen.joinIntoString("|") == "OFF: STUDIO LAYOUT ONLY / SELECT STUDIO ON PAGE 1|OFF: NO SOUND: LAYOUT IS LEGACY / SELECT STUDIO ON PAGE 1|"
+                                              "ON: REPLACES GRIND OF PAGE 1 / OFF: BACK TO GRIND|OFF: NO SOUND: DRIVE SECTION IS OFF / SWITCH IT ON ON PAGE 1|"
+                                              "OFF: ON: REPLACES GRIND / SELECTED ON PAGE 1",
+                  "V13 HM-2 says what it replaces, or why it is silent; lit only while it sounds", seen.joinIntoString("|"));
+            open(Nav::Drive, "drivePageMain");
+            set(proc, P::kGrindOn, 1.0f);
+            tick(*editor);
+            const auto selected = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
+            set(proc, P::kHm2On, 1.0f);
+            tick(*editor);
+            const auto replaced = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
+            if (shots != juce::File()) writePng(*editor, shots.getChildFile("hm2-page1.png"));
+            int header = 0, pedalCard = 0;
+            for (int y = 160; y < 672; ++y)
+                for (int x = 0; x < 1140; ++x)
+                    if (selected.getPixelAt(x, y) != replaced.getPixelAt(x, y)) (y < 200 ? header : pedalCard)++;
+            check(header > 100 && pedalCard > 100, "V14 page 1 shows that HM-2 stands in for the selected pedal", juce::String(header) + " / " + juce::String(pedalCard));
+            for (const char* id : {P::kDriveLayout, P::kDriveSel, P::kGrindOn, P::kSecDriveOn, P::kHm2On, P::kHm2Drive, P::kHm2Bass, P::kHm2Treble, P::kHm2Level}) {
+                auto* prm = proc.getAPVTS().getParameter(id);
+                prm->setValueNotifyingHost(prm->getDefaultValue());
+            }
             tick(*editor);
         }
 
@@ -1635,7 +1705,8 @@ int main(int argc, char** argv) {
               "T10 the 247 parameters of the installed version keep their number and order",
               juce::String(position) + " / " + juce::String(ids.hashCode64()));
         check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;limOn;limCeiling;preEqOn;"
-                       "preEq1Freq;preEq1Q;preEq1Gain;preEq2Freq;preEq2Q;preEq2Gain;preEq3Freq;preEq3Q;preEq3Gain;", "T10b new parameters only at the end", added);
+                       "preEq1Freq;preEq1Q;preEq1Gain;preEq2Freq;preEq2Q;preEq2Gain;preEq3Freq;preEq3Q;preEq3Gain;"
+                       "hm2On;hm2Drive;hm2Bass;hm2Treble;hm2Level;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales
