@@ -227,6 +227,99 @@ static void sustained(double sr) {
     check(back <= 1e-6, at("S4 gain never falls without a restart", sr), back);
 }
 
+// Held-out cases (H1..H4): none of them was used to tune the detector. Other timbres, pitches between the semitones,
+// other levels and times, gliding hammer-ons, softer picks and weaker pick noise.
+static const notesynth::Timbre kHeldOut[] = {
+    { "bright",  { 1.0, 0.75, 0.6, 0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2 }, 0.0 },
+    { "odd",     { 1.0, 0.05, 0.6, 0.05, 0.4, 0.04, 0.25, 0.03, 0.18, 0.02 }, 0.0 },
+    { "dark",    { 1.0, 0.35, 0.12, 0.05, 0.02, 0.01, 0.005, 0.0, 0.0, 0.0 }, 0.0 },
+    { "nasal",   { 0.3, 0.4, 0.5, 0.7, 1.0, 0.8, 0.4, 0.2, 0.1, 0.05 }, 0.00004 },
+};
+
+struct Step { double start, midi, velocity, pick; }; // pick: noise of the pick, 0 = legato
+// Like notesynth::render, but with a velocity and a pick-noise level per note and a glide time of a legato move.
+static Buf phrase(const std::vector<Step>& steps, const notesynth::Timbre& timbre, double sr, double seconds,
+                  double peak, double noise, double glideMs) {
+    Buf out(size_t(seconds * sr), 0.0f);
+    unsigned seed = 12345;
+    auto white = [&] { seed = seed * 1103515245u + 12345u; return double(seed >> 8) / double(1u << 23) - 1.0; };
+    double sum = 0, phase = 0, struck = 0, velocity = 0;
+    for (double h : timbre.harmonic) sum += h;
+    size_t cur = 0;
+    for (size_t i = 0; i < out.size(); ++i) {
+        const double t = double(i) / sr;
+        while (cur + 1 < steps.size() && t >= steps[cur + 1].start) ++cur;
+        const Step& st = steps[cur];
+        double v = 0;
+        if (t >= steps[0].start) {
+            double midi = st.midi;
+            const double age = t - st.start;
+            if (st.pick > 0) { struck = st.start; velocity = st.velocity; }
+            else if (glideMs > 0 && age < glideMs * 0.001)
+                midi = steps[cur - 1].midi + (st.midi - steps[cur - 1].midi) * age / (glideMs * 0.001);
+            const double f = notesynth::hz(midi), since = t - struck;
+            phase += f / sr;
+            for (int h = 0; h < 10; ++h) {
+                const double k = h + 1, stretch = std::sqrt(1.0 + timbre.inharmonicity * k * k);
+                if (f * k * stretch < 0.45 * sr) v += timbre.harmonic[h] * std::sin(2 * kPi * phase * k * stretch);
+            }
+            v *= velocity * std::min(1.0, since / 0.003) * std::exp(-since / 1.2) * 2.2 / sum;
+            if (st.pick > 0 && age < 0.006) v += velocity * st.pick * white() * (1.0 - age / 0.006);
+        }
+        out[i] = float(peak * v + noise * white());
+    }
+    return out;
+}
+
+static void heldOut(double sr) {
+    int near = 0, nearRuns = 0, far = 0, farRuns = 0;
+    int n = 0;
+    for (const auto& timbre : kHeldOut)
+        for (double midi = 33.37; midi < 76.5; midi += 1.0)
+            for (int step = 1; step <= 12; ++step, ++n) {
+                const double when = (n % 2) ? 0.23 : 0.52, glide = (n % 3) * 3.0, peak = (n % 5) ? 0.12 : 0.7;
+                const Buf in = phrase({{0.1, midi, 1.0, 0.5}, {when, midi + step, 1.0, 0.0}}, timbre, sr, when + 0.1,
+                                      peak, (n % 4) ? 0.0001 : 0.001, glide);
+                const bool extra = trace(sr, in, params(1000.0f)).starts.size() != 1;
+                (step <= 5 ? near : far) += extra;
+                ++(step <= 5 ? nearRuns : farRuns);
+            }
+    // KNOWN LIMIT: the criterion of H1, H2 and H3 (none) is a FAIL in the report; these guard the measured rates.
+    auto known = [&](int count, int allowed, const std::string& what) {
+        if (count > 0) std::printf("KNOWN FAIL: %s: %d\n", what.c_str(), count);
+        check(count <= allowed, "guard: " + what, count);
+    };
+    known(near, 3, at("H1 held-out legato +1..+5 restarts", sr) + " of " + std::to_string(nearRuns));
+    known(far, 526, at("H2 held-out legato +6..+12 restarts", sr) + " of " + std::to_string(farRuns));
+
+    // Picks over a ringing note: same pitch and moves up and down.
+    for (double pick : {0.5, 0.15, 0.05}) {
+        int missed = 0, extra = 0, picks = 0;
+        for (const auto& timbre : kHeldOut)
+            for (double midi = 33.37; midi < 76.5; midi += 3.0)
+                for (int move : {-7, 0, 3, 5, 9, 12})
+                    for (double velocity : {1.0, 0.5}) {
+                        const double gap = velocity > 0.7 ? 0.17 : 0.33;
+                        std::vector<Step> steps = {{0.1, midi, 1.0, 0.5}};
+                        std::vector<double> on = {0.1};
+                        for (int k = 1; k < 4; ++k) {
+                            steps.push_back({0.1 + k * gap, midi + (k % 2) * move, velocity, pick});
+                            on.push_back(steps.back().start);
+                        }
+                        const Match m = match(trace(sr, phrase(steps, timbre, sr, 0.1 + 4 * gap, 0.2, 0.0001, 0), params(100.0f)).starts, on);
+                        missed += m.missed;
+                        extra += m.extra;
+                        picks += int(on.size());
+                    }
+        const std::string what = at("held-out picks, noise ", sr) + " " + std::to_string(pick) + " of " + std::to_string(picks);
+        if (pick == 0.5) {
+            known(missed, 54, "H3 missed " + what);
+            check(extra == 0, "H3 extra " + what, extra);
+        } else
+            std::printf("INFO: H4 %s: missed %d, extra %d\n", what.c_str(), missed, extra);
+    }
+}
+
 static void gated(double sr) {
     const std::vector<double> opens = {0.2, 0.9, 1.7};
     int bad = 0, onClose = 0;
@@ -492,6 +585,7 @@ int main(int argc, char** argv) {
                 attacks(sr);
                 sustained(sr);
                 gated(sr);
+                heldOut(sr);
                 stereo(sr);
                 clicks(sr);
                 common(sr);
