@@ -2,8 +2,10 @@
 
 #include "NAM/dsp.h"
 #include "NAM/get_dsp.h"
+#include "NAM/nam_file.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <utility>
 
@@ -877,6 +879,73 @@ juce::String NamAmpEngine::loadNamModel(int ampChannel,
     return completeRequest(requestNam(ampChannel, namFile, displayName, toneId, modelId, gear, false));
 }
 
+namespace {
+
+// 05-nam-bad-file. The NAM core trusts the sizes in the file: a zero or negative one, or fewer weights than an LSTM needs,
+// makes it read outside its arrays. Checked here for the model and every model nested in it.
+// Missing fields are caught by NamJsonGuard.h. Throws; buildModel() turns that into the error text of the slot.
+void checkNamDimensions(const nlohmann::json& node) {
+    static constexpr std::array<const char*, 17> kSizes{
+        "receptive_field", "in_channels", "out_channels", "num_layers", "input_size", "hidden_size", "channels",
+        "bottleneck", "condition_size", "head_size", "head_dilation", "kernel_size", "kernel_sizes", "dilations",
+        "groups", "groups_input", "groups_input_mixin"};
+    const auto refuse = [](const std::string& key) {
+        throw std::runtime_error("the model file is damaged: wrong value of \"" + key + "\"");
+    };
+    if (node.is_array()) {
+        for (const auto& item : node)
+            if (item.is_structured()) checkNamDimensions(item);
+        return;
+    }
+    if (!node.is_object()) return;
+    for (const auto& [key, value] : node.items()) {
+        if (key == "weights" || key == "metadata") continue;
+        if (std::find(kSizes.begin(), kSizes.end(), key) != kSizes.end()) {
+            const auto good = [](const nlohmann::json& v) {
+                return v.is_number_integer() && v.get<double>() >= 1.0 && v.get<double>() <= 16777216.0;
+            };
+            if (value.is_array() ? value.empty() || !std::all_of(value.begin(), value.end(), good)
+                                 : !value.is_null() && !good(value))
+                refuse(key);
+        }
+        if (value.is_structured()) checkNamDimensions(value);
+    }
+
+    // WaveNet: every layer array takes what the one before it gives.
+    if (const auto layers = node.find("layers"); layers != node.end()) {
+        if (!layers->is_array() || layers->empty()) refuse("layers");
+        const int channels = node.value("in_channels", 1);
+        const auto condition = node.find("condition_dsp");
+        const bool plain = condition == node.end() || condition->is_null();
+        int before = channels;
+        for (const auto& layer : *layers) {
+            if (!layer.is_object() || layer.value("input_size", 0) != before) refuse("input_size");
+            if (plain && layer.value("condition_size", 0) != channels) refuse("condition_size");
+            before = layer.value("channels", 0);
+        }
+    }
+
+    const auto arch = node.find("architecture"), config = node.find("config"), weights = node.find("weights");
+    if (arch == node.end() || config == node.end() || weights == node.end()) return;
+    if (!config->is_object() || !weights->is_array()) refuse("config");
+    // Containers keep the weights in their submodels, every other architecture has its own.
+    if (weights->empty() && (*arch == "WaveNet" || *arch == "LSTM" || *arch == "ConvNet" || *arch == "Linear"))
+        refuse("weights");
+    const auto size = [&config](const char* key, double absent) { return config->value(key, absent); };
+    double needed = 0.0;
+    if (*arch == "LSTM") {
+        const double h = size("hidden_size", 0.0), out = size("out_channels", 1.0);
+        double in = size("input_size", 0.0);
+        if (in != size("in_channels", 1.0)) refuse("input_size");
+        for (double layer = 0.0; layer < size("num_layers", 0.0) && needed <= 1.0e9; layer += 1.0, in = h)
+            needed += 4.0 * h * (in + h) + 4.0 * h + 2.0 * h;
+        needed += out * h + out;
+        if (static_cast<double>(weights->size()) != needed) refuse("weights");
+    }
+}
+
+} // namespace
+
 juce::String NamAmpEngine::buildModel(const NamRequest& request, double hostRate, int maxBlock,
                                       std::unique_ptr<LoadedNam>& out) {
     const auto& namFile = request.file;
@@ -889,8 +958,10 @@ juce::String NamAmpEngine::buildModel(const NamRequest& request, double hostRate
 
     try {
         const auto fsPath = std::filesystem::path(namFile.getFullPathName().toStdString());
+        const auto file = nam::validate_nam_file(fsPath);
+        checkNamDimensions(file);
         nam::dspData config;
-        auto validationDsp = nam::get_dsp(fsPath, config);
+        auto validationDsp = nam::get_dsp(file, config);
         if (!validationDsp)
             return "Failed to instantiate NAM model.";
         // The wrapper sends one input and one output to each NAM instance.

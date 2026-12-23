@@ -57,7 +57,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 
 | Релиз / волна | Основная очередь | Рядом | Условие перехода |
 |---|---|---|---|
-| MVP M1 · запуск | `05-nam-start` → `05-amp-start` → `05-amp-click` → `05-nam-switch-click` → `05-nam-stale` → `05-nam-start-click` → `07-od-stale` → `05-amp-stale` → `24-mute-stale` → `05-pedal-block` → `11-conv-race` | `16-ui-look`, `00b-v4` | Повторяемые первые отсчёты, безопасная загрузка, переменный блок |
+| MVP M1 · запуск | `05-nam-start` → `05-amp-start` → `05-amp-click` → `05-nam-switch-click` → `05-nam-stale` → `05-nam-start-click` → `07-od-stale` → `05-amp-stale` → `24-mute-stale` → `05-nam-bad-file` → `05-pedal-block` → `11-conv-race` | `16-ui-look`, `00b-v4` | Повторяемые первые отсчёты, безопасная загрузка, переменный блок |
 | MVP M2 · время блока | `04-chug-96k` → `09-hq-cpu` | — | Приложены p99, максимум и число превышений бюджета |
 | MVP M3 · переходы | `10-wow-fix` → `10-wow-heel` → `04-chug-switch` → `09-live` | `09-hq-retouch` | Нет провалов, лишних атак и щелчков на контрольных DI |
 | MVP M4 · звук | `11-cab-double` | `11-cln`, `11-rust`, `06-modern-fit4` | Баланс усилителей и шум проверены, примеры переданы владельцу |
@@ -670,3 +670,4 @@ R1–R17 и R23–R28 приняты 22.12.2026. R29–R31 приняты 23.12.
 | `05-amp-stale` | REAPER и слух: выключить и включить AMP на тишине и под звуком, автоматизация `ampSecOn`. Принято: худший скачок под звуком уменьшился с 0,795 до 0,350, в отдельных фазах вырос с 0,109 до 0,346; плавного перехода у выключателя AMP нет | [отчёт](iterations/05-amp-stale.md) |
 | `24-mute-stale` | REAPER и слух: тюнер с MUTE под звуком, удержанный Shimmer FREEZE после тюнера нажимается заново | [отчёт](iterations/24-mute-stale.md) |
 | `24-presets` | Слух: `Pitch-listening/24-presets`, тембр новых программ подобран по цифрам; чистые и эмбиент; пауза около 70 мс при смене. Хост: AU/VST3, 96 кГц. Автоматизация параметра «Program» в старых проектах VST3 попадёт на другие номера | [отчёт](iterations/24-presets.md) |
+| `05-nam-bad-file` | Хост: выбрать повреждённый .nam в AMP и Pedal NAM, прежняя модель остаётся, видна ошибка. Принято: WaveNet и ConvNet с нехваткой весов NAM Core отклоняет, но после чтения за концом массива | [отчёт](iterations/05-nam-bad-file.md) |

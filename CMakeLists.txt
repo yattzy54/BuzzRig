@@ -109,6 +109,10 @@ target_include_directories(nam_core PUBLIC
     ${NAM_CORE_DIR}/Dependencies/nlohmann
 )
 target_compile_options(nam_core PRIVATE -fPIC -Wno-deprecated-declarations -Wno-unused-parameter)
+# A missing field of a .nam becomes an exception instead of a read past the map (05-nam-bad-file). PUBLIC: the same
+# json.hpp must mean the same thing in every file that includes it.
+target_compile_options(nam_core PUBLIC
+    "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/src/buzzrig/dsp/NamJsonGuard.h\">")
 set_target_properties(nam_core PROPERTIES
     C_VISIBILITY_PRESET hidden
     CXX_VISIBILITY_PRESET hidden
@@ -273,6 +277,20 @@ add_executable(buzzrig_nam_reset_test
 target_include_directories(buzzrig_nam_reset_test PRIVATE src src/buzzrig)
 target_compile_definitions(buzzrig_nam_reset_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
 target_link_libraries(buzzrig_nam_reset_test PRIVATE
+    ${NAM_CORE_LINK_TARGET}
+    juce::juce_dsp
+    juce::juce_core
+)
+
+# Damaged .nam files end in an error, not in undefined behaviour (v3 card 05-nam-bad-file).
+add_executable(buzzrig_nam_bad_file_test
+    tests/buzzrig_nam_bad_file_test.cpp
+    src/buzzrig/dsp/NamAmpEngine.cpp
+)
+target_include_directories(buzzrig_nam_bad_file_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_nam_bad_file_test PRIVATE JUCE_STANDALONE_APPLICATION=1
+    BUZZRIG_NAM_MODELS="${CMAKE_CURRENT_SOURCE_DIR}/third_party/NeuralAmpModelerCore/example_models")
+target_link_libraries(buzzrig_nam_bad_file_test PRIVATE
     ${NAM_CORE_LINK_TARGET}
     juce::juce_dsp
     juce::juce_core
