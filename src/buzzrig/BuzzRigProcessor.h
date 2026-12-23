@@ -11,6 +11,7 @@
 #include "dsp/GrindPedal.h"
 #include "dsp/Hm2Drive.h"
 #include "dsp/InputCalibrator.h"
+#include "dsp/IrMulti.h"
 #include "dsp/KeyGate.h"
 #include "dsp/MultivoicerStage.h"
 #include "dsp/ReverbEngine.h"
@@ -547,28 +548,46 @@ public:
     int getNumCabConvolutions() const { return cabEngine_.liveConvolutions(); }
     juce::uint64 getCabConvolutionRuns() const { return cabEngine_.convolutionRuns(); } // so far; a slot that is off adds none
 
-    // ---- 11-cab-align: line up what the convolutions of Cab A and Cab B hold (message thread) ----
-    // measure only suggests: Delay of both cabs, and Phase of B so that it matches A (Phase of A is never written). apply writes
-    // the suggestion as one host gesture, undo puts back exactly the values from before. A suggestion belongs to the two IRs, the side,
-    // the project and the preset it was made for; undo also ends with any later change of the four parameters. Nothing is saved.
+    // Slots that are heard while the CAB section is on, by the values the audio thread uses.
+    DualCabIR::SlotMask getPlayingCabSlots() const noexcept { return DualCabIR::sounding(readCabParams(), cabEngine_.slotsWithIr()); }
+
+    // ---- 11-cab-align, 11-mir-align6: line up what the convolutions of the playing slots hold (message thread) ----
+    // measure compares every playing slot with one of them, the reference, and only suggests: the Delay of each, and its Phase so
+    // that it matches the reference (whose Phase is never written). apply writes the suggestion as one host gesture, undo puts back
+    // exactly the values from before. A slot that is unlike the reference or needs more Delay than it has stays as it is. The levels
+    // are told, never written. A suggestion ends with another IR, Delay or Phase of a slot in it, with a slot that joins or leaves,
+    // another reference, side, project or preset; undo with any later change of what apply wrote. Nothing is saved.
     struct CabAlign {
         enum class State {
             Idle, Suggested, Applied, Undone,
-            Unsure,   // the IRs have too little in common: nothing was changed
-            CabOff,   // one of the two is switched off
-            Busy,     // an IR is still being read, or the sides are being exchanged
-            Outdated  // an IR, the side or the project changed: measure again
+            Unsure,       // no slot fits the reference: nothing to apply, each slot says why
+            TooFew,       // fewer than two slots play
+            ReferenceOff, // the chosen reference does not play
+            Busy,         // an IR is still being read, or the sides are being exchanged
+            Outdated      // what was measured has changed: measure again
+        };
+        struct Slot {
+            bool compared = false;                             // it played when ALIGN was pressed
+            IrMulti::Reason reason = IrMulti::Reason::noMatch; // matched: delayMs and inverted are the suggestion
+            float delayMs = 0.0f;                              // on the grid of the parameter
+            bool inverted = false;                             // Phase as it is after APPLY
+            float match = 0.0f;                                // 0..1, correlation with the reference at the best shift
+            float levelDb = 0.0f;                              // what Level would need to be as loud as the reference
+            bool fits() const noexcept { return compared && reason == IrMulti::Reason::matched; }
         };
         State state = State::Idle;
-        std::array<float, 2> delayMs{};  // Suggested, Applied: Delay of A and B on the grid of the parameters
-        bool flipped = false;            // B has the opposite polarity of A
-        float match = 0.0f;              // 0..1, correlation of the two at the best shift
+        std::array<Slot, DualCabIR::kNumSlots> slots{};
+        int reference = -1;
+        bool alreadySet = false; // Suggested, and every value is there
         bool canUndo = false;
     };
     CabAlign getCabAlignment();
-    void measureCabAlignment(); // some 10 ms of work
+    void measureCabAlignment(); // some 10 ms of work per slot
     void applyCabAlignment();
     void undoCabAlignment();
+    static constexpr int kCabAlignAuto = -1; // the first slot that plays
+    void setCabAlignReference(int slot);
+    int getCabAlignReference() const noexcept { return cabAlignChoice_; }
 
     // Download a TONE3000 model and load it directly into an Amp slot (0..3) or Cab slot (0..5)
     void downloadAndLoadT3KModel(const t3k::Tone& tone,
@@ -730,22 +749,32 @@ private:
     void updateReportedLatency();
     void publishPendingValues(); // message thread: CC and loader values the audio already uses -> parameters
 
-    // 11-cab-align
-    static constexpr std::array<const char*, 4> kCabAlignIds{param::kCabADelay, param::kCabBDelay, param::kCabAPhase, param::kCabBPhase};
-    using CabAlignValues = std::array<float, 4>; // normalised, order of kCabAlignIds
+    // 11-cab-align, 11-mir-align6
+    struct CabAlignValues { // raw Delay and Phase of every slot
+        std::array<float, DualCabIR::kNumSlots> delay{}, phase{};
+    };
     struct CabAlignKey {
-        std::array<juce::uint32, 2> ir{};
+        std::array<juce::uint32, DualCabIR::kNumSlots> ir{};
         std::uint32_t rig = 0;
         int side = 0;
         bool operator==(const CabAlignKey&) const = default;
     };
+    struct CabAlignMark { // what a result belongs to: these slots with these IRs and values
+        CabAlignKey key;
+        DualCabIR::SlotMask slots{};
+        CabAlignValues values;
+    };
     CabAlignKey cabAlignKey() const;
     CabAlignValues readCabAlignValues() const;
-    void writeCabAlignValues(const CabAlignValues& values);
+    bool stillTrue(const CabAlignMark& mark) const;
     void pollCabAlignment(); // drops what no longer fits
-    struct CabAlignUndo { CabAlignKey key; CabAlignValues before{}, after{}; };
+    struct CabAlignUndo {
+        CabAlignMark after;
+        std::array<std::array<float, 2>, DualCabIR::kNumSlots> before{}; // normalised Delay and Phase
+    };
     CabAlign cabAlign_;
-    CabAlignKey cabAlignKey_; // of cabAlign_
+    CabAlignMark cabAlignMark_; // of cabAlign_; its slots are those that played
+    int cabAlignChoice_ = kCabAlignAuto;
     std::optional<CabAlignUndo> cabAlignUndo_;
     std::atomic<std::uint32_t> rigEpoch_{0}; // +1 with every rig that replaces the playing one: project, preset, program, side
 

@@ -419,9 +419,9 @@ std::vector<TractCard> tractCards() {
              {id + "Hpf", "knob 20..500 20 Hz"}, {id + "Lpf", "knob 2000..20000 20000 Hz"}});
     }
     cards.push_back(slots);
-    cards.push_back({Nav::Cab, "cabPageMore", "card.align", {780, 24, 336, 236}, // 11-cab-align
-                     {{"align", "button ALIGN"}, {"apply", "button APPLY"}, {"undo", "button UNDO"}, {"result", "readout"}}, true});
-    cards.push_back({Nav::Cab, "cabPageMore", "card.secondCab", {780, 268, 336, 236}, // 21-dual-chain
+    cards.push_back({Nav::Cab, "cabPageMore", "card.align", {780, 24, 336, 314}, // 11-cab-align, 11-mir-align6
+                     {{"align", "button ALIGN"}, {"apply", "button APPLY"}, {"undo", "button UNDO"}, {"reference", "switch AUTO|A|B|C|D|E|F 0"}, {"result", "readout"}}, true});
+    cards.push_back({Nav::Cab, "cabPageMore", "card.secondCab", {780, 346, 336, 158}, // 21-dual-chain
                      {{"open", "caption IR SOURCE: NOT DECIDED"}}});
     return cards;
 }
@@ -2060,6 +2060,9 @@ int main(int argc, char** argv) {
         };
         load(0, early);
         load(1, late);
+        load(2, late);
+        load(3, hiss);
+        for (auto* id : {P::kCabSlots[2].on, P::kCabSlots[3].on}) set(proc, id, 0.0f); // first the pair, as before 11-mir-align6
         const float oldB = get(proc, P::kCabBDelay);
         auto editor = std::make_unique<BuzzRigEditor>(proc);
         editor->setVisible(true);
@@ -2109,19 +2112,48 @@ int main(int argc, char** argv) {
             set(proc, P::kCabAOn, 0.0f);
             b[0]->onClick();
             seen.add(look("cab-off"));
+            const float offDelay = get(proc, P::kCabADelay);
+            load(1, late);
+            for (auto* id : {P::kCabAOn, P::kCabSlots[2].on, P::kCabSlots[3].on}) set(proc, id, 1.0f); // four slots, one unlike the others
+            b[0]->onClick();
+            seen.add(look("four"));
+            b[1]->onClick();
+            seen.add(look("four-applied"));
+            const bool four = std::abs(get(proc, P::kCabSlots[0].delay) - 0.77f) < 0.001f && get(proc, P::kCabSlots[2].delay) == 0.0f
+                              && get(proc, P::kCabSlots[2].phase) > 0.5f && get(proc, P::kCabSlots[3].delay) == 0.0f && get(proc, P::kCabSlots[3].phase) < 0.5f;
+            b[2]->onClick();
+            auto* reference = dynamic_cast<EffectCard::Segments*>(card->control("reference"));
+            b[0]->onClick();
+            dynamic_cast<juce::Button*>(reference->getChildComponent(4))->onClick(); // D
+            seen.add(look("reference"));
+            b[0]->onClick();
+            seen.add(look("reference-unlike"));
+            set(proc, P::kCabSlots[3].mute, 1.0f);
+            b[0]->onClick();
+            seen.add(look("reference-off"));
+            reference->keyPressed(juce::KeyPress(juce::KeyPress::leftKey)); // C
+            b[0]->onClick();
+            seen.add(look("reference-c"));
+            set(proc, P::kCabSlots[3].mute, 0.0f);
             const juce::StringArray expected{
-                "READY: PRESS ALIGN TO COMPARE / THE IRS OF CAB A AND CAB B [align]",
-                "SUGGESTED: A  DELAY 0.77 ms  PHASE NORMAL / B  DELAY 0.00 ms  PHASE INVERTED / MATCH 100%. PRESS APPLY TO SET IT [align apply]",
-                "APPLIED: A  DELAY 0.77 ms  PHASE NORMAL / B  DELAY 0.00 ms  PHASE INVERTED / UNDO BRINGS THE OLD VALUES BACK [align undo]",
-                "ALIGNED: A  DELAY 0.77 ms  PHASE NORMAL / B  DELAY 0.00 ms  PHASE INVERTED / ALREADY SET. NOTHING TO APPLY [align undo]",
+                "READY: PRESS ALIGN TO COMPARE / THE SLOTS THAT PLAY [align]",
+                "SUGGESTED: A REF    0.77 ms  NORMAL   / B 100%   0.00 ms  INVERTED    0.0 dB / APPLY SETS DELAY AND PHASE [align apply]",
+                "APPLIED: A REF    0.77 ms  NORMAL   / B 100%   0.00 ms  INVERTED    0.0 dB / UNDO BRINGS THE OLD VALUES BACK [align undo]",
+                "ALIGNED: A REF    0.77 ms  NORMAL   / B 100%   0.00 ms  INVERTED    0.0 dB / ALREADY SET. NOTHING TO APPLY [align undo]",
                 "READY: UNDONE / THE OLD VALUES ARE BACK [align]",
-                "READY: AN IR OR THE RIG HAS CHANGED / PRESS ALIGN AGAIN [align]",
-                "NOT SURE: THE TWO IRS ARE TOO DIFFERENT / NOTHING WAS CHANGED [align]",
-                "READY: SWITCH ON CAB A AND CAB B / ON PAGE 1 FIRST [align]"};
+                "READY: AN IR, A SLOT OR A KNOB HAS CHANGED / PRESS ALIGN AGAIN [align]",
+                "NOT SURE: A REF  / B   5%  KEPT: TOO DIFFERENT / NOTHING WAS CHANGED [align]",
+                "READY: ALIGN NEEDS TWO SLOTS THAT PLAY / CHECK ON, MUTE AND SOLO [align]",
+                "SUGGESTED: A REF    0.77 ms  NORMAL   / B 100%   0.00 ms  INVERTED    0.0 dB / C 100%   0.00 ms  INVERTED    0.0 dB / D   5%  KEPT: TOO DIFFERENT / APPLY SETS DELAY AND PHASE, NOT D [align apply]",
+                "APPLIED: A REF    0.77 ms  NORMAL   / B 100%   0.00 ms  INVERTED    0.0 dB / C 100%   0.00 ms  INVERTED    0.0 dB / D   5%  KEPT: TOO DIFFERENT / UNDO BRINGS THE OLD VALUES BACK [align undo]",
+                "READY: AN IR, A SLOT OR A KNOB HAS CHANGED / PRESS ALIGN AGAIN [align]",
+                "NOT SURE: A   5%  KEPT: TOO DIFFERENT / B   5%  KEPT: TOO DIFFERENT / C   5%  KEPT: TOO DIFFERENT / D REF  / NOTHING WAS CHANGED [align]",
+                "READY: SLOT D DOES NOT PLAY / COMPARE WITH ANOTHER ONE [align]",
+                "SUGGESTED: A 100%   0.77 ms  INVERTED    0.0 dB / B 100%   0.00 ms  NORMAL      0.0 dB / C REF    0.00 ms  NORMAL   / APPLY SETS DELAY AND PHASE [align apply]"};
             juce::StringArray wrong;
             for (int i = 0; i < expected.size(); ++i) if (seen[i] != expected[i]) wrong.add(seen[i]);
-            check(wrong.isEmpty(), "AL2 what the card says and which buttons work in every state", wrong.joinIntoString(" | "));
-            check(only && back && kept && std::abs(a1 - 0.77f) < 0.001f && b1 == 0.0f && ph > 0.5f && oldB != b1,
+            check(wrong.isEmpty() && seen.size() == expected.size(), "AL2 what the card says and which buttons work in every state", wrong.joinIntoString(" | "));
+            check(only && back && kept && four && offDelay == 0.0f && std::abs(a1 - 0.77f) < 0.001f && b1 == 0.0f && ph > 0.5f && oldB != b1,
                   "AL3 ALIGN and a doubtful result change nothing, APPLY sets the three values, UNDO restores the project");
             check(cut.isEmpty(), "AL4 texts whole, buttons reachable, nothing on top of anything at 100, 150 and 200 %", cut.joinIntoString("; "));
         }

@@ -1022,6 +1022,23 @@ void DualCabIR::runSlot(int index, const CabChannelParams& p, const juce::AudioB
     }
 }
 
+DualCabIR::SlotMask DualCabIR::slotsWithIr() const noexcept {
+    SlotMask out{};
+    for (size_t i = 0; i < out.size(); ++i) out[i] = cabs_[i].hasIr.load(std::memory_order_acquire);
+    return out;
+}
+
+DualCabIR::SlotMask DualCabIR::sounding(const SlotParams& slots, const SlotMask& hasIr) noexcept {
+    SlotMask on{};
+    bool anySolo = false;
+    for (size_t i = 0; i < on.size(); ++i) {
+        on[i] = slots[i].enabled && hasIr[i];
+        anySolo = anySolo || (on[i] && slots[i].solo);
+    }
+    for (size_t i = 0; i < on.size(); ++i) on[i] = on[i] && !slots[i].mute && (!anySolo || slots[i].solo);
+    return on;
+}
+
 void DualCabIR::process(juce::AudioBuffer<float>& buffer,
                         const CabChannelParams& cabA,
                         const CabChannelParams& cabB,
@@ -1047,18 +1064,11 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slot
         return;
 
     // Who sounds. An empty slot is off, whatever its switches say.
-    std::array<bool, kNumSlots> sounds{};
-    bool anyOn = false, anySolo = false;
-    for (size_t i = 0; i < slots.size(); ++i) {
-        sounds[i] = slots[i].enabled && cabs_[i].hasIr.load(std::memory_order_acquire);
-        anyOn = anyOn || sounds[i];
-        anySolo = anySolo || (sounds[i] && slots[i].solo);
-    }
-    int numSounding = 0;
-    for (size_t i = 0; i < slots.size(); ++i) {
-        sounds[i] = sounds[i] && !slots[i].mute && (!anySolo || slots[i].solo);
-        numSounding += sounds[i] ? 1 : 0;
-    }
+    const auto hasIr = slotsWithIr();
+    const auto sounds = sounding(slots, hasIr);
+    bool anyOn = false;
+    for (size_t i = 0; i < slots.size(); ++i) anyOn = anyOn || (slots[i].enabled && hasIr[i]);
+    const auto numSounding = static_cast<int>(std::count(sounds.begin(), sounds.end(), true));
     // 1 and 0.70710678 are the law the pair A + B has always had.
     const float scale = numSounding <= 1 ? 1.0f : numSounding == 2 ? 0.70710678f
                                                                    : 1.0f / std::sqrt(static_cast<float>(numSounding));

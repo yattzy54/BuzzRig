@@ -27,7 +27,8 @@ public:
     };
 
     // An empty result means invalid count or rate. Otherwise indices are preserved.
-    static std::vector<Suggestion> analyse(const std::vector<Slot>& slots, int reference, double rate) {
+    // maxDelayMs: the longest Delay of each slot, 10 ms for every slot if left out. A slot that would need more is not proposed.
+    static std::vector<Suggestion> analyse(const std::vector<Slot>& slots, int reference, double rate, const std::vector<double>& maxDelayMs = {}) {
         if (slots.size() < 2 || slots.size() > 6 || !std::isfinite(rate) || rate <= 16000 || rate > 768000)
             return {};
 
@@ -51,18 +52,21 @@ public:
         const IrAlign::Config config;
         const auto aligned = IrAlign::align(valid, reference, rate, config);
         // IrAlign permits +/-10 ms around the reference. Choose the largest
-        // group containing it that fits ONE 10 ms window. Ties favour less
+        // group containing it whose delays all fit their slots. Ties favour less
         // reference delay. Never clamp a lag and claim a false match.
-        const int limit = static_cast<int>(std::floor(rate * 0.01));
+        std::vector<int> limit(n);
+        for (size_t i = 0; i < n; ++i)
+            limit[i] = static_cast<int>(std::floor(rate * 0.001 * (i < maxDelayMs.size() ? maxDelayMs[i] : 10.0)));
         int origin = aligned[ref].delaySamples;
         int most = 0;
         for (const auto& candidate : aligned) {
-            if (!candidate.apply || candidate.delaySamples > aligned[ref].delaySamples)
+            if (!candidate.apply || candidate.delaySamples > aligned[ref].delaySamples
+                || aligned[ref].delaySamples - candidate.delaySamples > limit[ref])
                 continue;
             const int start = candidate.delaySamples;
-            const int count = static_cast<int>(std::count_if(aligned.begin(), aligned.end(), [&](const auto& a) {
-                return a.apply && a.delaySamples >= start && a.delaySamples <= start + limit;
-            }));
+            int count = 0;
+            for (size_t i = 0; i < n; ++i)
+                count += aligned[i].apply && aligned[i].delaySamples >= start && aligned[i].delaySamples - start <= limit[i] ? 1 : 0;
             if (count > most || (count == most && start > origin)) {
                 most = count;
                 origin = start;
@@ -86,7 +90,7 @@ public:
                     else
                         s.reason = Reason::outsideRange;
                 }
-            } else if (delay < 0 || delay > limit || most < 2) {
+            } else if (delay < 0 || delay > limit[i] || most < 2) {
                 s.reason = Reason::exceedsSpan;
             } else {
                 s.reason = Reason::matched;

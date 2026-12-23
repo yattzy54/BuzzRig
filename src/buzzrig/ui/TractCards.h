@@ -20,6 +20,7 @@ public:
     TextReadout() { setInterceptsMouseClicks(false, false); }
     void setLines(juce::StringArray lines) { lines_ = std::move(lines); repaint(); }
     const juce::StringArray& lines() const noexcept { return lines_; }
+    void setColumns() { justification_ = juce::Justification::centredLeft; } // lines of a table
 
     void paint(juce::Graphics& g) override {
         drawInsetPanel(g, getLocalBounds().toFloat(), 4.0f, tokens::surface::bgBase, tokens::border::strong, false);
@@ -29,11 +30,12 @@ public:
         area = area.withSizeKeepingCentre(area.getWidth(), h * lines_.size());
         g.setColour(tokens::text::primary);
         g.setFont(tokens::typography::monoFont(11.0f, true));
-        for (const auto& line : lines_) g.drawText(line, area.removeFromTop(h), juce::Justification::centred);
+        for (const auto& line : lines_) g.drawText(line, area.removeFromTop(h), justification_);
     }
 
 private:
     juce::StringArray lines_;
+    juce::Justification justification_{juce::Justification::centred};
 };
 
 // 12-eq-position: where the EQ stands, and what that means with the present Doubler position. One row beside the Doubler
@@ -251,17 +253,19 @@ inline EffectCard::Spec irSlotsCardSpec() {
     return spec;
 }
 
-// 11-cab-align: suggest Delay and Phase for Cab A and B, apply by a button, undo. Connected by the editor.
+// 11-cab-align, 11-mir-align6: suggest Delay and Phase for the slots that play, apply by a button, undo. Connected by the editor.
 inline EffectCard::Spec alignCardSpec() {
-    return {"card.align", "ALIGN A + B", {},
+    EffectCard::Control reference{"reference", tract::Kind::Switch, "COMPARE WITH", {24, 146, 288, 22}, {"AUTO"}};
+    for (int slot = 0; slot < DualCabIR::kNumSlots; ++slot) reference.options.add(DualCabIR::getSlotName(slot));
+    return {"card.align", "ALIGN", {},
             {tract::button("align", "ALIGN", {24, 98, 90, 28}), tract::button("apply", "APPLY", {123, 98, 90, 28}),
              tract::button("undo", "UNDO", {222, 98, 90, 28}),
-             tract::text("result", {24, 136, 288, 62}, {"DELAY: --   PHASE: --"})}};
+             reference, tract::text("result", {24, 176, 288, 100}, {"DELAY: --   PHASE: --"})}};
 }
 
 // 21-dual-chain, cab side: where the IR of the second branch comes from is not decided, so there is no control.
 inline EffectCard::Spec secondCabCardSpec() {
-    return {"card.secondCab", "SECOND CAB", {}, {tract::caption("open", "IR SOURCE: NOT DECIDED", {20, 140, 296, 14})}};
+    return {"card.secondCab", "SECOND CAB", {}, {tract::caption("open", "IR SOURCE: NOT DECIDED", {20, 104, 296, 14})}};
 }
 
 } // namespace buzzrig

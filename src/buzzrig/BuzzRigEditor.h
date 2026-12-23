@@ -473,7 +473,7 @@ private:
         2303};
     PageSwitch cabPages_{cabPage_, canvas_,
         {{"cabPageMain", "CAB A / B", "CAB page 1: cabinets A and B. Drop an IR file on the left or the right half to load it"},
-         {"cabPageMore", "IR C-F / ALIGN / 2ND", "CAB page 2: IR slots C to F and Align for cabinets A and B. A second cab is planned and does nothing yet"}},
+         {"cabPageMore", "IR C-F / ALIGN / 2ND", "CAB page 2: IR slots C to F and Align for all slots that play. A second cab is planned and does nothing yet"}},
         2304};
     PageSwitch eqPages_{eqPage_, canvas_,
         {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, American EQ, British Console and British Vintage, and the place of the EQ"},

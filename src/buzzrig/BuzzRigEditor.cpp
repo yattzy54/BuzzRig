@@ -885,14 +885,19 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // ---- CAB page 2: Align (11-cab-align) ----
     for (const auto& [control, run, tip] : {
-             std::tuple{"align", &BuzzRigProcessor::measureCabAlignment, "ALIGN: compares cabinets A and B and suggests DELAY and PHASE so that they add up. Changes nothing yet. Slots C to F: set them by ear"},
-             std::tuple{"apply", &BuzzRigProcessor::applyCabAlignment, "APPLY: sets DELAY of both cabinets and PHASE of cabinet B as suggested"},
-             std::tuple{"undo", &BuzzRigProcessor::undoCabAlignment, "UNDO: brings back DELAY and PHASE from before APPLY. Not possible after you change them, an IR or the rig"}})
+             std::tuple{"align", &BuzzRigProcessor::measureCabAlignment, "cabAlign"},
+             std::tuple{"apply", &BuzzRigProcessor::applyCabAlignment, "cabAlignApply"},
+             std::tuple{"undo", &BuzzRigProcessor::undoCabAlignment, "cabAlignUndo"}})
         if (auto* b = dynamic_cast<juce::TextButton*>(alignCard_.control(control))) {
             b->setClickingTogglesState(false);
-            b->setTooltip(tip);
+            b->setTooltip(tips::forControl(tip));
             b->onClick = [this, run = run] { (processor_.*run)(); refreshAlignCard(); showStatus(processor_.getLastStatusMessage()); };
         }
+    if (auto* reference = dynamic_cast<EffectCard::Segments*>(alignCard_.control("reference"))) { // no parameter: what ALIGN looks at
+        reference->setTooltip(tips::forControl("cabAlignRef"));
+        reference->onChange = [this](int i) { processor_.setCabAlignReference(i - 1); refreshAlignCard(); };
+    }
+    if (auto* text = dynamic_cast<TextReadout*>(alignCard_.control("result"))) text->setColumns();
     refreshAlignCard();
     setupIrSlots();
 
@@ -1458,42 +1463,66 @@ void BuzzRigEditor::refreshMultivoicerCard() {
     lanes->setVoices(std::move(voices));
 }
 
+// One slot of the suggestion, in columns: letter, match, DELAY, PHASE, what LEVEL would make it as loud as the reference.
+static juce::String alignRow(int slot, const BuzzRigProcessor::CabAlign& a) {
+    using R = IrMulti::Reason;
+    const auto& s = a.slots[static_cast<size_t>(slot)];
+    const auto head = DualCabIR::getSlotName(slot) + " " + (slot == a.reference ? juce::String("REF ") : juce::String(juce::roundToInt(s.match * 100.0f)).paddedLeft(' ', 3) + "%");
+    const int tenths = juce::roundToInt(s.levelDb * 10.0f);
+    if (s.fits())
+        return head + juce::String(s.delayMs, 2).paddedLeft(' ', 7) + " ms  " + (s.inverted ? "INVERTED" : "NORMAL  ")
+             + (slot == a.reference ? juce::String() : ((tenths > 0 ? "+" : "") + juce::String(tenths / 10.0, 1)).paddedLeft(' ', 7) + " dB");
+    if (slot == a.reference && s.reason != R::silent && s.reason != R::empty && s.reason != R::invalidData) return head;
+    switch (s.reason) {
+        case R::weakCorrelation:  return head + "  KEPT: TOO DIFFERENT";
+        case R::ambiguousPeak:    return head + "  KEPT: NO CLEAR MATCH";
+        case R::outsideRange:     return head + "  KEPT: MORE THAN 10 ms OFF";
+        case R::exceedsSpan:      return head + "  KEPT: DOES NOT FIT DELAY";
+        case R::silent:           return head + "  KEPT: THE IR IS SILENT";
+        case R::invalidReference: return head + "  KEPT: BAD REFERENCE";
+        case R::empty: case R::invalidData: case R::noMatch: case R::matched: break;
+    }
+    return head + "  KEPT: THE IR IS DAMAGED";
+}
+
 void BuzzRigEditor::refreshAlignCard() {
     using S = BuzzRigProcessor::CabAlign::State;
     const auto a = processor_.getCabAlignment();
-    const auto& apvts = processor_.getAPVTS();
-    const bool phaseA = apvts.getRawParameterValue(param::kCabAPhase)->load() >= 0.5f;
-    const std::array<float, 2> now{apvts.getRawParameterValue(param::kCabADelay)->load(), apvts.getRawParameterValue(param::kCabBDelay)->load()};
-    const std::array<bool, 2> phase{phaseA, phaseA != a.flipped};
-    const bool phaseB = apvts.getRawParameterValue(param::kCabBPhase)->load() >= 0.5f;
-    const bool same = juce::exactlyEqual(now[0], a.delayMs[0]) && juce::exactlyEqual(now[1], a.delayMs[1]) && phaseB == phase[1];
-    juce::StringArray lines;
-    const auto row = [&](size_t i) {
-        return juce::String(i == 0 ? "A" : "B") + "  DELAY " + juce::String(a.delayMs[i], 2) + " ms  PHASE " + (phase[i] ? "INVERTED" : "NORMAL");
-    };
+    juce::StringArray lines, kept;
+    for (int i = 0; i < DualCabIR::kNumSlots; ++i) {
+        const auto& s = a.slots[static_cast<size_t>(i)];
+        if (!s.compared) continue;
+        lines.add(alignRow(i, a));
+        if (!s.fits()) kept.add(DualCabIR::getSlotName(i));
+    }
     juce::String label = "READY";
     switch (a.state) {
         case S::Suggested:
-            label = same ? "ALIGNED" : "SUGGESTED";
-            lines = {row(0), row(1), same ? juce::String("ALREADY SET. NOTHING TO APPLY")
-                                          : "MATCH " + juce::String(juce::roundToInt(a.match * 100.0f)) + "%. PRESS APPLY TO SET IT"};
+            label = a.alreadySet ? "ALIGNED" : "SUGGESTED";
+            lines.add(a.alreadySet ? juce::String("ALREADY SET. NOTHING TO APPLY")
+                                   : "APPLY SETS DELAY AND PHASE" + (kept.isEmpty() ? juce::String() : ", NOT " + kept.joinIntoString(" ")));
             break;
-        case S::Applied:  label = "APPLIED"; lines = {row(0), row(1), "UNDO BRINGS THE OLD VALUES BACK"}; break;
-        case S::Undone:   lines = {"UNDONE", "THE OLD VALUES ARE BACK"}; break;
-        case S::Unsure:   label = "NOT SURE"; lines = {"THE TWO IRS ARE TOO DIFFERENT", "NOTHING WAS CHANGED"}; break;
-        case S::CabOff:   lines = {"SWITCH ON CAB A AND CAB B", "ON PAGE 1 FIRST"}; break;
-        case S::Busy:     lines = {"STILL LOADING", "TRY AGAIN IN A MOMENT"}; break;
-        case S::Outdated: lines = {"AN IR OR THE RIG HAS CHANGED", "PRESS ALIGN AGAIN"}; break;
-        case S::Idle:     lines = {"PRESS ALIGN TO COMPARE", "THE IRS OF CAB A AND CAB B"}; break;
+        case S::Applied:      label = "APPLIED"; lines.add("UNDO BRINGS THE OLD VALUES BACK"); break;
+        case S::Undone:       lines = {"UNDONE", "THE OLD VALUES ARE BACK"}; break;
+        case S::Unsure:       label = "NOT SURE"; lines.add("NOTHING WAS CHANGED"); break;
+        case S::TooFew:       lines = {"ALIGN NEEDS TWO SLOTS THAT PLAY", "CHECK ON, MUTE AND SOLO"}; break;
+        case S::ReferenceOff: lines = {"SLOT " + DualCabIR::getSlotName(processor_.getCabAlignReference()) + " DOES NOT PLAY", "COMPARE WITH ANOTHER ONE"}; break;
+        case S::Busy:         lines = {"STILL LOADING", "TRY AGAIN IN A MOMENT"}; break;
+        case S::Outdated:     lines = {"AN IR, A SLOT OR A KNOB HAS CHANGED", "PRESS ALIGN AGAIN"}; break;
+        case S::Idle:         lines = {"PRESS ALIGN TO COMPARE", "THE SLOTS THAT PLAY"}; break;
     }
     const auto state = a.state == S::Applied ? EffectCard::State::Working : EffectCard::State::Off;
     if (alignCard_.getState() != state || alignCard_.stateText() != label) alignCard_.setState(state, label);
     if (auto* text = dynamic_cast<TextReadout*>(alignCard_.control("result")); text != nullptr && text->lines() != lines)
         text->setLines(lines);
+    if (auto* reference = dynamic_cast<EffectCard::Segments*>(alignCard_.control("reference"));
+        reference != nullptr && reference->getSelectedIndex() != processor_.getCabAlignReference() + 1)
+        reference->setSelectedIndex(processor_.getCabAlignReference() + 1);
     const bool free = !processor_.getAbStatus().busy;
-    const bool loading = processor_.isCabIrLoadPending(0) || processor_.isCabIrLoadPending(1);
+    bool loading = false;
+    for (int i = 0; i < DualCabIR::kNumSlots; ++i) loading = loading || processor_.isCabIrLoadPending(i);
     if (auto* b = alignCard_.control("align")) b->setEnabled(free && !loading);
-    if (auto* b = alignCard_.control("apply")) b->setEnabled(free && a.state == S::Suggested && !same);
+    if (auto* b = alignCard_.control("apply")) b->setEnabled(free && a.state == S::Suggested && !a.alreadySet);
     if (auto* b = alignCard_.control("undo")) b->setEnabled(free && a.canUndo);
 }
 
@@ -3637,8 +3666,8 @@ void BuzzRigEditor::resized() {
     secondAmpCard_.setBox({776, 24, 340, 480});
     palmEqCard_.setBox({310, 24, 520, 480});
     irSlotsCard_.setBox({24, 24, 740, 480});
-    alignCard_.setBox({780, 24, 336, 236});
-    secondCabCard_.setBox({780, 268, 336, 236});
+    alignCard_.setBox({780, 24, 336, 314});
+    secondCabCard_.setBox({780, 346, 336, 158});
     eqPositionRow_.setBounds(356, 498, 520, 22); // beside the Doubler list
 
     // PRE-FX page: section switch, the compressor card {20, 52, 400, 420} and the Trance Gate card {440, 52, 680, 420}

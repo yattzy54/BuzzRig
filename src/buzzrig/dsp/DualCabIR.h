@@ -66,6 +66,7 @@ public:
     static constexpr int kNumCabs = 2;  // the original pair, Cab A and Cab B: old states and their migration know only these
     static_assert(kNumSlots >= kNumCabs);
     using SlotParams = std::array<CabChannelParams, kNumSlots>;
+    using SlotMask = std::array<bool, kNumSlots>;
     static constexpr int kNumBuiltinPresets = 4; // 0=Clean 2x12, 1=Rust 4x12, 2=Hot 4x12, 3=BuzzOuter 4x12 Custom
     // Built-in IR level vs the pre-v5 normalisation (RMS 0.38): −2.5 dB matches the reference Dynamic 57 cabs
     // (V2 stage 3, S1 impulse, 80 Hz–8 kHz energy within ±0.2 dB). States < v5 get +2.5 dB on Cab A/B Level.
@@ -143,6 +144,10 @@ public:
     juce::uint32 getIrRevision(int cabIndex) const noexcept {
         return cabIndex >= 0 && cabIndex < kNumSlots ? cabs_[static_cast<size_t>(cabIndex)].revision.load(std::memory_order_acquire) : 0;
     }
+
+    // Who sounds: on, holds an IR, not muted, not silenced by the Solo of another one. The law of process().
+    static SlotMask sounding(const SlotParams& slots, const SlotMask& hasIr) noexcept;
+    SlotMask slotsWithIr() const noexcept;
 
     CabSlotInfo getSlotInfo(int cabIndex) const;
     static juce::String getBuiltinName(int builtinPresetIndex);

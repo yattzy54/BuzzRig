@@ -1,6 +1,5 @@
 #include "BuzzRigProcessor.h"
 #include "ParamGesture.h"
-#include "dsp/IrAlign.h"
 #include "BuzzRigEditor.h"
 #include "card/GlitchCard.h"
 #include "card/ModuleParams.h"
@@ -3016,39 +3015,44 @@ void BuzzRigProcessor::clearCustomCabIr(int cabIndex) {
 }
 
 // ============================================================================
-// 11-cab-align (message thread)
+// 11-cab-align, 11-mir-align6 (message thread)
 // ============================================================================
 
 BuzzRigProcessor::CabAlignKey BuzzRigProcessor::cabAlignKey() const {
-    return {{cabEngine_.getIrRevision(0), cabEngine_.getIrRevision(1)}, rigEpoch_.load(), getAbStatus().active};
+    CabAlignKey key{{}, rigEpoch_.load(), getAbStatus().active};
+    for (size_t i = 0; i < key.ir.size(); ++i) key.ir[i] = cabEngine_.getIrRevision(static_cast<int>(i));
+    return key;
 }
 
 BuzzRigProcessor::CabAlignValues BuzzRigProcessor::readCabAlignValues() const {
-    CabAlignValues v{};
-    for (size_t i = 0; i < v.size(); ++i) v[i] = apvts_.getParameter(kCabAlignIds[i])->getValue();
+    CabAlignValues v;
+    for (size_t i = 0; i < v.delay.size(); ++i) {
+        v.delay[i] = apvts_.getRawParameterValue(param::kCabSlots[i].delay)->load();
+        v.phase[i] = apvts_.getRawParameterValue(param::kCabSlots[i].phase)->load();
+    }
     return v;
 }
 
-// All gestures are open at the same time: one step for the undo of the host. Unchanged parameters are not touched.
-void BuzzRigProcessor::writeCabAlignValues(const CabAlignValues& values) {
-    std::array<juce::RangedAudioParameter*, 4> changed{};
-    for (size_t i = 0; i < values.size(); ++i)
-        if (auto* prm = apvts_.getParameter(kCabAlignIds[i]); !juce::exactlyEqual(prm->getValue(), values[i])) changed[i] = prm;
-    for (auto* prm : changed) if (prm != nullptr) prm->beginChangeGesture();
-    for (size_t i = 0; i < values.size(); ++i) if (changed[i] != nullptr) changed[i]->setValueNotifyingHost(values[i]);
-    for (auto* prm : changed) if (prm != nullptr) prm->endChangeGesture();
+bool BuzzRigProcessor::stillTrue(const CabAlignMark& mark) const {
+    const auto key = cabAlignKey();
+    const auto now = readCabAlignValues();
+    bool same = key.rig == mark.key.rig && key.side == mark.key.side;
+    for (size_t i = 0; i < mark.slots.size(); ++i)
+        same = same && (!mark.slots[i] || (key.ir[i] == mark.key.ir[i] && juce::exactlyEqual(now.delay[i], mark.values.delay[i])
+                                           && juce::exactlyEqual(now.phase[i], mark.values.phase[i])));
+    return same;
 }
 
 void BuzzRigProcessor::pollCabAlignment() {
     using S = CabAlign::State;
     if ((cabAlign_.state == S::Idle && !cabAlignUndo_) || !juce::MessageManager::existsAndIsCurrentThread())
         return;
-    const auto key = cabAlignKey();
-    if (cabAlignUndo_ && (cabAlignUndo_->key != key || cabAlignUndo_->after != readCabAlignValues()))
+    if (cabAlignUndo_ && !stillTrue(cabAlignUndo_->after))
         cabAlignUndo_.reset();
-    if (cabAlign_.state == S::Applied && !cabAlignUndo_)
-        cabAlign_ = {}; // someone went on from there
-    else if (cabAlign_.state != S::Idle && cabAlign_.state != S::Outdated && cabAlignKey_ != key) {
+    if (cabAlign_.state == S::Applied) {
+        if (!cabAlignUndo_) cabAlign_ = {}; // someone went on from there
+    } else if (cabAlign_.state != S::Idle && cabAlign_.state != S::Outdated
+               && (!stillTrue(cabAlignMark_) || getPlayingCabSlots() != cabAlignMark_.slots)) {
         const bool lost = cabAlign_.state == S::Suggested;
         cabAlign_ = {};
         if (lost) cabAlign_.state = S::Outdated;
@@ -3059,7 +3063,20 @@ BuzzRigProcessor::CabAlign BuzzRigProcessor::getCabAlignment() {
     pollCabAlignment();
     auto out = cabAlign_;
     out.canUndo = cabAlignUndo_.has_value();
+    out.alreadySet = out.state == CabAlign::State::Suggested;
+    const auto now = readCabAlignValues();
+    for (size_t i = 0; i < out.slots.size(); ++i)
+        if (const auto& s = out.slots[i]; s.fits())
+            out.alreadySet = out.alreadySet && juce::exactlyEqual(now.delay[i], s.delayMs) && (now.phase[i] >= 0.5f) == s.inverted;
     return out;
+}
+
+void BuzzRigProcessor::setCabAlignReference(int slot) {
+    if (std::exchange(cabAlignChoice_, juce::jlimit(kCabAlignAuto, DualCabIR::kNumSlots - 1, slot)) == slot) return;
+    if (cabAlign_.state == CabAlign::State::Applied) return; // UNDO still belongs to it
+    const bool lost = cabAlign_.state == CabAlign::State::Suggested;
+    cabAlign_ = {};
+    if (lost) cabAlign_.state = CabAlign::State::Outdated;
 }
 
 void BuzzRigProcessor::measureCabAlignment() {
@@ -3067,33 +3084,48 @@ void BuzzRigProcessor::measureCabAlignment() {
     publishPendingValues(); // an IR that has just arrived also switches its cab on
     pollCabAlignment();
     cabAlign_ = {};
-    cabAlignKey_ = cabAlignKey();
+    const auto plays = getPlayingCabSlots();
+    cabAlignMark_ = {cabAlignKey(), plays, readCabAlignValues()};
     const auto finish = [this](S state) { cabAlign_.state = state; };
-    const auto loading = [this] { return getAbStatus().busy || cabEngine_.isLoadPending(0) || cabEngine_.isLoadPending(1); };
+    const auto loading = [this] {
+        bool any = getAbStatus().busy;
+        for (int i = 0; i < DualCabIR::kNumSlots; ++i) any = any || cabEngine_.isLoadPending(i);
+        return any;
+    };
     if (loading()) return finish(S::Busy);
-    if (!getBool(param::kCabAOn) || !getBool(param::kCabBOn)) return finish(S::CabOff);
+    if (std::count(plays.begin(), plays.end(), true) < 2) return finish(S::TooFew);
+    const int ref = cabAlignChoice_ != kCabAlignAuto ? cabAlignChoice_ : static_cast<int>(std::find(plays.begin(), plays.end(), true) - plays.begin());
+    if (!plays[static_cast<size_t>(ref)]) return finish(S::ReferenceOff);
 
-    std::array<juce::AudioBuffer<float>, 2> irs;
-    std::array<double, 2> rates{};
-    std::vector<IrAlign::Slot> slots;
-    for (int i = 0; i < 2; ++i) {
-        const auto n = static_cast<size_t>(i);
-        if (!cabEngine_.getConvolvedIr(i, irs[n], rates[n])) return finish(S::Busy);
-        slots.push_back({irs[n].getArrayOfReadPointers(), irs[n].getNumChannels(), irs[n].getNumSamples()});
+    std::array<juce::AudioBuffer<float>, DualCabIR::kNumSlots> irs;
+    std::vector<IrMulti::Slot> slots(irs.size()); // a slot that does not play stays empty
+    std::vector<double> longest(irs.size());
+    double rate = 0.0;
+    for (size_t i = 0; i < irs.size(); ++i) {
+        longest[i] = apvts_.getParameterRange(param::kCabSlots[i].delay).end;
+        if (!plays[i]) continue;
+        double own = 0.0;
+        if (!cabEngine_.getConvolvedIr(static_cast<int>(i), irs[i], own) || (rate > 0.0 && !juce::exactlyEqual(own, rate))) return finish(S::Busy);
+        rate = own;
+        slots[i] = {irs[i].getArrayOfReadPointers(), irs[i].getNumChannels(), irs[i].getNumSamples()};
     }
     // A loader thread or prepareToPlay() may have come in between.
-    if (loading() || !juce::exactlyEqual(rates[0], rates[1])) return finish(S::Busy);
-    if (cabAlignKey() != cabAlignKey_) return finish(S::Outdated);
+    if (loading()) return finish(S::Busy);
+    if (cabAlignKey() != cabAlignMark_.key) return finish(S::Outdated);
 
-    const auto result = IrAlign::align(slots, 0, rates[0]);
-    if (!result[0].apply || !result[1].apply) return finish(S::Unsure);
-    for (size_t i = 0; i < 2; ++i) {
-        const auto* prm = apvts_.getParameter(kCabAlignIds[i]);
-        cabAlign_.delayMs[i] = prm->convertFrom0to1(prm->convertTo0to1(static_cast<float>(IrAlign::delayMs(result[i], rates[0]))));
+    const auto result = IrMulti::analyse(slots, ref, rate, longest);
+    if (result.empty()) return finish(S::Unsure);
+    const bool refPhase = cabAlignMark_.values.phase[static_cast<size_t>(ref)] >= 0.5f;
+    int fits = 0;
+    for (size_t i = 0; i < result.size(); ++i) {
+        const auto* prm = apvts_.getParameter(param::kCabSlots[i].delay);
+        const auto& r = result[i];
+        cabAlign_.slots[i] = {plays[i], r.reason, prm->convertFrom0to1(prm->convertTo0to1(static_cast<float>(r.delayMs))), refPhase != r.invert,
+                              static_cast<float>(r.confidence()), static_cast<float>(r.gainDb)};
+        fits += cabAlign_.slots[i].fits() ? 1 : 0;
     }
-    cabAlign_.flipped = result[1].invert;
-    cabAlign_.match = static_cast<float>(std::min(1.0, std::abs(result[1].correlation)));
-    finish(S::Suggested);
+    cabAlign_.reference = ref;
+    finish(fits >= 2 ? S::Suggested : S::Unsure);
 }
 
 void BuzzRigProcessor::applyCabAlignment() {
@@ -3101,14 +3133,26 @@ void BuzzRigProcessor::applyCabAlignment() {
     pollCabAlignment();
     if (cabAlign_.state != CabAlign::State::Suggested || getAbStatus().busy)
         return;
-    const auto before = readCabAlignValues();
-    auto target = before;
-    for (size_t i = 0; i < 2; ++i) target[i] = apvts_.getParameter(kCabAlignIds[i])->convertTo0to1(cabAlign_.delayMs[i]);
-    target[3] = (before[2] >= 0.5f) != cabAlign_.flipped ? 1.0f : 0.0f;
-    writeCabAlignValues(target);
-    cabAlignUndo_ = CabAlignUndo{cabAlignKey_, before, readCabAlignValues()};
+    CabAlignUndo undo;
+    std::vector<ParamValue> values;
+    juce::StringArray names;
+    for (size_t i = 0; i < cabAlign_.slots.size(); ++i) {
+        const auto& s = cabAlign_.slots[i];
+        if (!s.fits()) continue;
+        auto* delay = apvts_.getParameter(param::kCabSlots[i].delay);
+        auto* phase = apvts_.getParameter(param::kCabSlots[i].phase);
+        undo.before[i] = {delay->getValue(), phase->getValue()};
+        undo.after.slots[i] = true;
+        values.push_back({delay, delay->convertTo0to1(s.delayMs)});
+        values.push_back({phase, s.inverted ? 1.0f : 0.0f});
+        names.add(DualCabIR::getSlotName(static_cast<int>(i)));
+    }
+    setAsGesture(values);
+    undo.after.key = cabAlignMark_.key;
+    undo.after.values = readCabAlignValues();
+    cabAlignUndo_ = undo;
     cabAlign_.state = CabAlign::State::Applied;
-    setStatusMessage("Cab A and B aligned");
+    setStatusMessage("Cab " + names.joinIntoString(", ") + " aligned");
 }
 
 void BuzzRigProcessor::undoCabAlignment() {
@@ -3116,12 +3160,18 @@ void BuzzRigProcessor::undoCabAlignment() {
     pollCabAlignment();
     if (!cabAlignUndo_ || getAbStatus().busy)
         return;
-    const auto before = cabAlignUndo_->before;
+    const auto undo = *cabAlignUndo_;
     cabAlignUndo_.reset();
-    writeCabAlignValues(before);
+    std::vector<ParamValue> values;
+    for (size_t i = 0; i < undo.before.size(); ++i)
+        if (undo.after.slots[i]) {
+            values.push_back({apvts_.getParameter(param::kCabSlots[i].delay), undo.before[i][0]});
+            values.push_back({apvts_.getParameter(param::kCabSlots[i].phase), undo.before[i][1]});
+        }
+    setAsGesture(values);
     cabAlign_ = {};
     cabAlign_.state = CabAlign::State::Undone;
-    cabAlignKey_ = cabAlignKey();
+    cabAlignMark_ = {cabAlignKey(), getPlayingCabSlots(), readCabAlignValues()};
     setStatusMessage("Cab alignment undone");
 }
 
