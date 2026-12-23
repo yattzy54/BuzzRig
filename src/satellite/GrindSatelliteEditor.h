@@ -6,6 +6,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/EmbeddedFontLook.h"
 #include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/GrindSatelliteProcessor.h"
 
@@ -16,7 +17,7 @@
 
 namespace buzzrig::satellite {
 
-class GrindSatelliteLookAndFeel : public juce::LookAndFeel_V4 {
+class GrindSatelliteLookAndFeel : public EmbeddedFontLook {
 public:
     void drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h, float pos, float startAngle, float endAngle,
                           juce::Slider& s) override {
@@ -139,6 +140,7 @@ public:
         pdcLabel_.setJustificationType(juce::Justification::centredRight);
         modeAttach_->sendInitialUpdate();
         refreshPdc();
+        embedSliderBoxFonts(*this);
         setSize(560, 320);
         startTimerHz(4);
     }

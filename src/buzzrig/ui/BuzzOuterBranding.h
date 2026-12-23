@@ -224,19 +224,6 @@ inline void drawCrtGlitchHorizon(juce::Graphics& g,
     }
 }
 
-inline void drawSpectrumHairline(juce::Graphics& g, juce::Rectangle<float> bar) {
-    if (bar.isEmpty())
-        return;
-
-    juce::ColourGradient grad(kBuzzRed, bar.getX(), bar.getY(),
-                              kBuzzBlue, bar.getRight(), bar.getY(), false);
-    grad.addColour(0.25, kBuzzOrange);
-    grad.addColour(0.50, kBuzzYellow);
-    grad.addColour(0.75, kBuzzGreen);
-    g.setGradientFill(grad);
-    g.fillRect(bar);
-}
-
 inline void drawHazardTrim(juce::Graphics& g,
                            juce::Rectangle<float> strip,
                            juce::Colour yellowCol,

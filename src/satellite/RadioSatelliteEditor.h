@@ -7,6 +7,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/EmbeddedFontLook.h"
 #include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/RadioSatelliteProcessor.h"
 
@@ -18,7 +19,7 @@
 
 namespace buzzrig::satellite {
 
-class RadioSatelliteLookAndFeel : public juce::LookAndFeel_V4 {
+class RadioSatelliteLookAndFeel : public EmbeddedFontLook {
 public:
     void drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h, float pos, float startAngle, float endAngle,
                           juce::Slider&) override {
@@ -137,6 +138,7 @@ public:
         limitLabel_.setColour(juce::Label::textColourId, tokens::status::clipRed);
         limitLabel_.setFont(tokens::typography::monoFont(12.0f, true));
 
+        embedSliderBoxFonts(*this);
         setSize(820, 340);
         refresh();
         startTimerHz(15);   // follows host automation and state restore

@@ -82,7 +82,7 @@ public:
     }
 
     static juce::TextLayout layout(const juce::String& text) {
-        const juce::Font font(juce::FontOptions(13.0f));
+        const juce::Font font = tokens::typography::displayFont(13.0f, false);
         const auto wide = [&font](const juce::String& t) {
             return juce::GlyphArrangement::getStringWidth(font, t) > static_cast<float>(kMaxTextWidth);
         };

@@ -17,7 +17,7 @@ namespace buzzrig {
 
 class PageSwitch {
 public:
-    // Of the buttons, in the coordinates of the bar: right of the amp selector (x 392..748, y 682..738) on every tab.
+    // Of the buttons, in the coordinates of the bar: right of the amp selector (x 392..748, y 675..742) on every tab.
     static constexpr int kRight = 1122, kTop = 697, kHeight = 26, kGap = 6, kWidth = 180;
 
     struct Entry {

@@ -131,13 +131,6 @@ juce_add_binary_data(BuzzRigAssets
         src/buzzrig/assets/plate_rust.png
         src/buzzrig/assets/plate_hot.png
         src/buzzrig/assets/plate_buzz.png
-        src/buzzrig/assets/amp_buzz_head.jpg
-        src/buzzrig/assets/amp_clean_grille.jpg
-        src/buzzrig/assets/amp_rust_grille.jpg
-        src/buzzrig/assets/amp_hot_grille.jpg
-        src/buzzrig/assets/amp_clean_badge_band.jpg
-        src/buzzrig/assets/amp_rust_badge_band.jpg
-        src/buzzrig/assets/amp_hot_badge_band.jpg
         src/buzzrig/assets/eq_header_badge.png
         src/buzzrig/assets/eq_rack_ear_l.png
         src/buzzrig/assets/eq_rack_ear_r.png

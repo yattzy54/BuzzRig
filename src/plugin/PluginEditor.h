@@ -2,12 +2,13 @@
 
 #include <juce_gui_extra/juce_gui_extra.h>
 #include "PluginProcessor.h"
+#include "buzzrig/ui/EmbeddedFontLook.h"
 #include "buzzrig/ui/NoticesPanel.h"
 #include "buzzrig/ui/TipWindow.h"
 
 #include <array>
 
-class PolyShiftLookAndFeel : public juce::LookAndFeel_V4 {
+class PolyShiftLookAndFeel : public buzzrig::EmbeddedFontLook {
 public:
     PolyShiftLookAndFeel();
 

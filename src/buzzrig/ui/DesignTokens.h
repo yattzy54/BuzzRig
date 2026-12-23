@@ -82,18 +82,28 @@ inline constexpr float labelTracking = 0.12f;
 // The plain mono face is the variable file: without axis settings it is its default instance, Regular 400.
 enum class Face { displayPlain, displayBold, monoPlain, monoBold };
 
-inline juce::Typeface::Ptr typeface(Face face) {
-    const auto load = [](const char* data, int size) {
+// The faces live as long as JUCE: deleted with its other singletons when the last window or processor of this binary is gone,
+// loaded again for the next one. Not a plain static: that would be released while the library is unloaded, after JUCE.
+class EmbeddedFaces : private juce::DeletedAtShutdown {
+public:
+    ~EmbeddedFaces() override { clearSingletonInstance(); }
+    juce::Typeface::Ptr get(Face face) const { return faces_[static_cast<size_t>(face)]; }
+
+    JUCE_DECLARE_SINGLETON_INLINE(EmbeddedFaces, false)
+
+private:
+    EmbeddedFaces() = default;
+    static juce::Typeface::Ptr load(const char* data, int size) {
         return juce::Typeface::createSystemTypefaceFor(data, static_cast<size_t>(size));
-    };
-    static const std::array<juce::Typeface::Ptr, 4> faces {
+    }
+    const std::array<juce::Typeface::Ptr, 4> faces_ {
         load(buzzrig_fonts::BarlowCondensedMedium_ttf, buzzrig_fonts::BarlowCondensedMedium_ttfSize),
         load(buzzrig_fonts::BarlowCondensedSemiBold_ttf, buzzrig_fonts::BarlowCondensedSemiBold_ttfSize),
         load(buzzrig_fonts::JetBrainsMonowght_ttf, buzzrig_fonts::JetBrainsMonowght_ttfSize),
         load(buzzrig_fonts::JetBrainsMonoBold_ttf, buzzrig_fonts::JetBrainsMonoBold_ttfSize),
     };
-    return faces[static_cast<size_t>(face)];
-}
+};
+inline juce::Typeface::Ptr typeface(Face face) { return EmbeddedFaces::getInstance()->get(face); }
 
 // `size` is the JUCE height of a line, not the em size: 1.2 em for Barlow Condensed, 1.32 em for JetBrains Mono.
 inline juce::Font displayFont(float size, bool bold = true, float tracking = 0.0f) {

@@ -4,6 +4,7 @@
 
 #include "BuzzRigLookAndFeel.h"
 #include "BuzzOuterBranding.h"
+#include "GlassAmp.h"
 #include "TipTexts.h"
 #include "TipWindow.h"
 #include "../dsp/BuzzRigEffects.h"
@@ -721,12 +722,14 @@ class DualSpeakerStack : public juce::Component, public SpotTips {
 public:
     DualSpeakerStack() = default;
 
-    void setAmpChannel(int ch) {
-        if (ampChannel_ != ch) {
-            ampChannel_ = std::clamp(ch, 0, 3);
-            repaint();
-        }
+    void setAmp(int ch, bool on) {
+        ch = std::clamp(ch, 0, glass::kAmps - 1);
+        if (ampChannel_ == ch && ampOn_ == on) return;
+        ampChannel_ = ch;
+        ampOn_ = on;
+        repaint(getAmpHeadRect().getSmallestIntegerContainer());
     }
+    size_t headPictureBytes() const { return head_.pictureBytes(); }
 
     void setCabA(bool enabled, float pos01, float dist01, const juce::String& name,
                  int presetIdx = 2, bool isCustomIr = false) {
@@ -764,8 +767,8 @@ public:
         const auto headRect = getAmpHeadRect();
         const auto cabRect  = getCabinetRect();
 
-        // ---- Upper Mini Amp Head ----
-        drawBrushedMetalPanel(g, headRect, juce::Colour{0xff1a1c22}, juce::Colour{0xff0e1014}, 6.0f, 0.06f);
+        // ---- Amp head: the picture of the AMP page. A click opens that tab ----
+        head_.draw(g, headRect, ampChannel_, ampOn_);
 
         // Riveted steel corner armor bumpers
         auto drawCorners = [&](juce::Rectangle<float> r) {
@@ -780,72 +783,7 @@ public:
                 drawSocketScrew(g, {corner.x + cs * 0.5f, corner.y + cs * 0.5f}, 2.4f);
             }
         };
-        drawCorners(headRect);
-
-        const bool isBuzzAmp = (ampChannel_ == 3);
         const bool isBuzzCab = (presetA_ == 3 || presetB_ == 3 || customA_ || customB_);
-
-        const juce::Colour glowCol = (ampChannel_ == 0) ? tokens::accent::neonCyanBright
-                                   : (ampChannel_ == 1) ? juce::Colour{0xff1b88ff}
-                                   : (ampChannel_ == 2) ? tokens::accent::cyberPurple
-                                                        : tokens::accent::neonCyan;
-        const auto grille = headRect.reduced(14.0f, 12.0f).withHeight(headRect.getHeight() * 0.50f);
-        if (isBuzzAmp) {
-            const auto& gImg = getAmpBuzzHead();
-            if (gImg.isValid()) {
-                g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-                g.drawImage(gImg, grille, juce::RectanglePlacement::centred);
-            }
-        } else {
-            const auto& gImg = getAmpGrille(ampChannel_);
-            if (gImg.isValid()) {
-                g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-                g.drawImage(gImg, grille, juce::RectanglePlacement::stretchToFit);
-            } else {
-                drawHexMeshFill(g, grille, 3.0f, 78.0f, 0.85f, 0.18f, glowCol);
-            }
-            static constexpr const char* kChNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
-            g.setColour(glowCol.withAlpha(0.95f));
-            g.setFont(tokens::typography::displayFont(14.0f, true, tokens::typography::labelTracking));
-            g.drawText(kChNames[ampChannel_], grille, juce::Justification::centred);
-        }
-        g.setColour(glowCol.withAlpha(isBuzzAmp ? 0.60f : 0.45f));
-        g.drawRoundedRectangle(headRect.reduced(1.0f), 6.0f, 1.1f);
-
-        // Lower mini faceplate
-        const auto plate = headRect.reduced(14.0f, 10.0f).withTrimmedTop(grille.getHeight() + 8.0f);
-        if (isBuzzAmp)
-            buzz::drawSpectrumHairline(g, juce::Rectangle<float>(plate.getX(), plate.getY() - 2.0f, plate.getWidth(), 2.0f));
-        finish::face(g, plate, 3.0f, juce::Colour{0xff0c0f16});
-
-        // 7 mini knobs
-        const float kw = 11.0f;
-        const float kStart = plate.getX() + 92.0f;
-        const float kStep = (plate.getWidth() - 180.0f) / 6.0f;
-        for (int i = 0; i < 7; ++i) {
-            const float kx = kStart + static_cast<float>(i) * kStep;
-            const float ky = plate.getCentreY();
-            finish::shadow(g,finish::disc({kx,ky},kw*0.5f),kw*0.5f);
-            finish::lens(g,{kx,ky},kw*0.5f,juce::Colour(0xff232a36));
-            g.setColour(glowCol.withAlpha(isBuzzAmp ? 0.72f : 0.45f));
-            g.drawEllipse(kx - kw * 0.5f, ky - kw * 0.5f, kw, kw, 0.9f);
-            g.setColour(juce::Colours::white.withAlpha(0.65f));
-            g.drawLine(kx, ky, kx, ky - kw * 0.42f, 1.0f);
-        }
-
-        // Mini logo badge
-        if (isBuzzAmp) {
-            buzz::drawSign(g, juce::Rectangle<float>(plate.getRight() - 42.0f, plate.getCentreY() - 11.0f, 22.0f, 22.0f),
-                           glowCol, true);
-        } else {
-            g.setColour(palette::kTextPrimary.withAlpha(0.9f));
-            g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
-            g.drawText("T3K", plate.withTrimmedLeft(plate.getWidth() - 60.0f).withTrimmedRight(10.0f),
-                       juce::Justification::centredRight);
-        }
-
-        // Pilot LED
-        drawLedJewel(g, {plate.getRight()-59.5f, plate.getCentreY()}, 2.5f, true, glowCol);
 
         // ---- Lower 2x12 Dual Speaker Cabinet ----
         drawBrushedMetalPanel(g, cabRect,
@@ -886,13 +824,13 @@ public:
                 const auto pill = juce::Rectangle<float>(spk.x - 36.0f, cy - 16.0f, 72.0f, 13.0f);
                 finish::face(g, pill, 3.0f, palette::kBuzzYellow.withAlpha(0.20f));
                 g.setColour(palette::kBuzzYellow);
-                g.setFont(juce::FontOptions(8.0f, juce::Font::bold));
+                g.setFont(tokens::typography::displayFont(8.0f));
                 g.drawText("CUSTOM IR", pill, juce::Justification::centred);
             }
             const juce::String cap = (!isCustom && presetIdx == 3)
                                          ? "BUZZ 4x12 • LOAD .WAV"
                                          : name;
-            g.setFont(juce::FontOptions(9.5f, juce::Font::bold));
+            g.setFont(tokens::typography::monoFont(9.5f, true));
             g.setColour(enabled ? (isCustom ? palette::kCyan : palette::kTextSecondary)
                                 : palette::kTextMuted.withAlpha(0.5f));
             g.drawText(cap, static_cast<int>(spk.x - coneR), static_cast<int>(cy),
@@ -1097,7 +1035,9 @@ private:
             g.drawHorizontalLine(static_cast<int>(y), -10.0f, 10.0f);
     }
 
+    GlassAmpHead head_;
     int ampChannel_ = 2;
+    bool ampOn_ = true;
     bool cabAOn_ = true, cabBOn_ = true;
     int presetA_ = 2, presetB_ = 1;
     bool customA_ = false, customB_ = false;
@@ -1105,166 +1045,6 @@ private:
     float posB_ = 0.45f, distB_ = 0.25f;
     juce::String cabAName_{"CAB A"}, cabBName_{"CAB B"};
     int draggingMic_ = -1;
-};
-
-// ============================================================================
-// 6. RigQuickSwitcher — Bottom Floating 3-Amp / 3-Cab Linked Silhouette Strip
-// ============================================================================
-class RigQuickSwitcher : public juce::Component, public SpotTips {
-public:
-    RigQuickSwitcher() {
-        setMouseCursor(juce::MouseCursor::PointingHandCursor);
-        setRepaintsOnMouseActivity(true);
-    }
-
-    void setState(int activeAmp, int activeCab, bool linked) {
-        if (activeAmp_ != activeAmp || activeCab_ != activeCab || linked_ != linked) {
-            activeAmp_ = std::clamp(activeAmp, 0, 3);
-            activeCab_ = std::clamp(activeCab, 0, 3);
-            linked_ = linked;
-            repaint();
-        }
-    }
-
-    juce::String getTooltip() override {
-        if (hoveredLink_) return tips::forParam("ampCabLink");
-        if (hoveredSlot_ < 0) return {};
-        return hoveredIsCab_ ? tips::forControl("rigCab") : tips::forParam("ampChannel");
-    }
-    juce::Rectangle<int> tipArea() const override {
-        return hoveredLink_ ? juce::Rectangle<int>(0, 0, 42, getHeight())
-                            : getSlotRect(0).getUnion(getSlotRect(3)).toNearestInt(); // one text for all four
-    }
-
-    std::function<void(int ampIdx)> onSelectAmp;
-    std::function<void(int cabIdx)> onSelectCab;
-    std::function<void()> onToggleLink;
-
-    void paint(juce::Graphics& g) override {
-        static constexpr const char* kNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
-
-        // Chain-link icon on left
-        const float lx = 22.0f;
-        const float ly = 21.0f;
-        const auto linkCol = (linked_ || hoveredLink_) ? tokens::accent::neonCyanBright : tokens::text::muted;
-        if (linked_)
-            drawNeonGlowEllipse(g, {lx, ly}, 14.0f, 0.5f);
-        g.setColour(linkCol);
-        g.drawRoundedRectangle(lx - 11.0f, ly - 3.5f, 12.0f, 7.0f, 3.5f, 1.6f);
-        g.drawRoundedRectangle(lx - 2.0f, ly - 3.5f, 12.0f, 7.0f, 3.5f, 1.6f);
-
-        // 4 columns: Top half = AMP HEAD, Bottom half = 2x12 CABINET (O O)
-        for (int i = 0; i < 4; ++i) {
-            const auto slot = getSlotRect(i);
-            const auto ampRect = juce::Rectangle<float>(slot.getX() + 3.0f, slot.getY(), slot.getWidth() - 6.0f, 15.0f);
-            const auto cabRect = juce::Rectangle<float>(slot.getX(), slot.getY() + 18.0f, slot.getWidth(), 22.0f);
-
-            const bool ampOn = (i == activeAmp_);
-            const bool cabOn = (i == activeCab_);
-            const bool ampHov = (hoveredSlot_ == i && !hoveredIsCab_);
-            const bool cabHov = (hoveredSlot_ == i && hoveredIsCab_);
-
-            // --- AMP HEAD (top half) ---
-            if (ampOn)
-                drawNeonGlowRect(g, ampRect, 2.5f, 0.65f);
-            finish::face(g, ampRect, 2.5f, ampOn ? tokens::accent::neonCyan : (ampHov ? tokens::surface::metalBrushed : tokens::surface::bgPanel));
-            g.setColour(ampOn ? tokens::accent::neonCyanBright : (ampHov ? tokens::accent::neonCyanBright : tokens::border::strong));
-            g.drawRoundedRectangle(ampRect, 2.5f, ampOn ? 1.2f : 1.0f);
-            // Mini faceplate line + pilot dot
-            g.setColour(ampOn ? tokens::surface::bgBase.withAlpha(0.75f) : tokens::border::subtle);
-            g.drawHorizontalLine(static_cast<int>(ampRect.getCentreY() + 2.0f), ampRect.getX() + 6.0f, ampRect.getRight() - 10.0f);
-            g.setColour(ampOn ? tokens::surface::bgBase : tokens::text::muted);
-            g.fillEllipse(ampRect.getRight() - 8.5f, ampRect.getCentreY() + 0.5f, 3.0f, 3.0f);
-
-            // --- 2x12 SPEAKER CABINET "O O" (bottom half) ---
-            if (cabOn)
-                drawNeonGlowRect(g, cabRect, 3.0f, 0.85f);
-            if (cabOn && i == 3) {
-                drawHexMeshFill(g, cabRect, 3.0f, 44.0f, 0.65f, 0.72f, tokens::accent::neonCyan);
-            } else {
-                finish::face(g, cabRect, 3.0f, cabOn ? tokens::accent::neonCyan : (cabHov ? tokens::surface::metalBrushed : tokens::surface::bgPanel));
-            }
-            g.setColour(cabOn ? tokens::accent::neonCyanBright : (cabHov ? tokens::accent::neonCyanBright : tokens::border::strong));
-            g.drawRoundedRectangle(cabRect, 3.0f, cabOn ? 1.4f : 1.0f);
-
-            // Two crisp speaker cone rings (O O)
-            const float sr = 6.2f;
-            const float cy = cabRect.getCentreY();
-            const float c1x = cabRect.getCentreX() - 11.0f;
-            const float c2x = cabRect.getCentreX() + 11.0f;
-            const auto spkCol = cabOn ? tokens::surface::bgBase : (cabHov ? tokens::text::primary : tokens::text::secondary);
-            g.setColour(spkCol);
-            g.drawEllipse(c1x - sr, cy - sr, sr * 2.0f, sr * 2.0f, 1.8f);
-            g.drawEllipse(c2x - sr, cy - sr, sr * 2.0f, sr * 2.0f, 1.8f);
-            g.fillEllipse(c1x - 1.6f, cy - 1.6f, 3.2f, 3.2f);
-            g.fillEllipse(c2x - 1.6f, cy - 1.6f, 3.2f, 3.2f);
-
-            // Label
-            g.setColour((ampOn || cabOn) ? tokens::accent::neonCyanBright : tokens::text::muted);
-            g.setFont(tokens::typography::displayFont(11.f, true, 0.06f));
-            g.drawText(kNames[i], slot.withTrimmedTop(41.0f), juce::Justification::centred);
-        }
-    }
-
-    void mouseMove(const juce::MouseEvent& e) override {
-        const bool nextLink = (e.x < 42);
-        int nextSlot = -1;
-        bool nextCab = false;
-        if (!nextLink) {
-            for (int i = 0; i < 4; ++i) {
-                const auto slot = getSlotRect(i);
-                if (slot.contains(e.position)) {
-                    nextSlot = i;
-                    nextCab = (e.position.y >= slot.getY() + 17.0f);
-                    break;
-                }
-            }
-        }
-        if (nextLink != hoveredLink_ || nextSlot != hoveredSlot_ || nextCab != hoveredIsCab_) {
-            hoveredLink_ = nextLink;
-            hoveredSlot_ = nextSlot;
-            hoveredIsCab_ = nextCab;
-            repaint();
-        }
-    }
-
-    void mouseExit(const juce::MouseEvent&) override {
-        if (hoveredLink_ || hoveredSlot_ != -1) {
-            hoveredLink_ = false;
-            hoveredSlot_ = -1;
-            repaint();
-        }
-    }
-
-    void mouseDown(const juce::MouseEvent& e) override {
-        if (e.x < 42) {
-            if (onToggleLink) onToggleLink();
-            return;
-        }
-        for (int i = 0; i < 4; ++i) {
-            const auto slot = getSlotRect(i);
-            if (slot.contains(e.position)) {
-                if (e.position.y < slot.getY() + 17.0f) {
-                    if (onSelectAmp) onSelectAmp(i);
-                } else {
-                    if (onSelectCab) onSelectCab(i);
-                }
-                return;
-            }
-        }
-    }
-
-private:
-    juce::Rectangle<float> getSlotRect(int i) const {
-        return juce::Rectangle<float>(48.0f + static_cast<float>(i) * 76.0f, 1.0f, 68.0f, 54.0f);
-    }
-
-    int activeAmp_ = 2;
-    int activeCab_ = 2;
-    bool linked_ = true;
-    int hoveredSlot_ = -1;
-    bool hoveredIsCab_ = false;
-    bool hoveredLink_ = false;
 };
 
 // ============================================================================

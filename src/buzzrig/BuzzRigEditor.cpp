@@ -321,7 +321,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setupToggle(driveMain_, pedalNamOnBtn_, param::kPedalNamOn, palette::kAmber);
     pedalNamOnBtn_.setComponentID("pedalNamOn");
     pedalNamLabel_.setComponentID("pedalNamStatus");
-    pedalNamLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    pedalNamLabel_.setFont(tokens::typography::monoFont(11.0f, true));
     pedalNamLabel_.setMinimumHorizontalScale(1.0f);
     driveMain_.addAndMakeVisible(pedalNamLabel_);
     auto stylePedalAction = [&](juce::TextButton& b, const char* id, juce::Colour col) {
@@ -349,14 +349,15 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kPedalIn_->slider->setComponentID("pedalNamIn");
     kPedalOut_->slider->setComponentID("pedalNamOut");
 
-    // 3. AMP PAGE (NAM / TONE3000 strip + 7 Hardware Amp Knobs)
-    ampSlotNameLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    // 3. AMP PAGE (NAM / TONE3000 strip, 8 knobs on the picture of GlassAmpPage)
+    ampSlotNameLabel_.setFont(tokens::typography::monoFont(11.0f, true));
     ampSlotNameLabel_.setColour(juce::Label::textColourId, palette::kTextSecondary);
     ampMain_.addAndMakeVisible(ampSlotNameLabel_);
 
     setupToggle(ampMain_, ampUseNamBtn_,  param::kAmpUseNam,  palette::kCyan);
     setupToggle(ampMain_, ampNormNamBtn_, param::kAmpNormNam, palette::kTeal);
-    setupToggle(ampMain_, ampBrightBtn_,  param::kAmpBright,  palette::kCyan, "metalToggle");
+    setupToggle(ampMain_, ampBrightBtn_,  param::kAmpBright,  palette::kCyan);
+    ampBrightBtn_.setHasFocusOutline(false); // its own ring shows the focus
 
     auto styleAmpAction = [&](juce::TextButton& b, juce::Colour col) {
         b.setColour(juce::TextButton::textColourOffId, col);
@@ -401,14 +402,31 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
     buzzWebPickBtn_.onClick = [this] { t3kPage_.openWebPickerForSlot(3, false); };
 
-    kAmpGain_   = &addKnob(ampMain_, param::kAmpGain,     "GAIN",     palette::kTextPrimary, false, "", 1, false, true);
-    kAmpBass_   = &addKnob(ampMain_, param::kAmpBass,     "BASS",     palette::kTextPrimary, false, "", 1, false, true);
-    kAmpMid_    = &addKnob(ampMain_, param::kAmpMid,      "MID",      palette::kTextPrimary, false, "", 1, false, true);
-    kAmpTreble_ = &addKnob(ampMain_, param::kAmpTreble,   "TREBLE",   palette::kTextPrimary, false, "", 1, false, true);
-    kAmpMaster_ = &addKnob(ampMain_, param::kAmpMaster,   "MASTER",   palette::kTextPrimary, false, "", 1, false, true);
-    kAmpPres_   = &addKnob(ampMain_, param::kAmpPresence, "PRESENCE", palette::kTextPrimary, false, "", 1, false, true);
-    kAmpDepth_  = &addKnob(ampMain_, param::kAmpDepth,    "DEPTH",    palette::kTextPrimary, false, "", 1, false, true);
-    kAmpOutput_ = &addKnob(ampMain_, param::kAmpOutput,   "OUTPUT",   palette::kTextPrimary, false, " dB", 1, false, true);
+
+    {
+        static constexpr const char* kIds[glass::kKnobs] = {param::kAmpGain, param::kAmpBass, param::kAmpMid, param::kAmpTreble,
+                                                            param::kAmpMaster, param::kAmpPresence, param::kAmpDepth, param::kAmpOutput};
+        for (int i = 0; i < glass::kKnobs; ++i) {
+            auto slider = std::make_unique<GlassKnob>(i);
+            auto* knob = ampKnobs_[static_cast<size_t>(i)] = slider.get();
+            auto& unit = addKnob(ampMain_, kIds[i], glass::kKnobName[static_cast<size_t>(i)], palette::kTextPrimary, false,
+                                 i == glass::kKnobs - 1 ? " dB" : "", 1, false, true, {}, std::move(slider));
+            unit.title->setVisible(false); // the knob draws its title and its value
+            unit.value->setVisible(false); // shown while a value is typed, over the value that the knob draws
+            unit.value->setFont(glass::Text{0, 0, glass::kValueSize, 0, true}.font());
+            unit.value->setColour(juce::Label::backgroundWhenEditingColourId, juce::Colour(0xff07090c));
+            unit.value->setColour(juce::Label::textWhenEditingColourId, juce::Colours::white);
+            unit.value->onEditorShow = [&unit] {
+                if (auto* box = unit.value->getCurrentTextEditor()) box->setJustification(juce::Justification::centred);
+            };
+            knob->formatValue = [this, &unit](double v) { return formatKnob(unit, static_cast<float>(v)); };
+        }
+    }
+    canvas_.addChildComponent(glassAmp_, 0); // below the pages of the tab
+    glassAmp_.onLook = [this](int amp, float on) {
+        for (auto* k : ampKnobs_) k->setLook(amp, on);
+        ampBrightBtn_.setLook(amp, on);
+    };
 
     // 4. CAB PAGE (DualSpeakerStack + Flanking Side Columns)
     cabMain_.addAndMakeVisible(speakerStack_);
@@ -476,7 +494,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         };
         cabMain_.addAndMakeVisible(t3kB);
 
-        statusLbl.setFont(juce::FontOptions(9.5f, juce::Font::bold));
+        statusLbl.setFont(tokens::typography::monoFont(9.5f, true));
         statusLbl.setColour(juce::Label::textColourId, palette::kTextMuted);
         cabMain_.addAndMakeVisible(statusLbl);
 
@@ -541,12 +559,12 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     wireInstantEqKnob(kEqLpf_);
 
     eqHpfLabel_.setJustificationType(juce::Justification::centred);
-    eqHpfLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    eqHpfLabel_.setFont(tokens::typography::monoFont(11.0f, true));
     eqHpfLabel_.setColour(juce::Label::textColourId, palette::kTextPrimary);
     eqClassicPane_.addAndMakeVisible(eqHpfLabel_);
 
     eqLpfLabel_.setJustificationType(juce::Justification::centred);
-    eqLpfLabel_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    eqLpfLabel_.setFont(tokens::typography::monoFont(11.0f, true));
     eqLpfLabel_.setColour(juce::Label::textColourId, palette::kTextPrimary);
     eqClassicPane_.addAndMakeVisible(eqLpfLabel_);
 
@@ -806,12 +824,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     styleGhost(footerTapBtn_, palette::kTextSecondary);
     footerTapBtn_.onClick = [this] { handleTapTempo(); };
 
-    footerBpmLabel_.setFont(juce::FontOptions(10.5f, juce::Font::bold));
+    footerBpmLabel_.setFont(tokens::typography::monoFont(10.5f, true));
     footerBpmLabel_.setColour(juce::Label::textColourId, palette::kTextSecondary);
     footerBpmLabel_.setJustificationType(juce::Justification::centredLeft);
     canvas_.addAndMakeVisible(footerBpmLabel_);
 
-    rigSummaryLabel_.setFont(juce::FontOptions(10.5f));
     rigSummaryLabel_.setColour(juce::Label::textColourId, palette::kTextMuted);
     rigSummaryLabel_.setJustificationType(juce::Justification::centredLeft);
     canvas_.addAndMakeVisible(rigSummaryLabel_);
@@ -971,6 +988,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     // 16-ui-tract: the canvas art belongs to page 1 of its tab
     for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_})
         pages->onChange = [this](int) {
+            refreshGlassAmp();
             refreshLearnLayer();
             canvas_.repaint();
         };
@@ -1102,7 +1120,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         canvas_.addAndMakeVisible(b);
     }
     rigAbLabel_.setComponentID("rigAbInfo");
-    rigAbLabel_.setFont(juce::FontOptions(10.5f));
+    rigAbLabel_.setFont(tokens::typography::monoFont(10.5f));
     rigAbLabel_.setMinimumHorizontalScale(0.8f);
     canvas_.addAndMakeVisible(rigAbLabel_);
 
@@ -1170,6 +1188,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setUiScale(processor_.getUiScalePercent());
     refreshStatusStrip();
     driveSelBox_.setEnabled(processor_.getAPVTS().getRawParameterValue(param::kDriveLayout)->load() >= 0.5f);
+    embedSliderBoxFonts(*this);
     startTimerHz(30);
 }
 
@@ -1200,14 +1219,14 @@ BuzzRigEditor::~BuzzRigEditor() {
 BuzzRigEditor::KnobUnit& BuzzRigEditor::addKnob(
     juce::Component& parent, const juce::String& paramId, const juce::String& title,
     juce::Colour accent, bool bipolar, const juce::String& suffix, int decimals,
-    bool verticalFader, bool hardwareStyle, const juce::String& knobStyle) {
+    bool verticalFader, bool hardwareStyle, const juce::String& knobStyle, std::unique_ptr<RigSlider> slider) {
     auto k = std::make_unique<KnobUnit>();
     k->paramId = paramId;
     k->suffix = suffix;
     k->decimals = decimals;
     k->isLinearVertical = verticalFader;
 
-    k->slider = std::make_unique<RigSlider>();
+    k->slider = slider != nullptr ? std::move(slider) : std::make_unique<RigSlider>();
     if (verticalFader) {
         k->slider->setSliderStyle(juce::Slider::LinearVertical);
     } else {
@@ -1513,6 +1532,7 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
 
     navBar_.setActiveTab(static_cast<int>(tab));
     rigSwitcher_.setVisible(tab != ActiveTab::Tone3000);
+    refreshGlassAmp();
     refreshStatusStrip();
     refreshLearnLayer();
     canvas_.repaint();
@@ -1560,8 +1580,22 @@ void BuzzRigEditor::changeListenerCallback(juce::ChangeBroadcaster*) {
 }
 
 void BuzzRigEditor::showStatus(const juce::String& text) {
+    // Barlow Condensed has no Cyrillic, and a small text of two fonts is hard to read: such a text is set in JetBrains Mono.
+    const bool latin = !text.containsAnyOf(juce::String::fromUTF8("абвгдеёжзийклмнопрстуфхцчшщъыьэюяАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"));
+    rigSummaryLabel_.setFont(latin ? tokens::typography::displayFont(10.5f, false) : tokens::typography::monoFont(10.5f));
     rigSummaryLabel_.setText(text, juce::dontSendNotification);
     rigSummaryLabel_.setTooltip(text); // the label is short
+}
+
+// The amp pictures follow the channel and the switch of the section; the page is there on page 1 of AMP only.
+void BuzzRigEditor::refreshGlassAmp() {
+    const auto& apvts = processor_.getAPVTS();
+    const int amp = static_cast<int>(std::lround(apvts.getRawParameterValue(param::kAmpChannel)->load()));
+    const bool on = apvts.getRawParameterValue(param::kAmpSecOn)->load() >= 0.5f;
+    glassAmp_.setAmp(amp);
+    glassAmp_.setVisible(activeTab_ == ActiveTab::Amp && ampPages_.getShownPage() == 0);
+    glassAmp_.setOn(on);
+    speakerStack_.setAmp(amp, on); // the small head on CAB
 }
 
 void BuzzRigEditor::refreshRigLabels() {
@@ -1572,24 +1606,10 @@ void BuzzRigEditor::refreshRigLabels() {
     buzzT3kBtn_.setVisible(false);
     buzzWebPickBtn_.setVisible(false);
 
-    // Match knob style and label contrast to each real amp faceplate
-    const juce::String desiredStyle = (ampCh == 0) ? "apiStepped" : "hexGain";
-    const bool glowHot = (ampCh == 2 || ampCh == 3);
-    const auto lblCol = tokens::text::primary;
-    KnobUnit* ampKnobs[8] = {kAmpGain_, kAmpBass_, kAmpMid_, kAmpTreble_, kAmpMaster_, kAmpPres_, kAmpDepth_, kAmpOutput_};
-    for (auto* k : ampKnobs) {
-        if (k && k->slider) {
-            k->slider->getProperties().set("knobStyle", desiredStyle);
-            k->slider->getProperties().set("glowArc", glowHot);
-            k->slider->repaint();
-        }
-        if (k && k->title)
-            k->title->setColour(juce::Label::textColourId, lblCol);
-    }
+    refreshGlassAmp();
 
     const auto namInfo = processor_.getNamSlotInfo(ampCh);
     const bool useNam = *apvts.getRawParameterValue(param::kAmpUseNam) >= 0.5f;
-    const char* chNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
 
     if (namInfo.hasModel && useNam) {
         ampSlotNameLabel_.setText("NAM: " + namInfo.displayName + "  [" + juce::String(namInfo.expectedSampleRate / 1000.0, 1)
@@ -1597,11 +1617,11 @@ void BuzzRigEditor::refreshRigLabels() {
                                   juce::dontSendNotification);
         ampSlotNameLabel_.setColour(juce::Label::textColourId, isBuzz ? palette::kBuzzYellow : palette::kCyan);
     } else if (namInfo.hasModel && !useNam) {
-        ampSlotNameLabel_.setText("AMP " + juce::String(chNames[ampCh]) + " TUBE  (NAM bypassed: " + namInfo.displayName + ")",
+        ampSlotNameLabel_.setText("AMP " + juce::String(glass::kAmp[static_cast<size_t>(ampCh)].name) + " TUBE  (NAM bypassed: " + namInfo.displayName + ")",
                                   juce::dontSendNotification);
         ampSlotNameLabel_.setColour(juce::Label::textColourId, palette::kAmber);
     } else {
-        ampSlotNameLabel_.setText((isBuzz ? "BUZZOUTER CUSTOM  /  " : ("BUILT-IN AMP " + juce::String(chNames[ampCh]) + " ENGINE  /  "))
+        ampSlotNameLabel_.setText((isBuzz ? "BUZZOUTER CUSTOM  /  " : ("BUILT-IN AMP " + juce::String(glass::kAmp[static_cast<size_t>(ampCh)].name) + " ENGINE  /  "))
                                   + "Load TONE3000 or .nam",
                                   juce::dontSendNotification);
         ampSlotNameLabel_.setColour(juce::Label::textColourId, isBuzz ? palette::kBuzzYellow.withAlpha(0.88f) : palette::kTextSecondary);
@@ -1636,7 +1656,6 @@ void BuzzRigEditor::refreshRigLabels() {
     updateCabStatus(cabAIrStatusLabel_, cabAClearIrBtn_, cabAInfo);
     updateCabStatus(cabBIrStatusLabel_, cabBClearIrBtn_, cabBInfo);
 
-    speakerStack_.setAmpChannel(ampCh);
     speakerStack_.setCabA(*apvts.getRawParameterValue(param::kCabAOn) >= 0.5f,
                           *apvts.getRawParameterValue(param::kCabAMicPos),
                           *apvts.getRawParameterValue(param::kCabAMicDist),
@@ -1774,10 +1793,11 @@ void BuzzRigEditor::launchLocalModelChooser(ModelKind kind, int slot) {
 
 void BuzzRigEditor::showLocalLoadMenu() {
     const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
-    const char* chNames[4] = {"CLEAN", "RHYTHM", "SOLO", "BUZZ"};
+    const char* const amp = glass::kAmp[static_cast<size_t>(ch)].name;
     juce::PopupMenu m;
-    m.addItem(1, juce::String("Amp head (.nam)  >  Amp ") + chNames[ch]);
-    m.addItem(2, juce::String("Amp + Cab capture (.nam)  >  Amp ") + chNames[ch]);
+    m.setLookAndFeel(&menuLook_);
+    m.addItem(1, juce::String("Amp head (.nam)  >  Amp ") + amp);
+    m.addItem(2, juce::String("Amp + Cab capture (.nam)  >  Amp ") + amp);
     m.addItem(3, "Pedal (.nam)  >  Pedal NAM");
     m.addSeparator();
     m.addItem(4, "Cab IR (.wav)  >  Cab A");
@@ -1815,6 +1835,7 @@ void BuzzRigEditor::refreshAmpCabChoiceUI() {
 juce::PopupMenu BuzzRigEditor::buildAmpCabChoiceMenu() const {
     const auto cur = processor_.getAmpCabChoice();
     juce::PopupMenu m;
+    m.setLookAndFeel(&menuLook_);
     m.addSectionHeader("Amp + Cab capture loaded");
     m.addItem(1, "Ask every time",        true, cur == AmpCabChoice::Ask);
     m.addItem(2, "Always switch Cab off", true, cur == AmpCabChoice::DisableCab);
@@ -1853,6 +1874,7 @@ void BuzzRigEditor::showAmpCabOffer() {
     w->addButton("Keep Cab", 2);
     w->addButton("Always switch off", 3);
     w->addButton("Always keep", 4);
+    w->setLookAndFeel(&menuLook_);
     ampCabOfferDialog_ = w;
     w->enterModalState(true, juce::ModalCallbackFunction::create([self](int r) {
         if (self == nullptr || self->editorClosing_)
@@ -1968,6 +1990,8 @@ void BuzzRigEditor::timerCallback() {
 
     glitchAnimPhase_ += 0.08f;
 
+    refreshGlassAmp(); // AMP on / off by automation
+
     // Sync Cab stack & Rig switcher (and refresh labels whenever channel/IR changes via automation or preset)
     const int ampCh = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kAmpChannel))), 0, 3);
     const auto cabAInfo = processor_.getCabSlotInfo(0);
@@ -1975,7 +1999,6 @@ void BuzzRigEditor::timerCallback() {
     if (ampCh != lastSyncedAmpCh_ || cabAInfo.displayName != lastCabAName_ || cabBInfo.displayName != lastCabBName_) {
         refreshRigLabels();
     }
-    speakerStack_.setAmpChannel(ampCh);
     speakerStack_.setCabA(*apvts.getRawParameterValue(param::kCabAOn) >= 0.5f,
                           *apvts.getRawParameterValue(param::kCabAMicPos),
                           *apvts.getRawParameterValue(param::kCabAMicDist),
@@ -2758,192 +2781,6 @@ void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
                                                       gate.getBottom() - 32.0f, 84.0f, 20.0f), "ENGAGE", tgOn && sec);
 }
 
-void BuzzRigEditor::paintAmpStage(juce::Graphics& g) {
-    const float sy = static_cast<float>(kStageY);
-    const int ampCh = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
-    const bool isBuzz = (ampCh == 3);
-    const juce::Colour chNeon = (ampCh == 0) ? tokens::accent::neonCyanBright
-                              : (ampCh == 1) ? juce::Colour{0xff1b88ff}
-                              : (ampCh == 2) ? tokens::accent::cyberPurple
-                                             : tokens::accent::neonCyan;
-
-    // Top slim NAM / TONE3000 capture bar (all 4 channels)
-    const auto bar = juce::Rectangle<float>(68.0f, sy + 10.0f, 1004.0f, 34.0f);
-    drawInsetPanel(g, bar, 5.0f, tokens::surface::bgPanel,
-                   isBuzz ? chNeon.withAlpha(0.55f) : chNeon.withAlpha(0.32f), false);
-
-    // Peeking cabinet top underneath amp head
-    const auto cabPeek = juce::Rectangle<float>(58.0f, sy + 422.0f, 1024.0f, 92.0f);
-    drawIndustrialChassis(g, cabPeek, tokens::surface::bgPanelElevated, tokens::surface::bgBase, 6.0f, 0.05f, false);
-
-    const auto cloth = cabPeek.reduced(12.f, 9.f);
-    drawHexMeshFill(g, cloth, 3.f, 48.f, .72f, .07f, chNeon);
-    const auto plaque = cloth.withSizeKeepingCentre(184.f, 36.f);
-    drawInsetPanel(g, plaque, 2.f, tokens::surface::bgBase, chNeon.withAlpha(0.45f), false);
-    g.setColour(tokens::text::primary);
-    g.setFont(tokens::typography::displayFont(19.f, true, .12f));
-    g.drawText("BUZZOUTER", plaque, juce::Justification::centred);
-    for (float x : {cloth.getX()+36.f, cloth.getRight()-364.f})
-        drawBreakPrint(g, {x, cloth.getCentreY()-20.f, 328.f, 40.f}, chNeon.withAlpha(.72f), ampCh);
-
-    if (isBuzz) {
-        // Neon Cyber Dark BUZZOUTER hero amp head
-        const auto hero = juce::Rectangle<float>(58.0f, sy + 52.0f, 1024.0f, 360.0f);
-        finish::shadow(g, hero, 8.f);
-        drawNeonGlowRect(g, hero, 8.0f, 0.60f, chNeon);
-        const auto& buzzImg = getAmpBuzzHead();
-        if (buzzImg.isValid()) {
-            g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-            g.drawImage(buzzImg, hero, juce::RectanglePlacement::stretchToFit);
-        }
-        g.setColour(chNeon.withAlpha(0.42f));
-        g.drawRoundedRectangle(hero.reduced(0.5f), 8.0f, 1.1f);
-
-        // Seamless recessed obsidian-carbon control faceplate covering the "> > >" chevrons
-        // Preserves 1/4" cable on left and cyan pilot jewel + bee sign on right
-        const auto strip = juce::Rectangle<float>(170.0f, sy + 288.0f, 678.0f, 94.0f);
-        finish::face(g, strip, 3.f, juce::Colour(0xff0b0e14), true);
-        g.setColour(chNeon.withAlpha(0.45f));
-        g.drawRoundedRectangle(strip.reduced(0.5f), 3.0f, 1.0f);
-        g.setColour(chNeon.withAlpha(0.75f));
-        g.drawHorizontalLine(static_cast<int>(strip.getY() + 1.0f), strip.getX() + 12.0f, strip.getRight() - 12.0f);
-        // Subtle engraved divider between TREBLE and MASTER
-        g.setColour(chNeon.withAlpha(0.32f));
-        g.drawVerticalLine(505, strip.getY() + 14.0f, strip.getBottom() - 14.0f);
-        drawSocketScrew(g, {strip.getX() + 9.0f, strip.getY() + 9.0f}, 2.8f);
-        drawSocketScrew(g, {strip.getRight() - 9.0f, strip.getY() + 9.0f}, 2.8f);
-        drawSocketScrew(g, {strip.getX() + 9.0f, strip.getBottom() - 9.0f}, 2.8f);
-        drawSocketScrew(g, {strip.getRight() - 9.0f, strip.getBottom() - 9.0f}, 2.8f);
-        return;
-    }
-
-    // CLEAN (0), RUST (1), HOT (2) — Sleek Neon Cyber Dark amp heads
-    const auto head = juce::Rectangle<float>(68.0f, sy + 54.0f, 1004.0f, 362.0f);
-    finish::shadow(g, head, 8.f);
-    drawNeonGlowRect(g, head, 8.0f, 0.48f, chNeon);
-
-    const juce::Colour bodyTop = (ampCh == 0) ? juce::Colour{0xff141923}
-                               : (ampCh == 1) ? juce::Colour{0xff101624}
-                                              : juce::Colour{0xff131020};
-    const juce::Colour bodyBot = (ampCh == 0) ? juce::Colour{0xff080a0f}
-                               : (ampCh == 1) ? juce::Colour{0xff070a12}
-                                              : juce::Colour{0xff08070f};
-
-    {
-        juce::Graphics::ScopedSaveState ss(g);
-        juce::Path clip;
-        clip.addRoundedRectangle(head, 8.0f);
-        g.reduceClipRegion(clip);
-        g.setGradientFill(finish::light(head, bodyTop, bodyBot));
-        g.fillRect(head);
-        finish::tile(g, head, 8.f, finish::textures().brushedMetalTile, 0.55f);
-
-        // Subtle neon top ambient wash
-        juce::ColourGradient topWash(chNeon.withAlpha(0.11f), head.getCentreX(), head.getY(),
-                                     juce::Colours::transparentBlack, head.getCentreX(), head.getY() + 120.0f, false);
-        g.setGradientFill(topWash);
-        g.fillRect(head.withHeight(120.0f));
-
-        g.setColour(chNeon.withAlpha(0.45f));
-        g.drawHorizontalLine(static_cast<int>(head.getY() + 1.0f), head.getX() + 14.0f, head.getRight() - 14.0f);
-    }
-    finish::bevel(g, head, 8.f, 44);
-    g.setColour(chNeon.withAlpha(0.55f));
-    g.drawRoundedRectangle(head.reduced(0.5f), 8.0f, 1.1f);
-
-    // Anodized dark cyber corner armor bumpers with socket screws
-    const juce::Colour bumperCol = (ampCh == 0) ? juce::Colour{0xff1c2430}
-                                 : (ampCh == 1) ? juce::Colour{0xff172136}
-                                                : juce::Colour{0xff211932};
-    constexpr float cs = 24.0f;
-    for (auto corner : {juce::Point<float>(head.getX(), head.getY()),
-                        juce::Point<float>(head.getRight() - cs, head.getY()),
-                        juce::Point<float>(head.getX(), head.getBottom() - cs),
-                        juce::Point<float>(head.getRight() - cs, head.getBottom() - cs)}) {
-        finish::face(g, {corner.x,corner.y,cs,cs}, 4.0f, bumperCol);
-        g.setColour(chNeon.withAlpha(0.32f));
-        g.drawRoundedRectangle(corner.x, corner.y, cs, cs, 4.0f, 1.0f);
-        drawSocketScrew(g, {corner.x + cs * 0.5f, corner.y + cs * 0.5f}, 3.6f);
-    }
-
-    // 3-Bay Upper Grille (centered natural-aspect tube grille flanked by symmetrical neon cyber vents)
-    const float gTop = head.getY() + 20.0f;
-    const float gH = 160.0f;
-    const auto centerGrille = juce::Rectangle<float>(head.getCentreX() - 218.0f, gTop, 436.0f, gH);
-    const auto leftBay      = juce::Rectangle<float>(head.getX() + 34.0f, gTop, centerGrille.getX() - head.getX() - 46.0f, gH);
-    const auto rightBay     = juce::Rectangle<float>(centerGrille.getRight() + 12.0f, gTop, head.getRight() - 34.0f - centerGrille.getRight() - 12.0f, gH);
-
-    // Side bays with neon cyber backlit louver vents
-    for (const auto& bay : {leftBay, rightBay}) {
-        drawHexMeshFill(g, bay, 4.0f, 68.0f, 0.85f, ampCh == 2 ? 0.30f : (ampCh == 1 ? 0.24f : 0.18f), chNeon);
-        drawLouverVents(g, bay.reduced(22.0f, 22.0f), 7, true, chNeon, ampCh == 0 ? 0.42f : 0.58f);
-        g.setColour(chNeon.withAlpha(0.45f));
-        g.drawRoundedRectangle(bay, 4.0f, 1.1f);
-    }
-
-    // Center tube grille at natural aspect
-    drawHexMeshFill(g, centerGrille, 4.0f, 72.0f, 0.90f, ampCh == 2 ? 0.28f : 0.16f, chNeon);
-    const auto& gImg = getAmpGrille(ampCh);
-    if (gImg.isValid()) {
-        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-        juce::Graphics::ScopedSaveState clip(g);
-        g.reduceClipRegion(centerGrille.toNearestInt());
-        g.drawImage(gImg, centerGrille, juce::RectanglePlacement::centred | juce::RectanglePlacement::fillDestination);
-    }
-    g.setColour(chNeon.withAlpha(0.65f));
-    g.drawRoundedRectangle(centerGrille, 4.0f, 1.4f);
-
-    // Mid rail with natural-aspect neon badge band (bottom 4px cropped to remove edge speck)
-    const auto midRail = juce::Rectangle<float>(head.getX() + 26.0f, gTop + gH + 10.0f, head.getWidth() - 52.0f, 52.0f);
-    finish::face(g, midRail, 3.0f, juce::Colour(0xff0b0d13), true);
-    g.setColour(chNeon.withAlpha(0.38f));
-    g.drawRoundedRectangle(midRail, 3.0f, 0.9f);
-    const auto& bandImg = getAmpBadgeBand(ampCh);
-    if (bandImg.isValid()) {
-        const float bw = 293.0f, bh = 44.0f;
-        const auto dst = juce::Rectangle<float>(midRail.getCentreX() - bw * 0.5f, midRail.getCentreY() - bh * 0.5f, bw, bh);
-        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-        g.drawImage(bandImg,
-                    static_cast<int>(dst.getX()), static_cast<int>(dst.getY()), static_cast<int>(dst.getWidth()), static_cast<int>(dst.getHeight()),
-                    0, 0, bandImg.getWidth(), std::max(1, bandImg.getHeight() - 4));
-        if (ampCh != 0) drawAmpBandName(g, dst, ampCh);
-    }
-
-    // Lower recessed obsidian cyber control strip (crisp high contrast for all 7 knobs & labels)
-    const auto ctrl = juce::Rectangle<float>(head.getX() + 26.0f, midRail.getBottom() + 10.0f, head.getWidth() - 52.0f, 94.0f);
-    const juce::Colour ctrlTop = (ampCh == 0) ? juce::Colour{0xff10141c}
-                               : (ampCh == 1) ? juce::Colour{0xff0e1320}
-                                              : juce::Colour{0xff110d1b};
-    const juce::Colour ctrlBot = (ampCh == 0) ? juce::Colour{0xff07090e}
-                               : (ampCh == 1) ? juce::Colour{0xff070a12}
-                                              : juce::Colour{0xff08060d};
-    g.setGradientFill(finish::light(ctrl, ctrlTop, ctrlBot));
-    g.fillRoundedRectangle(ctrl, 4.f);
-    finish::tile(g, ctrl, 4.f, finish::textures().brushedMetalTile, 0.45f);
-    finish::inner(g, ctrl, 4.f);
-    g.setColour(chNeon.withAlpha(0.55f));
-    g.drawRoundedRectangle(ctrl.reduced(0.5f), 4.0f, 1.0f);
-    // Crisp glowing cyber top hairline
-    g.setColour(chNeon.withAlpha(0.70f));
-    g.drawHorizontalLine(static_cast<int>(ctrl.getY() + 1.0f), ctrl.getX() + 14.0f, ctrl.getRight() - 14.0f);
-    // Subtle engraved divider between TREBLE and MASTER
-    g.setColour(chNeon.withAlpha(0.32f));
-    g.drawVerticalLine(505, ctrl.getY() + 14.0f, ctrl.getBottom() - 14.0f);
-
-    // 1/4" Input Jack + Pilot Jewel
-    drawQuarterInchJack(g, {head.getX() + 86.0f, ctrl.getCentreY() - 2.0f}, 11.5f, false);
-    g.setColour(tokens::text::muted);
-    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
-    g.drawText("INPUT", static_cast<int>(head.getX() + 56.0f), static_cast<int>(ctrl.getBottom() - 18.0f), 60, 12, juce::Justification::centred);
-
-    if (ampCh == 0)
-        g.drawText("BRIGHT", 820, static_cast<int>(ctrl.getBottom() - 18.0f), 54, 12, juce::Justification::centred);
-
-    drawLedJewel(g, {head.getRight() - 88.0f, ctrl.getCentreY() - 2.0f}, 6.0f, true, chNeon);
-    g.setColour(tokens::text::muted);
-    g.drawText("POWER", static_cast<int>(head.getRight() - 118.0f), static_cast<int>(ctrl.getBottom() - 18.0f), 60, 12, juce::Justification::centred);
-}
-
 void BuzzRigEditor::paintCabStage(juce::Graphics& g) {
     const float sy = static_cast<float>(kStageY);
     const auto leftRack  = juce::Rectangle<float>(12.0f, sy + 10.0f, 270.0f, 504.0f);
@@ -3419,12 +3256,12 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
     if (g.clipRegionIntersects(stageRect_.getSmallestIntegerContainer().expanded(20))) {
         switch (activeTab_) {
             case ActiveTab::Synth:     // module cards paint themselves
+            case ActiveTab::Amp:       // GlassAmpPage
             case ActiveTab::Creative: break;
             case ActiveTab::PreFx:  paintPreFxStage(g);  break;
             case ActiveTab::Pitch:  paintPitchStage(g);  break;
             case ActiveTab::Drive:  if (drivePages_.getShownPage() == 0) paintDriveStage(g); break;
             case ActiveTab::Mod:    paintModStage(g);    break;
-            case ActiveTab::Amp:    if (ampPages_.getShownPage() == 0) paintAmpStage(g); break;
             case ActiveTab::Cab:    if (cabPages_.getShownPage() == 0) paintCabStage(g); break;
             case ActiveTab::Eq:     if (eqPages_.getShownPage() == 0) paintEqStage(g); break;
             case ActiveTab::PostFx: paintPostFxStage(g); break;
@@ -3446,7 +3283,7 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
 // ============================================================================
 
 void BuzzRigEditor::resized() {
-    if (!kInput_ || !kGate_ || !kTranspose_ || !kChug_ || !kOutput_ || !kAmpGain_ || !kRevHighCut_)
+    if (!kInput_ || !kGate_ || !kTranspose_ || !kChug_ || !kOutput_ || ampKnobs_[0] == nullptr || !kRevHighCut_)
         return;
 
     const float scale = static_cast<float>(getWidth()) / static_cast<float>(kBaseW);
@@ -3695,7 +3532,8 @@ void BuzzRigEditor::resized() {
         placeStripKnob(*kPedalOut_, x0 + 868);
     }
 
-    // 3. Amp Page (NAM/TONE3000 bar + 7 Hardware Amp Knobs)
+    // 3. Amp page (picture, NAM/TONE3000 bar, 8 knobs)
+    glassAmp_.setBounds(GlassAmpPage::bounds());
     {
         ampSlotNameLabel_.setBounds(82, 12, 430, 30);
         ampUseNamBtn_.setBounds(522, 14, 96, 26);
@@ -3709,19 +3547,8 @@ void BuzzRigEditor::resized() {
         buzzT3kBtn_.setBounds(640, 236, 108, 28);
         buzzWebPickBtn_.setBounds(754, 236, 90, 28);
 
-        const int knobY = 324;
-        const int kw = 54;
-        const int startX = 205;   // 8 knobs since Amp Output (state v5); was 235 / step 86 for 7
-        const int step = 78;
-        placeKnob(*kAmpGain_,   startX + step * 0, knobY, kw, kw, false);
-        placeKnob(*kAmpBass_,   startX + step * 1, knobY, kw, kw, false);
-        placeKnob(*kAmpMid_,    startX + step * 2, knobY, kw, kw, false);
-        placeKnob(*kAmpTreble_, startX + step * 3, knobY, kw, kw, false);
-        placeKnob(*kAmpMaster_, startX + step * 4, knobY, kw, kw, false);
-        placeKnob(*kAmpPres_,   startX + step * 5, knobY, kw, kw, false);
-        placeKnob(*kAmpDepth_,  startX + step * 6, knobY, kw, kw, false);
-        placeKnob(*kAmpOutput_, startX + step * 7, knobY, kw, kw, false);
-        ampBrightBtn_.setBounds(startX + step * 8 - 16, knobY + 8, 34, 38);
+        for (int i = 0; i < glass::kKnobs; ++i) ampKnobs_[static_cast<size_t>(i)]->setBounds(GlassKnob::boundsInPage(i));
+        ampBrightBtn_.setBounds(GlassBrightSwitch::boundsInPage()); // the page of the tab starts where the picture does
     }
 
     // 4. Cab Page (DualSpeakerStack + Left/Right Side Columns)
@@ -3922,7 +3749,7 @@ void BuzzRigEditor::resized() {
     }
 
     // ---- Zone 4: Floating Bottom Rig Quick-Switcher (4 Amp heads + 4 Cab O O switches) ----
-    rigSwitcher_.setBounds((W - 356) / 2, H - kFooterH - 60, 356, 56);
+    rigSwitcher_.setBounds(GlassAmpSelector::bounds());
 
     // ---- Zone 5: Slim Footer Bar + Tuner Overlay ----
     const int fy = H - kFooterH;
@@ -4002,6 +3829,7 @@ void BuzzRigEditor::openValueEditor(KnobUnit& k) {
     if (!k.value->isVisible()) { // knobs without a permanent readout (Amp, filters)
         auto b = k.slider->getBounds();
         k.value->setBounds(b.getX() - 10, b.getBottom() + 1, b.getWidth() + 20, 16);
+        if (dynamic_cast<GlassKnob*>(k.slider.get()) != nullptr) k.value->setBounds(GlassKnob::valueArea() + b.getPosition());
         k.value->getProperties().set("temporary", true);
         k.value->setVisible(true);
         k.value->toFront(false);
@@ -4018,6 +3846,7 @@ void BuzzRigEditor::showParamMenu(const juce::String& paramId, juce::Component& 
     auto& learn = processor_.getMidiLearn();
     const int cc = learn.ccFor(paramId);
     juce::PopupMenu menu;
+    menu.setLookAndFeel(&menuLook_);
     if (knob != nullptr) menu.addItem(1, "Type value...");
     menu.addItem(2, "MIDI Learn");
     if (cc >= 0) menu.addItem(3, "Forget CC " + juce::String(cc));

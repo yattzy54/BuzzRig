@@ -46,6 +46,17 @@ juce::Component* lastShown(juce::Component& parent) { // the tooltip window (16-
         if (parent.getChildComponent(i)->isVisible()) return parent.getChildComponent(i);
     return nullptr;
 }
+// 16-amp-glass: value boxes of the sliders that do not use the embedded font
+void countBoxes(juce::Component& c, int& boxes, int& foreign) {
+    for (auto* child : c.getChildren()) {
+        if (dynamic_cast<juce::Slider*>(&c) != nullptr)
+            if (auto* box = dynamic_cast<juce::Label*>(child)) {
+                ++boxes;
+                foreign += box->getFont().getTypefacePtr() != buzzrig::tokens::typography::monoFont(15.0f).getTypefacePtr() ? 1 : 0;
+            }
+        countBoxes(*child, boxes, foreign);
+    }
+}
 juce::MemoryBlock stateOf(juce::AudioProcessor& p) {
     juce::MemoryBlock m;
     p.getStateInformation(m);
@@ -72,6 +83,9 @@ juce::String overlaps(juce::Component& button) {
 
 void checkEditor(const juce::String& name, juce::AudioProcessor& proc, juce::AudioProcessorEditor& ed, float scale = 1.0f) {
     const auto before = stateOf(proc);
+    int boxes = 0, foreign = 0;
+    countBoxes(ed, boxes, foreign);
+    check(foreign == 0, name + ": the value boxes of the sliders use the embedded font", juce::String(boxes) + " boxes, " + juce::String(foreign) + " foreign");
     auto* button = dynamic_cast<juce::Button*>(byId(ed, "noticesOpen"));
     check(button != nullptr && button->isVisible(), name + ": LICENSES button exists");
     if (button == nullptr) return;

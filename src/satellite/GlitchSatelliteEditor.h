@@ -7,6 +7,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/EmbeddedFontLook.h"
 #include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/GlitchSatelliteProcessor.h"
 
@@ -17,7 +18,7 @@
 
 namespace buzzrig::satellite {
 
-class GlitchSatelliteLookAndFeel : public juce::LookAndFeel_V4 {
+class GlitchSatelliteLookAndFeel : public EmbeddedFontLook {
 public:
     GlitchSatelliteLookAndFeel() {
         namespace t = tokens;
@@ -182,6 +183,7 @@ public:
         addAndMakeVisible(status_);
         addAndMakeVisible(steps_);
         refresh();
+        embedSliderBoxFonts(*this);
         setSize(720, 430);
         startTimerHz(30);
     }

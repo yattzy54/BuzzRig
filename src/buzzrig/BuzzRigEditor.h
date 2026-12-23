@@ -7,6 +7,8 @@
 #include "ui/BuzzOuterBranding.h"
 #include "ui/ChugAdvPanel.h"
 #include "ui/EffectCard.h"
+#include "ui/GlassAmp.h"
+#include "ui/GlassAmpSelector.h"
 #include "ui/HardwareWidgets.h"
 #include "ui/IntegrationWidgets.h"
 #include "ui/NoticesPanel.h"
@@ -127,6 +129,7 @@ private:
     void launchPresetChooser(bool save);
     void showPresetFileName(const juce::File& file);
 
+    mutable EmbeddedFontLook menuLook_; // menus and the dialog: the colours of JUCE, as before
     Canvas canvas_{*this};
     juce::Image backdrop_;
     std::array<float, 24> lastStageValues_ {};
@@ -145,7 +148,8 @@ private:
                       int decimals = 1,
                       bool verticalFader = false,
                       bool hardwareStyle = false,
-                      const juce::String& knobStyle = {});
+                      const juce::String& knobStyle = {},
+                      std::unique_ptr<RigSlider> slider = nullptr); // another kind of slider, made by the caller
 
     void placeKnob(KnobUnit& k, int x, int y, int w, int h, bool showValue = true, bool showTitle = true);
     void setupToggle(juce::Component& parent, juce::TextButton& btn, const char* paramId,
@@ -155,7 +159,6 @@ private:
     void drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds);
     void paintPitchStage(juce::Graphics& g);
     void paintModStage(juce::Graphics& g);
-    void paintAmpStage(juce::Graphics& g);
     void paintCabStage(juce::Graphics& g);
     void paintEqStage(juce::Graphics& g);
     void paintEqClassicFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
@@ -301,7 +304,7 @@ private:
     juce::TextButton chrOnBtn_;
     KnobUnit *kChrRate_ = nullptr, *kChrDepth_ = nullptr, *kChrFb_ = nullptr, *kChrMix_ = nullptr;
 
-    // Amp Page controls (NAM/TONE3000 bar + 7 Hardware Amp Knobs)
+    // Amp page: picture, NAM/TONE3000 bar, 8 knobs, BRIGHT
     juce::Label ampSlotNameLabel_;
     juce::TextButton ampUseNamBtn_{"NAM ENGINE"};
     juce::TextButton ampNormNamBtn_{"NORM -18dB"};
@@ -309,11 +312,12 @@ private:
     juce::TextButton ampClearNamBtn_{"CLEAR"};
     juce::TextButton buzzT3kBtn_{"BROWSE T3K"};
     juce::TextButton buzzWebPickBtn_{"WEB PICK"};
-    juce::TextButton ampBrightBtn_;
+    GlassBrightSwitch ampBrightBtn_;
     juce::TextButton ampCabChoiceBtn_{"CAB: ASK"}; // 05-amp-cab-choice: remembered Amp+Cab behaviour (menu)
     juce::TextButton ampLoadBtn_{"LOAD FILE"};   // 05-pedal-ui: menu of local file types (Amp / Amp+Cab / Pedal / IR A / IR B)
-    KnobUnit *kAmpGain_ = nullptr, *kAmpBass_ = nullptr, *kAmpMid_ = nullptr, *kAmpTreble_ = nullptr;
-    KnobUnit *kAmpMaster_ = nullptr, *kAmpPres_ = nullptr, *kAmpDepth_ = nullptr, *kAmpOutput_ = nullptr;
+    GlassAmpPage glassAmp_;
+    std::array<GlassKnob*, glass::kKnobs> ampKnobs_ {}; // owned by knobs_
+    void refreshGlassAmp();
 
     // DRIVE Page: Pedal NAM strip (05-pedal-ui) below the four pedal cards
     juce::TextButton pedalNamOnBtn_{"PEDAL NAM"};
@@ -489,7 +493,7 @@ private:
     int cpuPeakTicks_ = 0;
 
     // ---- Zone 4: Floating Bottom Rig Quick-Switcher ----
-    RigQuickSwitcher rigSwitcher_;
+    GlassAmpSelector rigSwitcher_;
 
     // ---- Zone 5: Slim Footer Utility Bar + Tuner Overlay ----
     juce::TextButton footerTunerBtn_{"TUNER"};

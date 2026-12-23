@@ -3,6 +3,7 @@
 #include <juce_gui_extra/juce_gui_extra.h>
 
 #include "DesignTokens.h"
+#include "EmbeddedFontLook.h"
 #include "HardwareFinish.h"
 #include "BuzzRigAssets.h"
 
@@ -60,26 +61,6 @@ inline const juce::Image& getChannelPlate(int ch) {
         juce::ImageCache::getFromMemory(buzzrig_assets::plate_buzz_png,  buzzrig_assets::plate_buzz_pngSize)
     };
     return imgs[std::clamp(ch, 0, 3)];
-}
-inline const juce::Image& getAmpBuzzHead() {
-    static juce::Image img = juce::ImageCache::getFromMemory(buzzrig_assets::amp_buzz_head_jpg, buzzrig_assets::amp_buzz_head_jpgSize);
-    return img;
-}
-inline const juce::Image& getAmpGrille(int ch) {
-    static juce::Image imgs[3] = {
-        juce::ImageCache::getFromMemory(buzzrig_assets::amp_clean_grille_jpg, buzzrig_assets::amp_clean_grille_jpgSize),
-        juce::ImageCache::getFromMemory(buzzrig_assets::amp_rust_grille_jpg,  buzzrig_assets::amp_rust_grille_jpgSize),
-        juce::ImageCache::getFromMemory(buzzrig_assets::amp_hot_grille_jpg,   buzzrig_assets::amp_hot_grille_jpgSize)
-    };
-    return imgs[std::clamp(ch, 0, 2)];
-}
-inline const juce::Image& getAmpBadgeBand(int ch) {
-    static juce::Image imgs[3] = {
-        juce::ImageCache::getFromMemory(buzzrig_assets::amp_clean_badge_band_jpg, buzzrig_assets::amp_clean_badge_band_jpgSize),
-        juce::ImageCache::getFromMemory(buzzrig_assets::amp_rust_badge_band_jpg,  buzzrig_assets::amp_rust_badge_band_jpgSize),
-        juce::ImageCache::getFromMemory(buzzrig_assets::amp_hot_badge_band_jpg,   buzzrig_assets::amp_hot_badge_band_jpgSize)
-    };
-    return imgs[std::clamp(ch, 0, 2)];
 }
 inline const juce::Image& getEqHeaderBadge() {
     static juce::Image img = juce::ImageCache::getFromMemory(buzzrig_assets::eq_header_badge_png, buzzrig_assets::eq_header_badge_pngSize);
@@ -232,81 +213,6 @@ inline void drawSocketScrew(juce::Graphics& g, juce::Point<float> c, float r = 4
     g.fillPath(makeHexagonPath(c, r * 0.48f, 0.25f));
     g.setColour(juce::Colours::white.withAlpha(0.12f));
     g.strokePath(makeHexagonPath(c, r * 0.48f, 0.25f), juce::PathStrokeType(0.55f));
-}
-
-inline void drawQuarterInchJack(juce::Graphics& g, juce::Point<float> c, float r = 11.5f, bool brassTint = false) {
-    // Grounding shadow
-    g.setColour(juce::Colours::black.withAlpha(0.68f));
-    g.fillEllipse(c.x - r * 1.15f, c.y - r * 1.05f + 1.5f, r * 2.3f, r * 2.3f);
-
-    // Chamfered 6-sided hex mounting nut
-    const auto nut = makeHexagonPath(c, r * 1.12f, juce::MathConstants<float>::pi / 6.0f);
-    const juce::Colour nutTop = brassTint ? juce::Colour{0xffb98b52} : juce::Colour{0xff8a919e};
-    const juce::Colour nutBot = brassTint ? juce::Colour{0xff47311a} : juce::Colour{0xff282c34};
-    juce::ColourGradient nutGrad(nutTop, c.x - r, c.y - r, nutBot, c.x + r, c.y + r, false);
-    g.setGradientFill(nutGrad);
-    g.fillPath(nut);
-    g.setColour(juce::Colours::white.withAlpha(0.20f));
-    g.strokePath(nut, juce::PathStrokeType(0.8f));
-
-    // Machined washer ring
-    const float wr = r * 0.80f;
-    juce::ColourGradient wGrad(nutBot.brighter(0.22f), c.x - wr, c.y - wr,
-                               nutTop.brighter(0.10f), c.x + wr, c.y + wr, false);
-    g.setGradientFill(wGrad);
-    g.fillEllipse(c.x - wr, c.y - wr, wr * 2.0f, wr * 2.0f);
-
-    // Inner threaded collar
-    const float cr = r * 0.56f;
-    g.setColour(juce::Colour{0xff191b20});
-    g.fillEllipse(c.x - cr, c.y - cr, cr * 2.0f, cr * 2.0f);
-    g.setColour(nutTop.withAlpha(0.55f));
-    g.drawEllipse(c.x - cr, c.y - cr, cr * 2.0f, cr * 2.0f, 1.0f);
-
-    // Deep black 1/4" bore
-    const float br = r * 0.42f;
-    g.setColour(juce::Colour{0xff040406});
-    g.fillEllipse(finish::disc(c,br));
-    finish::inner(g, finish::disc(c,br),br);
-}
-
-inline void drawLouverVents(juce::Graphics& g, juce::Rectangle<float> bounds,
-                            int count = 6, bool vertical = true,
-                            juce::Colour glowCol = tokens::accent::neonCyan,
-                            float glowAlpha = 0.0f) {
-    if (count <= 0 || bounds.isEmpty())
-        return;
-
-    for (int i = 0; i < count; ++i) {
-        const float t0 = (static_cast<float>(i) + 0.18f) / static_cast<float>(count);
-        const float t1 = (static_cast<float>(i) + 0.68f) / static_cast<float>(count);
-        juce::Rectangle<float> slot;
-        if (vertical) {
-            const float x0 = bounds.getX() + bounds.getWidth() * t0;
-            const float x1 = bounds.getX() + bounds.getWidth() * t1;
-            slot = juce::Rectangle<float>(x0, bounds.getY(), std::max(2.0f, x1 - x0), bounds.getHeight());
-        } else {
-            const float y0 = bounds.getY() + bounds.getHeight() * t0;
-            const float y1 = bounds.getY() + bounds.getHeight() * t1;
-            slot = juce::Rectangle<float>(bounds.getX(), y0, bounds.getWidth(), std::max(2.0f, y1 - y0));
-        }
-
-        const float sr = std::min(slot.getWidth(), slot.getHeight()) * 0.45f;
-        g.setGradientFill(finish::light(slot, juce::Colour(0xff040506), juce::Colour(0xff1a1d21)));
-        g.fillRoundedRectangle(slot, sr);
-        finish::inner(g, slot, sr);
-
-        if (glowAlpha > 0.01f) {
-            juce::ColourGradient gg(glowCol.withAlpha(glowAlpha), slot.getCentreX(), slot.getBottom() - 2.0f,
-                                    juce::Colours::transparentBlack, slot.getCentreX(), slot.getY(), false);
-            g.setGradientFill(gg);
-            g.fillRoundedRectangle(slot.reduced(0.8f), sr);
-        }
-
-        // Bottom/right lip highlight
-        g.setColour(juce::Colours::white.withAlpha(0.11f));
-        g.drawRoundedRectangle(slot.expanded(0.3f), sr, 0.7f);
-    }
 }
 
 inline void drawIndustrialNameplate(juce::Graphics& g, juce::Rectangle<float> bounds,
@@ -526,7 +432,7 @@ inline void drawLedJewel(juce::Graphics& g, juce::Point<float> c, float radius,
     g.fillEllipse(finish::disc(c.translated(-0.3f*radius,-0.4f*radius),radius*0.2f));
 }
 
-// 24-names: the pictures of amp channels 1 and 2 carry their old names. Until 16-amp-glass brings new pictures, an opaque plate
+// 24-names: the slot buttons of the TONE3000 tab still use pictures with the old names of amp channels 1 and 2. An opaque plate
 // with the present name covers the old one. `area` is the part of the picture to cover.
 inline void drawAmpNamePlate(juce::Graphics& g, juce::Rectangle<float> area, int channelIdx, float fontSize, float brightness) {
     const auto col = channelIdx == 1 ? juce::Colour{0xff2ec5ff} : juce::Colour{0xffb04dff};
@@ -538,11 +444,6 @@ inline void drawAmpNamePlate(juce::Graphics& g, juce::Rectangle<float> area, int
     g.setColour(col.withMultipliedAlpha(brightness));
     g.setFont(tokens::typography::displayFont(fontSize, true, tokens::typography::labelTracking));
     g.drawText(channelIdx == 1 ? "RHYTHM" : "SOLO", area, juce::Justification::centred, false);
-}
-// `band`: where the whole badge band of the head is drawn.
-inline void drawAmpBandName(juce::Graphics& g, juce::Rectangle<float> band, int channelIdx) {
-    drawAmpNamePlate(g, {band.getX() + band.getWidth() * 0.306f, band.getY() + band.getHeight() * 0.13f,
-                         band.getWidth() * 0.41f, band.getHeight() * 0.72f}, channelIdx, 19.0f, 1.0f);
 }
 
 inline void drawChannelPlateBadge(juce::Graphics& g, juce::Rectangle<float> bounds,
@@ -588,7 +489,7 @@ inline void drawChannelPlateBadge(juce::Graphics& g, juce::Rectangle<float> boun
 // BuzzRig Industrial Hive LookAndFeel
 // ============================================================================
 
-class BuzzRigLookAndFeel : public juce::LookAndFeel_V4 {
+class BuzzRigLookAndFeel : public EmbeddedFontLook {
 public:
     BuzzRigLookAndFeel() {
         (void) finish::textures();

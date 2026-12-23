@@ -214,6 +214,23 @@ void checkFonts() {
 } // namespace
 
 int main(int argc, char** argv) {
+    // A host closes the last window of the plug-in and opens another: the fonts end with JUCE and are loaded again.
+    {
+        juce::Array<juce::Image> pictures;
+        for (int i = 0; i < 3; ++i) {
+            juce::ScopedJuceInitialiser_GUI gui; // its end is the shutdown of JUCE
+            juce::Image img(juce::Image::ARGB, 200, 40, true, juce::SoftwareImageType());
+            {
+                juce::Graphics g(img);
+                glass::Text{100.0f, 30.0f, 20.0f, 1.0f}.draw(g, "RHYTHM", juce::Colours::white);
+            }
+            pictures.add(img);
+        }
+        check(compare(pictures[0], pictures[1]).pixels == 0 && compare(pictures[0], pictures[2]).pixels == 0
+                  && compare(pictures[0], juce::Image(juce::Image::ARGB, 200, 40, true, juce::SoftwareImageType())).pixels > 100,
+              "fonts work again after JUCE was shut down and started");
+    }
+
     juce::ScopedJuceInitialiser_GUI init;
     juce::File out;
     if (argc > 1) { out = juce::File::getCurrentWorkingDirectory().getChildFile(juce::String::fromUTF8(argv[1])); out.createDirectory(); }
@@ -354,6 +371,42 @@ int main(int argc, char** argv) {
     check(compare(rest, bench.shot(2.0f)).pixels == 0, "leaving clears the mark");
     bench.selector.setState(1, 3, false);
     save(out, "selector-amp1-cab3-unlinked", bench.shot(2.0f));
+
+    // ---- the small head for CAB ----
+    {
+        const juce::Rectangle<float> area(12.0f, 4.0f, 526.0f, 150.6f);
+        const auto place = GlassAmpHead::placeIn(area);
+        const auto from = GlassAmpHead::outlineBounds();
+        check(area.expanded(0.01f).contains(place) && near(place.getWidth() / place.getHeight(), from.getWidth() / from.getHeight()),
+              "the small head fits its place without distortion", place.toString());
+        juce::String wrong;
+        std::vector<juce::Image> pictures;
+        for (float scale : {1.0f, 1.5f, 2.0f, 4.0f}) {
+            GlassAmpHead head;
+            for (int amp = 0; amp < glass::kAmps; ++amp)
+                for (bool on : {true, false}) {
+                    juce::Image img(juce::Image::ARGB, juce::roundToInt(550 * scale), juce::roundToInt(160 * scale), true);
+                    {
+                        juce::Graphics g(img);
+                        g.addTransform(juce::AffineTransform::scale(scale));
+                        head.draw(g, area, amp, on);
+                    }
+                    const auto alpha = [&](juce::Point<float> p) { return img.getPixelAt(juce::roundToInt(p.x * scale), juce::roundToInt(p.y * scale)).getAlpha(); };
+                    for (auto p : {place.getTopLeft(), place.getTopRight().translated(-1.0f, 0.0f), place.getBottomLeft().translated(0.0f, -1.0f),
+                                   place.getBottomRight().translated(-1.0f, -1.0f), place.getBottomLeft().translated(place.getWidth() * 0.5f, -1.0f)})
+                        if (alpha(p) != 0) wrong << " page behind the head at " << scale;
+                    if (alpha(place.getCentre()) != 255) wrong << " empty";
+                    if (head.pictureBytes() > static_cast<size_t>((place.getWidth() * scale + 1) * (place.getHeight() * scale + 1) * 4)) wrong << " too large";
+                    save(out, "cab-head-" + juce::String(glass::kAmp[static_cast<size_t>(amp)].id) + (on ? "-on-" : "-off-") + juce::String(scale, 1) + "x", img);
+                    if (scale == 2.0f) pictures.push_back(img);
+                }
+            if (scale == 2.0f) std::cout << "INFO  head on CAB at 200 %: " << head.pictureBytes() / 1024 << " KB\n";
+        }
+        for (size_t i = 0; i < pictures.size(); ++i)
+            for (size_t j = 0; j < i; ++j)
+                if (compare(pictures[i], pictures[j]).pixels < 500) wrong << " " << static_cast<int>(i) << "=" << static_cast<int>(j);
+        check(wrong.isEmpty(), "the head alone: clear around the outline, four amps, on and off differ, only the small picture is kept", wrong);
+    }
 
     // ---- times, for the report only ----
     const auto ms = [](auto&& f, int n) {

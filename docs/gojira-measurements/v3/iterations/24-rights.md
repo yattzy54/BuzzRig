@@ -78,13 +78,6 @@
 | `src/buzzrig/assets/plate_rust.png` | `d3ebf3772ffe` | `5d77cd4`, `ff639fe` | табличка RUST (Б5) |
 | `src/buzzrig/assets/plate_hot.png` | `74b5a507c9ff` | `5d77cd4`, `ff639fe` | табличка HOT (Б5) |
 | `src/buzzrig/assets/plate_buzz.png` | `31f70e83ef3e` | `5d77cd4`, `ff639fe` | табличка BUZZ |
-| `src/buzzrig/assets/amp_buzz_head.jpg` | `e2a32307713b` | `5d77cd4`, `ff639fe` | голова усилителя, надпись BUZZOUTER, пчела |
-| `src/buzzrig/assets/amp_clean_grille.jpg` | `4cf4462baf56` | `5d77cd4`, `ff639fe` | решётка с лампами |
-| `src/buzzrig/assets/amp_rust_grille.jpg` | `d68943b662d2` | `5d77cd4`, `ff639fe` | решётка с лампами |
-| `src/buzzrig/assets/amp_hot_grille.jpg` | `7cd9b5a93724` | `5d77cd4`, `ff639fe` | решётка с лампами |
-| `src/buzzrig/assets/amp_clean_badge_band.jpg` | `d8ca9cb9d98b` | `5d77cd4`, `ff639fe` | полоса с надписью CLEAN (Б5) |
-| `src/buzzrig/assets/amp_rust_badge_band.jpg` | `7ea142c17029` | `5d77cd4`, `ff639fe` | полоса с надписью RUST (Б5) |
-| `src/buzzrig/assets/amp_hot_badge_band.jpg` | `82071fd63922` | `5d77cd4`, `ff639fe` | полоса с надписью HOT (Б5) |
 | `src/buzzrig/assets/eq_header_badge.png` | `32eb03602965` | `5d77cd4` | надпись BUZZOUTER, пчела в шестиугольнике |
 | `src/buzzrig/assets/eq_rack_ear_l.png` | `fdc0591895a3` | `5d77cd4` | ухо рэковой стойки |
 | `src/buzzrig/assets/eq_rack_ear_r.png` | `b2a271e3b4d4` | `5d77cd4` | ухо рэковой стойки |
@@ -140,7 +133,7 @@
 | Объект | Где | Состояние |
 |---|---|---|
 | Логотип BUZZOUTER и знак с пчелой, контуры SVG | `src/buzzrig/ui/BuzzOuterBranding.h`, с `5d77cd4` | автор и права не записаны: **БЛОКИРУЕТ (Б3)** |
-| Шрифты | `DesignTokens.h` | с `16-amp-glass` встроены Barlow Condensed и JetBrains Mono, см. выше. Надписи без токенов (`juce::FontOptions(размер)`) берут шрифт системы |
+| Шрифты | `DesignTokens.h` | с `16-amp-glass` встроены Barlow Condensed и JetBrains Mono, см. выше. Кнопки, списки, меню и поля значений берут их через `EmbeddedFontLook.h`. Исключение: в Barlow Condensed нет кириллицы, такие буквы в именах файлов и пресетов рисует шрифт системы |
 | Модели NAM | — | не встроены |
 | IR | `DualCabIR.cpp` | файлов нет, четыре кабинета считает код. Кабинет Rust подогнан к «reference RST Dynamic 57»: Б6. В названиях есть «Dynamic 57 + 421» (намёк на микрофоны): Б4 |
 | Заводские пресеты | BuzzRig 9, PolyShift 11, Synth, Glitch | только значения параметров. Имена с чужими марками — в Б4 |

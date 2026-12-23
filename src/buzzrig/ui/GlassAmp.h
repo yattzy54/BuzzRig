@@ -4,6 +4,7 @@
 //   GlassAmpPage       pictures (chassis, tubes, knob caps, pilot lamp) and all vector parts that do not move
 //   GlassKnob          one knob: arc, pointer, title, value, hover and focus. A RigSlider, so attachments and menus fit
 //   GlassBrightSwitch  the BRIGHT toggle. A TextButton, so a ButtonAttachment fits
+//   GlassAmpHead       the head alone, small, for CAB: a picture, not a control
 //   GlassAmpSelector   (GlassAmpSelector.h) the amp / cabinet selector at the bottom of the window
 //
 // Use: GlassAmpPage at GlassAmpPage::bounds() of the 1140 x 780 canvas, below the controls. Knobs and the switch at
@@ -24,6 +25,7 @@
 #include <array>
 #include <cmath>
 #include <functional>
+#include <utility>
 
 namespace buzzrig {
 namespace glass {
@@ -130,6 +132,27 @@ inline void drawLineRound(juce::Graphics& g, juce::Point<float> a, juce::Point<f
     strokeRound(g, p, width);
 }
 
+inline juce::Image decodePicture(const juce::String& resource) {
+    int size = 0;
+    const char* data = buzzrig_assets::getNamedResource(resource.toRawUTF8(), size);
+    jassert(data != nullptr);
+    return data != nullptr ? juce::ImageFileFormat::loadFrom(data, static_cast<size_t>(size)) : juce::Image(); // not the ImageCache
+}
+// The whole stage at 2x: the chassis, the knob caps and the pilot lamp.
+inline juce::Image composePicture(int amp, bool on) {
+    const juce::String id = kAmp[static_cast<size_t>(amp)].id;
+    auto picture = decodePicture("ampbody" + id + (on ? "on" : "off") + "_jpg").convertedToFormat(juce::Image::ARGB);
+    if (picture.isNull()) return {};
+    juce::Graphics g(picture);
+    const auto layer = [&](const char* name, juce::Rectangle<int> area) {
+        g.drawImageAt(decodePicture("amp" + juce::String(name) + (on ? id + "on" : juce::String("off")) + "_png"),
+                      area.getX() * 2, (area.getY() - kStageY) * 2);
+    };
+    layer("knobs", kKnobStrip);
+    layer("lamp", kLampLayer);
+    return picture;
+}
+
 } // namespace glass
 
 // The two pictures (amp on, amp off) of the shown amp, each made of the chassis, the knob caps and the pilot lamp. Only that
@@ -161,26 +184,9 @@ public:
     }
 
 private:
-    static juce::Image decode(const juce::String& resource) {
-        int size = 0;
-        const char* data = buzzrig_assets::getNamedResource(resource.toRawUTF8(), size);
-        jassert(data != nullptr);
-        return data != nullptr ? juce::ImageFileFormat::loadFrom(data, static_cast<size_t>(size)) : juce::Image(); // not the ImageCache
-    }
     juce::Image load(bool on) const {
-        const juce::String id = glass::kAmp[static_cast<size_t>(amp_)].id;
-        auto picture = decode("ampbody" + id + (on ? "on" : "off") + "_jpg").convertedToFormat(juce::Image::ARGB);
-        if (picture.isNull()) return {};
-        {
-            juce::Graphics g(picture);
-            const auto layer = [&](const char* name, juce::Rectangle<int> area) {
-                g.drawImageAt(decode("amp" + juce::String(name) + (on ? id + "on" : juce::String("off")) + "_png"),
-                              area.getX() * 2, (area.getY() - glass::kStageY) * 2);
-            };
-            layer("knobs", glass::kKnobStrip);
-            layer("lamp", glass::kLampLayer);
-        }
-        if (scale_ >= kNativeScale) return picture;
+        const auto picture = glass::composePicture(amp_, on);
+        if (picture.isNull() || scale_ >= kNativeScale) return picture;
         return picture.rescaled(juce::roundToInt(glass::kStageW * scale_), juce::roundToInt(glass::kStageH * scale_),
                                 juce::Graphics::highResamplingQuality);
     }
@@ -329,6 +335,88 @@ private:
     int amp_ = 0;
     float on_ = 1.0f, target_ = 1.0f, from_ = 1.0f;
     juce::uint32 start_ = 0;
+};
+
+// The amp head without the page around it, for the CAB tab (decision of the owner of 23.12.2026). Cut out of the picture of the
+// page along its outline and kept only at the size of the screen; the full picture is gone after that. Scales, pointers and
+// small captions would not be readable and are left out; the name on the plate is larger than on the page.
+class GlassAmpHead {
+public:
+    // Of the head on the canvas, with its feet.
+    static juce::Rectangle<float> outlineBounds() { return {63.0f, 213.0f, 1014.0f, 374.5f}; }
+    // Where the head stands in `area`: proportions kept, in the middle, feet at the bottom.
+    static juce::Rectangle<float> placeIn(juce::Rectangle<float> area) {
+        return juce::RectanglePlacement(juce::RectanglePlacement::xMid | juce::RectanglePlacement::yBottom).appliedTo(outlineBounds(), area);
+    }
+
+    void draw(juce::Graphics& g, juce::Rectangle<float> area, int amp, bool on) {
+        const auto place = placeIn(area);
+        const float scale = juce::jlimit(0.25f, 4.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+        const int w = juce::roundToInt(place.getWidth() * scale);
+        if (picture_.isNull() || amp != amp_ || on != on_ || w != picture_.getWidth()) {
+            amp_ = amp;
+            on_ = on;
+            picture_ = make(amp, on, w, juce::roundToInt(place.getHeight() * scale));
+        }
+        juce::Graphics::ScopedSaveState state(g);
+        g.setOpacity(1.0f);
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        g.drawImage(picture_, place);
+    }
+    size_t pictureBytes() const { return static_cast<size_t>(picture_.getWidth()) * static_cast<size_t>(picture_.getHeight()) * 4; }
+
+private:
+    // Half a pixel inside the edge of the case: nothing of the page behind it comes along.
+    static juce::Path outline() {
+        juce::Path p;
+        p.startNewSubPath(135.5f, 213.5f);
+        for (const auto& [x, y] : {std::pair{1004.5f, 213.5f}, {1047.2f, 245.0f}, {1076.5f, 274.0f}, {1076.5f, 546.2f}, {1047.7f, 576.0f},
+                                   {92.3f, 576.0f}, {63.5f, 546.2f}, {63.5f, 274.0f}, {92.8f, 245.0f}})
+            p.lineTo(x, y);
+        p.closeSubPath();
+        for (float x : {131.5f, 963.5f}) { // feet
+            p.startNewSubPath(x, 575.0f);
+            p.lineTo(x + 45.0f, 575.0f);
+            p.lineTo(x + 45.0f, 583.0f);
+            p.quadraticTo(x + 22.5f, 591.0f, x, 583.0f);
+            p.closeSubPath();
+        }
+        return p;
+    }
+    static juce::Image make(int amp, bool on, int w, int h) {
+        using namespace glass;
+        const auto page = composePicture(amp, on);
+        if (page.isNull() || w <= 0 || h <= 0) return {};
+        const auto from = outlineBounds();
+        const auto part = page.getClippedImage((from.translated(0.0f, static_cast<float>(-kStageY)) * 2.0f).toNearestInt())
+                              .rescaled(w, h, juce::Graphics::highResamplingQuality);
+        juce::Image out(juce::Image::ARGB, w, h, true);
+        juce::Graphics g(out);
+        const auto toOut = juce::AffineTransform::translation(-from.getX(), -from.getY())
+                               .scaled(static_cast<float>(w) / from.getWidth(), static_cast<float>(h) / from.getHeight());
+        {
+            juce::Graphics::ScopedSaveState state(g);
+            g.reduceClipRegion(outline(), toOut);
+            g.drawImageAt(part, 0, 0);
+        }
+        g.addTransform(toOut);
+        const auto& look = kAmp[static_cast<size_t>(amp)];
+        const Text name{kBadgeX, 416.0f, 26.0f, 1.6f};
+        if (on) {
+            juce::Path letters;
+            name.arrange(look.name).createPath(letters);
+            for (const auto& [width, alpha] : kBadgeGlow) {
+                g.setColour(neonAt(amp, kBadgeX).withAlpha(alpha));
+                strokeRound(g, letters, width);
+            }
+        }
+        name.draw(g, look.name, juce::Colour(on ? look.text : 0xff8b939e)); // off: brighter than on the page, small letters must stay readable
+        return out;
+    }
+
+    juce::Image picture_;
+    int amp_ = 0;
+    bool on_ = false;
 };
 
 // The cap is part of the picture and does not turn. The component covers everything that moves or lights up, so a new value

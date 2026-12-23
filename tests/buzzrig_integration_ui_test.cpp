@@ -833,6 +833,113 @@ int main(int argc, char** argv) {
         }
     }
 
+    // ---------------- 16-amp-glass: the amp page in the window ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        auto editor = std::make_unique<BuzzRigEditor>(proc);
+        editor->setVisible(true);
+        auto* nav = firstOf<Nav>(*editor);
+        auto* page = firstOf<buzzrig::GlassAmpPage>(*editor);
+        const auto button = [&](const char* id) { dynamic_cast<juce::Button&>(*byId(*editor, id)).onClick(); };
+        juce::StringArray wrong;
+        for (int tab = 0; tab < Nav::kTabs; ++tab) {
+            nav->onSelectTab(tab);
+            if (page->isVisible() != (tab == Nav::Amp)) wrong.add(Nav::tabLabel(tab));
+        }
+        nav->onSelectTab(Nav::Amp);
+        button("ampPageMore");
+        if (page->isVisible()) wrong.add("page 2");
+        button("ampPageMain");
+        if (!page->isVisible()) wrong.add("back on page 1");
+        check(wrong.isEmpty(), "GA1 the amp picture is there on page 1 of AMP only", wrong.joinIntoString("; "));
+
+        wrong.clear();
+        for (const bool reopened : {false, true}) {
+            for (int amp = 0; amp < 4; ++amp)
+                for (const float on : {0.0f, 1.0f}) {
+                    if (reopened) editor.reset();
+                    set(proc, P::kAmpChannel, static_cast<float>(amp));
+                    set(proc, "ampSecOn", on);
+                    if (reopened) {
+                        editor = std::make_unique<BuzzRigEditor>(proc);
+                        editor->setVisible(true);
+                    } else
+                        tick(*editor);
+                    page = firstOf<buzzrig::GlassAmpPage>(*editor);
+                    nav = firstOf<Nav>(*editor);
+                    if (page->getAmp() != amp || page->getOnAmount() != on || byId(*editor, P::kAmpBright)->isVisible() != (amp == 0))
+                        wrong.add(juce::String(amp) + (on > 0 ? " on" : " off") + (reopened ? " reopened" : ""));
+                }
+        }
+        check(wrong.isEmpty(), "GA2 automation of the channel and of AMP on / off reaches the open window; a new window opens like that",
+              wrong.joinIntoString("; "));
+
+        // a typed value: the box lies over the value of the knob and goes away afterwards
+        auto* knob = dynamic_cast<buzzrig::GlassKnob*>(byId(*editor, P::kAmpGain));
+        const auto typed = [&](const juce::String& text, const juce::KeyPress& key) {
+            knob->onTypeValue();
+            auto* box = firstOf<juce::TextEditor>(*knob->getParentComponent());
+            if (box == nullptr) return juce::Rectangle<int>();
+            const auto at = knob->getLocalArea(box->getParentComponent(), box->getParentComponent()->getLocalBounds());
+            box->setText(text, false);
+            box->keyPressed(key);
+            for (int i = 0; i < 20 && firstOf<juce::TextEditor>(*knob->getParentComponent()) != nullptr; ++i) // the key arrives as a message
+                CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.02, false);
+            return at;
+        };
+        const auto at = typed("7.3", juce::KeyPress(juce::KeyPress::returnKey));
+        const float value = proc.getAPVTS().getRawParameterValue(P::kAmpGain)->load();
+        typed("2", juce::KeyPress(juce::KeyPress::escapeKey));
+        check(at == buzzrig::GlassKnob::valueArea() && std::abs(value - 7.3f) < 0.01f && knob->valueText() == "7.3"
+                  && std::abs(proc.getAPVTS().getRawParameterValue(P::kAmpGain)->load() - value) < 1.0e-6f,
+              "GA3 a value typed over the knob: Enter takes it, Esc does not", at.toString() + " " + knob->valueText());
+        int menus = 0;
+        const auto menu = knob->onContextMenu;
+        knob->onContextMenu = [&] { ++menus; };
+        click(*knob, {44.0f, 66.0f}, true);
+        check(menu != nullptr && menus == 1 && std::abs(proc.getAPVTS().getRawParameterValue(P::kAmpGain)->load() - value) < 1.0e-6f,
+              "GA4 a right click on a knob asks for the menu and does not turn it");
+        knob->onContextMenu = menu;
+
+        // two windows with different amps
+        BuzzRigProcessor other;
+        prepare(other);
+        set(other, P::kAmpChannel, 1.0f);
+        set(proc, P::kAmpChannel, 3.0f);
+        {
+            BuzzRigEditor second(other);
+            second.setVisible(true);
+            tick(second);
+            tick(*editor);
+            check(firstOf<buzzrig::GlassAmpPage>(second)->getAmp() == 1 && page->getAmp() == 3, "GA5 two windows show their own amps");
+        }
+        const auto after = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
+        check(after.isValid() && page->pictureBytes() <= size_t{2} * 2280 * 1176 * 4, "GA6 the first window draws after the second is closed",
+              juce::String(static_cast<int>(page->pictureBytes() / 1024)) + " KB");
+
+        // the head on CAB: the same amp and state, a click opens AMP
+        nav->onSelectTab(Nav::Cab);
+        auto* stack = firstOf<buzzrig::DualSpeakerStack>(*editor);
+        const auto snapshot = [&] { tick(*editor); return stack->createComponentSnapshot(stack->getLocalBounds(), true, 1.0f); };
+        const juce::Rectangle<int> head(12, 4, 526, 151);
+        const auto lit = snapshot();
+        set(proc, "ampSecOn", 0.0f);
+        const auto dark = snapshot();
+        set(proc, P::kAmpChannel, 0.0f);
+        const auto clean = snapshot();
+        int inside = 0, outside = 0, change = 0;
+        for (int y = 0; y < lit.getHeight(); ++y)
+            for (int x = 0; x < lit.getWidth(); ++x) {
+                if (lit.getPixelAt(x, y) != dark.getPixelAt(x, y)) ++(head.contains(x, y) ? inside : outside);
+                if (clean.getPixelAt(x, y) != dark.getPixelAt(x, y)) ++(head.contains(x, y) ? change : outside);
+            }
+        check(inside > 5000 && change > 5000 && outside == 0, "GA7 the head on CAB follows the amp and its switch, nothing else moves",
+              juce::String(inside) + " " + juce::String(change) + " " + juce::String(outside));
+        click(*stack, {20.0f, 20.0f}); // beside the picture, inside the old area
+        check(nav->getActiveTab() == Nav::Amp, "GA8 a click in the area of the head opens AMP");
+    }
+
     // ---------------- 16-ui-tract: the working controls stay where they were ----------------
     {
         BuzzRigProcessor proc;
@@ -840,15 +947,16 @@ int main(int argc, char** argv) {
         auto editor = std::make_unique<BuzzRigEditor>(proc);
         editor->setVisible(true);
         auto* nav = firstOf<Nav>(*editor);
-        // Hashes of pageLayout() printed by the build before 16-ui-tract.
+        // Hashes of pageLayout() printed by the build before 16-ui-tract. AMP: from 16-amp-glass, which moved its knobs and BRIGHT
+        // and draws the titles of the knobs without labels.
         struct Page { const char* name; int tab; const char* param; float value; int count; juce::int64 hash; };
         const Page pages[] = {
             {"prefx", Nav::PreFx, nullptr, 0.0f, 103, -8320798690850056430LL},
             {"pitch", Nav::Pitch, nullptr, 0.0f, 35, -8823250318627841317LL},
             {"drive", Nav::Drive, nullptr, 0.0f, 121, -4550446347095250216LL},
             {"mod", Nav::Mod, nullptr, 0.0f, 57, 3204438262519946742LL},
-            {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 50, -4730984631400293812LL},
-            {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 47, -2987078461664721451LL},
+            {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 42, -5070572391294716308LL},
+            {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 39, -4230802475249961953LL},
             {"eq0", Nav::Eq, P::kEqMode, 0.0f, 71, 7370288726898742156LL},
             {"eq1", Nav::Eq, P::kEqMode, 1.0f, 63, 5433173866746369898LL},
             {"eq2", Nav::Eq, P::kEqMode, 2.0f, 94, 4311886726427925985LL},
@@ -1217,7 +1325,7 @@ int main(int argc, char** argv) {
         buzzrig::BuzzRigLookAndFeel look;
         std::vector<MorePages> paged(std::begin(kMorePages), std::end(kMorePages));
         paged.push_back({Nav::PostFx, "postFxPageTime", "postFxPageMod"});
-        juce::Component* selector = firstOf<buzzrig::RigQuickSwitcher>(*editor);
+        juce::Component* selector = firstOf<buzzrig::GlassAmpSelector>(*editor);
         juce::StringArray buttons;
         for (int tab = 0; tab < Nav::kTabs; ++tab) {
             close();
@@ -2752,7 +2860,7 @@ int main(int argc, char** argv) {
                 nav->onSelectTab(Nav::Cab);
                 tick(*editor);
                 for (auto* c : {static_cast<juce::Component*>(nav), static_cast<juce::Component*>(firstOf<buzzrig::DualSpeakerStack>(*editor)),
-                                static_cast<juce::Component*>(firstOf<buzzrig::RigQuickSwitcher>(*editor))}) {
+                                static_cast<juce::Component*>(firstOf<buzzrig::GlassAmpSelector>(*editor))}) {
                     const auto at = juce::Point<int>(c->getWidth() * 7 / 10, c->getHeight() * 6 / 10);
                     c->mouseMove(mouseAt(*c, at.toFloat()));
                     tips->displayTip(c->localPointToGlobal(at), tipOf(*c));

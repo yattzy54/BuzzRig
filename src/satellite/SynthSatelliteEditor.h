@@ -5,6 +5,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/EmbeddedFontLook.h"
 #include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/SynthSatelliteProcessor.h"
 
@@ -14,7 +15,7 @@
 
 namespace buzzrig::satellite {
 
-class SynthLookAndFeel : public juce::LookAndFeel_V4 {
+class SynthLookAndFeel : public EmbeddedFontLook {
 public:
     SynthLookAndFeel() {
         namespace t = tokens;
@@ -109,6 +110,7 @@ public:
             addAndMakeVisible(*l);
         }
         notes_.setJustificationType(juce::Justification::centredRight);
+        embedSliderBoxFonts(*this);
         setSize(kWidth, kHeight);
         timerCallback();
         startTimerHz(20);

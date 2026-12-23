@@ -7,6 +7,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/EmbeddedFontLook.h"
 #include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/ShimmerSatelliteProcessor.h"
 
@@ -17,7 +18,7 @@
 
 namespace buzzrig::satellite {
 
-class ShimmerSatelliteLookAndFeel : public juce::LookAndFeel_V4 {
+class ShimmerSatelliteLookAndFeel : public EmbeddedFontLook {
 public:
     void drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h, float pos, float startAngle, float endAngle,
                           juce::Slider&) override {
@@ -130,6 +131,7 @@ public:
         }
         tailLabel_.setJustificationType(juce::Justification::centredRight);
         refreshTail();
+        embedSliderBoxFonts(*this);
         setSize(620, 320);
         startTimerHz(8);
     }

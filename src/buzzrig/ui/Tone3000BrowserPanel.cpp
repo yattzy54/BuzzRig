@@ -65,7 +65,7 @@ Tone3000BrowserPanel::Tone3000BrowserPanel(BuzzRigProcessor& p)
     localIrBtn_.onClick = [this] { openLocalFileForSlot(0, true); };
 
     authStatusLabel_.setColour(juce::Label::textColourId, palette::kTextSecondary);
-    authStatusLabel_.setFont(juce::FontOptions(12.0f, juce::Font::bold));
+    authStatusLabel_.setFont(tokens::typography::monoFont(12.0f, true));
     addAndMakeVisible(authStatusLabel_);
 
     // Feed tabs
@@ -86,7 +86,7 @@ Tone3000BrowserPanel::Tone3000BrowserPanel(BuzzRigProcessor& p)
     setupTab(tabDownloaded_, FeedTab::Downloaded);
 
     searchBox_.setTextToShowWhenEmpty("Search TONE3000 (e.g. high gain, crunch, clean, 4x12, bass)...", palette::kTextMuted);
-    searchBox_.setFont(juce::FontOptions(13.0f));
+    searchBox_.setFont(tokens::typography::monoFont(13.0f));
     searchBox_.onReturnKey = [this] {
         currentTab_ = FeedTab::Search;
         refreshCurrentFeed();
@@ -173,7 +173,7 @@ Tone3000BrowserPanel::Tone3000BrowserPanel(BuzzRigProcessor& p)
         });
     };
 
-    statusLabel_.setFont(juce::FontOptions(12.0f));
+    statusLabel_.setFont(tokens::typography::monoFont(12.0f));
     statusLabel_.setColour(juce::Label::textColourId, palette::kTextSecondary);
     addAndMakeVisible(statusLabel_);
 
@@ -464,17 +464,17 @@ void Tone3000BrowserPanel::ToneListModel::paintListBoxItem(int row, juce::Graphi
     const auto badge = juce::Rectangle<float>(10.0f, 8.0f, 66.0f, 16.0f);
     finish::face(g, badge, 3.0f, badgeCol.withAlpha(0.18f));
     g.setColour(badgeCol);
-    g.setFont(juce::FontOptions(9.5f, juce::Font::bold));
+    g.setFont(tokens::typography::displayFont(9.5f));
     g.drawText(t.gearLabel(), badge, juce::Justification::centred);
 
     // Title
     g.setColour(palette::kTextPrimary);
-    g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
+    g.setFont(tokens::typography::monoFont(13.0f, true));
     g.drawText(t.title, 84, 5, w - 96, 20, juce::Justification::centredLeft, true);
 
     // Subtitle: Creator + downloads + counts
     g.setColour(palette::kTextMuted);
-    g.setFont(juce::FontOptions(11.0f));
+    g.setFont(tokens::typography::monoFont(11.0f));
     juce::String sub = "by @" + t.user.creatorName() + "  •  " + t.countLabel()
                        + "  •  " + juce::String(t.downloadsCount) + " dl"
                        + (t.isFavorite ? "  ★" : "");
@@ -506,16 +506,16 @@ void Tone3000BrowserPanel::ModelListModel::paintListBoxItem(int row, juce::Graph
     const auto badge = juce::Rectangle<float>(8.0f, 8.0f, 52.0f, 18.0f);
     finish::face(g, badge, 3.0f, tagCol.withAlpha(0.18f));
     g.setColour(tagCol);
-    g.setFont(juce::FontOptions(9.5f, juce::Font::bold));
+    g.setFont(tokens::typography::displayFont(9.5f));
     g.drawText(tag, badge, juce::Justification::centred);
 
     g.setColour(palette::kTextPrimary);
-    g.setFont(juce::FontOptions(12.5f));
+    g.setFont(tokens::typography::monoFont(12.5f));
     g.drawText(m.name, 68, 0, w - 125, h, juce::Justification::centredLeft, true);
 
     if (m.size.isNotEmpty()) {
         g.setColour(palette::kTextMuted);
-        g.setFont(juce::FontOptions(10.5f));
+        g.setFont(tokens::typography::monoFont(10.5f));
         g.drawText(m.size.toUpperCase(), w - 54, 0, 48, h, juce::Justification::centredRight);
     }
 }

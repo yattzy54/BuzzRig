@@ -5,6 +5,7 @@
 #pragma once
 
 #include "buzzrig/ui/DesignTokens.h"
+#include "buzzrig/ui/EmbeddedFontLook.h"
 #include "buzzrig/ui/NoticesPanel.h"
 #include "satellite/MultivoicerSatelliteProcessor.h"
 
@@ -15,7 +16,7 @@
 
 namespace buzzrig::satellite {
 
-class MultivoicerLookAndFeel : public juce::LookAndFeel_V4 {
+class MultivoicerLookAndFeel : public EmbeddedFontLook {
 public:
     void drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h, float pos, float startAngle, float endAngle,
                           juce::Slider&) override {
@@ -117,6 +118,7 @@ public:
             addAndMakeVisible(*l);
         }
         pdcLabel_.setJustificationType(juce::Justification::centredRight);
+        embedSliderBoxFonts(*this);
         setSize(720, 460);
         refresh();
         startTimerHz(15);

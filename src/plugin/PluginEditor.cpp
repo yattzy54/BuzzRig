@@ -290,12 +290,12 @@ void PolyShiftAudioProcessorEditor::configureKnob(juce::Slider& slider, juce::La
     nameLabel.setText(title, juce::dontSendNotification);
     nameLabel.setJustificationType(juce::Justification::centred);
     nameLabel.setColour(juce::Label::textColourId, kTextMuted);
-    nameLabel.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    nameLabel.setFont(buzzrig::tokens::typography::displayFont(11.0f));
     addAndMakeVisible(nameLabel);
 
     valLabel.setJustificationType(juce::Justification::centred);
     valLabel.setColour(juce::Label::textColourId, kTextPrimary);
-    valLabel.setFont(juce::FontOptions(12.0f, juce::Font::plain));
+    valLabel.setFont(buzzrig::tokens::typography::monoFont(12.0f));
     addAndMakeVisible(valLabel);
 }
 
@@ -415,7 +415,7 @@ void PolyShiftAudioProcessorEditor::drawMeter(juce::Graphics& g, juce::Rectangle
     }
 
     g.setColour(kTextMuted);
-    g.setFont(juce::FontOptions(10.0f, juce::Font::bold));
+    g.setFont(buzzrig::tokens::typography::displayFont(10.0f));
     g.drawText(label, juce::Rectangle<float>(bounds.getX() - 8.0f, bounds.getBottom() + 4.0f,
                                              bounds.getWidth() + 16.0f, 14.0f),
                juce::Justification::centred);
@@ -483,12 +483,12 @@ void PolyShiftAudioProcessorEditor::drawSpectrumDisplay(juce::Graphics& g, juce:
     }
 
     g.setColour(accent.brighter(0.25f));
-    g.setFont(juce::FontOptions(44.0f, juce::Font::bold));
+    g.setFont(buzzrig::tokens::typography::displayFont(44.0f));
     g.drawText(transText, inner.withHeight(52.0f), juce::Justification::centred);
 
     // Tuning guide subtitle
     g.setColour(kTextPrimary.withAlpha(0.82f));
-    g.setFont(juce::FontOptions(11.5f, juce::Font::bold));
+    g.setFont(buzzrig::tokens::typography::displayFont(11.5f));
     g.drawText(getTuningHint(dispTrans), inner.withTrimmedTop(50.0f).withHeight(18.0f), juce::Justification::centred);
 
     // Active CHUG status pill in top-right of OLED
@@ -510,7 +510,7 @@ void PolyShiftAudioProcessorEditor::drawSpectrumDisplay(juce::Graphics& g, juce:
         g.fillEllipse(dotC.x - 2.5f, dotC.y - 2.5f, 5.0f, 5.0f);
 
         g.setColour(kTextPrimary);
-        g.setFont(juce::FontOptions(9.5f, juce::Font::bold));
+        g.setFont(buzzrig::tokens::typography::displayFont(9.5f));
         g.drawText("CHUG", pill.withTrimmedLeft(13.0f).withTrimmedRight(3.0f), juce::Justification::centred);
     }
 }
@@ -537,11 +537,11 @@ void PolyShiftAudioProcessorEditor::paint(juce::Graphics& g) {
 
     // Brand Logo
     g.setColour(kTextPrimary);
-    g.setFont(juce::FontOptions(20.0f, juce::Font::bold));
+    g.setFont(buzzrig::tokens::typography::displayFont(20.0f));
     g.drawText("POLYSHIFT", 18, 8, 150, 24, juce::Justification::centredLeft);
 
     g.setColour(accent.withAlpha(0.9f));
-    g.setFont(juce::FontOptions(9.5f, juce::Font::bold));
+    g.setFont(buzzrig::tokens::typography::displayFont(9.5f));
     g.drawText("POLYPHONIC PITCH ENGINE", 19, 31, 165, 14, juce::Justification::centredLeft);
 
     // Latency & Transient LED badge in top-right
@@ -561,7 +561,7 @@ void PolyShiftAudioProcessorEditor::paint(juce::Graphics& g) {
     g.fillEllipse(ledCentre.x - 3.5f, ledCentre.y - 3.5f, 7.0f, 7.0f);
 
     g.setColour(kTextPrimary);
-    g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    g.setFont(buzzrig::tokens::typography::monoFont(11.0f, true));
     g.drawText(juce::String(latencyMs_, 1) + " ms",
                latencyBadgeRect_.withTrimmedLeft(22.0f).withTrimmedRight(6.0f),
                juce::Justification::centredRight);
@@ -575,7 +575,7 @@ void PolyShiftAudioProcessorEditor::paint(juce::Graphics& g) {
 
     // Label under hero Transpose knob
     g.setColour(kTextMuted);
-    g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    g.setFont(buzzrig::tokens::typography::displayFont(11.0f));
     g.drawText("TRANSPOSE", transposeKnob_.getX(), transposeKnob_.getBottom() - 2,
                transposeKnob_.getWidth(), 16, juce::Justification::centred);
 
@@ -594,7 +594,7 @@ void PolyShiftAudioProcessorEditor::paint(juce::Graphics& g) {
 
     // Subtle bottom footer line
     g.setColour(kTextMuted.withAlpha(0.55f));
-    g.setFont(juce::FontOptions(10.0f, juce::Font::plain));
+    g.setFont(buzzrig::tokens::typography::displayFont(10.0f, false));
     g.drawText("Asymmetric Exact-COLA STFT  |  Rigid Phase-Locked Vocoder  |  Bark Formant Lock  |  Dynamic Chug",
                22, getHeight() - 22, getWidth() - 44, 16, juce::Justification::centredLeft);
 }
