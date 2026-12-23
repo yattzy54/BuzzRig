@@ -1120,6 +1120,26 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
     canvas_.addAndMakeVisible(uiScaleBtn_);
 
+    missingBtn_.setComponentID("missingOpen");
+    missingBtn_.setTooltip("NAM models or IRs of this project are not where it says. Click to see them and to show where they are now");
+    missingBtn_.onClick = [this] {
+        missingPanel_.setVisible(true);
+        missingPanel_.toFront(false);
+    };
+    canvas_.addChildComponent(missingBtn_);
+    canvas_.addChildComponent(missingPanel_);
+    missingPanel_.onFolder = [this] { launchRelinkChooser(nullptr); };
+    missingPanel_.onLocate = [this](const MissingFile& m) { launchRelinkChooser(&m); };
+    missingPanel_.onUse = [this](const MissingFile& m) { processor_.confirmRelink(m); };
+    missingPanel_.onStop = [this] {
+        processor_.cancelRelink();
+        missingShown_ = ~processor_.getMissingFilesRevision();
+    };
+    missingPanel_.onClose = [this] {
+        missingPanel_.onStop();
+        missingPanel_.setVisible(false);
+    };
+
     for (auto* b : {&presetPrevBtn_, &presetNextBtn_, &presetSaveBtn_, &presetLoadBtn_, &midiLearnBtn_, &uiScaleBtn_})
         b->setHasFocusOutline(true);
 
@@ -1801,6 +1821,7 @@ void BuzzRigEditor::timerCallback() {
     refreshInputLearnUI();
     refreshAbUI();
     refreshProgramUI();
+    refreshMissingFilesUI();
     tips_.hideIfStale();
 
     if (getWidth() != kBaseW * processor_.getUiScalePercent() / 100)
@@ -3428,6 +3449,9 @@ void BuzzRigEditor::resized() {
     uiScaleBtn_.toFront(false);
     noticesBtn_.setBounds(121, 40, 58, 13);
     noticesBtn_.toFront(false);
+    missingBtn_.setBounds(W - 142, 40, 124, 13); // right of the last tab
+    missingBtn_.toFront(false);
+    missingPanel_.setBounds(0, kTopNavH, W, H - kTopNavH - kFooterH);
 
     // Studio Gate overlay: same place as the Chug overlay.
     {
@@ -4127,6 +4151,37 @@ void BuzzRigEditor::refreshProgramUI() {
                                               : "PROGRAM: factory sounds. INPUT, both gates, OUTPUT and LIMIT stay as you set them";
     if (presetBox_.getTooltip() != tip)
         presetBox_.setTooltip(tip);
+}
+
+void BuzzRigEditor::refreshMissingFilesUI() {
+    const auto revision = processor_.getMissingFilesRevision();
+    const auto& status = processor_.getRelinkStatus();
+    if (revision == missingShown_ && status.searching == missingSearching_)
+        return;
+    missingShown_ = revision;
+    missingSearching_ = status.searching;
+    std::vector<MissingFilesPanel::Row> rows;
+    for (auto& m : processor_.getMissingFiles()) {
+        MissingFilesPanel::Row row{m, {}, {}};
+        for (const auto& u : status.unsure) if (u.missing.sameFile(m)) row.found = u.file.getFullPathName();
+        for (const auto& no : status.refused) if (no.missing.sameFile(m)) row.note = no.note;
+        rows.push_back(std::move(row));
+    }
+    missingBtn_.setVisible(!rows.empty());
+    missingBtn_.setButtonText("MISSING FILES (" + juce::String(rows.size()) + ")");
+    missingPanel_.show(std::move(rows), status.searching, status.message);
+}
+
+void BuzzRigEditor::launchRelinkChooser(const MissingFile* only) {
+    const auto wanted = only != nullptr ? std::vector<MissingFile>{*only} : processor_.getMissingFiles();
+    relinkChooser_ = std::make_unique<juce::FileChooser>(only != nullptr ? "Where is " + only->fileName() + "?" : juce::String("Folder with the missing models and IRs"),
+                                                         juce::File(), only == nullptr ? "*" : only->ir ? "*.wav;*.aif;*.aiff;*.flac" : "*.nam");
+    const int flags = juce::FileBrowserComponent::openMode
+                    | (only != nullptr ? juce::FileBrowserComponent::canSelectFiles : juce::FileBrowserComponent::canSelectDirectories);
+    juce::Component::SafePointer<BuzzRigEditor> self(this);
+    relinkChooser_->launchAsync(flags, [self, wanted](const juce::FileChooser& fc) {
+        if (self != nullptr && fc.getResult() != juce::File()) self->processor_.startRelink(fc.getResult(), wanted); // else cancelled
+    });
 }
 
 void BuzzRigEditor::showPresetFileName(const juce::File& file) {

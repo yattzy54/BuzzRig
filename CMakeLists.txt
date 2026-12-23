@@ -554,6 +554,18 @@ target_link_libraries(buzzrig_rig_ab_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Models and IRs that are not where the project says (v3 24-relink).
+add_executable(buzzrig_relink_test tests/buzzrig_relink_test.cpp)
+target_include_directories(buzzrig_relink_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_relink_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>
+    BUZZRIG_NAM_MODELS="${CMAKE_CURRENT_SOURCE_DIR}/third_party/NeuralAmpModelerCore/example_models")
+target_link_libraries(buzzrig_relink_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Output limiter in the real processor and editor (v3 24-limiter).
 add_executable(buzzrig_limiter_connect_test tests/buzzrig_limiter_connect_test.cpp)
 target_include_directories(buzzrig_limiter_connect_test PRIVATE

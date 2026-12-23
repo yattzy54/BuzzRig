@@ -12,7 +12,7 @@ set(BUZZRIG_NON_TESTS
 set(BUZZRIG_MACOS_TESTS
     buzzrig_amp_cab_choice_test buzzrig_cab_align_connect_test buzzrig_chug_satellite_test buzzrig_gate_ui_test
     buzzrig_integration_ui_test buzzrig_nam_start_test buzzrig_notices_ui_test buzzrig_pedal_ui_test buzzrig_presets_test
-    buzzrig_rig_ab_test buzzrig_routing_test buzzrig_stale_sections_test polyshift_notices_ui_test)
+    buzzrig_relink_test buzzrig_rig_ab_test buzzrig_routing_test buzzrig_stale_sections_test polyshift_notices_ui_test)
 
 # Timeouts in seconds, at least 5x the time measured on an M-series Mac with 4 tests in parallel (22.12.2026).
 set(BUZZRIG_DEFAULT_TIMEOUT 120)

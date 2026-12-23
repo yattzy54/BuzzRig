@@ -733,6 +733,8 @@ BuzzRigProcessor::~BuzzRigProcessor() {
     apvts_.removeParameterListener(param::kCabSecOn, &cabSecListener_);
     stopTimer();
     // Queued loads are dropped; a running one uses the engines, so wait for it however long the file takes.
+    if (relinkSearch_ != nullptr) relinkSearch_->cancel = true;
+    relinkPool_.removeAllJobs(true, -1);
     loaderPool_.removeAllJobs(true, -1);
     const std::lock_guard<std::recursive_mutex> lock(loaderGuard_->mutex);
     loaderGuard_->alive = false;
@@ -2431,6 +2433,7 @@ void BuzzRigProcessor::performHousekeeping() {
     updateReportedLatency(); // engines are valid from the constructor on (provisional 48 kHz)
     pollLimiterMeter();
     advanceAb();
+    pollRelink();
     pollCabAlignment();
 }
 
@@ -2652,6 +2655,7 @@ void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
                                                /*announce*/ !applySideEffects);
     ++loadsInFlight_;
     loaderPool_.addJob([this, guard = loaderGuard_, ampChannel, namFile, displayName, gear, request, onDone, applySideEffects] {
+        rememberFingerprint(namFile);
         bool superseded = false;
         auto err = ampEngine_.completeRequest(request, &superseded);
         juce::String cabNote;
@@ -2665,6 +2669,7 @@ void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
             const std::lock_guard<std::recursive_mutex> alive(guard->mutex);
             if (!guard->alive) return;
             --loadsInFlight_;
+            ++missingRevision_;
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams();
                 const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
@@ -2694,6 +2699,7 @@ void BuzzRigProcessor::loadPedalNamFileAsync(const juce::File& namFile,
     const auto request = ampEngine_.requestPedal(namFile, displayName, toneId, modelId, /*announce*/ !applySideEffects);
     ++loadsInFlight_;
     loaderPool_.addJob([this, guard = loaderGuard_, namFile, displayName, request, onDone, applySideEffects] {
+        rememberFingerprint(namFile);
         bool superseded = false;
         auto err = ampEngine_.completeRequest(request, &superseded);
         if (err.isEmpty() && !superseded && applySideEffects)
@@ -2702,6 +2708,7 @@ void BuzzRigProcessor::loadPedalNamFileAsync(const juce::File& namFile,
             const std::lock_guard<std::recursive_mutex> alive(guard->mutex);
             if (!guard->alive) return;
             --loadsInFlight_;
+            ++missingRevision_;
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams();
                 if (! superseded)
@@ -2720,11 +2727,13 @@ void BuzzRigProcessor::loadPedalNamFileAsync(const juce::File& namFile,
 
 void BuzzRigProcessor::clearPedalNam() {
     ampEngine_.clearPedalModel();
+    setMissing("PEDAL", nullptr);
     setStatusMessage("Cleared Pedal NAM");
 }
 
 void BuzzRigProcessor::clearNamSlot(int ampChannel) {
     ampEngine_.clearNamModel(ampChannel);
+    setMissing("NAM" + juce::String(ampChannel), nullptr);
     const char* chNames[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
     setStatusMessage("Cleared NAM on " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + " (using Built-in Tube Amp)");
 }
@@ -2743,6 +2752,7 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
                                                     /*announce*/ !applySideEffects);
     ++loadsInFlight_;
     loaderPool_.addJob([this, guard = loaderGuard_, cabIndex, irFile, displayName, request, onDone, applySideEffects] {
+        rememberFingerprint(irFile);
         bool superseded = false;
         auto err = cabEngine_.completeRequest(request, &superseded);
         if (err.isEmpty() && applySideEffects) {
@@ -2756,6 +2766,7 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
             const std::lock_guard<std::recursive_mutex> alive(guard->mutex);
             if (!guard->alive) return;
             --loadsInFlight_;
+            ++missingRevision_;
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams(); // cabSecOn=1, cabA/BOn=1 (set as overrides by the worker)
                 const auto name = displayName.isNotEmpty() ? displayName : irFile.getFileNameWithoutExtension();
@@ -2775,6 +2786,7 @@ void BuzzRigProcessor::loadCabIrFileAsync(int cabIndex,
 
 void BuzzRigProcessor::loadBuiltinCab(int cabIndex, int builtinPresetIndex) {
     cabEngine_.loadBuiltinIR(cabIndex, builtinPresetIndex);
+    setMissing("CAB" + juce::String(cabIndex), nullptr);
     setStatusMessage("Cab " + juce::String(cabIndex == 0 ? "A" : "B") + " -> " + DualCabIR::getBuiltinName(builtinPresetIndex));
 }
 
@@ -2792,6 +2804,7 @@ void BuzzRigProcessor::selectCabPreset(int cabIndex, int presetIndex) {
 
 void BuzzRigProcessor::clearCustomCabIr(int cabIndex) {
     cabEngine_.clearCustomIR(cabIndex);
+    setMissing("CAB" + juce::String(cabIndex), nullptr);
     setStatusMessage("Cleared Custom IR on Cab " + juce::String(cabIndex == 0 ? "A" : "B")
                      + " (using BuzzOuter 4x12 Built-in)");
 }
@@ -3016,7 +3029,7 @@ BuzzRigProcessor::ProgramStatus BuzzRigProcessor::getProgramStatus() {
     const auto& program = factoryPrograms()[static_cast<size_t>(status.index)];
     for (int cab = 0; cab < DualCabIR::kNumCabs && !status.modified; ++cab) {
         const auto info = cabEngine_.getSlotInfo(cab);
-        const bool same = info.isCustomIr ? program.userModels : info.builtinPreset == (cab == 0 ? program.cabA : program.cabB);
+        const bool same = info.isCustomIr || missingElement("CAB" + juce::String(cab)) != nullptr ? program.userModels : info.builtinPreset == (cab == 0 ? program.cabA : program.cabB);
         status.modified = !same && !cabEngine_.isLoadPending(cab);
     }
     return status;
@@ -3027,7 +3040,7 @@ void BuzzRigProcessor::setProgramCab(int cabIndex, int builtinPresetIndex, bool 
     const auto info = cabEngine_.getSlotInfo(cabIndex);
     const bool settled = !cabEngine_.isLoadPending(cabIndex);
     if (preferUserIr) {
-        if (info.isCustomIr && info.error.isEmpty())
+        if ((info.isCustomIr && info.error.isEmpty()) || missingElement("CAB" + juce::String(cabIndex)) != nullptr)
             return;
         if (const juce::File ir(info.lastCustomIrPath); info.lastCustomIrPath.isNotEmpty() && ir.existsAsFile()) {
             loadCabIrFileAsync(cabIndex, ir, info.lastCustomIrName, info.lastCustomToneId, info.lastCustomModelId);
@@ -3036,6 +3049,7 @@ void BuzzRigProcessor::setProgramCab(int cabIndex, int builtinPresetIndex, bool 
     }
     if (!settled || info.isCustomIr || info.builtinPreset != builtinPresetIndex)
         cabEngine_.loadBuiltinIR(cabIndex, builtinPresetIndex);
+    setMissing("CAB" + juce::String(cabIndex), nullptr);
 }
 
 // ============================================================================
@@ -3082,6 +3096,188 @@ int programOf(const juce::XmlElement& rig) { // -1: none, or one this build does
 }
 } // namespace
 
+// 24-relink
+namespace {
+constexpr const char* kMissingAttribute = "missing"; // the file was not there when this was saved
+constexpr const char* kShaAttribute = "sha256";
+constexpr const char* kSizeAttribute = "fileSize";
+FileFingerprint fingerprintOf(const juce::XmlElement& e) {
+    return {e.getStringAttribute(kShaAttribute), e.getStringAttribute(kSizeAttribute).getLargeIntValue()};
+}
+void putFingerprint(juce::XmlElement& e, const FileFingerprint& f) {
+    if (!f.known()) return;
+    e.setAttribute(kShaAttribute, f.sha256);
+    e.setAttribute(kSizeAttribute, juce::String(f.size));
+}
+// Every reference to a file in a rig: (is an IR, slot as in missing_, shown place, element).
+template <typename Fn>
+void forEachReference(juce::XmlElement& rig, Fn&& fn) {
+    static constexpr const char* kChannels[4] = {"CLEAN", "RUST", "HOT", "BUZZ"};
+    if (auto* nam = rig.getChildByName("NAM_SLOTS"))
+        for (auto* e : nam->getChildIterator())
+            if (const int ch = e->getIntAttribute("channel", -1); ch >= 0 && ch < NamAmpEngine::kNumChannels && e->getBoolAttribute("hasModel"))
+                fn(false, "NAM" + juce::String(ch), juce::String("AMP ") + kChannels[ch], *e);
+    if (auto* pedal = rig.getChildByName("PEDAL_NAM")) fn(false, juce::String("PEDAL"), juce::String("PEDAL"), *pedal);
+    if (auto* cab = rig.getChildByName("CAB_SLOTS"))
+        for (auto* e : cab->getChildIterator())
+            if (const int i = e->getIntAttribute("index", -1); i >= 0 && i < DualCabIR::kNumCabs && e->getBoolAttribute("isCustomIr"))
+                fn(true, "CAB" + juce::String(i), juce::String(i == 0 ? "CAB A" : "CAB B"), *e);
+}
+bool fileIsThere(const juce::String& path) { return juce::File::isAbsolutePath(path) && juce::File(path).existsAsFile(); }
+} // namespace
+
+std::unique_ptr<juce::XmlElement> BuzzRigProcessor::missingElement(const juce::String& slot) const {
+    const std::lock_guard<std::mutex> lock(filesMutex_);
+    const auto it = missing_.find(slot);
+    return it == missing_.end() ? nullptr : std::make_unique<juce::XmlElement>(*it->second);
+}
+
+void BuzzRigProcessor::setMissing(const juce::String& slot, const juce::XmlElement* element) {
+    {
+        const std::lock_guard<std::mutex> lock(filesMutex_);
+        if (element == nullptr) {
+            if (missing_.erase(slot) == 0) return;
+        } else {
+            auto copy = std::make_unique<juce::XmlElement>(*element);
+            copy->setAttribute(kMissingAttribute, true);
+            missing_[slot] = std::move(copy);
+        }
+    }
+    ++missingRevision_;
+}
+
+void BuzzRigProcessor::rememberFingerprint(const juce::File& file) {
+    const auto f = FileFingerprint::of(file);
+    if (!f.known()) return;
+    const std::lock_guard<std::mutex> lock(filesMutex_);
+    fingerprints_[file.getFullPathName()] = f;
+}
+
+void BuzzRigProcessor::writeFingerprint(juce::XmlElement& element) const {
+    const std::lock_guard<std::mutex> lock(filesMutex_);
+    if (const auto it = fingerprints_.find(element.getStringAttribute("filePath")); it != fingerprints_.end())
+        putFingerprint(element, it->second);
+}
+
+std::vector<MissingFile> BuzzRigProcessor::getMissingFiles() {
+    std::vector<MissingFile> out;
+    std::unique_ptr<juce::XmlElement> other;
+    int active = 0;
+    {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        if (abOther_ != nullptr) other = std::make_unique<juce::XmlElement>(*abOther_);
+        active = abActive_;
+    }
+    auto collect = [&](juce::XmlElement& rig, int side, bool live) {
+        forEachReference(rig, [&](bool ir, const juce::String&, const juce::String& place, juce::XmlElement& e) {
+            const auto path = e.getStringAttribute("filePath");
+            // A playing slot without the mark has its model loaded, wherever the file is now.
+            if (live ? !e.getBoolAttribute(kMissingAttribute) : fileIsThere(path)) return;
+            MissingFile m{ir, e.getStringAttribute("displayName"), path, {}, fingerprintOf(e)};
+            if (m.name.isEmpty()) m.name = m.fileName();
+            auto it = std::find_if(out.begin(), out.end(), [&m](const MissingFile& o) { return o.sameFile(m); });
+            if (it == out.end()) it = out.insert(out.end(), std::move(m));
+            it->places.add(other != nullptr ? juce::String(side == 0 ? "RIG A " : "RIG B ") + place : place);
+        });
+    };
+    const auto live = createRigXml(false);
+    collect(*live, active, true);
+    if (other != nullptr) collect(*other, 1 - active, false);
+    return out;
+}
+
+void BuzzRigProcessor::startRelink(const juce::File& source, const std::vector<MissingFile>& wanted) {
+    cancelRelink();
+    if (wanted.empty() || !source.exists()) return;
+    relink_.searching = true;
+    relink_.message = source.isDirectory() ? "Searching " + source.getFileName() + "..." : "Checking " + source.getFileName() + "...";
+    relinkSearch_ = std::make_shared<RelinkSearch>();
+    relinkPool_.addJob([search = relinkSearch_, source, wanted] { search->run(source, wanted); });
+}
+
+void BuzzRigProcessor::cancelRelink() {
+    if (relinkSearch_ != nullptr) relinkSearch_->cancel = true;
+    relinkSearch_.reset();
+    relink_ = {};
+}
+
+void BuzzRigProcessor::pollRelink() {
+    if (relinkSearch_ == nullptr || !relinkSearch_->done.load(std::memory_order_acquire) || !juce::MessageManager::existsAndIsCurrentThread()
+        || getAbStatus().busy) // the sides are being exchanged: right after that
+        return;
+    const auto search = std::exchange(relinkSearch_, nullptr);
+    relink_ = {};
+    int put = 0;
+    for (const auto& m : search->matches) {
+        if (m.file == juce::File()) relink_.refused.push_back(m);
+        else if (!m.verified) relink_.unsure.push_back(m);
+        else if (applyRelink(m) > 0) ++put;
+    }
+    juce::StringArray parts;
+    if (put > 0) parts.add(juce::String(put) + (put == 1 ? " file found" : " files found"));
+    if (!relink_.unsure.empty()) parts.add(juce::String(relink_.unsure.size()) + " to confirm");
+    if (!relink_.refused.empty()) parts.add(juce::String(relink_.refused.size()) + " still missing");
+    relink_.message = parts.joinIntoString(", ");
+    ++missingRevision_;
+}
+
+void BuzzRigProcessor::confirmRelink(const MissingFile& missing) {
+    if (getAbStatus().busy) {
+        relink_.message = "Switching rigs, try again";
+        return;
+    }
+    auto& unsure = relink_.unsure;
+    const auto it = std::find_if(unsure.begin(), unsure.end(), [&missing](const auto& m) { return m.missing.sameFile(missing); });
+    if (it == unsure.end()) return;
+    const auto match = *it;
+    unsure.erase(it);
+    // The user has agreed to the file that was checked, not to one that has taken its place since.
+    const bool same = FileFingerprint::of(match.file) == match.fingerprint;
+    relink_.message = !same ? "The file has changed: search again" : applyRelink(match) > 0 ? "Loaded " + match.file.getFileName() : juce::String();
+    ++missingRevision_;
+}
+
+// Puts the file in at every place that asks for the missing one. A project opened since the search asks for others: no place.
+int BuzzRigProcessor::applyRelink(const RelinkSearch::Match& match) {
+    const auto path = match.file.getFullPathName();
+    int places = 0;
+    auto relinked = [&](juce::XmlElement& e) {
+        const auto old = e.getStringAttribute("filePath");
+        if (e.getStringAttribute("lastCustomIrPath") == old && old.isNotEmpty()) e.setAttribute("lastCustomIrPath", path);
+        e.setAttribute("filePath", path);
+        e.removeAttribute(kMissingAttribute);
+        putFingerprint(e, match.fingerprint);
+        ++places;
+    };
+    auto asks = [&match](bool ir, const juce::XmlElement& e) {
+        return ir == match.missing.ir && e.getStringAttribute("filePath") == match.missing.path && fingerprintOf(e) == match.missing.fingerprint;
+    };
+    {
+        const std::lock_guard<std::mutex> lock(filesMutex_);
+        fingerprints_[path] = match.fingerprint;
+    }
+    const auto live = createRigXml(false);
+    forEachReference(*live, [&](bool ir, const juce::String& slot, const juce::String&, juce::XmlElement& e) {
+        if (!e.getBoolAttribute(kMissingAttribute) || !asks(ir, e)) return;
+        relinked(e);
+        const auto name = e.getStringAttribute("displayName");
+        const int tone = e.getIntAttribute("toneId"), model = e.getIntAttribute("modelId");
+        // No side effects: the saved parameters already say how the rig sounds with this file.
+        if (ir) loadCabIrFileAsync(slot.getLastCharacter() - '0', match.file, name, tone, model, {}, false);
+        else if (slot == "PEDAL") loadPedalNamFileAsync(match.file, name, tone, model, {}, false);
+        else loadNamFileAsync(slot.getLastCharacter() - '0', match.file, name, tone, model, e.getStringAttribute("gear", "amp"), {}, false);
+    });
+    {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        if (abOther_ != nullptr)
+            forEachReference(*abOther_, [&](bool ir, const juce::String&, const juce::String&, juce::XmlElement& e) {
+                if (asks(ir, e) && !fileIsThere(e.getStringAttribute("filePath"))) relinked(e);
+            });
+    }
+    if (places > 0) updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+    return places;
+}
+
 std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProject) {
     auto state = apvts_.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
@@ -3100,6 +3296,10 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
     auto* namXml = xml->createNewChildElement("NAM_SLOTS");
     for (int i = 0; i < NamAmpEngine::kNumChannels; ++i) {
         auto info = ampEngine_.getSlotInfo(i);
+        if (auto lost = missingElement("NAM" + juce::String(i)); lost != nullptr && !info.hasModel) {
+            namXml->addChildElement(lost.release());
+            continue;
+        }
         auto* slotEl = namXml->createNewChildElement("SLOT");
         slotEl->setAttribute("channel", i);
         slotEl->setAttribute("hasModel", info.hasModel);
@@ -3108,6 +3308,7 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
         slotEl->setAttribute("toneId", info.toneId);
         slotEl->setAttribute("modelId", info.modelId);
         slotEl->setAttribute("gear", info.gear);
+        writeFingerprint(*slotEl);
     }
 
     {   // 05-pedal-nam: separate element, so NAM_SLOTS (4 amp channels) and its migration are unchanged
@@ -3118,7 +3319,9 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
             pe->setAttribute("displayName", info.displayName);
             pe->setAttribute("toneId", info.toneId);
             pe->setAttribute("modelId", info.modelId);
-        }
+            writeFingerprint(*pe);
+        } else if (auto lost = missingElement("PEDAL"))
+            xml->addChildElement(lost.release());
     }
 
     {   // 05-routing-ux: remembered Amp+Cab answer and "Cab was switched off by an Amp+Cab load". Absent = Ask / false,
@@ -3152,6 +3355,10 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
     auto* cabXml = xml->createNewChildElement("CAB_SLOTS");
     for (int i = 0; i < DualCabIR::kNumCabs; ++i) {
         auto info = cabEngine_.getSlotInfo(i);
+        if (auto lost = missingElement("CAB" + juce::String(i)); lost != nullptr && !info.isCustomIr) {
+            cabXml->addChildElement(lost.release());
+            continue;
+        }
         auto* slotEl = cabXml->createNewChildElement("CAB");
         slotEl->setAttribute("index", i);
         slotEl->setAttribute("isCustomIr", info.isCustomIr);
@@ -3164,6 +3371,7 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
         slotEl->setAttribute("lastCustomIrName", info.lastCustomIrName);
         slotEl->setAttribute("lastCustomToneId", info.lastCustomToneId);
         slotEl->setAttribute("lastCustomModelId", info.lastCustomModelId);
+        if (info.isCustomIr) writeFingerprint(*slotEl);
     }
 
     return xml;
@@ -3294,11 +3502,23 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     completeRigXml(rig);
     rig.removeAttribute("t3kStateVersion");
 
+    {
+        const std::lock_guard<std::mutex> lock(filesMutex_);
+        missing_.clear();
+    }
+    ++missingRevision_;
+    // A side that was left while a file was missing may come back without it; one that needs a file gone since then may not.
+    auto lost = [this, fromSide](const juce::String& slot, const juce::XmlElement& e) {
+        if (fromSide && !e.getBoolAttribute(kMissingAttribute)) return false;
+        setMissing(slot, &e);
+        return true;
+    };
+
     // Extract NAM/IR metadata before replacing APVTS state
     std::function<void(const juce::String&)> onLoaded;
     if (fromSide)
         onLoaded = [this](const juce::String& error) { if (error.isNotEmpty()) abLoadError_ = error; };
-    std::array<bool, NamAmpEngine::kNumChannels> empty{}; // the rig says so (a slot whose file is gone is not empty)
+    std::array<bool, NamAmpEngine::kNumChannels> empty{}; // the rig says so, or its file is gone
     if (auto* namXml = xmlState->getChildByName("NAM_SLOTS")) {
         for (auto* slotEl : namXml->getChildIterator()) {
             const int ch = slotEl->getIntAttribute("channel", -1);
@@ -3317,7 +3537,11 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
                                      slotEl->getIntAttribute("modelId", 0),
                                      slotEl->getStringAttribute("gear", "amp"),
                                      onLoaded, /*applySideEffects*/ false); // saved params win over loader defaults
-                } else if (fromSide)
+                } else if (sameModel(ampEngine_.getSlotInfo(ch), *slotEl)) {
+                    // undo in the host: the model is in the slot, whatever became of its file
+                } else if (lost("NAM" + juce::String(ch), *slotEl))
+                    empty[static_cast<size_t>(ch)] = true;
+                else
                     onLoaded("Missing model: " + slotEl->getStringAttribute("displayName")); // gone since startAb() looked
             }
         }
@@ -3330,14 +3554,14 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
 
     if (auto* pe = xmlState->getChildByName("PEDAL_NAM")) {
         juce::File f(pe->getStringAttribute("filePath"));
-        if (fromSide && sameModel(ampEngine_.getPedalInfo(), *pe))
+        if ((fromSide || !f.existsAsFile()) && sameModel(ampEngine_.getPedalInfo(), *pe))
             {} // it is in the slot
         else if (f.existsAsFile())
             loadPedalNamFileAsync(f, pe->getStringAttribute("displayName"), pe->getIntAttribute("toneId", 0),
                                   pe->getIntAttribute("modelId", 0), onLoaded, /*applySideEffects*/ false);
         else {
             ampEngine_.clearPedalModel();
-            if (fromSide)
+            if (!lost("PEDAL", *pe))
                 onLoaded("Missing model: " + pe->getStringAttribute("displayName"));
         }
         xmlState->removeChildElement(pe, true);
@@ -3360,7 +3584,7 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
             const auto info = cabEngine_.getSlotInfo(idx);
             if (slotEl->getBoolAttribute("isCustomIr", false)) {
                 juce::File f(slotEl->getStringAttribute("filePath"));
-                if (fromSide && info.isCustomIr && sameFile(info, *slotEl))
+                if ((fromSide || !f.existsAsFile()) && info.isCustomIr && sameFile(info, *slotEl))
                     continue;
                 if (f.existsAsFile()) {
                     loadCabIrFileAsync(idx, f,
@@ -3368,7 +3592,16 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
                                        slotEl->getIntAttribute("toneId", 0),
                                        slotEl->getIntAttribute("modelId", 0),
                                        onLoaded, /*applySideEffects*/ false);
-                } else if (fromSide)
+                } else if (!fromSide || slotEl->getBoolAttribute(kMissingAttribute)) {
+                    const int preset = idx == 0 ? 2 : 1; // of a new instance
+                    if (info.isCustomIr || info.builtinPreset != preset || cabEngine_.isLoadPending(idx))
+                        loadBuiltinCab(idx, preset);
+                    cabEngine_.setRememberedCustomIR(idx, slotEl->getStringAttribute("lastCustomIrPath"),
+                                                     slotEl->getStringAttribute("lastCustomIrName"),
+                                                     slotEl->getIntAttribute("lastCustomToneId", 0),
+                                                     slotEl->getIntAttribute("lastCustomModelId", 0));
+                    lost("CAB" + juce::String(idx), *slotEl);
+                } else
                     onLoaded("Missing IR: " + slotEl->getStringAttribute("displayName"));
             } else {
                 const int preset = slotEl->getIntAttribute("builtinPreset", idx == 0 ? 2 : 1);
@@ -3458,20 +3691,21 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
         ++params;
     }
     if (params == 0) return "Preset has no parameters";
-    auto missing = [](const juce::String& path) { return !juce::File::isAbsolutePath(path) || !juce::File(path).existsAsFile(); };
+    // A preset saved while a file was missing says so and opens the same way; any other one is refused.
+    auto missing = [](const juce::XmlElement& e) { return !fileIsThere(e.getStringAttribute("filePath")) && !e.getBoolAttribute(kMissingAttribute); };
     std::array<bool, NamAmpEngine::kNumChannels> hasNam{};
     if (auto* nam = xml->getChildByName("NAM_SLOTS"))
         for (auto* e : nam->getChildIterator()) {
             const int ch = e->getIntAttribute("channel", -1);
             if (ch < 0 || ch >= NamAmpEngine::kNumChannels || !e->getBoolAttribute("hasModel")) continue;
-            if (missing(e->getStringAttribute("filePath"))) return "Missing model: " + e->getStringAttribute("displayName");
+            if (missing(*e)) return "Missing model: " + e->getStringAttribute("displayName");
             hasNam[static_cast<size_t>(ch)] = true;
         }
     if (auto* pedal = xml->getChildByName("PEDAL_NAM"))
-        if (missing(pedal->getStringAttribute("filePath"))) return "Missing model: " + pedal->getStringAttribute("displayName");
+        if (missing(*pedal)) return "Missing model: " + pedal->getStringAttribute("displayName");
     if (auto* cab = xml->getChildByName("CAB_SLOTS"))
         for (auto* e : cab->getChildIterator())
-            if (e->getBoolAttribute("isCustomIr") && missing(e->getStringAttribute("filePath")))
+            if (e->getBoolAttribute("isCustomIr") && missing(*e))
                 return "Missing IR: " + e->getStringAttribute("displayName");
 
     for (int ch = 0; ch < NamAmpEngine::kNumChannels; ++ch)
@@ -3515,13 +3749,13 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
 namespace {
 juce::String abName(int side) { return side == 0 ? "A" : "B"; }
 
-struct RigFile { bool ir; juce::File file; juce::String name; };
+struct RigFile { bool ir; juce::File file; juce::String name; bool knownMissing; };
 std::vector<RigFile> filesOf(const juce::XmlElement& rig) {
     std::vector<RigFile> out;
     auto add = [&out](bool ir, const juce::XmlElement& e) {
         const auto path = e.getStringAttribute("filePath"), name = e.getStringAttribute("displayName");
         out.push_back({ir, juce::File::isAbsolutePath(path) ? juce::File(path) : juce::File(),
-                       name.isNotEmpty() ? name : path.fromLastOccurrenceOf("/", false, false)});
+                       name.isNotEmpty() ? name : path.fromLastOccurrenceOf("/", false, false), e.getBoolAttribute(kMissingAttribute)});
     };
     if (auto* nam = rig.getChildByName("NAM_SLOTS"))
         for (auto* e : nam->getChildIterator())
@@ -3597,6 +3831,7 @@ void BuzzRigProcessor::startAb(int side, bool copy) {
         const auto live = filesOf(*createRigXml(false));
         for (auto& f : filesOf(*abTarget_)) {
             if (!f.file.existsAsFile()) {
+                if (f.knownMissing) continue; // the side was left without it
                 finishAb((f.ir ? "Missing IR: " : "Missing model: ") + f.name);
                 return;
             }
@@ -3633,6 +3868,7 @@ void BuzzRigProcessor::finishAb(const juce::String& error) {
     if (error.isEmpty())
         return;
     abError_ = error;
+    ++missingRevision_;
     const auto now = getAbStatus().active;
     setStatusMessage("Rig " + abName(1 - now) + " not loaded, " + abName(now) + " goes on. " + error);
 }
@@ -3650,8 +3886,18 @@ bool BuzzRigProcessor::isRigLive(const juce::XmlElement& rig) {
         if (rig.getStringAttribute(law) != live->getStringAttribute(law))
             return false;
     for (const char* slots : {"NAM_SLOTS", "PEDAL_NAM", "CAB_SLOTS"}) {
-        const auto *a = rig.getChildByName(slots), *b = live->getChildByName(slots);
-        if ((a == nullptr) != (b == nullptr) || (a != nullptr && !a->isEquivalentTo(b, true)))
+        auto plain = [slots](const juce::XmlElement& from) { // without the content: an older project does not know it
+            auto* e = from.getChildByName(slots);
+            auto copy = e != nullptr ? std::make_unique<juce::XmlElement>(*e) : nullptr;
+            auto strip = [](juce::XmlElement& x) { x.removeAttribute(kShaAttribute); x.removeAttribute(kSizeAttribute); };
+            if (copy != nullptr) {
+                strip(*copy);
+                for (auto* child : copy->getChildIterator()) strip(*child);
+            }
+            return copy;
+        };
+        const auto a = plain(rig), b = plain(*live);
+        if ((a == nullptr) != (b == nullptr) || (a != nullptr && !a->isEquivalentTo(b.get(), true)))
             return false;
     }
     const auto* routing = rig.getChildByName("ROUTING");
@@ -3689,6 +3935,7 @@ void BuzzRigProcessor::advanceAb() {
             }
             if (abTarget_ != nullptr) // the same sound may have come from another program
                 currentProgram_.store(programOf(*abTarget_), std::memory_order_relaxed);
+            ++missingRevision_;
             abStage_ = AbStage::Settling;
         } else {
             abMute_.store(true, std::memory_order_release);

@@ -2412,6 +2412,54 @@ int main(int argc, char** argv) {
             b[1]->onClick();
             check(proc.getAbStatus().active == 0 && b[0]->getToggleState() && info->getText() == "Missing IR: Vintage 4x12" && info->getTooltip() == info->getText(),
                   "AB6 a missing file keeps A and is named", info->getText());
+            {   // 24-relink: the same file in the list
+                tick(*editor);
+                auto* open = dynamic_cast<juce::Button*>(byId(*editor, "missingOpen"));
+                auto* panel = byId(*editor, "missingPanel");
+                check(open != nullptr && panel != nullptr && open->isVisible() && open->getButtonText() == "MISSING FILES (1)" && !panel->isVisible(),
+                      "RL1 a missing file: the button is there with the number", open != nullptr ? open->getButtonText() : juce::String());
+                if (open != nullptr && panel != nullptr) {
+                    juce::StringArray hidden;
+                    for (int pct : {150, 200, 100}) {
+                        editor->setUiScale(pct);
+                        if (editor->getComponentAt(editor->getLocalArea(open, open->getLocalBounds()).getCentre()) != open) hidden.add(juce::String(pct));
+                    }
+                    for (auto* sibling : open->getParentComponent()->getChildren())
+                        if (auto* nav = dynamic_cast<buzzrig::SignalChainNavBar*>(sibling))
+                            for (int i = 0; i < buzzrig::SignalChainNavBar::kTabs; ++i)
+                                if (nav->getSlotBounds(i).translated(static_cast<float>(nav->getX()), static_cast<float>(nav->getY())).intersects(open->getBounds().toFloat()))
+                                    hidden.add("over " + juce::String(buzzrig::SignalChainNavBar::tabLabel(i)));
+                    check(hidden.isEmpty(), "RL2 it can be clicked at 100, 150 and 200 % and covers no tab", hidden.joinIntoString(", "));
+                    open->onClick();
+                    check(panel->isVisible(), "RL3 a click opens the list");
+                    if (shots != juce::File()) {
+                        const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("rl-ui/Vintage 4x12.wav");
+                        file.getParentDirectory().createDirectory();
+                        juce::AudioBuffer<float> ir(1, 64);
+                        ir.clear();
+                        ir.setSample(0, 0, 0.8f);
+                        file.deleteFile();
+                        juce::WavAudioFormat wav;
+                        std::unique_ptr<juce::AudioFormatWriter> writer(wav.createWriterFor(new juce::FileOutputStream(file), 48000.0, 1, 24, {}, 0));
+                        writer->writeFromAudioSampleBuffer(ir, 0, 64);
+                        writer.reset();
+                        proc.startRelink(file.getParentDirectory(), proc.getMissingFiles());
+                        for (int i = 0; i < 200 && proc.getRelinkStatus().searching; ++i) { juce::Thread::sleep(10); tick(*editor); }
+                        writePng(*editor, shots.getChildFile("missing-files.png"));
+                        file.getParentDirectory().deleteRecursively();
+                    }
+                    auto* close = dynamic_cast<juce::Button*>(byId(*editor, "missingClose"));
+                    close->onClick();
+                    tick(*editor);
+                    check(!panel->isVisible() && open->isVisible() && proc.getMissingFiles().size() == 1, "RL4 CLOSE changes nothing");
+                    proc.setStateInformation(closed.getData(), static_cast<int>(closed.getSize()));
+                    tick(*editor);
+                    check(!open->isVisible(), "RL5 a project with all its files: no button");
+                    proc.setStateInformation(gone.getData(), static_cast<int>(gone.getSize()));
+                    tick(*editor);
+                    b[1]->onClick();
+                }
+            }
             juce::StringArray cut;
             for (int pct : {150, 200, 100}) {
                 editor->setUiScale(pct);

@@ -10,6 +10,7 @@
 #include "ui/HardwareWidgets.h"
 #include "ui/IntegrationWidgets.h"
 #include "ui/NoticesPanel.h"
+#include "ui/MissingFilesPanel.h"
 #include "ui/CreativeCards.h"
 #include "ui/SynthCard.h"
 #include "ui/TractCards.h"
@@ -117,6 +118,8 @@ private:
     void setMidiLearnActive(bool on);
     void refreshLearnLayer();
     void refreshStatusStrip();
+    void refreshMissingFilesUI(); // 24-relink: the button is there while a file of either side is missing
+    void launchRelinkChooser(const MissingFile* only); // null: a folder for all
     void refreshProgramUI(); // 24-program-state: name of the program, "* " in front once something was changed
     void launchPresetChooser(bool save);
     void showPresetFileName(const juce::File& file);
@@ -468,6 +471,12 @@ private:
     // Presets, MIDI Learn, readouts, scale
     juce::TextButton presetSaveBtn_{"SAVE"}, presetLoadBtn_{"LOAD"}, midiLearnBtn_{"MIDI"}, uiScaleBtn_{"UI 100%"};
     NoticesButton noticesBtn_{canvas_}; // 24-notices
+    // 24-relink
+    NoticesTextButton missingBtn_{"MISSING FILES"};
+    MissingFilesPanel missingPanel_;
+    std::uint32_t missingShown_ = ~0u; // revision of the list on show
+    bool missingSearching_ = false;
+    std::unique_ptr<juce::FileChooser> relinkChooser_;
     std::unique_ptr<juce::FileChooser> presetChooser_;
     MidiLearnLayer learnLayer_;
     std::vector<std::pair<juce::Component*, juce::String>> learnables_;

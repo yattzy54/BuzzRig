@@ -24,11 +24,14 @@
 #include "dsp/TranceGate.h"
 #include "dsp/Tremolo.h"
 #include "MidiLearn.h"
+#include "RelinkSearch.h"
 #include "t3k/T3KClient.h"
 
 #include <array>
 #include <atomic>
 #include <functional>
+#include <map>
+#include <mutex>
 #include <optional>
 #include <vector>
 
@@ -583,6 +586,22 @@ public:
     AbStatus getAbStatus() const;
     void selectAbSide(int side);   // an empty side starts as a copy of the playing one
     void copyAbSide(int fromSide); // onto the other side; copying an empty side is refused
+    // ---- 24-relink: files of either side that are not where the project says (message thread) ----
+    // The rig plays without them and keeps the references, also through save and open. One entry per file, however often it is used.
+    // startRelink() searches in the background. Files with the saved content are put in at once; `unsure` has those only the name
+    // speaks for, and they wait for confirmRelink(). Until then, and after cancelRelink(), nothing has changed.
+    std::vector<MissingFile> getMissingFiles();
+    std::uint32_t getMissingFilesRevision() const noexcept { return missingRevision_.load(); } // changes when the list may have
+    struct RelinkStatus {
+        bool searching = false;
+        std::vector<RelinkSearch::Match> unsure;
+        std::vector<RelinkSearch::Match> refused; // of the last search, with the reason
+        juce::String message;
+    };
+    const RelinkStatus& getRelinkStatus() const noexcept { return relink_; }
+    void startRelink(const juce::File& fileOrFolder, const std::vector<MissingFile>& wanted);
+    void confirmRelink(const MissingFile& missing);
+    void cancelRelink();
     // Editor scale in percent (100 / 150 / 200), stored with the project.
     int getUiScalePercent() const noexcept { return uiScalePct_.load(std::memory_order_relaxed); }
     void setUiScalePercent(int pct) noexcept { uiScalePct_.store(pct >= 175 ? 200 : pct >= 125 ? 150 : 100, std::memory_order_relaxed); }
@@ -660,6 +679,22 @@ private:
     void completeRigXml(juce::XmlElement& rig) const; // adds parameters an older build did not know, migrates to kStateVersion
     // fromSide: keeps kAbSharedParams and the Amp+Cab answer, loads only files that are not in their slot yet, empties the others.
     void restoreRig(juce::XmlElement& rig, bool fromSide);
+
+    // 24-relink. missing_: the elements of the state whose files were not there, by slot ("NAM2", "PEDAL", "CAB0"). One counts while
+    // its slot is empty (Amp, Pedal) or plays a built-in cabinet; clearing the slot or choosing a built-in one drops it.
+    std::unique_ptr<juce::XmlElement> missingElement(const juce::String& slot) const;
+    void setMissing(const juce::String& slot, const juce::XmlElement* element); // null: none
+    void rememberFingerprint(const juce::File& file);                           // loader thread
+    void writeFingerprint(juce::XmlElement& element) const;
+    void pollRelink();
+    int applyRelink(const RelinkSearch::Match& match); // number of places
+    mutable std::mutex filesMutex_;                    // the two maps: the host may save on any thread
+    std::map<juce::String, std::unique_ptr<juce::XmlElement>> missing_;
+    std::map<juce::String, FileFingerprint> fingerprints_; // by full path
+    std::atomic<std::uint32_t> missingRevision_{0};
+    RelinkStatus relink_;
+    std::shared_ptr<RelinkSearch> relinkSearch_;
+    juce::ThreadPool relinkPool_{1}; // not loaderPool_: a search through a large folder must not hold up a side switch
 
     // 24-rig-ab
     enum class AbStage { Idle, Preparing, Muting, Loading, Settling };
