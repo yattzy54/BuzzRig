@@ -20,6 +20,7 @@
 #include <numbers>
 #include <random>
 #include <string>
+#include <tuple>
 #include <vector>
 
 using buzzrig::SpectralFreeze;
@@ -39,8 +40,6 @@ namespace {
 
 // Acceptance limits, fixed before the first run (iterations/25-freeze.md).
 constexpr double kOnsetMaxMs = 20.0, kDriftDb = 1.0, kRiseDb = 1.0, kSpreadDb = 1.5, kSlopeDbPerMin = 0.2, kPeakRiseDb = 3.0;
-// Not an acceptance limit: A1 + B1 misses kNotePairDb (up to 1.24 dB, see the report), this only stops it getting worse.
-constexpr double kNotePairRegressionDb = 1.5;
 constexpr double kSineLevelDb = 0.3, kChordLevelDb = 1.0, kSineEnvDb = 0.5, kHopSineDb = -40.0, kHopNoiseDb = -30.0;
 constexpr double kRepeat = 0.5, kPitchCents = 2.0, kNotePairDb = 1.0, kStereoDb = 0.1, kStereoDeg = 1.0, kClickMargin = 1.25;
 
@@ -382,19 +381,53 @@ double notePair(double sr, int order, double fa, double fb, double phase = 1.1) 
     return worst;
 }
 void testNotePair() {
-    for (double sr : kRates) {
-        double e = 0; // the dip between the two peaks depends on the phase between the notes
-        std::printf("  A1 + B1 at %.0f Hz, note level error over 8 phases, dB:", sr);
-        for (int k = 0; k < 8; ++k) {
-            const double x = notePair(sr, 0, 55.0, 61.735, k * kPi / 4);
-            std::printf(" %.2f", x);
-            e = std::max(e, x);
+    // Peaks 2.3..4 bins apart leak into each other (window 2^14 / 2^15).
+    for (auto [name, fa, fb] : {std::tuple{"A1 + B1", 55.0, 61.735}, {"B1 + C#2", 61.735, 69.296}, {"220 + 228 Hz", 220.0, 228.0}})
+        for (double sr : kRates) {
+            double e = 0; // the error depends on the phase between the notes
+            std::printf("  %s at %.0f Hz, note level error over 8 phases, dB:", name, sr);
+            for (int k = 0; k < 8; ++k) {
+                const double x = notePair(sr, 0, fa, fb, k * kPi / 4);
+                std::printf(" %.2f", x);
+                e = std::max(e, x);
+            }
+            std::printf("\n");
+            check(e <= kNotePairDb, std::string(name) + ": both notes are held", e);
         }
-        std::printf("\n");
-        if (e > kNotePairDb) std::printf("  KNOWN MISS: A1 + B1 %.2f dB, acceptance limit %.2f dB\n", e, kNotePairDb);
-        check(e <= kNotePairRegressionDb, "A1 and B1 are both held", e);
+}
+
+// A strum with pick noise whose partials pile up late in the hold: +3.16 dB without the peak ceiling.
+void testPeakPileUp() {
+    const double sr = 48000;
+    const int press = 48000, n = press + static_cast<int>(61.5 * sr);
+    const unsigned seed = 95;
+    std::mt19937 r(seed);
+    std::uniform_real_distribution<double> u(0.0, 1.0);
+    Buf in(n, 0.0f);
+    for (int i = 0; i < 2 + static_cast<int>(seed % 4); ++i) {
+        const double f = 55.0 * std::pow(2.0, std::floor(u(r) * 36) / 12);
+        addNote(in, sr, f, 0.1, press - 14000 + static_cast<int>(u(r) * 6000), press);
+    }
+    addNoise(in, 0.05, seed, press - 3000 - static_cast<int>(u(r) * 6000), press);
+    const Buf w = wetMono(sr, in, {{0, make(false)}, {press, make(true)}});
+    const Hold h = holdStats(w, sr, press + 24000, 61);
+    checkHold(h, "strum with pick noise");
+    // The ceiling itself: nothing after the two reference seconds is more than 2 dB above the lower of their peaks.
+    const int onset = press + 864, second = 48000;
+    const double ref = std::min(peak(w, onset, onset + second), peak(w, onset + second, onset + 2 * second));
+    const double over = db(peak(w, onset + 2 * second, n) / ref);
+    std::printf("  peak after the reference seconds: %+.3f dB\n", over);
+    check(over <= 2.001, "peak ceiling", over);
+    for (int block : {1, 64, 4096, 0}) { // wetMono used 512
+        SpectralFreeze f;
+        f.prepare(sr);
+        Buf y = in;
+        play(f, y, nullptr, {{0, make(false)}, {press, make(true)}}, block);
+        for (std::size_t i = 0; i < y.size(); ++i) y[i] -= in[i];
+        check(y == w, "peak ceiling is block size independent", block);
     }
 }
+
 void windowTable() {
     std::printf("window  ms     A1+B1 dB  A1+C2 dB  A1+E2 dB  | held level, dB to steady, strum N ms before the press: 50 100 200 300\n");
     for (int order = 12; order <= 16; ++order) {
@@ -655,14 +688,15 @@ void diHold(const char* path) {
 void bench() {
     using Clock = std::chrono::steady_clock;
     for (double sr : {48000.0, 96000.0})
+        for (bool noise : {false, true}) // white noise has the most peaks: the longest capture step
         for (int mode = 0; mode < 4; ++mode) { // off, idle, hold, a press every 0.4 s with 2 s of release
             const char* names[] = {"off", "idle", "hold", "presses"};
             SpectralFreeze f;
             f.prepare(sr);
             const int blocks = static_cast<int>(60 * sr / 64);
             Stereo x(static_cast<int>(sr / 64) * 64);
-            addChord(x.l, sr, kEm, 0.08, 0, x.size(), false);
-            addChord(x.r, sr, kEm, 0.07, 0, x.size(), false);
+            if (noise) { addNoise(x.l, 0.3, 5, 0, x.size()); addNoise(x.r, 0.3, 6, 0, x.size()); }
+            else { addChord(x.l, sr, kEm, 0.08, 0, x.size(), false); addChord(x.r, sr, kEm, 0.07, 0, x.size(), false); }
             std::vector<double> t;
             t.reserve(blocks);
             Stereo y(64);
@@ -683,7 +717,7 @@ void bench() {
             std::sort(t.begin(), t.end());
             const auto q = [&](double p) { return t[static_cast<std::size_t>(p * (blocks - 1))]; };
             const double limit = 0.2 * 64e6 / sr;
-            std::printf("  %.0f Hz %-8s mean %.2f  p50 %.2f  p99 %.2f  p99.9 %.2f  max %.2f us of %.0f us\n", sr, names[mode], mean, q(0.5), q(0.99), q(0.999), t.back(), 64e6 / sr);
+            std::printf("  %.0f Hz %-5s %-8s mean %.2f  p50 %.2f  p99 %.2f  p99.9 %.2f  max %.2f us of %.0f us\n", sr, noise ? "noise" : "chord", names[mode], mean, q(0.5), q(0.99), q(0.999), t.back(), 64e6 / sr);
             if (sr == 48000.0) check(q(0.999) <= limit, "CPU p99.9 of a 64-sample block", q(0.999));
         }
 }
@@ -702,6 +736,7 @@ int main(int argc, char** argv) {
         testHold();
         testPitch();
         testNotePair();
+        testPeakPileUp();
         testStereo();
         testEmpty();
         testReleaseAndClicks();

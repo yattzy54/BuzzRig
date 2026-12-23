@@ -20,10 +20,16 @@ namespace buzzrig {
 //             region per hop is arg(A * conj(B)) at its peak bin, summed over both channels: no frequency estimate
 //             and no unwrapping, and a steady partial continues with its own frequency and phase. Only the
 //             peak bin is used: the others leak from a neighbouring low note (A1 + B1: 2.3 bins apart).
+//             Peaks up to kPairBins apart still leak into each other: the two are solved as two Hann-windowed
+//             sinusoids, and each one's share of the neighbouring region turns with its own partial. Only where
+//             that model explains the bins (kPairMisfit), so noise and attacks are not touched.
 //   hold    : frame k = A with every region rotated k times, inverse FFT, Hann window, overlap-add (8 frames,
 //             the sum of Hann^2 is 3). Bin magnitudes never change, so the level cannot build up.
 //             A small random walk (kPhaseWalk per hop) keeps beats between partials from repeating exactly.
 //             The walk restarts from the seed at every capture: the same input gives the same output.
+//   ceiling : partials with free phases sometimes pile up into a peak well above what was heard at the start.
+//             Reference = the lower of the peaks of the first and the second second of the hold (one spike at the
+//             start does not set it). From then on a soft knee keeps the voice within +2 dB of it, L and R alike.
 //   stereo  : one rotation per region for both channels, so level and phase between them are kept in every bin.
 //   voices  : two, so a new chord can be captured while the previous one is still being released.
 //
@@ -44,6 +50,13 @@ public:
     // FFT 4, regions 2, first frames 16, frames of the other voice up to 4, grid alignment 1.
     static constexpr int kOnsetSteps = 27;
     static constexpr float kPhaseWalk = 0.08f;     // rad RMS per hop
+    static constexpr int kPairBins = 4;
+    static constexpr int kPairIterations = 4;
+    static constexpr int kMaxPairs = 128; // the loudest ones: bounds the capture step (noise has thousands)
+    static constexpr float kPairMisfit = 0.01f; // unexplained share of the power of a pair
+    static constexpr float kPeakRefMs = 1000.0f; // each of the two reference windows
+    static constexpr float kKnee = 1.1220185f;    // +1 dB over the reference peak
+    static constexpr float kCeiling = 1.2589254f; // +2 dB
     static constexpr float kLowCutHz = 20.0f;      // bins below are dropped (DC, rumble)
     static constexpr float kEmptyPower = 1.0e-12f; // mean square of the window: a quieter capture is empty
     static constexpr float kBypassMs = 15.0f;
@@ -73,10 +86,13 @@ public:
         work_.im.assign(bins, 0.0f);
         frame_.assign(n, 0.0f);
         power_.assign(bins, 0.0f);
+        pairPower_.assign(bins, 0.0f);
         for (auto& v : voices_) {
             for (auto& s : v.spec) { s.re.assign(bins, 0.0f); s.im.assign(bins, 0.0f); }
             for (auto& o : v.ola) o.assign(2 * n, 0.0f);
             v.regions.assign(bins, Region{});
+            for (auto& s : v.leak) { s.re.assign(bins, 0.0f); s.im.assign(bins, 0.0f); }
+            v.other.assign(bins, -1);
         }
         levelCoef_ = static_cast<float>(1.0 - std::exp(-1.0 / (sampleRate_ * 0.010)));
         bypassStep_ = 1.0f / static_cast<float>(samples(kBypassMs));
@@ -163,11 +179,15 @@ private:
         std::int64_t origin = 0;    // press position: frame k covers [origin - N + kH, origin + kH)
         int fadePos = 0, fadeLen = 1;
         float gain = 0.0f, fadeFrom = 0.0f;
+        float refPeak[2] = {}; // of the two reference windows
+        int refLeft = 0;
         std::uint32_t rng = 1;
         int numRegions = 0;
         Spectrum spec[2];
         std::vector<float> ola[2];
         std::vector<Region> regions;
+        Spectrum leak[2];       // part of a bin that belongs to the neighbouring partial
+        std::vector<int> other; // its region, -1 for none
     };
 
     // NaN becomes the lower limit.
@@ -207,6 +227,8 @@ private:
             v.frameCh = 0;
             v.origin = pos_;
             v.gain = 0.0f;
+            v.refPeak[0] = v.refPeak[1] = 0.0f;
+            v.refLeft = 2 * samples(kPeakRefMs);
             v.rng = seed_;
             held_ = i;
             capturePending_ = false;
@@ -246,7 +268,7 @@ private:
                     v.gain = v.state == State::Attack ? s : v.fadeFrom * (1.0f - s);
                 }
                 const std::size_t k = index(pos_ + i);
-                const float g = v.gain * out;
+                const float g = v.gain * out * ceiling(v, k);
                 if (g != 0.0f)
                     for (int c = 0; c < channels; ++c) ch[c][at + i] += g * v.ola[std::min(c, v.channels - 1)][k];
                 for (int c = 0; c < v.channels; ++c) v.ola[c][k] = 0.0f;
@@ -264,6 +286,22 @@ private:
                 v.state = State::Idle;
             }
         }
+    }
+
+    // Gain for this sample, common to both channels: 1 up to the knee, the result never passes the ceiling.
+    float ceiling(Voice& v, std::size_t k) noexcept {
+        float m = 0.0f;
+        for (int c = 0; c < v.channels; ++c) m = std::max(m, std::abs(v.ola[c][k]));
+        if (v.refLeft > 0) {
+            float& ref = v.refPeak[v.refLeft > samples(kPeakRefMs) ? 0 : 1];
+            ref = std::max(ref, m);
+            --v.refLeft;
+            return 1.0f;
+        }
+        const float ref = std::min(v.refPeak[0], v.refPeak[1]);
+        const float knee = kKnee * ref, room = (kCeiling - kKnee) * ref;
+        if (!(m > knee) || !(room > 0.0f)) return 1.0f;
+        return (knee + room * std::tanh((m - knee) / room)) / m;
     }
 
     // At most one job per call. Frames of a sounding voice have a deadline and go first.
@@ -363,6 +401,105 @@ private:
             const float mag = std::sqrt(re * re + im * im);
             if (mag > 1.0e-18f) { g.stepRe = re / mag; g.stepIm = im / mag; }
         }
+        std::fill(v.other.begin(), v.other.end(), -1);
+        separatePairs(v);
+    }
+
+    // Close pairs, ranked by the power of the weaker peak. power_ still holds the spectrum from findRegions().
+    void separatePairs(Voice& v) noexcept {
+        const auto close = [&](int r) { return v.regions[r + 1].peak - v.regions[r].peak <= kPairBins; };
+        const auto weaker = [&](int r) { return std::min(power_[v.regions[r].peak], power_[v.regions[r + 1].peak]); };
+        int count = 0;
+        for (int r = 0; r + 1 < v.numRegions; ++r)
+            if (close(r)) pairPower_[count++] = weaker(r);
+        float floor = 0.0f;
+        if (count > kMaxPairs) {
+            std::nth_element(pairPower_.begin(), pairPower_.begin() + (kMaxPairs - 1), pairPower_.begin() + count,
+                             [](float a, float b) { return a > b; });
+            floor = pairPower_[kMaxPairs - 1];
+        }
+        for (int r = 0, done = 0; r + 1 < v.numRegions && done < kMaxPairs; ++r)
+            if (close(r) && weaker(r) >= floor) { separate(v, r); ++done; }
+    }
+
+    // Hann-windowed sinusoid at f, seen in the bin d = k - f away: 1 / (d (1 - d^2)) times a factor of f alone.
+    static float lobe(float d) noexcept {
+        for (float pole : {-1.0f, 0.0f, 1.0f})
+            if (std::abs(d - pole) < 1.0e-3f) d = pole + 1.0e-3f;
+        return 1.0f / (d * (1.0f - d * d));
+    }
+
+    void separate(Voice& v, int r) noexcept {
+        Region& a = v.regions[r];
+        Region& b = v.regions[r + 1];
+        const int ka = a.peak, kb = b.peak;
+        const float binStep = 6.2831853f / kOverlap;
+        const auto bins = [&](float re, float im, int k) {
+            float w = std::atan2(im, re) - binStep * static_cast<float>(k % kOverlap);
+            w -= 6.2831853f * std::round(w / 6.2831853f);
+            return static_cast<float>(k) + w / binStep;
+        };
+        float fa = bins(a.stepRe, a.stepIm, ka), fb = bins(b.stepRe, b.stepIm, kb);
+        float ca[2][2][2], inv[4];
+        for (int it = 0;; ++it) {
+            if (!(std::abs(fa - ka) < 1.0f && std::abs(fb - kb) < 1.0f && fb - fa > 1.0f)) return;
+            const float aa = lobe(ka - fa), ab = lobe(ka - fb), ba = lobe(kb - fa), bb = lobe(kb - fb);
+            const float det = aa * bb - ab * ba;
+            if (!(std::abs(det) > 1.0e-12f)) return;
+            inv[0] = bb / det; inv[1] = -ab / det; inv[2] = -ba / det; inv[3] = aa / det;
+            float sa[2] = {0, 0}, sb[2] = {0, 0};
+            for (int c = 0; c < v.channels; ++c) {
+                float amp[2][2][2]; // [frame][partial][re, im]
+                for (int t = 0; t < 2; ++t) {
+                    const Spectrum& x = t == 0 ? v.spec[c] : earlier_[c];
+                    for (int i = 0; i < 2; ++i) {
+                        const float xa = i == 0 ? x.re[ka] : x.im[ka], xb = i == 0 ? x.re[kb] : x.im[kb];
+                        amp[t][0][i] = inv[0] * xa + inv[1] * xb;
+                        amp[t][1][i] = inv[2] * xa + inv[3] * xb;
+                    }
+                }
+                for (int p = 0; p < 2; ++p) {
+                    float* sum = p == 0 ? sa : sb;
+                    sum[0] += amp[0][p][0] * amp[1][p][0] + amp[0][p][1] * amp[1][p][1];
+                    sum[1] += amp[0][p][1] * amp[1][p][0] - amp[0][p][0] * amp[1][p][1];
+                    ca[c][p][0] = amp[0][p][0];
+                    ca[c][p][1] = amp[0][p][1];
+                }
+            }
+            if (it == kPairIterations) {
+                const auto set = [](Region& g, const float* s) {
+                    const float m = std::sqrt(s[0] * s[0] + s[1] * s[1]);
+                    if (m > 0.0f) { g.stepRe = s[0] / m; g.stepIm = s[1] / m; }
+                };
+                // Only where two steady partials explain the bins; noise and attacks stay as they were.
+                float miss = 0.0f, all = 0.0f;
+                for (int c = 0; c < v.channels; ++c)
+                    for (int k = std::max(0, ka - 1); k <= std::min(n_ / 2, kb + 1); ++k) {
+                        const float ga = lobe(k - fa), gb = lobe(k - fb);
+                        miss += sq(v.spec[c].re[k] - ga * ca[c][0][0] - gb * ca[c][1][0])
+                              + sq(v.spec[c].im[k] - ga * ca[c][0][1] - gb * ca[c][1][1]);
+                        all += sq(v.spec[c].re[k]) + sq(v.spec[c].im[k]);
+                    }
+                if (!(miss <= kPairMisfit * all)) return;
+                set(a, sa); set(b, sb);
+                // Right half of a holds some of b, left half of b some of a.
+                const auto share = [&](int from, int to, float f, int p, int owner) {
+                    for (int k = from; k < to; ++k) {
+                        const float g = lobe(k - f);
+                        v.other[k] = owner;
+                        for (int c = 0; c < v.channels; ++c) {
+                            v.leak[c].re[k] = g * ca[c][p][0];
+                            v.leak[c].im[k] = g * ca[c][p][1];
+                        }
+                    }
+                };
+                share(ka, regionEnd(v, r), fb, 1, r + 1);
+                share(b.begin, kb + 1, fa, 0, r);
+                return;
+            }
+            fa = bins(sa[0], sa[1], ka);
+            fb = bins(sb[0], sb[1], kb);
+        }
     }
 
     void synthesise(Voice& v) noexcept {
@@ -384,6 +521,12 @@ private:
             for (int k = g.begin, end = regionEnd(v, r); k < end; ++k) {
                 work_.re[k] = s.re[k] * g.re - s.im[k] * g.im;
                 work_.im[k] = s.re[k] * g.im + s.im[k] * g.re;
+                if (const int o = v.other[k]; o >= 0) { // the neighbour's part turns with the neighbour
+                    const float re = v.regions[o].re - g.re, im = v.regions[o].im - g.im;
+                    const float lr = v.leak[v.frameCh].re[k], li = v.leak[v.frameCh].im[k];
+                    work_.re[k] += lr * re - li * im;
+                    work_.im[k] += lr * im + li * re;
+                }
             }
         }
         fft_.inverse(work_.re.data(), work_.im.data(), frame_.data());
@@ -412,7 +555,7 @@ private:
     float levelTarget_ = 0.5f, level_ = 0.5f, bypass_ = 0.0f;
 
     polypitch::RealFFT fft_;
-    std::vector<float> window_, frame_, power_;
+    std::vector<float> window_, frame_, power_, pairPower_;
     std::vector<float> history_[2];
     Spectrum earlier_[2], work_;
     Voice voices_[2];
