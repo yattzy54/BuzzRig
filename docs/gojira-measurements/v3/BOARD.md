@@ -14,22 +14,18 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 273** · ✅ 67 · 🟡 151 · 🔄 11 · ➡️ 0 · ⬜ 44 · ⛔ 0
+**Всего 274** · ✅ 68 · 🟡 156 · 🔄 7 · ➡️ 0 · ⬜ 43 · ⛔ 0
 
-## Сейчас в работе (11)
+## Сейчас в работе (7)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`05-nam-pedal-chain`](TASKS.md) | 1.0 R3 | цепочка из нескольких Pedal NAM |
-| 🔄 [`11-slot-click`](TASKS.md) | 1.0 R3 | Скачок при смене IR под нагрузкой |
-| 🔄 [`13-fx-tails`](TASKS.md) | 1.0 R2 | Хвост дозвучивает после выключения эффекта |
-| 🔄 [`14-shimmer-freeze`](TASKS.md) | 1.0 R2 | Shimmer молчит при заранее нажатом FREEZE |
-| 🔄 [`16-creative-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов CREATIVE |
-| 🔄 [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия |
+| 🔄 [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
+| 🔄 [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT |
 | 🔄 [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты |
 | 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
 | 🔄 [`20-voice-time`](TASKS.md) | 1.0 R2 | Расстройка и задержка каждого голоса Multivoicer |
-| 🔄 [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
 | 🔄 [`21-presence-shape`](TASKS.md) | 1.0 R1 | Форма ручек Presence и Depth у RHYTHM |
 
 ## Можно брать по порядку волн (6)
@@ -37,7 +33,7 @@
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
-| ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
+| ⬜ [`16-post-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов POST-FX |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
@@ -65,7 +61,7 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (29)
+## Ждут зависимости или решения (28)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -77,18 +73,17 @@
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
-| ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens |
 | ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 16-ui-states |
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
-| ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
+| ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings |
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav, 20-voice-edit, 20-voice-time |
 | ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch, 05-nam-pedal-chain |
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav, 07-drive-chain |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
 | ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 16-ui-boost, 16-ui-nav |
-| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch, 16-creative-live |
+| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch, 16-post-live |
 | ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB, IR и восстановление файлов | 16-ui-post, 16-ui-brand, 16-ui-nav |
 | ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
 | ⬜ [`16-ui-chain`](TASKS.md) | 1.5 U6 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
@@ -280,7 +275,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 3/23 готово, 16 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 3/23 готово, 17 частично</summary>
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
@@ -292,7 +287,7 @@
 - ⬜ `11-piezo` — Piezo отдельным путём
 - 🟡 `11-cab-align` — кнопка ALIGN на CAB: предложить, применить, отменить; шаг задержки 0,01 мс; осталось: хост, слух ([отчёт](iterations/11-cab-align.md))
 - 🟡 `11-cab-dynamics` — DYNAMICS после суммы IR, при 0 % побитно; осталось: хост, слух ([отчёт](iterations/11-cab-dynamics.md))
-- ⬜ `11-cab-mics` — шесть микрофонов на слоты A и B; IR выгружены, права проверены, владелец оставил все шесть (R95), дальше встраивание ([подготовка](iterations/11-cab-mics-prep.md))
+- 🔄 `11-cab-mics` — шесть микрофонов на слоты A и B; IR выгружены, права проверены, владелец оставил все шесть (R95), дальше встраивание ([подготовка](iterations/11-cab-mics-prep.md))
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
 - 🟡 `11-conv-race` — гонка при загрузке IR во время игры; осталось: хост, слух ([отчёт](iterations/11-conv-race.md))
 - 🟡 `11-cab-double` — шум фильтров −138 дБ и ниже, встроенные IR побитно прежние; осталось: хост, слух ([отчёт](iterations/11-cab-double.md))
@@ -304,7 +299,7 @@
 - 🟡 `11-mir-align6` — ALIGN на все играющие слоты с опорным на выбор, один APPLY и UNDO; осталось: хост, слух на своих IR ([отчёт](iterations/11-mir-align6.md))
 - ✅ `11-nam-library` — библиотека моделей .nam: поиск, фильтры, избранное, кэш; окно и подключение в `11-nam-amp` ([отчёт](iterations/11-nam-library.md))
 - ⬜ `11-nam-amp` — отдельный NAM-усилитель и локальная библиотека моделей
-- 🔄 `11-slot-click` — Скачок при смене IR под нагрузкой
+- 🟡 `11-slot-click` — Скачок при смене IR под нагрузкой ([отчёт](iterations/11-slot-click.md))
 </details>
 
 <details>
@@ -319,21 +314,21 @@
 </details>
 
 <details>
-<summary><b>13 · Пространство (Delay / Reverb / Duck)</b> — 0/4 готово, 3 частично</summary>
+<summary><b>13 · Пространство (Delay / Reverb / Duck)</b> — 0/4 готово, 4 частично</summary>
 
 - 🟡 `13-duck` — Delay wet-only 0…18 dB, 5/200 мс, Legacy побитно; открыты слух и хост ([отчёт](iterations/13-duck.md))
 - 🟡 `13-fdn` — Room/Hall/Plate + WetDucker, M6 и Legacy PASS; слух, коммерческие режимы и хост открыты ([отчёт](iterations/13-fdn.md))
 - 🟡 `13-glide` — точность Time 12/12, AU/VST3 в REAPER; осталось: слух переходов, Gojira X, CPU ([отчёт](iterations/13-glide.md))
-- 🔄 `13-fx-tails` — Хвост дозвучивает после выключения эффекта (R91)
+- 🟡 `13-fx-tails` — Хвост дозвучивает после выключения эффекта (R91) ([отчёт](iterations/13-fx-tails.md))
 </details>
 
 <details>
-<summary><b>14 · Shimmer & Freeze</b> — 0/4 готово, 3 частично</summary>
+<summary><b>14 · Shimmer & Freeze</b> — 0/4 готово, 4 частично</summary>
 
 - 🟡 `14-shimmer` — отдельный FDN, Legacy побитно; осталось: слух, хост ([отчёт](iterations/14-shimmer.md))
 - 🟡 `14-freeze` — 60 с: дрейф ≤0,63 дБ, 28/28 postfx; осталось: слух, хост с бесконечным хвостом ([отчёт](iterations/14-freeze.md))
 - 🟡 `14-sat` — плагин `BuzzRig Shimmer` с кнопкой Freeze: 75/75; хост и слух не проверены ([отчёт](iterations/14-shimmer-satellite.md))
-- 🔄 `14-shimmer-freeze` — Shimmer молчит при заранее нажатом FREEZE
+- 🟡 `14-shimmer-freeze` — Shimmer молчит при заранее нажатом FREEZE ([отчёт](iterations/14-shimmer-freeze.md))
 </details>
 
 <details>
@@ -345,7 +340,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 17/60 готово, 17 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 17/61 готово, 19 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -374,12 +369,13 @@
 - ✅ `16-ui-voicer-look` — Multivoicer с четырьмя голосами вокруг общего экрана, макет принят (R92) ([отчёт](iterations/16-ui-voicer-look.md))
 - ✅ `16-ui-postfx-look` — POST-FX с большим прибором и экранами, макет принят (R90) ([отчёт](iterations/16-ui-postfx-look.md))
 - ✅ `16-ui-creative-look` — макет CREATIVE как EQ, с Trance Gate; владелец взял вариант 1 и живые экраны; в JUCE не проверено ([отчёт](iterations/16-ui-creative-look.md))
-- 🔄 `16-creative-live` — Данные для живых экранов CREATIVE (R80)
+- 🟡 `16-creative-live` — Данные для живых экранов CREATIVE (R80) ([отчёт](iterations/16-creative-live.md))
+- ⬜ `16-post-live` — Данные для живых экранов POST-FX (R90)
 - ✅ `16-ui-ir-loader` — макеты CAB и IR, владелец взял вариант с шаром; в JUCE не проверено ([отчёт](iterations/16-ui-ir-loader.md))
 - ✅ `16-ui-cab-art` — кабинеты и микрофоны рендером, макет принят (R83) ([отчёт](iterations/16-ui-cab-art.md))
 - ✅ `16-ui-amp-types` — семь типов усилителей в одном ряду, макет принят (R87) ([отчёт](iterations/16-ui-amp-types.md))
-- 🔄 `16-ui-tokens` — Цвет, типографика и геометрия
-- ⬜ `16-ui-pedal` — Общий корпус и приборы OCT
+- 🟡 `16-ui-tokens` — Цвет, типографика и геометрия ([отчёт](iterations/16-ui-tokens.md))
+- 🔄 `16-ui-pedal` — Общий корпус и приборы OCT
 - ⬜ `16-ui-states` — Причины bypass и доступность
 - ⬜ `16-ui-nav` — Навигация, фокус и области нажатия
 - ⬜ `16-ui-settings` — Settings и масштаб окна
@@ -447,12 +443,12 @@
 </details>
 
 <details>
-<summary><b>21 · Расширения</b> — 0/8 готово, 5 частично</summary>
+<summary><b>21 · Расширения</b> — 1/8 готово, 5 частично</summary>
 
 - 🟡 `21-sub-block` — SUB подключён на PITCH, закрывается с GATE и STUDIO GATE, по умолчанию 0; осталось: хост, слух ([отчёт](iterations/21-sub-block.md))
 - 🟡 `21-sub-oct` — замеры SUB с OCT готовы, DSP не менялся: на B01 при OCT и SUB 100 % запас −0,25 дБ, раздельные ручки оставить; осталось: слух ([отчёт](iterations/21-sub-oct.md))
 - 🟡 `21-sag` — просадка около 1 дБ после пачки −6 dBFS, нынешнего каскада хватает, ручку не добавлять; DSP не менялся; осталось: слух ([отчёт](iterations/21-sag.md))
-- 🔄 `21-nfb` — сравнение усилителя на разных уровнях
+- ✅ `21-nfb` — сравнение усилителя на разных уровнях: форма Presence и Depth отличается, подгонка в `21-presence-shape` ([отчёт](iterations/21-nfb.md))
 - 🔄 `21-presence-shape` — Форма ручек Presence и Depth у RHYTHM (R97)
 - ⬜ `21-dual-chain` — две независимые ветви Amp/Cab с выравниванием, панорамой, mute/solo
 - 🟡 `21-hm2` — HM-2 подключена в раскладке Studio, по умолчанию выключена; осталось: хост, слух; гармоники — `21-hm2-fit` ([отчёт](iterations/21-hm2.md))
