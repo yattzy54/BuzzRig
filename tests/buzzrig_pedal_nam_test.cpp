@@ -3,6 +3,10 @@
 // P12 (05-pedal-dc): the constant level a model puts out at zero input is taken off, and nothing else is.
 // P13 (05-pedal-swap): another model, or none, under a sounding note: the old one fades into the dry signal, then the new one
 //   settles unheard and fades in. No step above 1.25 x the largest of dry, old and new playing steadily.
+// P15 (05-nam-retire): 65 / 66 / 100 / 200 model changes in the amp and the pedal without a single collectGarbage():
+//   a) everything allocated is freed; b) after the housekeeping the last pick plays; c) while a pick waits for it, the sound is
+//   that of an engine without that pick, bit for bit; d) the change then is, bit for bit, the one of an engine that never had to
+//   wait; e) the audio thread allocates and frees nothing; f) the same with picks and a slow housekeeping on their own threads.
 #include <juce_core/juce_core.h>
 
 #include "buzzrig/dsp/NamAmpEngine.h"
@@ -19,13 +23,16 @@
 #include <vector>
 
 static thread_local bool gArmed = false;  // the processBlock thread only: JUCE timer / loader threads may allocate meanwhile
-static std::atomic<long> gAllocs{0};
-void* operator new(std::size_t n) { if (gArmed) ++gAllocs; if (void* p = std::malloc(n)) return p; throw std::bad_alloc(); }
-void* operator new[](std::size_t n) { if (gArmed) ++gAllocs; if (void* p = std::malloc(n)) return p; throw std::bad_alloc(); }
-void operator delete(void* p) noexcept { std::free(p); }
-void operator delete[](void* p) noexcept { std::free(p); }
-void operator delete(void* p, std::size_t) noexcept { std::free(p); }
-void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
+static std::atomic<long> gAllocs{0};      // of the armed thread: new and delete
+static std::atomic<long> gLive{0};        // new minus delete, every thread
+static void* take(std::size_t n) { if (gArmed) ++gAllocs; ++gLive; if (void* p = std::malloc(n ? n : 1)) return p; throw std::bad_alloc(); }
+static void give(void* p) noexcept { if (p == nullptr) return; if (gArmed) ++gAllocs; --gLive; std::free(p); }
+void* operator new(std::size_t n) { return take(n); }
+void* operator new[](std::size_t n) { return take(n); }
+void operator delete(void* p) noexcept { give(p); }
+void operator delete[](void* p) noexcept { give(p); }
+void operator delete(void* p, std::size_t) noexcept { give(p); }
+void operator delete[](void* p, std::size_t) noexcept { give(p); }
 
 using buzzrig::AmpChannelParams;
 using buzzrig::NamAmpEngine;
@@ -395,6 +402,136 @@ void threads(const juce::File& dir) {
     check(got <= limit, "P14 picks from another thread: step " + std::to_string(got) + ", limit " + std::to_string(limit));
     check(t.allocs == 0, "P14 zero allocations on the audio thread (" + std::to_string(t.allocs) + ")");
 }
+
+// P15. The pedal and amp channel 0 of one engine, each on a tone of its own. Blocks of 64.
+struct Pair {
+    NamAmpEngine e;
+    long long pos = 0;
+    long heap = 0;
+    std::vector<float> pedal, amp;
+    explicit Pair(double sr) : rate(sr) { e.prepare(sr, 64); }
+    void run(int blocks) {
+        AmpChannelParams p;
+        for (; blocks > 0; --blocks) {
+            Buf a(2, 64), b(2, 64);
+            for (int i = 0; i < 64; ++i)
+                for (int c = 0; c < 2; ++c) { a.setSample(c, i, Tone::at(pos + i, rate)); b.setSample(c, i, Tone::at(pos + i, rate)); }
+            const long before = gAllocs;
+            gArmed = true;
+            e.processPedal(a, 0.0f, 0.0f, false, true);
+            e.process(b, 0, p, true);
+            gArmed = false;
+            heap += gAllocs - before;
+            pedal.insert(pedal.end(), a.getReadPointer(0), a.getReadPointer(0) + 64);
+            amp.insert(amp.end(), b.getReadPointer(0), b.getReadPointer(0) + 64);
+            pos += 64;
+        }
+    }
+    void pick(bool inPedal, const juce::File& f) {
+        if (f == juce::File()) { if (inPedal) e.clearPedalModel(); else e.clearNamModel(0); }
+        else if (inPedal) e.loadPedalModel(f); else e.loadNamModel(0, f);
+    }
+    double rate;
+};
+bool sameTail(const std::vector<float>& a, const std::vector<float>& b, size_t n) {
+    return a.size() >= n && b.size() >= n && std::equal(a.end() - static_cast<long>(n), a.end(), b.end() - static_cast<long>(n));
+}
+
+void retire(const juce::File& dir) {
+    // Of the same size and unequal: the opposite of the dry signal, louder, quieter; an LSTM behind a rate converter; none.
+    std::vector<juce::File> models{writeBiasModel(dir, 0.03), writeBiasModel(dir, -0.04), writeLstmModel(dir, 8, 48000.0), juce::File()};
+    const auto last = writeBiasModel(dir, 0.011), first = writeBiasModel(dir, 0.007);
+    { Pair warm(44100.0); for (const auto& f : models) { warm.pick(true, f); warm.pick(false, f); warm.run(2); } } // statics of the NAM core
+    constexpr int kFade = 60; // blocks: more than the whole change of the pedal (60 ms) at 48 kHz
+    for (double sr : {44100.0, 48000.0, 96000.0})
+    for (int count : {65, 66, 100, 200})
+    for (int where : {0, 1, 2}) { // amp, pedal, in turn
+        const std::string tag = std::string(where == 0 ? " amp" : where == 1 ? " pedal" : " both") + " x" + std::to_string(count) + " sr=" + std::to_string(int(sr));
+        const long before = gLive;
+        long heap = 0;
+        {
+            Pair t(sr);
+            t.pick(true, first); t.pick(false, first);
+            t.run(8);
+            for (int k = 0; k < count; ++k) {
+                t.pick(where == 2 ? k % 2 == 1 : where == 1, models[static_cast<size_t>(k / 2) % models.size()]);
+                t.run(where == 0 ? 1 : 8); // the first model of the pedal takes 15 ms to leave, picks meanwhile replace each other
+            }
+            t.pick(true, last); t.pick(false, last);
+            t.run(kFade);
+            t.e.collectGarbage();
+            t.run(8 * kFade);
+            Pair want(sr);
+            want.pick(true, last); want.pick(false, last);
+            want.pos = t.pos - 64 * 8 * kFade;
+            want.run(8 * kFade);
+            const size_t n = 1024;
+            const double dp = maxDiff({t.pedal.end() - long(n), t.pedal.end()}, {want.pedal.end() - long(n), want.pedal.end()});
+            const double da = maxDiff({t.amp.end() - long(n), t.amp.end()}, {want.amp.end() - long(n), want.amp.end()});
+            check(dp < 1.0e-5 && da < 1.0e-4, "P15b after the housekeeping the last pick plays (" + std::to_string(dp) + ", " + std::to_string(da) + ")" + tag);
+            check(t.e.getPedalInfo().filePath == last.getFullPathName() && t.e.getSlotInfo(0).filePath == last.getFullPathName(), "P15b slot info" + tag);
+            heap = t.heap;
+        }
+        const long left = gLive - before;
+        check(left == 0, "P15a everything is freed (" + std::to_string(left) + " allocations left)" + tag);
+        check(heap == 0, "P15e the audio thread allocates and frees nothing (" + std::to_string(heap) + ")" + tag);
+    }
+
+    // c, d: `full` has no room left when the pick comes, `control` gets no pick, `direct` has room.
+    for (double sr : {44100.0, 48000.0, 96000.0})
+    for (bool inPedal : {false, true}) {
+        const std::string tag = std::string(inPedal ? " pedal" : " amp") + " sr=" + std::to_string(int(sr));
+        const auto next = writeGainModel(dir, -1.0);
+        Pair full(sr), control(sr), direct(sr);
+        for (auto* t : {&full, &control, &direct}) {
+            t->pick(true, first); t->pick(false, first);
+            t->run(4);
+            for (int k = 0; k < 64; ++k) { // 64 places; the amp takes a pick at once
+                t->pick(false, k == 63 ? first : models[static_cast<size_t>(k % 2)]);
+                t->run(1);
+            }
+            t->run(8 * kFade);
+        }
+        direct.e.collectGarbage();
+        const auto sound = [inPedal](Pair& t) -> std::vector<float>& { return inPedal ? t.pedal : t.amp; };
+        check(full.pedal == control.pedal && full.amp == control.amp && direct.amp == control.amp && direct.pedal == control.pedal, "P15 same start" + tag);
+        full.pick(inPedal, next);
+        full.run(kFade); control.run(kFade);
+        check(full.pedal == control.pedal && full.amp == control.amp, "P15c a pick that waits is not heard" + tag);
+        full.e.collectGarbage();
+        direct.run(kFade);
+        direct.pick(inPedal, next);
+        full.run(4 * kFade); direct.run(4 * kFade); control.run(4 * kFade);
+        check(sound(full) == sound(direct), "P15d the change after the wait is the usual one" + tag);
+        check(!sameTail(sound(full), sound(control), 256), "P15d the new model plays" + tag);
+        check(full.heap == 0, "P15e zero allocations and frees" + tag);
+    }
+
+    // f: picks as fast as they load, the housekeeping much slower than the list fills. For TSan and ASan too.
+    const long before = gLive;
+    {
+        Pair t(48000.0);
+        t.pick(true, first); t.pick(false, first);
+        t.run(4);
+        std::atomic<bool> stop{false};
+        std::atomic<int> picks{0};
+        std::thread loader([&] {
+            for (int k = 0; !stop; ++k, ++picks) t.pick(k % 3 == 0, models[static_cast<size_t>(k) % models.size()]);
+        });
+        std::thread housekeeping([&] { while (!stop) { std::this_thread::sleep_for(std::chrono::milliseconds(150)); t.e.collectGarbage(); } });
+        for (int k = 0; k < 1500; ++k) { t.run(1); std::this_thread::sleep_for(std::chrono::microseconds(700)); }
+        stop = true;
+        loader.join();
+        housekeeping.join();
+        bool finite = true;
+        for (const auto* v : {&t.pedal, &t.amp}) for (float x : *v) finite = finite && std::isfinite(x) && std::abs(x) < 8.0f;
+        check(finite, "P15f finite output");
+        check(t.heap == 0, "P15f zero allocations and frees on the audio thread (" + std::to_string(t.heap) + ")");
+        std::cout << "P15f " << picks << " picks\n";
+        t.pick(true, last); t.pick(false, last); // destroyed while they wait
+    }
+    check(gLive == before, "P15f everything is freed (" + std::to_string(gLive - before) + " allocations left)");
+}
 } // namespace
 
 int main() {
@@ -412,6 +549,7 @@ int main() {
 
     swaps(dir);
     threads(dir);
+    retire(dir);
     for (double sr : {44100.0, 48000.0, 96000.0})
     for (int block : {64, 512}) {
         const std::string tag = " sr=" + std::to_string(int(sr)) + " blk=" + std::to_string(block);

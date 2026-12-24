@@ -1077,7 +1077,7 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
         return;
 
     int done = 0;
-    if (pedalSlot_.pending.load(std::memory_order_acquire) != nullptr) {
+    if (canTakePending(pedalSlot_)) { // otherwise the old model does not leave yet
         // 05-pedal-swap: the model that is heard leaves first. One that did not play in the block before is not brought back.
         const auto* nam = pedalSlot_.active.load(std::memory_order_acquire);
         const bool playing = nam != nullptr && nam->dspL != nullptr && nam->cores[0].played && nam->cores[0].idleSamples == 0;
@@ -1086,26 +1086,39 @@ void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb,
             done = std::min(numSamples, static_cast<int>(std::ceil(left)) + 1); // + 1: rounding of the steps
             runPedal(buffer, 0, done, inputDb, outputDb, normalize, stereoInput, false);
         }
-        if (!isPedalFading() || done == 0)
-            takePendingPedal(playing || (nam != nullptr && nam->dspL == nullptr)); // or the model was taken out before
+        if (!isPedalFading() || done == 0) {
+            const bool settle = playing || (nam != nullptr && nam->dspL == nullptr); // or the model was taken out before
+            if (takePending(pedalSlot_)) {
+                pedalMix_.fill(0.0f); // the new model fades in from the dry signal
+                pedalSettleLeft_ = settle ? static_cast<int>(sampleRate_ * kPedalSettleMs * 0.001) : 0;
+            }
+        }
     }
     if (done < numSamples)
         runPedal(buffer, done, numSamples - done, inputDb, outputDb, normalize, stereoInput, enabled);
 }
 
-void NamAmpEngine::takePendingPedal(bool settle) noexcept {
-    if (LoadedNam* incoming = pedalSlot_.pending.exchange(nullptr, std::memory_order_acq_rel)) {
-        LoadedNam* old = pedalSlot_.active.exchange(incoming, std::memory_order_acq_rel);
-        if (old != nullptr) {
-            for (auto& rSlot : retiredSlots_) {
-                LoadedNam* expectedNull = nullptr;
-                if (rSlot.compare_exchange_strong(expectedNull, old, std::memory_order_acq_rel))
-                    break;
+// Only the audio thread fills the places, so one that is free here stays free until takePending().
+bool NamAmpEngine::canTakePending(const Slot& slot) const noexcept {
+    return slot.pending.load(std::memory_order_relaxed) != nullptr
+        && (slot.active.load(std::memory_order_relaxed) == nullptr
+            || std::any_of(retiredSlots_.begin(), retiredSlots_.end(),
+                           [](const auto& place) { return place.load(std::memory_order_relaxed) == nullptr; }));
+}
+
+bool NamAmpEngine::takePending(Slot& slot) noexcept {
+    if (!canTakePending(slot))
+        return false;
+    LoadedNam* incoming = slot.pending.exchange(nullptr, std::memory_order_acq_rel); // perhaps a newer one by now
+    if (incoming == nullptr)
+        return false;
+    if (LoadedNam* old = slot.active.exchange(incoming, std::memory_order_acq_rel))
+        for (auto& place : retiredSlots_)
+            if (place.load(std::memory_order_relaxed) == nullptr) {
+                place.store(old, std::memory_order_release);
+                break;
             }
-        }
-        pedalMix_.fill(0.0f); // swapped model fades in from the dry signal
-        pedalSettleLeft_ = settle ? static_cast<int>(sampleRate_ * kPedalSettleMs * 0.001) : 0;
-    }
+    return true;
 }
 
 void NamAmpEngine::runPedal(juce::AudioBuffer<float>& buffer, int start, int numSamples, float inputDb, float outputDb, bool normalize,
@@ -1240,20 +1253,8 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
     bool justSwappedActive = false;
     for (int i = 0; i < kNumChannels; ++i) {
         auto& slot = slots_[static_cast<size_t>(i)];
-        if (LoadedNam* incoming = slot.pending.exchange(nullptr, std::memory_order_acq_rel)) {
-            LoadedNam* old = slot.active.exchange(incoming, std::memory_order_acq_rel);
-            if (old != nullptr) {
-                // Lock-free, zero-allocation retire into fixed-size atomic queue
-                for (auto& rSlot : retiredSlots_) {
-                    LoadedNam* expectedNull = nullptr;
-                    if (rSlot.compare_exchange_strong(expectedNull, old, std::memory_order_acq_rel)) {
-                        break;
-                    }
-                }
-            }
-            if (i == activeAmpChannel)
-                justSwappedActive = true;
-        }
+        if (takePending(slot) && i == activeAmpChannel)
+            justSwappedActive = true;
     }
 
     // The 15 ms fade-in is for changes during playback. The first block after prepare() has nothing to change from,

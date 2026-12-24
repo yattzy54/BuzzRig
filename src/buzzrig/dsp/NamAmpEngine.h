@@ -431,7 +431,10 @@ private:
     void installPublished(Slot& slot); // control thread only, while process() is not running
     void clearSlot(Slot& slot);
     void resetPedalLocked(); // under serviceMutex_
-    void takePendingPedal(bool settle) noexcept; // audio thread
+    // Audio thread. A published model goes in only while there is a place for the one it replaces: until collectGarbage()
+    // has made one, the pick waits and the old model plays on (05-nam-retire).
+    bool canTakePending(const Slot& slot) const noexcept;
+    bool takePending(Slot& slot) noexcept;
     // `numSamples` from `start` on with the model in the slot.
     void runPedal(juce::AudioBuffer<float>& buffer, int start, int numSamples, float inputDb, float outputDb, bool normalize,
                   bool stereoInput, bool enabled) noexcept;
