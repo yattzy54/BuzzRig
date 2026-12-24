@@ -1,0 +1,412 @@
+// buzzrig_cab_mics_test - the six microphone cabinets of DualCabIR (v3 card 11-cab-mics). Criteria:
+//   * all six load at 44.1 / 48 / 96 kHz, at 96 kHz they are the shipped files times one gain: no delay, no inversion;
+//   * at the other rates the response stays within 0.5 dB up to 5 kHz and 1 dB up to 8 kHz (the files the generator makes for
+//     each rate differ by up to 10 dB), the delay within half a sample of 48 kHz;
+//   * as loud as the four computed cabinets by their own rule: the energy up to 48 kHz, the guitar band above;
+//   * (A + B) / 2 against the mean power of A and B: two microphones lose no more than 0.5 dB, 2.5 dB in a third of an octave;
+//     with a computed cabinet the limits only keep what was found: -3.02 / -16.7 dB (around 6.5 kHz, the fronts are some 0.05 ms
+//     apart), after IrAlign -0.71 / -13.2 dB;
+//   * a change under a sine makes no step (<= 1.1 of the settled one), allocates nothing in process() and ends as a fresh instance;
+//   * the four computed cabinets are what they were (numbers of 7a1a89b; --hash prints hashes to compare two builds bit for bit);
+//   * the processor saves and restores them.
+// Exit code 0 = all PASS.
+
+#include "BuzzRigProcessor.h"
+#include "dsp/IrAlign.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <complex>
+#include <cstdio>
+#include <cstdlib>
+#include <iostream>
+#include <new>
+#include <string>
+#include <vector>
+
+thread_local bool g_count = false;
+thread_local int g_heap = 0;
+
+void* operator new(std::size_t n) {
+    if (g_count) ++g_heap;
+    if (void* p = std::malloc(n ? n : 1)) return p;
+    throw std::bad_alloc();
+}
+void* operator new[](std::size_t n) { return operator new(n); }
+void operator delete(void* p) noexcept {
+    if (g_count && p != nullptr) ++g_heap;
+    std::free(p);
+}
+void operator delete[](void* p) noexcept { operator delete(p); }
+void operator delete(void* p, std::size_t) noexcept { operator delete(p); }
+void operator delete[](void* p, std::size_t) noexcept { operator delete(p); }
+
+namespace {
+
+using buzzrig::BuzzRigProcessor;
+using buzzrig::CabChannelParams;
+using buzzrig::DualCabIR;
+using Vec = std::vector<float>;
+constexpr int kOld = DualCabIR::kNumComputedPresets, kAll = DualCabIR::kNumBuiltinPresets;
+constexpr double kTau = 6.283185307179586;
+constexpr double kRates[] = {44100.0, 48000.0, 96000.0};
+const char* const kFiles[] = {"SM57", "e906", "MD421", "RE20", "U87", "RIBB"};
+
+int g_fail = 0, g_pass = 0;
+void check(bool ok, const std::string& what, const std::string& detail = {}) {
+    (ok ? g_pass : g_fail)++;
+    std::cout << (ok ? "PASS  " : "FAIL  ") << what << (detail.empty() ? "" : "  [" + detail + "]") << "\n";
+}
+std::string str(double v) {
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.3g", v);
+    return text;
+}
+std::string at(double rate) { return ", " + str(rate / 1000.0) + " kHz"; }
+double dB(double power) { return 10.0 * std::log10(power); }
+
+Vec irOf(int preset, double rate) {
+    DualCabIR cab;
+    cab.loadBuiltinIR(0, preset);
+    cab.prepare(rate, 512);
+    juce::AudioBuffer<float> ir;
+    double sr = 0.0;
+    if (!cab.getConvolvedIr(0, ir, sr) || sr != rate) return {};
+    return {ir.getReadPointer(0), ir.getReadPointer(0) + ir.getNumSamples()};
+}
+double energy(const Vec& h) {
+    double e = 0.0;
+    for (float v : h) e += double(v) * double(v);
+    return e;
+}
+size_t peakAt(const Vec& h) {
+    return static_cast<size_t>(std::max_element(h.begin(), h.end(), [](float a, float b) { return std::abs(a) < std::abs(b); }) - h.begin());
+}
+
+// 24 points to the octave from 80 Hz to 8 kHz.
+constexpr int kPoints = 160;
+double freq(int i) { return 80.0 * std::exp2(i / 24.0); }
+using Response = std::vector<std::complex<double>>;
+Response responseOf(const Vec& h, double rate) {
+    Response r;
+    for (int k = 0; k < kPoints; ++k) {
+        const auto step = std::polar(1.0, -kTau * freq(k) / rate);
+        std::complex<double> sum = 0.0;
+        for (size_t i = h.size(); i-- > 0;) sum = sum * step + double(h[i]);
+        r.push_back(sum);
+    }
+    return r;
+}
+// Power of a noise that falls by 6 dB per octave, 80 Hz to 5 kHz, dB.
+double guitarBand(const Response& r) {
+    double sum = 0.0;
+    for (int k = 0; k < kPoints && freq(k) <= 5000.0; ++k) sum += std::norm(r[size_t(k)]) * 80.0 / freq(k);
+    return dB(sum);
+}
+
+struct Bank {
+    std::array<std::array<Vec, kAll>, 3> ir;
+    std::array<std::array<Response, kAll>, 3> response;
+    Bank() {
+        for (size_t r = 0; r < 3; ++r)
+            for (int k = 0; k < kAll; ++k) {
+                ir[r][size_t(k)] = irOf(k, kRates[r]);
+                response[r][size_t(k)] = responseOf(ir[r][size_t(k)], kRates[r]);
+            }
+    }
+};
+
+void files(const Bank& bank) {
+    juce::StringArray names;
+    juce::int64 bytes = 0;
+    for (int k = 0; k < kAll; ++k) names.addIfNotAlreadyThere(DualCabIR::getBuiltinName(k));
+    check(names.size() == kAll, "F1 every built-in cabinet has a name of its own", names.joinIntoString(" | ").toStdString());
+
+    juce::WavAudioFormat wav;
+    double worst = 0.0;
+    bool aligned = true;
+    for (int m = 0; m < kAll - kOld; ++m) {
+        const juce::File file(juce::String(CAB_MICS_DIR) + "/" + kFiles[m] + "-96000.wav");
+        bytes += file.getSize();
+        const std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(new juce::FileInputStream(file), true));
+        if (reader == nullptr) {
+            check(false, "F2 " + file.getFullPathName().toStdString());
+            continue;
+        }
+        juce::AudioBuffer<float> source(1, static_cast<int>(reader->lengthInSamples));
+        reader->read(&source, 0, source.getNumSamples(), 0, true, false);
+        const Vec want(source.getReadPointer(0), source.getReadPointer(0) + source.getNumSamples());
+        const Vec& have = bank.ir[2][size_t(kOld + m)];
+        const size_t top = peakAt(want);
+        aligned = aligned && peakAt(have) == top && have[top] > 0.0f && want[top] > 0.0f;
+        const double gain = double(have[top]) / double(want[top]);
+        for (size_t i = 0; i < want.size(); ++i) // the engine drops what is below -80 dBFS at the end, as from any file
+            worst = std::max(worst, std::abs((i < have.size() ? double(have[i]) : 0.0) / gain - double(want[i])));
+    }
+    check(aligned, "F2 96 kHz: the peak of each is on the sample of its file, and positive");
+    check(worst < 1.01e-4, "F3 96 kHz: each is its file times one gain, but for the end below -80 dBFS", str(worst));
+    check(bytes < 200000, "F4 size of the six files", std::to_string(bytes) + " bytes");
+}
+
+void rates(const Bank& bank) {
+    for (size_t r : {size_t(0), size_t(1)}) {
+        double low = 0.0, high = 0.0, delay = 0.0;
+        bool positive = true;
+        std::string levels;
+        for (int k = kOld; k < kAll; ++k) {
+            const auto &a = bank.response[2][size_t(k)], &b = bank.response[r][size_t(k)];
+            const double level = guitarBand(b) - guitarBand(a);
+            levels += " " + str(level);
+            for (int i = 0; i < kPoints; ++i) {
+                const double d = std::abs(dB(std::norm(b[size_t(i)]) / std::norm(a[size_t(i)])) - level);
+                (freq(i) <= 5000.0 ? low : high) = std::max(freq(i) <= 5000.0 ? low : high, d);
+            }
+            // The shift that lines the two up best, and the sign they then have.
+            double best = -1.0e9, shift = 0.0;
+            for (double us = -60.0; us <= 60.0; us += 0.2) {
+                double sum = 0.0;
+                for (int i = 0; i < kPoints && freq(i) <= 5000.0; ++i)
+                    sum += (b[size_t(i)] * std::conj(a[size_t(i)]) * std::polar(1.0, kTau * freq(i) * us * 1.0e-6)).real();
+                if (sum > best) { best = sum; shift = us; }
+            }
+            positive = positive && best > 0.0 && bank.ir[r][size_t(k)][peakAt(bank.ir[r][size_t(k)])] > 0.0f;
+            delay = std::max(delay, std::abs(shift));
+        }
+        check(low <= 0.5 && high <= 1.0, "R1 response against 96 kHz" + at(kRates[r]), "to 5 kHz " + str(low) + ", to 8 kHz " + str(high) + " dB");
+        check(positive && delay <= 0.5e6 / 48000.0, "R2 no delay, no inversion against 96 kHz" + at(kRates[r]), str(delay) + " us");
+        std::cout << "INFO  level against 96 kHz" << at(kRates[r]) << ", dB:" << levels << "\n";
+    }
+}
+
+void levels(const Bank& bank) {
+    const double target = dB(energy(bank.ir[1][1])); // presets 1..3 have the same energy, Clean 0.2 dB less
+    for (size_t r = 0; r < 3; ++r) {
+        double worst = 0.0;
+        std::string all;
+        for (int k = 0; k < kAll; ++k) {
+            const double band = guitarBand(bank.response[r][size_t(k)]);
+            if (k >= kOld)
+                worst = std::max(worst, kRates[r] <= 48000.0 ? std::abs(dB(energy(bank.ir[r][size_t(k)])) - target)
+                                                              : std::abs(band - guitarBand(bank.response[1][size_t(k)])));
+            all += " " + str(dB(energy(bank.ir[r][size_t(k)]))) + "/" + str(band - guitarBand(bank.response[1][2]));
+        }
+        check(worst <= 0.05, "L1 the level rule of the computed cabinets" + at(kRates[r]), str(worst) + " dB; energy / guitar band against Oversized:" + all);
+    }
+}
+
+void monoSums(const Bank& bank) {
+    for (size_t r = 0; r < 3; ++r) {
+        struct Worst { double whole = 0.0, third = 0.0; std::string wholeAt, thirdAt; };
+        Worst mics, mixed, aligned, old;
+        const auto measure = [&](Worst& w, Vec x, Vec y, const std::string& pair) {
+            x.resize(std::max(x.size(), y.size()));
+            y.resize(x.size());
+            Vec sum(x.size());
+            for (size_t i = 0; i < x.size(); ++i) sum[i] = 0.5f * (x[i] + y[i]);
+            const double whole = dB(2.0 * energy(sum) / (energy(x) + energy(y)));
+            if (whole < w.whole) { w.whole = whole; w.wholeAt = pair; }
+            const auto p = responseOf(x, kRates[r]), q = responseOf(y, kRates[r]);
+            for (int from = 0; from + 8 <= kPoints; from += 4) {
+                double s = 0.0, m = 0.0;
+                for (size_t i = size_t(from); i < size_t(from + 8); ++i) {
+                    s += std::norm(0.5 * (p[i] + q[i]));
+                    m += 0.5 * (std::norm(p[i]) + std::norm(q[i]));
+                }
+                if (dB(s / m) < w.third) { w.third = dB(s / m); w.thirdAt = pair + " at " + str(freq(from + 4)) + " Hz"; }
+            }
+        };
+        for (int a = 0; a < kAll; ++a)
+            for (int b = a + 1; b < kAll; ++b) {
+                const auto &x = bank.ir[r][size_t(a)], &y = bank.ir[r][size_t(b)];
+                const auto pair = std::to_string(a) + "+" + std::to_string(b);
+                measure(a >= kOld ? mics : b >= kOld ? mixed : old, x, y, pair);
+                if (a >= kOld || b < kOld) continue;
+                const float* const one[] = {x.data()};
+                const float* const two[] = {y.data()};
+                const auto shift = buzzrig::IrAlign::align({{one, 1, int(x.size())}, {two, 1, int(y.size())}}, 0, kRates[r]);
+                const auto moved = [](const Vec& h, const buzzrig::IrAlign::SlotResult& by) {
+                    Vec out(size_t(by.delaySamples), 0.0f);
+                    for (float v : h) out.push_back(by.invert ? -v : v);
+                    return out;
+                };
+                measure(aligned, moved(x, shift[0]), moved(y, shift[1]), pair);
+            }
+        const auto text = [](const Worst& w) { return str(w.whole) + " dB (" + w.wholeAt + "), third of an octave " + str(w.third) + " dB (" + w.thirdAt + ")"; };
+        check(mics.whole >= -0.5 && mics.third >= -2.5, "S1 mono sum of two microphones" + at(kRates[r]), text(mics));
+        check(mixed.whole >= -3.2 && mixed.third >= -17.5, "S2 mono sum of a microphone and a computed cabinet" + at(kRates[r]), text(mixed));
+        check(aligned.whole >= -1.0 && aligned.third >= -14.0, "S3 the same after IrAlign" + at(kRates[r]), text(aligned));
+        std::cout << "INFO  two computed cabinets" << at(kRates[r]) << ": " << text(old) << "\n";
+    }
+}
+
+struct Player {
+    DualCabIR cab;
+    CabChannelParams a, b;
+    double rate;
+    int block, heap = 0;
+    juce::int64 pos = 0;
+    Vec out;
+    Player(int preset, double sr, int size) : rate(sr), block(size) {
+        b.enabled = false;
+        cab.loadBuiltinIR(0, preset);
+        cab.prepare(sr, size);
+    }
+    void run(int n) {
+        while (n > 0) {
+            const int m = std::min(n, block);
+            juce::AudioBuffer<float> x(2, m);
+            for (int i = 0; i < m; ++i, ++pos)
+                for (int c = 0; c < 2; ++c) x.setSample(c, i, float(0.25 * std::sin(kTau * 110.0 * double(pos) / rate)));
+            g_heap = 0;
+            g_count = true;
+            cab.process(x, a, b, true);
+            g_count = false;
+            heap += g_heap;
+            out.insert(out.end(), x.getReadPointer(0), x.getReadPointer(0) + m);
+            n -= m;
+        }
+    }
+};
+double maxStep(const Vec& v, size_t from) {
+    double m = 0.0;
+    for (size_t i = from; i < v.size(); ++i) m = std::max(m, std::abs(double(v[i]) - double(v[i - 1])));
+    return m;
+}
+
+void changes(double rate, int block, bool every) {
+    const int second = static_cast<int>(rate);
+    const int warm = second / 4 / block * block, after = second * 3 / 10;
+    std::vector<Vec> settled;
+    std::vector<double> step;
+    for (int k = 0; k < kAll; ++k) {
+        Player p(k, rate, block);
+        p.run(second);
+        step.push_back(maxStep(p.out, size_t(warm)));
+        settled.push_back(std::move(p.out));
+    }
+    double worst = 0.0, rest = 0.0;
+    int heap = 0, count = 0;
+    std::string where;
+    for (int from = 0; from < kAll; ++from)
+        for (int to = 0; to < kAll; ++to) {
+            if (from == to || std::max(from, to) < kOld || (!every && to != (from + 1) % kAll)) continue;
+            for (int point = 0; point < 6; ++point) { // the block of the change starts at 6 points of half a period
+                Player p(from, rate, block);
+                p.run(warm + juce::roundToInt(point * rate / 110.0 / 12.0));
+                p.cab.loadBuiltinIR(0, to);
+                p.run(after);
+                const double s = maxStep(p.out, size_t(warm)) / std::max(step[size_t(from)], step[size_t(to)]);
+                if (s > worst) { worst = s; where = std::to_string(from) + " to " + std::to_string(to); }
+                for (size_t i = p.out.size() - 1000; i < p.out.size(); ++i)
+                    rest = std::max(rest, std::abs(double(p.out[i]) - double(settled[size_t(to)][i])));
+                heap += p.heap;
+                ++count;
+            }
+        }
+    const auto tag = at(rate) + ", block " + std::to_string(block);
+    check(worst <= 1.1, "C1 " + std::to_string(count) + " changes under a sine: no click" + tag, str(worst) + ", " + where);
+    check(rest <= 1.0e-6, "C2 and then as an instance that always was like that" + tag, str(rest));
+    check(heap == 0, "C3 no new / delete in process()" + tag, std::to_string(heap));
+}
+
+// Energy, peak and its place, 7a1a89b.
+void computed(const Bank& bank) {
+    struct Was { double energy, peak; size_t at; };
+    static constexpr Was kWas[3][kOld] = {
+        {{0.0775473818, 0.128681853, 5}, {0.0812020843, 0.133447826, 4}, {0.0812020808, 0.108755276, 5}, {0.0812020827, 0.119950853, 4}},
+        {{0.0775473853, 0.12554194, 5}, {0.0812020882, 0.131782323, 4}, {0.0812020807, 0.102316163, 5}, {0.081202088, 0.113314338, 5}},
+        {{0.0376394639, 0.0634841844, 10}, {0.0401548242, 0.0660265982, 8}, {0.0405184677, 0.0509809442, 11}, {0.0407035813, 0.0569064021, 9}}};
+    double worst = 0.0;
+    bool same = true;
+    for (size_t r = 0; r < 3; ++r)
+        for (size_t k = 0; k < size_t(kOld); ++k) {
+            const auto& h = bank.ir[r][k];
+            const auto& was = kWas[r][k];
+            const size_t top = peakAt(h);
+            same = same && top == was.at && h.size() == size_t(std::lround(kRates[r] * 0.021));
+            worst = std::max({worst, std::abs(energy(h) / was.energy - 1.0), std::abs(double(h[top]) / was.peak - 1.0)});
+        }
+    check(same && worst < 1.0e-5, "O1 the four computed cabinets are what they were", str(worst));
+}
+
+juce::uint64 fnv(const float* data, size_t n, juce::uint64 h = 1469598103934665603ull) {
+    const auto* p = reinterpret_cast<const unsigned char*>(data);
+    for (size_t i = 0; i < n * sizeof(float); ++i) h = (h ^ p[i]) * 1099511628211ull;
+    return h;
+}
+void hashes(const Bank& bank) {
+    for (size_t r = 0; r < 3; ++r)
+        for (size_t k = 0; k < size_t(kOld); ++k)
+            std::printf("HASH  %.0f %d %016llx\n", kRates[r], int(k), static_cast<unsigned long long>(fnv(bank.ir[r][k].data(), bank.ir[r][k].size())));
+}
+
+Vec render(BuzzRigProcessor& p) {
+    constexpr int kBlock = 512;
+    p.setPlayConfigDetails(2, 2, 48000.0, kBlock);
+    p.prepareToPlay(48000.0, kBlock);
+    juce::AudioBuffer<float> x(std::max(p.getTotalNumInputChannels(), p.getTotalNumOutputChannels()), kBlock);
+    juce::MidiBuffer midi;
+    juce::Random random(3);
+    Vec out;
+    for (int n = 0; n < 60; ++n) {
+        x.clear();
+        for (int i = 0; i < kBlock; ++i) {
+            const float v = 0.2f * (random.nextFloat() - 0.5f);
+            for (int c = 0; c < 2; ++c) x.setSample(c, i, v);
+        }
+        p.processBlock(x, midi);
+        for (int c = 0; c < 2; ++c) out.insert(out.end(), x.getReadPointer(c), x.getReadPointer(c) + kBlock);
+    }
+    return out;
+}
+
+void processor() {
+    bool kept = true, sounds = true, stable = true;
+    Vec last;
+    for (int k = kOld; k < kAll; ++k) {
+        const int other = kOld + (k - kOld + 1) % (kAll - kOld);
+        BuzzRigProcessor p;
+        p.selectCabPreset(0, k);
+        p.selectCabPreset(1, other);
+        juce::MemoryBlock saved, again;
+        p.getStateInformation(saved);
+        const Vec was = render(p);
+
+        BuzzRigProcessor q;
+        q.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
+        q.getStateInformation(again);
+        for (int slot = 0; slot < 2; ++slot) {
+            const auto info = q.getCabSlotInfo(slot);
+            kept = kept && !info.isCustomIr && info.builtinPreset == (slot == 0 ? k : other) && info.displayName == DualCabIR::getBuiltinName(info.builtinPreset);
+        }
+        stable = stable && again == saved;
+        sounds = sounds && render(q) == was && was != last && energy(was) > 0.0;
+        last = was;
+    }
+    check(kept, "P1 saved and opened: A and B hold the same microphones");
+    check(stable, "P2 save, load, save: the same bytes");
+    check(sounds, "P3 and the same sound, bit for bit; each microphone has its own");
+}
+} // namespace
+
+int main(int argc, char** argv) {
+    juce::ScopedJuceInitialiser_GUI init;
+    const Bank bank;
+    if (argc > 1 && std::string(argv[1]) == "--hash") {
+        hashes(bank);
+        return 0;
+    }
+    files(bank);
+    rates(bank);
+    levels(bank);
+    monoSums(bank);
+    changes(48000.0, 64, false);
+    changes(48000.0, 512, true);
+    changes(96000.0, 512, false);
+    changes(44100.0, 512, false);
+    computed(bank);
+    processor();
+    std::cout << g_pass << " passed, " << g_fail << " failed\n";
+    return g_fail == 0 ? 0 : 1;
+}

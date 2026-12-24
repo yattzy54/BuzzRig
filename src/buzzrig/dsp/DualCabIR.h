@@ -19,7 +19,7 @@ namespace buzzrig {
 
 struct CabSlotInfo {
     bool isCustomIr = false;
-    int builtinPreset = 0; // 0 = Clean 2x12, 1 = Rust 4x12 Modern, 2 = Hot 4x12 OS, 3 = BuzzOuter 4x12 Custom
+    int builtinPreset = 0; // see DualCabIR::kNumBuiltinPresets
     int toneId = 0;
     int modelId = 0;
     juce::String displayName;
@@ -68,7 +68,10 @@ public:
     static_assert(kNumSlots >= kNumCabs && kNumSlots == IrSphere::kSlots);
     using SlotParams = std::array<CabChannelParams, kNumSlots>;
     using SlotMask = std::array<bool, kNumSlots>;
-    static constexpr int kNumBuiltinPresets = 4; // 0=Clean 2x12, 1=Rust 4x12, 2=Hot 4x12, 3=BuzzOuter 4x12 Custom
+    // Computed: 0=Clean 2x12, 1=Rust 4x12, 2=Hot 4x12, 3=BuzzOuter 4x12 Custom. After them one closed 4x12 through six
+    // microphones (11-cab-mics), files in BuzzRigAssets: a program built without those plays preset 3 instead.
+    static constexpr int kNumComputedPresets = 4;
+    static constexpr int kNumBuiltinPresets = kNumComputedPresets + 6;
     // Built-in IR level vs the pre-v5 normalisation (RMS 0.38): −2.5 dB matches the reference Dynamic 57 cabs
     // (V2 stage 3, S1 impulse, 80 Hz–8 kHz energy within ±0.2 dB). States < v5 get +2.5 dB on Cab A/B Level.
     static constexpr float kBuiltinLevelTrimDb = -2.5f;
@@ -128,7 +131,7 @@ public:
                               int toneId = 0,
                               int modelId = 0);
 
-    // Load one of the 4 built-in synthetic studio cabinet IRs (0=Clean 2x12, 1=Rust 4x12 Modern, 2=Hot 4x12 OS, 3=BuzzOuter 4x12 Custom)
+    // Load one of the kNumBuiltinPresets built-in cabinet IRs
     void loadBuiltinIR(int cabIndex, int builtinPresetIndex);
 
     // The setters decide what the next builds sound like; applyLaws() then exchanges, with the usual crossfade, the IR of
@@ -271,7 +274,9 @@ private:
     };
 
     static juce::String readIr(const juce::File& irFile, IrData& out);
-    IrData builtinIr(int builtinPresetIndex) const;
+    static bool readIr(juce::AudioFormatReader& reader, IrData& out);
+    IrData builtinIr(int builtinPresetIndex);
+    juce::AudioBuffer<float> microphoneIr(const IrData& file, double sampleRate, LevelLaw levelLaw);
     void publishLocked(CabUnit& cab, IrData&& data);
     std::unique_ptr<juce::dsp::Convolution> build(const IrData& ir, int blockSize);
     std::unique_ptr<juce::dsp::Convolution> convolve(const IrData& ir, double sampleRate, int blockSize);

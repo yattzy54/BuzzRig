@@ -1,5 +1,10 @@
 #include "DualCabIR.h"
 
+#if __has_include("BuzzRigAssets.h") // only in targets that link BuzzRigAssets
+ #include "BuzzRigAssets.h"
+ #define BUZZRIG_CAB_MICS 1
+#endif
+
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -107,6 +112,12 @@ juce::String DualCabIR::getBuiltinName(int idx) {
         case 0: return "Built-in: Clean 2x12 Open (Dynamic 57)";
         case 1: return "Built-in: 4x12 Modern (Dynamic 57 + 421)";
         case 2: return "Built-in: 4x12 Oversized";
+        case 4: return "Built-in: 4x12 Closed (Dynamic Classic)";
+        case 5: return "Built-in: 4x12 Closed (Dynamic Bright)";
+        case 6: return "Built-in: 4x12 Closed (Dynamic Full)";
+        case 7: return "Built-in: 4x12 Closed (Dynamic Even)";
+        case 8: return "Built-in: 4x12 Closed (Condenser Smooth)";
+        case 9: return "Built-in: 4x12 Closed (Ribbon Dark)";
         default: return "Built-in: BuzzOuter 4x12 Custom (Load .WAV IR)";
     }
 }
@@ -128,6 +139,30 @@ double guitarBandPower(const juce::AudioBuffer<float>& ir, double sampleRate) {
         }
     }
     return sum;
+}
+
+double energyOf(const juce::AudioBuffer<float>& ir) {
+    double sum = 0.0;
+    for (int i = 0; i < ir.getNumSamples(); ++i)
+        sum += static_cast<double>(ir.getSample(0, i)) * static_cast<double>(ir.getSample(0, i));
+    return sum;
+}
+
+double builtinTarget() { return 0.38 * std::pow(10.0, static_cast<double>(DualCabIR::kBuiltinLevelTrimDb) / 20.0); }
+
+// The microphone cabinets in the order of getBuiltinName(), as exported at 96 kHz: down from there the engine changes the response least.
+std::unique_ptr<juce::AudioFormatReader> microphoneFile([[maybe_unused]] int index) {
+#ifdef BUZZRIG_CAB_MICS
+    using namespace buzzrig_assets;
+    const std::array<std::pair<const char*, int>, DualCabIR::kNumBuiltinPresets - DualCabIR::kNumComputedPresets> kFiles{{
+        {SM5796000_wav, SM5796000_wavSize}, {e90696000_wav, e90696000_wavSize}, {MD42196000_wav, MD42196000_wavSize},
+        {RE2096000_wav, RE2096000_wavSize}, {U8796000_wav, U8796000_wavSize}, {RIBB96000_wav, RIBB96000_wavSize}}};
+    const auto [data, size] = kFiles[static_cast<size_t>(index)];
+    return std::unique_ptr<juce::AudioFormatReader>(juce::WavAudioFormat().createReaderFor(
+        new juce::MemoryInputStream(data, static_cast<size_t>(size), false), true));
+#else
+    return {};
+#endif
 }
 } // namespace
 
@@ -293,7 +328,7 @@ juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double 
         energy += static_cast<double>(data[i]) * static_cast<double>(data[i]);
 
     // Normalize RMS energy for consistent cab loudness
-    double target = 0.38 * std::pow(10.0, static_cast<double>(kBuiltinLevelTrimDb) / 20.0);
+    double target = builtinTarget();
     if (presetIndex == 0 && cleanLaw == CleanLaw::fit)
         target *= std::pow(10.0, -0.2 / 20.0); // the clean chain stays within 1 LU of the old cabinet (DI A03, B02)
     double gain = (energy > 1e-9) ? target / std::sqrt(energy) : 1.0;
@@ -482,22 +517,44 @@ juce::String DualCabIR::readIr(const juce::File& irFile, IrData& out) {
     juce::AudioFormatManager fm;
     fm.registerBasicFormats();
     std::unique_ptr<juce::AudioFormatReader> reader(fm.createReaderFor(irFile));
-    if (!reader || reader->lengthInSamples <= 0)
+    if (!reader || !readIr(*reader, out))
         return "Unsupported or corrupt IR audio file.";
-
-    const int maxSamples = static_cast<int>(std::min<juce::int64>(reader->lengthInSamples, 65536));
-    const int numCh = std::clamp(static_cast<int>(reader->numChannels), 1, 2);
-    out.buffer.setSize(numCh, maxSamples);
-    reader->read(&out.buffer, 0, maxSamples, 0, true, numCh > 1);
-    out.sampleRate = reader->sampleRate;
-    out.fromFile = true;
     return {};
 }
 
-DualCabIR::IrData DualCabIR::builtinIr(int builtinPresetIndex) const {
+bool DualCabIR::readIr(juce::AudioFormatReader& reader, IrData& out) {
+    if (reader.lengthInSamples <= 0)
+        return false;
+    const int maxSamples = static_cast<int>(std::min<juce::int64>(reader.lengthInSamples, 65536));
+    const int numCh = std::clamp(static_cast<int>(reader.numChannels), 1, 2);
+    out.buffer.setSize(numCh, maxSamples);
+    reader.read(&out.buffer, 0, maxSamples, 0, true, numCh > 1);
+    out.sampleRate = reader.sampleRate;
+    out.fromFile = true;
+    return true;
+}
+
+DualCabIR::IrData DualCabIR::builtinIr(int builtinPresetIndex) {
     const auto clean = cleanLaw_.load();
     const auto level = levelLaw_.load();
+    if (builtinPresetIndex >= kNumComputedPresets) {
+        IrData file;
+        if (const auto reader = microphoneFile(builtinPresetIndex - kNumComputedPresets); reader != nullptr && readIr(*reader, file))
+            return {microphoneIr(file, sampleRate_, level), sampleRate_, false, clean, level};
+        builtinPresetIndex = kNumComputedPresets - 1;
+    }
     return {synthesizeCabinetIR(builtinPresetIndex, sampleRate_, clean, level), sampleRate_, false, clean, level};
+}
+
+// Trimmed and brought to the rate like any other IR file, then as loud as synthesizeCabinetIR() makes the computed ones.
+juce::AudioBuffer<float> DualCabIR::microphoneIr(const IrData& file, double sampleRate, LevelLaw levelLaw) {
+    constexpr int kBlock = 1024;
+    auto ir = readOut(convolve(file, sampleRate, kBlock), 1, kBlock);
+    double gain = builtinTarget() / std::sqrt(energyOf(ir));
+    if (levelLaw == LevelLaw::rate && levelLawMatters(sampleRate))
+        gain = std::sqrt(guitarBandPower(microphoneIr(file, 48000.0, levelLaw), 48000.0) / guitarBandPower(ir, sampleRate));
+    ir.applyGain(static_cast<float>(gain));
+    return ir;
 }
 
 // JUCE normalises the energy of a file at the host rate, like the built-in IRs of the old law. Above 48 kHz the new law

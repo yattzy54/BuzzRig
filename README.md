@@ -82,4 +82,6 @@ cmake --build build --target buzzrig_chug_satellite_test buzzrig_chug_shell_test
 The satellite's preset format is the module card JSON, `{"schemaVersion":1,"module":"chug","params":{...},"assets":[]}`; a card that fails validation is rejected without applying anything.
 
 ## License
-Proprietary / All rights reserved.
+Proprietary / All rights reserved. Third-party components and their licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), also behind the LICENSES button of every plugin.
+
+The built-in "4x12 Closed" cabinets of BuzzRig (`src/buzzrig/assets/cab-mics/`) are impulse responses by Darwin's Cat, darwinscat.com, made with the [Guitar Cab Builder](https://darwinscat.com/audio-tools/guitar-cab-builder), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: files renamed; on loading BuzzRig cuts the end below -80 dBFS, converts them to the host sample rate and sets their level.

@@ -151,6 +151,13 @@ juce_add_binary_data(BuzzRigAssets
         src/buzzrig/assets/amp-lamp-solo-on.png
         src/buzzrig/assets/amp-lamp-buzz-on.png
         src/buzzrig/assets/amp-lamp-off.png
+        # Microphone cabinets of DualCabIR (11-cab-mics): Darwin's Cat, CC BY 4.0, see THIRD_PARTY_NOTICES.md
+        src/buzzrig/assets/cab-mics/SM57-96000.wav
+        src/buzzrig/assets/cab-mics/e906-96000.wav
+        src/buzzrig/assets/cab-mics/MD421-96000.wav
+        src/buzzrig/assets/cab-mics/RE20-96000.wav
+        src/buzzrig/assets/cab-mics/U87-96000.wav
+        src/buzzrig/assets/cab-mics/RIBB-96000.wav
 )
 set_target_properties(BuzzRigAssets PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 
@@ -1300,6 +1307,18 @@ target_compile_definitions(buzzrig_cab_slots_test PRIVATE JUCE_STANDALONE_APPLIC
 target_link_libraries(buzzrig_cab_slots_test PRIVATE
     juce::juce_audio_formats
     juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+# Six microphone cabinets (v3 11-cab-mics): the built-in IRs of the real DualCabIR and their place in the processor.
+add_executable(buzzrig_cab_mics_test tests/buzzrig_cab_mics_test.cpp)
+target_include_directories(buzzrig_cab_mics_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_cab_mics_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>
+    CAB_MICS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src/buzzrig/assets/cab-mics")
+target_link_libraries(buzzrig_cab_mics_test PRIVATE
+    BuzzRig
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
