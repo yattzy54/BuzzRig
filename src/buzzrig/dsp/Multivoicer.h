@@ -216,6 +216,7 @@ public:
         dry_.reset();
         armed_ = true;
         playing_ = false;
+        sounding_ = false; // the note belongs to the audio that is forgotten here
         slotNote_.fill(-1);
         for (int k = 0; k < kVoices; ++k) {
             auto& v = voice_[static_cast<size_t>(k)];

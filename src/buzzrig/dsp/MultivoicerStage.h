@@ -232,7 +232,7 @@ private:
         return note;
     }
 
-    // reset() of the core keeps "a note sounds" of the old audio. A bypassed block clears it.
+    // The silent block dates from the time when reset() of the core kept the note; it stays so that no render changes.
     void startClean() noexcept {
         auto p = params_;
         p.bypass = true;

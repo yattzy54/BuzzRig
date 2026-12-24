@@ -330,6 +330,29 @@ static void testMidiAndRelease() {
     }
 }
 
+// 20-voice-edit: reset() in the middle of a note. The voices must not sing the forgotten note into what follows.
+static void testResetForgetsNote() {
+    const double sr = 48000.0;
+    for (const Mode mode : {Mode::Diatonic, Mode::Chordal, Mode::Midi}) {
+        Params p = wetOnly();
+        p.mode = mode;
+        auto mv = make(p, sr);
+        if (mode == Mode::Midi)
+            mv->handleMidi(0x90, 64, 100);
+        run(*mv, sine(noteHz(57), sr, 24000));
+        check(mv->playedNote() == 57 && mv->voiceNote(0) >= 0, "a note sounds before reset()");
+        mv->reset();
+        check(mv->playedNote() < 0 && mv->voiceNote(0) < 0, "reset() shows no note at once, mode " + std::to_string(int(mode)));
+        if (mode == Mode::Midi)
+            mv->handleMidi(0x90, 64, 100);
+        const auto o = run(*mv, Buf(24000, 0.0f));
+        check(mv->playedNote() < 0 && mv->voiceNote(0) < 0 && rms(o.l, 0, 24000) == 0.0,
+              "silence after reset() opens no voice, mode " + std::to_string(int(mode)));
+        run(*mv, sine(noteHz(59), sr, 24000));
+        check(mv->playedNote() == 59 && mv->voiceNote(0) >= 0, "the next note is heard, mode " + std::to_string(int(mode)));
+    }
+}
+
 // ---- 4. Detune / spread, humanize, mix, latency ----------------------------------------------------
 static void testDetuneHumanize() {
     const double sr = 48000.0;
@@ -756,6 +779,7 @@ int main(int argc, char** argv) {
     testHarmonyTable();
     testM8Render();
     testMidiAndRelease();
+    testResetForgetsNote();
     testDetuneHumanize();
     testLatencyAndMix();
     testPlacement();
