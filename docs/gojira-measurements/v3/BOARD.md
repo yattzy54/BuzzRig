@@ -14,13 +14,17 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 318** · ✅ 71 · 🟡 168 · 🔄 0 · ➡️ 0 · ⬜ 79 · ⛔ 0
+**Всего 318** · ✅ 71 · 🟡 168 · 🔄 3 · ➡️ 0 · ⬜ 76 · ⛔ 0
 
-## Сейчас в работе (0)
+## Сейчас в работе (3)
 
-Пусто.
+| ID | Волна | Задача |
+|---|---|---|
+| 🔄 [`11-lead-slo`](TASKS.md) | 1.0 R3 | LEAD по Soldano SLO-100 |
+| 🔄 [`11-rhythm-rectifier`](TASKS.md) | 1.0 R3 | RHYTHM по MESA DUAL RECTIFIER 2025 |
+| 🔄 [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по 1973 Fender Twin Reverb |
 
-## Можно брать по порядку волн (20)
+## Можно брать по порядку волн (17)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -31,9 +35,6 @@
 | ⬜ [`11-nam-resample`](TASKS.md) | 1.0 R3 | NAM на 44,1 и 96 кГц без потери верха |
 | ⬜ [`11-cab-load`](TASKS.md) | 1.0 R3 | Нагрузка DYNAMICS до микширования |
 | ⬜ [`11-cab-distance`](TASKS.md) | 1.0 R3 | Эффект близости каждого микрофона |
-| ⬜ [`11-lead-slo`](TASKS.md) | 1.0 R3 | LEAD по Soldano SLO-100 |
-| ⬜ [`11-rhythm-rectifier`](TASKS.md) | 1.0 R3 | RHYTHM по MESA DUAL RECTIFIER 2025 |
-| ⬜ [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по 1973 Fender Twin Reverb |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | ⬜ [`04-chug-idle`](TASKS.md) | 1.0 R4a | Стоимость октавного голоса при Sub Mix 0 % |
 | ⬜ [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
@@ -331,9 +332,9 @@
 - 🟡 `11-cln-cab` — новый кабинет Clean в новых проектах и программах 15–17, старые побитно прежние; осталось: слух, хост ([отчёт](iterations/11-cln-cab.md))
 - 🟡 `11-cab-96k` — встроенные кабинеты и свои IR в новых проектах выше 48 кГц как на 48 (на 96 кГц до 0,25 LU), старые побитно; осталось: хост, слух ([отчёт](iterations/11-cab-96k.md))
 - 🟡 `11-amp-voices` — Отзыв владельца и выбор образцов по R103. Осталось сравнение в REAPER после настройки ([отчёт](iterations/11-amp-voices.md))
-- ⬜ `11-lead-slo` — LEAD по Soldano SLO-100
-- ⬜ `11-rhythm-rectifier` — RHYTHM по MESA DUAL RECTIFIER 2025
-- ⬜ `11-clean-twin` — CLEAN по 1973 Fender Twin Reverb
+- 🔄 `11-lead-slo` — LEAD по Soldano SLO-100
+- 🔄 `11-rhythm-rectifier` — RHYTHM по MESA DUAL RECTIFIER 2025
+- 🔄 `11-clean-twin` — CLEAN по 1973 Fender Twin Reverb
 - 🟡 `11-buzz-mzero` — BUZZ под MZero Overdrive в новых проектах, старые побитно; осталось: слух, хост, три допуска FAIL ([отчёт](iterations/11-buzz-mzero.md))
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
