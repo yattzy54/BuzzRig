@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 222** · ✅ 52 · 🟡 141 · 🔄 3 · ➡️ 0 · ⬜ 26 · ⛔ 0
+**Всего 249** · ✅ 53 · 🟡 141 · 🔄 3 · ➡️ 0 · ⬜ 52 · ⛔ 0
 
 ## Сейчас в работе (3)
 
@@ -34,13 +34,15 @@
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 
-## Резерв по запросу (1)
+## Резерв по запросу (3)
 
 | ID | Волна | Задача |
 |---|---|---|
 | ⬜ [`11-piezo`](TASKS.md) | Резерв X2 | Piezo отдельным путём |
+| ⬜ [`16-ui-rig-safe`](TASKS.md) | Резерв U1 | Защита копирования RIG A/B |
+| ⬜ [`16-ui-prototype`](TASKS.md) | Резерв U2 | Макеты PITCH, DRIVE и оболочки |
 
-## Нужен человек (10)
+## Нужен человек (12)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -54,8 +56,10 @@
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
+| ⬜ [`16-ui-decision`](TASKS.md) | Резерв U2 | Выбор компоновки владельцем | 16-ui-prototype! |
+| ⬜ [`16-ui-accept`](TASKS.md) | Резерв U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (12)
+## Ждут зависимости или решения (34)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -71,6 +75,28 @@
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 11-amp-voices, 11-buzz-mzero |
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
+| ⬜ [`16-ui-preset-mark`](TASKS.md) | Резерв U1 | Изменения пользовательского пресета | 16-ui-rig-safe |
+| ⬜ [`16-ui-tokens`](TASKS.md) | Резерв U2 | Цвет, типографика и геометрия | 16-ui-decision!, 24-simple |
+| ⬜ [`16-ui-pedal`](TASKS.md) | Резерв U2 | Общий корпус и приборы OCT | 16-ui-tokens |
+| ⬜ [`16-ui-states`](TASKS.md) | Резерв U2 | Причины bypass и доступность | 16-ui-pedal |
+| ⬜ [`16-ui-nav`](TASKS.md) | Резерв U3 | Навигация, фокус и области нажатия | 16-ui-states |
+| ⬜ [`16-ui-settings`](TASKS.md) | Резерв U3 | Settings и масштаб окна | 16-ui-nav |
+| ⬜ [`16-ui-brand`](TASKS.md) | Резерв U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
+| ⬜ [`16-ui-pitch`](TASKS.md) | Резерв U4 | SUB + AIR и гармонии | 16-ui-nav |
+| ⬜ [`16-ui-drive`](TASKS.md) | Резерв U4 | DRIVE и компактный Pedal NAM | 16-ui-pitch, 16-ui-nav |
+| ⬜ [`16-ui-gate`](TASKS.md) | Резерв U4 | Педаль Noise Gate и PRE-FX | 16-ui-drive, 16-ui-nav |
+| ⬜ [`16-ui-boost`](TASKS.md) | Резерв U4 | Педаль BOOST и быстрый доступ | 16-ui-gate, 16-ui-drive |
+| ⬜ [`16-ui-mod-eq`](TASKS.md) | Резерв U4 | MOD, Pre-EQ и Console EQ | 16-ui-boost, 16-ui-nav |
+| ⬜ [`16-ui-post`](TASKS.md) | Резерв U4 | Страницы POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch |
+| ⬜ [`16-ui-amp-cab`](TASKS.md) | Резерв U4 | AMP, CAB и восстановление файлов | 16-ui-post, 16-ui-brand, 16-ui-nav |
+| ⬜ [`16-ui-synth-controls`](TASKS.md) | Резерв U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
+| ⬜ [`16-ui-chain`](TASKS.md) | Резерв U5 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
+| ⬜ [`16-ui-verify`](TASKS.md) | Резерв U5 | Регрессия дизайн-системы | 16-ui-chain, 16-ui-settings, 16-ui-rig-safe, 16-ui-preset-mark |
+| ⬜ [`16-ui-history`](TASKS.md) | Резерв U6 | История Undo и Redo | 16-ui-rig-safe, 16-ui-preset-mark, 16-ui-nav |
+| ⬜ [`16-ui-actions`](TASKS.md) | Резерв U6 | Действия отдельной педали | 16-ui-history |
+| ⬜ [`16-ui-locks`](TASKS.md) | Резерв U6 | Блокировка настроек при выборе пресета | 16-ui-history, 24-bank |
+| ⬜ [`16-ui-preview`](TASKS.md) | Резерв U6 | Прослушивание пресетов с возвратом | 16-ui-history, 24-bank |
+| ⬜ [`16-ui-live`](TASKS.md) | Резерв U6 | Live View для игры | 16-ui-states, 16-ui-nav |
 
 <!-- overview:end -->
 
@@ -313,7 +339,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 3/19 готово, 14 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 4/46 готово, 14 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -328,6 +354,33 @@
 - 🟡 `16-panel-fixes` — открыта не больше чем одна панель, Escape её закрывает, DOUBLER доступен там, где слышен; звук прежний; осталось: хост ([отчёт](iterations/16-panel-fixes.md))
 - 🟡 `16-amp-glass` — Glass Core на AMP и голова на CAB, встроенные шрифты во всех плагинах, звук и состояние побитно прежние; вид и яркость ламп приняты владельцем; осталось: хост ([отчёт](iterations/16-amp-glass.md))
 - 🟡 `16-gestures` — все органы окна пишут автоматизацию жестами, 311 параметров, 0 нарушений; осталось: Touch и Latch в REAPER ([отчёт](iterations/16-gestures.md))
+- ✅ `16-ui-spec` — дизайн-система, стандарты и план внедрения ([отчёт](iterations/16-ui-spec.md))
+- ⬜ `16-ui-rig-safe` — Защита копирования RIG A/B
+- ⬜ `16-ui-preset-mark` — Изменения пользовательского пресета
+- ⬜ `16-ui-prototype` — Макеты PITCH, DRIVE и оболочки
+- ⬜ `16-ui-decision` — Выбор компоновки владельцем
+- ⬜ `16-ui-tokens` — Цвет, типографика и геометрия
+- ⬜ `16-ui-pedal` — Общий корпус и приборы OCT
+- ⬜ `16-ui-states` — Причины bypass и доступность
+- ⬜ `16-ui-nav` — Навигация, фокус и области нажатия
+- ⬜ `16-ui-settings` — Settings и масштаб окна
+- ⬜ `16-ui-brand` — Убрать лишний BuzzOuter
+- ⬜ `16-ui-pitch` — SUB + AIR и гармонии
+- ⬜ `16-ui-drive` — DRIVE и компактный Pedal NAM
+- ⬜ `16-ui-gate` — Педаль Noise Gate и PRE-FX
+- ⬜ `16-ui-boost` — Педаль BOOST и быстрый доступ
+- ⬜ `16-ui-mod-eq` — MOD, Pre-EQ и Console EQ
+- ⬜ `16-ui-post` — Страницы POST-FX и CREATIVE
+- ⬜ `16-ui-amp-cab` — AMP, CAB и восстановление файлов
+- ⬜ `16-ui-synth-controls` — SYNTH и специальные контролы
+- ⬜ `16-ui-chain` — Обзор фактической цепи
+- ⬜ `16-ui-verify` — Регрессия дизайн-системы
+- ⬜ `16-ui-accept` — Приёмка нового интерфейса в хосте
+- ⬜ `16-ui-history` — История Undo и Redo
+- ⬜ `16-ui-actions` — Действия отдельной педали
+- ⬜ `16-ui-locks` — Блокировка настроек при выборе пресета
+- ⬜ `16-ui-preview` — Прослушивание пресетов с возвратом
+- ⬜ `16-ui-live` — Live View для игры
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
 - 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))
