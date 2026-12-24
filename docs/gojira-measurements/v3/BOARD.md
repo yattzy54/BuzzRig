@@ -14,26 +14,26 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 252** · ✅ 54 · 🟡 142 · 🔄 4 · ➡️ 0 · ⬜ 52 · ⛔ 0
+**Всего 252** · ✅ 54 · 🟡 145 · 🔄 2 · ➡️ 0 · ⬜ 51 · ⛔ 0
 
-## Сейчас в работе (4)
+## Сейчас в работе (2)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`11-amp-voices`](TASKS.md) | 1.0 R3 | четыре усилителя с разным характером |
-| 🔄 [`11-buzz-mzero`](TASKS.md) | 1.0 R3 | BUZZ под Mezzabarba MZero Overdrive |
+| 🔄 [`16-ui-rig-safe`](TASKS.md) | 1.0 U1 | Защита копирования RIG A/B |
 | 🔄 [`16-ui-compact`](TASKS.md) | 1.0 U2 | Компактные педали, 4–5 на экране |
-| 🔄 [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
 
-## Можно брать по порядку волн (7)
+## Можно брать по порядку волн (9)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
-| ⬜ [`16-ui-rig-safe`](TASKS.md) | 1.0 U1 | Защита копирования RIG A/B |
 | ⬜ [`10-eq-bypass`](TASKS.md) | 1.0 U1 | Свой выключатель Pre-EQ, не зависящий от MOD |
+| ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
+| ⬜ [`05-amp-swap`](TASKS.md) | 1.0 R3 | замена модели NAM в AMP под звуком |
+| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 
@@ -55,29 +55,26 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics, 16-ui-verify |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics, 16-ui-verify |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (35)
+## Ждут зависимости или решения (32)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
-| ⬜ [`05-amp-swap`](TASKS.md) | 1.0 R3 | замена модели NAM в AMP под звуком | 11-amp-voices |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей | 24-t3k-remove |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
-| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 11-amp-voices, 11-buzz-mzero |
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`16-ui-preset-mark`](TASKS.md) | 1.0 U1 | Изменения пользовательского пресета | 16-ui-rig-safe |
-| ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия | 24-simple |
 | ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens, 16-ui-compact |
 | ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 16-ui-states |
@@ -280,14 +277,14 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 3/22 готово, 14 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 3/22 готово, 16 частично</summary>
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
 - 🟡 `11-cln-cab` — новый кабинет Clean в новых проектах и программах 15–17, старые побитно прежние; осталось: слух, хост ([отчёт](iterations/11-cln-cab.md))
 - 🟡 `11-cab-96k` — встроенные кабинеты и свои IR в новых проектах выше 48 кГц как на 48 (на 96 кГц до 0,25 LU), старые побитно; осталось: хост, слух ([отчёт](iterations/11-cab-96k.md))
-- 🔄 `11-amp-voices` — четыре усилителя с разным характером: сейчас LEAD и BUZZ почти один звук
-- 🔄 `11-buzz-mzero` — BUZZ под Mezzabarba MZero Overdrive, только в новых проектах
+- 🟡 `11-amp-voices` — LEAD — отдельный певучий усилитель в новых проектах, старые побитно; осталось: слух, хост, два допуска FAIL ([отчёт](iterations/11-amp-voices.md))
+- 🟡 `11-buzz-mzero` — BUZZ под MZero Overdrive в новых проектах, старые побитно; осталось: слух, хост, три допуска FAIL ([отчёт](iterations/11-buzz-mzero.md))
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
 - 🟡 `11-cab-align` — кнопка ALIGN на CAB: предложить, применить, отменить; шаг задержки 0,01 мс; осталось: хост, слух ([отчёт](iterations/11-cab-align.md))
@@ -358,7 +355,7 @@
 - 🟡 `16-amp-glass` — Glass Core на AMP и голова на CAB, встроенные шрифты во всех плагинах, звук и состояние побитно прежние; вид и яркость ламп приняты владельцем; осталось: хост ([отчёт](iterations/16-amp-glass.md))
 - 🟡 `16-gestures` — все органы окна пишут автоматизацию жестами, 311 параметров, 0 нарушений; осталось: Touch и Latch в REAPER ([отчёт](iterations/16-gestures.md))
 - ✅ `16-ui-spec` — дизайн-система, стандарты и план внедрения ([отчёт](iterations/16-ui-spec.md))
-- ⬜ `16-ui-rig-safe` — Защита копирования RIG A/B
+- 🔄 `16-ui-rig-safe` — Защита копирования RIG A/B
 - ⬜ `16-ui-preset-mark` — Изменения пользовательского пресета
 - ✅ `16-ui-prototype` — Макеты PITCH, DRIVE и оболочки, U01–U03 на макете проходят, живым гитаристом не проверено ([отчёт](iterations/16-ui-prototype.md))
 - 🟡 `16-ui-decision` — Выбор компоновки владельцем
@@ -469,7 +466,7 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 1/15 готово, 10 частично</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 1/15 готово, 11 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
@@ -479,7 +476,7 @@
 - 🟡 `24-program-state` — номер программы и пометка изменений сохраняются с проектом и сторонами A/B, старые проекты — NO PROGRAM; осталось: хост ([отчёт](iterations/24-program-state.md))
 - ⬜ `24-mvp` — Приёмка кандидата MVP владельцем
 - 🟡 `24-relink` — ссылки на пропавшие NAM и IR не теряются при сохранении; список, поиск по папке и содержимому, обе стороны A/B; осталось: хост ([отчёт](iterations/24-relink.md))
-- 🔄 `24-simple` — SIMPLE / ADVANCED на всех вкладках, готово в ветке `v3-24-simple` (`d0e40b4`), ждёт утверждения вида владельцем
+- 🟡 `24-simple` — SIMPLE / ADVANCED на всех вкладках, по умолчанию ADVANCED; осталось: вид, хост ([отчёт](iterations/24-simple.md))
 - 🟡 `24-lead` — BOOST: громкость, гейн и эхо для соло одной кнопкой, по умолчанию выключен, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-lead.md))
 - ⬜ `24-bank` — Заводская библиотека 1.0
 - 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решение R20 ([отчёт](iterations/24-rights.md))
