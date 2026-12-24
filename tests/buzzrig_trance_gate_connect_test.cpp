@@ -891,6 +891,8 @@ int main(int argc, char** argv) {
         };
         find(*editor);
         nav->onSelectTab(buzzrig::SignalChainNavBar::PreFx);
+        // 16-ui-gate: the card is shown in place of the pedals on request
+        if (auto* show = dynamic_cast<juce::Button*>(byId(*editor, "toTrance")); show != nullptr && show->onClick) show->onClick();
         bool found = true;
         for (const auto& id : ids())
             if (!id.startsWith("tgStep") || id == P::kTgSteps)

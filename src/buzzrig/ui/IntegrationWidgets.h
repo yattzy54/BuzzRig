@@ -222,26 +222,6 @@ private:
     int openStrip_ = 0;
 };
 
-// Frame behind the Studio Gate controls (knobs and buttons are children created by the editor).
-class StudioGatePanel : public juce::Component {
-public:
-    void paint(juce::Graphics& g) override {
-        const auto r = getLocalBounds().toFloat().reduced(1.f);
-        g.setColour(tokens::surface::bgPanel);
-        g.fillRoundedRectangle(r, tokens::radii::lg);
-        g.setColour(tokens::border::strong);
-        g.drawRoundedRectangle(r, tokens::radii::lg, 1.5f);
-        g.setColour(tokens::accent::neonCyan);
-        g.setFont(tokens::typography::displayFont(24.f, true, 0.08f));
-        g.drawText("STUDIO GATE", 24, 12, 260, 34, juce::Justification::centredLeft);
-        g.setColour(tokens::text::muted);
-        g.setFont(tokens::typography::monoFont(10.f, false));
-        g.drawText("Detector: DI or Key-Input. Gain is applied after the Amp. RANGE applies to Gate mode.",
-                   24, getHeight() - 30, getWidth() - 48, 20, juce::Justification::centredLeft);
-    }
-    void mouseDown(const juce::MouseEvent&) override {}
-};
-
 // 24-limiter: gain reduction of the output limiter, a number over a bar (0..12 dB).
 class LimiterMeter : public juce::Component, public juce::SettableTooltipClient {
 public:

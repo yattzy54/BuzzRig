@@ -6,13 +6,13 @@
 #include "ParamGesture.h"
 #include "ui/BuzzRigLookAndFeel.h"
 #include "ui/BuzzOuterBranding.h"
-#include "ui/ChugAdvPanel.h"
 #include "ui/EffectCard.h"
 #include "ui/Pedal.h"
 #include "ui/ModeSwitch.h"
 #include "ui/tabs/NamTab.h"
 #include "ui/tabs/DriveTab.h"
 #include "ui/tabs/MultivoicerPanel.h"
+#include "ui/tabs/PreFxTab.h"
 #include "ui/GlassAmp.h"
 #include "ui/GlassAmpSelector.h"
 #include "ui/HardwareWidgets.h"
@@ -179,7 +179,7 @@ private:
     void switchTab(ActiveTab tab);
     // 16-panel-fixes: the panels over the window. At most one is open; every way to open or close one leads here, and another
     // tab leaves it open. True: a panel was closed.
-    enum class Overlay { None, ChugAdv, StudioGate, Boost, RigCopy, Tuner, MissingFiles, Notices };
+    enum class Overlay { None, Boost, RigCopy, Tuner, MissingFiles, Notices };
     bool showOverlay(Overlay which);
     void refreshBoostUI(); // 24-lead: what the three amounts come to now
     void setupBoostPedal();
@@ -252,25 +252,22 @@ private:
     int learnStallTicks_ = 0;
     float learnLastProgress_ = -1.0f;
     KnobUnit* kGate_ = nullptr;
-    juce::TextButton gateToggleBtn_;
-    float lastActiveGateDb_ = -58.0f;
+    juce::Label gateNote_;  // beside GATE: the gate in words, or that the Studio Gate plays
+    bool gateDot_ = false, gateDotOpen_ = true; // the lamp before those words
     KnobUnit* kTranspose_ = nullptr;
     juce::TextButton pitchHqBtn_{"HQ"};
-    KnobUnit* kChug_ = nullptr;
-
-    // Chug Advanced overlay (04-sub-c): chugAdv_* knobs, Tight/Wide, Bypass, engine select, PDC readout.
-    juce::TextButton chugAdvOpenBtn_{"ADV"};
-    ChugAdvPanel chugAdvPanel_;
-    juce::TextButton chugAdvEngineBtn_{"ADVANCED"};
-    juce::TextButton chugAdvModeBtn_;
-    juce::TextButton chugAdvBypassBtn_{"BYPASS"};
-    juce::TextButton chugAdvCloseBtn_{"X"};
-    KnobUnit *kAdvChug_ = nullptr, *kAdvLowCut_ = nullptr, *kAdvFocus_ = nullptr;
+    // PRE-FX (16-ui-gate): STUDIO GATE, TIGHT and the Compressor stand on the tab. TIGHT is the CHUG of the parameters.
+    PreFxTab preFxTab_;
+    void setupPreFx();
+    void refreshPreFx();
+    bool tranceShown_ = false; // until CREATIVE takes the Trance Gate (16-ui-post)
+    void showTranceGate(bool shown);
+    juce::TextButton tightFoot_; // the inverse of chugAdv_bypass
+    std::unique_ptr<juce::ParameterAttachment> tightFootAttachment_;
+    KnobUnit *kChug_ = nullptr, *kAdvChug_ = nullptr, *kAdvLowCut_ = nullptr, *kAdvFocus_ = nullptr;
     KnobUnit *kAdvTrim_ = nullptr, *kAdvSubMix_ = nullptr;
-    void syncChugAdvUI();
     // R10 (04-sub-remove): the Sub Mix knob exists only for projects that use Sub Mix. Once shown it stays until the
     // window closes or another state / factory preset is loaded, so it does not vanish while being turned to 0.
-    void layoutChugAdvKnobs();
     void valueTreeRedirected(juce::ValueTree&) override { chugStateReplaced_.store(true); } // setStateInformation
     bool chugSubShown_ = false;
     int chugSubProgram_ = 0;
@@ -291,10 +288,7 @@ private:
     BuzzRigProcessor::AbCopy rigCopyPlan_;
     void copyRig(int fromSide);
 
-    // Studio Gate strip (08-gate-ui): kgOn pill, kgMode selector, Key / detector status (click toggles kgDetector)
-    juce::TextButton kgOnBtn_{"STUDIO GATE"};
-    juce::ComboBox kgModeBox_;
-    KeyStatusIndicator keyStatus_;
+    juce::TextButton kgOnBtn_; // the footswitch of STUDIO GATE
     float keyPeakHold_ = 0.0f;
     int keyQuietTicks_ = 0;
 
@@ -343,9 +337,7 @@ private:
     void refreshDriveTab();
     juce::TextButton preFxSecBtn_, pitchSecBtn_, driveSecBtn_, modSecBtn_; // 24-sections
 
-    // PRE-FX: compressor card (10-comp-connect)
-    static constexpr float kCompMeterDb = 20.0f;
-    juce::ComboBox compModeBox_;
+    // PRE-FX: compressor (10-comp-connect)
     juce::TextButton compOnBtn_;
     KnobUnit *kCompThresh_ = nullptr, *kCompRatio_ = nullptr, *kCompMix_ = nullptr;
     KnobUnit *kCompAttack_ = nullptr, *kCompRelease_ = nullptr, *kCompMakeup_ = nullptr;
@@ -559,8 +551,6 @@ private:
     KnobUnit *kRdlTime_ = nullptr, *kRdlFb_ = nullptr, *kRdlMix_ = nullptr, *kRdlLowCut_ = nullptr, *kRdlHighCut_ = nullptr;
 
     // Studio Gate overlay
-    juce::TextButton gateAdvOpenBtn_{"ADV"}, gateAdvBypassBtn_{"BYPASS"}, gateAdvCloseBtn_{"X"};
-    StudioGatePanel gatePanel_;
     KnobUnit *kGateThresh_ = nullptr, *kGateRelease_ = nullptr, *kGateHold_ = nullptr, *kGateRange_ = nullptr, *kGateHpf_ = nullptr;
 
     // Presets, MIDI Learn, readouts, scale

@@ -148,6 +148,12 @@ void shownIds(juce::Component& c, juce::StringArray& out) {
     }
 }
 void tick(BuzzRigEditor& e) { ((juce::Timer*) &e)->timerCallback(); } // the 30 Hz refresh, driven by hand (private base)
+// The TUNER key of the footer: the one panel with a button that every window has.
+juce::Button* tunerKey(BuzzRigEditor& editor) {
+    for (auto* c : editor.getChildComponent(0)->getChildren())
+        if (auto* b = dynamic_cast<juce::Button*>(c); b != nullptr && b->getButtonText().startsWith("TUNER")) return b;
+    return nullptr;
+}
 void click(juce::Component& c, juce::Point<float> at, bool right = false) {
     const auto now = juce::Time::getCurrentTime();
     c.mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), at,
@@ -507,8 +513,6 @@ void overlayPanels(const juce::File& shots) {
     const auto idIs = [](const char* id) { return [id](juce::Button& b) { return b.getComponentID() == id; }; };
     auto& e = *editor;
     const std::vector<Panel> panels = {
-        {"CHUG ADV", button(idIs("chugAdv")), [&e] { return firstOf<buzzrig::ChugAdvPanel>(e); }, true},
-        {"STUDIO GATE", button(idIs("gateAdv")), [&e] { return firstOf<buzzrig::StudioGatePanel>(e); }, true},
         {"TUNER", button([](juce::Button& b) { return b.getButtonText().startsWith("TUNER"); }), [&e] { return firstOf<buzzrig::TunerOverlay>(e); }, true},
         {"MISSING FILES", button(idIs("missingOpen")), [&e] { return byId(e, "missingPanel"); }, false},
         {"LICENSES", button(idIs("noticesOpen")), [&e] { return byId(e, "noticesPanel"); }, false}};
@@ -870,7 +874,7 @@ void rigCopySafe(const juce::File& shots) {
         const std::pair<const char*, std::function<void()>> ways[] = {
             {"CANCEL", [&] { click("rigCopyCancel"); }}, {"a second click", [&, id] { click(id); }},
             {"Escape", [&] { if (!pressKey(*key("rigCopyConfirm"), juce::KeyPress(juce::KeyPress::escapeKey))) wrong.add("Escape goes to the host"); }},
-            {"another panel", [&] { key("chugAdv")->setToggleState(true, juce::sendNotificationSync); }}};
+            {"another panel", [&] { tunerKey(*editor)->setToggleState(true, juce::sendNotificationSync); }}};
         for (const auto& [way, refuse] : ways) {
             click(id);
             const bool open = asked();
@@ -1081,7 +1085,7 @@ void presetMark(const juce::File& temp, const juce::File& shots) {
     firstOf<Nav>(*editor)->onSelectTab(Nav::Amp);
     for (const int pct : {150, 200, 100}) { editor->setUiScale(pct); expect(juce::String(pct) + " %", "USER: My Rig"); }
     proc.getMidiLearn().set(40, P::kAmpBass);
-    dynamic_cast<juce::Button*>(byId(*editor, "chugAdv"))->setToggleState(true, juce::sendNotificationSync);
+    tunerKey(*editor)->setToggleState(true, juce::sendNotificationSync);
     expect("a panel and a learned CC", "USER: My Rig");
     editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
     editor.reset();
@@ -1217,20 +1221,33 @@ void presetMark(const juce::File& temp, const juce::File& shots) {
 }
 
 struct TabView { int tab; const char* page; };
+// PRE-FX shows its pedals or, on request, the Trance Gate card (16-ui-gate).
+void showTrance(BuzzRigEditor& editor, bool shown) {
+    auto* steps = byId(editor, "tgStepEditor");
+    if (steps != nullptr && steps->isVisible() != shown) dynamic_cast<juce::Button*>(byId(editor, "toTrance"))->onClick();
+    tick(editor);
+}
 const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::Nam, nullptr}, {Nav::PreFx, nullptr}, {Nav::Pitch, "pitchViewPedals"}, {Nav::Pitch, "pitchViewMulti"}, {Nav::Drive, nullptr},
                              {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
                              {Nav::Cab, nullptr}, {Nav::Ir, "cabPageMore"}, {Nav::Ir, "cabPageBall"}, {Nav::PostFx, "postFxPageTime"}, {Nav::PostFx, "postFxPageMod"},
-                             {Nav::PostFx, "postFxPageHold"}, {Nav::Creative, "creativePageMain"}, {Nav::Creative, "creativePageMore"}};
+                             {Nav::PostFx, "postFxPageHold"}, {Nav::Creative, "creativePageMain"}, {Nav::Creative, "creativePageMore"},
+                             {Nav::PreFx, "toTrance"}};
 // Buttons that write no single parameter: files and menus (they would open windows here), whole rigs and programs (they are
 // not recorded as gestures), the window itself. Everything else that can be pressed is pressed.
 bool notPressed(juce::Button& b) {
     static const juce::StringArray ids{"rigA", "rigB", "rigCopyAB", "rigCopyBA", "presetSave", "presetLoad", "uiScale", "midiLearn", "noticesOpen", "missingOpen",
-                                       "chugAdv", "gateAdv", "pedalNamLoad", "ampLoadFile", "ampCabChoice", "cabALoadIr", "cabBLoadIr"};
+                                       "toTrance", "pedalNamLoad", "ampLoadFile", "ampCabChoice", "cabALoadIr", "cabBLoadIr"};
     static const juce::StringArray texts{"LOAD IR", "LICENSES"};
     const auto* tip = dynamic_cast<juce::TooltipClient*>(&b);
     const auto text = tip != nullptr ? const_cast<juce::TooltipClient*>(tip)->getTooltip() : juce::String();
     return ids.contains(b.getComponentID()) || texts.contains(b.getButtonText()) || b.getComponentID().contains("Page")
         || b.getButtonText().startsWith("TUNER") || text == buzzrig::tips::forControl("presetPrev") || text == buzzrig::tips::forControl("presetNext");
+}
+void go(BuzzRigEditor& editor, const TabView& v) {
+    firstOf<Nav>(editor)->onSelectTab(v.tab);
+    if (v.tab == Nav::PreFx) showTrance(editor, v.page != nullptr);
+    else if (v.page != nullptr) dynamic_cast<juce::Button*>(byId(editor, v.page))->onClick();
+    tick(editor);
 }
 struct GestureWalk {
     BuzzRigProcessor& proc;
@@ -1245,9 +1262,7 @@ struct GestureWalk {
         if (const auto f = log.take(); f.isNotEmpty()) faults.addIfNotAlreadyThere(what + ": " + f);
     }
     void go(const TabView& v) {
-        firstOf<Nav>(editor)->onSelectTab(v.tab);
-        if (v.page != nullptr) dynamic_cast<juce::Button*>(byId(editor, v.page))->onClick();
-        tick(editor);
+        ::go(editor, v);
     }
     static void drag(juce::Component& c, juce::Point<float> at, float dy) {
         c.mouseDown(mouseAt(c, at));
@@ -1344,6 +1359,7 @@ void gestures(const juce::File& temp) {
         for (const float other : {0.0f, 1.0f}) { // what is locked in one state is free in the other
             for (auto* id : {P::kDlySync, P::kTremSync, P::kRdlSync, P::kTgTrigger, P::kStereoIn, P::kSslType}) log.host(id, other);
             log.host(P::kTremMode, 2.0f);
+            log.host(P::kChugAdvEngine, other); // TIGHT shows the knobs of the engine that is chosen
             for (const auto& view : kAllViews) {
                 const int modes = view.tab == Nav::Eq && juce::String(view.page) == "eqPageMain" ? 4 : 1;
                 for (int mode = 0; mode < modes; ++mode) {
@@ -1356,15 +1372,9 @@ void gestures(const juce::File& temp) {
                 }
             }
         }
-        for (auto* panel : {"chugAdv", "gateAdv"}) {
-            auto* open = dynamic_cast<juce::Button*>(byId(*editor, panel));
-            open->setToggleState(true, juce::sendNotificationSync);
-            tick(*editor);
-            walk.all(kAllViews[6]);
-            open->setToggleState(true, juce::dontSendNotification); // CLOSE was among the buttons
-            open->onClick();
-            open->setToggleState(false, juce::sendNotificationSync);
-        }
+        log.host(P::kChugAdvEngine, 0.0f); // the Legacy knob, hidden once the walk has turned ENGINE
+        walk.go({Nav::PreFx, nullptr});
+        walk.all({Nav::PreFx, nullptr});
         check(walk.faults.isEmpty(), "GE1 every action on every control writes its parameters inside whole gestures",
               juce::String(walk.actions) + " actions; " + juce::String(walk.faults.size()) + " faults: " + walk.faults.joinIntoString("; ").substring(0, 4000));
         for (auto* id : {P::kAmpSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kAmpCabLink, P::kAmpBright, P::kDlyTime, P::kDlySync}) walk.expected.addIfNotAlreadyThere(id);
@@ -1432,10 +1442,6 @@ void gestures(const juce::File& temp) {
         }
         log.host(P::kInputGain, 0.0f);
         count("typed value", {{P::kInputGain, 1}}, [&] { editor->typeKnobValue(P::kInputGain, "3"); });
-        count("a second gate click", {{P::kGateThresh, 2}}, [&] {
-            for (auto* c : all) if (auto* b = dynamic_cast<juce::Button*>(c); b != nullptr && b->getTooltip() == buzzrig::tips::forControl("gateToggle"))
-                for (int i = 0; i < 2; ++i) b->setToggleState(!b->getToggleState(), juce::sendNotificationSync);
-        });
         // the controls that MIDI Learn does not know: the lists of the cabinets hold no parameter, LINK and the selector do
         auto* selector = firstOf<buzzrig::GlassAmpSelector>(*editor);
         log.host(P::kAmpChannel, 0.0f);
@@ -1603,11 +1609,6 @@ void gestures(const juce::File& temp) {
 }
 // ---------------- pages ----------------
 // Every page of the window, kept from 24-simple when its view went (24-simple-remove): room, tips, planned modules, keys, settings.
-void go(BuzzRigEditor& editor, const TabView& v) {
-    firstOf<Nav>(editor)->onSelectTab(v.tab);
-    if (v.page != nullptr) dynamic_cast<juce::Button*>(byId(editor, v.page))->onClick();
-    tick(editor);
-}
 juce::String nameOf(const TabView& v) { return (juce::String(v.tab).paddedLeft('0', 2) + "-" + juce::String(Nav::tabLabel(v.tab)).toLowerCase() + (v.page != nullptr ? "-" + juce::String(v.page) : juce::String())).replace("/", ""); }
 std::vector<std::pair<TabView, int>> pageViews() { // every page, EQ with each of its four models
     std::vector<std::pair<TabView, int>> out;
@@ -1958,14 +1959,16 @@ void pages(const juce::File& temp) {
             show(v);
             for (auto* c : juce::KeyboardFocusTraverser().getAllComponents(editor->getChildComponent(0))) if (!shownUnder(c, editor.get())) wrong.addIfNotAlreadyThere(nameOf(v) + " " + c->getComponentID());
         }
-        const auto toggle = [&](const char* id) { dynamic_cast<juce::Button*>(byId(*editor, id))->setToggleState(true, juce::sendNotificationSync); tick(*editor); };
-        auto* chugPanel = firstOf<buzzrig::ChugAdvPanel>(*editor);
-        auto* gatePanel = firstOf<buzzrig::StudioGatePanel>(*editor);
-        toggle("chugAdv");
-        const bool one = chugPanel->isVisible();
-        toggle("gateAdv");
-        const bool two = gatePanel->isVisible() && !chugPanel->isVisible();
-        const bool closed = editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && !gatePanel->isVisible();
+        auto* licenses = dynamic_cast<juce::Button*>(byId(*editor, "noticesOpen"));
+        licenses->onClick();
+        tick(*editor);
+        auto* notices = byId(*editor, "noticesPanel");
+        auto* tuner = firstOf<buzzrig::TunerOverlay>(*editor);
+        const bool one = notices != nullptr && notices->isVisible();
+        tunerKey(*editor)->setToggleState(true, juce::sendNotificationSync);
+        tick(*editor);
+        const bool two = tuner->isVisible() && !(notices != nullptr && notices->isVisible());
+        const bool closed = editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && !tuner->isVisible();
         check(wrong.isEmpty() && one && two && closed, "PG5 Tab finds only what is shown, one panel at a time, Escape closes it", wrong.joinIntoString("; ").substring(0, 900));
     }
 
@@ -2147,6 +2150,22 @@ int main(int argc, char** argv) {
                 for (auto* c : list)
                     if (c->getComponentID() == id) ++learnShown;
             inspect(tab, kNames[tab], list);
+            if (tab == Nav::PreFx) { // 16-ui-gate: the Advanced knobs of TIGHT and the Trance Gate card
+                set(proc, P::kChugAdvEngine, 1.0f);
+                tick(*editor);
+                std::vector<juce::Component*> advanced;
+                collectControls(*editor, *editor, advanced);
+                shownIds(*editor, ids.back());
+                inspect(tab, "prefx-advanced", advanced);
+                set(proc, P::kChugAdvEngine, 0.0f);
+                showTrance(*editor, true);
+                std::vector<juce::Component*> card;
+                collectControls(*editor, *editor, card);
+                shownIds(*editor, ids.back());
+                inspect(tab, "prefx-trance", card);
+                showTrance(*editor, false);
+                everywhere.addArray(ids.back());
+            }
             if (tab == Nav::PostFx) { // 23-tremolo: second page inside POST-FX
                 auto* second = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageMod"));
                 auto* first = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageTime"));
@@ -2216,8 +2235,8 @@ int main(int argc, char** argv) {
         const int bare = controls[Nav::Synth] - static_cast<int>(onSynthCard.size());
         // CREATIVE (16-ui-creative): Glitch 8 knobs and fields, 1 list, 5 buttons; Radio 4 knobs, 8 buttons;
         // Multivoicer 2 knobs, 2 lists, 13 buttons (four of them switch the voices)
-        check(onSynthCard.size() == 21 && controls[Nav::Creative] == bare + 14 + 12 + 2 && controls[Nav::PreFx] == bare + 21 && controls[Nav::Drive] > bare + 15,
-              "T4 SYNTH adds the 21 of its card; CREATIVE adds the 26 of its two cards and two page buttons; PRE-FX adds its section switch, the compressor and the Trance Gate; DRIVE has its pedals",
+        check(onSynthCard.size() == 21 && controls[Nav::Creative] == bare + 14 + 12 + 2 && controls[Nav::PreFx] == bare + 17 && controls[Nav::Drive] > bare + 15,
+              "T4 SYNTH adds the 21 of its card; CREATIVE adds the 26 of its two cards and two page buttons; PRE-FX adds its section switch, the Trance Gate button and the knobs and buttons of three pedals; DRIVE has its pedals",
               juce::String(bare) + " / " + juce::String(controls[Nav::PreFx]) + " / " + juce::String(controls[Nav::Creative])
                   + " / " + juce::String(controls[Nav::Drive]));
 
@@ -2260,17 +2279,6 @@ int main(int argc, char** argv) {
         check(!textOf(before).contains("uiScale") && !textOf(before).contains("MIDI_LEARN"),
               "T6 a state without MIDI Learn or scaling carries no new data");
 
-        for (auto* id : {"gateAdv", "chugAdv"}) { // overlay panels (one at a time)
-            auto* open = dynamic_cast<juce::Button*>(byId(*editor, id));
-            check(open != nullptr, juce::String("T ") + id + " button");
-            if (open == nullptr) continue;
-            open->setToggleState(true, juce::dontSendNotification);
-            open->onClick();
-            shownIds(*editor, everywhere);
-            if (argc > 1) writePng(*editor, shots.getChildFile(juce::String(id) + ".png"));
-            open->setToggleState(false, juce::dontSendNotification);
-            open->onClick();
-        }
 
         // every automatable parameter has a control somewhere
         nav->onSelectTab(Nav::Pitch); // the Multivoicer: CHORDAL has its own bars, DETUNE / DELAY its own too
@@ -2300,6 +2308,7 @@ int main(int argc, char** argv) {
         // on PRE-FX changes exactly its own parameter.
         {
             nav->onSelectTab(Nav::PreFx);
+            showTrance(*editor, true);
             auto* steps = dynamic_cast<buzzrig::TranceGateSteps*>(byId(*editor, "tgStepEditor"));
             const auto untouched = stateOf(proc);
             juce::StringArray wrong;
@@ -2571,7 +2580,7 @@ int main(int argc, char** argv) {
         // DRIVE again from 07-drive-chain: the same text without the five lines of the two lists.
         struct Page { const char* name; int tab; const char* param; float value; int count; juce::int64 hash; };
         const Page pages[] = {
-            {"prefx", Nav::PreFx, nullptr, 0.0f, 112, 4902883186545088961LL}, // 16-ui-nav: the Studio Gate strip stands here (R52)
+            {"prefx", Nav::PreFx, nullptr, 0.0f, 94, 3469228731559573876LL}, // 16-ui-gate: STUDIO GATE, TIGHT and Compressor pedals
             {"pitch", Nav::Pitch, nullptr, 0.0f, 51, 8737961663779915413LL}, // 16-ui-pitch: BEND, OCT, SUB + AIR and the row of views
             {"drive", Nav::Drive, nullptr, 0.0f, 137, 3245579666096142152LL}, // 16-ui-boost: the BOOST pedal stands sixth
             {"mod", Nav::Mod, nullptr, 0.0f, 57, 3204438262519946742LL},
@@ -4028,7 +4037,7 @@ int main(int argc, char** argv) {
             check(shows(P::kDlyOn) && !shows(P::kTremOn), "P4 a new window starts on page 1: the page is not saved");
         }
         nav->onSelectTab(Nav::PreFx);
-        tick(*editor);
+        showTrance(*editor, true);
         auto* steps = dynamic_cast<buzzrig::TranceGateSteps*>(byId(*editor, "tgStepEditor"));
         Gestures gestures;
         for (int i = 0; i < 32; ++i) proc.getAPVTS().getParameter(P::kTgStep[i])->addListener(&gestures);
@@ -4393,10 +4402,11 @@ int main(int argc, char** argv) {
         BuzzRigProcessor proc;
         prepare(proc);
         set(proc, P::kChugAdvSubMix, 70.0f);
+        set(proc, P::kChugAdvEngine, 1.0f);
         const auto before = stateOf(proc);
         auto editor = std::make_unique<BuzzRigEditor>(proc);
-        auto* open = dynamic_cast<juce::Button*>(byId(*editor, "chugAdv"));
-        if (open) { open->setToggleState(true, juce::dontSendNotification); open->onClick(); }
+        editor->setVisible(true);
+        firstOf<Nav>(*editor)->onSelectTab(Nav::PreFx);
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false); // timers and async updates (macOS)
         juce::Slider* s = nullptr;
         std::function<void(juce::Component&)> find = [&](juce::Component& c) {
@@ -4407,7 +4417,7 @@ int main(int argc, char** argv) {
             }
         };
         find(*editor);
-        check(open != nullptr && s != nullptr, "SM1 Sub Mix knob found");
+        check(s != nullptr && s->isVisible(), "SM1 Sub Mix knob found");
         check(get(proc, P::kChugAdvSubMix) == 70.0f && stateOf(proc) == before,
               "SM2 opening the editor does not rewrite Sub Mix 70 %", juce::String(get(proc, P::kChugAdvSubMix)));
         if (s) {
@@ -4455,8 +4465,8 @@ int main(int argc, char** argv) {
         auto open = [&] {
             editor.reset();
             editor = std::make_unique<BuzzRigEditor>(proc);
-            auto* adv = dynamic_cast<juce::Button*>(byId(*editor, "chugAdv"));
-            if (adv) { adv->setToggleState(true, juce::dontSendNotification); adv->onClick(); }
+            editor->setVisible(true);
+            firstOf<Nav>(*editor)->onSelectTab(Nav::PreFx);
             sub = nullptr;
             std::function<void(juce::Component&)> find = [&](juce::Component& c) {
                 for (auto* child : c.getChildren()) {
@@ -4468,7 +4478,7 @@ int main(int argc, char** argv) {
             find(*editor);
             pump();
         };
-        // Knobs of the overlay: `n` shown, evenly spread over the panel, nothing overlapping, titles follow the knobs.
+        // Knobs of the pedal: `n` shown inside it, nothing overlapping, titles follow the knobs.
         auto layout = [&](int n) {
             auto* panel = sub->getParentComponent();
             std::vector<juce::Slider*> knobs;
@@ -4483,7 +4493,7 @@ int main(int argc, char** argv) {
             }
             bool ok = static_cast<int>(knobs.size()) == n && subTitles == (n == 5 ? 1 : 0);
             for (size_t i = 0; ok && i < knobs.size(); ++i)
-                ok = std::abs(knobs[i]->getBounds().getCentreX() - (2 * static_cast<int>(i) + 1) * panel->getWidth() / (2 * n)) <= 1;
+                ok = panel->getLocalBounds().contains(knobs[i]->getBounds());
             for (size_t i = 0; ok && i < parts.size(); ++i)
                 for (size_t j = i + 1; ok && j < parts.size(); ++j)
                     ok = !parts[i]->getBounds().intersects(parts[j]->getBounds());
@@ -4491,6 +4501,7 @@ int main(int argc, char** argv) {
         };
         auto load = [&](float subValue) {
             BuzzRigProcessor other;
+            set(other, P::kChugAdvEngine, 1.0f);
             set(other, P::kChugAdvSubMix, subValue);
             juce::MemoryBlock block;
             other.getStateInformation(block);
@@ -4501,9 +4512,10 @@ int main(int argc, char** argv) {
             if (shots != juce::File()) writePng(*editor, shots.getChildFile(name));
         };
 
+        set(proc, P::kChugAdvEngine, 1.0f);
         auto before = stateOf(proc);
         open();
-        check(sub != nullptr && !sub->isVisible() && layout(4), "SV1 Sub 0 %: no knob, four knobs spread evenly");
+        check(sub != nullptr && !sub->isVisible() && layout(4), "SV1 Sub 0 %: no knob, the four others inside the pedal");
         check(stateOf(proc) == before, "SV2 opening the editor at 0 % changes nothing");
         shot("chugadv-buzzrig-sub0.png");
         if (sub) {
@@ -4526,6 +4538,8 @@ int main(int argc, char** argv) {
             set(proc, P::kChugAdvSubMix, 30.0f);
             pump();
             proc.setCurrentProgram((proc.getCurrentProgram() + 1) % proc.getNumPrograms());
+            pump();
+            set(proc, P::kChugAdvEngine, 1.0f); // the program brought the Legacy engine
             pump();
             check(!sub->isVisible() && layout(4), "SV9 factory preset (Sub 0 %) hides the knob");
         }
@@ -4752,6 +4766,13 @@ int main(int argc, char** argv) {
                     }
                     // what only one choice shows: the panes of the EQ, the buttons of the BUZZ channel
                     const char* choice = tab == Nav::Eq ? P::kEqMode : tab == Nav::Amp ? P::kAmpChannel : nullptr;
+                    if (tab == Nav::PreFx) { // 16-ui-gate: the knobs of the Advanced engine of TIGHT
+                        set(proc, P::kChugAdvEngine, 1.0f);
+                        tick(*editor);
+                        checkShown(pct, "PRE-FX advanced");
+                        set(proc, P::kChugAdvEngine, 0.0f);
+                        tick(*editor);
+                    }
                     const float was = choice != nullptr ? get(proc, choice) : 0.0f;
                     for (int i = 0; choice != nullptr && i < 4; ++i) {
                         set(proc, choice, static_cast<float>(i));
@@ -4761,11 +4782,6 @@ int main(int argc, char** argv) {
                     if (choice != nullptr) set(proc, choice, was);
                 }
                 nav->onSelectTab(Nav::Amp);
-                for (auto* panel : {"chugAdv", "gateAdv"}) {
-                    press(panel);
-                    checkShown(pct, panel);
-                    press(panel);
-                }
                 for (auto* overlay : {static_cast<juce::Component*>(firstOf<buzzrig::TunerOverlay>(*editor)), byId(*editor, "missingPanel"), byId(*editor, "rigCopyPanel")}) {
                     overlay->setVisible(true);
                     checkShown(pct, "overlay");
@@ -4799,11 +4815,13 @@ int main(int argc, char** argv) {
                 }
             }
             set(proc, P::kEqMode, 0.0f);
-            for (auto* panel : {"chugAdv", "gateAdv"}) {
-                press(panel);
-                lookFor();
-                press(panel);
-            }
+            nav->onSelectTab(Nav::PreFx);
+            set(proc, P::kChugAdvEngine, 1.0f);
+            lookFor();
+            set(proc, P::kChugAdvEngine, 0.0f);
+            showTrance(*editor, true);
+            lookFor();
+            showTrance(*editor, false);
             check(params.size() > 200 && silent.isEmpty(), "TT14 every control on screen that stands for a parameter has a tip",
                   juce::String(params.size()) + " parameters, without: " + silent.joinIntoString(" "));
             // And all buttons, lists and knobs of the window, shown now or not.
@@ -4875,7 +4893,9 @@ int main(int argc, char** argv) {
                 };
                 picture("section", Nav::Drive, nullptr, "secDrive");
                 picture("knob", Nav::PreFx, "", P::kCompMakeup);
+                showTrance(*editor, true);
                 picture("steps", Nav::PreFx, "", "tgStepEditor");
+                showTrance(*editor, false);
                 picture("corner", Nav::Amp, "ampPageMain", "midiLearn");
                 picture("glitch", Nav::Creative, "", P::kGlitchChaos);
                 picture("eq", Nav::Eq, "eqPageMain", "eq65");
@@ -4923,7 +4943,8 @@ int main(int argc, char** argv) {
             const float micBefore[2] = {get(proc, P::kCabAMicPos), get(proc, P::kCabAMicDist)};
             auto* ratio = byId(*editor, P::kCompRatio);
             auto* mode = byId(*editor, P::kCompMode);
-            if (editor->getPeer() == nullptr || ratio == nullptr || mode == nullptr)
+            auto* list = byId(*editor, P::kTgRate); // PRE-FX has its lists on the Trance Gate card
+            if (editor->getPeer() == nullptr || ratio == nullptr || mode == nullptr || list == nullptr)
                 check(false, "TT7 a window to hover in");
             else {
                 run(0.8); // JUCE shows the next tip at once within half a second of the last one
@@ -4963,12 +4984,15 @@ int main(int argc, char** argv) {
                 hover(overKnob && hidden && !tips->isVisible(), "TT10 MIDI Learn covers the controls: the tip goes and none comes",
                       juce::String(static_cast<int>(overKnob)) + " " + juce::String(static_cast<int>(hidden)));
                 press("midiLearn");
-                const bool open = rest(*mode);
-                static_cast<juce::ComboBox*>(mode)->showPopup();
+                showTrance(*editor, true);
+                run(0.1);
+                const bool open = rest(*list);
+                static_cast<juce::ComboBox*>(list)->showPopup();
                 tick(*editor);
                 hover(open && !tips->isVisible(), "TT11 an open menu hides it", juce::String(static_cast<int>(open)));
                 juce::PopupMenu::dismissAllActiveMenus();
                 run(0.3);
+                showTrance(*editor, false);
                 // 16-tooltips-fill: a tip over the speakers does not get in the way of the microphones
                 nav->onSelectTab(Nav::Cab);
                 tick(*editor);

@@ -610,7 +610,7 @@ int main(int argc, char** argv) {
             p.setUiScalePercent(100);
             timer->timerCallback();
             dynamic_cast<juce::Button*>(byId(*editor, P::kCompOn))->setToggleState(false, juce::sendNotificationSync);
-            dynamic_cast<juce::ComboBox*>(byId(*editor, P::kCompMode))->setSelectedId(1, juce::sendNotificationSync);
+            dynamic_cast<buzzrig::ModeSwitch*>(byId(*editor, P::kCompMode))->choose(0); // 16-ui-gate: a lever
             check(get(p, P::kCompOn) < 0.5f && get(p, P::kCompMode) < 0.5f, "E3 controls write the parameters");
         }
     }
