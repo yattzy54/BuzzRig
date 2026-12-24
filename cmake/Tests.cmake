@@ -6,7 +6,7 @@
 set(BUZZRIG_NON_TESTS
     buzzrig_render pitch_cli splice_cli
     buzzrig_nam_probe buzzrig_tails_probe buzzrig_note_tracker_eval
-    buzzrig_mir_bench)
+    buzzrig_mir_bench buzzrig_nam_control)
 
 # Tests that drive the CoreFoundation run loop: not built and not registered outside macOS.
 set(BUZZRIG_MACOS_TESTS

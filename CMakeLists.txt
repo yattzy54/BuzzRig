@@ -296,6 +296,10 @@ target_link_libraries(buzzrig_nam_probe PRIVATE
     juce::juce_core
 )
 
+# Control playback of a .nam file by the NAM core alone (v3 card 11-nam-calibration). Not shipped.
+add_executable(buzzrig_nam_control tests/buzzrig_nam_control.cpp)
+target_link_libraries(buzzrig_nam_control PRIVATE ${NAM_CORE_LINK_TARGET})
+
 # NamAmpEngine::reset() regression test (v3 card 05-nam-reset): self-contained, writes tiny Linear .nam models.
 add_executable(buzzrig_nam_reset_test
     tests/buzzrig_nam_reset_test.cpp
