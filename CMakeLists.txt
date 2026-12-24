@@ -343,6 +343,20 @@ target_link_libraries(buzzrig_amp_swap_test PRIVATE
     juce::juce_core
 )
 
+# Four NAM pedals in a row in front of the drives (v3 card 05-nam-pedal-chain): engine only.
+add_executable(buzzrig_pedal_chain_test
+    tests/buzzrig_pedal_chain_test.cpp
+    src/buzzrig/dsp/NamAmpEngine.cpp
+)
+target_include_directories(buzzrig_pedal_chain_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_pedal_chain_test PRIVATE JUCE_STANDALONE_APPLICATION=1
+    BUZZRIG_NAM_MODELS="${CMAKE_CURRENT_SOURCE_DIR}/third_party/NeuralAmpModelerCore/example_models")
+target_link_libraries(buzzrig_pedal_chain_test PRIVATE
+    ${NAM_CORE_LINK_TARGET}
+    juce::juce_dsp
+    juce::juce_core
+)
+
 # DRT Filter law regression test (v3 card 07-drt-filter): DSP only.
 add_executable(buzzrig_drt_filter_test
     tests/buzzrig_drt_filter_test.cpp

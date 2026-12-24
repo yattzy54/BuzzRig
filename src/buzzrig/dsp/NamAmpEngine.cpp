@@ -478,9 +478,9 @@ float NamAmpEngine::BuiltinTubeState::settle(int voice, float gain01, bool brigh
 // LoadedNam
 // ============================================================================
 
-// DC group delay (host samples, rounded) of the host -> model -> host converter chain with an identity model,
+// DC group delay (host samples) of the host -> model -> host converter chain with an identity model,
 // measured on an impulse in 64-sample blocks (centroid of the response). Runs on the loading thread only.
-int NamAmpEngine::LoadedNam::measureResamplerLatency(double hostSr, double modelSr, int prime) {
+double NamAmpEngine::LoadedNam::measureResamplerLatency(double hostSr, double modelSr, int prime) {
     constexpr int kBlock = 64, kBlocks = 24;
     StreamResampler up, down;
     up.prepare(kBlock);
@@ -506,8 +506,8 @@ int NamAmpEngine::LoadedNam::measureResamplerLatency(double hostSr, double model
         }
     }
     if (std::abs(sum) < 1.0e-6)
-        return 0;
-    return std::max(0, static_cast<int>(std::lround(moment / sum)));
+        return 0.0;
+    return std::max(0.0, moment / sum);
 }
 
 void NamAmpEngine::LoadedNam::prepareForHost(double hostSr, int maxBlock) {
@@ -532,7 +532,7 @@ void NamAmpEngine::LoadedNam::prepareForHost(double hostSr, int maxBlock) {
     const int maxHostBlock = std::max(1, maxBlock);
     upL.prepare(maxHostBlock); upR.prepare(maxHostBlock);
     downL.prepare(maxRunBlock); downR.prepare(maxRunBlock);
-    resamplerLatency = 0;
+    resamplerLatency = 0.0;
     if (needsResample) {
         const double downRatio = modelSr / hostSr;
         const int prime = (downRatio < 1.0) ? 1 : 0;
@@ -742,8 +742,10 @@ NamAmpEngine::~NamAmpEngine() {
         delete slot.pending.exchange(nullptr);
     }
     delete incoming_;
-    delete pedalSlot_.active.exchange(nullptr);
-    delete pedalSlot_.pending.exchange(nullptr);
+    for (auto& pedal : pedals_) {
+        delete pedal.slot.active.exchange(nullptr);
+        delete pedal.slot.pending.exchange(nullptr);
+    }
     collectGarbage();
 }
 
@@ -765,16 +767,20 @@ void NamAmpEngine::prepare(double sampleRate, int maxBlockSize) {
     }
 
     pedalDry_.assign(static_cast<size_t>(maxBlockSize_), 0.0f);
-    pedalMix_.fill(0.0f);
-    pedalSettleLeft_ = 0;
-    pedalSmoothInit_ = false;
+    order_ = wantedOrder_.load(std::memory_order_relaxed);
+    chainMix_ = 1.0f;
+    chainSettleLeft_ = 0;
+    chainCalled_ = chainPlayed_ = false;
 
     // Nothing is playing: the first block picks its channel as is, without the fade-in of a change.
     lastAmpChannel_ = -1;
     blockLength_ = previousBlock_ = usualBlock_ = 0;
 
-    prepareSlotLocked(pedalSlot_);
-    installPublished(pedalSlot_);
+    for (auto& pedal : pedals_) {
+        pedal.restart();
+        prepareSlotLocked(pedal.slot);
+        installPublished(pedal.slot);
+    }
     for (auto& slot : slots_) {
         prepareSlotLocked(slot);
         installPublished(slot);
@@ -912,7 +918,7 @@ NamAmpEngine::NamTicket NamAmpEngine::requestNam(int ampChannel, const juce::Fil
     return registerRequest(slots_[static_cast<size_t>(ampChannel)], std::move(request), announce);
 }
 
-NamAmpEngine::NamTicket NamAmpEngine::requestPedal(const juce::File& namFile, const juce::String& displayName,
+NamAmpEngine::NamTicket NamAmpEngine::requestPedal(int pedal, const juce::File& namFile, const juce::String& displayName,
                                                    int toneId, int modelId, bool announce) {
     auto request = std::make_shared<NamRequest>();
     request->file = namFile;
@@ -920,7 +926,12 @@ NamAmpEngine::NamTicket NamAmpEngine::requestPedal(const juce::File& namFile, co
     request->toneId = toneId;
     request->modelId = modelId;
     request->gear = "pedal";
-    return registerRequest(pedalSlot_, std::move(request), announce);
+    if (!isPedal(pedal)) {
+        request->error = "Invalid pedal index.";
+        request->done = true;
+        return request;
+    }
+    return registerRequest(pedals_[static_cast<size_t>(pedal)].slot, std::move(request), announce);
 }
 
 juce::String NamAmpEngine::completeRequest(const NamTicket& request, bool* superseded) {
@@ -995,9 +1006,11 @@ bool NamAmpEngine::isLoadPending(int ampChannel) const {
     return !slots_[static_cast<size_t>(ampChannel)].requests.empty();
 }
 
-bool NamAmpEngine::isPedalLoadPending() const {
+bool NamAmpEngine::isPedalLoadPending(int pedal) const {
+    if (!isPedal(pedal))
+        return false;
     const std::lock_guard<std::mutex> loadLock(loadMutex_);
-    return !pedalSlot_.requests.empty();
+    return !pedals_[static_cast<size_t>(pedal)].slot.requests.empty();
 }
 
 juce::String NamAmpEngine::loadNamModel(int ampChannel,
@@ -1131,7 +1144,8 @@ juce::String NamAmpEngine::buildModel(const NamRequest& request, double hostRate
         loaded->dspL = std::move(dspL);
         loaded->dspR = std::move(dspR);
         loaded->prepareForHost(hostRate, maxBlock);
-        loaded->info.resamplerLatencySamples = loaded->resamplerLatency;
+        loaded->info.resamplerLatency = loaded->resamplerLatency;
+        loaded->info.resamplerLatencySamples = static_cast<int>(std::lround(loaded->resamplerLatency));
         out = std::move(loaded);
         return {};
     } catch (const std::exception& e) {
@@ -1172,18 +1186,26 @@ NamSlotInfo NamAmpEngine::getSlotInfo(int ampChannel) const {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Pedal NAM (05-pedal-nam): one extra slot, no tone stack, no built-in fallback. Independent of the 4 amp slots.
+// Pedal NAM (05-pedal-nam, 05-nam-pedal-chain): no tone stack, no built-in fallback. Independent of the 4 amp slots.
 // ---------------------------------------------------------------------------------------------------------------------
-juce::String NamAmpEngine::loadPedalModel(const juce::File& namFile, const juce::String& displayName, int toneId, int modelId) {
-    return completeRequest(requestPedal(namFile, displayName, toneId, modelId, false));
+juce::String NamAmpEngine::loadPedalModel(int pedal, const juce::File& namFile, const juce::String& displayName, int toneId, int modelId) {
+    return completeRequest(requestPedal(pedal, namFile, displayName, toneId, modelId, false));
 }
 
-void NamAmpEngine::clearPedalModel() { clearSlot(pedalSlot_); }
-
-NamSlotInfo NamAmpEngine::getPedalInfo() const {
-    std::lock_guard<std::mutex> lock(pedalSlot_.infoMutex);
-    return pedalSlot_.announced ? *pedalSlot_.announced : pedalSlot_.info;
+void NamAmpEngine::clearPedalModel(int pedal) {
+    if (isPedal(pedal))
+        clearSlot(pedals_[static_cast<size_t>(pedal)].slot);
 }
+
+NamSlotInfo NamAmpEngine::getPedalInfo(int pedal) const {
+    if (!isPedal(pedal))
+        return {};
+    const auto& slot = pedals_[static_cast<size_t>(pedal)].slot;
+    std::lock_guard<std::mutex> lock(slot.infoMutex);
+    return slot.announced ? *slot.announced : slot.info;
+}
+
+bool NamAmpEngine::isPedalFading(int pedal) const noexcept { return isPedal(pedal) && pedals_[static_cast<size_t>(pedal)].heard(); }
 
 void NamAmpEngine::resetPedal() {
     const std::lock_guard<std::mutex> serviceLock(serviceMutex_);
@@ -1191,50 +1213,184 @@ void NamAmpEngine::resetPedal() {
 }
 
 void NamAmpEngine::resetPedalLocked() {
-    if (auto* nam = pedalSlot_.active.load(std::memory_order_acquire))
-        nam->resetState();
-    pedalMix_.fill(0.0f);
-    pedalSettleLeft_ = 0;
-    pedalInGain_ = pedalOutGain_ = 1.0f;
-    pedalSmoothInit_ = false;
+    for (auto& pedal : pedals_) {
+        if (auto* nam = pedal.slot.active.load(std::memory_order_acquire))
+            nam->resetState();
+        pedal.restart();
+    }
+    order_ = wantedOrder_.load(std::memory_order_relaxed);
+    chainMix_ = 1.0f;
+    chainSettleLeft_ = 0;
+    chainCalled_ = chainPlayed_ = false;
+}
+
+bool NamAmpEngine::setPedalOrder(const PedalOrder& order) noexcept {
+    unsigned packed = 0, seen = 0;
+    for (int place = 0; place < kNumPedals; ++place) {
+        const int pedal = order[static_cast<size_t>(place)];
+        if (!isPedal(pedal))
+            return false;
+        packed |= static_cast<unsigned>(pedal) << (2 * place);
+        seen |= 1u << pedal;
+    }
+    if (seen != (1u << kNumPedals) - 1u)
+        return false;
+    wantedOrder_.store(packed, std::memory_order_relaxed);
+    return true;
+}
+
+NamAmpEngine::PedalOrder NamAmpEngine::getPedalOrder() const noexcept {
+    const auto packed = wantedOrder_.load(std::memory_order_relaxed);
+    PedalOrder order{};
+    for (int place = 0; place < kNumPedals; ++place)
+        order[static_cast<size_t>(place)] = pedalAt(packed, place);
+    return order;
+}
+
+void NamAmpEngine::processPedals(juce::AudioBuffer<float>& buffer, const std::array<PedalParams, kNumPedals>& params, bool normalize,
+                                 bool stereoInput) {
+    const int numSamples = buffer.getNumSamples();
+    const int numCh = std::min(buffer.getNumChannels(), 2);
+    if (numSamples <= 0 || numCh <= 0)
+        return;
+
+    chainCalled_ = true;
+    std::array<bool, kNumPedals> sounds{}; // which pedals are to be heard
+    for (size_t k = 0; k < pedals_.size(); ++k) {
+        const auto* nam = modelIn(pedals_[k].slot.active.load(std::memory_order_acquire));
+        sounds[k] = nam != nullptr && (params[k].on || pedals_[k].heard());
+    }
+    const auto line = [&sounds](unsigned order) { // the pedals that sound, in their order
+        unsigned pedals = 1;
+        for (int place = 0; place < kNumPedals; ++place)
+            if (const int pedal = pedalAt(order, place); sounds[static_cast<size_t>(pedal)])
+                pedals = (pedals << 2) | static_cast<unsigned>(pedal);
+        return pedals;
+    };
+    const auto wanted = wantedOrder_.load(std::memory_order_relaxed);
+    if (!chainPlayed_ || line(wanted) == 1u) { // nothing to change from, or nothing to hear
+        order_ = wanted;
+        chainMix_ = 1.0f;
+        chainSettleLeft_ = 0;
+    } else if (line(wanted) == line(order_)) {
+        order_ = wanted;
+    }
+
+    // hold: the chain is on its way out for a new order. Other models and switches that come with it wait until it is not heard:
+    // a pedal that fades in front of a high-gain one is an attack to that one.
+    const auto play = [&](juce::AudioBuffer<float>& part, bool hold) {
+        for (int place = 0; place < kNumPedals; ++place) {
+            const auto k = static_cast<size_t>(pedalAt(order_, place));
+            auto& pedal = pedals_[k];
+            auto p = params[k];
+            if (hold) p.on = pedal.wasOn;
+            pedal.wasOn = p.on;
+            playPedal(pedal, part, p, normalize, stereoInput, hold);
+        }
+    };
+    if ((order_ == wanted && chainMix_ >= 1.0f) || swapBuffer_.getNumSamples() == 0) {
+        order_ = wanted;
+        play(buffer, false);
+        return;
+    }
+
+    // Other models or switches that change together with the order: the chain comes back when they have settled as well.
+    const auto changing = [&] {
+        for (size_t k = 0; k < pedals_.size(); ++k) {
+            const auto& pedal = pedals_[k];
+            const bool on = params[k].on && modelIn(pedal.slot.active.load(std::memory_order_relaxed)) != nullptr;
+            if (pedal.leaving || pedal.settleLeft > 0 || (on ? pedal.mix[0] < 1.0f : pedal.heard()))
+                return true;
+        }
+        return false;
+    };
+    const int settle = static_cast<int>(sampleRate_ * kPedalSettleMs * 0.001);
+    const float step = 1.0f / static_cast<float>(crossfadeTotalSamples_);
+    for (int done = 0; done < numSamples;) {
+        if (order_ != wanted && chainMix_ <= 0.0f) {
+            order_ = wanted;
+            chainSettleLeft_ = settle;
+        }
+        const bool leaving = order_ != wanted;
+        // Short parts while nothing is heard: whether the pedals have settled is looked up once a part.
+        int n = std::min({numSamples - done, swapBuffer_.getNumSamples(), chainMix_ > 0.0f ? numSamples : 64});
+        if (leaving) // to the sample at which the new order begins
+            n = std::min(n, static_cast<int>(std::ceil(chainMix_ * static_cast<float>(crossfadeTotalSamples_))) + 1); // + 1: rounding of the steps
+        juce::AudioBuffer<float> part(buffer.getArrayOfWritePointers(), numCh, done, n);
+        for (int c = 0; c < numCh; ++c)
+            swapBuffer_.copyFrom(c, 0, part, stereoInput ? c : 0, 0, n);
+        play(part, leaving);
+        if (!leaving && chainMix_ <= 0.0f && changing())
+            chainSettleLeft_ = settle + n;
+        float mix = chainMix_;
+        for (int c = 0; c < numCh; ++c) {
+            mix = chainMix_;
+            float* y = part.getWritePointer(c);
+            const float* dry = swapBuffer_.getReadPointer(c);
+            for (int i = 0; i < n; ++i) {
+                if (leaving)
+                    mix = std::max(0.0f, mix - step);
+                else if (i >= chainSettleLeft_)
+                    mix = std::min(1.0f, mix + step);
+                if (mix < 1.0f)
+                    y[i] = dry[i] + mix * (y[i] - dry[i]);
+            }
+        }
+        chainMix_ = mix;
+        if (!leaving)
+            chainSettleLeft_ = std::max(0, chainSettleLeft_ - n);
+        done += n;
+    }
+    if (blockLength_ > 0) // set by a pedal that played, to the length of its part
+        blockLength_ = numSamples;
 }
 
 void NamAmpEngine::processPedal(juce::AudioBuffer<float>& buffer, float inputDb, float outputDb, bool normalize, bool stereoInput, bool enabled) {
+    playPedal(pedals_[0], buffer, {inputDb, outputDb, enabled}, normalize, stereoInput, false);
+}
+
+void NamAmpEngine::playPedal(Pedal& pedal, juce::AudioBuffer<float>& buffer, const PedalParams& params, bool normalize, bool stereoInput,
+                             bool hold) noexcept {
     const int numSamples = buffer.getNumSamples();
     const int numCh = std::min(buffer.getNumChannels(), 2);
     if (numSamples <= 0 || numCh <= 0)
         return;
 
     int done = 0;
-    if (canTakePending(pedalSlot_)) { // otherwise the old model does not leave yet
+    if ((!hold || pedal.leaving) && canTakePending(pedal.slot)) { // otherwise the old model does not leave yet
         // 05-pedal-swap: the model that is heard leaves first. One that did not play in the block before is not brought back.
-        const auto* nam = pedalSlot_.active.load(std::memory_order_acquire);
+        const auto* nam = pedal.slot.active.load(std::memory_order_acquire);
         const bool playing = nam != nullptr && nam->dspL != nullptr && nam->cores[0].played && nam->cores[0].idleSamples == 0;
-        if (playing && isPedalFading()) {
-            const float left = std::max(pedalMix_[0], pedalMix_[1]) * static_cast<float>(crossfadeTotalSamples_);
+        if (playing && pedal.heard()) {
+            pedal.leaving = true;
+            const float left = std::max(pedal.mix[0], pedal.mix[1]) * static_cast<float>(crossfadeTotalSamples_);
             done = std::min(numSamples, static_cast<int>(std::ceil(left)) + 1); // + 1: rounding of the steps
-            runPedal(buffer, 0, done, inputDb, outputDb, normalize, stereoInput, false);
+            runPedal(pedal, buffer, 0, done, params.inputDb, params.outputDb, normalize, stereoInput, false);
         }
-        if (!isPedalFading() || done == 0) {
+        if (!pedal.heard() || done == 0) {
             const bool settle = playing || (nam != nullptr && nam->dspL == nullptr); // or the model was taken out before
-            if (takePending(pedalSlot_)) {
-                pedalMix_.fill(0.0f); // the new model fades in from the dry signal
-                pedalSettleLeft_ = settle ? static_cast<int>(sampleRate_ * kPedalSettleMs * 0.001) : 0;
+            if (takePending(pedal.slot)) {
+                pedal.leaving = false;
+                pedal.mix.fill(0.0f); // the new model fades in from the dry signal
+                pedal.settleLeft = settle ? static_cast<int>(sampleRate_ * kPedalSettleMs * 0.001) : 0;
             }
         }
     }
     if (done < numSamples)
-        runPedal(buffer, done, numSamples - done, inputDb, outputDb, normalize, stereoInput, enabled);
+        runPedal(pedal, buffer, done, numSamples - done, params.inputDb, params.outputDb, normalize, stereoInput, params.on);
 }
 
-// Only the audio thread fills the places, so one that is free here stays free until takePending(). One more is spoken for
-// while a change in the amp is under way.
+// Only the audio thread fills the places, so one that is free here stays free until takePending(). A change in the amp that
+// is under way and every pedal whose model is fading out have one spoken for.
 bool NamAmpEngine::canTakePending(const Slot& slot) const noexcept {
     if (slot.pending.load(std::memory_order_relaxed) == nullptr)
         return false;
     if (slot.active.load(std::memory_order_relaxed) == nullptr)
         return true;
-    const auto needed = incoming_ != nullptr ? 2 : 1;
+    auto needed = incoming_ != nullptr ? 2 : 1;
+    for (const auto& pedal : pedals_)
+        if (pedal.leaving && &pedal.slot != &slot)
+            ++needed;
     return std::count_if(retiredSlots_.begin(), retiredSlots_.end(),
                          [](const auto& place) { return place.load(std::memory_order_relaxed) == nullptr; }) >= needed;
 }
@@ -1304,21 +1460,21 @@ void NamAmpEngine::beginSwap(int ampChannel, bool audible) noexcept {
     swapLeft_ = static_cast<int>(sampleRate_ * kSwapSettleMs * 0.001) + crossfadeTotalSamples_;
 }
 
-void NamAmpEngine::runPedal(juce::AudioBuffer<float>& buffer, int start, int numSamples, float inputDb, float outputDb, bool normalize,
+void NamAmpEngine::runPedal(Pedal& pedal, juce::AudioBuffer<float>& buffer, int start, int numSamples, float inputDb, float outputDb, bool normalize,
                             bool stereoInput, bool enabled) noexcept {
     const int numCh = std::min(buffer.getNumChannels(), 2);
-    auto* nam = pedalSlot_.active.load(std::memory_order_acquire);
+    auto* nam = pedal.slot.active.load(std::memory_order_acquire);
     const bool run = nam != nullptr && nam->dspL != nullptr;
     const float targetMix = (run && enabled) ? 1.0f : 0.0f;
     if (!run || !enabled)
-        pedalSettleLeft_ = 0;
-    if ((!run || !enabled) && !isPedalFading())
+        pedal.settleLeft = 0;
+    if ((!run || !enabled) && !pedal.heard())
         return; // nothing loaded or switched off and faded out: transparent
     blockLength_ = buffer.getNumSamples();
 
     const float tIn = dbToGain(std::clamp(inputDb, -36.0f, 36.0f));
     const float tOut = dbToGain(std::clamp(outputDb, -36.0f, 36.0f));
-    if (!pedalSmoothInit_) { pedalInGain_ = tIn; pedalOutGain_ = tOut; pedalSmoothInit_ = true; }
+    if (!pedal.gainsValid) { pedal.inGain = tIn; pedal.outGain = tOut; pedal.gainsValid = true; }
 
     const int procCh = stereoInput ? numCh : 1;
     const float coef = gainSmoothCoef_;
@@ -1339,19 +1495,19 @@ void NamAmpEngine::runPedal(juce::AudioBuffer<float>& buffer, int start, int num
                 nam->startFromSilence(c == 1, normalize);
             if (core == CoreStart::Busy) { // dry until the core is clean, then the usual fade-in
                 busy[static_cast<size_t>(c)] = true;
-                pedalMix_[static_cast<size_t>(c)] = 0.0f;
+                pedal.mix[static_cast<size_t>(c)] = 0.0f;
             }
         }
     }
     for (int pos = 0; pos < numSamples; pos += chunkMax) {
         const int n = std::min(chunkMax, numSamples - pos);
-        float inEnd = pedalInGain_, outEnd = pedalOutGain_;
+        float inEnd = pedal.inGain, outEnd = pedal.outGain;
         for (int c = 0; c < procCh; ++c) {
             if (busy[static_cast<size_t>(c)])
                 continue;
             float* ptr = buffer.getWritePointer(c, start) + pos;
             std::copy(ptr, ptr + n, pedalDry_.begin());
-            float gi = pedalInGain_;
+            float gi = pedal.inGain;
             for (int i = 0; i < n; ++i) {
                 gi += coef * (tIn - gi);
                 ptr[i] *= gi;
@@ -1359,20 +1515,20 @@ void NamAmpEngine::runPedal(juce::AudioBuffer<float>& buffer, int start, int num
             inEnd = gi;
             if (run)
                 nam->processMono(ptr, n, c == 1, normalize);
-            float go = pedalOutGain_, mix = pedalMix_[static_cast<size_t>(c)];
+            float go = pedal.outGain, mix = pedal.mix[static_cast<size_t>(c)];
             for (int i = 0; i < n; ++i) {
                 go += coef * (tOut - go);
-                if (i >= pedalSettleLeft_)
+                if (i >= pedal.settleLeft)
                     mix = mix < targetMix ? std::min(targetMix, mix + mixStep) : std::max(targetMix, mix - mixStep);
                 ptr[i] = pedalDry_[static_cast<size_t>(i)] + mix * ((ptr[i] - constant) * go - pedalDry_[static_cast<size_t>(i)]);
             }
-            outEnd = go; pedalMix_[static_cast<size_t>(c)] = mix;
+            outEnd = go; pedal.mix[static_cast<size_t>(c)] = mix;
         }
-        pedalInGain_ = inEnd; pedalOutGain_ = outEnd;
-        pedalSettleLeft_ = std::max(0, pedalSettleLeft_ - n);
+        pedal.inGain = inEnd; pedal.outGain = outEnd;
+        pedal.settleLeft = std::max(0, pedal.settleLeft - n);
     }
     if (procCh < 2)
-        pedalMix_[1] = pedalMix_[0];
+        pedal.mix[1] = pedal.mix[0];
     if (!stereoInput && numCh > 1)
         buffer.copyFrom(1, start, buffer, 0, start, numSamples);
 }
@@ -1395,8 +1551,9 @@ void NamAmpEngine::collectGarbage() {
     for (auto& slot : slots_)
         if (auto* nam = slot.active.load(std::memory_order_acquire))
             nam->cleanIdleCores();
-    if (auto* nam = pedalSlot_.active.load(std::memory_order_acquire))
-        nam->cleanIdleCores();
+    for (auto& pedal : pedals_)
+        if (auto* nam = pedal.slot.active.load(std::memory_order_acquire))
+            nam->cleanIdleCores();
 }
 
 void NamAmpEngine::endBlock() noexcept {
@@ -1405,14 +1562,16 @@ void NamAmpEngine::endBlock() noexcept {
         numSamples = usualBlock_;
     else if (std::exchange(previousBlock_, numSamples) == numSamples)
         usualBlock_ = usualBlock_ > 0 ? std::min(usualBlock_, numSamples) : numSamples;
+    chainPlayed_ = std::exchange(chainCalled_, false);
     const double now = wallClockMs();
     for (auto& slot : slots_)
         if (auto* nam = slot.active.load(std::memory_order_relaxed))
             nam->endBlock(numSamples, now);
     if (incoming_ != nullptr)
         incoming_->endBlock(numSamples, now);
-    if (auto* nam = pedalSlot_.active.load(std::memory_order_relaxed))
-        nam->endBlock(numSamples, now);
+    for (auto& pedal : pedals_)
+        if (auto* nam = pedal.slot.active.load(std::memory_order_relaxed))
+            nam->endBlock(numSamples, now);
 }
 
 void NamAmpEngine::skipped(int numSamples) noexcept {

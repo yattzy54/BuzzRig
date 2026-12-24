@@ -30,6 +30,7 @@ set(BUZZRIG_TIMEOUT_buzzrig_integration_ui_test 700)   # 133 s, longer while the
 set(BUZZRIG_TIMEOUT_buzzrig_multivoicer_connect_test 600)
 set(BUZZRIG_TIMEOUT_buzzrig_multivoicer_connect_test_di 600)
 set(BUZZRIG_TIMEOUT_buzzrig_multivoicer_test 400)         # 55 s
+set(BUZZRIG_TIMEOUT_buzzrig_pedal_chain_test 900)         # 170 s
 set(BUZZRIG_TIMEOUT_buzzrig_presets_test 400)             # 36 s
 set(BUZZRIG_TIMEOUT_buzzrig_radio_connect_test 200)       # 15 s
 set(BUZZRIG_TIMEOUT_buzzrig_radio_connect_test_di 400)    # 48 s

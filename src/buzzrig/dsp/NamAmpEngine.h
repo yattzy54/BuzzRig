@@ -27,6 +27,7 @@ struct NamSlotInfo {
     // Latency (host-rate samples) of the host<->model sample-rate converter around this model; 0 when the model
     // runs at the host rate (or supports arbitrary rates). Reported in PDC while this model is the active amp (01c-nam).
     int resamplerLatencySamples = 0;
+    double resamplerLatency = 0.0; // the same, not rounded: for several models in a row add these up and round the sum
     int toneId = 0;
     int modelId = 0;
     juce::String displayName;
@@ -108,11 +109,13 @@ public:
     // A pick overtaken by a newer one (or a clear) does nothing and sets *superseded.
     NamTicket requestNam(int ampChannel, const juce::File& namFile, const juce::String& displayName,
                          int toneId, int modelId, const juce::String& gear, bool announce);
-    NamTicket requestPedal(const juce::File& namFile, const juce::String& displayName, int toneId, int modelId,
+    NamTicket requestPedal(int pedal, const juce::File& namFile, const juce::String& displayName, int toneId, int modelId,
                            bool announce);
+    NamTicket requestPedal(const juce::File& namFile, const juce::String& displayName, int toneId, int modelId,
+                           bool announce) { return requestPedal(0, namFile, displayName, toneId, modelId, announce); }
     juce::String completeRequest(const NamTicket& request, bool* superseded = nullptr);
     bool isLoadPending(int ampChannel) const;
-    bool isPedalLoadPending() const;
+    bool isPedalLoadPending(int pedal = 0) const;
 
     // Thread-safe model loading (call from background or message thread, never audio thread)
     // Returns error message on failure, empty string on success.
@@ -126,17 +129,38 @@ public:
     void clearNamModel(int ampChannel);
     NamSlotInfo getSlotInfo(int ampChannel) const;
 
-    // Pedal NAM (05-pedal-nam): an independent slot without tone stack, runs in series with (not instead of) the amp.
-    // Same lock-free swap, validation and rate conversion as the amp slots; a failed load keeps the previous model.
-    juce::String loadPedalModel(const juce::File& namFile, const juce::String& displayName = {}, int toneId = 0, int modelId = 0);
-    void clearPedalModel();
-    NamSlotInfo getPedalInfo() const;
-    // Control thread only (allocates through NAM Core Reset), like reset().
+    // Pedal NAM (05-pedal-nam): slots without a tone stack, in series with (not instead of) the amp. Same lock-free swap,
+    // validation and rate conversion as the amp slots; a failed load keeps the previous model.
+    // Four of them in a chain (05-nam-pedal-chain). A pedal is addressed by its number, 0 being the one there has always been;
+    // the order in which they play is separate: moving a pedal moves its model and its parameters with it.
+    static constexpr int kNumPedals = 4;
+    juce::String loadPedalModel(int pedal, const juce::File& namFile, const juce::String& displayName = {}, int toneId = 0, int modelId = 0);
+    juce::String loadPedalModel(const juce::File& namFile, const juce::String& displayName = {}, int toneId = 0, int modelId = 0) {
+        return loadPedalModel(0, namFile, displayName, toneId, modelId);
+    }
+    void clearPedalModel(int pedal = 0);
+    NamSlotInfo getPedalInfo(int pedal = 0) const;
+    // Control thread only (allocates through NAM Core Reset), like reset(). All pedals.
     void resetPedal();
-    bool isPedalFading() const noexcept { return std::max(pedalMix_[0], pedalMix_[1]) > 0.0f; }
-    // Audio thread, zero allocations. inputDb is the calibration before the model, outputDb the trim after it.
-    // With no model loaded the buffer is untouched. A swap or a clear fades the old model into the dry signal (15 ms); a new
-    // one then plays unheard for kPedalSettleMs and fades in (15 ms). Only one of them runs at a time (05-pedal-swap).
+    bool isPedalFading(int pedal = 0) const noexcept;
+
+    using PedalOrder = std::array<int, kNumPedals>; // the pedals from the first that plays to the last
+    // Any thread, false (and no change) unless every pedal is in it once. Under a sounding chain the change goes through the
+    // dry signal: 15 ms out, kPedalSettleMs unheard in the new order, 15 ms in. It is not heard, and takes effect at once, when
+    // the pedals that play keep their order among themselves.
+    bool setPedalOrder(const PedalOrder& order) noexcept;
+    PedalOrder getPedalOrder() const noexcept;
+
+    struct PedalParams {
+        float inputDb = 0.0f, outputDb = 0.0f; // calibration before the model, trim after it
+        bool on = false;
+    };
+    // Audio thread, zero allocations: the whole chain; params by the number of the pedal, not by its place. For every block, also
+    // while all are off: a pedal that is off or empty and has faded out is not computed, and with none left the buffer is untouched.
+    // A swap or a clear fades the old model into the dry signal (15 ms); a new one then plays unheard for kPedalSettleMs and
+    // fades in (15 ms). Only one of them runs at a time (05-pedal-swap).
+    void processPedals(juce::AudioBuffer<float>& buffer, const std::array<PedalParams, kNumPedals>& params, bool normalize, bool stereoInput);
+    // Pedal 0 alone. Use one or the other, not both.
     void processPedal(juce::AudioBuffer<float>& buffer, float inputDb, float outputDb, bool normalize, bool stereoInput, bool enabled = true);
 
     // Audio thread, instead of process() while the amp section is off: playback has begun without the amp, so switching
@@ -291,7 +315,7 @@ private:
         };
         StreamResampler upL, upR;
         StreamResampler downL, downR;
-        int resamplerLatency = 0;
+        double resamplerLatency = 0.0;
         double runRate = 48000.0;  // rate the NAM cores run at (model rate when resampling, else host rate)
         int maxRunBlock = 0;       // capacity passed to nam::DSP::Reset (reused by resetState)
         float silentLevel = 0.0f;  // constant output of the core at zero input, before the loudness gain (buildModel)
@@ -301,7 +325,7 @@ private:
         std::vector<double> namIn;
         std::vector<double> namOut;
 
-        static int measureResamplerLatency(double hostSr, double modelSr, int prime);
+        static double measureResamplerLatency(double hostSr, double modelSr, int prime);
         void prepareForHost(double hostSr, int maxBlock);
         // Returns the NAM cores and both stream converters to the state right after prepareForHost (05-nam-reset).
         // Control thread only, while process() is not running: nam::DSP::Reset rebuilds and pre-warms the core and
@@ -484,12 +508,31 @@ private:
     void installPublished(Slot& slot); // control thread only, while process() is not running
     void clearSlot(Slot& slot);
     void resetPedalLocked(); // under serviceMutex_
+    struct Pedal {
+        Slot slot;
+        std::array<float, 2> mix{}; // per channel: one of them may have to wait for its core
+        float inGain = 1.0f, outGain = 1.0f;
+        bool gainsValid = false;
+        int settleLeft = 0;
+        bool wasOn = false;   // in the last block of the chain
+        bool leaving = false; // the model fades out for the next one: its place in retiredSlots_ is spoken for
+        bool heard() const noexcept { return std::max(mix[0], mix[1]) > 0.0f; }
+        void restart() noexcept { // everything but the model
+            mix.fill(0.0f);
+            inGain = outGain = 1.0f;
+            gainsValid = wasOn = leaving = false;
+            settleLeft = 0;
+        }
+    };
+    static bool isPedal(int pedal) noexcept { return pedal >= 0 && pedal < kNumPedals; }
+    void playPedal(Pedal& pedal, juce::AudioBuffer<float>& buffer, const PedalParams& params, bool normalize, bool stereoInput,
+                   bool hold) noexcept; // hold: no other model yet
     // Audio thread. A published model goes in only while there is a place for the one it replaces: until collectGarbage()
     // has made one, the pick waits and the old model plays on (05-nam-retire).
     bool canTakePending(const Slot& slot) const noexcept;
     bool takePending(Slot& slot) noexcept;
     // `numSamples` from `start` on with the model in the slot.
-    void runPedal(juce::AudioBuffer<float>& buffer, int start, int numSamples, float inputDb, float outputDb, bool normalize,
+    void runPedal(Pedal& pedal, juce::AudioBuffer<float>& buffer, int start, int numSamples, float inputDb, float outputDb, bool normalize,
                   bool stereoInput, bool enabled) noexcept;
     void endBlock() noexcept; // audio thread, once per host block, after everything that plays a core
 
@@ -517,14 +560,18 @@ private:
 
     static constexpr size_t kRetiredCap = 64;
     std::array<Slot, kNumChannels> slots_;
-    Slot pedalSlot_;
+    std::array<Pedal, kNumPedals> pedals_;
     std::vector<float> pedalDry_;
-    std::array<float, 2> pedalMix_{}; // per channel: one of them may have to wait for its core
-    float pedalInGain_ = 1.0f, pedalOutGain_ = 1.0f;
-    bool pedalSmoothInit_ = false;
     // A model that takes over in the middle of a note answers with a jolt of its own before it settles: up to 30 ms (measured).
     static constexpr double kPedalSettleMs = 30.0;
-    int pedalSettleLeft_ = 0;
+    // The order asked for (two bits a place) and the one that plays. chainMix_: the chain against its input, 1 but for a change.
+    static constexpr unsigned kPedalsAsNumbered = 0b11100100u;
+    std::atomic<unsigned> wantedOrder_{kPedalsAsNumbered};
+    unsigned order_ = kPedalsAsNumbered;
+    static int pedalAt(unsigned order, int place) noexcept { return static_cast<int>((order >> (2 * place)) & 3u); }
+    float chainMix_ = 1.0f;
+    int chainSettleLeft_ = 0;
+    bool chainCalled_ = false, chainPlayed_ = false; // processPedals() ran in this block, in the block before
     std::array<std::atomic<LoadedNam*>, kRetiredCap> retiredSlots_{};
     // Held by collectGarbage() and reset(): one thread at a time cleans, resets or frees models. Never the audio thread.
     std::mutex serviceMutex_;
@@ -547,7 +594,7 @@ private:
     int incomingChannel_ = 0;
     int swapLeft_ = 0;                // samples to the end of the change
     bool playedLast_ = false;         // process() ran in the block before
-    juce::AudioBuffer<float> swapBuffer_;
+    juce::AudioBuffer<float> swapBuffer_; // also the input of the pedals while their order changes
 
     std::atomic<BuzzLaw> buzzLaw_{kNewBuzzLaw};
     std::atomic<LeadLaw> leadLaw_{kNewLeadLaw};
