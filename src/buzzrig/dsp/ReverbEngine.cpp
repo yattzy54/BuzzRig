@@ -13,6 +13,9 @@ constexpr double kShimFeedLpHz = 5600.0;
 // 5-8 dB less energy below 250 Hz than its plain Reverb (impulse octave levels, reverb_1_0.5 vs reverb_0_0.5);
 // on real guitar (shimmer_mid_A01..A06) this low end dominated the wet level.
 constexpr double kShimWetHpHz = 200.0;
+// FREEZE on an empty Shimmer: what counts as empty (peak in the delay lines, -80 dBFS) and as a note (input, -40 dBFS).
+constexpr float kFreezeEmpty = 1.0e-4f;
+constexpr float kFreezeOnset = 1.0e-2f;
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kTwoPi = 6.28318530717958647692;
 constexpr float kPredelayMs = 21.27f; // + shortest FDN line (29.73 ms) = 51.0 ms total onset
@@ -218,7 +221,41 @@ void FdnShimmerReverb::configureMode(Mode mode) noexcept {
     fbParamsValid_ = false;
 }
 
+float FdnShimmerReverb::networkPeak() const noexcept {
+    float peak = 0.0f;
+    for (int i = 0; i < kNumLines; ++i)
+        for (int k = 0; k < delayMaxLen_[i]; ++k)
+            peak = std::max(peak, std::abs(delayBufs_[i][k]));
+    return peak;
+}
+
+// Called for every sample with FREEZE pressed until the tail is held. True: hold it from here on.
+bool FdnShimmerReverb::freezeMayHold() noexcept {
+    if (freezeStage_ == FreezeStage::released) { // just pressed
+        if (freezeAmount_ > 0.0f || networkPeak() >= kFreezeEmpty) {
+            freezeStage_ = FreezeStage::held;
+            return true;
+        }
+        freezeStage_ = FreezeStage::waiting;
+    }
+    if (freezeStage_ == FreezeStage::waiting) {
+        int read = predelayWrite_ - predelayLen_; // what enters the network now, not what is still on its way to it
+        if (read < 0) read += predelayLen_ + 1;
+        if (std::max(std::abs(predelayBuf_[read]), std::abs(predelaySide_[read])) < kFreezeOnset)
+            return false;
+        freezeStage_ = FreezeStage::gathering;
+        const float decaySeconds = 0.20f + 14.8f * smoothDecay_;
+        freezeGatherLeft_ = static_cast<int>(static_cast<float>(sampleRate_) * std::clamp(0.25f * decaySeconds, 0.1f, 1.0f));
+    }
+    if (--freezeGatherLeft_ > 0)
+        return false;
+    freezeStage_ = networkPeak() >= kFreezeEmpty ? FreezeStage::held : FreezeStage::waiting;
+    return freezeStage_ == FreezeStage::held;
+}
+
 void FdnShimmerReverb::clearAudioState() {
+    freezeStage_ = FreezeStage::released;
+    freezeGatherLeft_ = 0;
     freezeAmount_ = 0.0f;
     freezeWetPower_ = freezeReferencePower_ = 0.0f;
     freezeHoldSamples_ = 0;
@@ -424,11 +461,6 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
     const float targetLogHc = std::log(targetHighCut);
 
     if (!paramsInitialized_) {
-        if (freezeTarget) {
-            freezeAmount_ = 1.0f;
-            for (int i = 0; i < kNumLines; ++i)
-                frozenDelaySamples_[i] = static_cast<int>(std::round(delayBaseSamples_[i]));
-        }
         smoothMix_ = targetMix;
         smoothPitchRatio_ = targetRatio;
         smoothShimmer_ = targetShim;
@@ -541,15 +573,18 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             const float shim = smoothShimmer_;
             if (separateShimmer)
                 smoothPitchRatio_ = smoothCoef_ * smoothPitchRatio_ + oneMinusSamp * targetRatio;
+            if (!freezeTarget)
+                freezeStage_ = FreezeStage::released;
+            const bool hold = freezeTarget && (freezeStage_ == FreezeStage::held || freezeMayHold());
             // A fixed integer delay and an orthogonal matrix conserve the
             // energy already in the network. Crossfade at capture/release;
             // keep the normal filters and pitch grains running for release.
-            if (freezeTarget && freezeAmount_ == 0.0f) {
+            if (hold && freezeAmount_ == 0.0f) {
                 for (int i = 0; i < kNumLines; ++i)
                     frozenDelaySamples_[i] = static_cast<int>(std::round(delayBaseSamples_[i]
                         + std::sin(kTwoPi * lfoPhase_[i]) * lfoDepthSamples_));
             }
-            if (freezeTarget)
+            if (hold)
                 freezeAmount_ = std::min(1.0f, freezeAmount_ + freezeStep_);
             else if (freezeAmount_ > 0.0f)
                 freezeAmount_ = std::max(0.0f, freezeAmount_ - freezeStep_);

@@ -637,14 +637,16 @@ int main() {
         const bool bypassTail = p->getTailLengthSeconds() == 30.0;
         p->setStateInformation(holdState.getData(), static_cast<int>(holdState.getSize()));
         const bool restored = std::isinf(p->getTailLengthSeconds());
-        appendSamples(*p, audio, static_cast<int>(SR), BS, SR, -1, 1.0f, true, 55.0);
+        appendSamples(*p, audio, static_cast<int>(SR), BS, SR); // a pause: nothing of the held sound may come back
         const auto reset = measureRange(audio, static_cast<int>(2 * SR), static_cast<int>(3 * SR));
+        appendSamples(*p, audio, static_cast<int>(2 * SR), BS, SR, -1, 1.0f, true, 55.0); // 14-shimmer-freeze: FREEZE takes the next note
+        const auto next = measureRange(audio, static_cast<int>(4 * SR), static_cast<int>(5 * SR));
         p->setStateInformation(oldState.getData(), static_cast<int>(oldState.getSize()));
         const bool oldOff = p->getAPVTS().getRawParameterValue(kShimmerFreeze)->load() == 0.0f
             && p->getTailLengthSeconds() == 30.0;
         rep.check("freeze-state-tail", infiniteTail && bypassTail && restored && oldOff
                     && held.peakL > 0.001f && reset.finite && toDb(reset.peakL) < kFloorDb
-                    && toDb(reset.peakR) < kFloorDb,
+                    && toDb(reset.peakR) < kFloorDb && next.finite && next.peakL > 0.001f,
                   "held=" + std::to_string(toDb(held.peakL)) + " reset=" + std::to_string(toDb(reset.peakL))
                   + " infinite=" + std::to_string(infiniteTail) + " bypass=" + std::to_string(bypassTail)
                   + " restored=" + std::to_string(restored) + " oldOff=" + std::to_string(oldOff));

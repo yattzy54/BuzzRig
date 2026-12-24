@@ -532,7 +532,9 @@ int main(int argc, char** argv) {
         apply(p, Card{4, 4.5, 6500, 0, 100, 1, 0});
         prepare(p, sr, 512);
         const auto out = run(p, signal(sr, 10.0, 10.0), 512);
-        check(peak(out, 0, out.getNumSamples()) == 0.0, "Freeze from silence stays silent (input closed)");
+        // Was silent for ever (14-shimmer-freeze): it now waits for the note, builds up for 1 s and holds that.
+        const double early = rmsDb(out, 2 * s1, s1), late = rmsDb(out, 9 * s1, s1);
+        check(early > -60 && std::abs(late - early) <= 1.0, "Freeze pressed before the first note holds it", num(early, 2) + " -> " + num(late, 2) + " dB");
     }
     {   // Offline render: non-realtime flag and odd block size give the same samples as 512.
         Buf out[2];

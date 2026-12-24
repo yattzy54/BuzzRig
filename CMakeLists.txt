@@ -822,6 +822,17 @@ target_link_libraries(buzzrig_postfx_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# FREEZE pressed before there is anything to hold (v3 card 14-shimmer-freeze): core and real processor.
+add_executable(buzzrig_shimmer_freeze_test tests/buzzrig_shimmer_freeze_test.cpp)
+target_include_directories(buzzrig_shimmer_freeze_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_shimmer_freeze_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_shimmer_freeze_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Module card JSON adapter (v3 stage 03a): pure juce_core, shared by BuzzRig and the satellites.
 add_library(buzzrig_card STATIC src/card/ModuleCard.cpp)
 target_include_directories(buzzrig_card PUBLIC src)

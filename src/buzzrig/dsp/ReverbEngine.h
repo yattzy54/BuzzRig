@@ -19,6 +19,9 @@ public:
 
     void prepare(double sampleRate, int maxBlockSize = 2048);
     void reset();
+    // freeze (Mode::Shimmer only) holds the tail that sounds now, and new notes do not enter it. Pressed on an empty Shimmer, also
+    // when it comes pressed with a project or with Shimmer On, it waits for the first note above -40 dBFS, lets the tail build up
+    // for a quarter of Decay (0.1 .. 1 s) and holds it then; until then the Shimmer sounds as without it (14-shimmer-freeze).
     // mix 0..1: wet = min(1, mix / 0.75), dry = min(1, (1 - mix) / 0.25) (reference law, see .cpp).
     void process(juce::AudioBuffer<float>& buffer,
                  bool enabled,
@@ -148,6 +151,9 @@ private:
     };
 
     void clearAudioState();
+    enum class FreezeStage { released, waiting, gathering, held };
+    bool freezeMayHold() noexcept;
+    float networkPeak() const noexcept;
     void configureMode(Mode mode) noexcept;
     void updateFilterParams(float lowCutHz, float highCutHz, bool darkMode) noexcept;
     void updateFeedbackParams(float decay, float shimmerAmt, bool darkMode) noexcept;
@@ -191,6 +197,8 @@ private:
     std::array<std::array<Biquad, 2>, 2> stereoPitchLP_;
     float lastStereoPitchCutoff_ = -1.0f;
     float smoothPitchRatio_ = 2.0f;
+    FreezeStage freezeStage_ = FreezeStage::released;
+    int freezeGatherLeft_ = 0;
     float freezeAmount_ = 0.0f;
     float freezeStep_ = 0.0f;
     float freezePowerCoef_ = 0.0f;
