@@ -74,6 +74,10 @@ SHA-256 — первые 12 знаков. Подпись ad hoc, проверк�
 
 Предложение: пусть `install_plugins.sh` после установки пишет `git rev-parse HEAD` и SHA-256 бандлов в файл рядом с `build-install`. В самом бандле это потребует правки до подписи.
 
+## Обновление до `e150138`, 24.12.2026 10:22
+
+`11-mir-level`. BuzzRig AU `9f66514631a9`, VST3 `0e9fe6a67ed8`, Standalone `470d0ca8b914`. `check_bundles.py --auval`: все строки PASS, auval 11 из 11. Параметры не менялись. Полный CTest 116 из 116. В чек-листе строка 0.43.
+
 ## Обновление до `ce0e627`, 24.12.2026 06:49
 
 `25-flanger`, `25-air`, `25-freeze`, `25-cloud`, `26-crush`, `24-lead`, `11-cab-96k`, `05-nam-retire`. BuzzRig AU `9f06f21e7aec`, VST3 `02d83d7b7265`, Standalone `3cb5000844c9`; переподписан BuzzRig Grit AU. `check_bundles.py --auval`: все строки PASS, auval 11 из 11. `plugins.json`: у BuzzRig 381 параметр, двадцать с hint 16 и четыре `boost*` с hint 17 в конце. `check_upgrade.py` против `63d5688`: 57 PASS, 0 FAIL. Полный CTest 116 из 116. В чек-листах строки 0.34–0.42 и 0.9.
