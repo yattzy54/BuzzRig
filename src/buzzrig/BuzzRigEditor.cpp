@@ -14,7 +14,6 @@ constexpr int kDlyShift = -136, kRevShift = -252; // POST-FX: room for the Shimm
 constexpr int kWowShift = -161;                   // PITCH: BEND stands at x 24
 constexpr int kOctX = 440, kOctY = 52, kOctW = 340; // OCT
 constexpr int kSubAirX = 796, kSubAirW = 320;      // SUB + AIR
-constexpr int kModCardX = 359, kModCardW = 204, kModCardGap = 14, kModCardY = 52; // MOD: centred pair
 constexpr int kTopNavH = 56;
 constexpr int kGlobalBarH = 98; // y = 56..154
 constexpr int kStageY = kTopNavH + kGlobalBarH; // 154
@@ -28,17 +27,6 @@ juce::String midiToNoteName(int midi) {
     const int pc = ((midi % 12) + 12) % 12;
     const int oct = (midi / 12) - 1;
     return juce::String(kNoteNames[pc]) + juce::String(oct);
-}
-
-// Screen-printed breakbeat motif. Each group of four bars represents one sixteenth.
-void drawBreakPrint(juce::Graphics& g, juce::Rectangle<float> area, juce::Colour ink, int offset) {
-    constexpr float hits[] = {1.f,.12f,.32f,.16f,.92f,.24f,.44f,.14f,.32f,.26f,.88f,.16f,1.f,.28f,.42f,.58f};
-    const float step = area.getWidth() / 64.f;
-    g.setColour(ink);
-    for (int i = 0; i < 64; ++i) {
-        const float h = area.getHeight() * hits[(i / 4 + offset) % 16] * (1.f - .21f * static_cast<float>(i % 4));
-        g.fillRect(area.getX() + step * static_cast<float>(i), area.getCentreY() - h * .5f, step * .68f, h);
-    }
 }
 
 // The four sections with a switch of their own and one shared by the pair (24-sections); nullopt for the other tabs.
@@ -234,10 +222,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addChildComponent(postFxPage_);
 
     // 16-ui-tract: module cards; PITCH and MOD have room on their only page
-    modPage_.addAndMakeVisible(flangerCard_);
-    modPage_.addAndMakeVisible(preEqCard_);
     for (auto* card : {&namAmpCard_, &piezoCard_, &secondAmpCard_}) ampPages_.page(1).addAndMakeVisible(*card);
-    eqPages_.page(1).addAndMakeVisible(palmEqCard_);
     for (auto* card : {&irSlotsCard_, &alignCard_, &secondCabCard_}) cabPages_.page(1).addAndMakeVisible(*card);
     cabPages_.page(2).addAndMakeVisible(irBallCard_);
     eqMain_.addAndMakeVisible(eqPositionRow_);
@@ -271,18 +256,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     octOnBtn_.getProperties().set("ledPos", "right");
 
     // 2. PRE-FX PAGE (OD, DRT, PHSR, CHR)
-
-    kPhsrRate_  = &addKnob(modPage_, param::kPhsrRate,  "RATE",     palette::kTeal, false, " Hz", 2, false, true, "apiStepped");
-    kPhsrDepth_ = &addKnob(modPage_, param::kPhsrDepth, "DEPTH",    palette::kTeal, false, "",    1, false, true, "apiStepped");
-    kPhsrFb_    = &addKnob(modPage_, param::kPhsrFb,    "FEEDBACK", palette::kTeal, false, "",    1, false, true, "apiStepped");
-    kPhsrMix_   = &addKnob(modPage_, param::kPhsrMix,   "MIX",      palette::kTeal, false, "",    1, false, true, "apiStepped");
-    setupToggle(modPage_, phsrOnBtn_, param::kPhsrOn, palette::kTeal, "footswitch");
-
-    kChrRate_  = &addKnob(modPage_, param::kChrRate,  "RATE",     palette::kTextPrimary, false, " Hz", 2, false, true, "apiStepped");
-    kChrDepth_ = &addKnob(modPage_, param::kChrDepth, "DEPTH",    palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
-    kChrFb_    = &addKnob(modPage_, param::kChrFb,    "FEEDBACK", palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
-    kChrMix_   = &addKnob(modPage_, param::kChrMix,   "MIX",      palette::kTextPrimary, false, "",    1, false, true, "apiStepped");
-    setupToggle(modPage_, chrOnBtn_, param::kChrOn, palette::kCyan, "footswitch");
 
     // Pedal NAM strip (05-pedal-nam parameters, 05-pedal-ui controls)
     setupNamTab();
@@ -614,7 +587,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
             auto* prm = a.getParameter(id);
             values.push_back({prm, prm->convertTo0to1(0.0f)});
         };
-        if (mode == 0) {
+        if (preEqShown_) {
+            for (auto* id : param::kPreEqGain) zero(id);
+        } else if (mode == 0) {
             for (int i = 0; i < 9; ++i) zero(param::kEqBand[i]);
         } else if (mode == 1) {
             zero(param::kApiLfGain); zero(param::kApiLmfGain); zero(param::kApiHmfGain); zero(param::kApiHfGain); zero(param::kApiOut);
@@ -806,12 +781,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     refreshRadioCard();
     setupMultivoicer();
 
-    // ---- MOD: Flanger (25-flanger) ----
-    for (const auto& [control, id] : {std::pair{"on", param::kFlangerOn}, std::pair{"rate", param::kFlangerRate}, std::pair{"depth", param::kFlangerDepth},
-                                      std::pair{"feedback", param::kFlangerFeedback}, std::pair{"mix", param::kFlangerMix}})
-        connectControl(flangerCard_, control, id);
-    refreshFlangerCard();
-
     // ---- POST-FX: CHORD HOLD (25-freeze) ----
     postFxPages_.page(2).addAndMakeVisible(chordHoldCard_);
     for (const auto& [control, id] : {std::pair{"on", param::kSfreezeOn}, std::pair{"hold", param::kSfreezeHold}, std::pair{"level", param::kSfreezeLevel},
@@ -825,13 +794,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         connectControl(crushCard_, control, id);
     refreshCrushCard();
 
-    // ---- MOD: Pre-EQ (10-eq-connect) ----
-    connectControl(preEqCard_, param::kPreEqOn, param::kPreEqOn);
-    for (int i = 0; i < PreEq::kBands; ++i)
-        for (const char* id : {param::kPreEqFreq[i], param::kPreEqQ[i], param::kPreEqGain[i]})
-            connectControl(preEqCard_, id, id);
-    refreshPreEqLaw();
-    refreshPreEqCard();
+    setupModTab();
 
     setupPreFx();
     setupTranceGate();
@@ -849,7 +812,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // ---- POST-FX pages (PageSwitch) and Tremolo (23-tremolo) ----
     // 16-ui-tract: the canvas art belongs to page 1 of its tab
-    for (auto* pages : {&ampPages_, &cabPages_, &eqPages_, &creativePages_})
+    for (auto* pages : {&ampPages_, &cabPages_, &creativePages_})
         pages->onChange = [this](int) {
             refreshGlassAmp();
             refreshLearnLayer();
@@ -1250,24 +1213,9 @@ void BuzzRigEditor::connectSegments(EffectCard::Segments& control, const char* p
 void BuzzRigEditor::refreshPreEqLaw() {
     const bool own = processor_.hasPreEqOwnSwitch();
     if (std::exchange(preEqOwnShown_, own) == own) return;
-    if (auto* b = dynamic_cast<juce::TextButton*>(preEqCard_.control(param::kPreEqOn)))
-        b->setTooltip(tips::forControl(own ? "preEqOwn" : "preEqLinked"));
+    preEqOnBtn_.setTooltip(tips::forControl(own ? "preEqOwn" : "preEqLinked"));
     modSecBtn_.setTooltip(sectionTip(BuzzRigProcessor::Area::Mod));
     navBar_.setPreEqInMod(!own);
-}
-
-void BuzzRigEditor::refreshPreEqCard() {
-    const bool on = processor_.isPreEqOn();
-    const bool muted = !on && processor_.getAPVTS().getRawParameterValue(param::kPreEqOn)->load() >= 0.5f; // an old rig, MOD is off
-    const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
-    const juce::String text = on ? "ON" : muted ? "MOD OFF" : "OFF";
-    if (preEqCard_.getState() != state || preEqCard_.stateText() != text) preEqCard_.setState(state, muted ? text : juce::String());
-}
-
-void BuzzRigEditor::refreshFlangerCard() {
-    const bool on = processor_.getAPVTS().getRawParameterValue(param::kFlangerOn)->load() >= 0.5f
-                    && processor_.isSectionOn(BuzzRigProcessor::Area::Mod);
-    showCard(flangerCard_, processor_.isSectionOn(BuzzRigProcessor::Area::Mod), on);
 }
 
 // A card that a section switch holds says so, whatever its own control says.
@@ -1929,10 +1877,13 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     postFxPage_.setVisible(tab == ActiveTab::PostFx);
     ampPages_.setButtonsVisible(tab == ActiveTab::Amp);
     cabPages_.setButtonsVisible(tab == ActiveTab::Ir, 1);
-    eqPages_.setButtonsVisible(tab == ActiveTab::Eq);
     creativePages_.setButtonsVisible(tab == ActiveTab::Creative);
     postFxPages_.setButtonsVisible(tab == ActiveTab::PostFx);
 
+    if (tab == ActiveTab::Mod) refreshModTab();
+    if (tab == ActiveTab::Eq) refreshPreEqPane();
+
+    palmStrip_.setVisible(tab == ActiveTab::Eq);
     navBar_.setActiveTab(static_cast<int>(tab));
     refreshGlassAmp();
     refreshIrSlots();
@@ -2012,7 +1963,7 @@ void BuzzRigEditor::refreshHeldPedals() {
         {wowOnBtn_, pitch, "PITCH"},    {octOnBtn_, pitch, "PITCH"},   {odOnBtn_, drive, "DRIVE"},     {drtOnBtn_, drive, "DRIVE"},
         {grindOnBtn_, drive, "DRIVE"},  {fuzzOnBtn_, drive, "DRIVE"},  {hm2OnBtn_, drive, "DRIVE"},
         {pedalNamOnBtn_[0], drive, "DRIVE"}, {pedalNamOnBtn_[1], drive, "DRIVE"}, {pedalNamOnBtn_[2], drive, "DRIVE"},
-        {pedalNamOnBtn_[3], drive, "DRIVE"},  {phsrOnBtn_, mod, "MOD"},       {chrOnBtn_, mod, "MOD"},
+        {pedalNamOnBtn_[3], drive, "DRIVE"},  {phsrOnBtn_, mod, "MOD"},       {chrOnBtn_, mod, "MOD"},       {flangerFoot_, mod, "MOD"},
         {compOnBtn_, pre, "PRE-FX"},    {tgOnBtn_, pre, "PRE-FX"},     {dlyOnBtn_, post, "POST-FX"},   {revOnBtn_, post, "POST-FX"},
         {shimmerOnBtn_, post, "POST-FX"}, {shimmerFreezeBtn_, post, "POST-FX"}, {tremOnBtn_, post, "POST-FX"}, {rdlOnBtn_, post, "POST-FX"}};
     for (const auto& p : pedals) {
@@ -2336,6 +2287,155 @@ void BuzzRigEditor::showTranceGate(bool shown) {
     canvas_.repaint();
 }
 
+// 16-ui-mod-eq: the three pedals of MOD, and the Pre-EQ with its button among the models of the EQ tab.
+void BuzzRigEditor::setupModTab() {
+    modPage_.addAndMakeVisible(modTab_);
+    modTab_.onPreEq = [this] {
+        showPreEq(true);
+        switchTab(ActiveTab::Eq);
+    };
+    modTab_.preEq.setTooltip("PRE-EQ: opens the EQ tab on the Pre-EQ, which plays behind the pedals of MOD. It changes no setting");
+
+    const auto knob = [this](juce::Component& on, const char* id, const char* title, const char* suffix, int decimals) {
+        auto* k = &addKnob(on, id, title, palette::kCyan, false, suffix, decimals, false, true);
+        k->slider->setComponentID(id);
+        return k;
+    };
+    const auto place = [](ModTab::Body& body, size_t at, KnobUnit* k) { body.knobs[at] = {k->slider.get(), k->title.get(), k->value.get()}; };
+    const auto foot = [this](ModTab::Body& body, juce::TextButton& b, const char* id) {
+        setupToggle(body, b, id, palette::kCyan, "footswitch");
+        b.setComponentID(id);
+        b.getProperties().set("ledPos", "right");
+        body.foot = &b;
+        body.resized();
+    };
+    kPhsrRate_  = knob(modTab_.phaser, param::kPhsrRate,  "RATE",     " Hz", 2);
+    kPhsrDepth_ = knob(modTab_.phaser, param::kPhsrDepth, "DEPTH",    "",    1);
+    kPhsrFb_    = knob(modTab_.phaser, param::kPhsrFb,    "FEEDBACK", "",    1);
+    kPhsrMix_   = knob(modTab_.phaser, param::kPhsrMix,   "MIX",      "",    1);
+    kFlangerRate_  = knob(modTab_.flanger, param::kFlangerRate,     "RATE",     " Hz", 2);
+    kFlangerDepth_ = knob(modTab_.flanger, param::kFlangerDepth,    "DEPTH",    "%",   0);
+    kFlangerFb_    = knob(modTab_.flanger, param::kFlangerFeedback, "FEEDBACK", "%",   0);
+    kFlangerMix_   = knob(modTab_.flanger, param::kFlangerMix,      "MIX",      "%",   0);
+    kChrRate_  = knob(modTab_.chorus, param::kChrRate,  "RATE",     " Hz", 2);
+    kChrDepth_ = knob(modTab_.chorus, param::kChrDepth, "DEPTH",    "",    1);
+    kChrFb_    = knob(modTab_.chorus, param::kChrFb,    "FEEDBACK", "",    1);
+    kChrMix_   = knob(modTab_.chorus, param::kChrMix,   "MIX",      "",    1);
+    const std::pair<ModTab::Body*, std::array<KnobUnit*, 4>> pedals[] = {
+        {&modTab_.phaser, {kPhsrRate_, kPhsrDepth_, kPhsrFb_, kPhsrMix_}},
+        {&modTab_.flanger, {kFlangerRate_, kFlangerDepth_, kFlangerFb_, kFlangerMix_}},
+        {&modTab_.chorus, {kChrRate_, kChrDepth_, kChrFb_, kChrMix_}}};
+    for (const auto& [body, knobs] : pedals)
+        for (size_t i = 0; i < knobs.size(); ++i) place(*body, i, knobs[i]);
+    foot(modTab_.phaser, phsrOnBtn_, param::kPhsrOn);
+    foot(modTab_.flanger, flangerFoot_, param::kFlangerOn);
+    foot(modTab_.chorus, chrOnBtn_, param::kChrOn);
+
+    // the Pre-EQ
+    eqMain_.addChildComponent(preEqPane_);
+    canvas_.addChildComponent(palmStrip_); // below the rack, beside the amps: the tab has no room for it
+    for (int i = 0; i < PreEqPane::kBands; ++i) {
+        KnobUnit* gain = &addKnob(preEqPane_, param::kPreEqGain[i], "GAIN", palette::kTextPrimary, true, " dB", 1, true);
+        KnobUnit* freq = knob(preEqPane_, param::kPreEqFreq[i], "FREQ", " Hz", 0);
+        KnobUnit* q = knob(preEqPane_, param::kPreEqQ[i], "Q", "", 1);
+        gain->slider->setComponentID(param::kPreEqGain[i]);
+        freq->customFormat = [](float v) { return v >= 1000.0f ? juce::String(v / 1000.0f, 2) + " kHz" : juce::String(juce::roundToInt(v)) + " Hz"; };
+        auto& band = preEqPane_.bands[static_cast<size_t>(i)];
+        band.gain = {gain->slider.get(), gain->title.get(), gain->value.get()};
+        band.freq = {freq->slider.get(), freq->title.get(), freq->value.get()};
+        band.q = {q->slider.get(), q->title.get(), q->value.get()};
+        for (KnobUnit* k : {gain, freq, q})
+            k->slider->onValueChange = [this, k] {
+                if (!k->value->isBeingEdited())
+                    k->value->setText(formatKnob(*k, static_cast<float>(k->slider->getValue())), juce::dontSendNotification);
+                invalidateEqCurve();
+            };
+    }
+    setupToggle(preEqPane_, preEqOnBtn_, param::kPreEqOn, palette::kCyan, "footswitch");
+    preEqOnBtn_.setComponentID(param::kPreEqOn);
+    preEqOnBtn_.getProperties().set("ledPos", "right");
+    preEqOnBtn_.setTooltip(tips::forControl("preEqOwn"));
+    preEqPane_.foot = &preEqOnBtn_;
+    preEqPane_.resized();
+
+    preEqViewBtn_.setComponentID("preEqView");
+    preEqViewBtn_.getProperties().set("btnStyle", "ghost");
+    preEqViewBtn_.setTooltip("PRE-EQ: shows the Pre-EQ, before the Amp. It plays together with the console EQ. Changes no setting");
+    preEqViewBtn_.setHasFocusOutline(true);
+    preEqViewBtn_.onClick = [this] { showPreEq(true); };
+    eqMain_.addAndMakeVisible(preEqViewBtn_);
+    eqModeSel_.onPicked = [this] { showPreEq(false); };
+
+    refreshPreEqLaw();
+    refreshPreEqPane();
+    refreshModTab();
+}
+
+// Message thread only: what the screens of MOD show. The phase moves them only while there is something to show.
+void BuzzRigEditor::refreshModTab() {
+    const auto& apvts = processor_.getAPVTS();
+    const auto read = [&](const char* id) { return apvts.getRawParameterValue(id)->load(); };
+    const bool runs = processor_.isSectionOn(BuzzRigProcessor::Area::Mod);
+    const bool signal = processor_.getInputLevelDb() > -60.0f;
+    const bool stereo = read(param::kStereoIn) >= 0.5f && processor_.getMainBusNumInputChannels() >= 2;
+    const double sr = processor_.getSampleRate() > 1000.0 ? processor_.getSampleRate() : 48000.0;
+    struct Ids { ModTab::Body& body; const char* v[4]; const char* on; };
+    const Ids pedals[] = {
+        {modTab_.phaser, {param::kPhsrRate, param::kPhsrDepth, param::kPhsrFb, param::kPhsrMix}, param::kPhsrOn},
+        {modTab_.flanger, {param::kFlangerRate, param::kFlangerDepth, param::kFlangerFeedback, param::kFlangerMix}, param::kFlangerOn},
+        {modTab_.chorus, {param::kChrRate, param::kChrDepth, param::kChrFb, param::kChrMix}, param::kChrOn}};
+    for (size_t i = 0; i < std::size(pedals); ++i) {
+        ModTab::State s;
+        for (size_t k = 0; k < 4; ++k) s.v[k] = read(pedals[i].v[k]);
+        s.on = read(pedals[i].on) >= 0.5f;
+        s.runs = runs;
+        s.signal = signal;
+        s.stereo = stereo;
+        s.sampleRate = sr;
+        s.phase = runs && s.on && signal ? processor_.getModPhase(static_cast<int>(i)) : 0.0f;
+        pedals[i].body.show(s);
+    }
+    modTab_.showSection(runs);
+}
+
+void BuzzRigEditor::showPreEq(bool shown) {
+    if (shown == preEqShown_) return;
+    preEqShown_ = shown;
+    const int mode = std::clamp(static_cast<int>(std::lround(processor_.getAPVTS().getRawParameterValue(param::kEqMode)->load())), 0, 3);
+    preEqPane_.setVisible(shown);
+    eqClassicPane_.setVisible(!shown && mode == 0);
+    eqApiPane_.setVisible(!shown && mode == 1);
+    eqSslPane_.setVisible(!shown && mode == 2);
+    eqNevePane_.setVisible(!shown && mode == 3);
+    doublerLayoutBox_.setVisible(!shown);
+    eqPositionRow_.setVisible(!shown);
+    eqModeSel_.setAside(shown);
+    eqFlatBtn_.toFront(false);
+    preEqViewBtn_.toFront(false);
+    eqModeSel_.toFront(false);
+    eqCurveCacheValid_ = false;
+    refreshPreEqPane();
+    refreshLearnLayer();
+    canvas_.repaint(stageRect_.getSmallestIntegerContainer().expanded(20));
+}
+
+void BuzzRigEditor::refreshPreEqPane() {
+    const auto& apvts = processor_.getAPVTS();
+    const bool plays = processor_.isPreEqOn();
+    const bool asked = apvts.getRawParameterValue(param::kPreEqOn)->load() >= 0.5f;
+    const int mode = std::clamp(static_cast<int>(std::lround(apvts.getRawParameterValue(param::kEqMode)->load())), 0, 3);
+    static constexpr const char* kNames[] = {"CLASSIC", "AMERICAN EQ", "BRITISH CONSOLE", "BRITISH VINTAGE"};
+    const bool console = apvts.getRawParameterValue(param::kEqSecOn)->load() >= 0.5f;
+    preEqPane_.show(plays ? "ON" : asked ? "BYPASSED" : "OFF",
+                    juce::String("PLAYS TOGETHER WITH THE CONSOLE EQ (") + kNames[mode] + (console ? ", ON)" : ", OFF)")
+                        + ". THE SWITCH OF THE EQ TAB IS FOR THE CONSOLE EQ ONLY");
+    const auto text = juce::String::fromUTF8(plays ? "\xe2\x97\x8f PRE-EQ" : "\xe2\x97\x8b PRE-EQ");
+    if (preEqViewBtn_.getButtonText() != text) preEqViewBtn_.setButtonText(text);
+    preEqViewBtn_.setToggleState(preEqShown_, juce::dontSendNotification);
+    if (preEqShown_ && plays != preEqPlayed_) invalidateEqCurve();
+    preEqPlayed_ = plays;
+}
+
 // 16-ui-nam: the controls of the four slots; their ids are those of their parameters.
 void BuzzRigEditor::setupNamTab() {
     for (int p = 0; p < NamTab::kSlots; ++p) {
@@ -2602,6 +2702,8 @@ void BuzzRigEditor::timerCallback() {
 
     refreshPreEqLaw();
     refreshHeldPedals();
+    if (activeTab_ == ActiveTab::Eq)
+        refreshPreEqPane();
 
     // Update section bypass icons
     for (int i = 0; i < SignalChainNavBar::kTabs; ++i)
@@ -2708,8 +2810,7 @@ void BuzzRigEditor::timerCallback() {
             values[4] = read(param::kTgTrigger);
             break;
         case ActiveTab::Mod:
-            refreshFlangerCard();
-            refreshPreEqCard();
+            refreshModTab();
             values[0] = read(param::kPhsrOn);
             values[1] = read(param::kChrOn);
             values[2] = processor_.isSectionOn(BuzzRigProcessor::Area::Mod) ? 1.0f : 0.0f;
@@ -2855,10 +2956,10 @@ void BuzzRigEditor::syncEqModeUI(int eqMode, bool sslIsG) {
     lastEqModeUI_ = eqMode;
     lastSslIsGUI_ = sslIsG;
 
-    eqClassicPane_.setVisible(eqMode == 0);
-    eqApiPane_.setVisible(eqMode == 1);
-    eqSslPane_.setVisible(eqMode == 2);
-    eqNevePane_.setVisible(eqMode == 3);
+    eqClassicPane_.setVisible(eqMode == 0 && !preEqShown_);
+    eqApiPane_.setVisible(eqMode == 1 && !preEqShown_);
+    eqSslPane_.setVisible(eqMode == 2 && !preEqShown_);
+    eqNevePane_.setVisible(eqMode == 3 && !preEqShown_);
 
     const bool lfP = *processor_.getAPVTS().getRawParameterValue(param::kApiLfPeak) >= 0.5f;
     const bool hfP = *processor_.getAPVTS().getRawParameterValue(param::kApiHfPeak) >= 0.5f;
@@ -2923,10 +3024,10 @@ void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds
     };
 
     const auto& apvts = processor_.getAPVTS();
-    const bool eqOn = *apvts.getRawParameterValue(param::kEqSecOn) >= 0.5f;
+    const bool eqOn = preEqShown_ ? processor_.isPreEqOn() : *apvts.getRawParameterValue(param::kEqSecOn) >= 0.5f;
     const int eqModeIdx = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kEqMode))), 0, 3);
     const bool sslIsG = *apvts.getRawParameterValue(param::kSslType) >= 0.5f;
-    const auto modeAccent = (eqModeIdx == 2 && sslIsG) ? juce::Colour{0xffe85b9e}
+    const auto modeAccent = preEqShown_ ? tokens::accent::neonCyan : (eqModeIdx == 2 && sslIsG) ? juce::Colour{0xffe85b9e}
                                                        : EqModeSelector::accentForMode(eqModeIdx);
     const double sr = processor_.getSampleRate() > 1000.0 ? processor_.getSampleRate() : 48000.0;
 
@@ -2949,10 +3050,31 @@ void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds
             g.drawVerticalLine(static_cast<int>(std::round(freqToX(f))), inner.getY(), inner.getBottom());
 
         std::array<float, 24> key{};
-        key[0] = static_cast<float>(eqModeIdx);
+        key[0] = static_cast<float>(preEqShown_ ? 4 : eqModeIdx);
         key[1] = static_cast<float>(sr);
 
-        if (eqModeIdx == 0) {
+        if (preEqShown_) {
+            std::array<PreEq::Coefs, PreEq::kBands> bands{};
+            for (int i = 0; i < PreEq::kBands; ++i) {
+                const float f = *apvts.getRawParameterValue(param::kPreEqFreq[i]), q = *apvts.getRawParameterValue(param::kPreEqQ[i]),
+                            gain = *apvts.getRawParameterValue(param::kPreEqGain[i]);
+                key[2 + 3 * static_cast<size_t>(i)] = f;
+                key[3 + 3 * static_cast<size_t>(i)] = q;
+                key[4 + 3 * static_cast<size_t>(i)] = gain;
+                bands[static_cast<size_t>(i)] = PreEq::rbjPeak(sr, f, q, gain);
+            }
+            if (!eqCurveCacheValid_ || key != eqCurveCacheKey_) {
+                for (size_t i = 0; i < static_cast<size_t>(kEqCurvePoints); ++i) {
+                    const auto z = std::polar(1.0, -2.0 * juce::MathConstants<double>::pi * eqCurveFreqs_[i] / sr);
+                    double db = 0.0;
+                    for (const auto& c : bands)
+                        db += 20.0 * std::log10(std::abs((c.b0 + c.b1 * z + c.b2 * z * z) / (1.0 + c.a1 * z + c.a2 * z * z)));
+                    eqCurveRespDb_[i] = static_cast<float>(db);
+                }
+                eqCurveCacheKey_ = key;
+                eqCurveCacheValid_ = true;
+            }
+        } else if (eqModeIdx == 0) {
             std::array<float, GraphicEQ9::kNumBands> gainsDb{};
             for (int i = 0; i < GraphicEQ9::kNumBands; ++i) {
                 const float v = *apvts.getRawParameterValue(param::kEqBand[i]);
@@ -3090,7 +3212,9 @@ void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds
             g.drawEllipse(finish::disc({nx, ny}, 3.6f), 0.9f);
         };
 
-        if (eqModeIdx == 1) {
+        if (preEqShown_) {
+            for (auto* id : param::kPreEqFreq) drawNode(*apvts.getRawParameterValue(id), tokens::accent::neonCyan);
+        } else if (eqModeIdx == 1) {
             const int fi[4] = {
                 std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kApiLfFreq))), 0, 6),
                 std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kApiLmfFreq))), 0, 6),
@@ -3149,7 +3273,7 @@ void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds
     }
 
     // Mode status badge in top-right of curve glass
-    const juce::String status = eqCurveStatus(eqModeIdx, sslIsG);
+    const juce::String status = preEqShown_ ? juce::String::fromUTF8("PRE-EQ \xc2\xb7 3-BAND") : eqCurveStatus(eqModeIdx, sslIsG);
     g.setColour(eqOn ? modeAccent.withAlpha(0.95f) : tokens::text::muted);
     g.setFont(tokens::typography::monoFont(8.5f, true));
     g.drawText(status, static_cast<int>(inner.getRight() - 200.0f), static_cast<int>(bounds.getY() + 3.0f),
@@ -3216,43 +3340,6 @@ void BuzzRigEditor::paintPitchStage(juce::Graphics& g) { // PITCH: WOW + OCT
     g.setFont(tokens::typography::monoFont(tokens::typography::size::status));
     g.drawText("0% = LAYER OFF", subAir.withY(subAir.getY() + 376.0f).withHeight(16.0f), juce::Justification::centred);
     pedal::plate(g, subAir, "SUB + AIR", "PITCH", layers);
-}
-
-void BuzzRigEditor::paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
-                                   juce::Colour ink, bool lit, const juce::String& state, float windowY, float windowH) {
-    if (!g.clipRegionIntersects(card.expanded(20.f).getSmallestIntegerContainer())) return;
-    // Distinct industrial material finish per stompbox
-    static const juce::uint32 kTop[4] = {0xff2f333a, 0xff332620, 0xff292e36, 0xff2b2f35};
-    static const juce::uint32 kBot[4] = {0xff16181c, 0xff171210, 0xff13161b, 0xff14161a};
-    drawStompboxChassis(g, card, juce::Colour{kTop[index % 4]}, juce::Colour{kBot[index % 4]}, 10.0f, index == 1, true);
-    g.setColour(ink);
-    g.fillRect(card.reduced(30.f, 0.f).withHeight(3.f).translated(0.f, 9.f));
-
-    const auto win = card.reduced(17.f, 0.f).withHeight(windowH).translated(0.f, windowY);
-    drawInsetPanel(g, win, 3.f, tokens::surface::bgBase, ink.withAlpha(lit ? .95f : .45f), false);
-    if (windowH > 80.f)
-        drawBreakPrint(g, win.reduced(10.f, 8.f).withTrimmedTop(47.f), ink.withAlpha(lit ? 1.f : .65f), index * 3);
-    const auto line = win.reduced(11.f, 6.f).withHeight(42.f);
-    g.setColour(ink);
-    g.setFont(tokens::typography::displayFont(35.f, true, .025f));
-    g.drawText(name, line, juce::Justification::centredLeft);
-    g.setFont(tokens::typography::monoFont(11.f, true));
-    g.drawText(state, line, juce::Justification::centredRight);
-
-    drawIndustrialNameplate(g, juce::Rectangle<float>(card.getX() + 20.0f, card.getBottom() - 34.0f, card.getWidth() - 40.0f, 22.0f),
-                            name, lit, sub);
-}
-
-void BuzzRigEditor::paintModStage(juce::Graphics& g) {
-    const auto& apvts = processor_.getAPVTS();
-    const bool sec = processor_.isSectionOn(BuzzRigProcessor::Area::Mod);
-    const float sy = static_cast<float>(kStageY + kModCardY);
-    for (int i = 0; i < 2; ++i) {
-        const bool on = *apvts.getRawParameterValue(i == 0 ? param::kPhsrOn : param::kChrOn) >= 0.5f;
-        paintPedalCard(g, {static_cast<float>(kModCardX + i * (kModCardW + kModCardGap)), sy, static_cast<float>(kModCardW), 396.0f},
-                       i + 2, i == 0 ? "PHSR" : "CHR", i == 0 ? "PHASER" : "CHORUS",
-                       i == 0 ? juce::Colour{0xff54dfed} : juce::Colour{0xffbc9cff}, on && sec, pedal::stateText(sec, on), 200.f, 88.f);
-    }
 }
 
 // Meter and overload LED of the compressor. Repaints only its own strip, and only when what it shows changes.
@@ -3632,7 +3719,8 @@ void BuzzRigEditor::paintEqStage(juce::Graphics& g) {
     }
 
     const int eqModeIdx = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kEqMode))), 0, 3);
-    if (eqModeIdx == 0)      paintEqClassicFaceplate(g, eqBox);
+    if (preEqShown_)         drawIndustrialChassis(g, eqBox, tokens::surface::metalBrushed, tokens::surface::bgPanel, 8.0f);
+    else if (eqModeIdx == 0) paintEqClassicFaceplate(g, eqBox);
     else if (eqModeIdx == 1) paintEqApiFaceplate(g, eqBox);
     else if (eqModeIdx == 3) paintEqNeveFaceplate(g, eqBox);
     else                     paintEqSslFaceplate(g, eqBox);
@@ -3826,11 +3914,11 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
             case ActiveTab::PreFx:  paintPreFxStage(g);  break;
             case ActiveTab::Pitch:  paintPitchStage(g);  break;
             case ActiveTab::Drive:  break; // the tab paints itself
-            case ActiveTab::Mod:    paintModStage(g);    break;
+            case ActiveTab::Mod:    break; // the tab paints itself
             case ActiveTab::Cab:    paintCabStage(g); break;
             case ActiveTab::Ir:     break; // module cards paint themselves
             case ActiveTab::Nam:    break; // the tab paints itself
-            case ActiveTab::Eq:     if (eqPages_.getShownPage() == 0) paintEqStage(g); break;
+            case ActiveTab::Eq:     paintEqStage(g); break;
             case ActiveTab::PostFx: paintPostFxStage(g); break;
         }
     }
@@ -3951,13 +4039,10 @@ void BuzzRigEditor::resized() {
     cloudCard_.setBox({394, 24, 352, 480});
 
     // 16-ui-tract: page buttons and the cards of the planned modules
-    for (auto* pages : {&ampPages_, &cabPages_, &eqPages_, &creativePages_}) pages->layout(drivePage_.getLocalBounds());
-    flangerCard_.setBox({24, kModCardY, 319, 396});
-    preEqCard_.setBox({797, kModCardY, 319, 396});
+    for (auto* pages : {&ampPages_, &cabPages_, &creativePages_}) pages->layout(drivePage_.getLocalBounds());
     namAmpCard_.setBox({24, 24, 420, 480});
     piezoCard_.setBox({460, 24, 300, 480});
     secondAmpCard_.setBox({776, 24, 340, 480});
-    palmEqCard_.setBox({310, 24, 520, 480});
     irSlotsCard_.setBox({24, 24, 740, 480});
     irBallCard_.setBox({24, 24, 1092, 480});
     alignCard_.setBox({780, 24, 336, 314});
@@ -4008,20 +4093,9 @@ void BuzzRigEditor::resized() {
         octOnBtn_.setBounds(pedal::footswitch(oct));
     }
 
-    // MOD page: PHSR + CHR
-    {
-        modSecBtn_.setBounds(kModCardX, 14, 190, 26);
-        auto modCard = [&](int x, KnobUnit* rate, KnobUnit* depth, KnobUnit* fb, KnobUnit* mix, juce::TextButton& on) {
-            // two rows: the second title stays clear of the first readouts, the second readouts of the name window
-            placeKnob(*rate,  x + 26,  kModCardY + 30,  56, 56);
-            placeKnob(*depth, x + 122, kModCardY + 30,  56, 56);
-            placeKnob(*fb,    x + 26,  kModCardY + 122, 56, 56);
-            placeKnob(*mix,   x + 122, kModCardY + 122, 56, 56);
-            on.setBounds(x + 65, kModCardY + 296, 74, 60);
-        };
-        modCard(kModCardX, kPhsrRate_, kPhsrDepth_, kPhsrFb_, kPhsrMix_, phsrOnBtn_);
-        modCard(kModCardX + kModCardW + kModCardGap, kChrRate_, kChrDepth_, kChrFb_, kChrMix_, chrOnBtn_);
-    }
+    // MOD page: the section switch; the pedals are in ModTab
+    modTab_.setBounds(modPage_.getLocalBounds());
+    modSecBtn_.setBounds(24, 14, 190, 26);
 
     driveSecBtn_.setBounds(908, 14, 208, 26);
 
@@ -4099,7 +4173,10 @@ void BuzzRigEditor::resized() {
         eqSslPane_.setBounds(eqLocal);
         eqNevePane_.setBounds(eqLocal);
 
-        eqFlatBtn_.setBounds(640, 129, 60, 24);
+        eqFlatBtn_.setBounds(574, 129, 60, 24);
+        preEqViewBtn_.setBounds(640, 129, 66, 24);
+        preEqPane_.setBounds(eqLocal);
+        palmStrip_.setBounds(756, 690, 360, 34);
         eqModeSel_.setBounds(708, 129, 330, 24);
         eqFlatBtn_.toFront(false);
         eqModeSel_.toFront(false);

@@ -342,7 +342,7 @@ juce::String pageLayout(BuzzRigEditor& editor) {
 // 16-ui-tract: the second pages beside the one of POST-FX (16-ui-shell).
 struct MorePages { int tab; const char* first; const char* second; };
 const MorePages kMorePages[] = {{Nav::Amp, "ampPageMain", "ampPageMore"},
-                                {Nav::Ir, "cabPageMore", "cabPageBall"}, {Nav::Eq, "eqPageMain", "eqPageMore"},
+                                {Nav::Ir, "cabPageMore", "cabPageBall"},
                                 {Nav::Creative, "creativePageMain", "creativePageMore"}}; // 25-cloud
 // What a control of a card is and what it shows before anything is connected.
 juce::String signature(juce::Component* c) {
@@ -376,20 +376,6 @@ struct TractCard {
 // The map of 16-ui-shell, written out from the task cards and the DSP headers (not from ui/TractCards.h).
 std::vector<TractCard> tractCards() {
     std::vector<TractCard> cards;
-    TractCard pre{Nav::Mod, nullptr, "card.preEq", {797, 52, 319, 396}, {{"preEqOn", "button PRE-EQ ON"}}}; // 10-eq-connect
-    cards.push_back({Nav::Mod, nullptr, "card.flanger", {24, 52, 319, 396}, // 25-flanger
-                     {{"on", "button FLANGER ON"}, {"rate", "knob 0.05..5 0.3 Hz"}, {"depth", "knob 0..100 60 %"},
-                      {"feedback", "knob 0..100 40 %"}, {"mix", "knob 0..100 70 %"}}, true});
-    const char* centre[] = {"200", "1500", "4500"};
-    for (int i = 0; i < 3; ++i) {
-        const juce::String n(i + 1);
-        pre.controls.push_back({"band" + n, "caption BAND " + n});
-        pre.controls.push_back({"preEq" + n + "Freq", juce::String("knob 40..16000 ") + centre[i] + " Hz"});
-        pre.controls.push_back({"preEq" + n + "Q", "knob 0.3..8 1"});
-        pre.controls.push_back({"preEq" + n + "Gain", "knob -12..12 0 dB"});
-    }
-    pre.connected = true;
-    cards.push_back(pre);
     cards.push_back({Nav::Amp, "ampPageMore", "card.namAmp", {24, 24, 420, 480}, // 11-nam-amp
                      {{"model", "readout"}, {"select", "button SELECT MODEL"}, {"slot", "switch A|B 0"},
                       {"shared", "caption GAIN, TONE, OUTPUT, NORM: AMP CONTROLS"}, {"namAmpOn", "foot"}}});
@@ -398,9 +384,6 @@ std::vector<TractCard> tractCards() {
     cards.push_back({Nav::Amp, "ampPageMore", "card.secondAmp", {776, 24, 340, 480}, // 21-dual-chain
                      {{"open", "caption CHANNEL SOURCE: NOT DECIDED"}, {"level", "knob"}, {"pan", "knob"},
                       {"mute", "button MUTE"}, {"solo", "button SOLO"}}});
-    cards.push_back({Nav::Eq, "eqPageMore", "card.palmEq", {310, 24, 520, 480}, // 12-palm-eq, dsp/PalmEq.h
-                     {{"freq", "knob 80..250 145 Hz"}, {"q", "knob 0.5..4 1"}, {"maxGr", "knob 0..12 3 dB"},
-                      {"attack", "knob 1..50 5 ms"}, {"release", "knob 20..1000 100 ms"}, {"on", "foot"}}});
     TractCard slots{Nav::Ir, "cabPageMore", "card.irSlots", {24, 24, 740, 480}, {}, true}; // 11-mir-ui: ranges of the parameters of 11-mir-dsp
     for (auto* slot : {"c", "d", "e", "f"}) {
         const juce::String id(slot);
@@ -1228,7 +1211,7 @@ void showTrance(BuzzRigEditor& editor, bool shown) {
     tick(editor);
 }
 const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::Nam, nullptr}, {Nav::PreFx, nullptr}, {Nav::Pitch, "pitchViewPedals"}, {Nav::Pitch, "pitchViewMulti"}, {Nav::Drive, nullptr},
-                             {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
+                             {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, nullptr}, {Nav::Eq, "preEqView"},
                              {Nav::Cab, nullptr}, {Nav::Ir, "cabPageMore"}, {Nav::Ir, "cabPageBall"}, {Nav::PostFx, "postFxPageTime"}, {Nav::PostFx, "postFxPageMod"},
                              {Nav::PostFx, "postFxPageHold"}, {Nav::Creative, "creativePageMain"}, {Nav::Creative, "creativePageMore"},
                              {Nav::PreFx, "toTrance"}};
@@ -1246,6 +1229,7 @@ bool notPressed(juce::Button& b) {
 void go(BuzzRigEditor& editor, const TabView& v) {
     firstOf<Nav>(editor)->onSelectTab(v.tab);
     if (v.tab == Nav::PreFx) showTrance(editor, v.page != nullptr);
+    else if (v.tab == Nav::Eq && v.page == nullptr) firstOf<buzzrig::EqModeSelector>(editor)->onPicked(); // back from the Pre-EQ
     else if (v.page != nullptr) dynamic_cast<juce::Button*>(byId(editor, v.page))->onClick();
     tick(editor);
 }
@@ -1361,7 +1345,7 @@ void gestures(const juce::File& temp) {
             log.host(P::kTremMode, 2.0f);
             log.host(P::kChugAdvEngine, other); // TIGHT shows the knobs of the engine that is chosen
             for (const auto& view : kAllViews) {
-                const int modes = view.tab == Nav::Eq && juce::String(view.page) == "eqPageMain" ? 4 : 1;
+                const int modes = view.tab == Nav::Eq && view.page == nullptr ? 4 : 1;
                 for (int mode = 0; mode < modes; ++mode) {
                     if (modes > 1) log.host(P::kEqMode, static_cast<float>(mode));
                     log.host(P::kAmpChannel, 0.0f); // BRIGHT
@@ -1433,6 +1417,7 @@ void gestures(const juce::File& temp) {
         const std::vector<std::vector<const char*>> gains{{std::begin(P::kEqBand), std::end(P::kEqBand)},
             {P::kApiLfGain, P::kApiLmfGain, P::kApiHmfGain, P::kApiHfGain, P::kApiOut}, {P::kSslLfGain, P::kSslLmfGain, P::kSslHmfGain, P::kSslHfGain},
             {P::kNeveLfGain, P::kNeveMidGain, P::kNeveHfGain, P::kNeveInput, P::kNeveOut}};
+        firstOf<buzzrig::EqModeSelector>(*editor)->onPicked(); // FLAT of the consoles: the walk left the Pre-EQ shown
         for (size_t mode = 0; flat != nullptr && mode < gains.size(); ++mode) {
             log.host(P::kEqMode, static_cast<float>(mode));
             std::vector<std::pair<const char*, int>> want;
@@ -1613,7 +1598,7 @@ juce::String nameOf(const TabView& v) { return (juce::String(v.tab).paddedLeft('
 std::vector<std::pair<TabView, int>> pageViews() { // every page, EQ with each of its four models
     std::vector<std::pair<TabView, int>> out;
     for (const auto& v : kAllViews)
-        for (int mode = 0; mode < (juce::String(v.page) == "eqPageMain" ? 4 : 1); ++mode) out.push_back({v, mode});
+        for (int mode = 0; mode < (v.tab == Nav::Eq && v.page == nullptr ? 4 : 1); ++mode) out.push_back({v, mode});
     return out;
 }
 juce::String nameOf(const std::pair<TabView, int>& v) { return nameOf(v.first) + (v.second > 0 ? "-" + juce::String(v.second) : juce::String()); }
@@ -1931,7 +1916,7 @@ void pages(const juce::File& temp) {
             };
             look(*editor);
         }
-        check(seen == 5 && wrong.isEmpty(), "PG3 the five planned modules stand on their pages, inactive", juce::String(seen) + "; " + wrong.joinIntoString("; "));
+        check(seen == 4 && wrong.isEmpty(), "PG3 the four planned cards stand on their pages, inactive (PALM EQ is a strip)", juce::String(seen) + "; " + wrong.joinIntoString("; "));
     }
 
     { // controls of a page that is not open go on working
@@ -2166,6 +2151,15 @@ int main(int argc, char** argv) {
                 showTrance(*editor, false);
                 everywhere.addArray(ids.back());
             }
+            if (tab == Nav::Eq) { // 16-ui-mod-eq: the Pre-EQ, the other rack of the tab
+                dynamic_cast<juce::Button*>(byId(*editor, "preEqView"))->onClick();
+                std::vector<juce::Component*> pre;
+                collectControls(*editor, *editor, pre);
+                shownIds(*editor, ids.back());
+                inspect(tab, "eq-pre", pre);
+                firstOf<buzzrig::EqModeSelector>(*editor)->onPicked();
+                everywhere.addArray(ids.back());
+            }
             if (tab == Nav::PostFx) { // 23-tremolo: second page inside POST-FX
                 auto* second = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageMod"));
                 auto* first = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageTime"));
@@ -2250,9 +2244,9 @@ int main(int argc, char** argv) {
             {Nav::Nam, {"pedalNamOn", "pedalNamIn"}},
             {Nav::Mod, {"secMod", P::kPhsrOn, P::kPhsrRate, P::kPhsrDepth, P::kPhsrFb, P::kPhsrMix,
                         P::kFlangerOn, P::kFlangerRate, P::kFlangerDepth, P::kFlangerFeedback, P::kFlangerMix,
-                        P::kChrOn, P::kChrRate, P::kChrDepth, P::kChrFb, P::kChrMix, P::kPreEqOn, P::kPreEqFreq[0], P::kPreEqQ[1], P::kPreEqGain[2]}},
+                        P::kChrOn, P::kChrRate, P::kChrDepth, P::kChrFb, P::kChrMix}},
             {Nav::Amp, {P::kAmpGain, P::kAmpOutput, "ampLoadFile"}},
-            {Nav::Eq, {P::kEqMode, P::kDoublerLayout}},
+            {Nav::Eq, {P::kEqMode, P::kDoublerLayout, P::kPreEqOn, P::kPreEqFreq[0], P::kPreEqQ[1], P::kPreEqGain[2]}},
             {Nav::Cab, {P::kCabAOn, P::kCabBOn, P::kCabALevel}},
             {Nav::PostFx, {P::kDlyOn, P::kRevOn, P::kShimmerOn, "postFxPageTime"}},
             {Nav::Creative, {P::kRadioLowCut, P::kRadioHighCut, P::kRadioDrive, P::kRadioMix, P::kRadioMono, P::kRadioBypass}},
@@ -2583,13 +2577,13 @@ int main(int argc, char** argv) {
             {"prefx", Nav::PreFx, nullptr, 0.0f, 94, 3469228731559573876LL}, // 16-ui-gate: STUDIO GATE, TIGHT and Compressor pedals
             {"pitch", Nav::Pitch, nullptr, 0.0f, 51, 8737961663779915413LL}, // 16-ui-pitch: BEND, OCT, SUB + AIR and the row of views
             {"drive", Nav::Drive, nullptr, 0.0f, 137, 3245579666096142152LL}, // 16-ui-boost: the BOOST pedal stands sixth
-            {"mod", Nav::Mod, nullptr, 0.0f, 57, 3204438262519946742LL},
+            {"mod", Nav::Mod, nullptr, 0.0f, 81, -7451545041733645480LL}, // 16-ui-mod-eq
             {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 40, 7366611146785690944LL},
             {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 37, -794206847305785951LL}, // 16-ui-brand: the caption names the BUZZ engine
-            {"eq0", Nav::Eq, P::kEqMode, 0.0f, 71, 7370288726898742156LL},
-            {"eq1", Nav::Eq, P::kEqMode, 1.0f, 63, 5433173866746369898LL},
-            {"eq2", Nav::Eq, P::kEqMode, 2.0f, 94, 4311886726427925985LL},
-            {"eq3", Nav::Eq, P::kEqMode, 3.0f, 49, -2629272748081339215LL},
+            {"eq0", Nav::Eq, P::kEqMode, 0.0f, 73, 6825432553301875543LL}, // 16-ui-mod-eq
+            {"eq1", Nav::Eq, P::kEqMode, 1.0f, 65, -8179467771856515431LL}, // 16-ui-mod-eq
+            {"eq2", Nav::Eq, P::kEqMode, 2.0f, 96, -8485597552179056948LL}, // 16-ui-mod-eq
+            {"eq3", Nav::Eq, P::kEqMode, 3.0f, 51, -1109475845963394584LL}, // 16-ui-mod-eq
             {"cab", Nav::Cab, nullptr, 0.0f, 116, 661864383738493608LL}, // 11-cab-dynamics adds the linked knob
             {"postfx", Nav::PostFx, nullptr, 0.0f, 125, -5278019203575593184LL},
             {"postfx2", Nav::PostFx, nullptr, 0.0f, 69, 7751309589892131170LL},
@@ -2667,7 +2661,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 13, "V1 thirteen modules, each shown in exactly one place; only FLANGER, PRE-EQ, the IR slots, ALIGN, the IR ball, CHORD HOLD, GRAIN CLOUD and BITCRUSHER are connected",
+        check(wrong.isEmpty() && cards.size() == 10, "V1 ten modules, each shown in exactly one place; only the IR slots, ALIGN, the IR ball, CHORD HOLD, GRAIN CLOUD and BITCRUSHER are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -2813,129 +2807,7 @@ int main(int argc, char** argv) {
             check(faults.isEmpty(), "V16 EQ position: one parameter, click, keys, automation, MIDI Learn, clear at 100, 150 and 200 %", faults.joinIntoString("; "));
         }
 
-        { // the connected card: every control moves its own parameter, is a MIDI Learn target and follows automation
-            close();
-            open(Nav::Mod, nullptr);
-            tick(*editor);
-            auto* card = dynamic_cast<EffectCard*>(byId(*editor, "card.preEq"));
-            learn->setToggleState(true, juce::sendNotificationSync);
-            juce::StringArray targets, faults;
-            for (const auto& t : layer->targets()) targets.add(t.paramId);
-            learn->setToggleState(false, juce::sendNotificationSync);
-            const juce::String off = card->stateText();
-            for (auto* prm : proc.getParameters()) {
-                auto* own = dynamic_cast<juce::RangedAudioParameter*>(prm);
-                if (own == nullptr || !own->paramID.startsWith("preEq")) continue;
-                const auto was = parameterValues(proc);
-                auto* k = card->control(own->paramID);
-                if (k == nullptr || !targets.contains(own->paramID)) { faults.add(own->paramID + " missing"); continue; }
-                if (auto* slider = dynamic_cast<juce::Slider*>(k)) slider->setValue(slider->proportionOfLengthToValue(0.8), juce::sendNotificationSync);
-                else if (auto* button2 = dynamic_cast<juce::Button*>(k)) button2->setToggleState(true, juce::sendNotificationSync);
-                const auto now = parameterValues(proc);
-                for (int i = 0; i < static_cast<int>(now.size()); ++i)
-                    if ((now[static_cast<size_t>(i)] != was[static_cast<size_t>(i)]) != (proc.getParameters()[i] == own)) faults.add(own->paramID + " moves " + juce::String(i));
-                own->setValueNotifyingHost(0.25f);
-                if (auto* slider = dynamic_cast<juce::Slider*>(k); slider && std::abs(slider->getValue() - own->convertFrom0to1(own->getValue())) > 1.0e-3)
-                    faults.add(own->paramID + " does not follow");
-            }
-            set(proc, P::kPreEqOn, 1.0f);
-            tick(*editor);
-            const juce::String on = card->stateText();
-            if (shots != juce::File()) writePng(*editor, shots.getChildFile("pre-eq-on.png"));
-            check(faults.isEmpty() && off == "OFF" && on == "ON", "V11 PRE-EQ: ten controls, ten parameters; ON by its own button", faults.joinIntoString("; "));
-            { // 10-eq-bypass: card, tips and status line of a new rig, of an old one and back
-                juce::StringArray bad;
-                BuzzRigProcessor rig; // of its own: it opens projects
-                prepare(rig);
-                auto window = std::make_unique<BuzzRigEditor>(rig);
-                window->setVisible(true);
-                firstOf<Nav>(*window)->onSelectTab(Nav::Mod);
-                auto* own = dynamic_cast<EffectCard*>(byId(*window, "card.preEq"));
-                set(rig, P::kPreEqOn, 1.0f);
-                auto* section = dynamic_cast<juce::SettableTooltipClient*>(byId(*window, "secMod"));
-                auto* button2 = dynamic_cast<juce::SettableTooltipClient*>(own->control(P::kPreEqOn));
-                const auto expect = [&](const char* when, const char* shown, const char* status, const char* tip, bool linked) {
-                    tick(*window);
-                    if (own->stateText() != shown) bad.add(juce::String(when) + ": card " + own->stateText());
-                    if (rig.describeOversampling(BuzzRigProcessor::Area::Mod) != status) bad.add(juce::String(when) + ": " + rig.describeOversampling(BuzzRigProcessor::Area::Mod));
-                    if (button2->getTooltip() != buzzrig::tips::forControl(tip)) bad.add(juce::String(when) + ": tip of the button");
-                    if (section->getTooltip().contains("Pre-EQ") != linked) bad.add(juce::String(when) + ": tip of the section");
-                };
-                const auto reopen = [&](bool legacy) {
-                    const auto m = stateOf(rig);
-                    auto xml = juce::AudioProcessor::getXmlFromBinary(m.getData(), static_cast<int>(m.getSize()));
-                    if (legacy) xml->removeAttribute("preEqLaw"); else xml->setAttribute("preEqLaw", "own");
-                    juce::MemoryBlock changed;
-                    juce::AudioProcessor::copyXmlToBinary(*xml, changed);
-                    rig.setStateInformation(changed.getData(), static_cast<int>(changed.getSize()));
-                };
-                expect("new, MOD on", "ON", "MOD 1x", "preEqOwn", false);
-                rig.setSectionOn(BuzzRigProcessor::Area::Mod, false);
-                expect("new, MOD off", "ON", "PRE-EQ 1x", "preEqOwn", false);
-                if (shots != juce::File()) writePng(*window, shots.getChildFile("pre-eq-mod-off.png"));
-                reopen(true);
-                expect("old, MOD off", "MOD OFF", "SECTION OFF", "preEqLinked", true);
-                if (shots != juce::File())
-                    for (const int pct : {200, 150, 100}) {
-                        window->setUiScale(pct);
-                        tick(*window);
-                        writePng(*window, shots.getChildFile("pre-eq-old-mod-off-" + juce::String(pct) + ".png"));
-                    }
-                rig.setSectionOn(BuzzRigProcessor::Area::Mod, true);
-                expect("old, MOD on", "ON", "MOD 1x", "preEqLinked", true);
-                set(rig, P::kPreFxSecOn, 0.0f);
-                expect("old, pair off", "MOD OFF", "SECTION OFF", "preEqLinked", true);
-                set(rig, P::kPreEqOn, 0.0f);
-                expect("old, all off", "OFF", "SECTION OFF", "preEqLinked", true);
-                reopen(false);
-                expect("new again, all off", "OFF", "SECTION OFF", "preEqOwn", false);
-                set(rig, P::kPreFxSecOn, 1.0f);
-                check(bad.isEmpty(), "V11c PRE-EQ: MOD off leaves it on in a new rig, an old one says MOD OFF; the tips name the law", bad.joinIntoString("; "));
-            }
-            for (auto* prm : proc.getParameters())
-                if (auto* own = dynamic_cast<juce::RangedAudioParameter*>(prm); own && own->paramID.startsWith("preEq")) own->setValueNotifyingHost(own->getDefaultValue());
-            tick(*editor);
-        }
-
-        { // 25-flanger: every control moves its own parameter, is a MIDI Learn target and follows automation
-            close();
-            open(Nav::Mod, nullptr);
-            tick(*editor);
-            auto* card = dynamic_cast<EffectCard*>(byId(*editor, "card.flanger"));
-            learn->setToggleState(true, juce::sendNotificationSync);
-            juce::StringArray targets, faults;
-            for (const auto& t : layer->targets()) targets.add(t.paramId);
-            learn->setToggleState(false, juce::sendNotificationSync);
-            const juce::String off = card->stateText();
-            for (const auto& p : buzzrig::card::flangerModuleDesc().params) {
-                const auto id = "flanger_" + juce::String(p.id);
-                auto* own = proc.getAPVTS().getParameter(id);
-                auto* k = card->control(p.id);
-                if (k == nullptr || own == nullptr || !targets.contains(id)) { faults.add(id + " missing"); continue; }
-                const auto was = parameterValues(proc);
-                if (auto* slider = dynamic_cast<juce::Slider*>(k)) slider->setValue(slider->proportionOfLengthToValue(0.8), juce::sendNotificationSync);
-                else if (auto* button2 = dynamic_cast<juce::Button*>(k)) button2->setToggleState(true, juce::sendNotificationSync);
-                const auto now = parameterValues(proc);
-                for (int i = 0; i < static_cast<int>(now.size()); ++i)
-                    if ((now[static_cast<size_t>(i)] != was[static_cast<size_t>(i)]) != (proc.getParameters()[i] == own)) faults.add(id + " moves " + juce::String(i));
-                own->setValueNotifyingHost(0.25f);
-                if (auto* slider = dynamic_cast<juce::Slider*>(k); slider && std::abs(slider->getValue() - own->convertFrom0to1(own->getValue())) > 1.0e-3)
-                    faults.add(id + " does not follow");
-                own->setValueNotifyingHost(own->getDefaultValue());
-            }
-            set(proc, P::kFlangerOn, 1.0f);
-            tick(*editor);
-            const juce::String on = card->stateText();
-            faults.addArray(scaleFaults(*editor, shots, "flanger-on-"));
-            const auto strip = proc.describeOversampling(BuzzRigProcessor::Area::Mod);
-            proc.setSectionOn(BuzzRigProcessor::Area::Mod, false);
-            tick(*editor);
-            check(faults.isEmpty() && off == "OFF" && on == "ON" && card->stateText() == "SECTION OFF" && strip == "MOD 1x",
-                  "V11b FLANGER: five controls, five parameters, clear at 100, 150 and 200 %; ON only while the MOD section runs", faults.joinIntoString("; "));
-            proc.setSectionOn(BuzzRigProcessor::Area::Mod, true);
-            set(proc, P::kFlangerOn, 0.0f);
-            tick(*editor);
-        }
+        // 16-ui-mod-eq: the Pre-EQ and the Flanger left their cards; tests/buzzrig_mod_eq_ui_test.cpp
 
 
         { // 25-freeze: every control moves its own parameter, is a MIDI Learn target and follows automation; the card says what is held
@@ -4013,7 +3885,7 @@ int main(int argc, char** argv) {
             for (auto& id : shown)
                 if (id.contains("Page")) { withPages.addIfNotAlreadyThere(Nav::tabLabel(tab)); }
         }
-        check(withPages.joinIntoString(" ") == "AMP EQ IR POST-FX CREATIVE", "P1 the tabs with a second page, and no other",
+        check(withPages.joinIntoString(" ") == "AMP IR POST-FX CREATIVE", "P1 the tabs with a second page, and no other",
               withPages.joinIntoString(" "));
         nav->onSelectTab(Nav::PostFx);
         auto* first = button("postFxPageTime");
@@ -4766,6 +4638,13 @@ int main(int argc, char** argv) {
                     }
                     // what only one choice shows: the panes of the EQ, the buttons of the BUZZ channel
                     const char* choice = tab == Nav::Eq ? P::kEqMode : tab == Nav::Amp ? P::kAmpChannel : nullptr;
+                    if (tab == Nav::Eq) { // 16-ui-mod-eq: the Pre-EQ rack
+                        dynamic_cast<juce::Button*>(byId(*editor, "preEqView"))->onClick();
+                        tick(*editor);
+                        checkShown(pct, "EQ pre");
+                        firstOf<buzzrig::EqModeSelector>(*editor)->onPicked();
+                        tick(*editor);
+                    }
                     if (tab == Nav::PreFx) { // 16-ui-gate: the knobs of the Advanced engine of TIGHT
                         set(proc, P::kChugAdvEngine, 1.0f);
                         tick(*editor);
@@ -4822,6 +4701,10 @@ int main(int argc, char** argv) {
             showTrance(*editor, true);
             lookFor();
             showTrance(*editor, false);
+            nav->onSelectTab(Nav::Eq);
+            dynamic_cast<juce::Button*>(byId(*editor, "preEqView"))->onClick();
+            lookFor();
+            firstOf<buzzrig::EqModeSelector>(*editor)->onPicked();
             check(params.size() > 200 && silent.isEmpty(), "TT14 every control on screen that stands for a parameter has a tip",
                   juce::String(params.size()) + " parameters, without: " + silent.joinIntoString(" "));
             // And all buttons, lists and knobs of the window, shown now or not.
@@ -4898,7 +4781,7 @@ int main(int argc, char** argv) {
                 showTrance(*editor, false);
                 picture("corner", Nav::Amp, "ampPageMain", "midiLearn");
                 picture("glitch", Nav::Creative, "", P::kGlitchChaos);
-                picture("eq", Nav::Eq, "eqPageMain", "eq65");
+                picture("eq", Nav::Eq, "", "eq65");
                 nav->onSelectTab(Nav::Cab);
                 tick(*editor);
                 for (auto* c : {static_cast<juce::Component*>(nav), static_cast<juce::Component*>(firstOf<buzzrig::DualSpeakerStack>(*editor)),

@@ -674,6 +674,14 @@ public:
     int getMode() const noexcept { return mode_; }
 
     std::function<void(int modeIdx)> onModeSelected;
+    std::function<void()> onPicked; // a press on any model, the chosen one too (16-ui-mod-eq: back from the Pre-EQ)
+    // Aside: another rack is shown. No model is marked as shown; a dot says which one plays.
+    void setAside(bool aside) {
+        if (aside != aside_) {
+            aside_ = aside;
+            repaint();
+        }
+    }
 
     static juce::Colour accentForMode(int modeIdx) noexcept {
         switch (std::clamp(modeIdx, 0, 3)) {
@@ -692,7 +700,11 @@ public:
         for (int i = 0; i < 4; ++i) {
             const float left = bounds.getWidth() * kEdges[i], right = bounds.getWidth() * kEdges[i + 1];
             const auto seg = juce::Rectangle<float>(bounds.getX() + left, bounds.getY(), right - left, bounds.getHeight()).reduced(1.5f);
-            const bool active = (i == mode_);
+            const bool active = (i == mode_) && !aside_;
+            if (aside_ && i == mode_) {
+                g.setColour(accentForMode(i));
+                g.fillEllipse(seg.getX() + 3.0f, seg.getCentreY() - 2.5f, 5.0f, 5.0f);
+            }
             const bool hovered = (i == hovered_);
             const auto accent = accentForMode(i);
 
@@ -722,6 +734,7 @@ public:
 
     void mouseDown(const juce::MouseEvent& e) override {
         const int next = segmentAt(e.x);
+        if (onPicked) onPicked();
         if (next != mode_) {
             mode_ = next;
             repaint();
@@ -745,6 +758,7 @@ public:
     }
 
 private:
+    bool aside_ = false;
     static constexpr float kEdges[5] = {0.0f, 0.165f, 0.405f, 0.71f, 1.0f}; // as wide as the names need
     int segmentAt(int x) const noexcept {
         int i = 3;

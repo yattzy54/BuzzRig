@@ -9,7 +9,9 @@
 #include "ui/EffectCard.h"
 #include "ui/Pedal.h"
 #include "ui/ModeSwitch.h"
+#include "ui/tabs/ModTab.h"
 #include "ui/tabs/NamTab.h"
+#include "ui/tabs/PreEqTab.h"
 #include "ui/tabs/DriveTab.h"
 #include "ui/tabs/MultivoicerPanel.h"
 #include "ui/tabs/PreFxTab.h"
@@ -25,7 +27,6 @@
 #include "ui/GrainCloudCard.h"
 #include "ui/SynthCard.h"
 #include "ui/TractCards.h"
-#include "ui/FlangerCard.h"
 #include "ui/AirCard.h"
 #include "ui/PageSwitch.h"
 #include "ui/SpectralFreezeCard.h"
@@ -114,8 +115,6 @@ private:
     void paintCanvas(juce::Graphics& g);
     void paintPreFxStage(juce::Graphics& g);
     void updateCompMeter();
-    void paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
-                        juce::Colour ink, bool lit, const juce::String& state, float windowY, float windowH);
     void openValueEditor(KnobUnit& k);
     void showKnobMenu(KnobUnit& k);
     // Type value (knobs only) / MIDI Learn / Forget for one parameter; `area` in screen coordinates.
@@ -135,11 +134,9 @@ private:
     // Attaches one control of a module card (Knob, Button or Switch) to a parameter: value, default on double click, menu, MIDI Learn.
     void connectControl(EffectCard& card, const juce::String& controlId, const char* paramId);
     void connectSegments(EffectCard::Segments& control, const char* paramId);
-    void refreshPreEqCard();
     void refreshPreEqLaw();
     std::optional<bool> preEqOwnShown_; // the law the texts are written for
     juce::String sectionTip(BuzzRigProcessor::Area area) const;
-    void refreshFlangerCard();
     void showCard(EffectCard& card, bool sectionRuns, bool on);
     void refreshHeldPedals();
     // 16-ui-pitch: PITCH has two views, its pedals and the Multivoicer (R84); the row above them switches both and opens one
@@ -210,7 +207,6 @@ private:
     void drawVerticalMeter(juce::Graphics& g, juce::Rectangle<float> bounds, float db);
     void drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds);
     void paintPitchStage(juce::Graphics& g);
-    void paintModStage(juce::Graphics& g);
     void paintCabStage(juce::Graphics& g);
     void paintEqStage(juce::Graphics& g);
     void paintEqClassicFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
@@ -336,6 +332,20 @@ private:
     void setupDriveTab();
     void refreshDriveTab();
     juce::TextButton preFxSecBtn_, pitchSecBtn_, driveSecBtn_, modSecBtn_; // 24-sections
+
+    // 16-ui-mod-eq: the MOD tab, and the Pre-EQ on the EQ tab
+    ModTab modTab_;
+    void setupModTab();
+    void refreshModTab();
+    juce::TextButton flangerFoot_;
+    KnobUnit *kFlangerRate_ = nullptr, *kFlangerDepth_ = nullptr, *kFlangerFb_ = nullptr, *kFlangerMix_ = nullptr;
+    PreEqPane preEqPane_;
+    PlannedStrip palmStrip_{"PALM EQ"};
+    juce::TextButton preEqViewBtn_{"PRE-EQ"}, preEqOnBtn_;
+    bool preEqPlayed_ = false;
+    bool preEqShown_ = false; // which rack the EQ tab shows; a matter of the window, not of the project
+    void showPreEq(bool shown);
+    void refreshPreEqPane();
 
     // PRE-FX: compressor (10-comp-connect)
     juce::TextButton compOnBtn_;
@@ -494,11 +504,8 @@ private:
     EffectCard cloudCard_{grainCloudCardSpec()}; // 25-cloud: ui/GrainCloudCard.h, page 2 of CREATIVE
 
     // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN, the IR slots and the EQ position planned, not connected
-    EffectCard preEqCard_{preEqCardSpec()}; // 25-air: ui/AirCard.h
-    EffectCard flangerCard_{flangerCardSpec()}; // 25-flanger: ui/FlangerCard.h
 
     EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};
-    EffectCard palmEqCard_{palmEqCardSpec()};
     EffectCard irSlotsCard_{irSlotsCardSpec()}, alignCard_{alignCardSpec()}, secondCabCard_{secondCabCardSpec()};
     ParamDrag ballDrag_; // declared before the ball: closing the window under the hand ends the gesture through it
     EffectCard irBallCard_{irBallCardSpec()};
@@ -518,10 +525,6 @@ private:
          {"cabPageMore", "IR C-F / ALIGN", "CAB page 2: IR slots C to F and Align for all slots that play. A second cab is planned and does nothing yet"},
          {"cabPageBall", "IR BALL", "CAB page 3: the IR ball mixes all slots that play when you turn it"}},
         2304};
-    PageSwitch eqPages_{eqPage_, canvas_,
-        {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, American EQ, British Console and British Vintage, and the place of the EQ"},
-         {"eqPageMore", "PALM EQ", "EQ page 2: Palm EQ. Planned, it does nothing yet"}},
-        2305};
     PageSwitch creativePages_{creativePage_, canvas_,
         {{"creativePageMain", "GLITCH / RADIO / MULTIVOICER", "CREATIVE page 1: Glitch, Radio and the Multivoicer", 216},
          {"creativePageMore", "BITCRUSHER / CLOUD", "CREATIVE page 2: Bitcrusher, in front of Radio in the signal path, and Grain Cloud, behind Radio", 144}},
@@ -531,7 +534,7 @@ private:
     juce::Component& cabMain_ = cabPages_.page(0);
     NamTab namPage_; // CAB pages 2 and 3 are the IR tab
     juce::TextButton namSecBtn_;
-    juce::Component& eqMain_ = eqPages_.page(0);
+    juce::Component& eqMain_ = eqPage_;
 
     // POST-FX pages and the Tremolo card (23-tremolo)
     PageSwitch postFxPages_{postFxPage_, canvas_,

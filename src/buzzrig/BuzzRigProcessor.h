@@ -699,6 +699,8 @@ public:
     // (linear, 0 when nothing arrived). Both atomics are written by processBlock and polled by the editor timer.
     bool isKeyBusConnected() const noexcept { return uiKeyBusConnected_.load(std::memory_order_relaxed); }
     float takeKeyPeak() noexcept { return uiKeyPeak_.exchange(0.0f, std::memory_order_relaxed); }
+    // 16-ui-mod-eq: where the LFO of Phaser (0), Flanger (1) and Chorus (2) stands, in cycles; written once per block.
+    float getModPhase(int effect) const noexcept { return uiModPhase_[static_cast<size_t>(effect)].load(std::memory_order_relaxed); }
     float getChugActivity() const noexcept  { return uiChugActivity_.load(std::memory_order_relaxed); }
     // 10-comp-connect: largest gain reduction in the last block, dB >= 0 (0 while the compressor is off).
     float getCompReductionDb() const noexcept { return uiCompGrDb_.load(std::memory_order_relaxed); }
@@ -1305,6 +1307,7 @@ private:
     std::atomic<float> uiInDb_{-96.0f};
     std::atomic<float> uiOutDb_{-96.0f};
     std::atomic<float> uiGateOpen_{1.0f};
+    std::array<std::atomic<float>, 3> uiModPhase_{};
     std::atomic<float> uiChugActivity_{0.0f};
 
     mutable std::mutex statusMutex_;

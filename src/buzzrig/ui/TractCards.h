@@ -109,26 +109,6 @@ inline EffectCard::Spec subCardSpec() {
     return {"card.sub", "SUB", "PITCH", {tract::knob("sub", "SUB", {50, 180, 88, 88}, {0.0, 100.0, 0.0, 1.0, 1.0, "%"})}};
 }
 
-// ---- MOD: 10-eq-connect. preEqOn (off) and three bell bands; ranges and defaults of dsp/PreEq.h. ----
-inline EffectCard::Spec preEqCardSpec() {
-    EffectCard::Spec spec{"card.preEq", "PRE-EQ", {}, {}};
-    const PreEq::Parameters defaults;
-    for (int i = 0; i < PreEq::kBands; ++i) {
-        const auto n = juce::String(i + 1);
-        const auto& band = defaults.band[i];
-        const int x = 14 + 100 * i;
-        spec.controls.push_back(tract::caption("band" + n, "BAND " + n, {x, 98, 92, 14}));
-        spec.controls.push_back(tract::knob("preEq" + n + "Freq", "FREQ", {x + 10, 130, 72, 52},
-            {PreEq::kMinFreq, PreEq::kMaxFreq, band.freqHz, 1.0, tract::logSkew(PreEq::kMinFreq, PreEq::kMaxFreq), "Hz"}));
-        spec.controls.push_back(tract::knob("preEq" + n + "Q", "Q", {x + 10, 200, 72, 52},
-            {PreEq::kMinQ, PreEq::kMaxQ, band.q, 0.1, tract::logSkew(PreEq::kMinQ, PreEq::kMaxQ), {}}));
-        spec.controls.push_back(tract::knob("preEq" + n + "Gain", "GAIN", {x + 10, 270, 72, 52},
-            {-PreEq::kMaxGainDb, PreEq::kMaxGainDb, band.gainDb, 0.1, 1.0, "dB"}));
-    }
-    spec.controls.push_back(tract::button("preEqOn", "PRE-EQ ON", {100, 332, 119, 26}));
-    return spec;
-}
-
 // ---- DRIVE page 2 ----
 // 21-hm2: the four knobs of the reference in percent, its own switch, and its place in the chain or why it is silent (filled by the editor).
 inline EffectCard::Spec hm2CardSpec() {
@@ -210,19 +190,6 @@ inline EffectCard::Spec secondAmpCardSpec() {
             {tract::caption("open", "CHANNEL SOURCE: NOT DECIDED", {20, 118, 300, 14}),
              tract::knob("level", "LEVEL", {56, 176, 80, 80}), tract::knob("pan", "PAN", {204, 176, 80, 80}),
              tract::button("mute", "MUTE", {46, 300, 100, 28}), tract::button("solo", "SOLO", {194, 300, 100, 28})}};
-}
-
-// ---- EQ page 2: 12-palm-eq. Enable belongs to the wrapper; ranges are the limits of PalmEq::setParameters(), defaults
-// PalmEq::Parameters. Threshold, Width and Floor are internal values of the core. ----
-inline EffectCard::Spec palmEqCardSpec() {
-    const PalmEq::Parameters d;
-    return {"card.palmEq", "PALM EQ", "EQ",
-            {tract::knob("freq", "FREQ", {70, 140, 90, 84}, {80.0, 250.0, d.freqHz, 1.0, 1.0, "Hz"}),
-             tract::knob("q", "Q", {215, 140, 90, 84}, {0.5, 4.0, d.q, 0.1, 1.0, {}}),
-             tract::knob("maxGr", "MAX CUT", {360, 140, 90, 84}, {0.0, 12.0, d.maxGrDb, 0.1, 1.0, "dB"}),
-             tract::knob("attack", "ATTACK", {142, 264, 90, 84}, {1.0, 50.0, d.attackMs, 1.0, 1.0, "ms"}),
-             tract::knob("release", "RELEASE", {288, 264, 90, 84}, {20.0, 1000.0, d.releaseMs, 1.0, 1.0, "ms"}),
-             tract::footswitch("on", {223, 374, 74, 60})}};
 }
 
 // ---- CAB page 2 ----
