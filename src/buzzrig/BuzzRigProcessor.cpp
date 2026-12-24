@@ -887,10 +887,21 @@ double BuzzRigProcessor::getTailLengthSeconds() const {
     const auto hold = readChordHoldParameters();
     if (SpectralFreezeStage::endless(hold))
         return std::numeric_limits<double>::infinity();
-    // 30 s is the allowance of the plugin without the Reverse Delay. Called from any thread: parameters only.
+    // 30 s is the allowance of the plugin without the Reverse Delay. Called from any thread: parameters and atomics only.
     constexpr double kBaseTail = 30.0;
-    if (!getBool(param::kPostFxSecOn) || !getBool(param::kRdlOn))
-        return kBaseTail + SpectralFreezeStage::tailSeconds(hold);
+    const int ringing = getRingingFx(); // switched off, still heard (13-fx-tails); each ends within kBaseTail
+    if (!getBool(param::kPostFxSecOn) || !getBool(param::kRdlOn)) {
+        const bool reverbs = (ringing & (kReverbRings | kShimmerRings)) != 0
+                          || (getBool(param::kPostFxSecOn) && (getBool(param::kRevOn) || getBool(param::kShimmerOn)));
+        double tail = kBaseTail;
+        if ((ringing & kReverseDelayRings) != 0) { // what comes behind it as below
+            static_assert(tail::kMaxSeconds <= kBaseTail);
+            if (reverbs) tail += kBaseTail;
+            if (!getBool(param::kGlitchBypass)) tail += glitch_.tailSeconds();
+            if (getBool(param::kCloudOn)) tail += GrainCloudStage::tailSeconds();
+        }
+        return tail + SpectralFreezeStage::tailSeconds(hold);
+    }
     ReverseDelay::Params rp;
     rp.on = true;
     // Host: the tempo may change at any time, so take the note at 30 BPM, the slowest noteToMs knows
@@ -901,7 +912,7 @@ double BuzzRigProcessor::getTailLengthSeconds() const {
     rp.feedback = getRaw(param::kRdlFb);
     double tail = ReverseDelay::tailSeconds(rp);
     // A reverb behind it rings on after the last repeat: the two tails add up.
-    if (getBool(param::kRevOn) || getBool(param::kShimmerOn))
+    if (getBool(param::kRevOn) || getBool(param::kShimmerOn) || (ringing & (kReverbRings | kShimmerRings)) != 0)
         tail += kBaseTail;
     if (!getBool(param::kGlitchBypass))
         tail += glitch_.tailSeconds(); // it repeats what it has recorded
@@ -2346,9 +2357,9 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     boost_.processLevel(buffer, boostOn, getRaw(param::kBoostLevel), rampSnap_);
     applyAbGain(buffer, numSamples, false);
 
-    // A bypassed section still runs the pedals with enabled=false: each pedal then drops its state
-    // (Tremolo fades out, Reverse Delay fades out and clears, Delay clears its lines on re-engage, Reverb fades out and resets), so a hard bypass
-    // never replays a frozen echo or tail when the section returns (02a).
+    // A bypassed section still runs the pedals with enabled=false: Tremolo fades out, the tails of Delay, Reverse Delay, Reverb and
+    // Shimmer ring out (13-fx-tails; in old rigs each pedal fades and drops its state, see hasRingingFxTails()). Either way time goes
+    // on in them: the section never returns with a frozen echo or tail (02a).
     const bool postFxOn = getBool(param::kPostFxSecOn);
     if (pendingPostFxReset_.exchange(false, std::memory_order_acquire)) {
         tremolo_.reset();
@@ -2396,6 +2407,12 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     uiRdlNoteMs_.store(rdlNoteMs, std::memory_order_relaxed);
 
     {
+        const TailLaw tailLaw = hasRingingFxTails() ? TailLaw::ring : TailLaw::cut;
+        delayPedal_.setTailLaw(tailLaw);
+        reverseDelay_.setTailLaw(tailLaw);
+        reverbPedal_.setTailLaw(tailLaw);
+        shimmerPedal_.setTailLaw(tailLaw);
+
         const bool dlyOn = postFxOn && getBool(param::kDlyOn);
         const float dlyFb = getRaw(param::kDlyFb) * 0.01f, dlyTone = getRaw(param::kDlyTone) * 0.1f, dlyDrive = getRaw(param::kDlyDrive) * 0.1f;
         const float dlyMix = getRaw(param::kDlyMix) * 0.01f, dlyDuck = getRaw(param::kDlyDuck) * 0.01f;
@@ -2444,6 +2461,9 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                               getRaw(param::kShimmerDuck) * 0.01f,
                               pitchRatios[static_cast<size_t>(getRaw(param::kShimmerPitch))],
                               getBool(param::kShimmerFreeze));
+        fxRinging_.store((delayPedal_.isRinging() ? kDelayRings : 0) | (reverseDelay_.isRinging() ? kReverseDelayRings : 0)
+                             | (reverbPedal_.isRinging() ? kReverbRings : 0) | (shimmerPedal_.isRinging() ? kShimmerRings : 0),
+                         std::memory_order_relaxed);
     }
 
     // 11a1. Glitch (17-glitch-int): tab CREATIVE as Radio. No latency behind it, so it hears the same delayed transport as the Tremolo.
@@ -3534,6 +3554,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     ampEngine_.setBuzzLaw(NamAmpEngine::kNewBuzzLaw); // and so do the built-in amps (11-buzz-mzero, 11-amp-voices)
     ampEngine_.setLeadLaw(NamAmpEngine::kNewLeadLaw);
     preEqOwnSwitch_.store(true, std::memory_order_relaxed); // 10-eq-bypass
+    fxTailsRing_.store(true, std::memory_order_relaxed);    // 13-fx-tails
     setProgramCab(0, program.cabA, program.userModels);
     setProgramCab(1, program.cabB, program.userModels);
     cabEngine_.applyLaws();
@@ -3865,6 +3886,8 @@ void BuzzRigProcessor::writeRigExtras(juce::XmlElement& rig, bool withProject) {
         xml->setAttribute("ampLeadLaw", "singing"); // absent = the LEAD amp before 11-amp-voices
     if (hasPreEqOwnSwitch())
         xml->setAttribute("preEqLaw", "own"); // absent = the Pre-EQ goes off with MOD, as before 10-eq-bypass
+    if (hasRingingFxTails())
+        xml->setAttribute("fxTailLaw", "ring"); // absent = OFF cuts the tails, as before 13-fx-tails
     if (const int program = currentProgram_.load(std::memory_order_relaxed); program >= 0)
         xml->setAttribute(kProgramAttribute, program); // absent = none: such states stay byte-identical to before
 
@@ -4187,6 +4210,8 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     xmlState->removeAttribute("ampLeadLaw");
     preEqOwnSwitch_.store(xmlState->getStringAttribute("preEqLaw") == "own", std::memory_order_relaxed);
     xmlState->removeAttribute("preEqLaw");
+    fxTailsRing_.store(xmlState->getStringAttribute("fxTailLaw") == "ring", std::memory_order_relaxed);
+    xmlState->removeAttribute("fxTailLaw");
     for (int i = 0; i < DualCabIR::kNumSlots; ++i)
         startCabPick(i);
     std::array<bool, DualCabIR::kNumSlots> named{};
@@ -4381,7 +4406,7 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
 // 16-ui-preset-mark
 namespace {
 // The laws a rig may carry: two rigs with equal knobs and different laws do not sound the same.
-constexpr const char* kLawAttributes[] = {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw", "ampLeadLaw", "preEqLaw"};
+constexpr const char* kLawAttributes[] = {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw", "ampLeadLaw", "preEqLaw", "fxTailLaw"};
 } // namespace
 
 void BuzzRigProcessor::readSlotContents(const juce::XmlElement& rig, SlotContents& out) {

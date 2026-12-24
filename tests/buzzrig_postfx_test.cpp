@@ -435,8 +435,17 @@ int main() {
 
     // 8. rev-shimmer-dark-bypass (44.1, 48, 96 kHz)
     for (double tsr : {44100.0, 48000.0, 96000.0}) {
-        auto runRevBypass = [&](const char* id, double backSec) {
+        // 13-fx-tails: an old rig (no fxTailLaw) cuts the tail, a new one lets it ring
+        auto runRevBypass = [&](const char* id, double backSec, bool old = true) {
             auto p = makeProc(tsr, 512);
+            if (old) {
+                juce::MemoryBlock state;
+                p->getStateInformation(state);
+                auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), static_cast<int>(state.getSize()));
+                xml->removeAttribute("fxTailLaw");
+                juce::AudioProcessor::copyXmlToBinary(*xml, state);
+                p->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+            }
             setAllOff(*p);
             setParam(*p, kPostFxSecOn, 1.0f);
             setParam(*p, kRevOn, 1.0f);
@@ -447,9 +456,9 @@ int main() {
             Rendered r;
             appendSamples(*p, r, static_cast<int>(1.1 * tsr), 512, tsr, static_cast<int>(1.0 * tsr));
             const auto ctl = measureRange(r, static_cast<int>(1.05 * tsr), static_cast<int>(1.10 * tsr));
-            setParam(*p, id, 0.0f);
+            if (id != nullptr) setParam(*p, id, 0.0f);
             appendSamples(*p, r, static_cast<int>((backSec - 1.1) * tsr), 64, tsr);
-            setParam(*p, id, 1.0f);
+            if (id != nullptr) setParam(*p, id, 1.0f);
             appendSamples(*p, r, static_cast<int>(0.7 * tsr), 512, tsr);
             const auto tail = measureRange(r, static_cast<int>(backSec * tsr), static_cast<int>((backSec + 0.7) * tsr));
             p->releaseResources();
@@ -463,6 +472,12 @@ int main() {
                         && toDb(tPed.peakL) < kFloorDb && toDb(tPed.peakR) < kFloorDb;
         rep.check("rev-shimmer-dark-bypass-" + std::to_string(static_cast<int>(tsr)), ok,
                   "sec=" + std::to_string(toDb(tSec.peakL)) + " ped=" + std::to_string(toDb(tPed.peakL)) + " dBFS");
+        const auto rSec = runRevBypass(kPostFxSecOn, 2.1, false).second, rPed = runRevBypass(kRevOn, 1.2, false).second;
+        const auto onSec = runRevBypass(nullptr, 2.1, false).second, onPed = runRevBypass(nullptr, 1.2, false).second; // never switched off
+        rep.check("rev-shimmer-dark-rings-" + std::to_string(static_cast<int>(tsr)),
+                  rSec.finite && rPed.finite && toDb(onSec.peakL) > kFloorDb + 10.0 && toDb(onPed.peakL) > kFloorDb + 10.0
+                      && std::abs(rSec.peakL - onSec.peakL) < 1.0e-6f && std::abs(rPed.peakL - onPed.peakL) < 1.0e-6f,
+                  "sec=" + std::to_string(toDb(rSec.peakL)) + " ped=" + std::to_string(toDb(rPed.peakL)) + " dBFS");
     }
 
     // 8b. mid-ramp bounce on revOn (4 ms gap)

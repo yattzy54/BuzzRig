@@ -62,7 +62,7 @@ struct Case {
     std::string onId; float on = 1.0f, off = 0.0f;
     std::vector<Way> ways;     // besides its own switch
     bool ownSwitch = true;     // false: only the section switches it (Amp, EQ, Cab)
-    bool old = false;          // a project from before 10-eq-bypass: the Pre-EQ goes off with MOD
+    bool old = false;          // a project from before 10-eq-bypass and 13-fx-tails: the Pre-EQ goes off with MOD, OFF cuts the tails
 };
 
 std::vector<Case> cases() {
@@ -119,10 +119,14 @@ std::vector<Case> cases() {
     c.push_back({"Doubler", {}, P::kDoublerOn, 1, 0, {}});
     c.push_back({"Doubler, Studio", {{P::kDoublerLayout, 1.0f}}, P::kDoublerOn, 1, 0, {}});
     c.push_back({"Tremolo Harmonic", {{P::kTremMode, 1.0f}, {P::kTremDepth, 100.0f}}, P::kTremOn, 1, 0, {post}});
-    c.push_back({"Reverse Delay", {{P::kRdlFb, 60.0f}, {P::kRdlMix, 100.0f}, {P::kRdlTime, 200.0f}}, P::kRdlOn, 1, 0, {post}});
-    c.push_back({"Delay (02a)", {{P::kDlyFb, 70.0f}, {P::kDlyMix, 60.0f}, {P::kDlyTime, 300.0f}}, P::kDlyOn, 1, 0, {post}});
-    c.push_back({"Reverb", {{P::kRevMix, 60.0f}, {P::kRevDecay, 8.0f}}, P::kRevOn, 1, 0, {post}});
-    c.push_back({"Shimmer", {{P::kShimmerMix, 60.0f}}, P::kShimmerOn, 1, 0, {post}});
+    const Case ringing[] = {{"Reverse Delay", {{P::kRdlFb, 60.0f}, {P::kRdlMix, 100.0f}, {P::kRdlTime, 200.0f}}, P::kRdlOn, 1, 0, {post}},
+                            {"Delay (02a)", {{P::kDlyFb, 70.0f}, {P::kDlyMix, 60.0f}, {P::kDlyTime, 300.0f}}, P::kDlyOn, 1, 0, {post}},
+                            {"Reverb", {{P::kRevMix, 60.0f}, {P::kRevDecay, 8.0f}}, P::kRevOn, 1, 0, {post}},
+                            {"Shimmer", {{P::kShimmerMix, 60.0f}}, P::kShimmerOn, 1, 0, {post}}};
+    for (const auto& x : ringing) {
+        c.push_back({x.name + ", old project", x.knobs, x.onId, 1, 0, x.ways, true, true});
+        c.push_back({x.name, x.knobs, x.onId, 1, 0, {}, false}); // rings out after OFF (buzzrig_fx_tails_connect_test); the mute still ends it
+    }
     c.push_back({"Transpose", {}, P::kTranspose, -5, 0, {}});
     c.push_back({"Transpose HQ", {{P::kPitchHq, 1.0f}}, P::kTranspose, -5, 0, {}});
     c.push_back({"Transpose HQ, 0 st", {}, P::kPitchHq, 1, 0, {}});
@@ -164,6 +168,7 @@ struct Rig {
         p.getStateInformation(m);
         auto xml = juce::AudioProcessor::getXmlFromBinary(m.getData(), static_cast<int>(m.getSize()));
         xml->removeAttribute("preEqLaw");
+        xml->removeAttribute("fxTailLaw");
         juce::AudioProcessor::copyXmlToBinary(*xml, m);
         p.setStateInformation(m.getData(), static_cast<int>(m.getSize()));
     }

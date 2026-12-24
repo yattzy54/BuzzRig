@@ -725,6 +725,12 @@ public:
     // that of the pair). Not a host parameter: root attribute "preEqLaw"="own" of the state, absent = false. New rigs and programs: true.
     bool hasPreEqOwnSwitch() const noexcept { return preEqOwnSwitch_.load(std::memory_order_relaxed); }
     bool isPreEqOn() const noexcept { return getBool(param::kPreEqOn) && (hasPreEqOwnSwitch() || isSectionOn(Area::Mod)); }
+    // 13-fx-tails (R91): switched off, by its button or with POST-FX, the Delay, the Reverse Delay, the Reverb and the Shimmer ring out.
+    // false: a rig saved before that, where OFF cuts them. As above: root attribute "fxTailLaw"="ring", absent = false.
+    bool hasRingingFxTails() const noexcept { return fxTailsRing_.load(std::memory_order_relaxed); }
+    // Those that are off and still heard, any thread.
+    enum : int { kDelayRings = 1, kReverseDelayRings = 2, kReverbRings = 4, kShimmerRings = 8 };
+    int getRingingFx() const noexcept { return getBool(param::kTunerMute) ? 0 : fxRinging_.load(std::memory_order_relaxed); } // the mute drops them
     // Message thread. Switches this section only: if the shared switch is off, turning one section on leaves the other off.
     void setSectionOn(Area area, bool on);
     // User presets: the whole rig (parameters and NAM/IR references) in one XML file. MIDI Learn and the window
@@ -1069,6 +1075,8 @@ private:
     void forgetAudio() noexcept;
     PreEq preEq_;                 // 10-eq-connect
     std::atomic<bool> preEqOwnSwitch_{true};
+    std::atomic<bool> fxTailsRing_{true};
+    std::atomic<int> fxRinging_{0};
     int preEqRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processPreEq(juce::AudioBuffer<float>& buffer, bool on) noexcept;
     juce::AudioBuffer<float> sectionDry_;

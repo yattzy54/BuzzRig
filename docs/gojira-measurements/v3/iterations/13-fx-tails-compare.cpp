@@ -1,6 +1,6 @@
 // 13-fx-tails-compare: Delay, Reverse Delay, Reverb and Shimmer of this tree against those of the base commit, bit for bit, in the
 // law every old project keeps (nothing set). Random knobs, moves, switching and FREEZE; built and run by 13-fx-tails-compare.sh.
-// With "bench": CPU of the base, of both laws, of a tail and after it.
+// With "freeze": the block in which FREEZE is pressed on a sounding Shimmer. With "bench": CPU of the base, of both laws, of a tail and after it.
 // FREEZE is pressed only while the Shimmer sounds: an empty one behaves differently on purpose (14-shimmer-freeze).
 #include "base/BuzzRigEffects.h"
 #include "base/ReverbEngine.h"
@@ -194,7 +194,44 @@ void bench(const char* name, Knobs k) {
                 name, on[0], on[1], on[2], tail.percent, rang ? "rings" : "over", idle.percent, over ? "over" : "RINGS", baseOff.percent, baseOff.worstUs, rest.worstUs);
 }
 
+// The longest and the median block of 64 in which FREEZE is pressed, against the blocks in front of it.
+void freezePress() {
+    const juce::ScopedNoDenormals noDenormals;
+    for (double sr : {48000.0, 96000.0, 192000.0}) {
+        ShimmerDriver<buzzrig::FdnShimmerReverb> now;
+        ShimmerDriver<buzzbase::FdnShimmerReverb> base;
+        now.prepare(sr);
+        base.prepare(sr);
+        std::vector<double> at[2], before[2];
+        Buf b(2, 64);
+        long long pos = 0;
+        for (int press = 0; press < 400; ++press)
+            for (int i = 0; i < 40; ++i, pos += 64) {
+                Knobs k;
+                k.freeze = i >= 30;
+                for (int e = 0; e < 2; ++e) {
+                    for (int s = 0; s < 64; ++s)
+                        for (int c = 0; c < 2; ++c) b.setSample(c, s, 0.2f * std::sin(0.01f * static_cast<float>((pos + s) % 100000)));
+                    const auto t0 = std::chrono::steady_clock::now();
+                    if (e == 0) base.process(b, k); else now.process(b, k);
+                    const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count();
+                    if (i == 30) at[e].push_back(us);
+                    if (i >= 20 && i < 30) before[e].push_back(us);
+                }
+            }
+        for (int e = 0; e < 2; ++e) {
+            std::sort(at[e].begin(), at[e].end());
+            std::sort(before[e].begin(), before[e].end());
+            const double budget = 64.0e6 / sr;
+            std::printf("%6.0f Hz, budget %.0f us, %s: press median %.1f us, p99 %.1f, longest %.1f (%.1f %% of the budget) | blocks before it: median %.1f, p99 %.1f, longest %.1f us\n", sr, budget,
+                        e == 0 ? "base" : "now ", at[e][at[e].size() / 2], at[e][at[e].size() * 99 / 100], at[e].back(), 100.0 * at[e].back() / budget,
+                        before[e][before[e].size() / 2], before[e][before[e].size() * 99 / 100], before[e].back());
+        }
+    }
+}
+
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "freeze") { freezePress(); return 0; }
     if (argc > 1 && std::string(argv[1]) == "bench") {
         Knobs k;
         k.b = 1.0f; k.a = 0.5f; k.duck = 0.3f;

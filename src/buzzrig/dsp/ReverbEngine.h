@@ -158,7 +158,6 @@ private:
     void endTail();
     enum class FreezeStage { released, waiting, gathering, held };
     bool freezeMayHold() noexcept;
-    float networkPeak() const noexcept;
     void configureMode(Mode mode) noexcept;
     void updateFilterParams(float lowCutHz, float highCutHz, bool darkMode) noexcept;
     void updateFeedbackParams(float decay, float shimmerAmt, bool darkMode) noexcept;
@@ -204,7 +203,10 @@ private:
     float smoothPitchRatio_ = 2.0f;
     FreezeStage freezeStage_ = FreezeStage::released;
     int freezeGatherLeft_ = 0;
-    float freezeFloor_ = 0.0f; // peak in the lines below which there is nothing to hold
+    // Samples until the last value of at least kFreezeEmpty / kFreezeOnset in the lines is overwritten; 0 = there is none. Kept with
+    // every write, Shimmer only: looking through the lines when FREEZE is pressed took up to a fifth of a block of 64 at 192 kHz.
+    int soundLeft_ = 0, onsetLeft_ = 0;
+    bool freezeNeedsOnset_ = false; // FREEZE takes only a tail as loud as a note
     float freezeAmount_ = 0.0f;
     float freezeStep_ = 0.0f;
     float freezePowerCoef_ = 0.0f;

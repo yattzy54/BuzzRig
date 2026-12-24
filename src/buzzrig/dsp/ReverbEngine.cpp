@@ -224,18 +224,10 @@ void FdnShimmerReverb::configureMode(Mode mode) noexcept {
     fbParamsValid_ = false;
 }
 
-float FdnShimmerReverb::networkPeak() const noexcept {
-    float peak = 0.0f;
-    for (int i = 0; i < kNumLines; ++i)
-        for (int k = 0; k < delayMaxLen_[i]; ++k)
-            peak = std::max(peak, std::abs(delayBufs_[i][k]));
-    return peak;
-}
-
 // Called for every sample with FREEZE pressed until the tail is held. True: hold it from here on.
 bool FdnShimmerReverb::freezeMayHold() noexcept {
     if (freezeStage_ == FreezeStage::released) { // just pressed
-        if (freezeAmount_ > 0.0f || networkPeak() >= freezeFloor_) {
+        if (freezeAmount_ > 0.0f || (freezeNeedsOnset_ ? onsetLeft_ : soundLeft_) > 0) {
             freezeStage_ = FreezeStage::held;
             return true;
         }
@@ -252,13 +244,14 @@ bool FdnShimmerReverb::freezeMayHold() noexcept {
     }
     if (--freezeGatherLeft_ > 0)
         return false;
-    freezeStage_ = networkPeak() >= kFreezeEmpty ? FreezeStage::held : FreezeStage::waiting;
+    freezeStage_ = soundLeft_ > 0 ? FreezeStage::held : FreezeStage::waiting;
     return freezeStage_ == FreezeStage::held;
 }
 
 void FdnShimmerReverb::clearAudioState() {
     freezeStage_ = FreezeStage::released;
     freezeGatherLeft_ = 0;
+    soundLeft_ = onsetLeft_ = 0;
     tailSamples_ = quiet_ = 0;
     release_ = 0.0f;
     freezeAmount_ = 0.0f;
@@ -427,7 +420,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
 
     const bool ringing = ring_ && wasEnabled_ && !enabled; // the tail after OFF, or on the way to it
     // On again while it rings: FREEZE takes a tail that is still as loud as a note, otherwise it waits for one.
-    freezeFloor_ = ring_ && enabled && !on_ ? kFreezeOnset : kFreezeEmpty;
+    freezeNeedsOnset_ = ring_ && enabled && !on_;
     on_ = enabled;
 
     // Fade only wet before changing the delay geometry; the dry and bypass laws stay independent.
@@ -746,6 +739,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             }
 
             // Apply per-line damping, gain, input injection, and shimmer feedback
+            int sound = 0, onset = 0;
             for (int i = 0; i < kNumLines; ++i) {
                 float fb = static_cast<float>(dampHP_[i].process(static_cast<double>(dampLP_[i].process(mixed[i])))) * lineGain_[i];
                 if (freezeAmount_ > 0.0f)
@@ -754,11 +748,17 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
                     fb *= 1.0f + release_ * (releaseLineGain_[i] - 1.0f);
                 const float inSign = (i & 1) ? -1.0f : 1.0f;
                 delayBufs_[i][writePos_[i]] = filteredIn * inSign * liveAmount + fb + shimSig;
-                if (separateShimmer)
+                if (separateShimmer) {
                     delayBufs_[i][writePos_[i]] += filteredSide * ((i & 2) ? -1.0f : 1.0f) * liveAmount;
+                    const float level = std::abs(delayBufs_[i][writePos_[i]]);
+                    sound = std::max(sound, level >= kFreezeEmpty ? delayMaxLen_[i] : 0);
+                    onset = std::max(onset, level >= kFreezeOnset ? delayMaxLen_[i] : 0);
+                }
                 if (++writePos_[i] >= delayMaxLen_[i])
                     writePos_[i] = 0;
             }
+            soundLeft_ = std::max(soundLeft_ - 1, sound);
+            onsetLeft_ = std::max(onsetLeft_ - 1, onset);
 
             // Stereo decorrelated output tap
             float wetRawL = (tap[0] + tap[2] + tap[4] + tap[6]) * kOutGain;

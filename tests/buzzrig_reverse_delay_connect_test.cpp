@@ -368,9 +368,10 @@ int main(int argc, char** argv) {
     // ---------------- nothing old comes back ----------------
     {
         // 1.5 s of noise at feedback 95 %, then silent input; "kick" interrupts, what follows must be silent.
-        auto after = [](const std::function<void(Rig&)>& kick) {
+        auto after = [](const std::function<void(Rig&)>& kick, const std::function<void(Rig&)>& before = {}) {
             Rig r;
             apply(r.p, rdl(300.0f, 95.0f, 100.0f));
+            if (before) before(r);
             const long long stop = 72000;
             r.in = [stop](long long i, int c) { return i < stop ? noise(i, c) : 0.0f; };
             r.render(static_cast<int>(stop), 512);
@@ -395,10 +396,24 @@ int main(int argc, char** argv) {
             const double peak = after(kick);
             check(peak < 1.0e-5, name, juce::String(db(peak), 1) + " dBFS");
         };
-        gone("R1 section off, 100 ms, on again", [](Rig& r) {
-            set(r.p, P::kPostFxSecOn, 0.0f); r.render(4800, 512); set(r.p, P::kPostFxSecOn, 1.0f); });
-        gone("R2 rdlOn off, 100 ms, on again", [](Rig& r) {
-            set(r.p, P::kRdlOn, 0.0f); r.render(4800, 512); set(r.p, P::kRdlOn, 1.0f); });
+        // 13-fx-tails: a new rig rings on, an old one (no fxTailLaw) has cut the repeats
+        auto makeOld = [](Rig& r) {
+            const auto s = stateOf(r.p);
+            auto xml = juce::AudioProcessor::getXmlFromBinary(s.getData(), static_cast<int>(s.getSize()));
+            xml->removeAttribute("fxTailLaw");
+            juce::MemoryBlock m;
+            juce::AudioProcessor::copyXmlToBinary(*xml, m);
+            r.p.setStateInformation(m.getData(), static_cast<int>(m.getSize()));
+        };
+        const double untouched = after([](Rig& r) { r.render(4800, 512); });
+        for (const auto& [name, id] : {std::pair<const char*, const char*>{"R1 section off, 100 ms, on again", P::kPostFxSecOn},
+                                       std::pair<const char*, const char*>{"R2 rdlOn off, 100 ms, on again", P::kRdlOn}}) {
+            const auto offOn = [id = id](Rig& r) { set(r.p, id, 0.0f); r.render(4800, 512); set(r.p, id, 1.0f); };
+            const double rings = after(offOn);
+            check(rings > 0.01 && std::abs(rings - untouched) < 1.0e-6, juce::String(name) + ": as if left on", juce::String(db(rings), 1) + " dBFS");
+            const double cut = after(offOn, makeOld);
+            check(cut < 1.0e-5, juce::String(name) + ", old project: gone", juce::String(db(cut), 1) + " dBFS");
+        }
         gone("R3 state restore with the effect on", [](Rig& r) {
             const auto s = stateOf(r.p);
             r.p.setStateInformation(s.getData(), static_cast<int>(s.getSize())); });

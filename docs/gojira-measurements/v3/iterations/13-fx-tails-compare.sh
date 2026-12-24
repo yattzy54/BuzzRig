@@ -1,11 +1,12 @@
 #!/bin/zsh
-# Usage: 13-fx-tails-compare.sh BUILD_DIR WORK_DIR [BASE_COMMIT [bench]]
+# Usage: 13-fx-tails-compare.sh BUILD_DIR WORK_DIR [BASE_COMMIT [bench|freeze]]
 # Takes the four cores of the base commit from Git, renames their namespace and compares them with this tree.
 # BUILD_DIR: configured with Ninja, target buzzrig_shimmer_freeze_test built (its flags and libraries are used).
 set -e
 root=$(cd "$(dirname "$0")/../../../.." && pwd)
 build=$(cd "$1" && pwd); mkdir -p "$2/base"; work=$(cd "$2" && pwd); base=${3:-b0bf315}
-for f in BuzzRigEffects.h BuzzRigEffects.cpp ReverbEngine.h ReverbEngine.cpp ReverseDelay.h WetDucker.h; do
+for f in BuzzRigEffects.h BuzzRigEffects.cpp ReverbEngine.h ReverbEngine.cpp ReverseDelay.h WetDucker.h TailLaw.h; do
+    git -C "$root" cat-file -e "${base}:src/buzzrig/dsp/$f" 2>/dev/null || continue # no TailLaw.h before 13-fx-tails
     git -C "$root" show "${base}:src/buzzrig/dsp/$f" | sed -E 's/namespace buzzrig( |$)/namespace buzzbase\1/' > "$work/base/$f"
 done
 probe=$root/docs/gojira-measurements/v3/iterations/13-fx-tails-compare.cpp
