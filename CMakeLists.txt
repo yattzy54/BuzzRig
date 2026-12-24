@@ -1448,5 +1448,9 @@ target_link_libraries(buzzrig_live_screen_connect_test PRIVATE
 add_executable(transpose_m4_test tests/transpose_m4_test.cpp)
 target_link_libraries(transpose_m4_test PRIVATE polypitch_dsp)
 
+# 09-hq-phase: HQ frequency estimate across FFT bin changes (held phase measurement bin).
+add_executable(transpose_anchor_test tests/transpose_anchor_test.cpp)
+target_link_libraries(transpose_anchor_test PRIVATE polypitch_dsp)
+
 # CTest: registers every test target above (keep this last).
 include(cmake/Tests.cmake)

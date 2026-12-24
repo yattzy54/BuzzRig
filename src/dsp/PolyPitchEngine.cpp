@@ -761,6 +761,8 @@ void PolyPitchEngine::detectAndTrackPeaks(int activeChannels, bool isTransient, 
     const float binToOmega = kTwoPi / static_cast<float>(fftSize_);
     const float invHop = 1.0f / static_cast<float>(hopSize_);
 
+    int prevAnchorIdx = 0; // prevPeaks_ is sorted by exactBin, peaks are visited in ascending order
+
     // 1. Detect true sinusoidal spectral peaks (rejecting window sidelobes via
     //    instantaneous-frequency consistency so sidelobes translate rigidly with their parent peak!)
     for (int k = 1; k < numBins_ - 2; ++k) {
@@ -798,15 +800,48 @@ void PolyPitchEngine::detectAndTrackPeaks(int activeChannels, bool isTransient, 
             bool steadyState = hasPrevFrame_ && !isTransient
                                && (prevMag_[static_cast<size_t>(domCh)][static_cast<size_t>(k)] > 0.30f * mag_[static_cast<size_t>(domCh)][static_cast<size_t>(k)]);
 
+            // Phase measurement bin (09-hq-phase). It is the current maximum only for a new trajectory: when
+            // two partials overlap, the maximum hops between adjacent bins and the neighbour leaks into each of
+            // them differently, so the frequency estimate would hop with it. A trajectory keeps the bin it was
+            // measured at until the peak moves away from it, the bin gets weak, or a new attack arrives.
+            int measBin = k;
+            if (hasPrevFrame_ && !isTransient) {
+                while (prevAnchorIdx < numPrevPeaks_
+                       && prevPeaks_[static_cast<size_t>(prevAnchorIdx)].exactBin <= exactBin - kAnchorRange)
+                    ++prevAnchorIdx;
+                const Peak* prev = nullptr;
+                float prevDist = kAnchorRange;
+                for (int q = prevAnchorIdx; q < numPrevPeaks_; ++q) {
+                    const Peak& cand = prevPeaks_[static_cast<size_t>(q)];
+                    if (cand.exactBin >= exactBin + kAnchorRange)
+                        break;
+                    const float dist = std::abs(cand.exactBin - exactBin);
+                    if (dist < prevDist) {
+                        prevDist = dist;
+                        prev = &cand;
+                    }
+                }
+                if (prev != nullptr && mC <= kReartRatio * prev->mag
+                    && std::abs(static_cast<float>(prev->measBin) - exactBin) < kAnchorRange) {
+                    const size_t dc = static_cast<size_t>(domCh);
+                    const size_t m = static_cast<size_t>(prev->measBin);
+                    if (mag_[dc][m] > kAnchorWeakRatio * mag_[dc][static_cast<size_t>(k)]
+                        && prevMag_[dc][m] > 0.30f * mag_[dc][m]) {
+                        measBin = prev->measBin;
+                        steadyState = true;
+                    }
+                }
+            }
+
             if (steadyState) {
-                const float expected = binToOmega * static_cast<float>(k) * static_cast<float>(hopSize_);
+                const float expected = binToOmega * static_cast<float>(measBin) * static_cast<float>(hopSize_);
                 const size_t dc = static_cast<size_t>(domCh);
-                analysisPhase = binPhase(specRe_[dc], specIm_[dc], k);
+                analysisPhase = binPhase(specRe_[dc], specIm_[dc], measBin);
                 havePhase = true;
                 const float dPhi = wrapPhase(analysisPhase
-                                             - binPhase(prevSpecRe_[dc], prevSpecIm_[dc], k)
+                                             - binPhase(prevSpecRe_[dc], prevSpecIm_[dc], measBin)
                                              - expected);
-                const float pvOmega = binToOmega * static_cast<float>(k) + dPhi * invHop;
+                const float pvOmega = binToOmega * static_cast<float>(measBin) + dPhi * invHop;
                 const float pvBin = pvOmega / binToOmega;
                 const float binDiff = std::abs(pvBin - exactBin);
 
@@ -835,12 +870,13 @@ void PolyPitchEngine::detectAndTrackPeaks(int activeChannels, bool isTransient, 
 
             Peak& pk = peaks_[static_cast<size_t>(numPeaks_++)];
             pk.bin = k;
+            pk.measBin = measBin;
             pk.mag = mC;
             pk.domChannel = domCh;
             pk.exactBin = exactBin;
             pk.omega = instOmega;
             pk.analysisPhase = havePhase ? analysisPhase
-                                         : binPhase(specRe_[static_cast<size_t>(domCh)], specIm_[static_cast<size_t>(domCh)], k);
+                                         : binPhase(specRe_[static_cast<size_t>(domCh)], specIm_[static_cast<size_t>(domCh)], measBin);
         }
     }
 
@@ -909,6 +945,13 @@ void PolyPitchEngine::detectAndTrackPeaks(int activeChannels, bool isTransient, 
             // Trapezoidal phase integration for smooth pitch glides and guitar string bends
             const float avgOmega = 0.5f * (prevPk.prevOmegaShifted + omegaShifted);
             pk.synthPhase = wrapPhase(prevPk.synthPhase + avgOmega * static_cast<float>(hopSize_));
+            // analysisPhase is read at the measurement bin, and the applied rotation is synthPhase - analysisPhase.
+            // When the trajectory changes that bin, move synthPhase by the same step so the rotation does not jump.
+            if (pk.measBin != prevPk.measBin) {
+                const size_t dc = static_cast<size_t>(pk.domChannel);
+                pk.synthPhase = wrapPhase(pk.synthPhase + analysisPhase
+                                          - binPhase(specRe_[dc], specIm_[dc], prevPk.measBin));
+            }
         } else {
             // New harmonic onset (or same-pitch re-articulation): keep the analysis phase relation at
             // the partial's own onset (reassigned) instead of at n0, so the shifted attack stays in place.
