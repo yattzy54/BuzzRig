@@ -14,14 +14,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 318** · ✅ 71 · 🟡 173 · 🔄 10 · ➡️ 0 · ⬜ 64 · ⛔ 0
+**Всего 318** · ✅ 71 · 🟡 174 · 🔄 9 · ➡️ 0 · ⬜ 64 · ⛔ 0
 
-## Сейчас в работе (10)
+## Сейчас в работе (9)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`04-chug-idle`](TASKS.md) | 1.0 R4a | Стоимость октавного голоса при Sub Mix 0 % |
-| 🔄 [`04-chug-detector`](TASKS.md) | Резерв X4 | Чувствительность атаки и избыток низа |
 | 🔄 [`06-fuzz-controls`](TASKS.md) | 1.0 R1 | FUZZ — динамика Vintage и ход ручек тембра |
 | 🔄 [`09-switch`](TASKS.md) | 1.0 R4b | Live ↔ HQ без провала и возврата исходного строя |
 | 🔄 [`09-poly-rt`](TASKS.md) | 1.0 R4b | Смена качества PolyShift без создания FFT в аудиопотоке |
@@ -73,7 +72,7 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (45)
+## Ждут зависимости или решения (46)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -89,6 +88,7 @@
 | 🟡 [`04-chug-focus`](TASKS.md) | Резерв X4 | Low Cut и Focus для низких строев | после решения R18 |
 | 🟡 [`04-chug-recovery`](TASKS.md) | Резерв X4 | Независимое время возврата низа | после решения R18 |
 | 🟡 [`04-chug-adaptive`](TASKS.md) | Резерв X4 | Возврат низа по интервалам между ударами | после решения R18 |
+| 🟡 [`04-chug-detector`](TASKS.md) | Резерв X4 | Чувствительность атаки и избыток низа | после решения R18 |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`24-legacy-remove`](TASKS.md) | 1.0 R4 | Убрать поддержку старых проектов | 16-ui-synth-controls |
@@ -188,7 +188,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 8/24 готово, 12 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 8/24 готово, 13 частично</summary>
 
 - ✅ `04-chug-audit` — Аудит детектора, фильтров и проверки быстрых риффов ([отчёт](iterations/04-chug-audit.md))
 - 🟡 `04-chug-labels` — Быстрые palm mute в проверочной выборке ([отчёт](iterations/04-chug-labels.md))
@@ -199,7 +199,7 @@
 - 🟡 `04-chug-focus` — Low Cut и Focus для низких строев ([отчёт](iterations/04-chug-focus.md))
 - 🟡 `04-chug-recovery` — Независимое время возврата низа ([отчёт](iterations/04-chug-recovery.md))
 - 🟡 `04-chug-adaptive` — Возврат низа по интервалам между ударами ([отчёт](iterations/04-chug-adaptive.md))
-- 🔄 `04-chug-detector` — Чувствительность атаки и избыток низа
+- 🟡 `04-chug-detector` — Чувствительность атаки и избыток низа ([отчёт](iterations/04-chug-detector.md))
 - `04-tc09` · диагностика детектора Thall (без правок DSP)
   - ✅ `04-tc09-c` — ошибка +6…+12 dB только на нотах −30 dBFS ([отчёт](iterations/04-tc09-c.md))
   - ✅ `04-tc09-d` — сравнение признака HP 226/840 ([отчёт](iterations/04-tc09-d.md))
