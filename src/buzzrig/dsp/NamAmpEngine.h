@@ -156,7 +156,10 @@ public:
     // Wall clock in milliseconds; tests replace it before the engine runs. Must be real-time safe.
     static double (*wallClockMs)() noexcept;
 
-    // Real-time audio thread processing (zero allocations, lock-free)
+    // Real-time audio thread processing (zero allocations, lock-free).
+    // Another model, or none, in the channel that is sounding (05-amp-swap): the old sound plays on while the new one settles
+    // unheard for kSwapSettleMs, then the two crossfade in 15 ms. Both run meanwhile. A pick made during a change waits for its
+    // end, the last one wins. A model that is not heard goes in at once; so does any after a pause, with the fade-in of a change.
     void process(juce::AudioBuffer<float>& buffer,
                  int activeAmpChannel,
                  const AmpChannelParams& params,
@@ -490,6 +493,28 @@ private:
                   bool stereoInput, bool enabled) noexcept;
     void endBlock() noexcept; // audio thread, once per host block, after everything that plays a core
 
+    // One amp sound with everything it remembers, except for the NAM cores and the built-in stages (tubeState_).
+    struct Voice {
+        std::array<ToneStack, 2> tone;
+        std::array<int, 2> fadeInLeft{}; // equal, unless one channel had to wait for its core
+        std::array<bool, 2> coreWasBusy{};
+        int lastBuiltinVoice = -1; // of the previous block; -1: a NAM model or nothing played
+        float inputGain = 1.0f;
+        float masterGain = 1.0f;
+        float tubeGain = 0.5f;
+        float prevTargetMaster = 1.0f; // previous block's master target: in-block linear ramp before the one-pole
+        bool gainsValid = false;
+    };
+    // `nam`: the model to play, nullptr: the built-in amp. tubesInUse: the other voice of a change plays the built-in stages.
+    void playVoice(Voice& v, LoadedNam* nam, juce::AudioBuffer<float>& buffer, int ampChannel, const AmpChannelParams& params,
+                   bool stereoInput, bool tubesInUse) noexcept;
+    static LoadedNam* modelIn(LoadedNam* nam) noexcept { return nam != nullptr && nam->dspL != nullptr ? nam : nullptr; }
+    void beginSwap(int ampChannel, bool audible) noexcept; // takes a published model for the channel that plays
+    void installIncoming() noexcept;  // audio thread: the end of a change, early or not. The voice is not switched here.
+    void dropSwap() noexcept;         // the change ends at once: the model goes in, the current voice stays
+    void retire(LoadedNam* old) noexcept;
+    void stopSwap();                  // control thread only, while process() is not running
+
     static constexpr size_t kRetiredCap = 64;
     std::array<Slot, kNumChannels> slots_;
     Slot pedalSlot_;
@@ -512,15 +537,21 @@ private:
     double sampleRate_ = 48000.0;
     int maxBlockSize_ = 512;
 
-    std::array<ToneStack, 2> toneStack_;
+    std::array<Voice, 2> voices_;     // the second one is for the new sound during a change
+    int currentVoice_ = 0;
     std::array<BuiltinTubeState, 2> tubeState_;
+
+    // Audio thread. A model taken from a slot that has not replaced the old one yet; a place in retiredSlots_ is kept for that.
+    static constexpr double kSwapSettleMs = 30.0; // as kPedalSettleMs
+    LoadedNam* incoming_ = nullptr;
+    int incomingChannel_ = 0;
+    int swapLeft_ = 0;                // samples to the end of the change
+    bool playedLast_ = false;         // process() ran in the block before
+    juce::AudioBuffer<float> swapBuffer_;
 
     std::atomic<BuzzLaw> buzzLaw_{kNewBuzzLaw};
     std::atomic<LeadLaw> leadLaw_{kNewLeadLaw};
-    int lastBuiltinVoice_ = -1; // of the previous block; -1: a NAM model or nothing played
     int lastAmpChannel_ = -1;
-    std::array<int, 2> crossfadeSamplesRemaining_{}; // equal, unless one channel had to wait for its core
-    std::array<bool, 2> coreWasBusy_{};
     // Block lengths for skipped(), which may not know its own. 0: none yet
     int blockLength_ = 0;   // of the current block
     int previousBlock_ = 0;
@@ -529,11 +560,6 @@ private:
     int crossfadeTotalSamples_ = 512;
 
     float gainSmoothCoef_ = 0.005f;
-    float smoothedInputGain_ = 1.0f;
-    float smoothedMasterGain_ = 1.0f;
-    float smoothedTubeGain_ = 0.5f;
-    float prevTargetMaster_ = 1.0f; // previous block's master target: in-block linear ramp before the one-pole
-    bool smoothInit_ = false;
 };
 
 } // namespace buzzrig

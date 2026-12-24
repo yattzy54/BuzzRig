@@ -433,6 +433,8 @@ void ampEngineCases(const juce::File& dir, double sr, int block) {
     }
 
     // During playback: exactly the linear fade-in over 15 ms, at a zero crossing so that its own start is no step.
+    // A swap has no fade-in (05-amp-swap): the old model plays on for 30 ms and crossfades into the new one in 15. Here both are
+    // the same capture, so the sound must go on unchanged all the way through.
     for (bool swap : {false, true}) {
         const std::string what = at + (swap ? "model swap" : "channel change");
         Eng ref(sr, block), live(sr, block);
@@ -443,22 +445,23 @@ void ampEngineCases(const juce::File& dir, double sr, int block) {
         const auto before = live.run(cut, 0);
         if (swap) live.load(0, tap);
         int allocs = 0;
-        const auto got = live.run(n, swap ? 0 : 1, &allocs);
+        const int len = swap ? std::max(n, 5 * fade) : n;
+        const auto got = live.run(len, swap ? 0 : 1, &allocs);
         // Same history again, without the change.
         Eng same(sr, block);
         same.load(0, tap);
         same.run(settle, 0);
         same.run(cut, 0);
-        const auto want = same.run(n, 0);
+        const auto want = same.run(len, 0);
         double err = 0, after = 0; // after: what differs once the fade is over
-        for (int i = 0; i < n; ++i) {
-            const float alpha = i < fade ? 1.0f - static_cast<float>(fade - i) / static_cast<float>(fade) : 1.0f;
+        for (int i = 0; i < len; ++i) {
+            const float alpha = i < fade && !swap ? 1.0f - static_cast<float>(fade - i) / static_cast<float>(fade) : 1.0f;
             const double d = std::abs(double(got[size_t(i)]) - double(want[size_t(i)] * alpha));
             err = std::max(err, d);
             if (i >= fade) after = std::max(after, d);
         }
         // A swap is exact. The other channel's tone filters are flat too, but round differently in float.
-        check(err <= (swap ? 1.0e-6 : 1.0e-4), what + " during playback is a linear 15 ms fade-in",
+        check(err <= (swap ? 1.0e-6 : 1.0e-4), what + (swap ? " for the same model during playback is not heard" : " during playback is a linear 15 ms fade-in"),
               "max error " + fmt(err) + ", after the fade " + fmt(after));
         auto joined = before;
         joined.insert(joined.end(), got.begin(), got.end());

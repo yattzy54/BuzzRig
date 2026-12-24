@@ -339,6 +339,21 @@ target_link_libraries(buzzrig_pedal_nam_test PRIVATE
     juce::juce_core
 )
 
+# Another NAM model in the sounding amp channel (v3 card 05-amp-swap): engine only, models from the NAM Core examples.
+add_executable(buzzrig_amp_swap_test
+    tests/buzzrig_amp_swap_test.cpp
+    src/buzzrig/dsp/NamAmpEngine.cpp
+)
+target_include_directories(buzzrig_amp_swap_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_amp_swap_test PRIVATE JUCE_STANDALONE_APPLICATION=1
+    BUZZRIG_NAM_MODELS="${CMAKE_CURRENT_SOURCE_DIR}/third_party/NeuralAmpModelerCore/example_models")
+target_link_libraries(buzzrig_amp_swap_test PRIVATE
+    ${NAM_CORE_LINK_TARGET}
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_core
+)
+
 # DRT Filter law regression test (v3 card 07-drt-filter): DSP only.
 add_executable(buzzrig_drt_filter_test
     tests/buzzrig_drt_filter_test.cpp

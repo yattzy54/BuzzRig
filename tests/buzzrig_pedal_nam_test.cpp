@@ -443,6 +443,8 @@ void retire(const juce::File& dir) {
     const auto last = writeBiasModel(dir, 0.011), first = writeBiasModel(dir, 0.007);
     { Pair warm(44100.0); for (const auto& f : models) { warm.pick(true, f); warm.pick(false, f); warm.run(2); } } // statics of the NAM core
     constexpr int kFade = 60; // blocks: more than the whole change of the pedal (60 ms) at 48 kHz
+    // Blocks for a whole change in the amp (05-amp-swap, 45 ms): picks that come sooner replace each other and fill no places.
+    const auto ampChange = [](double sr) { return static_cast<int>(0.046 * sr / 64.0) + 2; };
     for (double sr : {44100.0, 48000.0, 96000.0})
     for (int count : {65, 66, 100, 200})
     for (int where : {0, 1, 2}) { // amp, pedal, in turn
@@ -455,7 +457,7 @@ void retire(const juce::File& dir) {
             t.run(8);
             for (int k = 0; k < count; ++k) {
                 t.pick(where == 2 ? k % 2 == 1 : where == 1, models[static_cast<size_t>(k / 2) % models.size()]);
-                t.run(where == 0 ? 1 : 8); // the first model of the pedal takes 15 ms to leave, picks meanwhile replace each other
+                t.run(where == 0 ? ampChange(sr) : 8); // the first model of the pedal takes 15 ms to leave, picks meanwhile replace each other
             }
             t.pick(true, last); t.pick(false, last);
             t.run(kFade);
@@ -486,9 +488,9 @@ void retire(const juce::File& dir) {
         for (auto* t : {&full, &control, &direct}) {
             t->pick(true, first); t->pick(false, first);
             t->run(4);
-            for (int k = 0; k < 64; ++k) { // 64 places; the amp takes a pick at once
+            for (int k = 0; k < 64; ++k) { // 64 places
                 t->pick(false, k == 63 ? first : models[static_cast<size_t>(k % 2)]);
-                t->run(1);
+                t->run(ampChange(sr));
             }
             t->run(8 * kFade);
         }
