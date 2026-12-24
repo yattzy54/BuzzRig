@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 270** · ✅ 67 · 🟡 150 · 🔄 9 · ➡️ 0 · ⬜ 44 · ⛔ 0
+**Всего 271** · ✅ 67 · 🟡 150 · 🔄 9 · ➡️ 0 · ⬜ 45 · ⛔ 0
 
 ## Сейчас в работе (9)
 
@@ -64,7 +64,7 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (28)
+## Ждут зависимости или решения (29)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -72,6 +72,7 @@
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
+| ⬜ [`24-legacy-remove`](TASKS.md) | 1.0 R4 | Убрать поддержку старых проектов | 05-nam-pedal-chain, 20-voice-edit, 20-voice-time, 16-ui-synth-controls |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
@@ -483,7 +484,7 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 2/16 готово, 12 частично</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 2/17 готово, 12 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
@@ -496,6 +497,7 @@
 - ✅ `24-simple` — SIMPLE / ADVANCED сделан и отменён владельцем (R60), убирает `24-simple-remove` ([отчёт](iterations/24-simple.md))
 - 🟡 `24-simple-remove` — режим SIMPLE убран (R60); осталось: просмотр в хосте ([отчёт](iterations/24-simple-remove.md))
 - 🟡 `24-lead` — BOOST: громкость, гейн и эхо для соло одной кнопкой, по умолчанию выключен, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-lead.md))
+- ⬜ `24-legacy-remove` — Убрать поддержку старых проектов (R96)
 - ⬜ `24-bank` — Заводская библиотека 1.0
 - 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решение R20 ([отчёт](iterations/24-rights.md))
 - 🟡 `24-notices` — тексты вложены во все 32 бандла и открываются кнопкой LICENSES; осталось: живое окно в хосте ([отчёт](iterations/24-notices.md))
