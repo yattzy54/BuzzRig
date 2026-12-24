@@ -42,10 +42,11 @@ set(BUZZRIG_TIMEOUT_buzzrig_transpose_parity_test 400)    # 47 s
 set(BUZZRIG_TIMEOUT_buzzrig_transpose_parity_test_di 600)
 set(BUZZRIG_TIMEOUT_buzzrig_voice_edit_test 400)          # 60 s
 set(BUZZRIG_TIMEOUT_splice_unison_test 300)               # 44 s
+set(BUZZRIG_TIMEOUT_transpose_m4_test 300)                # 34 s under load
 
 # Tests that run more checks with a DI WAV as argv[1]. The extra run is labelled `di` and is reported as skipped
 # when the file is absent (DI recordings are local and not in Git).
-set(BUZZRIG_DI_TESTS buzzrig_amp_swap_test buzzrig_glitch_connect_test buzzrig_multivoicer_connect_test buzzrig_radio_connect_test buzzrig_rig_ab_test buzzrig_shimmer_satellite_test buzzrig_transpose_parity_test)
+set(BUZZRIG_DI_TESTS buzzrig_amp_swap_test buzzrig_glitch_connect_test buzzrig_multivoicer_connect_test buzzrig_radio_connect_test buzzrig_rig_ab_test buzzrig_shimmer_satellite_test buzzrig_transpose_parity_test transpose_m4_test)
 set(BUZZRIG_TEST_DI "${CMAKE_CURRENT_SOURCE_DIR}/docs/archive/v2/ab-verification/work/in/DI_A01.wav"
     CACHE FILEPATH "DI WAV (48 kHz) for the tests labelled 'di'")
 
