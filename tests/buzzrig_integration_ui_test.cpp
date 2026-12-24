@@ -2548,7 +2548,7 @@ int main(int argc, char** argv) {
         const Page pages[] = {
             {"prefx", Nav::PreFx, nullptr, 0.0f, 103, -8320798690850056430LL},
             {"pitch", Nav::Pitch, nullptr, 0.0f, 35, -2649933241336747040LL}, // 16-ui-pedal: OCT on the compact body (R73, R87)
-            {"drive", Nav::Drive, nullptr, 0.0f, 114, -8187173104649712678LL},
+            {"drive", Nav::Drive, nullptr, 0.0f, 115, -1609838640821911396LL}, // 06-fuzz-controls: PEAK beside mode, two percent readouts
             {"mod", Nav::Mod, nullptr, 0.0f, 57, 3204438262519946742LL},
             {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 40, 7366611146785690944LL},
             {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 37, 5080707172093226987LL},
@@ -4238,7 +4238,7 @@ int main(int argc, char** argv) {
         for (const auto& [area, name] : boxes) {
             if (fuzz != nullptr && area.getCentreX() > boxOf(fuzz).getX() - 126) {
                 if (name == "BASS") bassTitle = area;
-                if (name.endsWith("%")) fuzzValue = area;
+                if (name.endsWith("%") && (fuzzValue.isEmpty() || area.getY() < fuzzValue.getY())) fuzzValue = area;
             }
         }
         check(!fuzzValue.isEmpty() && !bassTitle.isEmpty() && bassTitle.getY() >= fuzzValue.getBottom(),
@@ -4476,6 +4476,36 @@ int main(int argc, char** argv) {
         typed(P::kInputGain, "-3,5 dB", -3.5f, 0.01f);
         typed(P::kInputGain, "+12", 12.0f, 0.01f);
         typed(P::kInputGain, "999", 24.0f, 0.01f);
+        set(proc, P::kInputGain, 0.0f);
+        for (auto* id : {P::kFuzzBass, P::kFuzzTreble}) {
+            typed(id, "0%", -12.0f, 0.01f);
+            typed(id, "25", -6.0f, 0.01f);
+            typed(id, "37,5%", -3.0f, 0.01f);
+            typed(id, "50%", 0.0f, 0.01f);
+            typed(id, "100%", 12.0f, 0.01f);
+            auto* p = proc.getAPVTS().getParameter(id);
+            auto* label = dynamic_cast<juce::Label*>(byId(*editor, juce::String(id) + "Value"));
+            p->setValueNotifyingHost(0.75f);
+            tick(*editor);
+            check(label && label->getText() == p->getText(0.75f, 0) && label->getText().endsWith("%")
+                  && buzzrig::parseReadout(label->getText()) == 75.0 && std::abs(get(proc, id) - 6.0f) < 0.01f,
+                  "FUZZ automated knob and host agree at 75%: " + juce::String(id));
+        }
+        typed(P::kFuzzLevel, "+18 dB", 18.0f, 0.01f);
+        set(proc, P::kFuzzBass, 12.0f);
+        set(proc, P::kFuzzTreble, 12.0f);
+        set(proc, P::kFuzzOn, 1.0f);
+        render(proc, 48);
+        tick(*editor);
+        auto* peak = dynamic_cast<juce::Label*>(byId(*editor, "fuzzPeak"));
+        check(peak && peak->getText().startsWith("OVER +") && peak->getText().endsWith(" dBFS")
+              && juce::GlyphArrangement::getStringWidth(peak->getFont(), peak->getText()) <= peak->getWidth() - 10,
+              "FUZZ overload fits the compact readout", peak ? peak->getText() : "missing");
+        tick(*editor);
+        check(peak && peak->getText().startsWith("OVER"), "FUZZ holds the peak between blocks");
+        set(proc, P::kFuzzOn, 0.0f);
+        tick(*editor);
+        check(peak && peak->getText() == "PEAK -- dBFS", "FUZZ bypass clears the peak even when stopped");
         typed(P::kRevHighCut, "4.5k", 4500.0f, 1.0f);
         typed(P::kDlyTime, "333 ms", 333.0f, 1.0f);
         typed(P::kApiHmfFreq, "3 kHz", 2.0f, 0.01f);

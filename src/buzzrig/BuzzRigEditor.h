@@ -106,6 +106,7 @@ private:
     void paintDriveStage(juce::Graphics& g);
     void paintPreFxStage(juce::Graphics& g);
     void updateCompMeter();
+    void updateFuzzPeak();
     void paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
                         juce::Colour ink, bool lit, const juce::String& state, float windowY, float windowH);
     void openValueEditor(KnobUnit& k);
@@ -339,6 +340,9 @@ private:
     juce::TextButton grindOnBtn_, grindSatBtn_{"SATURATION"}, fuzzOnBtn_;
     KnobUnit *kGrindBoost_ = nullptr, *kGrindTrim_ = nullptr;
     KnobUnit *kFuzzAmount_ = nullptr, *kFuzzBass_ = nullptr, *kFuzzTreble_ = nullptr, *kFuzzLevel_ = nullptr;
+    juce::Label fuzzPeak_;
+    float fuzzPeakHold_ = 0.0f;
+    int fuzzPeakTicks_ = 0;
     juce::TextButton odOnBtn_;
     KnobUnit *kOdDrive_ = nullptr, *kOdTone_ = nullptr, *kOdLevel_ = nullptr;
     juce::TextButton drtOnBtn_;

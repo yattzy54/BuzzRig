@@ -76,8 +76,8 @@ inline constexpr const char* kKgMode       = "kgMode";     // 0 Gate, 1 Expander
 inline constexpr const char* kFuzzOn       = "fuzzOn";       // fourth pedal of DRIVE
 inline constexpr const char* kFuzzMode     = "fuzzMode";     // 0 Vintage, 1 Modern (FuzzVintage::Mode)
 inline constexpr const char* kFuzzAmount   = "fuzzAmount";   // 0..100 %
-inline constexpr const char* kFuzzBass     = "fuzzBass";     // -12..+12 dB
-inline constexpr const char* kFuzzTreble   = "fuzzTreble";   // -12..+12 dB
+inline constexpr const char* kFuzzBass     = "fuzzBass";     // -12..+12 maps to 0..100%
+inline constexpr const char* kFuzzTreble   = "fuzzTreble";   // -12..+12 maps to 0..100%
 inline constexpr const char* kFuzzLevel    = "fuzzLevel";    // -18..+18 dB
 inline constexpr const char* kDoublerLayout = "doublerLayout"; // 0 Legacy (after Cab), 1 Studio (last, after Delay/Reverb)
 
@@ -695,6 +695,9 @@ public:
     float getGateOpen() const noexcept      { return uiGateOpen_.load(std::memory_order_relaxed); }
     // Studio Gate telemetry: true while the detector really listens to the External Key bus (false = DI / Internal).
     bool isKeyDetectorExternal() const noexcept { return uiKeyExternal_.load(std::memory_order_relaxed); }
+    // Stereo sample peak after the FUZZ switch fade, before SAW. Linear, can exceed unity.
+    float consumeFuzzPeak() noexcept { return uiFuzzPeak_.exchange(0.0f, std::memory_order_relaxed); }
+
     // 08-gate-ui: Key bus enabled by the host (independent of kgOn / kgDetector) and its peak since the previous call
     // (linear, 0 when nothing arrived). Both atomics are written by processBlock and polled by the editor timer.
     bool isKeyBusConnected() const noexcept { return uiKeyBusConnected_.load(std::memory_order_relaxed); }
@@ -1089,6 +1092,7 @@ private:
 
     GrindPedal grindPedal_;
     FuzzVintage fuzzPedal_;
+    std::atomic<float> uiFuzzPeak_{0.0f};
     Hm2Drive hm2Pedal_;
     // 07-drive-chain. `pair` = preFxSecOn: off is a hard bypass by the same delay. feedDriveBypass(): the signal in front of the section.
     void processDrive(juce::AudioBuffer<float>& buffer, bool pair) noexcept;

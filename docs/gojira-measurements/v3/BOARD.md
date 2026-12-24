@@ -14,13 +14,12 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 318** · ✅ 71 · 🟡 176 · 🔄 9 · ➡️ 0 · ⬜ 62 · ⛔ 0
+**Всего 318** · ✅ 71 · 🟡 177 · 🔄 8 · ➡️ 0 · ⬜ 62 · ⛔ 0
 
-## Сейчас в работе (9)
+## Сейчас в работе (8)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`06-fuzz-controls`](TASKS.md) | 1.0 R1 | FUZZ — динамика Vintage и ход ручек тембра |
 | 🔄 [`09-switch`](TASKS.md) | 1.0 R4b | Live ↔ HQ без провала и возврата исходного строя |
 | 🔄 [`09-poly-rt`](TASKS.md) | 1.0 R4b | Смена качества PolyShift без создания FFT в аудиопотоке |
 | 🔄 [`09-m4-grid`](TASKS.md) | 1.0 R4b | Измерять строй и побочные линии на парах частот |
@@ -245,14 +244,14 @@
 </details>
 
 <details open>
-<summary><b>06 · Fuzz (Vintage / Modern)</b> — 0/6 готово, 5 частично</summary>
+<summary><b>06 · Fuzz (Vintage / Modern)</b> — 0/6 готово, 6 частично</summary>
 
 - 🟡 `06-vintage` — 59/65 критериев против Rabea X; осталось: 40–63 Гц в ограничении, слух, хост ([отчёт](iterations/06-vintage.md))
 - 🟡 `06-modern` — режим Modern, база для подгонок; осталось: слух, хост ([отчёт](iterations/06-modern.md))
 - 🟡 `06-modern-fit2` — 60/65 критериев, Vintage побитно прежний; осталось: слух, хост ([отчёт](iterations/06-modern-fit2.md))
 - 🟡 `06-modern-fit3` — переход на малом уровне точнее, 60/65; осталось — `06-modern-fit4`, слух, хост ([отчёт](iterations/06-modern-fit3.md))
 - 🟡 `06-modern-fit4` — 62 из 65, V8 и V5.a проходят, звук заменён везде (R25); осталось: V7.c 2,22, Treble 0 1,53, слух, хост ([отчёт](iterations/06-modern-fit4.md))
-- 🔄 `06-fuzz-controls` — динамика Vintage и ход ручек тембра ([аудит](iterations/06-fuzz-controls.md))
+- 🟡 `06-fuzz-controls` — динамика Vintage и ход ручек тембра ([аудит](iterations/06-fuzz-controls.md))
 </details>
 
 <details open>

@@ -345,10 +345,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         juce::ParameterID{param::kFuzzMode, 2}, "Fuzz Mode", juce::StringArray{"Vintage", "Modern"}, 0));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{param::kFuzzAmount, 2}, "Fuzz Amount", juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 50.0f));
+    // Keep host steps and stored values. The physical response depends on the voicing and frequency.
+    const auto fuzzToneText = juce::AudioParameterFloatAttributes()
+        .withStringFromValueFunction([](float v, int) {
+            return juce::String((v + 12.0f) * (100.0f / 24.0f), 1) + "%";
+        })
+        .withValueFromStringFunction([](const juce::String& text) {
+            return juce::jlimit(0.0f, 100.0f, text.replaceCharacter(',', '.').getFloatValue()) * 0.24f - 12.0f;
+        });
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
-        juce::ParameterID{param::kFuzzBass, 2}, "Fuzz Bass", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
+        juce::ParameterID{param::kFuzzBass, 2}, "Fuzz Bass", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f, fuzzToneText));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
-        juce::ParameterID{param::kFuzzTreble, 2}, "Fuzz Treble", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
+        juce::ParameterID{param::kFuzzTreble, 2}, "Fuzz Treble", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f, fuzzToneText));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{param::kFuzzLevel, 2}, "Fuzz Level", juce::NormalisableRange<float>(-18.0f, 18.0f, 0.1f), 0.0f));
 
@@ -1052,6 +1060,11 @@ void BuzzRigProcessor::processDrive(juce::AudioBuffer<float>& buffer, bool pair)
                     if (mix < 1.0f) x[c][i] = mix > 0.0f ? dry + mix * (x[c][i] - dry) : dry;
                 }
             }
+            if (k == 3) {
+                const float peak = io.getMagnitude(0, n);
+                if (peak > uiFuzzPeak_.load(std::memory_order_relaxed))
+                    uiFuzzPeak_.store(peak, std::memory_order_relaxed);
+            }
         }
         if (!pair)
             for (int c = 0; c < numCh; ++c) io.copyFrom(c, 0, driveBypassScratch_, c, 0, n);
@@ -1216,6 +1229,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
 
     grindPedal_.prepare(sampleRate_, kDriveDelay[0]);
     fuzzPedal_.prepare(sampleRate_);
+    uiFuzzPeak_.store(0.0f, std::memory_order_relaxed);
     hm2Pedal_.prepare(sampleRate_);
     static_assert(std::accumulate(kDriveDelay.begin(), kDriveDelay.end(), 0) == kDriveLatency);
     for (size_t k = 1; k < driveDry_.size(); ++k) driveDry_[k].prepare(kDriveDelay[k], maxBlockSize_);

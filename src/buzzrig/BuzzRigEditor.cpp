@@ -877,8 +877,22 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     bindCombo(driveMain_, fuzzModeBox_, param::kFuzzMode);
     kFuzzAmount_ = &addKnob(driveMain_, param::kFuzzAmount, "FUZZ",   palette::kViolet, false, "%",   0, false, true, "hexGain");
     kFuzzLevel_  = &addKnob(driveMain_, param::kFuzzLevel,  "LEVEL",  palette::kViolet, true,  " dB", 1, false, true, "hexGain");
-    kFuzzBass_   = &addKnob(driveMain_, param::kFuzzBass,   "BASS",   palette::kViolet, true,  " dB", 1, false, true, "hexGain");
-    kFuzzTreble_ = &addKnob(driveMain_, param::kFuzzTreble, "TREBLE", palette::kViolet, true,  " dB", 1, false, true, "hexGain");
+    kFuzzBass_   = &addKnob(driveMain_, param::kFuzzBass,   "BASS",   palette::kViolet, true,  "%", 1, false, true, "hexGain");
+    kFuzzTreble_ = &addKnob(driveMain_, param::kFuzzTreble, "TREBLE", palette::kViolet, true,  "%", 1, false, true, "hexGain");
+    for (auto* knob : {kFuzzBass_, kFuzzTreble_}) {
+        auto* p = processor_.getAPVTS().getParameter(knob->paramId);
+        knob->customFormat = [p](float v) { return p->getText(p->convertTo0to1(v), 0); };
+        knob->value->setComponentID(knob->paramId + "Value");
+    }
+    processor_.consumeFuzzPeak(); // discard peaks accumulated while the editor was closed
+    fuzzPeak_.setComponentID("fuzzPeak");
+    fuzzPeak_.setFont(tokens::typography::monoFont(tokens::typography::size::status, true));
+    fuzzPeak_.setJustificationType(juce::Justification::centred);
+    fuzzPeak_.setColour(juce::Label::backgroundColourId, tokens::surface::bgBase);
+    fuzzPeak_.setColour(juce::Label::textColourId, tokens::text::primary);
+    fuzzPeak_.setText("PEAK -- dBFS", juce::dontSendNotification);
+    fuzzPeak_.setTooltip("Sample peak after FUZZ, before SAW. OVER means above 0 dBFS. Turn down LEVEL for more headroom");
+    driveMain_.addAndMakeVisible(fuzzPeak_);
 
     // ---- DRIVE page 2: HM-2 (21-hm2) ----
     for (const auto& [control, id] : {std::pair{"hm2On", param::kHm2On}, std::pair{"drive", param::kHm2Drive}, std::pair{"level", param::kHm2Level},
@@ -2402,6 +2416,7 @@ void BuzzRigEditor::timerCallback() {
     gateOpen_     = processor_.getGateOpen();
     chugActivity_ = processor_.getChugActivity();
     updateCompMeter();
+    updateFuzzPeak();
     {
         const bool limOn = processor_.getAPVTS().getRawParameterValue(param::kLimOn)->load() >= 0.5f;
         limMeter_.show(processor_.getLimiterReductionDb(), limOn);
@@ -3097,6 +3112,23 @@ void BuzzRigEditor::updateCompMeter() {
     compGrShown_ = db;
     if (activeTab_ == ActiveTab::PreFx)
         canvas_.repaint(juce::Rectangle<int>(36, kStageY + 126, 372, 46));
+}
+
+void BuzzRigEditor::updateFuzzPeak() {
+    const float peak = processor_.consumeFuzzPeak();
+    const bool active = processor_.isSectionOn(BuzzRigProcessor::Area::Drive)
+                        && processor_.getAPVTS().getRawParameterValue(param::kFuzzOn)->load() >= 0.5f;
+    if (active && peak < fuzzPeakHold_ && ++fuzzPeakTicks_ < 30) return; // hold for one second
+    fuzzPeakTicks_ = 0;
+    const float next = active ? peak : 0.0f;
+    if (next == fuzzPeakHold_) return;
+    const bool over = next > 1.0f;
+    if (over != (fuzzPeakHold_ > 1.0f))
+        fuzzPeak_.setColour(juce::Label::textColourId, over ? tokens::status::warning : tokens::text::primary);
+    fuzzPeakHold_ = next;
+    const float db = juce::Decibels::gainToDecibels(next, -100.0f);
+    const auto value = db > -100.0f ? juce::String(db, 1) : juce::String("--");
+    fuzzPeak_.setText((over ? "OVER +" : "PEAK ") + value + " dBFS", juce::dontSendNotification);
 }
 
 void BuzzRigEditor::setupTranceGate() {
@@ -3974,7 +4006,8 @@ void BuzzRigEditor::resized() {
         placeKnob(*kFuzzLevel_,  px(3) + 160, y0 + 44,  56, 56);
         placeKnob(*kFuzzBass_,   px(3) + 36,  y0 + 134, 56, 56); // titles below the FUZZ / LEVEL readouts
         placeKnob(*kFuzzTreble_, px(3) + 160, y0 + 134, 56, 56);
-        fuzzModeBox_.setBounds(px(3) + 66, y0 + 209, 120, 21);
+        fuzzModeBox_.setBounds(px(3) + 17, y0 + 209, 94, 21);
+        fuzzPeak_.setBounds(px(3) + 115, y0 + 209, 120, 21);
 
         juce::TextButton* switches[4] = {&odOnBtn_, &drtOnBtn_, &grindOnBtn_, &fuzzOnBtn_};
         for (int i = 0; i < 4; ++i)
@@ -4270,7 +4303,9 @@ bool BuzzRigEditor::typeKnobValue(const juce::String& paramId, const juce::Strin
 
     std::optional<float> normalised;
     const auto number = parseReadout(text);
-    if (unit->customFormat) {
+    if (unit == kFuzzBass_ || unit == kFuzzTreble_) {
+        if (number) normalised = prm->getValueForText(text);
+    } else if (unit->customFormat) {
         // Stepped / scaled readouts ("OUT", "3 kHz", SSL x3): pick the setting whose readout is closest.
         constexpr int kSteps = 4000;
         double best = std::numeric_limits<double>::max();
