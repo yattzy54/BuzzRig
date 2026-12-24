@@ -14,26 +14,26 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 274** · ✅ 68 · 🟡 156 · 🔄 7 · ➡️ 0 · ⬜ 43 · ⛔ 0
+**Всего 274** · ✅ 68 · 🟡 157 · 🔄 8 · ➡️ 0 · ⬜ 41 · ⛔ 0
 
-## Сейчас в работе (7)
+## Сейчас в работе (8)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`05-nam-pedal-chain`](TASKS.md) | 1.0 R3 | цепочка из нескольких Pedal NAM |
+| 🔄 [`07-drive-chain`](TASKS.md) | 1.0 R1 | Пять педалей DRIVE одной цепочкой |
 | 🔄 [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
+| 🔄 [`16-post-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов POST-FX |
 | 🔄 [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT |
 | 🔄 [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты |
 | 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
 | 🔄 [`20-voice-time`](TASKS.md) | 1.0 R2 | Расстройка и задержка каждого голоса Multivoicer |
 | 🔄 [`21-presence-shape`](TASKS.md) | 1.0 R1 | Форма ручек Presence и Depth у RHYTHM |
 
-## Можно брать по порядку волн (6)
+## Можно брать по порядку волн (5)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
-| ⬜ [`16-post-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов POST-FX |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
@@ -61,15 +61,14 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (28)
+## Ждут зависимости или решения (27)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
-| ⬜ [`07-drive-chain`](TASKS.md) | 1.0 R1 | Пять педалей DRIVE одной цепочкой | 05-nam-pedal-chain |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
-| ⬜ [`24-legacy-remove`](TASKS.md) | 1.0 R4 | Убрать поддержку старых проектов | 05-nam-pedal-chain, 20-voice-edit, 20-voice-time, 16-ui-synth-controls |
+| ⬜ [`24-legacy-remove`](TASKS.md) | 1.0 R4 | Убрать поддержку старых проектов | 20-voice-edit, 20-voice-time, 16-ui-synth-controls |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
@@ -78,7 +77,7 @@
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings |
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav, 20-voice-edit, 20-voice-time |
-| ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch, 05-nam-pedal-chain |
+| ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch |
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav, 07-drive-chain |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
@@ -179,7 +178,7 @@
 </details>
 
 <details open>
-<summary><b>05 · Pedal NAM</b> — 3/21 готово, 17 частично</summary>
+<summary><b>05 · Pedal NAM</b> — 3/21 готово, 18 частично</summary>
 
 - ✅ `05-nam-reset` — сброс NAM-ядра и ресемплеров ([отчёт](iterations/05-nam-reset.md))
 - ✅ `05-nam-validate` — отклонение повреждённых моделей до публикации ([отчёт](iterations/05-nam-validate.md))
@@ -200,7 +199,7 @@
 - ✅ `05-nam-retire` — модели NAM не теряются при опоздавшей уборке: новая ждёт места, старая играет ([отчёт](iterations/05-nam-retire.md))
 - 🟡 `05-amp-swap` — смена и удаление NAM в играющем AMP без щелчка и паузы: 30 мс неслышный разгон, 15 мс переход; осталось: хост, слух ([отчёт](iterations/05-amp-swap.md))
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
-- 🔄 `05-nam-pedal-chain` — четыре NAM-педали подряд (R71)
+- 🟡 `05-nam-pedal-chain` — четыре NAM-педали подряд в движке и процессоре, порядок сохраняется (R71); осталось: вкладка, хост, слух ([отчёт](iterations/05-nam-pedal-chain.md))
 - 🟡 `05-pedal-block` — Pedal NAM при блоке больше подготовленного; осталось: хост, слух ([отчёт](iterations/05-pedal-block.md))
 
 </details>
@@ -228,7 +227,7 @@
 - 🟡 `07-od-small-signal` — мягкое насыщение OD; осталось: H2 на 1 кГц, 2 точки на 44,1/96 кГц, слух, хост ([отчёт](iterations/07-od-small-signal.md))
 - 🟡 `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
 - 🟡 `07-studio-drive` — выбор OD/DRT/Grind/Fuzz с кроссфейдом 15 мс, 34/34; осталось: слух, хост ([отчёт](iterations/07-studio-drive.md))
-- ⬜ `07-drive-chain` — Пять педалей DRIVE одной цепочкой, любые вместе (R99)
+- 🔄 `07-drive-chain` — Пять педалей DRIVE одной цепочкой, любые вместе (R99)
 - 🟡 `07-sat` — плагин `BuzzRig Grind`: 57/57; хост и слух не проверены ([отчёт](iterations/07-grind-satellite.md))
 - ⬜ `07-nam-capture` — режим «NAM capture» для Fuzz, OD, DRT и Grind
 </details>
@@ -370,7 +369,7 @@
 - ✅ `16-ui-postfx-look` — POST-FX с большим прибором и экранами, макет принят (R90) ([отчёт](iterations/16-ui-postfx-look.md))
 - ✅ `16-ui-creative-look` — макет CREATIVE как EQ, с Trance Gate; владелец взял вариант 1 и живые экраны; в JUCE не проверено ([отчёт](iterations/16-ui-creative-look.md))
 - 🟡 `16-creative-live` — Данные для живых экранов CREATIVE (R80) ([отчёт](iterations/16-creative-live.md))
-- ⬜ `16-post-live` — Данные для живых экранов POST-FX (R90)
+- 🔄 `16-post-live` — Данные для живых экранов POST-FX (R90)
 - ✅ `16-ui-ir-loader` — макеты CAB и IR, владелец взял вариант с шаром; в JUCE не проверено ([отчёт](iterations/16-ui-ir-loader.md))
 - ✅ `16-ui-cab-art` — кабинеты и микрофоны рендером, макет принят (R83) ([отчёт](iterations/16-ui-cab-art.md))
 - ✅ `16-ui-amp-types` — семь типов усилителей в одном ряду, макет принят (R87) ([отчёт](iterations/16-ui-amp-types.md))
