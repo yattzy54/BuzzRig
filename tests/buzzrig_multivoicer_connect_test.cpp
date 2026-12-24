@@ -334,7 +334,7 @@ int main(int argc, char** argv) {
             }
             Rig fed(base, f.sr, f.prepared);
             fed.input = Input::Custom;
-            const auto harmonised = harmonise(params, f.sr, x, d);
+            const auto harmonised = harmonise(params, f.sr, x, d - BuzzRigProcessor::kDriveLatency); // DRIVE stands behind the place PRE
             for (int c = 0; c < 2; ++c) fed.custom[c] = harmonised[size_t(c)];
             fed.render(n, f.block);
             check(difference(pre.out[0], fed.out[0], 0, 0) == 0.0 && difference(pre.out[1], fed.out[1], 0, 0) == 0.0,
@@ -356,7 +356,7 @@ int main(int argc, char** argv) {
                 const auto want = core(params, 48000.0, {off.out[0], off.out[1]}, &di);
                 check(on.out[0] == want[0] && on.out[1] == want[1], "A4 DI, POST, 4 voices, full rig, bit for bit");
             } else {
-                const auto h = harmonise(params, 48000.0, x, off.p.getLatencySamples());
+                const auto h = harmonise(params, 48000.0, x, off.p.getLatencySamples() - BuzzRigProcessor::kDriveLatency);
                 off.input = Input::Custom;
                 for (int c = 0; c < 2; ++c) off.custom[c] = h[size_t(c)];
                 off.render(n, 512);
@@ -495,7 +495,7 @@ int main(int argc, char** argv) {
         voicesOn(a, {3, 2, 4, 33, 71, 1, 2, 0});
         const auto saved = stateOf(a);
         b.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
-        check(get(b, P::kMvBypass) == 0.0f && get(b, P::kMvPosition) == 0.0f && get(b, P::kMvVoices) == 4.0f && stateOf(b) == saved && b.getLatencySamples() == 58 + 511,
+        check(get(b, P::kMvBypass) == 0.0f && get(b, P::kMvPosition) == 0.0f && get(b, P::kMvVoices) == 4.0f && stateOf(b) == saved && b.getLatencySamples() == 58 + BuzzRigProcessor::kDriveLatency + 511,
               "Z1 save, load, save: identical, PDC at once", juce::String(stateOf(b) == saved ? 1 : 0) + " " + juce::String(b.getLatencySamples()) + " " + juce::String(a.getLatencySamples()));
         std::unique_ptr<juce::XmlElement> xml(juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize())));
         int removed = 0;

@@ -7,6 +7,7 @@
 #include <cmath>
 #include <complex>
 #include <numbers>
+#include <utility>
 
 namespace buzzrig {
 
@@ -28,6 +29,9 @@ namespace buzzrig {
 // Off = exact input (nothing is touched). On/off and mode/saturation changes are 15 ms crossfades; Boost, trim are
 // smoothed with a 10 ms one-pole. Latency 0 in PreEq, ~4.5 samples @1x group delay of the oversampler with saturation
 // (not reported to the host, dry/wet mix only during the 15 ms fade). No allocation, no locks in process().
+//
+// prepare(rate, align) with align > 0 (07-drive-chain): the pedal is `align` samples late in every mode and also when it is off.
+// The dry signal and the voicings without the oversampler wait for it, the oversampled ones bring their own delay.
 class GrindPedal {
 public:
     enum Mode { PreEq = 0, Grind = 1, TightMid = 2 };
@@ -157,8 +161,11 @@ public:
         return l;
     }
 
-    void prepare(double sampleRate) noexcept {
+    static constexpr int kMaxAlign = 8;
+
+    void prepare(double sampleRate, int align = 0) noexcept {
         sampleRate_ = std::max(8000.0, sampleRate);
+        align_ = std::clamp(align, 0, kMaxAlign);
         smooth_ = 1.0 - std::exp(-1.0 / (0.010 * sampleRate_));
         fadeStep_ = 1.0f / static_cast<float>(0.015 * sampleRate_);
         fadeLen_ = std::max(1, static_cast<int>(0.015 * sampleRate_));
@@ -167,6 +174,12 @@ public:
     }
 
     void reset() noexcept {
+        forget();
+        for (auto& l : dry_) l.fill(0.0f);
+    }
+
+    // Drops the wet side only: the dry signal goes on.
+    void forget() noexcept {
         cur_ = Chain{}; prev_ = Chain{};
         active_ = false; mix_ = 0.0f; fadeLeft_ = 0; snap_ = true;
         appliedMode_ = -1; voicePhase_ = 0;
@@ -178,7 +191,9 @@ public:
         numCh = std::min(numCh, 2);
         const float target = p.on ? 1.0f : 0.0f;
         if (!p.on && mix_ == 0.0f) {      // fully off: exact input, state dropped
-            if (active_) reset();
+            if (active_) forget();
+            for (int s = 0; align_ > 0 && s < n; ++s, next())
+                for (int c = 0; c < numCh; ++c) ch[c][s] = late(dry_[c], ch[c][s]);
             return;
         }
         const int mode = std::clamp(p.mode, 0, kModes - 1);
@@ -218,22 +233,29 @@ public:
                 float w = run(cur_, c, in);
                 if (fadeLeft_ > 0) w = run(prev_, c, in) * (1.0f - xf) + w * xf;
                 w *= static_cast<float>(gTrim_);
-                ch[c][s] = mix_ >= 1.0f ? w : in + (w - in) * mix_;
+                const float dry = align_ > 0 ? late(dry_[c], in) : in;
+                ch[c][s] = mix_ >= 1.0f ? w : dry + (w - dry) * mix_;
             }
+            next();
             if (fadeLeft_ > 0) --fadeLeft_;
         }
-        if (!p.on && mix_ == 0.0f) reset();
+        if (!p.on && mix_ == 0.0f) forget();
     }
 
-    int latencySamples() const noexcept { return 0; }
+    int latencySamples() const noexcept { return align_; }
 
 private:
+    using Line = std::array<float, kMaxAlign>;
+    float late(Line& line, float x) noexcept { return std::exchange(line[static_cast<std::size_t>(pos_)], x); }
+    void next() noexcept { if (++pos_ >= align_) pos_ = 0; }
+
     struct Chain {
         Layout lay;
         int mode = PreEq;
         bool sat = false;
         double z[2][kMaxSections][2] = {};
         Oversampler4x os[2];
+        Line line[2] = {};
     };
 
     void setup(Chain& c, int mode, bool sat) noexcept {
@@ -260,9 +282,10 @@ private:
             z[1] = k.b2 * y - k.a2 * o;
             y = o;
         }
-        if (!c.lay.clip) return static_cast<float>(y * c.lay.normalise * gPre_);
+        const auto aligned = [&](float v) { return align_ > 0 ? late(c.line[ch], v) : v; };
+        if (!c.lay.clip) return aligned(static_cast<float>(y * c.lay.normalise * gPre_));
         const double root = std::sqrt(gClip_);
-        if (!c.sat) return static_cast<float>(y * root);
+        if (!c.sat) return aligned(static_cast<float>(y * root));
         const float u = static_cast<float>(y * gClip_);
         float s0, s1, s2, s3;
         c.os[ch].upsample(u, s0, s1, s2, s3);
@@ -279,6 +302,8 @@ private:
     }
 
     Chain cur_, prev_;
+    Line dry_[2] = {};
+    int align_ = 0, pos_ = 0;
     double sampleRate_ = 48000.0, smooth_ = 0.002;
     double gPre_ = 1.0, gClip_ = 1.0, gTrim_ = 1.0;
     float mix_ = 0.0f, fadeStep_ = 0.001f;

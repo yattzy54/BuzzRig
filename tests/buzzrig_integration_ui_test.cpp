@@ -1398,7 +1398,7 @@ void gestures(const juce::File& temp) {
         GestureLog log(proc);
         GestureWalk walk{proc, *editor, log, {}, {}, 0, {}};
         for (const float other : {0.0f, 1.0f}) { // what is locked in one state is free in the other
-            for (auto* id : {P::kDlySync, P::kTremSync, P::kRdlSync, P::kDriveLayout, P::kTgTrigger, P::kStereoIn, P::kSslType}) log.host(id, other);
+            for (auto* id : {P::kDlySync, P::kTremSync, P::kRdlSync, P::kTgTrigger, P::kStereoIn, P::kSslType}) log.host(id, other);
             log.host(P::kTremMode, 2.0f);
             for (const auto& view : kAllViews) {
                 const int modes = view.tab == Nav::Eq && juce::String(view.page) == "eqPageMain" ? 4 : 1;
@@ -1406,7 +1406,7 @@ void gestures(const juce::File& temp) {
                     if (modes > 1) log.host(P::kEqMode, static_cast<float>(mode));
                     log.host(P::kAmpChannel, 0.0f); // BRIGHT
                     log.host(P::kRevMode, 0.0f);    // SHIMMER
-                    for (auto* id : {P::kDlySync, P::kTremSync, P::kRdlSync, P::kDriveLayout, P::kTgTrigger, P::kStereoIn, P::kSslType}) log.host(id, other);
+                    for (auto* id : {P::kDlySync, P::kTremSync, P::kRdlSync, P::kTgTrigger, P::kStereoIn, P::kSslType}) log.host(id, other);
                     walk.go(view);
                     walk.all(view);
                 }
@@ -1686,7 +1686,7 @@ void pageShots(const juce::File& shots) {
                     const auto& id = p->paramID;
                     if (id.endsWith("Bypass") || id.endsWith("_bypass")) prm->setValueNotifyingHost(0.0f);
                     else if ((id.endsWith("On") || id.endsWith("_on")) && id != "tunerMute") prm->setValueNotifyingHost(1.0f);
-                    else if (id.endsWith("Sync") || id == "driveLayout") prm->setValueNotifyingHost(1.0f);
+                    else if (id.endsWith("Sync")) prm->setValueNotifyingHost(1.0f);
                     else if (id.endsWith("Fb") || id.endsWith("Mix") || id.endsWith("Tone") || id.endsWith("Ratio") || id.endsWith("Q") || id.endsWith("Gain")) prm->setValueNotifyingHost(0.8f);
                 }
         for (const int pct : {100, 150, 200}) {
@@ -2325,14 +2325,22 @@ int main(int argc, char** argv) {
 
         set(proc, P::kKgOn, 1.0f);
         nav->onSelectTab(Nav::Drive);
-        auto* layout = dynamic_cast<juce::ComboBox*>(byId(*editor, P::kDriveLayout));
-        auto* select = dynamic_cast<juce::ComboBox*>(byId(*editor, P::kDriveSel));
-        check(layout != nullptr && select != nullptr, "T7 Drive layout and Studio selector exist");
-        if (layout && select) {
-            layout->setSelectedId(2, juce::sendNotificationSync);
-            select->setSelectedId(4, juce::sendNotificationSync);
-            check(get(proc, P::kDriveLayout) > 0.5f && juce::roundToInt(get(proc, P::kDriveSel)) == 3,
-                  "T8 selectors write driveLayout / driveSel");
+        { // 07-drive-chain: each of the five pedals has its own switch, and only that
+            juce::StringArray faults;
+            const char* pedals[] = {P::kGrindOn, P::kOdOn, P::kDrtOn, P::kFuzzOn, P::kHm2On};
+            for (auto* id : pedals) {
+                auto* button = dynamic_cast<juce::Button*>(byId(*editor, id));
+                if (button == nullptr) { faults.add(juce::String(id) + " has no switch"); continue; }
+                for (int turn = 0; turn < 2; ++turn) {
+                    std::vector<float> was;
+                    for (auto* other : pedals) was.push_back(get(proc, other));
+                    button->setToggleState(!button->getToggleState(), juce::sendNotificationSync);
+                    for (size_t k = 0; k < std::size(pedals); ++k)
+                        if ((get(proc, pedals[k]) != was[k]) != (juce::String(pedals[k]) == juce::String(id))) faults.add(juce::String(id) + " / " + pedals[k]);
+                }
+            }
+            check(faults.isEmpty(), "T7 five DRIVE switches, each moves its own pedal only", faults.joinIntoString("; "));
+            check(byId(*editor, "driveLayout") == nullptr && byId(*editor, "driveSel") == nullptr, "T8 the lists of the layout and of the pedal are gone");
         }
         for (auto* id : {P::kGrindMode, P::kFuzzMode, P::kShimmerPitch, P::kDoublerLayout})
             check(byId(*editor, id) != nullptr, juce::String("T9 selector for ") + id);
@@ -2531,12 +2539,13 @@ int main(int argc, char** argv) {
         editor->setVisible(true);
         auto* nav = firstOf<Nav>(*editor);
         // Hashes of pageLayout() printed by the build before 16-ui-tract. AMP: from 16-amp-glass, which moved its knobs and BRIGHT
-        // and draws the titles of the knobs without labels. DRIVE, AMP and CAB: from 24-t3k-remove, which took their TONE3000 buttons away.
+        // and draws the titles of the knobs without labels. DRIVE, AMP and CAB: from 24-t3k-remove, which took their TONE3000 buttons away;
+        // DRIVE again from 07-drive-chain: the same text without the five lines of the two lists.
         struct Page { const char* name; int tab; const char* param; float value; int count; juce::int64 hash; };
         const Page pages[] = {
             {"prefx", Nav::PreFx, nullptr, 0.0f, 103, -8320798690850056430LL},
             {"pitch", Nav::Pitch, nullptr, 0.0f, 35, -2649933241336747040LL}, // 16-ui-pedal: OCT on the compact body (R73, R87)
-            {"drive", Nav::Drive, nullptr, 0.0f, 119, 715380997484093488LL},
+            {"drive", Nav::Drive, nullptr, 0.0f, 114, -8187173104649712678LL},
             {"mod", Nav::Mod, nullptr, 0.0f, 57, 3204438262519946742LL},
             {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 40, 7366611146785690944LL},
             {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 37, 5080707172093226987LL},
@@ -3034,8 +3043,7 @@ int main(int argc, char** argv) {
 
             auto* status = dynamic_cast<buzzrig::TextReadout*>(card->control("status"));
             juce::StringArray seen;
-            auto look2 = [&](float layout, float on, float section, const char* shot) {
-                set(proc, P::kDriveLayout, layout);
+            auto look2 = [&](float on, float section, const char* shot) {
                 set(proc, P::kHm2On, on);
                 set(proc, P::kSecDriveOn, section);
                 tick(*editor);
@@ -3044,30 +3052,26 @@ int main(int argc, char** argv) {
                     if (juce::GlyphArrangement::getStringWidth(buzzrig::tokens::typography::monoFont(11.0f, true), line) > static_cast<float>(status->getWidth() - 12)) seen.add("cut " + line);
                 if (shots != juce::File()) writePng(*editor, shots.getChildFile(juce::String("hm2-") + shot + ".png"));
             };
-            set(proc, P::kDriveSel, 2.0f);
-            look2(0.0f, 0.0f, 1.0f, "legacy-off");
-            look2(0.0f, 1.0f, 1.0f, "legacy-on");
-            look2(1.0f, 1.0f, 1.0f, "studio-on");
-            look2(1.0f, 1.0f, 0.0f, "section-off");
-            look2(1.0f, 0.0f, 1.0f, "studio-off");
-            check(seen.joinIntoString("|") == "OFF: STUDIO LAYOUT ONLY / SELECT STUDIO ON PAGE 1|OFF: NO SOUND: LAYOUT IS LEGACY / SELECT STUDIO ON PAGE 1|"
-                                              "ON: REPLACES GRIT OF PAGE 1 / OFF: BACK TO GRIT|OFF: NO SOUND: DRIVE SECTION IS OFF / SWITCH IT ON ON PAGE 1|"
-                                              "OFF: ON: REPLACES GRIT / SELECTED ON PAGE 1",
-                  "V13 HM-2 says what it replaces, or why it is silent; lit only while it sounds", seen.joinIntoString("|"));
+            look2(1.0f, 1.0f, "on");
+            look2(1.0f, 0.0f, "section-off");
+            look2(0.0f, 1.0f, "off");
+            check(seen.joinIntoString("|") == "ON: LAST PEDAL OF DRIVE / GRIT > OD > DIRT > FUZZ > SAW|OFF: NO SOUND: DRIVE SECTION IS OFF / SWITCH IT ON ON PAGE 1|"
+                                              "OFF: LAST PEDAL OF DRIVE / GRIT > OD > DIRT > FUZZ > SAW",
+                  "V13 HM-2 says where it stands, or why it is silent; lit only while it sounds", seen.joinIntoString("|"));
             open(Nav::Drive, "drivePageMain");
             set(proc, P::kGrindOn, 1.0f);
             tick(*editor);
-            const auto selected = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
+            const auto without = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
             set(proc, P::kHm2On, 1.0f);
             tick(*editor);
-            const auto replaced = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
+            const auto with = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
             if (shots != juce::File()) writePng(*editor, shots.getChildFile("hm2-page1.png"));
-            int header = 0, pedalCard = 0;
+            int changed = 0;
             for (int y = 160; y < 672; ++y)
                 for (int x = 0; x < 1140; ++x)
-                    if (selected.getPixelAt(x, y) != replaced.getPixelAt(x, y)) (y < 200 ? header : pedalCard)++;
-            check(header > 100 && pedalCard > 100, "V14 page 1 shows that HM-2 stands in for the selected pedal", juce::String(header) + " / " + juce::String(pedalCard));
-            for (const char* id : {P::kDriveLayout, P::kDriveSel, P::kGrindOn, P::kSecDriveOn, P::kHm2On, P::kHm2Drive, P::kHm2Bass, P::kHm2Treble, P::kHm2Level}) {
+                    if (without.getPixelAt(x, y) != with.getPixelAt(x, y)) ++changed;
+            check(changed == 0, "V14 the pedals of page 1 do not mind HM-2: they go on sounding", juce::String(changed));
+            for (const char* id : {P::kGrindOn, P::kSecDriveOn, P::kHm2On, P::kHm2Drive, P::kHm2Bass, P::kHm2Treble, P::kHm2Level}) {
                 auto* prm = proc.getAPVTS().getParameter(id);
                 prm->setValueNotifyingHost(prm->getDefaultValue());
             }
@@ -4249,9 +4253,9 @@ int main(int argc, char** argv) {
         int position = 0;
         for (auto* prm : proc.getParameters())
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
-                (position++ < 247 ? ids : added) << withId->paramID << ";";
-        check(proc.getParameters().size() == position && ids.hashCode64() == 5070856232615173383LL,
-              "T10 the 247 parameters of the installed version keep their number and order",
+                (position++ < 245 ? ids : added) << withId->paramID << ";";
+        check(proc.getParameters().size() == position && ids.hashCode64() == 3840429282386718423LL,
+              "T10 the first 245 parameters keep their number and order (07-drive-chain took the two lists of DRIVE away)",
               juce::String(position) + " / " + juce::String(ids.hashCode64()));
         check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;limOn;limCeiling;preEqOn;"
                        "preEq1Freq;preEq1Q;preEq1Gain;preEq2Freq;preEq2Q;preEq2Gain;preEq3Freq;preEq3Q;preEq3Gain;"
@@ -5143,21 +5147,19 @@ int main(int argc, char** argv) {
         BuzzRigProcessor proc;
         prepare(proc);
         auto editor = std::make_unique<BuzzRigEditor>(proc);
-        set(proc, P::kDriveLayout, 1.0f);
-        set(proc, P::kDriveSel, 3.0f);
         set(proc, P::kFuzzOn, 1.0f);
         set(proc, P::kAmpGain, 8.5f);
         set(proc, P::kShimmerMix, 61.0f);
         const auto file = temp.getChildFile("rig.buzzpreset");
         editor->saveUserPresetFile(file);
         check(file.existsAsFile(), "P1 preset saved");
-        set(proc, P::kDriveLayout, 0.0f);
+        set(proc, P::kFuzzOn, 0.0f);
         set(proc, P::kAmpGain, 2.0f);
         set(proc, P::kShimmerMix, 5.0f);
         proc.getMidiLearn().set(40, P::kAmpBass);
         editor->setUiScale(150);
         editor->loadUserPresetFile(file);
-        check(get(proc, P::kDriveLayout) > 0.5f && std::abs(get(proc, P::kAmpGain) - 8.5f) < 0.01f
+        check(get(proc, P::kFuzzOn) > 0.5f && std::abs(get(proc, P::kAmpGain) - 8.5f) < 0.01f
                   && std::abs(get(proc, P::kShimmerMix) - 61.0f) < 0.5f, "P2 preset restores the rig");
         check(proc.getMidiLearn().ccFor(P::kAmpBass) == 40 && proc.getUiScalePercent() == 150, "P3 MIDI map and scale are kept");
 
@@ -5275,11 +5277,13 @@ int main(int argc, char** argv) {
             }
         }
 
-        // a factory preset must not inherit Studio drive / Fuzz from the previous rig
+        // a factory preset must not inherit Fuzz / Saw from the previous rig
+        set(proc, P::kFuzzOn, 1.0f);
+        set(proc, P::kHm2On, 1.0f);
         set(proc, P::kKgOn, 1.0f);
         set(proc, P::kDoublerLayout, 1.0f);
         proc.setCurrentProgram(0);
-        check(get(proc, P::kDriveLayout) < 0.5f && get(proc, P::kFuzzOn) < 0.5f && get(proc, P::kKgOn) >= 0.5f
+        check(get(proc, P::kHm2On) < 0.5f && get(proc, P::kFuzzOn) < 0.5f && get(proc, P::kKgOn) >= 0.5f
                   && get(proc, P::kDoublerLayout) < 0.5f, "P9 factory preset resets the new switches, the Studio Gate stays as the user set it");
     }
 
@@ -5300,15 +5304,16 @@ int main(int argc, char** argv) {
         prepare(proc);
         set(proc, P::kOdOn, 1.0f);
         set(proc, P::kDrtOn, 1.0f);
-        check(proc.describeOversampling(Area::Drive) == "OD 4x + DIRT 4x", "R1 Legacy drive", proc.describeOversampling(Area::Drive));
-        set(proc, P::kDriveLayout, 1.0f);
-        set(proc, P::kDriveSel, 2.0f);
+        check(proc.describeOversampling(Area::Drive) == "OD 4x + DIRT 4x", "R1 drive", proc.describeOversampling(Area::Drive));
+        set(proc, P::kOdOn, 0.0f);
+        set(proc, P::kFuzzOn, 1.0f);
+        set(proc, P::kHm2On, 1.0f);
         set(proc, P::kGrindOn, 1.0f);
         set(proc, P::kGrindMode, 0.0f);
-        check(proc.describeOversampling(Area::Drive) == "GRIT 1x", "R2 Studio: only the selected pedal; Pre-EQ has no OS",
+        check(proc.describeOversampling(Area::Drive) == "GRIT 1x + DIRT 4x + FUZZ 4x + SAW 4x", "R2 all that are on, in their order; Pre-EQ has no OS",
               proc.describeOversampling(Area::Drive));
         set(proc, P::kGrindMode, 1.0f);
-        check(proc.describeOversampling(Area::Drive) == "GRIT 4x", "R3 saturating Grind", proc.describeOversampling(Area::Drive));
+        check(proc.describeOversampling(Area::Drive).startsWith("GRIT 4x"), "R3 saturating Grind", proc.describeOversampling(Area::Drive));
         set(proc, P::kEqMode, 2.0f);
         check(proc.describeOversampling(Area::Eq) == "CONSOLE 2x", "R4 console EQ");
         check(proc.describeOversampling(Area::Amp) == "AMP 1x", "R5 built-in amp");

@@ -130,11 +130,11 @@ inline EffectCard::Spec preEqCardSpec() {
 }
 
 // ---- DRIVE page 2 ----
-// 21-hm2: the four knobs of the reference in percent, its own switch, and what it replaces or why it is silent (filled by the editor).
+// 21-hm2: the four knobs of the reference in percent, its own switch, and its place in the chain or why it is silent (filled by the editor).
 inline EffectCard::Spec hm2CardSpec() {
     const EffectCard::Range percent{0.0, 100.0, 50.0, 0.1, 1.0, "%"};
     return {"card.hm2", "SAW", "DRIVE",
-            {tract::text("status", {20, 98, 260, 40}, {"STUDIO LAYOUT ONLY"}),
+            {tract::text("status", {20, 98, 260, 40}, {"LAST PEDAL OF DRIVE", "GRIT > OD > DIRT > FUZZ > SAW"}),
              tract::knob("drive", "DRIVE", {48, 158, 84, 84}, percent), tract::knob("level", "LEVEL", {168, 158, 84, 84}, percent),
              tract::knob("bass", "BASS", {48, 270, 84, 84}, percent), tract::knob("treble", "TREBLE", {168, 270, 84, 84}, percent),
              tract::footswitch("hm2On", {113, 374, 74, 60})}};

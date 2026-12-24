@@ -1,5 +1,5 @@
 // buzzrig_transpose_parity_test — stage 09: satellite output == BuzzRig Transpose stage (everything else off),
-// bit for bit, Live and HQ, several block sizes, including a Live<->HQ switch. Optional argv[1] = DI WAV.
+// bit for bit up to the constant delay of the DRIVE chain, Live and HQ, several block sizes, including a Live<->HQ switch. Optional argv[1] = DI WAV.
 #include "buzzrig/BuzzRigProcessor.h"
 #include "satellite/TransposeSatelliteProcessor.h"
 
@@ -73,6 +73,8 @@ static Result compare(const juce::AudioBuffer<float>& in, double sr, int block, 
     prepare(sat, sr, block);
     Result r;
     juce::MidiBuffer midi;
+    constexpr int late = BuzzRigProcessor::kDriveLatency; // the chain stands behind Transpose, also with every pedal off
+    std::vector<float> want[2] = {std::vector<float>(late, 0.0f), std::vector<float>(late, 0.0f)};
     const int period = static_cast<int>(sr * 0.7);
     bool cur = hq;
     for (int pos = 0; pos < in.getNumSamples(); pos += block) {
@@ -87,7 +89,8 @@ static Result compare(const juce::AudioBuffer<float>& in, double sr, int block, 
         sat.processBlock(y, midi);
         for (int c = 0; c < 2; ++c)
             for (int i = 0; i < n; ++i) {
-                const float u = x.getSample(c, i), v = y.getSample(c, i);
+                want[c].push_back(y.getSample(c, i));
+                const float u = x.getSample(c, i), v = want[c][static_cast<size_t>(pos + i)];
                 if (u != v) { ++r.diff; r.maxAbs = std::max(r.maxAbs, std::abs(static_cast<double>(u) - v)); }
                 r.energy += static_cast<double>(u) * u;
             }

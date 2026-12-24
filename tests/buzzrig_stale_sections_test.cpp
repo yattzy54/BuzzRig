@@ -1,9 +1,8 @@
-// buzzrig_stale_sections_test — v3 card 07-od-stale and 24-mute-stale: an effect that was switched off, muted for the tuner or left out by
-// the other DRIVE layout in the middle of a note must not play the rest of it when it returns on silence. The real processor, one effect at a time, every switch that acts on it.
+// buzzrig_stale_sections_test — v3 card 07-od-stale and 24-mute-stale: an effect that was switched off or muted for the tuner
+// in the middle of a note must not play the rest of it when it returns on silence. The real processor, one effect at a time, every switch that acts on it.
 //   (no arguments)    the checks; exit 0 = all PASS
 //   --table           peak on return for every case, dBFS, no verdict on the exit code
-//   --extra           the same for a change of driveSel
-//   --layout [dir]    driveLayout there and back under a sine: largest sample step over 16 phases, raw float dumps of phase 0
+//   --mute [dir]      the tuner mute there and back under a sine: largest sample step over 16 phases, raw float dumps of phase 0
 //   --mute-bench      cost of the block that mutes for the tuner, everything on, against the blocks around it
 //   --jump [dir]      return under a steady 110 Hz sine: largest sample step over 16 phases; dir = raw float dumps of phase 0
 //   --bench           cost of a block with the pair off, and of the block that switches it off
@@ -74,13 +73,10 @@ std::vector<Case> cases() {
     c.push_back({"Grind Pre-EQ", {{P::kGrindMode, 0.0f}}, P::kGrindOn, 1, 0, {drive, pre}});
     c.push_back({"Grind", {{P::kGrindMode, 1.0f}}, P::kGrindOn, 1, 0, {drive, pre}});
     c.push_back({"Grind Tight Mid", {{P::kGrindMode, 2.0f}}, P::kGrindOn, 1, 0, {drive, pre}});
-    const Settings studio{{P::kDriveLayout, 1.0f}};
-    auto sel = [&](float k) { auto s = studio; s.push_back({P::kDriveSel, k}); return s; };
-    c.push_back({"OD, Studio", sel(0), P::kOdOn, 1, 0, {drive, pre}});
-    c.push_back({"DRT, Studio", sel(1), P::kDrtOn, 1, 0, {drive, pre}});
-    c.push_back({"Grind, Studio", sel(2), P::kGrindOn, 1, 0, {drive, pre}});
-    c.push_back({"Fuzz, Studio", sel(3), P::kFuzzOn, 1, 0, {drive, pre}});
-    c.push_back({"HM-2, Studio", studio, P::kHm2On, 1, 0, {drive, pre}});
+    c.push_back({"Fuzz", {}, P::kFuzzOn, 1, 0, {drive, pre}});
+    c.push_back({"Fuzz Modern", {{P::kFuzzMode, 1.0f}}, P::kFuzzOn, 1, 0, {drive, pre}});
+    c.push_back({"SAW", {}, P::kHm2On, 1, 0, {drive, pre}});
+    c.push_back({"OD in front of the other four", {{P::kGrindOn, 1.0f}, {P::kDrtOn, 1.0f}, {P::kFuzzOn, 1.0f}, {P::kHm2On, 1.0f}}, P::kOdOn, 1, 0, {drive, pre}});
     c.push_back({"Phaser", {{P::kPhsrFb, 8.0f}}, P::kPhsrOn, 1, 0, {mod, pre}});
     c.push_back({"Flanger", {{P::kFlangerFeedback, 100.0f}, {P::kFlangerMix, 100.0f}}, P::kFlangerOn, 1, 0, {mod, pre}});
     c.push_back({"Chorus", {{P::kChrFb, 6.0f}}, P::kChrOn, 1, 0, {mod, pre}});
@@ -134,13 +130,6 @@ std::vector<Case> cases() {
     c.push_back({"Chug Advanced", {{P::kChugAdvChug, 100.0f}, {P::kChugAdvSubMix, 100.0f}}, P::kChugAdvEngine, 1, 0, {}});
     c.push_back({"Whole rig: OD, HOT, Cab", {{P::kAmpSecOn, 1.0f}, {P::kCabSecOn, 1.0f}, {P::kEqSecOn, 1.0f}}, P::kOdOn, 1, 0, {drive, pre}});
     for (auto& x : c) {
-        const bool studioCase = std::any_of(x.knobs.begin(), x.knobs.end(), [](const auto& k) { return k.first == P::kDriveLayout; });
-        if (studioCase) {
-            x.ways.push_back({"driveLayout", P::kDriveLayout, 1.0f, 0.0f});
-        } else if (x.name == "OD" || x.name == "DRT" || x.name.rfind("Grind", 0) == 0) {
-            x.knobs.push_back({P::kDriveSel, 3.0f}); // Studio plays the (switched off) Fuzz meanwhile
-            x.ways.push_back({"driveLayout", P::kDriveLayout, 0.0f, 1.0f});
-        }
         x.ways.push_back({"tunerMute", P::kTunerMute, 0.0f, 1.0f});
     }
     return c;
@@ -255,13 +244,6 @@ void table(bool checks) {
     }
 }
 
-void extra() {
-    for (const auto& c : cases())
-        for (const auto& [id, mine] : c.knobs)
-            if (id == P::kDriveSel && c.name.find("Studio") != std::string::npos)
-                std::printf("%s | driveSel | %s dBFS\n", c.name.c_str(), num(once(c, {"driveSel", P::kDriveSel, mine, mine > 0 ? 0.0f : 1.0f}, 48000.0, 512, 0.5).back).c_str());
-}
-
 const Case& find(const std::vector<Case>& all, const std::string& name) {
     return *std::find_if(all.begin(), all.end(), [&](const Case& c) { return c.name == name; });
 }
@@ -269,7 +251,7 @@ const Case& find(const std::vector<Case>& all, const std::string& name) {
 // Nothing is switched: the state must not be touched, whatever the block length.
 void steady() {
     const auto all = cases();
-    for (const char* name : {"OD", "DRT", "Grind", "OD, Studio", "Fuzz, Studio", "HM-2, Studio", "Phaser", "Chorus"}) {
+    for (const char* name : {"OD", "DRT", "Grind", "Fuzz", "SAW", "OD in front of the other four", "Phaser", "Chorus"}) {
         const auto& c = find(all, name);
         std::vector<float> got[2];
         for (int k = 0; k < 2; ++k) {
@@ -335,11 +317,11 @@ void models() {
 }
 
 // The largest step of the guitar on the way there and back, and what is left of a held note afterwards.
-void layout(const char* dir) {
+void muteSteps(const char* dir) {
     const double w = 2.0 * juce::MathConstants<double>::pi * 110.0;
     for (const auto& c : cases())
         for (const auto& way : c.ways) {
-            if (way.name != "driveLayout" && way.name != "tunerMute") continue;
+            if (way.name != "tunerMute") continue;
             double there = 0.0, back = 0.0, plain = 0.0;
             for (int phase = 0; phase < 16; ++phase) {
                 auto sine = [&](double t) { return static_cast<float>(0.3 * std::sin(w * t + phase * juce::MathConstants<double>::pi / 8.0)); };
@@ -408,16 +390,9 @@ void muteBench() {
             }
 }
 
-// HM-2 belongs to the Studio layout: in Legacy its switch must change nothing.
-void hm2Legacy() {
-    Case c{"HM-2, Legacy", {}, P::kHm2On, 1, 0, {}};
-    const auto a = once(c, {"preFxSecOn", P::kPreFxSecOn}, 48000.0, 512, 0.5), b = once(c, {"preFxSecOn", P::kPreFxSecOn}, 48000.0, 512, 0.5, false);
-    check(a.played == b.played && a.back <= kLimitDb, "HM-2 does not run in Legacy, nothing to return", num(a.back));
-}
-
 // Off is still a hard bypass: from the first sample the output is that of the pair being off all the time.
 void hardBypass() {
-    for (const char* which : {"OD", "OD, Studio", "Chorus"}) {
+    for (const char* which : {"OD", "SAW", "OD in front of the other four", "Chorus"}) {
         for (const auto& c : cases()) {
             if (c.name != which) continue;
             std::vector<float> got[2];
@@ -478,7 +453,7 @@ void jump(const char* dir) {
 }
 
 void bench() {
-    for (const char* which : {"OD", "OD, Studio", "Chorus", "Cab A+B"})
+    for (const char* which : {"OD", "OD in front of the other four", "Chorus", "Cab A+B"})
         for (const auto& c : cases()) {
             if (c.name != which) continue;
             const std::string id = c.onId == P::kCabSecOn ? P::kCabSecOn : P::kPreFxSecOn;
@@ -517,15 +492,13 @@ int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI juceInit;
     const std::string mode = argc > 1 ? argv[1] : "";
     if (mode == "--table") { table(false); return 0; }
-    if (mode == "--extra") { extra(); return 0; }
-    if (mode == "--layout") { layout(argc > 2 ? argv[2] : nullptr); return 0; }
+    if (mode == "--mute") { muteSteps(argc > 2 ? argv[2] : nullptr); return 0; }
     if (mode == "--mute-bench") { muteBench(); return 0; }
     if (mode == "--jump") { jump(argc > 2 ? argv[2] : nullptr); return 0; }
     if (mode == "--bench") { bench(); return 0; }
     table(true);
     steady();
     models();
-    hm2Legacy();
     hardBypass();
     check(g_allocs.load() == 0, "no operator new in processBlock");
     std::printf("%d passed, %d failed\n", g_pass, g_fail);

@@ -1,10 +1,11 @@
-// buzzrig_hm2_connect_test — v3 card 21-hm2: the Hm2Drive core as the fifth mode of the Studio Drive in the real processor, headless.
+// buzzrig_hm2_connect_test — v3 card 21-hm2: the Hm2Drive core as SAW, the last of the five DRIVE pedals
+// (07-drive-chain), in the real processor, headless.
 //
 // Acceptance bounds, fixed before the first run:
-//   * hm2On off (other values set), and hm2On on in the Legacy layout: bit-identical to a rig without it;
-//   * on: the core with the constant gain, within 1e-5 (the bound of 07-studio-drive), whatever pedal is selected; block size does
-//     not change a bit; latency: Studio as before, 4 samples more than Legacy;
-//   * off again: the selected pedal is back, RMS within 0.5 dB of a run that never had HM-2;
+//   * hm2On off (other values set): bit-identical to a rig without it;
+//   * on: the core with the constant gain, within 1e-5, alone and fed by any other pedal; block size does
+//     not change a bit; the latency is the same on and off;
+//   * off again: the pedal in front of it is heard as before, RMS within 0.5 dB of a run that never had HM-2;
 //   * switching against each pedal, its section switch and knob jumps on a held note: largest step <= 1.5 x the larger steady one;
 //   * no operator new in processBlock.
 
@@ -71,7 +72,7 @@ struct Rig {
     long long pos = 0;
     std::vector<float> in[2], out[2];
 
-    Rig(double rate = 48000.0, int block = 512, bool mono = false, bool studio = true) : sr(rate) {
+    Rig(double rate = 48000.0, int block = 512, bool mono = false, int pedal = -1) : sr(rate) {
         if (mono) {
             auto layout = p.getBusesLayout();
             layout.getChannelSet(true, 0) = juce::AudioChannelSet::mono();
@@ -79,10 +80,9 @@ struct Rig {
             if (!p.setBusesLayout(layout)) check(false, "mono bus layout accepted");
         }
         for (auto* id : {P::kPitchSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kDoublerOn}) set(p, id, 0.0f);
-        for (auto* id : kPedals) set(p, id, 1.0f);
+        for (int k = 0; k < 4; ++k) set(p, kPedals[k], k == pedal ? 1.0f : 0.0f);
         set(p, P::kStereoIn, 1.0f);
         set(p, P::kGateThresh, -96.0f);
-        set(p, P::kDriveLayout, studio ? 1.0f : 0.0f);
         p.setRateAndBufferSizeDetails(sr, block);
         p.prepareToPlay(sr, block);
     }
@@ -148,8 +148,6 @@ int main() {
             def = def && std::abs(get(p, kIds[i]) - 50.0f) < 1.0e-4f && r.start == 0.0f && r.end == 100.0f && std::abs(r.interval - 0.1f) < 1.0e-6f;
         }
         check(def, "P2 off by default; four knobs 0..100 %, step 0.1, at 50");
-        auto* sel = dynamic_cast<juce::AudioParameterChoice*>(p.getAPVTS().getParameter(P::kDriveSel));
-        check(sel != nullptr && sel->choices.size() == 4, "P3 driveSel keeps its four choices");
     }
 
     // ---------------- transparency, the core in place, formats
@@ -158,42 +156,33 @@ int main() {
                            Case{48000, 256, 0, true}, Case{48000, 1, 1, false}}) {
         const int total = cs.block == 1 ? 6000 : 24000;
         const auto name = juce::String(cs.sr / 1000.0) + " kHz block " + (cs.block ? juce::String(cs.block) : juce::String("uneven")) + (cs.mono ? " mono" : "");
-        for (const bool studio : {false, true}) {
-            Rig plain(cs.sr, cs.prepared, cs.mono, studio), off(cs.sr, cs.prepared, cs.mono, studio);
+        {
+            Rig plain(cs.sr, cs.prepared, cs.mono), off(cs.sr, cs.prepared, cs.mono);
             knobs(off.p, 80.0f, 20.0f, 90.0f, 70.0f);
-            if (!studio) set(off.p, P::kHm2On, 1.0f);
             for (Rig* r : {&plain, &off}) r->render(total, cs.block);
-            check(same(plain, off), (studio ? "C1 off: Studio bit-identical, " : "C1 on in the Legacy layout: bit-identical, ") + name);
+            check(same(plain, off), "C1 off: bit-identical, " + name);
         }
-        double worst = 0.0;
-        bool selFree = true;
-        std::unique_ptr<Rig> before;
-        for (int sel = 0; sel < 4; ++sel) {
-            auto r = std::make_unique<Rig>(cs.sr, cs.prepared, cs.mono);
-            set(r->p, P::kDriveSel, static_cast<float>(sel));
-            set(r->p, P::kHm2On, 1.0f);
-            knobs(r->p, 65.0f, 40.0f, 60.0f, 45.0f);
-            r->render(total, cs.block);
-            if (before) selFree = selFree && same(*before, *r);
-            before = std::move(r);
-        }
-        buzzrig::Hm2Drive core;
-        core.setParameters({get(before->p, P::kHm2Drive) * 0.01f, get(before->p, P::kHm2Bass) * 0.01f, get(before->p, P::kHm2Treble) * 0.01f,
-                            get(before->p, P::kHm2Level) * 0.01f, false});
-        core.prepare(cs.sr);
-        auto l = before->in[0], rr = before->in[1];
-        float* io[2] = {l.data(), rr.empty() ? nullptr : rr.data()};
-        core.process(io, cs.mono ? 1 : 2, total);
-        before->p.performHousekeeping();
-        const int late = before->p.getLatencySamples() - 4; // the wet of HM-2 carries its own 4 samples
         const float gain = std::pow(10.0f, BuzzRigProcessor::kHm2MakeupDb / 20.0f);
-        for (int c = 0; c < (cs.mono ? 1 : 2); ++c)
-            for (int i = static_cast<int>(0.05 * cs.sr); i < total; ++i) {
-                const float want = gain * (c ? rr : l)[static_cast<size_t>(i - late)];
-                if (std::abs(want) < 0.88f) worst = std::max(worst, static_cast<double>(std::abs(before->out[c][static_cast<size_t>(i)] - want)));
-            }
-        check(worst <= 1.0e-5 && rmsDb(before->out[0], static_cast<size_t>(total / 2)) > -60.0, "C2 on: the core at the reported latency, " + name, juce::String(worst));
-        check(selFree, "C3 on: the selected pedal does not matter, " + name);
+        for (int pedal = -1; pedal < 4; ++pedal) { // -1: alone
+            Rig on(cs.sr, cs.prepared, cs.mono, pedal), without(cs.sr, cs.prepared, cs.mono, pedal);
+            set(on.p, P::kHm2On, 1.0f);
+            for (Rig* r : {&on, &without}) { knobs(r->p, 65.0f, 40.0f, 60.0f, 45.0f); r->render(total, cs.block); }
+            buzzrig::Hm2Drive core;
+            core.setParameters({get(on.p, P::kHm2Drive) * 0.01f, get(on.p, P::kHm2Bass) * 0.01f, get(on.p, P::kHm2Treble) * 0.01f,
+                                get(on.p, P::kHm2Level) * 0.01f, false});
+            core.prepare(cs.sr);
+            auto l = without.out[0], rr = without.out[1]; // what stands in front of it, 4 samples late: its place when it is off
+            float* io[2] = {l.data(), rr.empty() ? nullptr : rr.data()};
+            core.process(io, cs.mono ? 1 : 2, total);
+            double worst = 0.0;
+            for (int c = 0; c < (cs.mono ? 1 : 2); ++c)
+                for (int i = static_cast<int>(0.05 * cs.sr); i < total - 4; ++i) {
+                    const float want = gain * (c ? rr : l)[static_cast<size_t>(i + 4)];
+                    if (std::abs(want) < 0.88f) worst = std::max(worst, static_cast<double>(std::abs(on.out[c][static_cast<size_t>(i)] - want)));
+                }
+            check(worst <= 1.0e-5 && rmsDb(on.out[0], static_cast<size_t>(total / 2)) > -60.0,
+                  (pedal < 0 ? juce::String("C2 on alone: the core, ") : "C3 behind " + juce::String(kPedals[pedal]) + ": the core, ") + name, juce::String(worst));
+        }
     }
     {
         std::vector<float> first;
@@ -205,11 +194,10 @@ int main() {
             if (first.empty()) first = r.out[0]; else equal = equal && first == r.out[0];
         }
         check(equal, "C4 blocks 64 / 1 / 512 / uneven / 4096: the same samples");
-        Rig legacy(48000.0, 512, false, false), studio, hm2;
+        Rig without, hm2;
         set(hm2.p, P::kHm2On, 1.0f);
-        for (Rig* r : {&legacy, &studio, &hm2}) r->p.performHousekeeping();
-        check(studio.p.getLatencySamples() == legacy.p.getLatencySamples() + 4 && hm2.p.getLatencySamples() == studio.p.getLatencySamples(),
-              "C5 latency: Studio + 4, HM-2 changes nothing", juce::String(hm2.p.getLatencySamples()));
+        for (Rig* r : {&without, &hm2}) r->p.performHousekeeping();
+        check(hm2.p.getLatencySamples() == without.p.getLatencySamples(), "C5 latency: HM-2 changes nothing", juce::String(hm2.p.getLatencySamples()));
     }
 
     { // ---------------- switching on a held note
@@ -218,8 +206,8 @@ int main() {
         for (const double sr : {44100.0, 48000.0, 96000.0})
             for (int sel = 0; sel < 4; ++sel)
                 for (int phase = 0; phase < 4; ++phase) {
-                    Rig r(sr, 64), never(sr, 64);
-                    for (Rig* x : {&r, &never}) { set(x->p, P::kDriveSel, static_cast<float>(sel)); x->render(static_cast<int>(0.4 * sr) / 64 * 64 + 64 * phase, 64, true); }
+                    Rig r(sr, 64, false, sel), never(sr, 64, false, sel);
+                    for (Rig* x : {&r, &never}) x->render(static_cast<int>(0.4 * sr) / 64 * 64 + 64 * phase, 64, true);
                     const size_t a = r.out[0].size(), w = static_cast<size_t>(0.1 * sr);
                     const int half = static_cast<int>(0.5 * sr) / 64 * 64;
                     set(r.p, P::kHm2On, 1.0f);
@@ -234,8 +222,8 @@ int main() {
                     if (now > worst) { worst = now; at = juce::String(kPedals[sel]) + " " + juce::String(sr); }
                     back = std::max(back, std::abs(rmsDb(y, y.size() - w) - rmsDb(never.out[0], never.out[0].size() - w)));
                 }
-        check(worst <= 1.5, "S1 HM-2 in and out against each pedal: no click", juce::String(worst, 3) + " x steady, " + at);
-        check(back <= 0.5, "S2 off again: the selected pedal is back", juce::String(back, 4) + " dB");
+        check(worst <= 1.5, "S1 HM-2 in and out behind each pedal: no click", juce::String(worst, 3) + " x steady, " + at);
+        check(back <= 0.5, "S2 off again: the pedal in front of it as before", juce::String(back, 4) + " dB");
         const struct { const char* id; float to; } jumps[] = {{P::kSecDriveOn, 0.0f}, {P::kHm2Drive, 100.0f}, {P::kHm2Drive, 0.0f}, {P::kHm2Bass, 100.0f},
                                                              {P::kHm2Treble, 100.0f}, {P::kHm2Level, 0.0f}, {P::kHm2Level, 80.0f}};
         for (const auto& j : jumps) {
@@ -272,10 +260,10 @@ int main() {
         BuzzRigProcessor a, b;
         knobs(a, 70.0f, 30.0f, 85.0f, 60.0f);
         set(a, P::kHm2On, 1.0f);
-        set(a, P::kDriveSel, 2.0f);
+        set(a, P::kFuzzOn, 1.0f);
         const auto saved = stateOf(a);
         b.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
-        bool equal = get(b, P::kDriveSel) == 2.0f;
+        bool equal = get(b, P::kFuzzOn) == 1.0f;
         for (auto* id : kIds) equal = equal && get(a, id) == get(b, id);
         check(equal && stateOf(b) == saved, "Z1 save, load, save: identical");
         std::unique_ptr<juce::XmlElement> xml(juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize())));
@@ -288,9 +276,9 @@ int main() {
         juce::MemoryBlock old;
         juce::AudioProcessor::copyXmlToBinary(*xml, old);
         b.setStateInformation(old.getData(), static_cast<int>(old.getSize()));
-        bool defaults = get(b, P::kHm2On) == 0.0f && get(b, P::kDriveSel) == 2.0f;
+        bool defaults = get(b, P::kHm2On) == 0.0f && get(b, P::kFuzzOn) == 1.0f;
         for (int i = 1; i < 5; ++i) defaults = defaults && std::abs(get(b, kIds[i]) - 50.0f) < 0.01f;
-        check(removed == 5 && defaults, "Z2 an old project over an instance with HM-2 on: off, defaults, its pedal kept");
+        check(removed == 5 && defaults, "Z2 an old project over an instance with HM-2 on: off, defaults, its FUZZ kept");
         bool off = true;
         for (int i = 0; i < a.getNumPrograms(); ++i) {
             set(a, P::kHm2On, 1.0f);
@@ -300,10 +288,9 @@ int main() {
             off = off && get(a, P::kHm2On) == get(fresh, P::kHm2On) && (i >= 9 || get(a, P::kHm2On) == 0.0f);
         }
         check(off, "Z3 every factory preset decides about HM-2 itself, the first nine turn it off");
-        set(a, P::kDriveLayout, 1.0f);
+        for (auto* id : kPedals) set(a, id, 1.0f);
         set(a, P::kHm2On, 1.0f);
-        check(a.describeOversampling(BuzzRigProcessor::Area::Drive).contains("SAW 4x") && !a.describeOversampling(BuzzRigProcessor::Area::Drive).contains("OD"),
-              "Z4 oversampling readout names HM-2 only", a.describeOversampling(BuzzRigProcessor::Area::Drive));
+        check(a.describeOversampling(BuzzRigProcessor::Area::Drive).endsWith("OD 4x + DIRT 4x + FUZZ 4x + SAW 4x"), "Z4 oversampling readout names all that are on, in their order", a.describeOversampling(BuzzRigProcessor::Area::Drive));
     }
 
     { // ---------------- real time
@@ -312,9 +299,9 @@ int main() {
         g_allocs = 0;
         for (int b = 0; b < 600; ++b) {
             set(r.p, P::kHm2On, b % 60 < 40 ? 1.0f : 0.0f);
-            set(r.p, P::kDriveSel, static_cast<float>(b / 17 % 4));
+            set(r.p, kPedals[b / 17 % 4], b / 68 % 2 ? 1.0f : 0.0f);
             set(r.p, P::kSecDriveOn, b % 90 < 70 ? 1.0f : 0.0f);
-            set(r.p, P::kDriveLayout, b % 200 < 180 ? 1.0f : 0.0f);
+            set(r.p, P::kPreFxSecOn, b % 200 < 180 ? 1.0f : 0.0f);
             knobs(r.p, static_cast<float>(b % 101), static_cast<float>(b * 7 % 101), static_cast<float>(b * 13 % 101), static_cast<float>(b * 3 % 101));
             r.run(b % 5 ? 64 : 900);
         }

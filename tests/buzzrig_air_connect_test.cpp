@@ -4,7 +4,7 @@
 //   * NoiseGate: the optional gain output does not change a bit of the sound, and input * gain = output exactly;
 //   * AIR up but PITCH off (either switch): bit-identical to a rig without AIR; latency never changes;
 //   * on: output = the core mixed into the output of the same rig without AIR, bit for bit, fed with the signal after Transpose and
-//     the gains of the running gate (Studio or regular), aligned to the PDC: WOW, OCT, HQ, Studio Drive, mono, stereo, any block;
+//     the gains of the running gate (Studio or regular), aligned to the PDC: WOW, OCT, HQ, the drive pedals, mono, stereo, any block;
 //   * behind the whole default rig (Amp, EQ, Cab): the same within 1e-6, so nothing after Transpose touches it;
 //   * AIR 0 <-> 100, section switch, tuner mute on a held note: largest step <= 1.5 x the larger steady one; nothing old after a pause;
 //   * no operator new in processBlock.
@@ -168,7 +168,16 @@ std::vector<float> gateGains(Rig& r, bool studio) {
     return g;
 }
 // The core fed with the output of `tap` (the rig up to Transpose) and mixed into the output of `off`.
-double coreError(const Rig& on, const Rig& off, const Rig& tap, const std::vector<float>& gains, int pdc, int transpose, float level) {
+// The DRIVE chain delays `tap` by its constant latency even when it is off, the block captures before it: take that back.
+double coreError(const Rig& on, const Rig& off, const Rig& tap, const std::vector<float>& gains, int pdc, int tapLatency, float level) {
+    constexpr int lead = BuzzRigProcessor::kDriveLatency;
+    const int transpose = tapLatency - lead;
+    std::vector<float> before[2];
+    for (int c = 0; c < 2; ++c)
+        if (! tap.out[c].empty()) {
+            before[c].assign(tap.out[c].begin() + lead, tap.out[c].end());
+            before[c].resize(tap.out[c].size(), 0.0f); // the last `lead` samples are unknown, they are not compared
+        }
     buzzrig::AirBlock core;
     core.prepare(on.sr, 512);
     core.setParameters({true, level});
@@ -178,7 +187,7 @@ double coreError(const Rig& on, const Rig& off, const Rig& tap, const std::vecto
     std::vector<float> y[2] = {off.out[0], off.out[1]};
     size_t at = 0;
     for (int m : on.sizes) {
-        const float* in[2] = {tap.out[0].data() + at, chans > 1 ? tap.out[1].data() + at : nullptr};
+        const float* in[2] = {before[0].data() + at, chans > 1 ? before[1].data() + at : nullptr};
         float* io[2] = {y[0].data() + at, chans > 1 ? y[1].data() + at : nullptr};
         core.capture(in, chans, m, gains.data() + at);
         core.mix(io, chans, m);
@@ -186,7 +195,7 @@ double coreError(const Rig& on, const Rig& off, const Rig& tap, const std::vecto
     }
     double worst = 0.0;
     for (int c = 0; c < chans; ++c)
-        for (size_t i = 0; i < y[c].size(); ++i) worst = std::max(worst, static_cast<double>(std::abs(y[c][i] - on.out[c][i])));
+        for (size_t i = 0; i + lead < y[c].size(); ++i) worst = std::max(worst, static_cast<double>(std::abs(y[c][i] - on.out[c][i])));
     return worst;
 }
 } // namespace
@@ -238,7 +247,7 @@ int main() {
     const Setup hq = [](BuzzRigProcessor& p) { set(p, P::kPitchHq, 1.0f); set(p, P::kTranspose, -3.0f); };
     const Setup pedals = [](BuzzRigProcessor& p) { set(p, P::kWowOn, 1.0f); set(p, P::kWowPedal, 60.0f); set(p, P::kOctOn, 1.0f); };
     const Setup many = [](BuzzRigProcessor& p) {
-        for (auto* id : {P::kWowOn, P::kOctOn, P::kPreFxSecOn, P::kDriveLayout, P::kChugAdvEngine, P::kCompOn}) set(p, id, 1.0f);
+        for (auto* id : {P::kWowOn, P::kOctOn, P::kPreFxSecOn, P::kFuzzOn, P::kChugAdvEngine, P::kCompOn}) set(p, id, 1.0f);
         set(p, P::kHm2On, 1.0f);
     };
     const Case cases[] = {

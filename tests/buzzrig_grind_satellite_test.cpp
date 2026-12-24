@@ -73,10 +73,10 @@ static Buf render(juce::AudioProcessor& p, const Buf& in, double sr, int block) 
     }
     return out;
 }
-static bool identical(const Buf& a, const Buf& b) {
+static bool identical(const Buf& a, const Buf& b, int from = 0) {
     bool ok = a.getNumSamples() == b.getNumSamples();
     for (int c = 0; ok && c < 2; ++c)
-        ok = std::memcmp(a.getReadPointer(c), b.getReadPointer(c), sizeof(float) * static_cast<size_t>(a.getNumSamples())) == 0;
+        ok = std::memcmp(a.getReadPointer(c) + from, b.getReadPointer(c) + from, sizeof(float) * static_cast<size_t>(a.getNumSamples() - from)) == 0;
     return ok;
 }
 
@@ -175,7 +175,7 @@ int main(int argc, char** argv) {
             }
     }
 
-    // Output: satellite == BuzzRig built-in Grind (Legacy layout, all other blocks off). BuzzRig has no Low Cut / Mid
+    // Output: satellite == BuzzRig built-in Grind (all other blocks off). BuzzRig has no Low Cut / Mid
     // Boost: its voicing is 120 Hz / +6 dB in both saturating modes.
     for (double sr : {48000.0, 96000.0}) {
         const Buf in = signal(static_cast<int>(sr / 2), sr);
@@ -193,12 +193,17 @@ int main(int argc, char** argv) {
                 setPlain(a, "low_cut", 120); setPlain(a, "mid_boost", 6);
                 const Buf x = render(rig, in, sr, block);
                 // BuzzRig reports a latency-matched dry path (transpose 0) ahead of the Pre-FX: the pedal there sees the input
-                // delayed by that latency, so the satellite gets the same delayed signal.
-                const int lat = rig.getLatencySamples();
+                // delayed by that latency, so the satellite gets the same delayed signal. The DRIVE chain is reported too, but
+                // stands around and behind the pedal: its delay is found in the output, less what the oversampler of GRIT takes.
+                const int lat = rig.getLatencySamples() - BuzzRigProcessor::kDriveLatency;
+                const int behind = BuzzRigProcessor::kDriveLatency - (GrindSatelliteProcessor::dspMode(mode) == GrindPedal::PreEq ? 0 : BuzzRigProcessor::kDriveDelay[0]);
                 Buf late(2, in.getNumSamples()); late.clear();
                 for (int c = 0; c < 2; ++c) late.copyFrom(c, lat, in, c, 0, in.getNumSamples() - lat);
-                const Buf y = render(sat, late, sr, block);
-                check(identical(x, y) && y.getMagnitude(0, y.getNumSamples()) > 0.001f && ! identical(y, late),
+                const Buf z = render(sat, late, sr, block);
+                Buf y(2, z.getNumSamples()); y.clear();
+                for (int c = 0; c < 2; ++c) y.copyFrom(c, behind, z, c, 0, z.getNumSamples() - behind);
+                // From 20 ms on: during the 15 ms fade-in of the start the dry signal of BuzzRig waits for the oversampler, the satellite's does not.
+                check(identical(x, y, juce::roundToInt(sr * 0.02) + behind) && y.getMagnitude(0, y.getNumSamples()) > 0.001f && ! identical(y, late),
                       "satellite == BuzzRig Grind, sr " + std::to_string(static_cast<int>(sr)) + " mode " + std::to_string(mode)
                           + " block " + std::to_string(block));
             }

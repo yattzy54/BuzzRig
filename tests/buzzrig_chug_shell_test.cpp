@@ -453,7 +453,8 @@ int main(int argc, char** argv) {
                         zeros = std::max(zeros, run0 = hole ? run0 + 1 : 0);
                     }
                     ratio = std::max(ratio, step / natural);
-                    for (int i = b + fade; i < end; ++i) unsettled += sw.getSample(0, i) != steady[to].getSample(0, i);
+                    // Behind the Chug stands the DRIVE chain with its constant delay: the 10 ms arrive that much later.
+                    for (int i = b + fade + BuzzRigProcessor::kDriveLatency; i < end; ++i) unsettled += sw.getSample(0, i) != steady[to].getSample(0, i);
                 }
                 check(marks.size() >= 8 && ratio <= 2.0 && zeros <= 8 && unsettled == 0,
                       "engine switch " + std::to_string(static_cast<int>(sr)) + " Hz, block " + std::to_string(blocks[0]) + (blocks.size() > 1 ? " (variable)" : "")

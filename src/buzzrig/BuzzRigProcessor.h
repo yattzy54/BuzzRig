@@ -73,11 +73,7 @@ inline constexpr const char* kKgDetector   = "kgDetector";   // 0=Internal (DI t
 inline constexpr const char* kKgBypass     = "kgBypass";
 inline constexpr const char* kKgMode       = "kgMode";     // 0 Gate, 1 Expander (08-gate-expander)
 
-// Studio Drive (07-studio-drive), appended last. Layout Legacy (0, default) = the old OD -> DRT chain with their own On flags;
-// Studio (1) = exactly one of OD / DRT / Grind / Fuzz (driveSel) with a 15 ms crossfade, enabled by its own On flag.
-inline constexpr const char* kDriveLayout  = "driveLayout";  // 0 Legacy, 1 Studio
-inline constexpr const char* kDriveSel     = "driveSel";     // 0 OD, 1 DRT, 2 Grind, 3 Fuzz
-inline constexpr const char* kFuzzOn       = "fuzzOn";       // Studio only
+inline constexpr const char* kFuzzOn       = "fuzzOn";       // fourth pedal of DRIVE
 inline constexpr const char* kFuzzMode     = "fuzzMode";     // 0 Vintage, 1 Modern (FuzzVintage::Mode)
 inline constexpr const char* kFuzzAmount   = "fuzzAmount";   // 0..100 %
 inline constexpr const char* kFuzzBass     = "fuzzBass";     // -12..+12 dB
@@ -336,8 +332,7 @@ inline constexpr const char* kPreEqFreq[PreEq::kBands] = {"preEq1Freq", "preEq2F
 inline constexpr const char* kPreEqQ[PreEq::kBands]    = {"preEq1Q", "preEq2Q", "preEq3Q"};          // 0.3..8
 inline constexpr const char* kPreEqGain[PreEq::kBands] = {"preEq1Gain", "preEq2Gain", "preEq3Gain"}; // -12..12 dB
 
-// HM-2 (21-hm2): fifth mode of the Studio Drive. While hm2On is set it replaces the pedal chosen by driveSel, which keeps its value
-// (a fifth choice there would move the recorded automation to other pedals). The Legacy layout never runs it. Off by default.
+// HM-2 (21-hm2), SAW in the editor: fifth pedal of DRIVE. Off by default.
 inline constexpr const char* kHm2On        = "hm2On";
 inline constexpr const char* kHm2Drive     = "hm2Drive";     // these four 0..100 %, 50 = centre of the reference knob
 inline constexpr const char* kHm2Bass      = "hm2Bass";
@@ -847,6 +842,12 @@ public:
     // loudness of the four other pedals at their defaults (iterations/21-hm2-level.py).
     static constexpr float kHm2MakeupDb = 13.0f;
 
+    // 07-drive-chain (R99): GRIT -> OD -> DIRT -> FUZZ -> SAW, each with its own switch. Every pedal brings the delay of its 4x
+    // oversampler, 4.5 samples and a little more from the filters around the clipper. A pedal that is off is replaced by a plain delay of whole samples, so
+    // the time through DRIVE is the same whatever is on, also with the section off (iterations/07-drive-chain.md).
+    static constexpr std::array<int, 5> kDriveDelay{4, 4, 5, 5, 4};
+    static constexpr int kDriveLatency = 22; // their sum
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     // 24-names: the names the choices of a parameter had before they were renamed, in the same order; empty = never renamed.
     // Hosts and scripts may still send them as text.
@@ -1089,9 +1090,16 @@ private:
     GrindPedal grindPedal_;
     FuzzVintage fuzzPedal_;
     Hm2Drive hm2Pedal_;
-    // Studio Drive (07-studio-drive): per-pedal mix 0..1 (OD, DRT, Grind, Fuzz, HM-2), ramped over 15 ms; scratch sized in prepareToPlay.
-    void processStudioDrive(juce::AudioBuffer<float>& buffer);
-    void resetStudioDrive();
+    // 07-drive-chain. `pair` = preFxSecOn: off is a hard bypass by the same delay. feedDriveBypass(): the signal in front of the section.
+    void processDrive(juce::AudioBuffer<float>& buffer, bool pair) noexcept;
+    void feedDriveBypass(const juce::AudioBuffer<float>& buffer) noexcept;
+    void clearDriveLines() noexcept;
+    void resetDrive() noexcept;
+    std::array<float, 5> driveMix_{};     // 0..1 over 15 ms; GRIT fades by itself
+    std::array<bool, 5> driveRunning_{};
+    std::array<FixedDelay, 5> driveDry_;  // by pedal; [0] is not used: GRIT has its own
+    FixedDelay driveBypass_;
+    juce::AudioBuffer<float> driveScratch_, driveBypassScratch_;
     // 24-sections: 10 ms crossfade of a section's own switch around pedals that start and stop at once. 1 = section on;
     // the shared switch stays the hard bypass it always was. `run(view, enabled)` processes a buffer in place. On the way in
     // the pedals first run unheard for `warmupMs` (a sample counter), so that a delay line does not start in the middle of the fade.
@@ -1103,10 +1111,9 @@ private:
     };
     template <typename Run>
     void runSwitched(juce::AudioBuffer<float>& buffer, SectionFade& fade, bool on, float warmupMs, Run&& run);
-    SectionFade driveFade_, modFade_;
+    SectionFade modFade_;
     bool drivePairWasOn_ = false; // 07-od-stale: preFxSecOn in the previous block
-    // 24-mute-stale: the same for tunerMute and driveLayout
-    bool wasSilenced_ = false, studioDriveWas_ = false;
+    bool wasSilenced_ = false;    // 24-mute-stale: the same for tunerMute
     void forgetAudio() noexcept;
     PreEq preEq_;                 // 10-eq-connect
     std::atomic<bool> preEqOwnSwitch_{true};
@@ -1127,12 +1134,6 @@ private:
     int liveBehindGate_ = 0;      // audio thread: latency behind the Trance Gate and behind the four after POST-FX
     int liveBehind_ = 0;
     GrainCloudStage cloud_;       // 25-cloud: behind Radio
-    static constexpr int kStudioPedals = 5;
-    std::array<float, kStudioPedals> sdMix_ {};
-    std::array<bool, kStudioPedals> sdRunning_ {};
-    juce::AudioBuffer<float> sdDry_, sdWet_, sdAcc_, sdHm2_;
-    std::array<std::array<float, 8>, 2> sdAccDelay_ {}, sdDryDelay_ {};   // 4-sample output alignment lines (Fuzz latency)
-    int sdDelayPos_ = 0;
     OverdrivePedal odPedal_;
     DistortionPedal drtPedal_;
     PhaserPedal phsrPedal_;

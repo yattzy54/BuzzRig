@@ -70,6 +70,7 @@ struct Rig {
     long long pos = 0;
     std::vector<float> out[2];
     std::function<float(long long, int)> in;
+    bool five = false; // DRIVE: FUZZ and SAW too
 
     Rig(double rate = 48000.0, int block = 512, bool mono = false) : sr(rate), prepared(block) {
         if (mono) {
@@ -90,7 +91,7 @@ struct Rig {
         const float v = on ? 1.0f : 0.0f;
         if (section == 0) { set(p, P::kCompOn, v); set(p, P::kCompThresh, -35.0f); set(p, P::kCompMix, 100.0f); set(p, P::kTgOn, v); set(p, P::kTgTrigger, 1.0f); }
         if (section == 1) { set(p, P::kWowOn, v); set(p, P::kWowPedal, 60.0f); set(p, P::kOctOn, v); }
-        if (section == 2) { set(p, P::kGrindOn, v); set(p, P::kOdOn, v); set(p, P::kDrtOn, v); }
+        if (section == 2) for (auto* id : {P::kGrindOn, P::kOdOn, P::kDrtOn, P::kFuzzOn, P::kHm2On}) set(p, id, five || (id != P::kFuzzOn && id != P::kHm2On) ? v : 0.0f);
         if (section == 3) { set(p, P::kPhsrOn, v); set(p, P::kChrOn, v); }
     }
     void start() {
@@ -144,7 +145,7 @@ int main() {
 
     // ---------------- 16 combinations
     {
-        struct Case { double sr; int prepared, block; bool mono, studio; };
+        struct Case { double sr; int prepared, block; bool mono, five; };
         const Case cases[] = {{48000, 512, 512, false, false}, {48000, 64, 64, false, false}, {44100, 512, 0, false, false},
                               {96000, 4096, 4096, false, false}, {48000, 256, 0, true, false}, {48000, 512, 512, false, true},
                               {48000, 1, 1, false, false}};
@@ -156,7 +157,7 @@ int main() {
                 Rig a(cs.sr, cs.prepared, cs.mono), b(cs.sr, cs.prepared, cs.mono), c(cs.sr, cs.prepared, cs.mono);
                 const bool byPairs = (mask & 3) % 3 == 0 && (mask >> 2) % 3 == 0;
                 for (Rig* r : {&a, &b, &c}) {
-                    set(r->p, P::kDriveLayout, cs.studio ? 1.0f : 0.0f);
+                    r->five = cs.five;
                     for (int k = 0; k < 4; ++k) r->pedals(k, r != &b || (mask >> k & 1));
                 }
                 for (int k = 0; k < 4; ++k) set(a.p, kOwn[k], static_cast<float>(mask >> k & 1));
@@ -166,11 +167,10 @@ int main() {
                 own += same(a, b);
                 latency += a.p.getLatencySamples() == b.p.getLatencySamples();
                 different.insert(a.out[0]);
-                // Studio with the pair off has never had the 4 samples of the Fuzz; the own switch of DRIVE keeps them.
-                if (byPairs && !(cs.studio && mask < 4)) { ++pairs; pair += same(a, c); }
+                if (byPairs) { ++pairs; pair += same(a, c); }
             }
             const auto name = juce::String(cs.sr / 1000.0) + " kHz block " + (cs.block ? juce::String(cs.block) : juce::String("uneven"))
-                            + (cs.mono ? " mono" : "") + (cs.studio ? " Studio" : "");
+                            + (cs.mono ? " mono" : "") + (cs.five ? " five DRIVE pedals" : "");
             check(own == 16, "M1 own switch off = only the pedals of that section off, " + name, juce::String(own) + " of 16");
             check(latency == 16, "M2 and the same latency, " + name, juce::String(latency) + " of 16");
             check(different.size() == 16, "M3 all 16 outputs differ, " + name, juce::String(static_cast<int>(different.size())));
@@ -193,14 +193,14 @@ int main() {
 
     { // ---------------- switching during playback
         for (int k = 0; k < 4; ++k)
-            for (const bool studio : {false, true}) {
-                if (studio && k != 2) continue;
+            for (const bool five : {false, true}) {
+                if (five && k != 2) continue;
                 double worst = 0.0;
                 bool settles = true;
                 for (int phase = 0; phase < 12; ++phase) {
                     Rig r(48000.0, 64);
                     r.in = [](long long i, int) { return 0.25f * static_cast<float>(std::sin(2.0 * 3.141592653589793 * 197.0 * static_cast<double>(i) / 48000.0)); };
-                    set(r.p, P::kDriveLayout, studio ? 1.0f : 0.0f);
+                    r.five = five;
                     r.pedals(k, true);
                     set(r.p, P::kTgOn, 0.0f); // its own steps are steeper than any switch
                     r.start();
@@ -216,7 +216,7 @@ int main() {
                     worst = std::max({worst, maxStep(y, off, on - 12000) / steady, maxStep(y, on, on + 24000) / steady});
                     settles = settles && maxStep(y, on - 12000, on) < maxStep(y, off - 24000, off) * 1.5 + 0.1;
                 }
-                check(worst <= 1.25 && settles, juce::String("S1 ") + kNames[k] + (studio ? " Studio" : "") + " off and on without a click",
+                check(worst <= 1.25 && settles, juce::String("S1 ") + kNames[k] + (five ? ", five pedals," : "") + " off and on without a click",
                       "step " + juce::String(worst, 3) + " x steady");
             }
         { // MOD returns after exactly 30 ms of unheard warm-up, once, also when a block ends right at its end
@@ -271,11 +271,11 @@ int main() {
     }
 
     { // ---------------- latency: an impulse arrives where it is reported
-        for (const bool studio : {false, true})
+        for (const bool pair : {true, false}) // no drive pedal: clipping would move the peak, their delay is measured in buzzrig_drive_chain_test
             for (int mask = 0; mask < 16; ++mask) {
                 Rig r;
                 r.in = [](long long i, int) { return i == 4800 ? 0.5f : 0.0f; };
-                set(r.p, P::kDriveLayout, studio ? 1.0f : 0.0f);
+                set(r.p, P::kPreFxSecOn, pair ? 1.0f : 0.0f);
                 set(r.p, P::kWowOn, 1.0f);
                 set(r.p, P::kWowMix, 0.0f);
                 for (int k = 0; k < 4; ++k) set(r.p, kOwn[k], static_cast<float>(mask >> k & 1));
@@ -284,9 +284,9 @@ int main() {
                 const auto peak = std::max_element(r.out[0].begin(), r.out[0].end(), [](float x, float y) { return std::abs(x) < std::abs(y); });
                 const int measured = static_cast<int>(peak - r.out[0].begin()) - 4800;
                 if (std::abs(measured - r.p.getLatencySamples()) > 1)
-                    check(false, "L1 latency", juce::String(mask) + (studio ? " Studio " : " ") + juce::String(measured) + " / " + juce::String(r.p.getLatencySamples()));
+                    check(false, "L1 latency", juce::String(mask) + (pair ? " pair on " : " pair off ") + juce::String(measured) + " / " + juce::String(r.p.getLatencySamples()));
                 else if (mask == 15 || mask == 11)
-                    check(true, juce::String("L1 latency, DRIVE ") + (mask == 15 ? "on" : "off") + (studio ? " Studio" : ""), juce::String(measured));
+                    check(true, juce::String("L1 latency, DRIVE ") + (mask == 15 ? "on" : "off") + (pair ? ", pair on" : ", pair off"), juce::String(measured));
             }
     }
 
@@ -346,6 +346,7 @@ int main() {
 
     { // ---------------- real time: everything on, all six switches moving
         Rig r(48000.0, 512);
+        r.five = true;
         for (int k = 0; k < 4; ++k) r.pedals(k, true);
         r.start();
         r.render(24000, 512);
@@ -354,7 +355,7 @@ int main() {
         for (int b = 0; b < 600; ++b) {
             if (b % 3 == 0) set(r.p, kOwn[b / 3 % 4], b / 12 % 2 ? 1.0f : 0.0f);
             if (b % 37 == 0) set(r.p, b % 2 ? P::kPitchSecOn : P::kPreFxSecOn, b / 74 % 2 ? 1.0f : 0.0f);
-            if (b % 101 == 0) set(r.p, P::kDriveLayout, b / 101 % 2 ? 1.0f : 0.0f);
+            if (b % 31 == 0) set(r.p, b % 2 ? P::kFuzzOn : P::kHm2On, b / 62 % 2 ? 1.0f : 0.0f);
             r.run(b % 5 == 0 ? 900 : 64);
         }
         for (float v : r.out[0]) finite = finite && std::isfinite(v) && std::abs(v) <= 1.0f;

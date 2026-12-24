@@ -768,7 +768,7 @@ target_link_libraries(buzzrig_air_connect_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
-# HM-2 as a mode of the Studio Drive in the real processor (v3 21-hm2).
+# HM-2 (SAW) as the last pedal of the DRIVE chain in the real processor (v3 21-hm2).
 add_executable(buzzrig_hm2_connect_test tests/buzzrig_hm2_connect_test.cpp)
 target_include_directories(buzzrig_hm2_connect_test PRIVATE
     $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
@@ -1035,13 +1035,13 @@ target_link_libraries(buzzrig_doubler_layout_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
-# Studio Drive (v3 card 07-studio-drive): mode switching, state, latency, allocations.
-add_executable(buzzrig_studio_drive_test tests/buzzrig_studio_drive_test.cpp)
-target_include_directories(buzzrig_studio_drive_test PRIVATE
+# DRIVE (v3 card 07-drive-chain): five pedals in a row, their switches, state, latency, allocations.
+add_executable(buzzrig_drive_chain_test tests/buzzrig_drive_chain_test.cpp)
+target_include_directories(buzzrig_drive_chain_test PRIVATE
     $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
-target_compile_definitions(buzzrig_studio_drive_test PRIVATE
+target_compile_definitions(buzzrig_drive_chain_test PRIVATE
     $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
-target_link_libraries(buzzrig_studio_drive_test PRIVATE
+target_link_libraries(buzzrig_drive_chain_test PRIVATE
     BuzzRig
     buzzrig_card_params
     juce::juce_recommended_config_flags

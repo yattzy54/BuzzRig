@@ -297,8 +297,8 @@ Result onsets(double sr, int block, int prepared, const std::function<void(Rig&)
         }
     }
     const auto gain = patternGain(heard(on, on.latency()), sr, read);
-    // With the WOW after the gate, the L samples after a seek still hold the gate's output from before it.
-    const size_t skip = wowAfterGate ? static_cast<size_t>(on.latency()) + 96 : 0;
+    // With a delay after the gate (the DRIVE chain always, the WOW too), the samples after a seek still hold the gate's output from before it.
+    const size_t skip = static_cast<size_t>(wowAfterGate ? on.latency() : BuzzRigProcessor::kDriveLatency) + 96;
     return {error(on, off, gain, 0, 0, skip), error(on, off, gain, -1, 0, skip), error(on, off, gain, 1, 0, skip), on.latency()};
 }
 
@@ -479,15 +479,22 @@ int main(int argc, char** argv) {
                     latOk += on.latency() == off.latency();
                     TranceGate core;
                     core.prepare(sr);
+                    // The DRIVE chain delays the output of the gate by a constant: the core stands before it.
+                    constexpr int late = BuzzRigProcessor::kDriveLatency;
                     auto l = off.out[0], r = off.out[1];
+                    for (auto* v : {&l, &r})
+                        if (!v->empty()) { v->erase(v->begin(), v->begin() + late); v->resize(off.out[0].size(), 0.0f); }
                     size_t at = 0;
                     for (size_t b = 0; b < on.sizes.size(); ++b) {
                         auto t = on.seen[b];
-                        t.ppq -= on.latency() * t.bpm / (60.0 * sr); // steady tempo, no loop
+                        t.ppq -= (on.latency() - late) * t.bpm / (60.0 * sr); // steady tempo, no loop
                         core.process(l.data() + at, r.empty() ? nullptr : r.data() + at, nullptr, on.sizes[b], read, t);
                         at += static_cast<size_t>(on.sizes[b]);
                     }
-                    coreOk += l == on.out[0] && r == on.out[1] && !same(off, on);
+                    const auto behind = [](const std::vector<float>& core_, const std::vector<float>& out) {
+                        return core_.size() == out.size() && (out.empty() || std::equal(out.begin() + late, out.end(), core_.begin()));
+                    };
+                    coreOk += behind(l, on.out[0]) && behind(r, on.out[1]) && !same(off, on);
                 }
         const auto n = " of " + juce::String(cases);
         check(offOk == cases, "C1 off (other tg values set) is bit-identical (44.1/48/96, mono/stereo, blocks 1/64/512/4096/1500>64)",
@@ -557,7 +564,8 @@ int main(int argc, char** argv) {
             off.render(96000, 512); on.render(96000, 512);
             std::vector<At> h;
             for (int n = 0; n < 96000; ++n) h.push_back({n * 120.0 / (60.0 * 48000.0), 120.0, false});
-            const double e = error(on, off, patternGain(h, 48000.0, g));
+            // the clock starts with the block, the DRIVE chain behind the gate delays guitar and pattern alike
+            const double e = error(on, off, patternGain(h, 48000.0, g), -BuzzRigProcessor::kDriveLatency, BuzzRigProcessor::kDriveLatency);
             check(e < 2.0e-6, "O8 no play head: internal clock from zero at 120 BPM", sci(e));
         }
     }

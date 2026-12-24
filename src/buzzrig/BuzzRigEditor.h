@@ -319,7 +319,7 @@ private:
     KnobUnit* kOct2_ = nullptr;
 
     // DRIVE Page controls (OD, DRT, GRIND, FUZZ) and MOD (PHSR, CHR)
-    juce::ComboBox driveLayoutBox_, driveSelBox_, grindModeBox_, fuzzModeBox_;
+    juce::ComboBox grindModeBox_, fuzzModeBox_;
     juce::TextButton preFxSecBtn_, pitchSecBtn_, driveSecBtn_, modSecBtn_; // 24-sections
 
     // PRE-FX: compressor card (10-comp-connect)
@@ -491,7 +491,7 @@ private:
     // Pages (window state only). Page 1 of DRIVE, AMP, CAB and EQ holds the working controls.
     PageSwitch drivePages_{drivePage_, canvas_,
         {{"drivePageMain", "OD / DIRT / GRIT / FUZZ", "DRIVE page 1: the four pedals and Pedal NAM"},
-         {"drivePageMore", "SAW / NAM / CHAIN", "DRIVE page 2: SAW for the Studio layout. NAM capture and the pedal chain are planned and do nothing yet"}},
+         {"drivePageMore", "SAW / NAM / CHAIN", "DRIVE page 2: SAW, the last pedal of the section. NAM capture and the pedal chain are planned and do nothing yet"}},
         2302};
     PageSwitch ampPages_{ampPage_, canvas_,
         {{"ampPageMain", "AMP HEAD", "AMP page 1: the amp and its NAM captures"},

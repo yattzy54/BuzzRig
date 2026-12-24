@@ -393,6 +393,7 @@ int main() {
             for (Rig* r : {&with, &without, &linked}) {
                 r->p.setCurrentProgram(10);
                 if (r == &linked) makeOld(r->p);
+                else { const auto now = stateOf(r->p); r->p.setStateInformation(now.getData(), static_cast<int>(now.getSize())); } // opened alike: the start is the same bit for bit
                 set(r->p, i ? P::kPreFxSecOn : P::kSecModOn, 0.0f);
                 r->p.performHousekeeping();
             }

@@ -43,7 +43,7 @@ void hostText() {
         check(wrong.isEmpty() && old.size() == c->choices.size() && old != c->choices,
               "H1 " + c->getParameterID() + ": the present and the old text give the same choice", wrong.joinIntoString(", "));
     }
-    check(renamedLists == 6, "H2 six renamed lists", juce::String(renamedLists));
+    check(renamedLists == 5, "H2 five renamed lists", juce::String(renamedLists));
 }
 
 void satellite() {
