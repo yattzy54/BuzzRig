@@ -511,7 +511,7 @@ public:
     void processBlockBypassed(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     using juce::AudioProcessor::processBlockBypassed;
     void reset() override;
-    // The live screens of CREATIVE: the editor opens one device and reads its frames (dsp/LiveScreen.h). Not a
+    // The live screens of CREATIVE and POST-FX: the editor opens one device and reads its frames (dsp/LiveScreen.h). Not a
     // parameter and not part of the state.
     LiveScreen& liveScreen() noexcept { return live_; }
 
@@ -1130,8 +1130,8 @@ private:
     RadioLoFi radio_;             // 15-radio-int
     int radioRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processRadio(juce::AudioBuffer<float>& buffer, int channels, int numSamples) noexcept;
-    LiveScreen live_;             // 16-creative-live
-    int liveBehindGate_ = 0;      // audio thread: latency behind the Trance Gate and behind the four after POST-FX
+    LiveScreen live_;             // 16-creative-live, 16-post-live
+    int liveBehindGate_ = 0;      // audio thread: latency behind the Trance Gate and behind everything from Chord Hold to the Grain Cloud
     int liveBehind_ = 0;
     GrainCloudStage cloud_;       // 25-cloud: behind Radio
     OverdrivePedal odPedal_;

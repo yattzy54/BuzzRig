@@ -1,13 +1,17 @@
-// buzzrig_live_screen_connect_test - 16-creative-live: the screen data inside the real BuzzRigProcessor, headless. The ring
+// buzzrig_live_screen_connect_test - 16-creative-live, 16-post-live: the screen data inside the real BuzzRigProcessor, headless. The ring
 // and the cores have their own test, buzzrig_live_screen_test.
 //
 // Acceptance limits, fixed before the first run:
-//   * a device open (each of the five, and changing under sound) = none open, bit for bit: 44.1 / 48 / 96 kHz, blocks
+//   * a device open (each of the eleven, and changing under sound) = none open, bit for bit: 44.1 / 48 / 96 kHz, blocks
 //     64 / 512 / uneven, mono and stereo; the latency is the same; no operator new in processBlock;
 //   * a frame is due at the time of its block + its place in it + what lies behind the device, within 5 ms;
 //   * after reset, prepareToPlay, releaseResources, a bypassed block, the tuner mute, a program and a loaded project nothing
 //     captured before is handed out; then capture goes on;
-//   * the saved state does not know about the screens.
+//   * the saved state does not know about the screens;
+//   * POST-FX (16-post-live): what lies behind a device is what the sound needs from there to the output, within a point (2 ms);
+//     a tail after OFF of the device or of its section is told as getRingingFx() tells it, block by block, and is silent after its
+//     end; FREEZE pressed in silence waits, holds the first note and lets go; HOLD is held, let go, and empty on silence;
+//   * two threads: no frame of another device, none with peaks that are not those of its samples.
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_events/juce_events.h>
@@ -16,6 +20,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -23,6 +28,7 @@
 #include <iostream>
 #include <memory>
 #include <new>
+#include <thread>
 #include <vector>
 
 using buzzrig::BuzzRigProcessor;
@@ -61,8 +67,13 @@ juce::MemoryBlock stateOf(BuzzRigProcessor& p) {
     return m;
 }
 
-constexpr Device kDevices[] = {Device::tranceGate, Device::glitch, Device::bitcrusher, Device::radio, Device::grainCloud};
-const char* const kNames[] = {"none", "trancegate", "glitch", "bitcrusher", "radio", "graincloud"};
+constexpr Device kDevices[] = {Device::tranceGate, Device::glitch, Device::bitcrusher, Device::radio, Device::grainCloud,
+                                Device::chordHold, Device::tremolo, Device::delay, Device::reverseDelay, Device::reverb, Device::shimmer};
+constexpr int kNumDevices = static_cast<int>(std::size(kDevices));
+const char* const kNames[] = {"none", "trancegate", "glitch", "bitcrusher", "radio", "graincloud",
+                              "chordhold", "tremolo", "delay", "reversedelay", "reverb", "shimmer"};
+const char* const kPostSwitches[] = {P::kSfreezeOn, P::kTremOn, P::kDlyOn, P::kRdlOn, P::kRevOn, P::kShimmerOn};  // as the devices
+const char* name(Device d) { return kNames[static_cast<int>(d)]; }
 
 using Setup = std::function<void(BuzzRigProcessor&)>;
 void allOn(BuzzRigProcessor& p) {
@@ -70,12 +81,15 @@ void allOn(BuzzRigProcessor& p) {
     set(p, P::kGlitchBypass, 0.0f);
     set(p, P::kGlitchChaos, 80.0f);
     set(p, P::kRadioBypass, 0.0f);
+    set(p, P::kPostFxSecOn, 1.0f);
+    for (auto* id : kPostSwitches) set(p, id, 1.0f);
 }
 
 struct Rig {
     double sr;
     BuzzRigProcessor p;
     long long pos = 0;
+    float level = 1.0f;  // of the input
     std::vector<float> out[2];
 
     explicit Rig(const Setup& setup = allOn, double rate = 48000.0, int block = 512, bool mono = false) : sr(rate) {
@@ -101,7 +115,7 @@ struct Rig {
             for (int c = 0; c < chans; ++c) {
                 const double t = static_cast<double>(pos + i) / sr, w = 6.283185307179586 * (c ? 110.0 : 82.41);
                 const double k = std::fmod(t, 0.25);
-                buf.setSample(c, i, static_cast<float>(0.2 * std::min(1.0, k * 500.0) * std::exp(-k * 9.0)
+                buf.setSample(c, i, level * static_cast<float>(0.2 * std::min(1.0, k * 500.0) * std::exp(-k * 9.0)
                                                        * (std::sin(w * t) + 0.4 * std::sin(5.0 * w * t) + 0.3 * std::sin(21.0 * w * t))));
             }
         juce::MidiBuffer midi;
@@ -127,18 +141,25 @@ void soundTest() {
     for (const double sr : {44100.0, 48000.0, 96000.0})
         for (const int block : {64, 512, 0})
             for (const bool mono : {false, true}) {
-                const int total = static_cast<int>(sr * 1.5);
+                const int total = static_cast<int>(sr * 2.4);
                 Rig closed(allOn, sr, block ? block : 512, mono), open(allOn, sr, block ? block : 512, mono);
                 static constexpr int kUneven[] = {37, 512, 1, 200, 700, 64, 333};
-                int frames[6] = {};
+                int frames[kNumDevices + 1] = {};
                 for (int done = 0, k = 0; done < total; ++k) {
                     const int n = std::min(block ? block : kUneven[k % 7], total - done);
                     // one device after another under sound, then none, twice over
-                    const int turn = static_cast<int>(12.0 * done / total) % 6;
-                    const auto want = turn < 5 ? kDevices[turn] : Device::none;
+                    const int turn = static_cast<int>(2.0 * (kNumDevices + 1) * done / total) % (kNumDevices + 1);
+                    const auto want = turn < kNumDevices ? kDevices[turn] : Device::none;
                     if (open.p.liveScreen().selected() != want) open.p.liveScreen().select(want);
-                    closed.run(n);
-                    open.run(n);
+                    const double at = static_cast<double>(done) / total;
+                    for (auto* rig : {&closed, &open}) { // held chords and tails, the section off and on again
+                        set(rig->p, P::kSfreezeHold, at > 0.2 && at < 0.85 ? 1.0f : 0.0f);
+                        set(rig->p, P::kShimmerFreeze, at > 0.3 && at < 0.9 ? 1.0f : 0.0f);
+                        set(rig->p, P::kPostFxSecOn, at > 0.62 && at < 0.75 ? 0.0f : 1.0f);
+                        set(rig->p, P::kBoostDelay, 40.0f); // its echoes cut a block longer than announced into parts
+                        set(rig->p, P::kBoostOn, at > 0.1 && at < 0.8 ? 1.0f : 0.0f);
+                        rig->run(n);
+                    }
                     for (const auto& f : open.read(nowMs() + 100)) frames[static_cast<int>(f.device)]++;
                     done += n;
                 }
@@ -147,10 +168,12 @@ void soundTest() {
                 check(same, "open = closed, " + what);
                 check(closed.p.getLatencySamples() == open.p.getLatencySamples(), "latency unchanged, " + what);
                 bool all = true;
-                for (int d = 1; d <= 5; ++d) all = all && frames[d] > 3;
-                check(all, "every device gave frames, " + what,
-                      juce::String(frames[1]) + " " + juce::String(frames[2]) + " " + juce::String(frames[3]) + " "
-                          + juce::String(frames[4]) + " " + juce::String(frames[5]));
+                juce::String counts;
+                for (int d = 1; d <= kNumDevices; ++d) {
+                    all = all && frames[d] > 3;
+                    counts << frames[d] << " ";
+                }
+                check(all, "every device gave frames, " + what, counts);
                 compared += total * (mono ? 1 : 2);
             }
     std::cout << "samples compared: " << compared << std::endl;
@@ -174,8 +197,9 @@ void latencyTest() {
             const auto after = nowMs();
             const int total = rig.p.getLatencySamples();
             if (mv == 0) plainLatency = total;
+            if (mv == 0) check(total == 80, "reported latency at 48 kHz", juce::String(total));
             const int multivoicer = total - plainLatency;
-            // the gate is in front of both places, the four others are behind PRE and in front of POST
+            // the gate is in front of both places, the others are behind PRE and in front of POST
             const int behind = d == Device::tranceGate || mv == 2 ? multivoicer : 0;
             const auto frames = rig.read(before + 230);
             double worst = frames.empty() ? 1.0e9 : 0.0;
@@ -190,6 +214,203 @@ void latencyTest() {
                   "behind " + juce::String(behind) + " worst " + juce::String(worst) + " ms, frames " + juce::String(static_cast<int>(frames.size())));
         }
     }
+}
+
+// The same from the sound: a burst passes the device, then comes out of the plug-in.
+void behindTest() {
+    for (const int mv : {0, 1, 2})
+        for (const Device d : kDevices) {
+            if (!LiveScreen::isPostFx(d)) continue;
+            Rig rig([mv](BuzzRigProcessor& p) {
+                set(p, P::kPostFxSecOn, 1.0f);
+                for (auto* id : kPostSwitches) set(p, id, 0.0f);
+                set(p, P::kAmpSecOn, 0.0f);
+                set(p, P::kCabSecOn, 0.0f);
+                set(p, P::kMvBypass, mv == 0 ? 1.0f : 0.0f);
+                set(p, P::kMvPosition, mv == 1 ? 0.0f : 1.0f);
+                set(p, P::kMvMix, 0.0f); // the dry sound at its full level, only late
+            }, 48000.0, 512);
+            rig.level = 0.0f;
+            rig.p.liveScreen().select(d);
+            rig.p.liveScreen().read(nowMs(), [](const LiveScreen::Frame&) {});
+            int plugin = 0;
+            {
+                Rig off([](BuzzRigProcessor&) {});
+                plugin = rig.p.getLatencySamples() - off.p.getLatencySamples();
+            }
+            long long seen = -1;
+            const float limit = 0.02f;
+            for (int k = 0; k < 40; ++k) {
+                if (k == 20) rig.level = 1.0f;
+                rig.run(512);
+                for (const auto& f : rig.read(nowMs() + 100))
+                    for (int i = 0; i < f.numPoints && seen < 0; ++i)
+                        if (f.points[static_cast<size_t>(i)].inPeak > limit) seen = f.sampleEnd - (f.numPoints - i) * f.samplesPerPoint;
+            }
+            const auto& out = rig.out[0];
+            const auto heard = std::find_if(out.begin(), out.end(), [&](float v) { return std::abs(v) > limit; }) - out.begin();
+            const int behind = mv == 2 ? plugin : 0;
+            const auto measured = static_cast<long long>(heard) - seen;  // `seen` is the start of a point of 96 samples
+            check(seen > 0 && measured >= behind - 96 && measured < behind + 96, juce::String("behind by the sound, ") + name(d) + " multivoicer " + juce::String(mv),
+                  "expected " + juce::String(behind) + " measured " + juce::String(measured));
+        }
+}
+
+// ---- POST-FX: tails and held chords ----------------------------------------------------------------
+// Blocks of one frame, so that the last point of a frame is the state at the end of the block.
+constexpr int kFrame = 768;
+Setup only(Device d) {
+    return [d](BuzzRigProcessor& p) {
+        set(p, P::kPostFxSecOn, 1.0f);
+        for (int i = 0; i < 6; ++i) set(p, kPostSwitches[i], static_cast<int>(d) - static_cast<int>(Device::chordHold) == i ? 1.0f : 0.0f);
+        set(p, P::kDlyTime, 150.0f);
+        set(p, P::kRdlTime, 200.0f);
+        set(p, P::kRevDecay, 1.0f);
+        set(p, P::kShimmerDecay, 0.5f);
+        set(p, P::kShimmerMix, 50.0f);
+        set(p, P::kSfreezeRelease, 200.0f);
+    };
+}
+LiveScreen::Frame next(Rig& rig) {
+    rig.run(kFrame);
+    const auto frames = rig.read(nowMs() + 100);
+    return frames.size() == 1 && frames[0].numPoints == 8 ? frames[0] : LiveScreen::Frame{};
+}
+
+void tailTest() {
+    const int bits[] = {0, 0, BuzzRigProcessor::kDelayRings, BuzzRigProcessor::kReverseDelayRings, BuzzRigProcessor::kReverbRings, BuzzRigProcessor::kShimmerRings};
+    for (const bool section : {false, true})
+        for (int i = 0; i < 6; ++i) {
+            const auto d = static_cast<Device>(static_cast<int>(Device::chordHold) + i);
+            const juce::String what = juce::String(name(d)) + (section ? ", section off" : ", switched off");
+            Rig rig(only(d), 48000.0, kFrame);
+            rig.p.liveScreen().select(d);
+            bool on = true;
+            for (int k = 0; k < 60; ++k) {
+                const auto f = next(rig);
+                on = on && f.device == d && f.flags == (LiveScreen::kEffectOn | LiveScreen::kStereo) && !f.points[7].ringing;
+            }
+            check(on, "on and not ringing, " + what);
+            set(rig.p, section ? P::kPostFxSecOn : kPostSwitches[i], 0.0f);
+            rig.level = 0.0f;
+            const auto flags = static_cast<std::uint32_t>(LiveScreen::kStereo) | (section ? static_cast<std::uint32_t>(LiveScreen::kSectionOff) : 0u);
+            int ringing = 0, wrong = 0, sounding = 0, last = -1;
+            bool flagsRight = true, silentAfter = true;
+            for (int k = 0; k < 1000; ++k) {
+                const auto f = next(rig);
+                const bool rings = f.points[7].ringing;
+                flagsRight = flagsRight && f.device == d && f.flags == flags;
+                wrong += rings != ((rig.p.getRingingFx() & bits[i]) != 0);
+                const float own = std::max(f.points[7].ownPeak[0], f.points[7].ownPeak[1]);
+                if (rings) {
+                    ++ringing;
+                    last = k;
+                    sounding += own > 0.0f;
+                } else if (i >= 2 && last >= 0 && k > last + 1) {
+                    silentAfter = silentAfter && own == 0.0f;
+                }
+            }
+            check(flagsRight, "flags, " + what);
+            check(wrong == 0, "ringing as getRingingFx(), " + what, juce::String(wrong) + " blocks differ");
+            check(i < 2 ? ringing == 0 : ringing > 5 && last < 999 && silentAfter && sounding > ringing / 4, "the tail and its end, " + what,
+                  juce::String(ringing) + " blocks, sound in " + juce::String(sounding));
+        }
+}
+
+void holdTest() {
+    using Hold = LiveScreen::Hold;
+    auto run = [](Rig& rig, int blocks, Hold expected) { // the state in the last frame; -1: it was not reached
+        LiveScreen::Frame f;
+        for (int k = 0; k < blocks; ++k) f = next(rig);
+        return f.device != Device::none && f.points[7].hold == expected;
+    };
+    auto reaches = [](Rig& rig, int blocks, Hold expected) {
+        for (int k = 0; k < blocks; ++k)
+            if (const auto f = next(rig); f.device != Device::none)
+                for (const auto& p : f.points)
+                    if (p.hold == expected) return true;
+        return false;
+    };
+    {
+        Rig rig(only(Device::shimmer), 48000.0, kFrame);
+        rig.level = 0.0f;
+        rig.p.liveScreen().select(Device::shimmer);
+        check(run(rig, 20, Hold::none), "FREEZE not pressed");
+        set(rig.p, P::kShimmerFreeze, 1.0f);
+        check(run(rig, 60, Hold::waiting), "FREEZE pressed in silence waits");
+        rig.level = 1.0f;
+        check(reaches(rig, 60, Hold::held), "FREEZE holds the first note");
+        rig.level = 0.0f;
+        const auto f = next(rig);
+        check(f.points[7].hold == Hold::held && f.points[7].freezeAmount > 0.0f && f.points[7].ownPeak[0] > 0.0f, "FREEZE sounds");
+        const auto project = stateOf(rig.p);
+        set(rig.p, P::kShimmerFreeze, 0.0f);
+        check(reaches(rig, 5, Hold::lettingGo), "FREEZE lets go");
+        rig.p.setStateInformation(project.getData(), static_cast<int>(project.getSize()));
+        rig.p.performHousekeeping();
+        check(run(rig, 60, Hold::waiting), "FREEZE of a loaded project waits");
+        rig.level = 1.0f;
+        check(reaches(rig, 60, Hold::held), "and holds");
+        rig.level = 0.0f;
+        set(rig.p, P::kTunerMute, 1.0f);
+        rig.run(kFrame);
+        set(rig.p, P::kTunerMute, 0.0f);
+        check(run(rig, 60, Hold::waiting), "FREEZE after the tuner mute waits");
+    }
+    {
+        Rig rig(only(Device::chordHold), 48000.0, kFrame);
+        rig.p.liveScreen().select(Device::chordHold);
+        check(run(rig, 40, Hold::none), "HOLD not pressed");
+        set(rig.p, P::kSfreezeHold, 1.0f);
+        check(reaches(rig, 10, Hold::held), "HOLD holds");
+        const auto f = next(rig);
+        check(f.points[7].captureBack > 0 && f.points[7].captureLength > 0 && f.numSamples == kFrame, "HOLD says what it caught");
+        const auto project = stateOf(rig.p);
+        set(rig.p, P::kSfreezeHold, 0.0f);
+        check(reaches(rig, 3, Hold::lettingGo), "HOLD lets go");
+        check(run(rig, 100, Hold::none), "HOLD is over");
+        rig.p.setStateInformation(project.getData(), static_cast<int>(project.getSize()));
+        rig.p.performHousekeeping();
+        check(run(rig, 40, Hold::empty), "HOLD of a loaded project is empty");
+        set(rig.p, P::kSfreezeHold, 0.0f);
+        rig.level = 0.0f;
+        run(rig, 300, Hold::none);
+        set(rig.p, P::kSfreezeHold, 1.0f);
+        check(run(rig, 20, Hold::empty), "HOLD on silence is empty");
+    }
+}
+
+// ---- two threads -----------------------------------------------------------------------------------
+void threadTest() {
+    Rig rig;
+    std::atomic<bool> stop{false};
+    std::thread audio([&] {
+        while (!stop) {
+            rig.run(512);
+            for (auto& o : rig.out) o.clear();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    });
+    int torn = 0, frames[kNumDevices] = {};
+    for (int k = 0; k < 40 * kNumDevices; ++k) {
+        const int at = k / 20 % kNumDevices;
+        const Device d = kDevices[at];
+        if (k % 20 == 0) rig.p.liveScreen().select(d);
+        for (const auto& f : rig.read(nowMs())) {
+            torn += f.device != d;
+            ++frames[at];
+            for (int p = 0; f.numSamples > 0 && LiveScreen::isPostFx(d) && p < f.numPoints; ++p) {
+                float own = 0.0f;
+                for (int i = p * f.samplesPerPoint; i < (p + 1) * f.samplesPerPoint; ++i) own = std::max(own, std::abs(f.out[static_cast<size_t>(i)]));
+                torn += f.points[static_cast<size_t>(p)].ownPeak[0] != own;
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(12));
+    }
+    stop = true;
+    audio.join();
+    check(torn == 0, "two threads: consistent frames", juce::String(torn));
+    check(*std::min_element(std::begin(frames), std::end(frames)) > 3, "two threads: every device gave frames");
 }
 
 // ---- flags, staleness, state ----------------------------------------------------------------------
@@ -279,6 +500,11 @@ void staleTest() {
     check(flagsOf(Device::tranceGate, {}) == LiveScreen::kStereo, "gate off");
     check(flagsOf(Device::bitcrusher, {}) == LiveScreen::kStereo, "crusher off");
     check(flagsOf(Device::grainCloud, {}) == LiveScreen::kStereo, "cloud off");
+    for (int i = 0; i < 6; ++i) {
+        const auto d = static_cast<Device>(static_cast<int>(Device::chordHold) + i);
+        check(flagsOf(d, [i](BuzzRigProcessor& p) { set(p, P::kPostFxSecOn, 1.0f); set(p, kPostSwitches[i], 0.0f); }) == LiveScreen::kStereo,
+              juce::String("off, ") + name(d));
+    }
     const Setup bypassed = [](BuzzRigProcessor& p) {
         set(p, P::kGlitchBypass, 1.0f);
         set(p, P::kRadioBypass, 1.0f);
@@ -299,6 +525,10 @@ int main() {
     juce::ScopedJuceInitialiser_GUI juceInit;
     soundTest();
     latencyTest();
+    behindTest();
+    tailTest();
+    holdTest();
+    threadTest();
     staleTest();
     std::cout << g_pass << " passed, " << g_fail << " failed" << std::endl;
     return g_fail == 0 ? 0 : 1;

@@ -2373,8 +2373,23 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         chordHold_.reset(); // a program, a project or the other side of the rig: the old chord must not go on
         cloud_.reset();     // nor its last 1.3 s in new grains
     }
+    // 16-post-live: the screens of the six devices up to Shimmer, before each of them runs. True: it gets the probe, then live_.end().
+    float* const postL = buffer.getWritePointer(0);
+    float* const postR = procCh > 1 ? buffer.getWritePointer(1) : nullptr;
+    const auto watch = [&](LiveScreen::Device device, bool on) {
+        return live_.begin(device, postL, postR, numSamples, sampleRate_, lastBlockMs_.load(std::memory_order_relaxed), liveBehind_,
+                           (on ? LiveScreen::kEffectOn : 0u) | (postFxOn ? 0u : LiveScreen::kSectionOff));
+    };
     // 10a2. CHORD HOLD (25-freeze, R26), behind the level of BOOST: a chord keeps the level it was caught at: latency 0; off = buffer untouched, it only records.
-    chordHold_.process(buffer.getArrayOfWritePointers(), procCh, numSamples, readChordHoldParameters(), transport.playing);
+    {
+        const auto hp = readChordHoldParameters();
+        if (watch(LiveScreen::Device::chordHold, hp.on)) {
+            chordHold_.process(buffer.getArrayOfWritePointers(), procCh, numSamples, hp, transport.playing, live_.probe());
+            live_.end(postL, postR);
+        } else {
+            chordHold_.process(buffer.getArrayOfWritePointers(), procCh, numSamples, hp, transport.playing);
+        }
+    }
     // 10b. Tremolo (23-tremolo): no latency, no tail; off = buffer untouched.
     {
         Tremolo::Params tp;
@@ -2388,11 +2403,16 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         // (/ 1000 gives the nearest float; * 0.001f was one step off and drifted the LFO against the grid late in a song)
         tp.depth = getRaw(param::kTremDepth);
         tp.phaseDeg = getRaw(param::kTremPhase);
-        float* l = buffer.getWritePointer(0);
-        float* r = procCh > 1 ? buffer.getWritePointer(1) : nullptr;
+        const bool watched = watch(LiveScreen::Device::tremolo, tp.on);
         tremTransport_.forEachPart(transport, tremLatency, numSamples, [&](const HostTransport& t, int pos, int n) {
-            tremolo_.process(l + pos, r != nullptr ? r + pos : nullptr, n, tp, t);
+            float* const pr = postR != nullptr ? postR + pos : nullptr;
+            if (watched)
+                tremolo_.process(postL + pos, pr, n, tp, t, live_.probe(pos));
+            else
+                tremolo_.process(postL + pos, pr, n, tp, t);
         });
+        if (watched)
+            live_.end(postL, postR);
     }
 
     // 11. Post-FX Time Pedals (Tape DLY -> Shimmer REV)
@@ -2419,6 +2439,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         const float dlyFb = getRaw(param::kDlyFb) * 0.01f, dlyTone = getRaw(param::kDlyTone) * 0.1f, dlyDrive = getRaw(param::kDlyDrive) * 0.1f;
         const float dlyMix = getRaw(param::kDlyMix) * 0.01f, dlyDuck = getRaw(param::kDlyDuck) * 0.01f;
         const bool dlyPingPong = getBool(param::kDlyPingPong);
+        const bool dlyWatched = watch(LiveScreen::Device::delay, dlyOn);
         // 24-lead: the echoes of BOOST come from a Delay of their own beside this one, also while this one or POST-FX is off.
         const bool echoes = boost_.beginBlock(boostOn, {getRaw(param::kBoostDelay) * 0.01f, dlyOn ? dlyMix : 0.0f, dlyTimeMs, dlyFb, dlyTone,
                                                         dlyDrive, dlyDuck, dlyPingPong}, delayPedal_, rampSnap_);
@@ -2429,11 +2450,16 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
             if (echoes)
                 boost_.render(io, procCh, n);
             juce::AudioBuffer<float> view(io, procCh, n);
-            delayPedal_.process(view, dlyOn, dlyTimeMs, dlyFb, dlyTone, dlyDrive, dlyMix, dlyPingPong, dlyDuck);
+            if (dlyWatched)
+                delayPedal_.process(live_, pos, view, dlyOn, dlyTimeMs, dlyFb, dlyTone, dlyDrive, dlyMix, dlyPingPong, dlyDuck);
+            else
+                delayPedal_.process(view, dlyOn, dlyTimeMs, dlyFb, dlyTone, dlyDrive, dlyMix, dlyPingPong, dlyDuck);
             if (echoes)
                 boost_.add(io, n);
         }
         boost_.endBlock();
+        if (dlyWatched)
+            live_.end(postL, postR);
 
         // 11a. Reverse Delay (23-reverse-delay): latency 0; off = buffer untouched.
         ReverseDelay::Params rp;
@@ -2443,26 +2469,48 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         rp.mix = getRaw(param::kRdlMix);
         rp.lowCutHz = getRaw(param::kRdlLowCut);
         rp.highCutHz = getRaw(param::kRdlHighCut);
-        reverseDelay_.process(buffer.getWritePointer(0), procCh > 1 ? buffer.getWritePointer(1) : nullptr,
-                              numSamples, rp);
+        if (watch(LiveScreen::Device::reverseDelay, rp.on)) {
+            reverseDelay_.process(postL, postR, numSamples, rp, live_.probe());
+            live_.end(postL, postR);
+        } else {
+            reverseDelay_.process(postL, postR, numSamples, rp);
+        }
 
-        reverbPedal_.process(buffer, postFxOn && getBool(param::kRevOn),
-                             getRaw(param::kRevDecay) * 0.1f,
-                             getRaw(param::kRevMix) * 0.01f,
-                             getRaw(param::kRevShimmer) * 0.01f,
-                             getBool(param::kRevDark),
-                             getRaw(param::kRevLowCut),
-                             getRaw(param::kRevHighCut),
-                             static_cast<FdnShimmerReverb::Mode>(static_cast<int>(getRaw(param::kRevMode))),
-                             getRaw(param::kRevDuck) * 0.01f);
+        // Called with live_ in front or with nothing: the settings are the same.
+        const bool revOn = postFxOn && getBool(param::kRevOn), shimmerOn = postFxOn && getBool(param::kShimmerOn);
+        const auto reverb = [&](auto&... live) {
+            reverbPedal_.process(live..., buffer, revOn,
+                                 getRaw(param::kRevDecay) * 0.1f,
+                                 getRaw(param::kRevMix) * 0.01f,
+                                 getRaw(param::kRevShimmer) * 0.01f,
+                                 getBool(param::kRevDark),
+                                 getRaw(param::kRevLowCut),
+                                 getRaw(param::kRevHighCut),
+                                 static_cast<FdnShimmerReverb::Mode>(static_cast<int>(getRaw(param::kRevMode))),
+                                 getRaw(param::kRevDuck) * 0.01f);
+        };
+        if (watch(LiveScreen::Device::reverb, revOn)) {
+            reverb(live_);
+            live_.end(postL, postR);
+        } else {
+            reverb();
+        }
         constexpr std::array<float, 6> pitchRatios{0.5f, 1.0f, 1.33483985f, 1.49830708f, 2.0f, 4.0f};
-        shimmerPedal_.process(buffer, postFxOn && getBool(param::kShimmerOn),
-                              (getRaw(param::kShimmerDecay) - 0.2f) / 14.8f,
-                              getRaw(param::kShimmerMix) * 0.01f, 0.0f, false, 40.0f,
-                              getRaw(param::kShimmerDamping), FdnShimmerReverb::Mode::Shimmer,
-                              getRaw(param::kShimmerDuck) * 0.01f,
-                              pitchRatios[static_cast<size_t>(getRaw(param::kShimmerPitch))],
-                              getBool(param::kShimmerFreeze));
+        const auto shimmer = [&](auto&... live) {
+            shimmerPedal_.process(live..., buffer, shimmerOn,
+                                  (getRaw(param::kShimmerDecay) - 0.2f) / 14.8f,
+                                  getRaw(param::kShimmerMix) * 0.01f, 0.0f, false, 40.0f,
+                                  getRaw(param::kShimmerDamping), FdnShimmerReverb::Mode::Shimmer,
+                                  getRaw(param::kShimmerDuck) * 0.01f,
+                                  pitchRatios[static_cast<size_t>(getRaw(param::kShimmerPitch))],
+                                  getBool(param::kShimmerFreeze));
+        };
+        if (watch(LiveScreen::Device::shimmer, shimmerOn)) {
+            shimmer(live_);
+            live_.end(postL, postR);
+        } else {
+            shimmer();
+        }
         fxRinging_.store((delayPedal_.isRinging() ? kDelayRings : 0) | (reverseDelay_.isRinging() ? kReverseDelayRings : 0)
                              | (reverbPedal_.isRinging() ? kReverbRings : 0) | (shimmerPedal_.isRinging() ? kShimmerRings : 0),
                          std::memory_order_relaxed);
