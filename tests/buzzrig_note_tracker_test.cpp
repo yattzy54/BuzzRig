@@ -138,7 +138,7 @@ static Score evaluate(const std::vector<Note>& notes, const Timbre& timbre, doub
 
 int main() {
     // 1. Single picked notes, several timbres, sample rates and levels.
-    for (int midi : { 32, 33, 35, 40, 45, 52, 64, 76, 86 }) {
+    for (int midi : { 28, 29, 32, 33, 35, 40, 45, 52, 64, 76, 86 }) {
         Score all;
         for (double sr : { 44100.0, 48000.0, 96000.0 })
             for (const auto& timbre : kTimbres)
@@ -347,6 +347,52 @@ int main() {
         for (const auto& v : run(*tracker, x, 512))
             if (v.e.type == Type::NoteOn && ++ons > 1) wrong += v.e.midiNote != 42; // the first one has no history
         CHECK(ons >= 7 && wrong == 0, "sharp attack: %d NoteOn, %d of them another note", ons, wrong);
+    }
+
+    // 5g. A slack low string starts almost a semitone sharp and settles: one stroke is one pick, whatever the
+    // bright partials do. The bend may only change the number as a slur.
+    for (double sr : { 44100.0, 48000.0, 96000.0 })
+        for (int midi : { 28, 30, 36 }) {
+            std::vector<float> x(static_cast<size_t>(1.2 * sr), 0.0f);
+            double phase = 0;
+            for (size_t i = static_cast<size_t>(0.1 * sr); i < static_cast<size_t>(0.8 * sr); ++i) {
+                const double age = static_cast<double>(i) / sr - 0.1;
+                phase += hz(midi + 0.9 * std::exp(-age / 0.08)) / sr;
+                double v = 0; // 40 partials, the upper ones beat against each other
+                for (int h = 1; h <= 40; ++h) v += std::sin(2 * kPi * h * phase * (1 + 0.00002 * h * h)) / h;
+                x[i] = static_cast<float>(0.05 * std::min(1.0, age / 0.003) * std::min(1.0, (0.7 - age) / 0.005) * std::exp(-age / 0.5) * v);
+            }
+            NoteTracker local;
+            local.prepare(sr);
+            int picks = 0, last = -1;
+            for (const auto& v : run(local, x, 256))
+                if (v.e.type == Type::NoteOn) { picks += !v.e.legato; last = v.e.midiNote; }
+            CHECK(picks == 1 && last == midi, "bend of the attack, midi %d %.0f Hz: %d picks, last note %d", midi, sr, picks, last);
+        }
+
+    // 5h. The hand damps the string 24 ms before the next stroke; a pulse of its period 32 ms earlier
+    // had been taken for a soft pick (DI, excerpt 3). The dying old note is not a new one.
+    for (int midi : { 33, 36 }) {
+        const double f = hz(midi);
+        std::vector<float> x(static_cast<size_t>(1.4 * 48000), 0.0f);
+        std::mt19937 rng(9);
+        std::uniform_real_distribution<double> white(-1.0, 1.0);
+        for (size_t i = 4800; i < 48000; ++i) {
+            const double t = static_cast<double>(i) / 48000.0 - 0.1, touch = 0.376, stroke = 0.4;
+            const bool second = t >= stroke;
+            const double g = second ? hz(midi + 4) : f, u = second ? t - stroke : t;
+            double v = 0;
+            for (int h = 1; h <= 8; ++h) v += std::sin(2 * kPi * h * g * u) / h;
+            double level = (second ? 0.3 : 0.1) * std::min(1.0, u / 0.003) * std::exp(-u / 0.6);
+            if (!second && t > touch) level *= std::exp(-(t - touch) / 0.015);
+            const double burst = !second && (t > touch - 0.032) && (t < touch - 0.028 || (t > touch && t < touch + 0.004)) ? 0.0015 : 0.0;
+            x[i] = static_cast<float>(level * v + burst * white(rng));
+        }
+        tracker->reset();
+        std::vector<int> ons;
+        for (const auto& v : run(*tracker, x, 512))
+            if (v.e.type == Type::NoteOn) ons.push_back(v.e.midiNote);
+        CHECK(ons == (std::vector<int>{ midi, midi + 4 }), "damped before a stroke, midi %d: %d NoteOn", midi, static_cast<int>(ons.size()));
     }
 
     // 6. Block-size invariance, including random lengths and one huge block.

@@ -2,7 +2,7 @@
 // Usage: buzzrig_note_tracker_eval [di.wav ...]
 //        buzzrig_note_tracker_eval --labels labels.tsv [--only 1,2,4] a.wav b.wav ...
 //          Hand-checked labels (18-di-labels): wav number k is excerpt k. New notes, repeats and slurs apart.
-//          NT_LIST=1 prints every note. File names are never printed.
+//          NT_LIST=1 prints every note, NT_DRAFT=1 takes labels not yet checked by the owner. File names are never printed.
 // DI has no hand labels: the reference is an offline, centred 80 ms YIN (pseudo-labels).
 #include "buzzrig/dsp/BuzzRigEffects.h"
 #include "buzzrig/dsp/NoteTracker.h"
@@ -37,6 +37,9 @@ static void tune(NoteTracker::Config& cfg) {
     env("NT_SCONF", cfg.sameConfidence);
     env("NT_RESTART", cfg.restartRatio);
     env("NT_AFTER", cfg.restartAfterMs);
+    env("NT_MINHZ", cfg.minHz);
+    env("NT_DROP", cfg.softPickDrop);
+    env("NT_SOFTMS", cfg.softPickMs);
     env("NT_CONF", cfg.onConfidence);
 }
 
@@ -438,7 +441,7 @@ static int runLabels(int argc, char** argv) {
     std::vector<Label> all;
     for (int i = 1; i < lines.size(); ++i) {
         const auto c = juce::StringArray::fromTokens(lines[i], "\t", "");
-        if (c.size() >= 6 && c[5].trim() == "1")
+        if (c.size() >= 6 && (c[5].trim() == "1" || std::getenv("NT_DRAFT")))
             all.push_back({ c[0].toStdString(), c[4].toStdString(), c[1].getDoubleValue(), c[2].getDoubleValue(), c[3].getIntValue() });
     }
     int first = 3;
@@ -452,6 +455,13 @@ static int runLabels(int argc, char** argv) {
         std::vector<Label> notes;
         for (const auto& l : all)
             if (file.getFileName() == juce::String(l.source)) notes.push_back(l);
+        // A recording given twice holds two excerpts: the k-th mention takes the k-th run of labels (gap over 5 s).
+        for (int skip = int(std::count_if(argv + first, argv + i, [&](const char* a) { return juce::String(a) == argv[i]; })); ; --skip) {
+            size_t end = 1;
+            while (end < notes.size() && notes[end].start - notes[end - 1].end < 5.0) ++end;
+            if (skip == 0) { notes.resize(std::min(end, notes.size())); break; }
+            notes.erase(notes.begin(), notes.begin() + long(std::min(end, notes.size())));
+        }
         const auto s = labelled(file, notes, number);
         s.print(("excerpt " + std::to_string(number)).c_str());
         total.add(s);

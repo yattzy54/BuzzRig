@@ -33,8 +33,9 @@
 //
 // Re-picks of a sounding note. A pick stands out from the last 24 ms in level (attackRatio) or in pick
 // noise (pickRatio). A soft one has only a small burst above 2 kHz (softPickRatio): it counts if the
-// waveform also stops repeating with the old period (softPickDip), so finger noise over a ringing string
-// does not re-trigger. A re-pick near the sounding pitch is the same note (sameNote).
+// waveform also stops repeating with the old period right after it (softPickDip, softPickMs), so finger
+// noise over a ringing string does not re-trigger; a bend is followed and is not such a break. A re-pick
+// near the sounding pitch is the same note (sameNote).
 //
 // Audio thread: process() and reset() do not allocate, lock or do I/O. The callback must obey
 // the same rules. Not thread safe: one thread at a time.
@@ -49,7 +50,7 @@ namespace buzzrig {
 class NoteTracker {
 public:
     struct Config {
-        float minHz = 45.0f;              // clamped to >= 40
+        float minHz = 40.0f;              // E1 with a margin; clamped to >= 40
         float maxHz = 1400.0f;
         float a4Hz = 440.0f;
         float openThreshold = 0.005f;     // input peak, -46 dBFS
@@ -65,7 +66,9 @@ public:
         float attackRatio = 1.4f;         // pick: peak rise over the previous 24 ms
         float pickRatio = 2.5f;           // pick: same for the first difference (pick transient); 0 = off
         float softPickRatio = 1.3f;       // soft re-pick: same for the band above 2 kHz; 0 = off
-        float softPickDip = 0.93f;        // ... and the old period must stop fitting: NSDF dips below this
+        float softPickDip = 0.96f;        // ... and the old period must stop fitting: NSDF dips below this
+        float softPickDrop = 0.04f;       // ... by at least this much from its fit before the burst
+        float softPickMs = 20.0f;         // ... and within this time after the burst
         float sameNote = 0.5f;            // re-pick within this many semitones of the sounding pitch is the same note
         float sameConfidence = 0.77f;     // ... and needs only this confidence
         float restartRatio = 4.0f;        // the pick was only a touch of the string if a stroke this much louder
@@ -126,7 +129,8 @@ public:
         hopNoise_ = refNoise_ = 0.0f;
         noise_.clear();
         soft_ = false;
-        dip_ = 1.0f;
+        fitBefore_ = 1.0f;
+        softTime_ = 0;
         steadyMidi_ = 0.0f;
         lp_[0].clear();
         lp_[1].clear();
@@ -187,9 +191,9 @@ public:
 private:
     static constexpr double kPi = 3.14159265358979323846;
     static constexpr int kFullSize = 16384;
-    static constexpr int kDecSize = 2048; // lags up to 45 Hz plus six-period harmonic analysis
+    static constexpr int kDecSize = 2048; // lags up to 40 Hz plus six-period harmonic analysis
     static constexpr int kMaxLag = 510;
-    static constexpr int kPeakHops = 6; // 24 ms: longer than one period at 45 Hz
+    static constexpr int kPeakHops = 6; // 24 ms: one period at 41 Hz
 
     struct Biquad {
         float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
@@ -459,6 +463,14 @@ private:
         return cfg_.softPickRatio > 0.0f && noise > std::max(cfg_.softPickRatio * refNoise_, 0.05f * cfg_.openThreshold);
     }
 
+    // How well the signal still repeats with the period of the voice. A bend is followed, not a break.
+    float periodFit(const Estimate& est) const noexcept {
+        if (std::abs(est.midi - soundingMidi()) < 0.6f)
+            return est.confidence;
+        const int lag = std::min(kFullSize / 2 - 1, static_cast<int>(std::lround(sr_ / static_cast<double>(state_.frequencyHz))));
+        return nsdf(full_, fullPos_, lag, std::max(lag, minWindow_ * factor_), std::max(1, factor_ / 2));
+    }
+
     template <typename Callback>
     void analyseHop(int offset, Callback& onEvent) noexcept {
         // Level and attack on the unfiltered-band peaks.
@@ -466,15 +478,20 @@ private:
         const bool picked = peak > cfg_.attackRatio * refPeak_
             || (isPickEdge(hopEdge_) && peak > 0.3f * refPeak_);
         // A soft pick only re-triggers a sounding voice, and only if the waveform breaks (see below).
+        // A later burst replaces the one that waits: the break belongs to the nearest burst.
         const bool softPicked = !picked && state_.active && !pending_ && isSoftPick(hopNoise_) && peak > 0.3f * refPeak_;
         const bool free = time_ - attackTime_ > samples(50.0f);
         const bool restarted = pending_ && !free && time_ - attackTime_ > samples(cfg_.restartAfterMs) && peak > cfg_.restartRatio * refPeak_;
-        if (peak > cfg_.openThreshold && (restarted || (picked && (free || soft_)) || (softPicked && free && !soft_))) {
+        if (peak > cfg_.openThreshold && (restarted || (picked && free))) {
             attackTime_ = hopAttackAt_ >= 0 ? hopAttackAt_ : time_;
-            pending_ = picked || restarted;
-            soft_ = softPicked;
-            dip_ = 1.0f;
+            pending_ = true;
+            soft_ = false;
             clearCandidate();
+        } else if (softPicked && free && peak > cfg_.openThreshold) {
+            if (!soft_)
+                fitBefore_ = state_.confidence;
+            softTime_ = hopAttackAt_ >= 0 ? hopAttackAt_ : time_;
+            soft_ = true;
         }
         for (int k = kPeakHops - 1; k > 0; --k)
             peaks_[static_cast<size_t>(k)] = peaks_[static_cast<size_t>(k - 1)];
@@ -503,21 +520,19 @@ private:
         }
 
         Estimate est = analyse();
+        if (soft_) {
+            if (!state_.active || time_ - softTime_ > samples(cfg_.softPickMs)) {
+                soft_ = false;
+            } else if (periodFit(est) < std::min(cfg_.softPickDip, fitBefore_ - cfg_.softPickDrop)) {
+                soft_ = false;
+                pending_ = true;
+                attackTime_ = softTime_;
+                clearCandidate();
+            }
+        }
         const int64_t age = time_ - attackTime_;
         const bool settled = est.hz > 0.0f && age >= samples(cfg_.minAttackMs)
             && age >= static_cast<int64_t>(cfg_.attackPeriods * sr_ / est.hz);
-        if (soft_) {
-            if (!state_.active || age > samples(50.0f)) {
-                soft_ = false;
-            } else {
-                const int lag = std::min(kFullSize / 2 - 1, static_cast<int>(std::lround(sr_ / static_cast<double>(state_.frequencyHz))));
-                dip_ = std::min(dip_, nsdf(full_, fullPos_, lag, std::max(lag, minWindow_ * factor_), std::max(1, factor_ / 2)));
-                if (dip_ < cfg_.softPickDip) {
-                    soft_ = false;
-                    pending_ = true;
-                }
-            }
-        }
 
         if (!state_.active || pending_) {
             const bool same = state_.active && std::abs(est.midi - soundingMidi()) < cfg_.sameNote;
@@ -581,7 +596,8 @@ private:
     float hopEdge_ = 0.0f, refEdge_ = 0.0f, hopNoise_ = 0.0f, refNoise_ = 0.0f;
     Biquad noise_{};
     float steadyMidi_ = 0.0f; // smoothed pitch of the voice
-    float dip_ = 1.0f;     // lowest fit of the old period since a soft pick
+    float fitBefore_ = 1.0f; // confidence of the voice before a soft pick
+    int64_t softTime_ = 0;
     bool soft_ = false;    // soft pick waiting for that dip
     int fullPos_ = 0, decPos_ = 0, decCount_ = 0, hopCount_ = 0;
     float hopPeak_ = 0.0f, refPeak_ = 0.0f;
