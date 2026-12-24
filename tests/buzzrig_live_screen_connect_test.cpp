@@ -181,7 +181,8 @@ void latencyTest() {
             double worst = frames.empty() ? 1.0e9 : 0.0;
             for (const auto& f : frames) {
                 const double expected = (static_cast<double>(f.sampleEnd) + behind) / 48.0;
-                const double early = static_cast<double>(f.dueMs - before), late = static_cast<double>(f.dueMs - after);
+                // signed: on a busy machine the block may end after its frame is due
+                const double early = static_cast<std::int32_t>(f.dueMs - before), late = static_cast<std::int32_t>(f.dueMs - after);
                 worst = std::max({worst, expected - early, late - expected});
             }
             check(worst <= 5.0 && (mv == 0 || multivoicer > 0),

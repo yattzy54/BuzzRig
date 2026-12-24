@@ -40,6 +40,7 @@ set(BUZZRIG_TIMEOUT_buzzrig_stale_sections_test 600)      # 80 s
 set(BUZZRIG_TIMEOUT_buzzrig_trance_gate_connect_test 600) # 110 s
 set(BUZZRIG_TIMEOUT_buzzrig_transpose_parity_test 400)    # 47 s
 set(BUZZRIG_TIMEOUT_buzzrig_transpose_parity_test_di 600)
+set(BUZZRIG_TIMEOUT_buzzrig_voice_edit_test 400)          # 60 s
 set(BUZZRIG_TIMEOUT_splice_unison_test 300)               # 44 s
 
 # Tests that run more checks with a DI WAV as argv[1]. The extra run is labelled `di` and is reported as skipped
