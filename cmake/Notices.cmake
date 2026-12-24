@@ -23,7 +23,7 @@ endforeach()
 
 # Tests that compile a satellite editor from its headers.
 foreach(test IN ITEMS chug_satellite gate_satellite glitch_satellite grind_satellite multivoicer radio_satellite
-                      shimmer_satellite synth transpose_satellite transpose_parity integration_ui old_names)
+                      shimmer_satellite synth transpose_satellite transpose_parity integration_ui old_names voice_edit)
     target_link_libraries(buzzrig_${test}_test PRIVATE BuzzRigNotices)
 endforeach()
 

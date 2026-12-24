@@ -1,6 +1,7 @@
 // MultivoicerSatelliteEditor — compact UI following docs/gojira-measurements/v3/multivoice.jpeg: mode and
 // PRE/POST switches, Bypass; Key, Scale, Voices, Detune/Spread, Mix knobs; four voice lanes with the interval
-// and the note now sung; Humanize; preset EXPORT/IMPORT and the PDC read-out. Colours and fonts come only from
+// and the note now sung, under each its switch, interval, LEVEL and PAN (an old state shows VOICES and EDIT VOICES
+// instead); Humanize; preset EXPORT/IMPORT and the PDC read-out. Colours and fonts come only from
 // buzzrig/ui/DesignTokens.h. Header-only, included by MultivoicerSatelliteProcessor.h.
 #pragma once
 
@@ -102,6 +103,41 @@ public:
         addSwitch(human_[1], "LOW 5 ms", "humanize", 1);
         addSwitch(human_[2], "HIGH 15 ms", "humanize", 2);
 
+        // The voices: ON, interval of the mode (degree or semitones), LEVEL, PAN.
+        const auto voices = card::multivoicerVoicesDesc();
+        for (size_t k = 0; k < voiceUi_.size(); ++k) {
+            auto& ui = voiceUi_[k];
+            const auto id = [&](size_t field) { return juce::String(voices.params[k * card::kVoiceFields + field].id); };
+            ui.on.setButtonText("VOICE " + juce::String(k + 1));
+            ui.on.setClickingTogglesState(true);
+            addChildComponent(ui.on);
+            ui.onAttach = std::make_unique<juce::ButtonParameterAttachment>(*apvts.getParameter(id(card::kVoiceOn)), ui.on);
+            const char* prefix[] = {"", "", "LEVEL ", "PAN "};
+            const char* suffix[] = {"", " st", " dB", ""};
+            for (size_t i = 0; i < ui.bars.size(); ++i) {
+                auto& s = ui.bars[i];
+                auto* param = apvts.getParameter(id(i + 1));
+                s.setSliderStyle(juce::Slider::LinearBar);
+                s.setColour(juce::Slider::trackColourId, tokens::accent::neonCyan.withAlpha(0.18f));
+                s.setColour(juce::Slider::textBoxTextColourId, tokens::text::accent);
+                s.setColour(juce::Slider::textBoxOutlineColourId, tokens::border::subtle);
+                addChildComponent(s);
+                ui.barAttach[i] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, id(i + 1), s);
+                // The attachment installs the parameter's text functions; the name goes in front of its text.
+                s.textFromValueFunction = [name = juce::String(prefix[i]), text = s.textFromValueFunction](double v) { return name + text(v); };
+                s.valueFromTextFunction = [name = juce::String(prefix[i]).trim(), value = s.valueFromTextFunction](const juce::String& t) {
+                    return value(t.trim().startsWithIgnoreCase(name) ? t.trim().substring(name.length()).trim() : t);
+                };
+                s.setTextValueSuffix(suffix[i]);
+                s.updateText();
+                s.setDoubleClickReturnValue(true, static_cast<double>(param->convertFrom0to1(param->getDefaultValue())));
+            }
+        }
+        editVoices_.setButtonText("EDIT VOICES");
+        editVoices_.setTooltip("Interval, level and pan for every voice. The sound stays; VOICES and its automation stop acting");
+        editVoices_.onClick = [this] { proc_.editVoices(); refresh(); };
+        addChildComponent(editVoices_);
+
         bypass_.setButtonText("BYPASS");
         bypass_.setClickingTogglesState(true);
         addAndMakeVisible(bypass_);
@@ -119,7 +155,7 @@ public:
         }
         pdcLabel_.setJustificationType(juce::Justification::centredRight);
         embedSliderBoxFonts(*this);
-        setSize(720, 460);
+        setSize(720, 580);
         refresh();
         startTimerHz(15);
     }
@@ -158,9 +194,11 @@ public:
                                         t::accent::neonCyan, t::accent::neonCyanBright};
         for (int k = 0; k < multivoice::kVoices; ++k) {
             auto lane = lanes.removeFromLeft(width).reduced(4, 0);
-            const bool active = k < voices_;
+            const bool active = multivoice::isVoiceOn(shown_, k);
             const auto colour = active ? colours[k] : t::border::strong;
-            const int y = lane.getY() + (k == 2 ? 14 : k == 3 ? 66 : k == 1 ? 28 : 42);
+            // -12..12 st from the bottom to the top; MIDI notes have no fixed place
+            const int up = shown_.mode == multivoice::Mode::Midi ? 0 : multivoice::targetNote(60, shown_, shown_.mode, k) - 60;
+            const int y = lane.getY() + 40 - up * 26 / 12;
             g.setColour(colour);
             g.fillRect(lane.getX(), y, lane.getWidth(), 2);
             g.fillEllipse(static_cast<float>(lane.getCentreX()) - 5.0f, static_cast<float>(y) - 4.0f, 10.0f, 10.0f);
@@ -201,6 +239,20 @@ public:
         for (auto& b : human_)
             b.setBounds(h.removeFromLeft(92).reduced(1, 0));
         area.removeFromBottom(8);
+        const auto edit = area.removeFromBottom(112);
+        editVoices_.setBounds(edit.withSizeKeepingCentre(160, 30));
+        for (size_t k = 0; k < voiceUi_.size(); ++k) {
+            const int w = (edit.getWidth() - 16) / static_cast<int>(voiceUi_.size());
+            auto c = juce::Rectangle<int>(edit.getX() + 8 + static_cast<int>(k) * w, edit.getY(), w, edit.getHeight()).reduced(4, 0);
+            auto& ui = voiceUi_[k];
+            ui.on.setBounds(c.removeFromTop(28).reduced(0, 2));
+            const auto interval = c.removeFromTop(28).reduced(0, 2);
+            ui.bars[0].setBounds(interval);
+            ui.bars[1].setBounds(interval);
+            ui.bars[2].setBounds(c.removeFromTop(28).reduced(0, 2));
+            ui.bars[3].setBounds(c.removeFromTop(28).reduced(0, 2));
+        }
+        area.removeFromBottom(4);
         laneArea_ = area.removeFromBottom(144);
         area.removeFromBottom(6);
         area.removeFromTop(8);
@@ -216,7 +268,9 @@ public:
     void refresh() { timerCallback(); }
     juce::String knobText(size_t i) { return sliders_[i].getTextFromValue(sliders_[i].getValue()); }
     juce::String laneText(int k) const { return intervalText(k); }
-    int activeVoices() const { return voices_; }
+    int activeVoices() const { return multivoice::countVoices(shown_); }
+    juce::String voiceText(size_t k, size_t bar) { return voiceUi_[k].bars[bar].getTextFromValue(voiceUi_[k].bars[bar].getValue()); }
+    bool voiceControlsShown() const { return voiceUi_[0].on.isVisible() && ! editVoices_.isVisible() && ! sliders_[2].isVisible(); }
     bool preShown() const { return position_[0].getToggleState() && ! position_[1].getToggleState(); }
     bool postShown() const { return position_[1].getToggleState() && ! position_[0].getToggleState(); }
     juce::String pdcText() const { return pdcLabel_.getText(); }
@@ -254,6 +308,13 @@ private:
     juce::String intervalText(int k) const {
         if (mode_ == 2)
             return "MIDI note " + juce::String(k + 1);
+        if (shown_.ownVoices) {
+            const auto& v = shown_.voice[static_cast<size_t>(k)];
+            if (mode_ == 1)
+                return (v.semitones > 0 ? "+" : "") + juce::String(v.semitones) + " st";
+            return card::multivoicerVoicesDesc().params[static_cast<size_t>(k) * card::kVoiceFields + card::kVoiceDegree]
+                .enumKeys[static_cast<size_t>(v.degree + multivoice::kMaxDegree)];
+        }
         if (k >= 2)
             return k == 2 ? "+12 st (Oct up)" : "-12 st (Oct down)";
         if (mode_ == 1) { // fixed intervals of the tonic chord
@@ -268,7 +329,19 @@ private:
         // Polling covers automation and state restore without cross-thread listeners.
         mode_ = value("mode");
         scale_ = value("scale");
-        voices_ = value("voices");
+        shown_ = proc_.currentParams();
+        const bool own = shown_.ownVoices;
+        sliders_[2].setVisible(! own);
+        labels_[2].setVisible(! own);
+        labels_[3].setText(own ? "DETUNE" : "DETUNE / SPREAD", juce::dontSendNotification);
+        editVoices_.setVisible(! own);
+        for (auto& ui : voiceUi_) {
+            ui.on.setVisible(own);
+            ui.bars[0].setVisible(own && mode_ == 0);
+            ui.bars[1].setVisible(own && mode_ == 1);
+            ui.bars[2].setVisible(own);
+            ui.bars[3].setVisible(own);
+        }
         for (auto* b : {&modeButtons_[0], &modeButtons_[1], &modeButtons_[2], &position_[0], &position_[1],
                         &human_[0], &human_[1], &human_[2]})
             b->setToggleState(juce::roundToInt(b->param->convertFrom0to1(b->param->getValue())) == b->index,
@@ -322,6 +395,14 @@ private:
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, kKnobs> attach_;
     std::array<Switch, 3> modeButtons_, human_;
     std::array<Switch, 2> position_;
+    struct VoiceUi {
+        juce::TextButton on;
+        std::unique_ptr<juce::ButtonParameterAttachment> onAttach;
+        std::array<juce::Slider, 4> bars; // degree, semitones, level, pan
+        std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 4> barAttach;
+    };
+    std::array<VoiceUi, multivoice::kVoices> voiceUi_;
+    juce::TextButton editVoices_;
     juce::TextButton bypass_, exportBtn_, importBtn_;
     std::unique_ptr<juce::ButtonParameterAttachment> bypassAttach_;
     juce::Label pdcLabel_, statusLabel_;
@@ -329,7 +410,8 @@ private:
     NoticesButton notices_{*this};
     juce::Rectangle<int> laneArea_, humanArea_;
     std::array<int, multivoice::kVoices> sung_{-1, -1, -1, -1};
-    int mode_ = 0, scale_ = 1, voices_ = 3;
+    int mode_ = 0, scale_ = 1;
+    multivoice::Params shown_;
 };
 
 inline juce::AudioProcessorEditor* MultivoicerSatelliteProcessor::createEditor() {

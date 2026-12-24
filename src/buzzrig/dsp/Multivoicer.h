@@ -2,12 +2,15 @@
 
 // Multivoicer / Harmonizer core (v3 stage 20). No JUCE, no BuzzRigProcessor.
 //
-// Up to four voices over a monophonic line, in the order third, fifth, octave up, octave down.
+// Up to four voices over a monophonic line. Two laws, chosen by Params::ownVoices (20-voice-edit):
+//   false - as before: `voices` adds third, fifth, octave up, octave down in this order; the panorama follows
+//           their number and the detune. VoiceParams are not read.
+//   true  - every voice has its own VoiceParams. `voices` is not read; the detune does not move the panorama.
 // Note analysis: NoteTracker (stage 18). Pitch shift: polypitch::PolyPitchEngine (src/dsp, Tight mode),
 // one mono instance per voice. The dry path is delayed by the engine latency (getLatencySamples()),
 // which is constant for a given sample rate, including bypass.
 //
-// Harmony:
+// Harmony (ownVoices = false; the interval of an own voice is VoiceParams::degree / semitones):
 //   Diatonic - third / fifth are the scale notes 2 / 4 degrees above the played note. A note outside
 //              the scale is first moved to the nearest scale note (the lower one on a tie).
 //   Chordal  - fixed parallel intervals of the tonic triad of the scale.
@@ -33,16 +36,29 @@
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 namespace buzzrig::multivoice {
 
 inline constexpr int kVoices = 4;
+inline constexpr int kDefaultVoices = 3; // on in a new instance; sets the level of own voices
 
 enum class Mode { Diatonic = 0, Chordal, Midi };
 enum class Scale { Major = 0, Minor, Dorian, Phrygian, Mixolydian };
 enum class Humanize { Off = 0, Low, High }; // 0 / 5 / 15 ms
 enum class Position { Pre = 0, Post };
+
+// One voice of the law ownVoices = true.
+struct VoiceParams {
+    bool on = true;
+    int degree = 0;        // Diatonic: scale steps, -7..7. 0 = unison, +-7 = octave: both follow the played note itself
+    int semitones = 0;     // Chordal: -12..12
+    float levelDb = 0.0f;  // kMinLevelDb = silent .. kMaxLevelDb; never changes another voice
+    float pan = 0.0f;      // -1 = left .. 1 = right, equal power
+};
+inline constexpr int kMaxDegree = 7, kMaxSemitones = 12;
+inline constexpr float kMinLevelDb = -60.0f, kMaxLevelDb = 6.0f;
 
 struct Params {
     int key = 8;                 // 0 = C ... 11 = B
@@ -54,6 +70,9 @@ struct Params {
     Humanize humanize = Humanize::Low;
     Position position = Position::Post; // used by processSlot() only
     bool bypass = false;
+    bool ownVoices = false;
+    std::array<VoiceParams, kVoices> voice{{{true, 2, 3, 0.0f, -0.3f}, {true, 4, 7, 0.0f, 0.3f},
+                                            {true, 7, 12, 0.0f, 0.0f}, {false, -7, -12, 0.0f, 0.15f}}};
 };
 
 inline const std::array<int, 7>& scaleSemitones(Scale s) noexcept {
@@ -65,29 +84,81 @@ inline const std::array<int, 7>& scaleSemitones(Scale s) noexcept {
     return t[static_cast<size_t>(std::clamp(static_cast<int>(s), 0, 4))];
 }
 
-// Target MIDI note of voice 0..3 for Diatonic / Chordal.
-inline int harmonyNote(int played, int key, Scale scale, Mode mode, int voice) noexcept {
-    if (voice == 2)
-        return played + 12;
-    if (voice == 3)
-        return played - 12;
+// The scale note `degree` steps away from the played one. A note outside the scale counts from the nearest scale
+// note (the lower one on a tie); unison and octaves follow the played note itself.
+inline int diatonicNote(int played, int key, Scale scale, int degree) noexcept {
+    if (degree % 7 == 0)
+        return played + 12 * (degree / 7);
     const auto& s = scaleSemitones(scale);
-    const int step = voice == 0 ? 2 : 4;
-    if (mode == Mode::Chordal)
-        return played + s[static_cast<size_t>(step)];
-    // Degree of the nearest scale note; searching downwards first makes ties go low.
+    // Searching downwards first makes ties go low.
     for (int dist = 0; dist <= 6; ++dist) {
         for (const int candidate : {played - dist, played + dist}) {
             const int rel = candidate - key + 120; // non-negative
             for (int d = 0; d < 7; ++d) {
                 if (rel % 12 != s[static_cast<size_t>(d)])
                     continue;
-                const int up = d + step;
-                return candidate - s[static_cast<size_t>(d)] + 12 * (up / 7) + s[static_cast<size_t>(up % 7)];
+                const int step = d + degree + 7; // one octave up: non-negative
+                return candidate - s[static_cast<size_t>(d)] + 12 * (step / 7 - 1) + s[static_cast<size_t>(step % 7)];
             }
         }
     }
     return played;
+}
+
+// Target MIDI note of voice 0..3 for Diatonic / Chordal, ownVoices = false.
+inline int harmonyNote(int played, int key, Scale scale, Mode mode, int voice) noexcept {
+    if (voice >= 2)
+        return voice == 2 ? played + 12 : played - 12;
+    const int step = voice == 0 ? 2 : 4;
+    return mode == Mode::Chordal ? played + scaleSemitones(scale)[static_cast<size_t>(step)]
+                                 : diatonicNote(played, key, scale, step);
+}
+
+// The same for either law.
+inline int targetNote(int played, const Params& p, Mode mode, int voice) noexcept {
+    if (!p.ownVoices)
+        return harmonyNote(played, p.key, p.scale, mode, voice);
+    const auto& v = p.voice[static_cast<size_t>(voice)];
+    return mode == Mode::Chordal ? played + v.semitones : diatonicNote(played, p.key, p.scale, v.degree);
+}
+
+inline bool isVoiceOn(const Params& p, int voice) noexcept {
+    return p.ownVoices ? p.voice[static_cast<size_t>(voice)].on : voice < p.voices;
+}
+inline int countVoices(const Params& p) noexcept {
+    int n = 0;
+    for (int k = 0; k < kVoices; ++k)
+        n += isVoiceOn(p, k) ? 1 : 0;
+    return n;
+}
+
+// Share of the detune by voice count (ownVoices = false), also the share of the panorama.
+inline constexpr float kPanPosition[kVoices][kVoices] = {
+    {0, 0, 0, 0}, {-1, 1, 0, 0}, {-1, 1, 0, 0}, {-1, 1, -0.5f, 0.5f}};
+
+// ownVoices = true: voices 1 and 2 are pulled apart as soon as they are not alone, voices 3 and 4 while both are on. For the
+// voices of every old count this is the table above; a voice only ever has one offset of its own, or none.
+inline float detunePosition(const Params& p, int voice) noexcept {
+    if (!p.ownVoices)
+        return kPanPosition[p.voices - 1][voice];
+    const bool apart = voice < 2 ? countVoices(p) > 1 : p.voice[2].on && p.voice[3].on;
+    return apart ? kPanPosition[kVoices - 1][voice] : 0.0f;
+}
+
+inline float levelGain(float db) noexcept { return db <= kMinLevelDb ? 0.0f : std::pow(10.0f, db * 0.05f); }
+
+// The voices of the old law as own voices: same notes, pitch and panorama; the level holds the old 1 / sqrt(voices).
+inline std::array<VoiceParams, kVoices> toOwnVoices(const Params& p) noexcept {
+    auto out = Params{}.voice;
+    const float level = 10.0f * std::log10(static_cast<float>(kDefaultVoices) / static_cast<float>(p.voices));
+    for (int k = 0; k < kVoices; ++k) {
+        auto& v = out[static_cast<size_t>(k)];
+        v.on = k < p.voices;
+        v.semitones = harmonyNote(60, 0, p.scale, Mode::Chordal, k) - 60;
+        v.levelDb = v.on ? level : 0.0f;
+        v.pan = kPanPosition[v.on ? p.voices - 1 : kVoices - 1][k] * p.detuneCents / 50.0f;
+    }
+    return out;
 }
 
 inline int foldShift(int semitones) noexcept {
@@ -154,6 +225,15 @@ public:
         return count;
     }
 
+    // Notes that are down or held by the pedal, one bit each: [0] 0..63, [1] 64..127.
+    std::array<uint64_t, 2> mask() const noexcept {
+        std::array<uint64_t, 2> m{};
+        for (const auto& e : entries_)
+            if (e.used)
+                m[static_cast<size_t>(e.note >> 6)] |= uint64_t{1} << (e.note & 63);
+        return m;
+    }
+
 private:
     struct Entry {
         bool used = false, keyDown = false;
@@ -186,8 +266,6 @@ class Multivoicer {
 public:
     static constexpr int kChunk = 256;
     static constexpr float kHumanizeShare[kVoices] = {0.6f, 1.0f, 0.8f, 0.4f}; // of the 5 / 15 ms
-    static constexpr float kPanPosition[kVoices][kVoices] = {
-        {0, 0, 0, 0}, {-1, 1, 0, 0}, {-1, 1, 0, 0}, {-1, 1, -0.5f, 0.5f}}; // by voice count
 
     void prepare(double sampleRate) {
         sampleRate_ = std::clamp(sampleRate, 8000.0, 192000.0);
@@ -205,6 +283,8 @@ public:
         attackStep_ = static_cast<float>(1.0 / (0.005 * sampleRate_));
         releaseStep_ = static_cast<float>(1.0 / (0.030 * sampleRate_));
         panStep_ = static_cast<float>(1.0 / (0.020 * sampleRate_));
+        meterStep_ = static_cast<float>(1.0 / (0.100 * sampleRate_));
+        slowStep_ = static_cast<float>(1.0 / (kFrameSeconds * sampleRate_));
         humanFadeStep_ = static_cast<float>(1.0 / (0.020 * sampleRate_));
         reset();
     }
@@ -225,9 +305,14 @@ public:
             v.write = 0;
             v.running = false;
             v.gain.snap(0.0f);
+            v.swapLeft = v.warm = v.slow = 0;
+            v.meter = 0.0f;
             // A non-unison start: PolyPitchEngine picks its wet high-pass per process() call from the
             // current ratio, so leaving ratio 1 at the first note would depend on the host block size.
-            v.shift = harmonyNote(60, params_.key, params_.scale, Mode::Chordal, k) - 60;
+            // An own voice starts at its interval above the tonic: a unison one stays at ratio 1, see updateTargets().
+            v.shift = params_.ownVoices && params_.mode != Mode::Midi
+                          ? targetNote(60 + params_.key, params_, params_.mode, k) - 60 - params_.key
+                          : harmonyNote(60, params_.key, params_.scale, Mode::Chordal, k) - 60;
             v.delay = v.oldDelay = 0;
             v.delayFade = 1.0f;
         }
@@ -236,15 +321,29 @@ public:
         bypassFade_.snap(params_.bypass ? 0.0f : 1.0f);
         activeSlot_ = params_.position;
         slotFade_.snap(1.0f);
+        publishKeys();
         publish();
     }
 
     void setParams(const Params& p) noexcept {
+        const Params before = params_;
         params_ = p;
         params_.key = std::clamp(p.key, 0, 11);
         params_.voices = std::clamp(p.voices, 1, kVoices);
         params_.detuneCents = std::clamp(p.detuneCents, 0.0f, 50.0f);
         params_.mixPct = std::clamp(p.mixPct, 0.0f, 100.0f);
+        for (size_t k = 0; k < params_.voice.size(); ++k) {
+            auto& v = params_.voice[k];
+            v.degree = std::clamp(v.degree, -kMaxDegree, kMaxDegree);
+            v.semitones = std::clamp(v.semitones, -kMaxSemitones, kMaxSemitones);
+            v.levelDb = std::clamp(v.levelDb, kMinLevelDb, kMaxLevelDb);
+            v.pan = std::clamp(v.pan, -1.0f, 1.0f);
+            auto& level = voice_[k].level;
+            if (!params_.ownVoices)
+                level.target = 1.0f;
+            else if (!before.ownVoices || std::abs(before.voice[k].levelDb - v.levelDb) > 0.0f)
+                level.target = levelGain(v.levelDb);
+        }
     }
     const Params& getParams() const noexcept { return params_; }
     int getLatencySamples() const noexcept { return latency_; }
@@ -266,6 +365,7 @@ public:
             else if (data1 == 120 || data1 == 123)
                 releaseAll();
         }
+        publishKeys();
     }
 
     // Call once per block with the host transport state; a stop releases the voices.
@@ -277,6 +377,7 @@ public:
 
     void releaseAll() noexcept {
         midi_.clear();
+        publishKeys();
         slotNote_.fill(-1);
         armed_ = false;
     }
@@ -302,6 +403,7 @@ public:
             const bool playing = playing_;
             reset(); // takes params_.position
             midi_ = held;
+            publishKeys();
             playing_ = playing;
             slotFade_.snap(0.0f);
         }
@@ -329,20 +431,32 @@ public:
     // Telemetry for the UI (any thread). -1 = no note / voice muted.
     int playedNote() const noexcept { return shownPlayed_.load(std::memory_order_relaxed); }
     int voiceNote(int v) const noexcept { return shownVoice_[static_cast<size_t>(v)].load(std::memory_order_relaxed); }
+    // Held MIDI keys (down or under the pedal), known in every mode and while bypassed; see MidiNotes::mask().
+    std::array<uint64_t, 2> heldKeys() const noexcept {
+        return {shownKeys_[0].load(std::memory_order_relaxed), shownKeys_[1].load(std::memory_order_relaxed)};
+    }
+    // Peak of the voice with its own level, before the panorama and MIX; falls to 0 within 100 ms.
+    float voiceLevel(int v) const noexcept { return shownLevel_[static_cast<size_t>(v)].load(std::memory_order_relaxed); }
 
 private:
     static constexpr int kLineSize = 4096; // > 15 ms at 192 kHz
+    static constexpr double kFrameSeconds = 0.085;
 
     struct Voice {
         polypitch::PolyPitchEngine engine;
         std::vector<float> line; // humanize delay
         int write = 0, delay = 0, oldDelay = 0;
         float delayFade = 1.0f;
-        Ramp gain;
+        Ramp gain, level{1.0f, 1.0f, 1.0f};
         float left = 1.0f, right = 1.0f;
         int shift = 0;
         float cents = 0.0f;
         bool running = false;
+        int warm = 0;                       // samples until a restarted engine sounds; the gain waits for them
+        int slow = 0;                       // samples of the slow opening after a restart under a note
+        int swapLeft = 0, nextShift = 0;    // fading out before a restart at the next interval
+        float nextCents = 0.0f;
+        float meter = 0.0f;
     };
 
     struct Note {
@@ -412,23 +526,28 @@ private:
 
     void updateMidiSlots() noexcept {
         std::array<int, kVoices> want{};
-        const int count = midi_.latest(want, params_.voices);
+        const int count = midi_.latest(want, countVoices(params_));
         const auto wanted = want.begin() + count;
         for (auto& s : slotNote_) // a held note keeps its voice
             if (s >= 0 && std::find(want.begin(), wanted, s) == wanted)
                 s = -1;
-        for (int k = params_.voices; k < kVoices; ++k)
-            slotNote_[static_cast<size_t>(k)] = -1;
+        for (int k = 0; k < kVoices; ++k)
+            if (!isVoiceOn(params_, k))
+                slotNote_[static_cast<size_t>(k)] = -1;
         for (int i = 0; i < count; ++i) {
             const int note = want[static_cast<size_t>(i)];
             if (std::find(slotNote_.begin(), slotNote_.end(), note) != slotNote_.end())
                 continue;
-            for (int k = 0; k < params_.voices; ++k)
-                if (slotNote_[static_cast<size_t>(k)] < 0) {
+            for (int k = 0; k < kVoices; ++k)
+                if (isVoiceOn(params_, k) && slotNote_[static_cast<size_t>(k)] < 0) {
                     slotNote_[static_cast<size_t>(k)] = note;
                     break;
                 }
         }
+    }
+
+    static bool isUnison(int shift, float cents) noexcept { // |ratio - 1| <= 1e-3, the bound of PolyPitchEngine
+        return shift == 0 && std::abs(cents) < 1.75f;
     }
 
     void updateTargets() noexcept {
@@ -438,18 +557,31 @@ private:
         const int humanMs = params_.humanize == Humanize::Off ? 0 : (params_.humanize == Humanize::Low ? 5 : 15);
         for (int k = 0; k < kVoices; ++k) {
             auto& v = voice_[static_cast<size_t>(k)];
-            const bool used = k < params_.voices;
+            const bool used = isVoiceOn(params_, k);
             const int midiNote = slotNote_[static_cast<size_t>(k)];
             const bool on = used && sounding_ && armed_ && !params_.bypass && (!midiMode || midiNote >= 0);
             v.gain.target = on ? 1.0f : 0.0f;
+            int shift = v.swapLeft > 0 ? v.nextShift : v.shift;
             if (sounding_ && (!midiMode || midiNote >= 0)) { // a releasing voice keeps its interval
-                const int target = midiMode ? midiNote
-                                            : harmonyNote(played_, params_.key, params_.scale, params_.mode, k);
-                v.shift = foldShift(target - played_);
+                const int target = midiMode ? midiNote : targetNote(played_, params_, params_.mode, k);
+                shift = foldShift(target - played_);
             }
-            const float position = kPanPosition[params_.voices - 1][k];
-            v.cents = used ? position * params_.detuneCents : v.cents;
-            const float angle = 0.785398163f * (1.0f + (used ? position * spread : 0.0f));
+            const float position = detunePosition(params_, k);
+            const float cents = used ? position * params_.detuneCents : (v.swapLeft > 0 ? v.nextCents : v.cents);
+            if (params_.ownVoices && v.running && (v.swapLeft > 0 || isUnison(shift, cents) != isUnison(v.shift, v.cents))) {
+                // PolyPitchEngine switches its high-pass off at ratio 1, per process() call and with a jump. Unison is
+                // an ordinary interval here, so the voice goes there and back through a short silence and a restart.
+                if (v.swapLeft == 0)
+                    v.swapLeft = 1 + static_cast<int>(std::ceil(v.gain.value / attackStep_));
+                v.nextShift = shift;
+                v.nextCents = cents;
+            } else {
+                v.swapLeft = 0;
+                v.shift = shift;
+                v.cents = cents;
+            }
+            const float pan = params_.ownVoices ? params_.voice[static_cast<size_t>(k)].pan : (used ? position * spread : 0.0f);
+            const float angle = 0.785398163f * (1.0f + pan);
             panTarget_[static_cast<size_t>(k)] = {1.41421356f * std::cos(angle), 1.41421356f * std::sin(angle)};
             const int delay = static_cast<int>(std::lround(sampleRate_ * 0.001 * humanMs * kHumanizeShare[k]));
             if (delay != v.delay && v.delayFade >= 1.0f) {
@@ -466,7 +598,8 @@ private:
         std::fill(wet_[0].begin(), wet_[0].begin() + n, 0.0f);
         std::fill(wet_[1].begin(), wet_[1].begin() + n, 0.0f);
         mix_.target = params_.mixPct * 0.01f;
-        const float norm = 1.0f / std::sqrt(static_cast<float>(params_.voices));
+        // Own voices: a constant, that of the three voices of a new instance. Neither a switch nor a level moves the others.
+        const float norm = 1.0f / std::sqrt(static_cast<float>(params_.ownVoices ? kDefaultVoices : params_.voices));
         normGain_.target = norm;
         if (fresh_) {
             mix_.snap(mix_.target);
@@ -475,50 +608,29 @@ private:
 
         for (int k = 0; k < kVoices; ++k) {
             auto& v = voice_[static_cast<size_t>(k)];
-            const bool need = !bypassed_ && (k < params_.voices || v.gain.value > 0.0f);
+            const bool need = !bypassed_ && (isVoiceOn(params_, k) || v.gain.value > 0.0f);
             if (!need) {
                 v.running = false;
                 v.gain.snap(0.0f);
+                v.swapLeft = 0;
+                v.meter = 0.0f;
                 continue;
             }
-            polypitch::EngineParams ep;
-            ep.semitones = static_cast<float>(v.shift);
-            ep.fineCents = v.cents;
-            ep.mode = polypitch::QualityMode::Tight;
-            v.engine.setParams(ep);
-            const auto pan = panTarget_[static_cast<size_t>(k)];
-            if (!v.running) {
-                v.engine.reset();
-                std::fill(v.line.begin(), v.line.end(), 0.0f);
-                v.running = true;
-                v.oldDelay = v.delay;
-                v.delayFade = 1.0f;
-                v.left = pan[0];
-                v.right = pan[1];
-            }
-            const float* in[1] = {mono_.data() + start};
-            float* out[1] = {shifted_.data()};
-            v.engine.process(in, out, 1, n);
-
-            for (int i = 0; i < n; ++i) {
-                v.line[static_cast<size_t>(v.write)] = shifted_[static_cast<size_t>(i)];
-                float y = v.line[static_cast<size_t>((v.write - v.delay) & (kLineSize - 1))];
-                if (v.delayFade < 1.0f) {
-                    const float old = v.line[static_cast<size_t>((v.write - v.oldDelay) & (kLineSize - 1))];
-                    y = old + v.delayFade * (y - old);
-                    v.delayFade = std::min(1.0f, v.delayFade + humanFadeStep_);
-                }
-                v.write = (v.write + 1) & (kLineSize - 1);
-                y *= v.gain.next(v.gain.target > v.gain.value ? attackStep_ : releaseStep_);
-                v.left += std::clamp(pan[0] - v.left, -panStep_, panStep_);
-                v.right += std::clamp(pan[1] - v.right, -panStep_, panStep_);
-                if (numCh > 1) {
-                    wet_[0][static_cast<size_t>(i)] += y * v.left;
-                    wet_[1][static_cast<size_t>(i)] += y * v.right;
-                } else {
-                    wet_[0][static_cast<size_t>(i)] += y;
+            int done = 0;
+            if (v.swapLeft > 0) {
+                done = std::min(n, v.swapLeft);
+                const float open = std::exchange(v.gain.target, 0.0f);
+                renderVoice(k, numCh, start, 0, done, attackStep_);
+                v.gain.target = open;
+                v.swapLeft -= done;
+                if (v.swapLeft == 0) {
+                    v.shift = v.nextShift;
+                    v.cents = v.nextCents;
+                    v.running = false;
                 }
             }
+            if (done < n)
+                renderVoice(k, numCh, start, done, n - done, v.gain.target > v.gain.value ? attackStep_ : releaseStep_);
         }
 
         for (int i = 0; i < n; ++i) {
@@ -531,13 +643,85 @@ private:
         fresh_ = false;
     }
 
+    // Adds n samples of voice k to wet_, from sample `at` of the current piece on.
+    void renderVoice(int k, int numCh, int start, int at, int n, float gainStep) noexcept {
+        auto& v = voice_[static_cast<size_t>(k)];
+        polypitch::EngineParams ep;
+        ep.semitones = static_cast<float>(v.shift);
+        ep.fineCents = v.cents;
+        ep.mode = polypitch::QualityMode::Tight;
+        v.engine.setParams(ep);
+        const auto pan = panTarget_[static_cast<size_t>(k)];
+        if (!v.running) {
+            v.engine.reset();
+            std::fill(v.line.begin(), v.line.end(), 0.0f);
+            v.running = true;
+            v.oldDelay = v.delay;
+            v.delayFade = 1.0f;
+            v.left = pan[0];
+            v.right = pan[1];
+            v.level.value = v.level.target;
+            v.warm = v.slow = 0;
+            if (params_.ownVoices) {
+                // In the middle of a note the empty engine starts with a step, then swings by up to 50 % until its
+                // analysis frame (85 ms) is full: open behind the step, and slowly.
+                v.gain.value = 0.0f;
+                v.warm = latency_ + v.delay;
+                v.slow = sounding_ ? static_cast<int>(kFrameSeconds * sampleRate_) : 0;
+            }
+        }
+        const float* in[1] = {mono_.data() + start + at};
+        float* out[1] = {shifted_.data()};
+        v.engine.process(in, out, 1, n);
+
+        float peak = 0.0f;
+        for (int i = 0; i < n; ++i) {
+            v.line[static_cast<size_t>(v.write)] = shifted_[static_cast<size_t>(i)];
+            float y = v.line[static_cast<size_t>((v.write - v.delay) & (kLineSize - 1))];
+            if (v.delayFade < 1.0f) {
+                const float old = v.line[static_cast<size_t>((v.write - v.oldDelay) & (kLineSize - 1))];
+                y = old + v.delayFade * (y - old);
+                v.delayFade = std::min(1.0f, v.delayFade + humanFadeStep_);
+            }
+            v.write = (v.write + 1) & (kLineSize - 1);
+            if (v.warm > 0) {
+                --v.warm;
+            } else if (v.slow > 0 && v.gain.target > v.gain.value) {
+                --v.slow;
+                v.gain.next(slowStep_);
+            } else {
+                v.gain.next(gainStep);
+            }
+            y *= v.gain.value;
+            y *= v.level.next(panStep_);
+            peak = std::max(peak, std::abs(y));
+            v.left += std::clamp(pan[0] - v.left, -panStep_, panStep_);
+            v.right += std::clamp(pan[1] - v.right, -panStep_, panStep_);
+            if (numCh > 1) {
+                wet_[0][static_cast<size_t>(at + i)] += y * v.left;
+                wet_[1][static_cast<size_t>(at + i)] += y * v.right;
+            } else {
+                wet_[0][static_cast<size_t>(at + i)] += y; // one channel: no panorama, so no voice is lost
+            }
+        }
+        v.meter = std::max(peak, v.meter * std::max(0.0f, 1.0f - meterStep_ * static_cast<float>(n)));
+    }
+
+    void publishKeys() noexcept {
+        const auto m = midi_.mask();
+        for (size_t i = 0; i < m.size(); ++i)
+            shownKeys_[i].store(m[i], std::memory_order_relaxed);
+    }
+
     void publish() noexcept {
         const bool live = sounding_ && !bypassed_;
         shownPlayed_.store(live ? played_ : -1, std::memory_order_relaxed);
         for (int k = 0; k < kVoices; ++k) {
             const auto& v = voice_[static_cast<size_t>(k)];
-            shownVoice_[static_cast<size_t>(k)].store(live && v.gain.target > 0.0f ? played_ + v.shift : -1,
+            shownVoice_[static_cast<size_t>(k)].store(live && v.gain.target > 0.0f ? played_ + (v.swapLeft > 0 ? v.nextShift : v.shift) : -1,
                                                       std::memory_order_relaxed);
+            const float level = v.meter > 1.0e-6f ? v.meter : 0.0f;
+            shownLevel_[static_cast<size_t>(k)].store(level, std::memory_order_relaxed);
         }
     }
 
@@ -552,7 +736,7 @@ private:
     std::array<std::array<float, 2>, kVoices> panTarget_{};
     std::array<int, 32> pendingNotes_{};
     Ramp mix_, normGain_, slotFade_, bypassFade_;
-    float attackStep_ = 1.0f, releaseStep_ = 1.0f, panStep_ = 1.0f, humanFadeStep_ = 1.0f;
+    float attackStep_ = 1.0f, releaseStep_ = 1.0f, panStep_ = 1.0f, humanFadeStep_ = 1.0f, meterStep_ = 1.0f, slowStep_ = 1.0f;
     int played_ = 60;
     bool sounding_ = false, armed_ = true, playing_ = false, bypassed_ = false, fresh_ = true;
     Position activeSlot_ = Position::Post;
@@ -560,6 +744,8 @@ private:
     std::array<std::array<float, kChunk>, 2> delayed_{}, wet_{}, unprocessed_{};
     std::atomic<int> shownPlayed_{-1};
     std::array<std::atomic<int>, kVoices> shownVoice_{};
+    std::array<std::atomic<float>, kVoices> shownLevel_{};
+    std::array<std::atomic<uint64_t>, 2> shownKeys_{};
 };
 
 } // namespace buzzrig::multivoice

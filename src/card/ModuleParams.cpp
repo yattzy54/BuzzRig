@@ -56,6 +56,12 @@ bool appendModuleParams(ParamList& list, const ModuleDesc& desc, const RegisterO
                     return length > 0 ? text.substring(0, length) : text;
                 });
             }
+            if (hi.toText)
+                attributes = attributes.withStringFromValueFunction([toText = hi.toText](float v, int length) {
+                    const auto text = toText(v);
+                    return length > 0 ? text.substring(0, length) : text;
+                });
+            if (hi.fromText) attributes = attributes.withValueFromStringFunction(hi.fromText);
             staged.push_back(std::make_unique<juce::AudioParameterFloat>(pid, name, r, static_cast<float>(p.def), attributes));
             break;
         }

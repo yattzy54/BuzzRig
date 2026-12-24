@@ -33,6 +33,7 @@ public:
     struct Notes { // MIDI numbers as they sound, -1 = none
         int played = -1;
         std::array<int, kVoices> voice{-1, -1, -1, -1};
+        std::array<float, kVoices> level{}; // linear peak, see Multivoicer::voiceLevel()
     };
 
     // Registers the parameters of the card; bypassed by default.
@@ -44,6 +45,42 @@ public:
             if (desc.params[i].id == "bypass") desc.params[i].def = 1;
         }
         return card::appendModuleParams(list, desc, options, error);
+    }
+
+    // The parameters of the four voices (20-voice-edit): a separate call, for the end of the layout with a hint of their own.
+    static bool appendVoices(card::ParamList& list, const std::string& prefix, int versionHint, std::string& error) {
+        auto options = card::multivoicerVoicesOptions(prefix, versionHint);
+        for (auto& info : options.info) info.name = "MULTIVOICER " + info.name;
+        return card::appendModuleParams(list, card::multivoicerVoicesDesc(), options, error);
+    }
+
+    static multivoice::VoiceParams voiceFromRaw(float on, float degree, float semitones, float level, float pan) noexcept {
+        return {on >= 0.5f, static_cast<int>(std::lround(degree)) - multivoice::kMaxDegree, static_cast<int>(std::lround(semitones)),
+                std::round(level * 100.0f) / 100.0f, // the step of the parameter, without the rounding error of its range
+                pan / 100.0f};
+    }
+
+    // For the parameters registered by appendVoices() with the prefix "mv_"; the caller sets p.ownVoices by the law of the state.
+    template <typename Read>
+    static void readVoices(Params& p, Read&& read) noexcept {
+        static constexpr const char* ids[kVoices][card::kVoiceFields] = {
+            {"mv_v1_on", "mv_v1_degree", "mv_v1_semitones", "mv_v1_level", "mv_v1_pan"},
+            {"mv_v2_on", "mv_v2_degree", "mv_v2_semitones", "mv_v2_level", "mv_v2_pan"},
+            {"mv_v3_on", "mv_v3_degree", "mv_v3_semitones", "mv_v3_level", "mv_v3_pan"},
+            {"mv_v4_on", "mv_v4_degree", "mv_v4_semitones", "mv_v4_level", "mv_v4_pan"}};
+        for (std::size_t k = 0; k < p.voice.size(); ++k)
+            p.voice[k] = voiceFromRaw(read(ids[k][0]), read(ids[k][1]), read(ids[k][2]), read(ids[k][3]), read(ids[k][4]));
+    }
+
+    // Raw value of field `field` of a voice, for writing converted voices (multivoice::toOwnVoices) to the parameters.
+    static float rawOf(const multivoice::VoiceParams& v, int field) noexcept {
+        switch (field) {
+            case card::kVoiceOn:        return v.on ? 1.0f : 0.0f;
+            case card::kVoiceDegree:    return static_cast<float>(v.degree + multivoice::kMaxDegree);
+            case card::kVoiceSemitones: return static_cast<float>(v.semitones);
+            case card::kVoiceLevel:     return v.levelDb;
+            default:                    return v.pan * 100.0f;
+        }
     }
 
     // read(id) gives the raw value of a parameter registered with the prefix "mv_".
@@ -114,6 +151,7 @@ public:
             transpose_ = transpose;
             drop = drop || params.mode == multivoice::Mode::Midi;
         }
+        shownTranspose_.store(transpose_, std::memory_order_relaxed);
         drop = drop || (playing_ && !playing); // without a play head it never plays, so it never stops
         playing_ = playing;
         if (drop)
@@ -131,7 +169,7 @@ public:
             if (!note && !(type == 0xb0 && (d[1] == 64 || d[1] == 120 || d[1] == 121 || d[1] == 123)))
                 continue; // CC1 / CC11 and learned controllers are none of its business
             const Event e{blockStart_ + std::clamp(m.samplePosition, 0, n), d[0],
-                          static_cast<std::uint8_t>(note ? forCore(d[1]) : d[1]), d[2]};
+                          static_cast<std::uint8_t>(note ? forCore(d[1], transpose_) : d[1]), d[2]};
             if (idle)
                 core_->handleMidi(e.status, e.data1, e.data2);
             else if (events_ < static_cast<int>(queue_.size()))
@@ -207,11 +245,19 @@ public:
         showNotes(running_);
     }
 
+    // Any thread: is this MIDI key held (down or under the pedal)? Known in every mode, also while off.
+    bool isKeyHeld(int note) const noexcept {
+        note = forCore(note, shownTranspose_.load(std::memory_order_relaxed));
+        return ((core_->heldKeys()[static_cast<std::size_t>(note >> 6)] >> (note & 63)) & 1u) != 0;
+    }
+
     Notes notes() const noexcept { // any thread
         Notes n;
         n.played = shownPlayed_.load(std::memory_order_relaxed);
         for (std::size_t k = 0; k < n.voice.size(); ++k)
             n.voice[k] = shownVoice_[k].load(std::memory_order_relaxed);
+        for (std::size_t k = 0; k < n.level.size(); ++k)
+            n.level[k] = shownLevel_[k].load(std::memory_order_relaxed);
         return n;
     }
 
@@ -225,8 +271,8 @@ private:
     std::size_t wrap(std::int64_t i) const noexcept { return static_cast<std::size_t>(i) & (di_.size() - 1); }
 
     // The number stays in 0..127; the core folds the interval by octaves anyway. Transpose is constant while a note is held.
-    int forCore(int note) const noexcept {
-        note -= transpose_;
+    static int forCore(int note, int transpose) noexcept {
+        note -= transpose;
         while (note < 0) note += 12;
         while (note > 127) note -= 12;
         return note;
@@ -269,8 +315,10 @@ private:
     void showNotes(bool on) noexcept {
         const auto sounding = [&](int note) { return on && note >= 0 ? note + transpose_ : -1; };
         shownPlayed_.store(sounding(core_->playedNote()), std::memory_order_relaxed);
-        for (int k = 0; k < kVoices; ++k)
+        for (int k = 0; k < kVoices; ++k) {
             shownVoice_[static_cast<std::size_t>(k)].store(sounding(core_->voiceNote(k)), std::memory_order_relaxed);
+            shownLevel_[static_cast<std::size_t>(k)].store(on ? core_->voiceLevel(k) : 0.0f, std::memory_order_relaxed);
+        }
     }
 
     std::unique_ptr<multivoice::Multivoicer> core_ = std::make_unique<multivoice::Multivoicer>(); // ~100 KB
@@ -287,8 +335,9 @@ private:
     int width_ = 2, warmup_ = 0, drain_ = 0, drainLength_ = 0;
     float gain_ = 0.0f, step_ = 1.0f;
     std::atomic<bool> release_{false};
-    std::atomic<int> shownPlayed_{-1};
+    std::atomic<int> shownPlayed_{-1}, shownTranspose_{0};
     std::array<std::atomic<int>, kVoices> shownVoice_{};
+    std::array<std::atomic<float>, kVoices> shownLevel_{};
 };
 
 } // namespace buzzrig

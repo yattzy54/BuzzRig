@@ -124,8 +124,16 @@ struct Host {
     }
 };
 
+// 20-voice-edit: a state without voiceLaw, as older versions wrote it: VOICES counts the voices.
+void useOldVoiceLaw(MultivoicerSatelliteProcessor& s) {
+    juce::MemoryBlock state;
+    juce::AudioProcessor::copyXmlToBinary(juce::XmlElement("MULTIVOICER_SATELLITE"), state);
+    s.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+}
+
 void satellite(const mvc::Params& p, double sr, const Buf& x, const std::vector<Midi>& midi, bool mono, Buf (&y)[2]) {
     MultivoicerSatelliteProcessor s;
+    useOldVoiceLaw(s);
     if (mono) {
         auto layout = s.getBusesLayout();
         layout.getChannelSet(true, 0) = layout.getChannelSet(false, 0) = juce::AudioChannelSet::mono();

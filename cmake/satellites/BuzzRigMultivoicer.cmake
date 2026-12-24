@@ -44,3 +44,15 @@ target_link_libraries(buzzrig_multivoicer_test PRIVATE
     juce::juce_gui_extra
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
+
+# Own interval, level, panorama and switch of each voice (v3 20-voice-edit): core, stage and satellite.
+add_executable(buzzrig_voice_edit_test tests/buzzrig_voice_edit_test.cpp)
+target_include_directories(buzzrig_voice_edit_test PRIVATE src)
+target_compile_definitions(buzzrig_voice_edit_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_voice_edit_test PRIVATE
+    polypitch_dsp
+    buzzrig_card_params
+    juce::juce_audio_utils
+    juce::juce_gui_extra
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)

@@ -196,6 +196,13 @@ Pair dryOf(Rig& r, size_t n) {
     for (int c = 0; c < 2; ++c) for (size_t i = 0; i < n; ++i) x[size_t(c)].push_back(r.sample(static_cast<long long>(i), c));
     return x;
 }
+// 20-voice-edit: a state without voiceLaw, as older versions wrote it: VOICES counts the voices.
+void useOldVoiceLaw(MultivoicerSatelliteProcessor& s) {
+    juce::MemoryBlock state;
+    juce::AudioProcessor::copyXmlToBinary(juce::XmlElement("MULTIVOICER_SATELLITE"), state);
+    s.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+}
+
 // The core alone on x, notes from `di` (nullptr: from x itself, as the satellite).
 Pair core(const mvc::Params& p, double sr, Pair x, const std::vector<float>* di) {
     auto m = std::make_unique<mvc::Multivoicer>();
@@ -314,6 +321,7 @@ int main(int argc, char** argv) {
                   juce::String(difference(post.out[0], want[0], 0, 0)) + ", voices / guitar " + juce::String(sung, 2));
             if (!full) {
                 MultivoicerSatelliteProcessor s;
+                useOldVoiceLaw(s);
                 s.prepareToPlay(f.sr, 512);
                 Pair y = clean;
                 for (size_t at = 0; at < y[0].size(); at += 512) {
