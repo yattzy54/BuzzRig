@@ -14,27 +14,27 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 270** · ✅ 67 · 🟡 149 · 🔄 7 · ➡️ 0 · ⬜ 47 · ⛔ 0
+**Всего 270** · ✅ 67 · 🟡 149 · 🔄 8 · ➡️ 0 · ⬜ 46 · ⛔ 0
 
-## Сейчас в работе (7)
+## Сейчас в работе (8)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`05-nam-pedal-chain`](TASKS.md) | 1.0 R3 | цепочка из нескольких Pedal NAM |
 | 🔄 [`13-fx-tails`](TASKS.md) | 1.0 R2 | Хвост дозвучивает после выключения эффекта |
 | 🔄 [`14-shimmer-freeze`](TASKS.md) | 1.0 R2 | Shimmer молчит при заранее нажатом FREEZE |
+| 🔄 [`16-creative-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов CREATIVE |
 | 🔄 [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия |
 | 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
 | 🔄 [`20-voice-time`](TASKS.md) | 1.0 R2 | Расстройка и задержка каждого голоса Multivoicer |
 | 🔄 [`24-t3k-remove`](TASKS.md) | 1.0 U1 | убрать TONE3000, оставить локальную загрузку NAM |
 
-## Можно брать по порядку волн (7)
+## Можно брать по порядку волн (6)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
-| ⬜ [`16-creative-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов CREATIVE |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`11-slot-click`](TASKS.md) | 1.0 R3 | Скачок при смене IR под нагрузкой |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
@@ -372,7 +372,7 @@
 - ✅ `16-ui-voicer-look` — Multivoicer с четырьмя голосами вокруг общего экрана, макет принят (R92) ([отчёт](iterations/16-ui-voicer-look.md))
 - ✅ `16-ui-postfx-look` — POST-FX с большим прибором и экранами, макет принят (R90) ([отчёт](iterations/16-ui-postfx-look.md))
 - ✅ `16-ui-creative-look` — макет CREATIVE как EQ, с Trance Gate; владелец взял вариант 1 и живые экраны; в JUCE не проверено ([отчёт](iterations/16-ui-creative-look.md))
-- ⬜ `16-creative-live` — Данные для живых экранов CREATIVE (R80)
+- 🔄 `16-creative-live` — Данные для живых экранов CREATIVE (R80)
 - ✅ `16-ui-ir-loader` — макеты CAB и IR, владелец взял вариант с шаром; в JUCE не проверено ([отчёт](iterations/16-ui-ir-loader.md))
 - ✅ `16-ui-cab-art` — кабинеты и микрофоны рендером, макет принят (R83) ([отчёт](iterations/16-ui-cab-art.md))
 - ✅ `16-ui-amp-types` — семь типов усилителей в одном ряду, макет принят (R87) ([отчёт](iterations/16-ui-amp-types.md))
