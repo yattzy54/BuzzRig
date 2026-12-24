@@ -14,29 +14,29 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 264** · ✅ 61 · 🟡 149 · 🔄 4 · ➡️ 0 · ⬜ 50 · ⛔ 0
+**Всего 270** · ✅ 66 · 🟡 149 · 🔄 2 · ➡️ 0 · ⬜ 53 · ⛔ 0
 
-## Сейчас в работе (4)
+## Сейчас в работе (2)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`16-ui-card-look`](TASKS.md) | 1.0 U2 | Прежняя отделка педалей |
-| 🔄 [`16-ui-mod-voicer`](TASKS.md) | 1.0 U2 | MOD и понятный Multivoicer |
-| 🔄 [`16-ui-cab-art`](TASKS.md) | 1.0 U2 | Реалистичные кабинеты и микрофоны |
-| 🔄 [`16-ui-amp-types`](TASKS.md) | 1.0 U2 | Семь типов усилителей в одном ряду |
+| 🔄 [`16-ui-voicer-look`](TASKS.md) | 1.0 U2 | Наглядный Multivoicer |
+| 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
 
-## Можно брать по порядку волн (10)
+## Можно брать по порядку волн (12)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 U1 | убрать TONE3000, оставить локальную загрузку NAM |
-| ⬜ [`16-ui-postfx-look`](TASKS.md) | 1.0 U2 | POST-FX с большим прибором и экранами |
 | ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
 | ⬜ [`16-creative-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов CREATIVE |
+| ⬜ [`13-fx-tails`](TASKS.md) | 1.0 R2 | Хвост дозвучивает после выключения эффекта |
+| ⬜ [`14-shimmer-freeze`](TASKS.md) | 1.0 R2 | Shimmer молчит при заранее нажатом FREEZE |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.0 R3 | цепочка из нескольких Pedal NAM |
+| ⬜ [`11-slot-click`](TASKS.md) | 1.0 R3 | Скачок при смене IR под нагрузкой |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 
@@ -63,7 +63,7 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (30)
+## Ждут зависимости или решения (31)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -76,19 +76,20 @@
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-t3k-remove |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
-| ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens, 16-ui-card-look |
+| ⬜ [`20-voice-time`](TASKS.md) | 1.0 R2 | Расстройка и задержка каждого голоса Multivoicer | 20-voice-edit! |
+| ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens |
 | ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 24-t3k-remove, 16-ui-states |
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
-| ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav, 16-ui-mod-voicer |
+| ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav, 16-ui-voicer-look, 20-voice-edit, 20-voice-time |
 | ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch, 05-nam-pedal-chain |
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
-| ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav, 16-ui-card-look |
+| ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
-| ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 16-ui-mod-voicer, 16-ui-boost, 16-ui-nav |
-| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch, 16-ui-card-look, 16-ui-postfx-look, 16-creative-live |
-| ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB, IR и восстановление файлов | 16-ui-amp-types, 16-ui-cab-art, 16-ui-post, 16-ui-brand, 16-ui-nav |
+| ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 16-ui-boost, 16-ui-nav |
+| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch, 16-creative-live |
+| ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB, IR и восстановление файлов | 16-ui-post, 16-ui-brand, 16-ui-nav |
 | ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
 | ⬜ [`16-ui-chain`](TASKS.md) | 1.5 U6 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
 | ⬜ [`16-ui-verify`](TASKS.md) | 1.0 U5 | Регрессия дизайн-системы | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls, 16-ui-brand, 16-ui-settings |
@@ -278,7 +279,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 3/22 готово, 16 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 3/23 готово, 16 частично</summary>
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
@@ -302,6 +303,7 @@
 - 🟡 `11-mir-align6` — ALIGN на все играющие слоты с опорным на выбор, один APPLY и UNDO; осталось: хост, слух на своих IR ([отчёт](iterations/11-mir-align6.md))
 - ✅ `11-nam-library` — библиотека моделей .nam: поиск, фильтры, избранное, кэш; окно и подключение в `11-nam-amp` ([отчёт](iterations/11-nam-library.md))
 - ⬜ `11-nam-amp` — отдельный NAM-усилитель и локальная библиотека моделей
+- ⬜ `11-slot-click` — Скачок при смене IR под нагрузкой
 </details>
 
 <details>
@@ -316,19 +318,21 @@
 </details>
 
 <details>
-<summary><b>13 · Пространство (Delay / Reverb / Duck)</b> — 0/3 готово, 3 частично</summary>
+<summary><b>13 · Пространство (Delay / Reverb / Duck)</b> — 0/4 готово, 3 частично</summary>
 
 - 🟡 `13-duck` — Delay wet-only 0…18 dB, 5/200 мс, Legacy побитно; открыты слух и хост ([отчёт](iterations/13-duck.md))
 - 🟡 `13-fdn` — Room/Hall/Plate + WetDucker, M6 и Legacy PASS; слух, коммерческие режимы и хост открыты ([отчёт](iterations/13-fdn.md))
 - 🟡 `13-glide` — точность Time 12/12, AU/VST3 в REAPER; осталось: слух переходов, Gojira X, CPU ([отчёт](iterations/13-glide.md))
+- ⬜ `13-fx-tails` — Хвост дозвучивает после выключения эффекта (R91)
 </details>
 
 <details>
-<summary><b>14 · Shimmer & Freeze</b> — 0/3 готово, 3 частично</summary>
+<summary><b>14 · Shimmer & Freeze</b> — 0/4 готово, 3 частично</summary>
 
 - 🟡 `14-shimmer` — отдельный FDN, Legacy побитно; осталось: слух, хост ([отчёт](iterations/14-shimmer.md))
 - 🟡 `14-freeze` — 60 с: дрейф ≤0,63 дБ, 28/28 postfx; осталось: слух, хост с бесконечным хвостом ([отчёт](iterations/14-freeze.md))
 - 🟡 `14-sat` — плагин `BuzzRig Shimmer` с кнопкой Freeze: 75/75; хост и слух не проверены ([отчёт](iterations/14-shimmer-satellite.md))
+- ⬜ `14-shimmer-freeze` — Shimmer молчит при заранее нажатом FREEZE
 </details>
 
 <details>
@@ -340,7 +344,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 11/59 готово, 17 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 16/60 готово, 17 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -364,14 +368,15 @@
 - ✅ `16-ui-eq-look` — макеты: прежние эквалайзеры, кнопка PRE-EQ в ряду моделей, новый блок пресетов и RIG A/B, без SIMPLE и TONE3000; ответа владельца ещё нет ([отчёт](iterations/16-ui-eq-look.md))
 - ✅ `16-ui-switches` — макеты трёх видов переключателя, владелец выбрал рычажок; в JUCE не проверено ([отчёт](iterations/16-ui-switches.md))
 - ✅ `16-ui-nam-slots` — макет: четыре NAM-педали в прежней отделке, принят владельцем без полоски с рисунком ([отчёт](iterations/16-ui-nam-slots.md))
-- 🔄 `16-ui-card-look` — Прежняя отделка педалей (R72–R74)
-- 🔄 `16-ui-mod-voicer` — MOD и понятный Multivoicer (R81)
-- ⬜ `16-ui-postfx-look` — POST-FX с большим прибором и экранами (R82)
+- ✅ `16-ui-card-look` — прежняя отделка педалей и SYNTH, макеты приняты (R87) ([отчёт](iterations/16-ui-card-look.md))
+- ✅ `16-ui-mod-voicer` — MOD принят (R86), Multivoicer переделывает `16-ui-voicer-look` (R84) ([отчёт](iterations/16-ui-mod-voicer.md))
+- 🔄 `16-ui-voicer-look` — Наглядный Multivoicer (R84)
+- ✅ `16-ui-postfx-look` — POST-FX с большим прибором и экранами, макет принят (R90) ([отчёт](iterations/16-ui-postfx-look.md))
 - ✅ `16-ui-creative-look` — макет CREATIVE как EQ, с Trance Gate; владелец взял вариант 1 и живые экраны; в JUCE не проверено ([отчёт](iterations/16-ui-creative-look.md))
 - ⬜ `16-creative-live` — Данные для живых экранов CREATIVE (R80)
 - ✅ `16-ui-ir-loader` — макеты CAB и IR, владелец взял вариант с шаром; в JUCE не проверено ([отчёт](iterations/16-ui-ir-loader.md))
-- 🔄 `16-ui-cab-art` — Реалистичные кабинеты и микрофоны (R78)
-- 🔄 `16-ui-amp-types` — Семь типов усилителей в одном ряду (R63)
+- ✅ `16-ui-cab-art` — кабинеты и микрофоны рендером, макет принят (R83) ([отчёт](iterations/16-ui-cab-art.md))
+- ✅ `16-ui-amp-types` — семь типов усилителей в одном ряду, макет принят (R87) ([отчёт](iterations/16-ui-amp-types.md))
 - ⬜ `16-ui-tokens` — Цвет, типографика и геометрия
 - ⬜ `16-ui-pedal` — Общий корпус и приборы OCT
 - ⬜ `16-ui-states` — Причины bypass и доступность
@@ -431,11 +436,13 @@
 </details>
 
 <details>
-<summary><b>20 · Multivoicer / Harmonizer</b> — 0/3 готово, 3 частично</summary>
+<summary><b>20 · Multivoicer / Harmonizer</b> — 0/5 готово, 3 частично</summary>
 
 - 🟡 `20-voices` — сателлит `BuzzRig Multivoicer`, M8 ≤0,066 цента, 84/84; слух, DI и хост открыты ([отчёт](iterations/20-sat.md))
 - 🟡 `20-release` — освобождение голосов проверено офлайн; хост открыт ([отчёт](iterations/20-sat.md))
 - 🟡 `20-multi-int` — Multivoicer на CREATIVE, место PRE или POST, паритет с сателлитом побитно, по умолчанию выключен; осталось: хост, слух ([отчёт](iterations/20-multi-int.md))
+- 🔄 `20-voice-edit` — Свои настройки каждого голоса Multivoicer (R85)
+- ⬜ `20-voice-time` — Расстройка и задержка каждого голоса Multivoicer (R89)
 </details>
 
 <details>
