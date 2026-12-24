@@ -14,26 +14,27 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 264** · ✅ 61 · 🟡 145 · 🔄 5 · ➡️ 0 · ⬜ 53 · ⛔ 0
+**Всего 264** · ✅ 61 · 🟡 149 · 🔄 4 · ➡️ 0 · ⬜ 50 · ⛔ 0
 
-## Сейчас в работе (5)
+## Сейчас в работе (4)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`16-ui-rig-safe`](TASKS.md) | 1.0 U1 | Защита копирования RIG A/B |
 | 🔄 [`16-ui-card-look`](TASKS.md) | 1.0 U2 | Прежняя отделка педалей |
 | 🔄 [`16-ui-mod-voicer`](TASKS.md) | 1.0 U2 | MOD и понятный Multivoicer |
 | 🔄 [`16-ui-cab-art`](TASKS.md) | 1.0 U2 | Реалистичные кабинеты и микрофоны |
 | 🔄 [`16-ui-amp-types`](TASKS.md) | 1.0 U2 | Семь типов усилителей в одном ряду |
 
-## Можно брать по порядку волн (8)
+## Можно брать по порядку волн (10)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
-| ⬜ [`10-eq-bypass`](TASKS.md) | 1.0 U1 | Свой выключатель Pre-EQ, не зависящий от MOD |
+| ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 U1 | убрать TONE3000, оставить локальную загрузку NAM |
 | ⬜ [`16-ui-postfx-look`](TASKS.md) | 1.0 U2 | POST-FX с большим прибором и экранами |
+| ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
+| ⬜ [`16-creative-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов CREATIVE |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.0 R3 | цепочка из нескольких Pedal NAM |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
@@ -57,12 +58,12 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple-remove, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics, 16-ui-verify |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics, 16-ui-verify |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (35)
+## Ждут зависимости или решения (30)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -74,11 +75,7 @@
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-t3k-remove |
-| ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 U1 | убрать TONE3000, оставить локальную загрузку NAM | 24-simple-remove |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
-| ⬜ [`16-ui-preset-mark`](TASKS.md) | 1.0 U1 | Изменения пользовательского пресета | 16-ui-rig-safe |
-| ⬜ [`24-simple-remove`](TASKS.md) | 1.0 U1 | Убрать режим SIMPLE / ADVANCED | 10-eq-bypass |
-| ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия | 24-simple-remove |
 | ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens, 16-ui-card-look |
 | ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 24-t3k-remove, 16-ui-states |
@@ -89,14 +86,13 @@
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav, 16-ui-card-look |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
-| ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 16-ui-mod-voicer, 10-eq-bypass, 16-ui-boost, 16-ui-nav |
-| ⬜ [`16-creative-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов CREATIVE | 10-eq-bypass |
+| ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 16-ui-mod-voicer, 16-ui-boost, 16-ui-nav |
 | ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch, 16-ui-card-look, 16-ui-postfx-look, 16-creative-live |
 | ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB, IR и восстановление файлов | 16-ui-amp-types, 16-ui-cab-art, 16-ui-post, 16-ui-brand, 16-ui-nav |
 | ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
 | ⬜ [`16-ui-chain`](TASKS.md) | 1.5 U6 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
-| ⬜ [`16-ui-verify`](TASKS.md) | 1.0 U5 | Регрессия дизайн-системы | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls, 16-ui-brand, 16-ui-settings, 16-ui-rig-safe, 16-ui-preset-mark |
-| ⬜ [`16-ui-history`](TASKS.md) | 1.5 U6 | История Undo и Redo | 16-ui-rig-safe, 16-ui-preset-mark, 16-ui-nav |
+| ⬜ [`16-ui-verify`](TASKS.md) | 1.0 U5 | Регрессия дизайн-системы | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls, 16-ui-brand, 16-ui-settings |
+| ⬜ [`16-ui-history`](TASKS.md) | 1.5 U6 | История Undo и Redo | 16-ui-nav |
 | ⬜ [`16-ui-actions`](TASKS.md) | 1.5 U6 | Действия отдельной педали | 16-ui-history |
 | ⬜ [`16-ui-locks`](TASKS.md) | 1.5 U6 | Блокировка настроек при выборе пресета | 16-ui-history, 24-bank |
 | ⬜ [`16-ui-preview`](TASKS.md) | 1.5 U6 | Прослушивание пресетов с возвратом | 16-ui-history, 24-bank |
@@ -269,7 +265,7 @@
 </details>
 
 <details>
-<summary><b>10 · Pre-FX</b> — 0/8 готово, 7 частично</summary>
+<summary><b>10 · Pre-FX</b> — 0/8 готово, 8 частично</summary>
 
 - 🟡 `10-eq` — ядро Pre-EQ 38/38; осталось: параметры и подключение в процессор, хост ([отчёт](iterations/10-eq.md))
 - 🟡 `10-comp` — ядро VCA/Opt 77/77, статика на 100 Гц 0,364 dB > 0,3, эталона нет; осталось: подключение, хост ([отчёт](iterations/10-comp.md))
@@ -278,7 +274,7 @@
 - 🟡 `10-wow-heel` — на ровных нотах провал не глубже −0,7 дБ (было −7,5); на аккордах и живых DI почти без изменений; осталось: хост, слух ([отчёт](iterations/10-wow-heel.md))
 - 🟡 `10-comp-connect` — подключён на PRE-FX, старый звук побитно; осталось: хост и слух ([отчёт](iterations/10-comp-connect.md))
 - 🟡 `10-eq-connect` — Pre-EQ подключён на MOD между Chorus и Amp, по умолчанию выключен; осталось: хост, слух, CPU ([отчёт](iterations/10-eq-connect.md))
-- ⬜ `10-eq-bypass` — Свой выключатель Pre-EQ, не зависящий от MOD (R55)
+- 🟡 `10-eq-bypass` — Pre-EQ зависит только от своей кнопки, старые проекты прежние (R55); осталось: слух, хост ([отчёт](iterations/10-eq-bypass.md))
 </details>
 
 <details>
@@ -344,7 +340,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 11/59 готово, 15 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 11/59 готово, 17 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -360,8 +356,8 @@
 - 🟡 `16-amp-glass` — Glass Core на AMP и голова на CAB, встроенные шрифты во всех плагинах, звук и состояние побитно прежние; вид и яркость ламп приняты владельцем; осталось: хост ([отчёт](iterations/16-amp-glass.md))
 - 🟡 `16-gestures` — все органы окна пишут автоматизацию жестами, 311 параметров, 0 нарушений; осталось: Touch и Latch в REAPER ([отчёт](iterations/16-gestures.md))
 - ✅ `16-ui-spec` — дизайн-система, стандарты и план внедрения ([отчёт](iterations/16-ui-spec.md))
-- 🔄 `16-ui-rig-safe` — Защита копирования RIG A/B
-- ⬜ `16-ui-preset-mark` — Изменения пользовательского пресета
+- 🟡 `16-ui-rig-safe` — копия на занятую сторону A/B спрашивает; осталось: хост ([отчёт](iterations/16-ui-rig-safe.md))
+- 🟡 `16-ui-preset-mark` — имя пресета и звёздочка изменений; осталось: хост ([отчёт](iterations/16-ui-preset-mark.md))
 - ✅ `16-ui-prototype` — Макеты PITCH, DRIVE и оболочки, U01–U03 на макете проходят, живым гитаристом не проверено ([отчёт](iterations/16-ui-prototype.md))
 - 🟡 `16-ui-decision` — Выбор компоновки владельцем
 - ✅ `16-ui-compact` — все вкладки одним экраном в прежнем каркасе, размеры для кода; живым гитаристом не проверено ([отчёт](iterations/16-ui-compact.md))
@@ -482,7 +478,7 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 2/16 готово, 10 частично</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 2/16 готово, 11 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
@@ -493,7 +489,7 @@
 - ⬜ `24-mvp` — Приёмка кандидата MVP владельцем
 - 🟡 `24-relink` — ссылки на пропавшие NAM и IR не теряются при сохранении; список, поиск по папке и содержимому, обе стороны A/B; осталось: хост ([отчёт](iterations/24-relink.md))
 - ✅ `24-simple` — SIMPLE / ADVANCED сделан и отменён владельцем (R60), убирает `24-simple-remove` ([отчёт](iterations/24-simple.md))
-- ⬜ `24-simple-remove` — Убрать режим SIMPLE / ADVANCED (R60)
+- 🟡 `24-simple-remove` — режим SIMPLE убран (R60); осталось: просмотр в хосте ([отчёт](iterations/24-simple-remove.md))
 - 🟡 `24-lead` — BOOST: громкость, гейн и эхо для соло одной кнопкой, по умолчанию выключен, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-lead.md))
 - ⬜ `24-bank` — Заводская библиотека 1.0
 - 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решение R20 ([отчёт](iterations/24-rights.md))
