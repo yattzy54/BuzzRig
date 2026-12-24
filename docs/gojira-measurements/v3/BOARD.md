@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 283** · ✅ 68 · 🟡 162 · 🔄 4 · ➡️ 0 · ⬜ 49 · ⛔ 0
+**Всего 284** · ✅ 68 · 🟡 162 · 🔄 4 · ➡️ 0 · ⬜ 50 · ⛔ 0
 
 ## Сейчас в работе (4)
 
@@ -25,17 +25,18 @@
 | 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
 | 🔄 [`20-voice-time`](TASKS.md) | 1.0 R2 | Расстройка и задержка каждого голоса Multivoicer |
 
-## Можно брать по порядку волн (11)
+## Можно брать по порядку волн (12)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия |
+| ⬜ [`06-fuzz-controls`](TASKS.md) | 1.0 R1 | FUZZ — динамика Vintage и ход ручек тембра |
 | ⬜ [`11-cab-blends`](TASKS.md) | 1.0 R3 | Заводские смеси микрофонов |
 | ⬜ [`11-nam-calibration`](TASKS.md) | 1.0 R3 | Калибровка существующего NAM-тракта |
 | ⬜ [`11-lead-slo`](TASKS.md) | 1.0 R3 | LEAD по Soldano SLO-100 |
-| ⬜ [`11-rhythm-mark`](TASKS.md) | 1.0 R3 | RHYTHM по Mesa/Boogie Mark IV |
-| ⬜ [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по Fender Twin |
+| ⬜ [`11-rhythm-rectifier`](TASKS.md) | 1.0 R3 | RHYTHM по MESA DUAL RECTIFIER 2025 |
+| ⬜ [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по 1973 Fender Twin Reverb |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
 | ⬜ [`21-amp-dynamics`](TASKS.md) | 1.5 E1 | Реакция усилителя на игру |
@@ -209,13 +210,14 @@
 </details>
 
 <details open>
-<summary><b>06 · Fuzz (Vintage / Modern)</b> — 0/5 готово, 5 частично</summary>
+<summary><b>06 · Fuzz (Vintage / Modern)</b> — 0/6 готово, 5 частично</summary>
 
 - 🟡 `06-vintage` — 59/65 критериев против Rabea X; осталось: 40–63 Гц в ограничении, слух, хост ([отчёт](iterations/06-vintage.md))
 - 🟡 `06-modern` — режим Modern, база для подгонок; осталось: слух, хост ([отчёт](iterations/06-modern.md))
 - 🟡 `06-modern-fit2` — 60/65 критериев, Vintage побитно прежний; осталось: слух, хост ([отчёт](iterations/06-modern-fit2.md))
 - 🟡 `06-modern-fit3` — переход на малом уровне точнее, 60/65; осталось — `06-modern-fit4`, слух, хост ([отчёт](iterations/06-modern-fit3.md))
 - 🟡 `06-modern-fit4` — 62 из 65, V8 и V5.a проходят, звук заменён везде (R25); осталось: V7.c 2,22, Treble 0 1,53, слух, хост ([отчёт](iterations/06-modern-fit4.md))
+- ⬜ `06-fuzz-controls` — динамика Vintage и ход ручек тембра ([аудит](iterations/06-fuzz-controls.md))
 </details>
 
 <details open>
@@ -286,8 +288,8 @@
 - 🟡 `11-cab-96k` — встроенные кабинеты и свои IR в новых проектах выше 48 кГц как на 48 (на 96 кГц до 0,25 LU), старые побитно; осталось: хост, слух ([отчёт](iterations/11-cab-96k.md))
 - 🟡 `11-amp-voices` — Отзыв владельца и выбор образцов по R103. Осталось сравнение в REAPER после настройки ([отчёт](iterations/11-amp-voices.md))
 - ⬜ `11-lead-slo` — LEAD по Soldano SLO-100
-- ⬜ `11-rhythm-mark` — RHYTHM по Mesa/Boogie Mark IV
-- ⬜ `11-clean-twin` — CLEAN по Fender Twin
+- ⬜ `11-rhythm-rectifier` — RHYTHM по MESA DUAL RECTIFIER 2025
+- ⬜ `11-clean-twin` — CLEAN по 1973 Fender Twin Reverb
 - 🟡 `11-buzz-mzero` — BUZZ под MZero Overdrive в новых проектах, старые побитно; осталось: слух, хост, три допуска FAIL ([отчёт](iterations/11-buzz-mzero.md))
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
