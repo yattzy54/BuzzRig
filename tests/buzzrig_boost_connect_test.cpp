@@ -3,7 +3,7 @@
 //   buzzrig_boost_connect_test --headroom g.wav ..      what the defaults do to every factory program on real guitars
 //
 // Acceptance, fixed before the first run:
-//   * the 4 parameters stand at the very end with hint 17, whatever is in front of them; off by default; while BOOST is off its three
+//   * the 4 parameters stand together with hint 17, behind every parameter with a lower one and in front of every later one; off by default; while BOOST is off its three
 //     knobs change no bit (P);
 //   * law (L), 44.1/48/96 kHz, blocks 1/64/512/4096: Volume = the output without it times 10^(dB/20), 1e-6; Gain = the same rig with
 //     GAIN turned up as far, to the bit, with the built-in amp and with NAM, and nothing more at 10; Delay over a Delay that is on = the
@@ -207,15 +207,17 @@ juce::String num(double v) { return juce::String(v, 9); }
 void parameters() {
     BuzzRigProcessor p;
     const auto& all = p.getParameters();
-    bool good = all.size() > 4;
-    int highest = 0;
+    int first = 0, highest = 0, lowestAfter = 1000;
+    while (first < all.size() && dynamic_cast<juce::RangedAudioParameter*>(all[first])->getParameterID() != kFour[0]) ++first;
+    bool good = first + 4 <= all.size();
     for (int i = 0; i < all.size(); ++i) {
         const auto* prm = dynamic_cast<juce::RangedAudioParameter*>(all[i]);
-        const int last = i - (all.size() - 4);
-        if (last < 0) highest = std::max(highest, prm->getVersionHint());
-        else good = good && prm->getParameterID() == kFour[static_cast<size_t>(last)] && prm->getVersionHint() == 17;
+        if (i < first) highest = std::max(highest, prm->getVersionHint());
+        else if (i >= first + 4) lowestAfter = std::min(lowestAfter, prm->getVersionHint());
+        else good = good && prm->getParameterID() == kFour[static_cast<size_t>(i - first)] && prm->getVersionHint() == 17;
     }
-    check(good && highest < 17, "P1 the four parameters at the very end, hint 17 behind lower ones", juce::String(highest));
+    check(good && highest < 17 && lowestAfter > 17, "P1 the four parameters together, hint 17 behind lower ones and in front of later ones",
+          juce::String(highest) + " " + juce::String(lowestAfter));
     check(get(p, P::kBoostOn) == 0.0f, "P2 off by default", juce::String(get(p, P::kBoostLevel)) + " dB, " + juce::String(get(p, P::kBoostGain)) + ", " + juce::String(get(p, P::kBoostDelay)) + " %");
     for (const bool delay : {false, true}) {
         const auto base = delay ? kDelayOn : Values{};

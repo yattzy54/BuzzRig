@@ -1039,9 +1039,25 @@ void levelsRefuse() {
     r.p.setCabAlignReference(-1);
     r.load(1, write("zero", Vec(3000, 0.0f), 48000));
     expect("a silent IR", S::Unsure);
-    r.load(1, shifted(48000, 1.0, 1.0), false);
-    if (r.p.isCabIrLoadPending(1)) expect("loading", S::Busy);
-    r.settle();
+    // An IR that lands before the answer is read takes "Busy" back, rightly: only an answer read while it still loads counts.
+    // A long IR of another rate takes a while to load.
+    Vec slow(65536, 0.0f);
+    for (size_t i = 0; i < slow.size(); ++i) slow[i] = 0.5f * std::exp(-static_cast<float>(i) / 9000.0f) * (i % 7 < 3 ? 1.0f : -1.0f);
+    const auto slowIr = write("slow", slow, 44100);
+    bool seen = false;
+    for (int k = 0; k < 50 && !seen; ++k) {
+        r.load(1, slowIr, false);
+        const auto was = stateOf(r.p);
+        r.p.matchCabLevels();
+        const auto s = r.p.getCabLevels().state;
+        const bool same = stateOf(r.p) == was;
+        if (r.p.isCabIrLoadPending(1)) {
+            seen = true;
+            if (s != S::Busy || !same) bad.add("loading " + juce::String(static_cast<int>(s)));
+        }
+        r.settle();
+    }
+    if (!seen) bad.add("never seen loading");
     BuzzRigProcessor cold;
     cold.matchCabLevels();
     if (cold.getCabLevels().state != S::Busy) bad.add("cold");
