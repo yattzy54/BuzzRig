@@ -26,7 +26,7 @@
 | 🔄 [`16-ui-ir-loader`](TASKS.md) | 1.0 U2 | Простой и удобный IR loader |
 | 🔄 [`16-ui-amp-types`](TASKS.md) | 1.0 U2 | Семь типов усилителей в одном ряду |
 
-## Можно брать по порядку волн (7)
+## Можно брать по порядку волн (6)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -34,7 +34,6 @@
 | ⬜ [`10-eq-bypass`](TASKS.md) | 1.0 U1 | Свой выключатель Pre-EQ, не зависящий от MOD |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
-| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 
@@ -61,7 +60,7 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (34)
+## Ждут зависимости или решения (35)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -73,14 +72,15 @@
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
-| ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
+| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-t3k-remove |
+| ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 U1 | убрать TONE3000, оставить локальную загрузку NAM | 24-simple-remove |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`16-ui-preset-mark`](TASKS.md) | 1.0 U1 | Изменения пользовательского пресета | 16-ui-rig-safe |
 | ⬜ [`24-simple-remove`](TASKS.md) | 1.0 U1 | Убрать режим SIMPLE / ADVANCED | 10-eq-bypass |
 | ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия | 24-simple-remove |
 | ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens |
 | ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
-| ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 16-ui-eq-look, 16-ui-states |
+| ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 24-t3k-remove, 16-ui-eq-look, 16-ui-states |
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav |
