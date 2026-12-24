@@ -77,6 +77,11 @@ public:
     // legacy = the one before it, bit for bit. One law for all slots, so that they cannot differ.
     enum class CleanLaw { legacy, fit };
 
+    // Level of the IRs above 48 kHz (11-cab-96k), built-in and files. legacy: the energy of the IR is the same at every
+    // rate, so the cabinet gets louder with it, +3 dB at 96 kHz. rate: as loud as at 48 kHz.
+    enum class LevelLaw { legacy, rate };
+    static bool levelLawMatters(double sampleRate) noexcept { return sampleRate > 48000.0; } // up to there both are the same, bit for bit
+
     DualCabIR();
     ~DualCabIR();
 
@@ -126,12 +131,15 @@ public:
     // Load one of the 4 built-in synthetic studio cabinet IRs (0=Clean 2x12, 1=Rust 4x12 Modern, 2=Hot 4x12 OS, 3=BuzzOuter 4x12 Custom)
     void loadBuiltinIR(int cabIndex, int builtinPresetIndex);
 
-    // setCleanLaw() decides what the next builds of preset 0 sound like; reloadClean() then exchanges, with the usual
-    // crossfade, the IR of every slot that still plays preset 0 of the other law. Separate, so that a state restore
-    // that picks the cabinets in between does not play one it is about to replace. Not for the audio thread.
+    // The setters decide what the next builds sound like; applyLaws() then exchanges, with the usual crossfade, the IR of
+    // every slot that would sound different now. Files are not read again, and what is queued or remembered stays.
+    // Separate, so that a state restore that picks the cabinets in between does not play one it is about to replace.
+    // Not for the audio thread.
     void setCleanLaw(CleanLaw law) noexcept { cleanLaw_.store(law); }
     CleanLaw getCleanLaw() const noexcept { return cleanLaw_.load(); }
-    void reloadClean();
+    void setLevelLaw(LevelLaw law) noexcept { levelLaw_.store(law); }
+    LevelLaw getLevelLaw() const noexcept { return levelLaw_.load(); }
+    void applyLaws();
 
     // Clear any remembered custom IR on a cab slot. A and B revert to BuzzOuter 4x12 built-in, C..F become empty
     void clearCustomIR(int cabIndex);
@@ -202,6 +210,7 @@ private:
         double sampleRate = 0.0;
         bool fromFile = false; // files are trimmed and normalised by JUCE, the built-in IRs already are
         CleanLaw cleanLaw = CleanLaw::fit; // of a built-in IR
+        LevelLaw levelLaw = LevelLaw::rate;
     };
 
     struct CabUnit {
@@ -265,6 +274,8 @@ private:
     IrData builtinIr(int builtinPresetIndex) const;
     void publishLocked(CabUnit& cab, IrData&& data);
     std::unique_ptr<juce::dsp::Convolution> build(const IrData& ir, int blockSize);
+    std::unique_ptr<juce::dsp::Convolution> convolve(const IrData& ir, double sampleRate, int blockSize);
+    juce::AudioBuffer<float> readOut(std::unique_ptr<juce::dsp::Convolution> convolution, int numChannels, int blockSize);
     void destroy(juce::dsp::Convolution* convolution);
     void takeIncoming(CabUnit& cab) noexcept;
     static void takeIncomingSilently(CabUnit& cab) noexcept;
@@ -281,7 +292,7 @@ private:
     void loadBuiltinLocked(CabUnit& cab, int builtinPresetIndex);
     void loadActiveLocked(CabUnit& cab);
 
-    static juce::AudioBuffer<float> synthesizeCabinetIR(int presetIndex, double sampleRate, CleanLaw cleanLaw);
+    static juce::AudioBuffer<float> synthesizeCabinetIR(int presetIndex, double sampleRate, CleanLaw cleanLaw, LevelLaw levelLaw);
     void updateCabFilters(CabUnit& cab, float hpfHz, float lpfHz, float pos, float dist);
 
     static constexpr int kFilterUpdateInterval = 32;
@@ -308,6 +319,7 @@ private:
     float filterGlideCoef_ = 0.04f; // per kFilterUpdateInterval samples, ~15 ms
     std::atomic<bool> prepared_{false};
     std::atomic<CleanLaw> cleanLaw_{CleanLaw::fit};
+    std::atomic<LevelLaw> levelLaw_{LevelLaw::rate};
 };
 
 } // namespace buzzrig

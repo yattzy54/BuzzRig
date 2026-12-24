@@ -83,7 +83,8 @@ struct Rig {
     bool noise = false;
 
     // `loaded` slots get their file and are on.
-    explicit Rig(std::vector<int> loaded = {}, double rate = 48000.0, int blockSize = 512) : sr(rate), block(blockSize) {
+    explicit Rig(std::vector<int> loaded = {}, double rate = 48000.0, int blockSize = 512, DualCabIR::LevelLaw law = DualCabIR::LevelLaw::rate) : sr(rate), block(blockSize) {
+        cab.setLevelLaw(law);
         for (int i = 0; i < kSlots; ++i) {
             auto& s = p[static_cast<size_t>(i)];
             s.enabled = false;
@@ -99,6 +100,7 @@ struct Rig {
         }
         cab.prepare(sr, block);
     }
+    static Vec tail(const Vec& v) { return {v.end() - 8192, v.end()}; }
     CabChannelParams& slot(int i) { return p[static_cast<size_t>(i)]; }
     void on(int i, bool v = true) { slot(i).enabled = v; }
 
@@ -485,12 +487,12 @@ void cleanLawCase() {
     std::array<juce::uint32, kSlots> before{};
     for (int i = 0; i < kSlots; ++i) before[static_cast<size_t>(i)] = r.cab.getIrRevision(i);
     r.cab.setCleanLaw(Law::legacy);
-    r.cab.reloadClean();
-    r.cab.reloadClean(); // nothing left to do
+    r.cab.applyLaws();
+    r.cab.applyLaws(); // nothing left to do
     bool counts = true;
     for (int i = 0; i < kSlots; ++i)
         counts = counts && r.cab.getIrRevision(i) - before[static_cast<size_t>(i)] == (i == 1 || i == 3 ? 0u : 1u);
-    check(counts && r.cab.getSlotInfo(1).isCustomIr && r.cab.getSlotInfo(3).isEmpty, "reloadClean() exchanges every Clean slot once, no file and no empty slot");
+    check(counts && r.cab.getSlotInfo(1).isCustomIr && r.cab.getSlotInfo(3).isEmpty, "applyLaws() exchanges every Clean slot once, no file and no empty slot");
 
     Rig fast;
     fast.cab.setCleanLaw(Law::fit);
@@ -498,7 +500,7 @@ void cleanLawCase() {
     std::vector<juce::AudioBuffer<float>> irs(static_cast<size_t>(kSlots));
     double rate = 0.0;
     fast.cab.setCleanLaw(Law::legacy);
-    fast.cab.reloadClean();
+    fast.cab.applyLaws();
     bool equal = true;
     for (int i = 0; i < kSlots; ++i) {
         auto& ir = irs[static_cast<size_t>(i)];
@@ -506,6 +508,63 @@ void cleanLawCase() {
              && std::equal(ir.getReadPointer(0), ir.getReadPointer(0) + ir.getNumSamples(), irs[0].getReadPointer(0));
     }
     check(equal, "after a change of the law in a prepared engine all six slots hold the same IR");
+}
+
+// The law of the level (11-cab-96k) changes under a tone: built-in A, files in the others, then all files. Each slot is
+// exchanged once above 48 kHz, none below, without a click, an allocation or a lost pick.
+void levelLawCase(double sr) {
+    using Law = DualCabIR::LevelLaw;
+    const bool matters = sr > 48000.0;
+    for (const bool builtin : {true, false}) {
+        const std::string at = std::to_string(static_cast<int>(sr)) + (builtin ? " A built-in" : " six files") + ": ";
+        Rig r({0, 1, 2, 3, 4, 5}, sr, 512, Law::legacy);
+        if (builtin) r.cab.loadBuiltinIR(0, 2);
+        r.run(static_cast<int>(sr));
+        r.cab.collectGarbage();
+        const auto waiting = r.cab.requestCustomIR(4, g_irs[1], "waiting", 0, 0, false);
+        const auto revision = [&r] { std::array<juce::uint32, kSlots> v{}; for (int i = 0; i < kSlots; ++i) v[static_cast<size_t>(i)] = r.cab.getIrRevision(i); return v; };
+        const auto before = revision();
+        const Vec steadyOld = r.run(static_cast<int>(0.1 * sr));
+        r.cab.setLevelLaw(Law::rate);
+        r.cab.applyLaws();
+        r.cab.applyLaws(); // nothing left to do
+        const auto after = revision();
+        bool once = r.cab.isLoadPending(4);
+        for (size_t i = 0; i < after.size(); ++i) once = once && after[i] - before[i] == (matters ? 1u : 0u);
+        check(once, at + "every slot exchanged " + (matters ? "once" : "never") + ", the queued pick still waits");
+        Vec change{steadyOld.end() - 2, steadyOld.end()};
+        const Vec rest = r.run(static_cast<int>(0.5 * sr));
+        change.insert(change.end(), rest.begin(), rest.end());
+        const Vec steadyNew = r.run(static_cast<int>(0.1 * sr));
+        const auto step = [](const Vec& v) { double m = 0; for (size_t i = 2; i < v.size(); ++i) m = std::max(m, std::abs(double(v[i]) - v[i - 2])); return m; };
+        const double limit = 1.25 * std::max(step(steadyOld), step(steadyNew));
+        check(step(change) <= limit && r.heap == 0, at + "no click, no allocation", str(step(change)) + " <= " + str(limit));
+        Rig fresh({0, 1, 2, 3, 4, 5}, sr, 512, Law::rate);
+        if (builtin) fresh.cab.loadBuiltinIR(0, 2);
+        fresh.pos = r.pos - static_cast<int>(0.6 * sr);
+        fresh.run(static_cast<int>(0.5 * sr));
+        const double d = maxDiff(steadyNew, fresh.run(static_cast<int>(0.1 * sr)));
+        check(d <= 1.0e-6, at + "then as in an engine that never had the old law", str(d));
+        check(r.cab.completeRequest(waiting).isEmpty() && r.cab.getSlotInfo(4).displayName == "waiting", at + "the queued pick arrives");
+    }
+}
+
+// The file is gone and the law has changed at 48 kHz, where nothing is exchanged: the IR in memory follows at 96 kHz.
+void levelLawWithoutFile() {
+    const auto lost = writeIr("lost.wav", 1, 2400, 6.0, 77);
+    Rig r({}, 48000.0, 512, DualCabIR::LevelLaw::legacy), want({}, 96000.0);
+    for (auto* rig : {&r, &want}) { rig->cab.loadCustomIR(2, lost); rig->on(2); }
+    r.run(4096);
+    check(lost.deleteFile(), "the file is deleted");
+    r.cab.setLevelLaw(DualCabIR::LevelLaw::rate);
+    r.cab.applyLaws();
+    r.sr = 96000.0;
+    r.cab.prepare(r.sr, r.block);
+    want.run(24000);
+    r.run(24000);
+    r.pos = want.pos;
+    const double d = maxDiff(Rig::tail(want.run(24000)), Rig::tail(r.run(24000)));
+    check(d <= 1.0e-6, "an IR whose file is gone follows the law at the next rate", str(d));
 }
 
 void raceCase(int block) {
@@ -551,12 +610,15 @@ void raceCase(int block) {
 }
 
 // ---- Rates, blocks, channels ----------------------------------------------------------------------------------------
-void formatCases(double sr) {
-    const auto at = std::to_string(static_cast<int>(sr)) + " ";
+// Under both laws of the level (11-cab-96k): the new one is quieter above 48 kHz, by sqrt(48000 / rate).
+void formatCases(double sr, DualCabIR::LevelLaw law) {
+    const bool rate = law == DualCabIR::LevelLaw::rate;
+    const auto at = std::to_string(static_cast<int>(sr)) + (rate ? " " : " old level ");
+    const double least = rate && sr > 48000.0 ? 0.01 * std::sqrt(48000.0 / sr) : 0.01;
     const std::vector<int> all{0, 1, 2, 3, 4, 5};
     const int n = static_cast<int>(sr / 4);
     const auto render = [&](int prepared, const std::function<int()>& size, int channels = 2) {
-        Rig r(all, sr, prepared);
+        Rig r(all, sr, prepared, law);
         r.noise = true;
         r.channels = channels;
         return r.run(n, size);
@@ -567,13 +629,13 @@ void formatCases(double sr) {
     for (int block : {1, 64, 4096}) worst = std::max(worst, maxDiff(ref, render(block, {})));
     worst = std::max(worst, maxDiff(ref, render(512, [&] { return 1 + rnd.nextInt(512); })));
     worst = std::max(worst, maxDiff(ref, render(256, [&] { return 1 + rnd.nextInt(3000); })));
-    check(worst <= 1.0e-5 && peak(ref) > 0.01, at + "six slots: blocks 1 / 64 / 512 / 4096 / changing / longer than prepared", str(worst));
+    check(worst <= 1.0e-5 && peak(ref) > least, at + "six slots: blocks 1 / 64 / 512 / 4096 / changing / longer than prepared", str(worst));
     const auto mono = render(512, {}, 1);
     double d = 0;
     for (size_t i = 0; i < mono.size(); ++i) d = std::max(d, std::abs(double(mono[i]) - double(ref[2 * i])));
     check(d == 0.0, at + "mono is the left channel", str(d));
 
-    Rig r(all, sr == 48000.0 ? 96000.0 : 48000.0, 128);
+    Rig r(all, sr == 48000.0 ? 96000.0 : 48000.0, 128, law);
     r.run(1000);
     r.cab.prepare(sr, 512);
     r.block = 512;
@@ -604,11 +666,14 @@ int main() {
     fileCases();
     std::cout << "== Clean law\n";
     cleanLawCase();
+    std::cout << "== Level law\n";
+    for (double sr : {44100.0, 48000.0, 96000.0}) levelLawCase(sr);
+    levelLawWithoutFile();
     std::cout << "== Threads\n";
     raceCase(64);
     raceCase(512);
     std::cout << "== Rates and blocks\n";
-    for (double sr : {44100.0, 48000.0, 96000.0}) formatCases(sr);
+    for (double sr : {44100.0, 48000.0, 96000.0}) for (auto law : {DualCabIR::LevelLaw::legacy, DualCabIR::LevelLaw::rate}) formatCases(sr, law);
 
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;

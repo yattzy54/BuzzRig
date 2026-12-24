@@ -967,6 +967,17 @@ target_link_libraries(buzzrig_cab_clean_law_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# The level of the built-in cabinets above 48 kHz and its state marker, in the real processor (v3 11-cab-96k).
+add_executable(buzzrig_cab_level_law_test tests/buzzrig_cab_level_law_test.cpp)
+target_include_directories(buzzrig_cab_level_law_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_cab_level_law_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_cab_level_law_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Nothing old is played when a switched off section returns on silence, in the real processor (v3 07-od-stale).
 add_executable(buzzrig_stale_sections_test tests/buzzrig_stale_sections_test.cpp)
 target_include_directories(buzzrig_stale_sections_test PRIVATE
