@@ -62,3 +62,15 @@ target_link_libraries(buzzrig_transpose_parity_test PRIVATE
     buzzrig_card_params
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
+
+# 09-switch: Live <-> HQ without a hole, satellite and BuzzRig.
+add_executable(buzzrig_transpose_switch_test tests/buzzrig_transpose_switch_test.cpp)
+target_include_directories(buzzrig_transpose_switch_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_transpose_switch_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_transpose_switch_test PRIVATE
+    BuzzRig
+    buzzrig_card_params
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)

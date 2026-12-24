@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <vector>
 
@@ -50,6 +51,7 @@ public:
                            PitchStage<polypitch::SplicePitchEngine>::OffOutput::DelayedDry);
         hqStage_.prepare(hq_.getLatencySamples(), maxBlock_, hqWarmup, fade_,
                          PitchStage<polypitch::PolyPitchEngine>::OffOutput::DelayedDry);
+        hqStage_.keepEngineWarm(true);
         dryLive_.prepare(live_.getLatencySamples(), maxBlock_);
         dryHq_.prepare(hq_.getLatencySamples(), maxBlock_);
         for (auto* set : {&in_, &dryA_, &dryB_, &xfade_})
@@ -68,28 +70,34 @@ public:
         dryLive_.reset();
         dryHq_.reset();
         snap_ = true;
+        heard_.store(-1, std::memory_order_release);
     }
+
+    // Quality whose latency the output has now: -1 before the first block, 0 Live, 1 HQ. Any thread.
+    int heardQuality() const noexcept { return heard_.load(std::memory_order_acquire); }
 
     int latencySamples(bool hq) const noexcept { return hq ? hq_.getLatencySamples() : live_.getLatencySamples(); }
 
     // In place, 1 or 2 channels.
     void process(float* const* io, int numCh, int numSamples, const Values& v) noexcept {
         numCh = std::clamp(numCh, 1, 2);
-        const float hqTarget = v.hq ? 1.0f : 0.0f;
         const float wetTarget = v.bypass ? 0.0f : std::clamp(v.mixPct * 0.01f, 0.0f, 1.0f);
         if (snap_) {   // first block after prepare/reset: no fade from a stale setting
-            hqBlend_ = hqTarget;
+            handover_.snap(v.hq);
+            if (v.hq)
+                hqStage_.startWithEngine();
             wet_ = wetTarget;
             snap_ = false;
         }
         for (int pos = 0; pos < numSamples; pos += maxBlock_) {
             float* chunk[2] = {io[0] + pos, io[numCh - 1] + pos};
-            processChunk(chunk, numCh, std::min(maxBlock_, numSamples - pos), v, hqTarget, wetTarget);
+            processChunk(chunk, numCh, std::min(maxBlock_, numSamples - pos), v, wetTarget);
         }
+        heard_.store(handover_.heardHq() ? 1 : 0, std::memory_order_release);
     }
 
 private:
-    void processChunk(float* const* io, int numCh, int n, const Values& v, float hqTarget, float wetTarget) noexcept {
+    void processChunk(float* const* io, int numCh, int n, const Values& v, float wetTarget) noexcept {
         const float* inP[2];
         float* aP[2];
         float* bP[2];
@@ -122,39 +130,25 @@ private:
             hq_.setParams(p);
         };
 
-        if (!v.hq && hqBlend_ <= 0.0f) {
+        handover_.begin(liveStage_, hqStage_, v.hq);
+        if (!handover_.hqRuns()) {
             configureLive();
             liveStage_.process(live_, io, numCh, n, true, active);
             std::fill(blend_.begin(), blend_.begin() + n, 0.0f);
-        } else if (v.hq && hqBlend_ >= 1.0f) {
+        } else if (!handover_.liveRuns()) {
             configureHq();
             hqStage_.process(hq_, io, numCh, n, true, active);
             std::fill(blend_.begin(), blend_.begin() + n, 1.0f);
         } else {
-            if (hqBlend_ <= 0.0f && v.hq) {
-                hqStage_.reset();
-                hqStage_.setEnabledImmediately(true);
-            } else if (hqBlend_ >= 1.0f && !v.hq) {
-                liveStage_.reset();
-                liveStage_.setEnabledImmediately(true);
-            }
             configureLive();
             configureHq();
             float* hqP[2] = {xfade_[0].data(), xfade_[1].data()};
             for (int c = 0; c < numCh; ++c)
                 std::copy(io[c], io[c] + n, hqP[c]);
+            const int hold = v.hq ? hqStage_.samplesUntilSettled(active) : liveStage_.samplesUntilSettled(active);
             liveStage_.process(live_, io, numCh, n, true, active);
             hqStage_.process(hq_, hqP, numCh, n, true, active);
-            const float step = 1.0f / static_cast<float>(fade_);
-            for (int i = 0; i < n; ++i) {
-                if (hqBlend_ != hqTarget)
-                    hqBlend_ = (hqBlend_ < hqTarget) ? std::min(hqTarget, hqBlend_ + step)
-                                                     : std::max(hqTarget, hqBlend_ - step);
-                const float b = hqBlend_;
-                blend_[static_cast<size_t>(i)] = b;
-                for (int c = 0; c < numCh; ++c)
-                    io[c][i] = (1.0f - b) * io[c][i] + b * hqP[c][i];
-            }
+            handover_.mix(io, hqP, numCh, n, v.hq, hold, 1.0f / static_cast<float>(fade_), blend_.data());
         }
 
         // Mix / bypass. At 100 % wet the stage output is left untouched.
@@ -181,7 +175,9 @@ private:
     std::array<std::vector<float>, 2> in_, dryA_, dryB_, xfade_;
     std::vector<float> blend_;
     int maxBlock_ = 512, fade_ = 480;
-    float hqBlend_ = 0.0f, wet_ = 1.0f;
+    QualityHandover handover_;
+    std::atomic<int> heard_{-1};
+    float wet_ = 1.0f;
     bool snap_ = true;
 };
 

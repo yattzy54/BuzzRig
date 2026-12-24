@@ -1128,7 +1128,10 @@ void BuzzRigProcessor::setSectionOn(Area area, bool on) {
 }
 
 void BuzzRigProcessor::updateReportedLatency() {
-    int want = getBool(param::kPitchHq)
+    // 09-switch: while audio runs, the quality heard; a switch is published after its hand-over.
+    const int heard = transposeHeard_.load(std::memory_order_acquire);
+    const bool audioRuns = juce::Time::getMillisecondCounter() - lastBlockMs_.load(std::memory_order_relaxed) < 1000u;
+    int want = (heard >= 0 && audioRuns ? heard != 0 : getBool(param::kPitchHq))
         ? transposeHqEngine_.getLatencySamples()
         : transposeEngine_.getLatencySamples();
     // 01a: WOW sits in series after Transpose; while it is in the path (stage enabled) its dry/wet output is
@@ -1144,7 +1147,6 @@ void BuzzRigProcessor::updateReportedLatency() {
     // voice latency also at Sub Mix 0 % and bypass, so the PDC is constant while the engine is selected.
     // 04-chug-switch: a switch during playback is published after its crossfade; without audio there is none to wait for.
     const int chugSettled = chugSettled_.load(std::memory_order_acquire);
-    const bool audioRuns = juce::Time::getMillisecondCounter() - lastBlockMs_.load(std::memory_order_relaxed) < 1000u;
     if (chugSettled >= 0 && audioRuns ? chugSettled != 0 : getBool(param::kChugAdvEngine))
         want += chugAdvanced_.latencySamples();
     want += kDriveLatency; // 07-drive-chain: whatever is on there
@@ -1285,6 +1287,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     transposeStage_.setEnabledImmediately(true);
     transposeHqStage_.prepare(transposeHqEngine_.getLatencySamples(), maxBlockSize_, hqWarmup, pitchFadeSamples_, PolyOff::DelayedDry);
     transposeHqStage_.setEnabledImmediately(true);
+    transposeHqStage_.keepEngineWarm(true); // 09-switch: 0 -> -5 st in HQ without 90 ms of unshifted signal
     synth_.prepare(sampleRate_, maxBlockSize_, std::max(pitchLatency, transposeHqEngine_.getLatencySamples()) + chugAdvanced_.latencySamples());
     wowStage_.prepare(wowEngine_.getLatencySamples(), maxBlockSize_, spliceWarmup, pitchFadeSamples_, SpliceOff::DelayedDry);
     oct1Stage_.prepare(oct1Engine_.getLatencySamples(), maxBlockSize_, spliceWarmup, pitchFadeSamples_, SpliceOff::Silence);
@@ -1293,7 +1296,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     oct2Stage_.setEnabledImmediately(true);
     octDryDelay_.prepare(oct1Engine_.getLatencySamples(), maxBlockSize_);
     octEnableGain_ = 0.0f;
-    hqBlend_ = getBool(param::kPitchHq) ? 1.0f : 0.0f;
+    transposeHeard_.store(-1, std::memory_order_release); // the first block snaps the quality
     rampSnap_ = true;
     resetAbFade();
     pendingPostFxReset_.store(false, std::memory_order_relaxed);
@@ -1374,7 +1377,7 @@ void BuzzRigProcessor::releaseResources() {
     oct2Stage_.setEnabledImmediately(true);
     octDryDelay_.reset();
     octEnableGain_ = 0.0f;
-    hqBlend_ = getBool(param::kPitchHq) ? 1.0f : 0.0f;
+    transposeHeard_.store(-1, std::memory_order_release);
     rampSnap_ = true;
     resetAbFade();
     pendingPostFxReset_.store(false, std::memory_order_relaxed);
@@ -1933,8 +1936,14 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     // (23-trance-gate): the Trance Gate by Transpose and Chug Advanced, the Tremolo by everything, i.e. the PDC.
     const HostTransport transport = readHostTransport();
     const bool pitchHq = getBool(param::kPitchHq);
+    if (rampSnap_) { // first block after prepare / release: nothing to hand over from
+        transposeHandover_.snap(pitchHq);
+        if (pitchHq)
+            transposeHqStage_.startWithEngine();
+    }
+    const bool heardHq = transposeHandover_.heardHq(); // the timing of the signal; the parameter is ahead of it
     const bool chugAdvancedOn = getBool(param::kChugAdvEngine);
-    const int gateLatency = (pitchHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples())
+    const int gateLatency = (heardHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples())
                             + (chugAdvancedOn ? chugAdvanced_.latencySamples() : 0);
     // 20-multi-int: on, it delays what follows its place; at POST it is behind everything that is aligned here.
     const auto mvParams = readMultivoicerParameters();
@@ -2015,8 +2024,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 
     // 4. Global Transpose: live mode uses low-latency SplicePitchEngine (0 st = latency-matched dry).
     //    When pitchHq is true, routes through PolyPitchEngine (Ultra) with mild formant preservation (0.35).
-    //    Transitions between live and HQ crossfade smoothly over pitchFadeSamples_ (10 ms).
-    const float hqTarget = pitchHq ? 1.0f : 0.0f;
+    //    Live <-> HQ: the incoming one is prepared first, then crossfaded over pitchFadeSamples_ (10 ms), see QualityHandover.
     const int procCh = std::min(buffer.getNumChannels(), 2);
     {
         auto configureLive = [&] {
@@ -2036,25 +2044,19 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         };
 
         const bool transposeActive = std::abs(transposeSt) > 0.05f;
-        if (!pitchHq && hqBlend_ <= 0.0f) {
+        transposeHandover_.begin(transposeStage_, transposeHqStage_, pitchHq);
+        if (!transposeHandover_.hqRuns()) {
             // Steady live
             float* io[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
             configureLive();
             transposeStage_.process(transposeEngine_, io, procCh, numSamples, true, transposeActive);
-        } else if (pitchHq && hqBlend_ >= 1.0f) {
+        } else if (!transposeHandover_.liveRuns()) {
             // Steady HQ
             float* io[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
             configureHq();
             transposeHqStage_.process(transposeHqEngine_, io, procCh, numSamples, true, transposeActive);
         } else {
-            // Click-free crossfade transition between live and HQ
-            if (hqBlend_ <= 0.0f && pitchHq) {
-                transposeHqStage_.reset();
-                transposeHqStage_.setEnabledImmediately(true);
-            } else if (hqBlend_ >= 1.0f && !pitchHq) {
-                transposeStage_.reset();
-                transposeStage_.setEnabledImmediately(true);
-            }
+            // Both run: the incoming one unheard until it is settled, then the crossfade
             configureLive();
             configureHq();
             const float step = 1.0f / static_cast<float>(std::max(1, pitchFadeSamples_));
@@ -2069,24 +2071,19 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                 float* hqP[2]   = {transposeXfadeScratch_.getWritePointer(0),
                                    transposeXfadeScratch_.getWritePointer(1)};
 
+                const int hold = pitchHq ? transposeHqStage_.samplesUntilSettled(transposeActive)
+                                         : transposeStage_.samplesUntilSettled(transposeActive);
                 transposeStage_.process(transposeEngine_, liveP, procCh, n, true, transposeActive);
                 transposeHqStage_.process(transposeHqEngine_, hqP, procCh, n, true, transposeActive);
-
-                for (int i = 0; i < n; ++i) {
-                    if (hqBlend_ != hqTarget)
-                        hqBlend_ = (hqBlend_ < hqTarget) ? std::min(hqTarget, hqBlend_ + step)
-                                                         : std::max(hqTarget, hqBlend_ - step);
-                    const float b = hqBlend_;
-                    for (int c = 0; c < procCh; ++c)
-                        liveP[c][i] = (1.0f - b) * liveP[c][i] + b * hqP[c][i];
-                }
+                transposeHandover_.mix(liveP, hqP, procCh, n, pitchHq, hold, step);
             }
         }
+        transposeHeard_.store(transposeHandover_.heardHq() ? 1 : 0, std::memory_order_release);
     }
 
     // 4a. SUB and AIR, first half: the signal as it leaves Transpose. Their octaves are held back to meet the main path at the Cab output.
     if (subRuns || airRuns) {
-        const int transposeLatency = pitchHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples();
+        const int transposeLatency = heardHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples();
         const int mainLatency = tremLatency - transposeLatency; // without a Multivoicer at POST: it stands behind the mix
         const float* in[2] = {buffer.getReadPointer(0), buffer.getReadPointer(std::min(1, procCh - 1))};
         if (subRuns) {
@@ -2605,8 +2602,8 @@ void BuzzRigProcessor::forgetAudio() noexcept {
     sub_.setParameters({}); // it fades in again after the mute
     sub_.reset();
     air_.forget();
-    if (hqBlend_ < 1.0f) transposeStage_.forget(transposeEngine_); // a crossfade resets the one it starts
-    if (hqBlend_ > 0.0f) transposeHqStage_.forget(transposeHqEngine_);
+    if (transposeHandover_.liveRuns()) transposeStage_.forget(transposeEngine_); // an idle one is reset when it starts
+    if (transposeHandover_.hqRuns()) transposeHqStage_.forget(transposeHqEngine_);
     chugShaper_.reset();
     chugAdvanced_.reset();
     chugLegacyDelay_.reset();

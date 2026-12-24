@@ -442,6 +442,10 @@ void PolyPitchEngine::process(const float* const* inputs, float* const* outputs,
             for (int ch = 0; ch < activeChannels; ++ch)
                 wetSamples[ch] *= linkedGain;
         } else {
+            // 09-switch: the high-pass follows the signal also at unison, so that a later shift does not start from the
+            // state of the last shifted note. Its output is not used here.
+            for (int ch = 0; ch < activeChannels; ++ch)
+                wetHpf_[static_cast<size_t>(ch)].process(wetSamples[ch]);
             for (int ch = 0; ch < kMaxChannels; ++ch)
                 tailLim_[static_cast<size_t>(ch)].reset();
         }

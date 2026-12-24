@@ -1237,7 +1237,8 @@ private:
     juce::AudioBuffer<float> oct1Scratch_;
     juce::AudioBuffer<float> oct2Scratch_;
 
-    float hqBlend_ = 0.0f;
+    QualityHandover transposeHandover_; // Live <-> HQ
+    std::atomic<int> transposeHeard_{-1};  // quality whose latency the output has: -1 none yet, 0 Live, 1 HQ
     // Stage 9 anti-zipper: per-block parameters ramped linearly across the block (snap on prepare/reset)
     float inGainSm_ = 1.0f;
     float outGainSm_ = 1.0f;
