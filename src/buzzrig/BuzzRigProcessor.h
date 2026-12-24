@@ -577,6 +577,9 @@ public:
     bool hasUserSettings() const noexcept { return userSettingsFile_ != juce::File(); }
     AmpCabChoice getAmpCabChoiceForNewProjects() const;
     bool saveAmpCabChoiceForNewProjects(); // writes the current choice and reports it in the status line; false = not saved
+    // 24-simple: the view windows open with, also of the user and not of a project. Message thread only (file access).
+    bool isSimpleViewSaved() const;
+    bool saveSimpleView(bool simple) const; // false = not saved
     // True while the Cab section is off because an Amp+Cab load switched it off (a later Amp load switches it back on).
     bool isCabAutoDisabled() const noexcept { return cabAutoOff_.load(std::memory_order_relaxed); }
 
@@ -815,6 +818,7 @@ private:
     bool getBool(const char* paramId) const noexcept { return getRaw(paramId) >= 0.5f; }
     void setStatusMessage(const juce::String& msg);
     bool writeAmpCabChoiceSetting() const;
+    bool writeUserSetting(const char* key, const juce::String& value) const;
     void updateReportedLatency();
     void publishPendingValues(); // message thread: CC and loader values the audio already uses -> parameters
 

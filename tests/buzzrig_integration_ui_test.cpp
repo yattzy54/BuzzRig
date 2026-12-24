@@ -881,7 +881,7 @@ bool notPressed(juce::Button& b) {
     static const juce::StringArray texts{"WEB PICK", "BROWSE T3K", "TONE3000 IR", "LOAD IR", "LICENSES"};
     const auto* tip = dynamic_cast<juce::TooltipClient*>(&b);
     const auto text = tip != nullptr ? const_cast<juce::TooltipClient*>(tip)->getTooltip() : juce::String();
-    return ids.contains(b.getComponentID()) || texts.contains(b.getButtonText()) || b.getComponentID().contains("Page")
+    return ids.contains(b.getComponentID()) || texts.contains(b.getButtonText()) || b.getComponentID().contains("Page") || b.getComponentID().startsWith("viewMode") || b.getComponentID() == "changedHint"
         || b.getButtonText().startsWith("TUNER") || text == buzzrig::tips::forControl("presetPrev") || text == buzzrig::tips::forControl("presetNext");
 }
 struct GestureWalk {
@@ -1253,9 +1253,437 @@ void gestures(const juce::File& temp) {
         check(loaded && log.begun() == begun, "GE9 an IR that a program loads writes no gesture", juce::String(loaded ? "loaded, " : "not loaded, ") + juce::String(log.begun() - begun));
     }
 }
+// ---------------- 24-simple ----------------
+// The simple view of the window. `only`: snapshots of both views at 100, 150 and 200 %, nothing else.
+void go(BuzzRigEditor& editor, const TabView& v) {
+    firstOf<Nav>(editor)->onSelectTab(v.tab);
+    if (v.page != nullptr) dynamic_cast<juce::Button*>(byId(editor, v.page))->onClick();
+    tick(editor);
+}
+juce::String nameOf(const TabView& v) { return (juce::String(v.tab).paddedLeft('0', 2) + "-" + juce::String(Nav::tabLabel(v.tab)).toLowerCase() + (v.page != nullptr ? "-" + juce::String(v.page) : juce::String())).replace("/", ""); }
+void simpleShots(const juce::File& shots) {
+    BuzzRigProcessor proc;
+    prepare(proc);
+    auto editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    for (const int pct : {100, 150, 200}) {
+        editor->setUiScale(pct);
+        for (const bool simple : {true, false}) {
+            editor->setSimpleView(simple);
+            for (const auto& v : kAllViews)
+                for (int mode = 0; mode < (juce::String(v.page) == "eqPageMain" ? 4 : 1); ++mode) {
+                    set(proc, P::kEqMode, static_cast<float>(mode));
+                    go(*editor, v);
+                    writePng(*editor, shots.getChildFile((simple ? "simple-" : "advanced-") + nameOf(v) + (mode > 0 ? "-" + juce::String(mode) : juce::String()) + "-" + juce::String(pct) + ".png"));
+                }
+        }
+        editor->setSimpleView(true); // everything on, a few hidden knobs moved, the tempo of the host
+        for (auto* prm : proc.getParameters())
+            if (auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm)) {
+                const auto& id = p->paramID;
+                if (id.endsWith("Bypass") || id.endsWith("_bypass")) prm->setValueNotifyingHost(0.0f);
+                else if ((id.endsWith("On") || id.endsWith("_on")) && id != "tunerMute") prm->setValueNotifyingHost(1.0f);
+                else if (id.endsWith("Fb") || id.endsWith("Hpf") || id.endsWith("Tone") || id.endsWith("feedback") || id.endsWith("Ratio") || id.endsWith("Q") || id == "synth_resonance" || id == "mv_detune" || id == "glitch_chaos" || id == "wowMode" || id == "doublerLayout")
+                    prm->setValueNotifyingHost(0.8f);
+            }
+        for (const float sync : {0.0f, 1.0f}) {
+            for (auto* id : {P::kDlySync, P::kTremSync, P::kRdlSync}) set(proc, id, sync);
+            for (const auto& v : kAllViews) {
+                if (sync > 0.5f && v.tab != Nav::PostFx) continue;
+                set(proc, P::kEqMode, 2.0f);
+                go(*editor, v);
+                tick(*editor);
+                writePng(*editor, shots.getChildFile((sync > 0.5f ? "simplesync-" : "simplechanged-") + nameOf(v) + "-" + juce::String(pct) + ".png"));
+            }
+        }
+        for (auto* prm : proc.getParameters()) prm->setValueNotifyingHost(prm->getDefaultValue());
+    }
+}
+// Parameters under the stage that MIDI Learn can reach now, in the order of the window.
+juce::StringArray stageTargets(BuzzRigEditor& editor) {
+    juce::StringArray out;
+    auto* learn = dynamic_cast<juce::Button*>(byId(editor, "midiLearn"));
+    auto* layer = firstOf<MidiLearnLayer>(editor);
+    learn->setToggleState(true, juce::sendNotificationSync);
+    for (const auto& t : layer->targets()) {
+        const auto y = editor.getLocalArea(layer, t.area).getCentreY();
+        if (y > 154 && y < 678) out.addIfNotAlreadyThere(t.paramId);
+    }
+    learn->setToggleState(false, juce::sendNotificationSync);
+    return out;
+}
+std::vector<std::pair<TabView, int>> simpleViews() { // every page, EQ with each of its four models
+    std::vector<std::pair<TabView, int>> out;
+    for (const auto& v : kAllViews)
+        for (int mode = 0; mode < (juce::String(v.page) == "eqPageMain" ? 4 : 1); ++mode) out.push_back({v, mode});
+    return out;
+}
+juce::String hintsOn(juce::Component& c, juce::Component& root) { // text and tip of every hint on screen
+    juce::String out;
+    for (auto* child : c.getChildren()) {
+        if (auto* h = dynamic_cast<buzzrig::ChangedHint*>(child); h != nullptr && shownUnder(h, &root)) out << h->getButtonText() << " " << h->getTooltip() << "\n";
+        out << hintsOn(*child, root);
+    }
+    return out;
+}
+void simpleView(const juce::File& temp) {
+    BuzzRigProcessor proc;
+    prepare(proc);
+    for (int slot = 2; slot < 6; ++slot) proc.loadBuiltinCab(slot, slot - 2);
+    proc.setCurrentProgram(3);
+    auto editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    auto* view = dynamic_cast<EffectCard::Segments*>(byId(*editor, "viewMode"));
+    check(view != nullptr && !editor->isSimpleView() && view->getSelectedIndex() == 1, "SI1 a window opens in ADVANCED, the switch is there");
+    if (view == nullptr) return;
+    const auto press = [&](int i) { dynamic_cast<juce::Button*>(view->getChildComponent(i))->onClick(); tick(*editor); };
+    const auto views = simpleViews();
+    const auto show = [&](const std::pair<TabView, int>& v) { set(proc, P::kEqMode, static_cast<float>(v.second)); go(*editor, v.first); };
+    const auto label = [](const std::pair<TabView, int>& v) { return nameOf(v.first) + (v.second > 0 ? " " + juce::String(v.second) : juce::String()); };
+    const auto pixels = [&] { // meters of the top bar and the CPU in the footer may move
+        const auto img = editor->createComponentSnapshot(editor->getLocalBounds().withTrimmedTop(154).withTrimmedBottom(110), true, 1.0f);
+        const juce::Image::BitmapData data(img, juce::Image::BitmapData::readOnly);
+        juce::uint64 h = 1469598103934665603ULL;
+        for (int y = 0; y < data.height; ++y) for (int x = 0; x < data.width; ++x) h = (h ^ data.getPixelColour(x, y).getARGB()) * 1099511628211ULL;
+        return h;
+    };
+
+    { // the switch itself
+        juce::StringArray wrong;
+        for (const int pct : {100, 150, 200}) {
+            editor->setUiScale(pct);
+            for (const int mode : {0, 1}) {
+                press(mode);
+                for (int tab = 0; tab < Nav::kTabs; ++tab) {
+                    firstOf<Nav>(*editor)->onSelectTab(tab);
+                    for (int i = 0; i < 2; ++i) {
+                        auto* b = view->getChildComponent(i);
+                        if (editor->getComponentAt(editor->getLocalArea(b, b->getLocalBounds()).getCentre()) != b) wrong.add(juce::String(pct) + " " + Nav::tabLabel(tab));
+                    }
+                }
+            }
+        }
+        editor->setUiScale(100);
+        check(wrong.isEmpty(), "SI2 the switch is free on every tab in both views at 100, 150 and 200 %", wrong.joinIntoString("; "));
+    }
+
+    { // nothing but the window changes
+        std::vector<juce::String> before;
+        std::vector<juce::uint64> art;
+        const auto layout = [&] { // the controls by name, not by which of two apart from each other is in front; the order of the Tab key as it is
+            juce::StringArray places, focus;
+            for (const auto& line : juce::StringArray::fromLines(pageLayout(*editor))) (line.startsWith("focus") ? focus : places).add(line);
+            places.sort(false);
+            return places.joinIntoString("\n") + "\n" + focus.joinIntoString("\n");
+        };
+        for (const auto& v : views) { show(v); before.push_back(layout()); art.push_back(pixels()); }
+        const auto state = stateOf(proc);
+        GestureLog log(proc);
+        juce::StringArray wrong;
+        const auto values = parameterValues(proc);
+        press(0);
+        const bool simple = editor->isSimpleView();
+        press(1);
+        press(0);
+        press(1);
+        if (parameterValues(proc) != values || stateOf(proc) != state || log.begun() != 0 || log.take().isNotEmpty()) wrong.add("parameters");
+        check(simple && wrong.isEmpty() && !editor->isSimpleView(), "SI3 there and back: no parameter, no gesture, the saved project byte for byte");
+        log.paused = true;
+        for (size_t i = 0; i < views.size(); ++i) {
+            press(0);
+            show(views[i]);
+            const auto other = pixels();
+            press(1);
+            if (layout() != before[i]) wrong.add(label(views[i]) + " layout");
+            if (pixels() != art[i]) wrong.add(label(views[i]) + " picture");
+            if (other == art[i]) wrong.add(label(views[i]) + " looks the same in both");
+        }
+        check(wrong.isEmpty(), "SI4 ADVANCED after SIMPLE: every page as before, place for place and pixel for pixel", wrong.joinIntoString("; "));
+        proc.setCurrentProgram(3);
+        press(0);
+        const bool clean = !proc.getProgramStatus().modified;
+        proc.setCurrentProgram(5);
+        proc.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        tick(*editor);
+        check(clean && editor->isSimpleView(), "SI5 the program is not marked as changed; a program or a project does not change the view");
+        press(1);
+    }
+
+    { // the sound
+        BuzzRigProcessor a, b;
+        prepare(a);
+        prepare(b);
+        BuzzRigEditor window(b);
+        window.setVisible(true);
+        const auto ref = render(a, 240);
+        const auto got = render(b, 240, [&](int block, juce::MidiBuffer&) { g_armed = false; if (block % 7 == 0) { window.setSimpleView(!window.isSimpleView()); tick(window); } g_armed = true; });
+        check(ref == got, "SI6 the output is bit-identical while the view is switched");
+    }
+
+    // what is on the stage: every page, its main controls, its switch and Mix
+    press(0);
+    {
+        const std::vector<const char*> expected{
+            "synth_osc_wave synth_cutoff synth_mix synth_bypass",
+            "secPreFxOn compThresh compMix compOn tgRate tgMix tgOn",
+            "secPitchOn airMix wowPedal wowMix wowOn oct1 octDry octOn subLevel",
+            "driveLayout driveSel secDriveOn odDrive odOn drtDist drtOn grindBoost grindOn fuzzAmount fuzzOn pedalNamOn",
+            "hm2Drive hm2On",
+            "secModOn flanger_rate flanger_mix flanger_on phsrRate phsrMix phsrOn chrRate chrMix chrOn preEq1Gain preEq2Gain preEq3Gain preEqOn",
+            "ampUseNam ampGain ampBass ampMid ampTreble ampMaster ampPresence ampDepth ampOutput",
+            "",
+            "eqMode eqSecOn eq65 eq125 eq250 eq500 eq1k eq2k eq4k eq8k eq16k",
+            "eqMode eqSecOn apiLfGain apiLmfGain apiHmfGain apiHfGain",
+            "eqMode eqSecOn sslLfGain sslLmfGain sslHmfGain sslHfGain",
+            "eqMode eqSecOn neveLfGain neveMidGain neveHfGain",
+            "",
+            "cabAOn cabAMicPos cabALevel cabBOn cabBMicPos cabBLevel",
+            "cabCOn cabCLevel cabDOn cabDLevel cabEOn cabELevel cabFOn cabFLevel",
+            "irBallOn irBallFocus",
+            "dlyTime dlyMix dlyOn revDecay revMix revOn shimmerDecay shimmerMix shimmerOn shimmerFreeze",
+            "tremRate tremDepth tremOn rdlTime rdlMix rdlOn",
+            "sfreeze_level sfreeze_hold sfreeze_on",
+            "glitch_grain_len glitch_mix glitch_bypass radio_drive radio_mix radio_bypass mv_key mv_scale mv_voices mv_mix mv_bypass",
+            "crush_bits crush_mix crush_on cloud_density cloud_mix cloud_on"};
+        juce::StringArray wrong;
+        for (size_t i = 0; i < views.size() && i < expected.size(); ++i) {
+            show(views[i]);
+            auto got = stageTargets(*editor);
+            for (int k = got.size(); --k >= 0;) if (got[k].startsWith("tgStep") && got[k] != "tgSteps") got.remove(k); // the pattern
+            auto want = juce::StringArray::fromTokens(expected[i], " ", "");
+            got.sort(false);
+            want.sort(false);
+            if (got != want) wrong.add(label(views[i]) + ": " + got.joinIntoString(" "));
+        }
+        check(views.size() == expected.size() && wrong.isEmpty(), "SI7 each page shows the main control, the switch and Mix of its effects, all learnable", wrong.joinIntoString(" | "));
+    }
+
+    { // the picture
+        juce::StringArray faults, untipped;
+        for (const bool on : {false, true}) {
+            for (auto* id : {P::kDlySync, P::kTremSync, P::kRdlSync}) set(proc, id, on ? 1.0f : 0.0f);
+            for (const auto& v : views) {
+                show(v);
+                for (const auto& f : scaleFaults(*editor, juce::File(), {})) faults.add(label(v) + " " + f);
+                std::vector<juce::Component*> controls;
+                collectControls(*editor, *editor, controls);
+                for (auto* c : controls) {
+                    const auto area = editor->getLocalArea(c, c->getLocalBounds());
+                    auto* top = editor->getComponentAt(area.getCentre());
+                    if (!editor->getLocalBounds().contains(area) || (c->isEnabled() && top != c && !c->isParentOf(top))) faults.add(label(v) + " not reached: " + c->getComponentID() + " " + area.toString());
+                    if (auto* tip = dynamic_cast<juce::TooltipClient*>(c); (tip == nullptr || tip->getTooltip().isEmpty()) && area.getCentreY() > 154
+                        && dynamic_cast<EffectCard::Segments*>(c->getParentComponent()) == nullptr) untipped.addIfNotAlreadyThere(label(v) + " " + c->getComponentID());
+                }
+            }
+        }
+        for (auto* id : {P::kDlySync, P::kTremSync, P::kRdlSync}) set(proc, id, 0.0f);
+        check(faults.isEmpty(), "SI8 at 100, 150 and 200 %, free time and host tempo: nothing lies on anything, every control is reached", faults.joinIntoString("; ").substring(0, 1500));
+        check(untipped.isEmpty(), "SI9 every control on screen has its tip", untipped.joinIntoString("; "));
+    }
+
+    { // planned modules (R15): there, named, inactive
+        juce::StringArray wrong;
+        int seen = 0;
+        for (const auto& v : views) {
+            show(v);
+            const std::function<void(juce::Component&)> look = [&](juce::Component& c) {
+                for (auto* child : c.getChildren()) {
+                    auto* card = dynamic_cast<EffectCard*>(child);
+                    if (card == nullptr) { look(*child); continue; }
+                    if (card->getState() != EffectCard::State::NotConnected || !shownUnder(card, editor.get())) continue;
+                    ++seen;
+                    if (card->isEnabled() || card->getBox().getHeight() != 48 || card->stateText() != "NOT CONNECTED") wrong.add(card->getComponentID());
+                    for (auto* part : card->getChildren()) if (part->isVisible()) wrong.add(card->getComponentID() + " " + part->getComponentID());
+                }
+            };
+            look(*editor);
+        }
+        check(seen == 7 && wrong.isEmpty(), "SI10 the seven planned modules stand on their pages as strips with their names, inactive", juce::String(seen) + "; " + wrong.joinIntoString("; "));
+    }
+
+    { // changed controls behind the view
+        const auto effectsOn = [&](const juce::String& id) {
+            for (auto* prm : proc.getParameters())
+                if (auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm)) {
+                    const auto& own = p->paramID;
+                    const bool on = (own.endsWith("On") || own.endsWith("_on")) && own != "irBallOn" && own != "hm2On";
+                    prm->setValueNotifyingHost(own.endsWith("_bypass") ? 0.0f : on ? 1.0f : prm->getDefaultValue());
+                }
+            if (id.startsWith("fuzz") || id.startsWith("hm2")) { set(proc, P::kDriveLayout, 1.0f); set(proc, P::kDriveSel, 3.0f); }
+            if (id.startsWith("hm2")) set(proc, P::kHm2On, 1.0f);
+        };
+        juce::StringArray wrong, quiet;
+        int hidden = 0;
+        for (const auto& v : views) {
+            effectsOn({});
+            press(1);
+            show(v);
+            const auto all = stageTargets(*editor);
+            press(0);
+            tick(*editor);
+            if (hintsOn(*editor, *editor).isNotEmpty()) wrong.add(label(v) + " says something with all at default: " + hintsOn(*editor, *editor));
+            const auto kept = stageTargets(*editor);
+            for (const auto& id : all) {
+                if (kept.contains(id)) continue;
+                if (id == P::kIrBallRotation || id == P::kIrBallTilt // the ball itself shows them
+                    || id == P::kPedalNamIn || id == P::kPedalNamOut // no model here
+                    || id == P::kDlyNote || id == P::kTremNote || id == P::kRdlNote) { quiet.addIfNotAlreadyThere(id); continue; } // on screen while they do something
+                ++hidden;
+                effectsOn(id);
+                if (id == "glitch_free_bpm") set(proc, "glitch_sync_daw", 0.0f);
+                set(proc, P::kEqMode, static_cast<float>(v.second));
+                auto* prm = proc.getAPVTS().getParameter(id);
+                prm->setValueNotifyingHost(prm->getDefaultValue() > 0.5f ? 0.0f : 1.0f);
+                tick(*editor); // the state of a card
+                tick(*editor); // and what is said on it
+                const auto said = hintsOn(*editor, *editor);
+                if (!said.contains(prm->getName(40))) wrong.add(label(v) + " " + id + ": " + (said.isEmpty() ? "nothing" : said));
+                for (auto* other : proc.getParameters()) // all off: it is not heard
+                    if (auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*>(other)) {
+                        if (p->paramID.endsWith("On") || p->paramID.endsWith("_on")) other->setValueNotifyingHost(0.0f);
+                        if (p->paramID.endsWith("_bypass")) other->setValueNotifyingHost(1.0f);
+                    }
+                tick(*editor);
+                tick(*editor);
+                if (hintsOn(*editor, *editor).isNotEmpty()) wrong.add(label(v) + " " + id + " while all is off");
+            }
+        }
+        check(hidden > 90 && wrong.isEmpty(), "SI11 every hidden control that is moved while its effect runs is told on its card, by name; with the effect off it is not",
+              juce::String(hidden) + " controls, told otherwise: " + quiet.joinIntoString(" ") + "; " + wrong.joinIntoString("; ").substring(0, 1500));
+        effectsOn({});
+        set(proc, P::kOdTone, 9.0f);
+        go(*editor, {Nav::Drive, "drivePageMain"});
+        buzzrig::ChangedHint* hint = nullptr;
+        const std::function<void(juce::Component&)> find = [&](juce::Component& c) { for (auto* child : c.getChildren()) { if (auto* h = dynamic_cast<buzzrig::ChangedHint*>(child); h != nullptr && shownUnder(h, editor.get())) hint = h; find(*child); } };
+        find(*editor);
+        const auto state = stateOf(proc);
+        if (hint != nullptr) hint->onClick();
+        check(hint != nullptr && hint->getButtonText() == "1 CHANGED IN ADVANCED" && !editor->isSimpleView() && view->getSelectedIndex() == 1 && stateOf(proc) == state, "SI12 a click on it opens ADVANCED and changes nothing else");
+        press(0);
+    }
+
+    { // hidden controls go on working
+        set(proc, P::kCompRatio, 8.0f); // the host
+        proc.getMidiLearn().set(44, P::kDrtFilter);
+        juce::AudioBuffer<float> buf(2, kBlock);
+        juce::MidiBuffer midi;
+        midi.addEvent(cc(44, 127), 0);
+        buf.clear();
+        proc.processBlock(buf, midi);
+        proc.performHousekeeping();
+        tick(*editor);
+        const float filter = get(proc, P::kDrtFilter);
+        const auto* ratio = dynamic_cast<juce::Slider*>(byId(*editor, P::kCompRatio));
+        const auto* knob = dynamic_cast<juce::Slider*>(byId(*editor, P::kDrtFilter));
+        check(std::abs(filter - 10.0f) < 0.01f && ratio != nullptr && !ratio->isVisible() && std::abs(ratio->getValue() - 8.0) < 0.01 && knob != nullptr && std::abs(knob->getValue() - 10.0) < 0.01,
+              "SI13 automation and a learned CC of hidden knobs reach the sound and the knobs", juce::String(filter, 2));
+        proc.getMidiLearn().clear();
+
+        go(*editor, {Nav::PostFx, "postFxPageTime"});
+        auto* time = byId(*editor, P::kDlyTime);
+        auto* note = byId(*editor, P::kDlyNote);
+        const bool free = time->isVisible() && !note->isVisible();
+        set(proc, P::kDlySync, 1.0f);
+        tick(*editor);
+        const bool host = !time->isVisible() && note->isVisible() && note->isEnabled();
+        set(proc, P::kDlySync, 0.0f);
+        tick(*editor);
+        check(free && host && time->isVisible() && !note->isVisible(), "SI14 while DELAY follows the host its note stands in the place of TIME");
+
+        GestureLog log(proc);
+        press(1);
+        go(*editor, {Nav::Drive, "drivePageMain"});
+        auto* tone = byId(*editor, P::kOdTone);
+        tone->mouseDown(mouseAt(*tone, {20.0f, 20.0f}));
+        tone->mouseDrag(mouseAt(*tone, {20.0f, 5.0f}));
+        const auto open = log.stillOpen();
+        editor->setSimpleView(true);
+        check(open == juce::StringArray{P::kOdTone} && log.stillOpen().isEmpty() && log.take().isEmpty(), "SI15 a knob that is hidden while it is held closes its gesture");
+    }
+
+    { // keys, panels
+        press(1);
+        view->keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
+        const bool there = editor->isSimpleView();
+        juce::StringArray wrong;
+        for (auto* c : juce::KeyboardFocusTraverser().getAllComponents(editor->getChildComponent(0))) if (!shownUnder(c, editor.get())) wrong.add(c->getComponentID());
+        auto* chug = byId(*editor, "chugAdv");
+        auto* gate = byId(*editor, "gateAdv");
+        const auto toggle = [&](juce::Component* b) { dynamic_cast<juce::Button*>(b)->setToggleState(true, juce::sendNotificationSync); tick(*editor); };
+        auto* chugPanel = firstOf<buzzrig::ChugAdvPanel>(*editor);
+        auto* gatePanel = firstOf<buzzrig::StudioGatePanel>(*editor);
+        toggle(chug);
+        const bool one = chugPanel->isVisible();
+        toggle(gate);
+        const bool two = gatePanel->isVisible() && !chugPanel->isVisible();
+        press(1);
+        press(0);
+        const bool stays = gatePanel->isVisible();
+        const bool closed = editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && !gatePanel->isVisible();
+        view->keyPressed(juce::KeyPress(juce::KeyPress::rightKey));
+        check(there && wrong.isEmpty() && one && two && stays && closed && !editor->isSimpleView(), "SI16 arrows switch the view, Tab finds only what is shown, one panel at a time, Escape closes it", wrong.joinIntoString(" "));
+    }
+
+    { // every action in the simple view
+        press(0);
+        GestureLog log(proc);
+        GestureWalk walk{proc, *editor, log, {}, {}, 0, {}};
+        for (const auto& v : views) {
+            log.host(P::kEqMode, static_cast<float>(v.second));
+            log.host(P::kDriveLayout, 1.0f);
+            walk.go(v.first);
+            walk.all(v.first);
+        }
+        juce::StringArray never;
+        for (const auto& id : walk.expected) if (log.whole(id.toRawUTF8()) == 0) never.add(id);
+        for (auto* id : {P::kAmpSecOn, P::kEqSecOn}) never.removeString(id);
+        check(walk.faults.isEmpty() && never.isEmpty() && walk.expected.size() > 80, "SI17 every action on every control of SIMPLE writes whole gestures, each control moves its parameter",
+              juce::String(walk.actions) + " actions, " + juce::String(walk.expected.size()) + " parameters; " + walk.faults.joinIntoString("; ").substring(0, 900) + " never " + never.joinIntoString(" "));
+    }
+
+    { // the settings of the user
+        const auto file = temp.getChildFile("view-settings.json");
+        file.replaceWithText("{\"ampCabChoice\": \"keep\", \"other\": 7}");
+        BuzzRigProcessor a(file), plain;
+        const auto state = stateOf(a);
+        {
+            BuzzRigEditor w(a);
+            dynamic_cast<juce::Button*>(dynamic_cast<EffectCard::Segments*>(byId(w, "viewMode"))->getChildComponent(0))->onClick();
+        }
+        const auto saved = juce::JSON::parse(file);
+        BuzzRigProcessor b(file);
+        BuzzRigEditor w(b), other(plain);
+        const bool opened = w.isSimpleView() && !other.isSimpleView() && dynamic_cast<EffectCard::Segments*>(byId(w, "viewMode"))->getSelectedIndex() == 0;
+        w.setSimpleView(false); // not the button: not saved
+        const auto kept = juce::JSON::parse(file);
+        dynamic_cast<juce::Button*>(dynamic_cast<EffectCard::Segments*>(byId(w, "viewMode"))->getChildComponent(0))->onClick();
+        dynamic_cast<juce::Button*>(dynamic_cast<EffectCard::Segments*>(byId(w, "viewMode"))->getChildComponent(1))->onClick();
+        const auto back = juce::JSON::parse(file);
+        file.replaceWithText("not json");
+        BuzzRigProcessor c(file);
+        BuzzRigEditor broken(c);
+        check(saved["view"].toString() == "simple" && saved["ampCabChoice"].toString() == "keep" && static_cast<int>(saved["other"]) == 7 && opened && kept["view"].toString() == "simple"
+                  && back["view"].toString() == "advanced" && !broken.isSimpleView() && stateOf(a) == state && b.getAmpCabChoice() == buzzrig::AmpCabChoice::KeepCab,
+              "SI18 the view is kept for all windows of the user beside the other settings, never in the project; a broken file means ADVANCED");
+    }
+}
 } // namespace
 
 int main(int argc, char** argv) {
+    if (argc > 2 && juce::String(argv[1]) == "--simple-shots") {
+        const juce::ScopedJuceInitialiser_GUI init;
+        simpleShots(juce::File(argv[2]));
+        return 0;
+    }
+    if (argc > 1 && juce::String(argv[1]) == "--simple") { // this section alone
+        const juce::ScopedJuceInitialiser_GUI init;
+        const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig-simple-" + juce::Uuid().toString());
+        dir.createDirectory();
+        simpleView(dir);
+        dir.deleteRecursively();
+        std::cout << g_pass << " PASS, " << g_fail << " FAIL" << std::endl;
+        return g_fail == 0 ? 0 : 1;
+    }
     juce::ScopedJuceInitialiser_GUI init;
     const juce::File shots = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
     if (argc > 1) shots.createDirectory();
@@ -4445,6 +4873,7 @@ int main(int argc, char** argv) {
 
     // ---------------- 16-gestures ----------------
     gestures(temp);
+    simpleView(temp);
 
     // ---------------- readouts ----------------
     {

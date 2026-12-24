@@ -11,6 +11,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "buzzrig/ui/BuzzRigLookAndFeel.h"
@@ -189,9 +190,25 @@ public:
         repaint();
     }
 
+    // 24-simple. The controls that stay in the simple view and their places in the box, all others are hidden; nullopt: the full
+    // card. A card that is not connected shows its name and that it does nothing, in a box as low as one likes.
+    struct Place { juce::String id; juce::Rectangle<int> bounds; };
+    void setSimple(std::optional<std::vector<Place>> places) {
+        simple_ = std::move(places);
+        for (auto& p : parts_) {
+            const bool shown = !simple_ || placeOf(p.id) != nullptr;
+            p.main->setVisible(shown);
+            if (p.title) p.title->setVisible(shown);
+        }
+        resized();
+        repaint();
+    }
+    bool shows(const juce::String& id) const { return !simple_ || placeOf(id) != nullptr; }
+
     void resized() override {
         for (size_t i = 0; i < parts_.size(); ++i) {
-            const auto b = spec_.controls[i].bounds.translated(kMargin, kMargin);
+            const auto* place = placeOf(parts_[i].id);
+            const auto b = (place != nullptr ? place->bounds : spec_.controls[i].bounds).translated(kMargin, kMargin);
             parts_[i].main->setBounds(b);
             if (auto* title = parts_[i].title.get()) { // a long title is wider than a narrow control: keep it whole
                 const int w = juce::jmax(b.getWidth() + 28, juce::roundToInt(juce::GlyphArrangement::getStringWidth(
@@ -205,6 +222,7 @@ public:
         const auto box = getLocalBounds().toFloat().reduced(static_cast<float>(kMargin));
         const bool live = state_ != State::NotConnected;
         const bool on = state_ == State::Working;
+        if (simple_ && !live) return paintStrip(g, box);
         drawStompboxChassis(g, box, juce::Colour{live ? 0xff2b2f35u : 0xff1d2025u},
                             juce::Colour{live ? 0xff14161au : 0xff101114u}, 10.0f, false, live);
 
@@ -242,8 +260,9 @@ public:
         // a hairline on both sides of a group caption, over the width of its group
         g.setColour(tokens::border::strong.withAlpha(live ? 1.0f : kGhostText));
         for (const auto& c : spec_.controls) {
-            if (c.kind != Kind::Label) continue;
-            const auto area = c.bounds.translated(kMargin, kMargin).toFloat();
+            if (c.kind != Kind::Label || !shows(c.id)) continue;
+            const auto* place = placeOf(c.id);
+            const auto area = (place != nullptr ? place->bounds : c.bounds).translated(kMargin, kMargin).toFloat();
             const float text = juce::GlyphArrangement::getStringWidth(tokens::typography::displayFont(
                                    10.0f, true, tokens::typography::labelTracking), c.label);
             const float side = (area.getWidth() - text) * 0.5f - 10.0f;
@@ -258,6 +277,24 @@ public:
     }
 
 private:
+    const Place* placeOf(const juce::String& id) const {
+        if (simple_)
+            for (const auto& p : *simple_)
+                if (p.id == id) return &p;
+        return nullptr;
+    }
+    // A planned module in the simple view: still there, inactive and named (R15), without the controls it will have.
+    void paintStrip(juce::Graphics& g, juce::Rectangle<float> box) const {
+        drawInsetPanel(g, box, 6.0f, juce::Colour{0xff17191d}, tokens::border::strong, false);
+        const auto text = box.reduced(16.0f, 0.0f);
+        g.setColour(tokens::text::muted);
+        g.setFont(tokens::typography::displayFont(16.0f, true, 0.05f));
+        g.drawText(spec_.title, text, juce::Justification::centredLeft);
+        g.setColour(kWarning().withAlpha(0.8f));
+        g.setFont(tokens::typography::monoFont(10.0f, true));
+        g.drawText(kCaption, text, juce::Justification::centredRight);
+    }
+
     static constexpr float kGhost = 0.55f;     // greyed but readable: the control groups of the module
     static constexpr float kGhostText = 0.85f; // their captions stay legible: the text is secondary grey already
     static juce::Colour kWarning() { return juce::Colour{0xffffb84d}; }
@@ -392,6 +429,7 @@ private:
 
     Grey grey_; // declared before the parts that point to it
     const Spec spec_;
+    std::optional<std::vector<Place>> simple_;
     State state_ = State::NotConnected;
     juce::String stateLabel_;
     std::vector<Part> parts_;

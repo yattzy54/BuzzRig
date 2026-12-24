@@ -23,6 +23,7 @@
 #include "ui/FlangerCard.h"
 #include "ui/AirCard.h"
 #include "ui/PageSwitch.h"
+#include "ui/SimpleView.h"
 #include "ui/SpectralFreezeCard.h"
 #include "ui/TipTexts.h"
 #include "ui/TipWindow.h"
@@ -76,6 +77,9 @@ public:
     static juce::String eqCurveStatus(int eqMode, bool sslIsG);
     // The two "dB/OCT" texts of the SSL faceplate (0 = HPF, 1 = LPF), in canvas coordinates (public for the headless test).
     static juce::Rectangle<int> sslSlopeCaption(int filter);
+    // 24-simple. Not a parameter, not in the project. The buttons also save the choice for all windows of the user.
+    void setSimpleView(bool simple);
+    bool isSimpleView() const noexcept { return simple_; }
     static constexpr int kBaseWidth = 1140, kBaseHeight = 780;
 
 private:
@@ -103,6 +107,8 @@ private:
 
     void paintCanvas(juce::Graphics& g);
     void paintDriveStage(juce::Graphics& g);
+    struct PedalState { juce::String text; bool runs; };
+    PedalState drivePedalState(int pedal) const; // OD, DIRT, GRIT, FUZZ
     void paintPreFxStage(juce::Graphics& g);
     void updateCompMeter();
     void paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
@@ -204,6 +210,27 @@ private:
     void paintReverseCard(juce::Graphics& g);
     void refreshReverseUI();
     float reverseShownMs() const; // what the line really uses (Host: after the 100..2000 ms clamp)
+
+    // 24-simple
+    void setupSimpleView();
+    void layoutSimple();        // after the full layout: moves what stays, hides the rest
+    void refreshSimpleView();   // what is changed behind the hidden controls; a note list in place of a time knob
+    std::array<bool, 3> simpleSync() const; // DELAY, TREMOLO, REVERSE follow the host tempo
+    void paintSimpleStage(juce::Graphics& g);
+    void paintSimpleCard(juce::Graphics& g, juce::Rectangle<int> box, const juce::String& title, const PedalState& state, juce::Colour ink,
+                         const juce::StringArray& plates);
+    void paintSimpleEq(juce::Graphics& g, juce::Rectangle<float> eqBox, int eqMode);
+    SimpleGroup& addSimpleGroup(juce::Component& parent, std::function<bool()> runs, std::initializer_list<KnobUnit*> knobs,
+                                std::initializer_list<juce::Component*> others = {});
+    bool simple_ = false, simpleLaidOut_ = false;
+    std::array<bool, 3> simpleSyncShown_{};
+    EffectCard::Segments viewSwitch_{"viewMode", {"SIMPLE", "ADVANCED"}};
+    std::vector<std::unique_ptr<SimpleGroup>> simpleGroups_;
+    SimpleGroup *sgComp_ = nullptr, *sgTrance_ = nullptr, *sgWow_ = nullptr, *sgOct_ = nullptr, *sgPhaser_ = nullptr, *sgChorus_ = nullptr;
+    std::array<SimpleGroup*, 4> sgDrive_{}, sgEq_{};
+    SimpleGroup *sgPedalNam_ = nullptr, *sgAmp_ = nullptr, *sgEqPlace_ = nullptr, *sgCabA_ = nullptr, *sgCabB_ = nullptr, *sgCabSum_ = nullptr;
+    SimpleGroup *sgDelay_ = nullptr, *sgReverb_ = nullptr, *sgShimmer_ = nullptr, *sgTremolo_ = nullptr, *sgReverse_ = nullptr;
+    std::vector<std::pair<EffectCard*, SimpleGroup*>> sgCards_;
 
     BuzzRigProcessor& processor_;
     BuzzRigLookAndFeel lnf_;
