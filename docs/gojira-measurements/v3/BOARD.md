@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 318** · ✅ 71 · 🟡 176 · 🔄 9 · ➡️ 0 · ⬜ 61 · ⛔ 1
+**Всего 318** · ✅ 71 · 🟡 176 · 🔄 9 · ➡️ 0 · ⬜ 62 · ⛔ 0
 
 ## Сейчас в работе (9)
 
@@ -77,7 +77,7 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (40)
+## Ждут зависимости или решения (41)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -88,6 +88,7 @@
 | ⬜ [`09-hq-envelope`](TASKS.md) | Резерв X5 | Проверить сохранение тембра гитары в HQ | 09-hq-phase |
 | 🟡 [`04-chug-chain`](TASKS.md) | 1.0 R4a | Вес и атака после компрессора, Drive и AMP | 04-chug-labels! |
 | 🟡 [`04-chug-meter`](TASKS.md) | 1.0 R4a | Индикация ослабления активного движка TIGHT | 16-ui-gate |
+| ⬜ [`04-chug-sub-out`](TASKS.md) | Резерв X4 | Убрать октавный голос и добавочную задержку CHUG | 04-chug-idle! |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`24-legacy-remove`](TASKS.md) | 1.0 R4 | Убрать поддержку старых проектов | 16-ui-synth-controls |
@@ -121,12 +122,6 @@
 | ⬜ [`16-ui-locks`](TASKS.md) | 1.5 U6 | Блокировка настроек при выборе пресета | 16-ui-history, 24-bank |
 | ⬜ [`16-ui-preview`](TASKS.md) | 1.5 U6 | Прослушивание пресетов с возвратом | 16-ui-history, 24-bank |
 | ⬜ [`16-ui-live`](TASKS.md) | 1.5 U6 | Live View для игры | 16-ui-nav |
-
-## Заблокированы (1)
-
-| ID | Волна | Задача |
-|---|---|---|
-| ⛔ [`04-chug-sub-out`](TASKS.md) | Резерв X4 | Убрать октавный голос и добавочную задержку CHUG |
 
 <!-- overview:end -->
 
@@ -200,7 +195,7 @@
 - 🟡 `04-chug-chain` — Вес и атака после компрессора, Drive и AMP ([отчёт](iterations/04-chug-chain.md))
 - 🟡 `04-chug-idle` — Стоимость октавного голоса при Sub Mix 0 % ([отчёт](iterations/04-chug-idle.md))
 - 🟡 `04-chug-meter` — Индикация ослабления активного движка TIGHT ([отчёт](iterations/04-chug-meter.md))
-- ⛔ `04-chug-sub-out` — Убрать октавный голос и добавочную задержку CHUG ([отчёт](iterations/04-chug-sub-out.md))
+- ⬜ `04-chug-sub-out` — Убрать октавный голос и добавочную задержку CHUG ([отчёт](iterations/04-chug-sub-out.md))
 - 🟡 `04-chug-focus` — Low Cut и Focus для низких строев ([отчёт](iterations/04-chug-focus.md))
 - 🟡 `04-chug-recovery` — Независимое время возврата низа ([отчёт](iterations/04-chug-recovery.md))
 - 🟡 `04-chug-adaptive` — Возврат низа по интервалам между ударами ([отчёт](iterations/04-chug-adaptive.md))
