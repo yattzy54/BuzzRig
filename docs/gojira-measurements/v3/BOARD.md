@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 274** · ✅ 68 · 🟡 161 · 🔄 5 · ➡️ 0 · ⬜ 40 · ⛔ 0
+**Всего 280** · ✅ 68 · 🟡 161 · 🔄 5 · ➡️ 0 · ⬜ 46 · ⛔ 0
 
 ## Сейчас в работе (5)
 
@@ -26,15 +26,17 @@
 | 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
 | 🔄 [`20-voice-time`](TASKS.md) | 1.0 R2 | Расстройка и задержка каждого голоса Multivoicer |
 
-## Можно брать по порядку волн (6)
+## Можно брать по порядку волн (8)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия |
-| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
+| ⬜ [`11-cab-blends`](TASKS.md) | 1.0 R3 | Заводские смеси микрофонов |
+| ⬜ [`11-nam-calibration`](TASKS.md) | 1.0 R3 | Калибровка существующего NAM-тракта |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
+| ⬜ [`21-amp-dynamics`](TASKS.md) | 1.5 E1 | Реакция усилителя на игру |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 
 ## Резерв по запросу (1)
@@ -43,7 +45,7 @@
 |---|---|---|
 | ⬜ [`11-piezo`](TASKS.md) | Резерв X2 | Piezo отдельным путём |
 
-## Нужен человек (11)
+## Нужен человек (13)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -53,13 +55,15 @@
 | 🟡 [`00b-v4`](TASKS.md) | MVP M1 | настоящий проект v4 | можно сейчас |
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
-| ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
+| ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen, 22-tone-benchmark |
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 16-ui-verify |
+| ⬜ [`11-cab-real-ab`](TASKS.md) | 1.0 R3 | Расчётные и физически снятые IR | 11-cab-blends |
+| ⬜ [`11-cab-capture`](TASKS.md) | 1.5 E1 | Собственные или заказные снятые IR | 11-cab-real-ab! |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (25)
+## Ждут зависимости или решения (27)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -68,7 +72,9 @@
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`24-legacy-remove`](TASKS.md) | 1.0 R4 | Убрать поддержку старых проектов | 20-voice-edit, 20-voice-time, 16-ui-synth-controls |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
+| ⬜ [`22-tone-benchmark`](TASKS.md) | 1.0 R5 | Десять сценариев готового звука | 24-bank, 22-host-final |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
+| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 11-cab-blends |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings |
@@ -270,7 +276,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 3/23 готово, 18 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 3/27 готово, 18 частично</summary>
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
@@ -283,6 +289,10 @@
 - 🟡 `11-cab-align` — кнопка ALIGN на CAB: предложить, применить, отменить; шаг задержки 0,01 мс; осталось: хост, слух ([отчёт](iterations/11-cab-align.md))
 - 🟡 `11-cab-dynamics` — DYNAMICS после суммы IR, при 0 % побитно; осталось: хост, слух ([отчёт](iterations/11-cab-dynamics.md))
 - 🟡 `11-cab-mics` — шесть микрофонов в списках CAB A и B, лицензия указана (R95); осталось: слух, хост ([отчёт](iterations/11-cab-mics.md))
+- ⬜ `11-cab-capture` — Собственные или заказные снятые IR
+- ⬜ `11-nam-calibration` — Калибровка существующего NAM-тракта
+- ⬜ `11-cab-real-ab` — Расчётные и физически снятые IR
+- ⬜ `11-cab-blends` — Заводские смеси микрофонов
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
 - 🟡 `11-conv-race` — гонка при загрузке IR во время игры; осталось: хост, слух ([отчёт](iterations/11-conv-race.md))
 - 🟡 `11-cab-double` — шум фильтров −138 дБ и ниже, встроенные IR побитно прежние; осталось: хост, слух ([отчёт](iterations/11-cab-double.md))
@@ -438,12 +448,13 @@
 </details>
 
 <details>
-<summary><b>21 · Расширения</b> — 1/8 готово, 6 частично</summary>
+<summary><b>21 · Расширения</b> — 1/9 готово, 6 частично</summary>
 
 - 🟡 `21-sub-block` — SUB подключён на PITCH, закрывается с GATE и STUDIO GATE, по умолчанию 0; осталось: хост, слух ([отчёт](iterations/21-sub-block.md))
 - 🟡 `21-sub-oct` — замеры SUB с OCT готовы, DSP не менялся: на B01 при OCT и SUB 100 % запас −0,25 дБ, раздельные ручки оставить; осталось: слух ([отчёт](iterations/21-sub-oct.md))
 - 🟡 `21-sag` — просадка около 1 дБ после пачки −6 dBFS, нынешнего каскада хватает, ручку не добавлять; DSP не менялся; осталось: слух ([отчёт](iterations/21-sag.md))
 - ✅ `21-nfb` — сравнение усилителя на разных уровнях: форма Presence и Depth отличается, подгонка в `21-presence-shape` ([отчёт](iterations/21-nfb.md))
+- ⬜ `21-amp-dynamics` — Реакция усилителя на игру
 - 🟡 `21-presence-shape` — Presence и Depth у RHYTHM повторяют RST, расхождение до 0,56 дБ вместо 6,09 (R97); осталось: слух, хост ([отчёт](iterations/21-presence-shape.md))
 - ⬜ `21-dual-chain` — две независимые ветви Amp/Cab с выравниванием, панорамой, mute/solo
 - 🟡 `21-hm2` — HM-2 подключена в раскладке Studio, по умолчанию выключена; осталось: хост, слух; гармоники — `21-hm2-fit` ([отчёт](iterations/21-hm2.md))
@@ -451,10 +462,11 @@
 </details>
 
 <details>
-<summary><b>22 · Поставка и M9</b> — 0/8 готово, 1 частично</summary>
+<summary><b>22 · Поставка и M9</b> — 0/9 готово, 1 частично</summary>
 
 - ⬜ `22-loopback` — физический loopback интерфейса (Live / HQ / bypass)
 - ⬜ `22-ab` — слепое сравнение Gojira/BuzzRig в REAPER на DI A01–B02 и новых DI
+- ⬜ `22-tone-benchmark` — Десять сценариев готового звука
 - ⬜ `22-release` — тест 9 пакетов, форматов, миграций, лицензий и CPU
 - ⬜ `22-host-sats` — сателлиты и вкладки в живом REAPER
 - 🟡 `22-host-prep` — офлайн-часть готова: проекты, auval 11/11, чек-листы; осталось: прогон в REAPER ([отчёт](iterations/22-host-prep.md))
