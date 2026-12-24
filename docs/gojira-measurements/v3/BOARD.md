@@ -14,33 +14,33 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 249** · ✅ 53 · 🟡 141 · 🔄 3 · ➡️ 0 · ⬜ 52 · ⛔ 0
+**Всего 249** · ✅ 53 · 🟡 141 · 🔄 4 · ➡️ 0 · ⬜ 51 · ⛔ 0
 
-## Сейчас в работе (3)
+## Сейчас в работе (4)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`11-amp-voices`](TASKS.md) | 1.0 R3 | четыре усилителя с разным характером |
 | 🔄 [`11-buzz-mzero`](TASKS.md) | 1.0 R3 | BUZZ под Mezzabarba MZero Overdrive |
+| 🔄 [`16-ui-prototype`](TASKS.md) | 1.0 U2 | Макеты PITCH, DRIVE и оболочки |
 | 🔄 [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
 
-## Можно брать по порядку волн (5)
+## Можно брать по порядку волн (6)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
+| ⬜ [`16-ui-rig-safe`](TASKS.md) | 1.0 U1 | Защита копирования RIG A/B |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 
-## Резерв по запросу (3)
+## Резерв по запросу (1)
 
 | ID | Волна | Задача |
 |---|---|---|
 | ⬜ [`11-piezo`](TASKS.md) | Резерв X2 | Piezo отдельным путём |
-| ⬜ [`16-ui-rig-safe`](TASKS.md) | Резерв U1 | Защита копирования RIG A/B |
-| ⬜ [`16-ui-prototype`](TASKS.md) | Резерв U2 | Макеты PITCH, DRIVE и оболочки |
 
 ## Нужен человек (12)
 
@@ -54,10 +54,10 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics, 16-ui-verify |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
-| ⬜ [`16-ui-decision`](TASKS.md) | Резерв U2 | Выбор компоновки владельцем | 16-ui-prototype! |
-| ⬜ [`16-ui-accept`](TASKS.md) | Резерв U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
+| ⬜ [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | 16-ui-prototype! |
+| ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
 ## Ждут зависимости или решения (34)
 
@@ -75,28 +75,28 @@
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 11-amp-voices, 11-buzz-mzero |
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
-| ⬜ [`16-ui-preset-mark`](TASKS.md) | Резерв U1 | Изменения пользовательского пресета | 16-ui-rig-safe |
-| ⬜ [`16-ui-tokens`](TASKS.md) | Резерв U2 | Цвет, типографика и геометрия | 16-ui-decision!, 24-simple |
-| ⬜ [`16-ui-pedal`](TASKS.md) | Резерв U2 | Общий корпус и приборы OCT | 16-ui-tokens |
-| ⬜ [`16-ui-states`](TASKS.md) | Резерв U2 | Причины bypass и доступность | 16-ui-pedal |
-| ⬜ [`16-ui-nav`](TASKS.md) | Резерв U3 | Навигация, фокус и области нажатия | 16-ui-states |
-| ⬜ [`16-ui-settings`](TASKS.md) | Резерв U3 | Settings и масштаб окна | 16-ui-nav |
-| ⬜ [`16-ui-brand`](TASKS.md) | Резерв U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
-| ⬜ [`16-ui-pitch`](TASKS.md) | Резерв U4 | SUB + AIR и гармонии | 16-ui-nav |
-| ⬜ [`16-ui-drive`](TASKS.md) | Резерв U4 | DRIVE и компактный Pedal NAM | 16-ui-pitch, 16-ui-nav |
-| ⬜ [`16-ui-gate`](TASKS.md) | Резерв U4 | Педаль Noise Gate и PRE-FX | 16-ui-drive, 16-ui-nav |
-| ⬜ [`16-ui-boost`](TASKS.md) | Резерв U4 | Педаль BOOST и быстрый доступ | 16-ui-gate, 16-ui-drive |
-| ⬜ [`16-ui-mod-eq`](TASKS.md) | Резерв U4 | MOD, Pre-EQ и Console EQ | 16-ui-boost, 16-ui-nav |
-| ⬜ [`16-ui-post`](TASKS.md) | Резерв U4 | Страницы POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch |
-| ⬜ [`16-ui-amp-cab`](TASKS.md) | Резерв U4 | AMP, CAB и восстановление файлов | 16-ui-post, 16-ui-brand, 16-ui-nav |
-| ⬜ [`16-ui-synth-controls`](TASKS.md) | Резерв U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
-| ⬜ [`16-ui-chain`](TASKS.md) | Резерв U5 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
-| ⬜ [`16-ui-verify`](TASKS.md) | Резерв U5 | Регрессия дизайн-системы | 16-ui-chain, 16-ui-settings, 16-ui-rig-safe, 16-ui-preset-mark |
-| ⬜ [`16-ui-history`](TASKS.md) | Резерв U6 | История Undo и Redo | 16-ui-rig-safe, 16-ui-preset-mark, 16-ui-nav |
-| ⬜ [`16-ui-actions`](TASKS.md) | Резерв U6 | Действия отдельной педали | 16-ui-history |
-| ⬜ [`16-ui-locks`](TASKS.md) | Резерв U6 | Блокировка настроек при выборе пресета | 16-ui-history, 24-bank |
-| ⬜ [`16-ui-preview`](TASKS.md) | Резерв U6 | Прослушивание пресетов с возвратом | 16-ui-history, 24-bank |
-| ⬜ [`16-ui-live`](TASKS.md) | Резерв U6 | Live View для игры | 16-ui-states, 16-ui-nav |
+| ⬜ [`16-ui-preset-mark`](TASKS.md) | 1.0 U1 | Изменения пользовательского пресета | 16-ui-rig-safe |
+| ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия | 16-ui-prototype, 24-simple |
+| ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens |
+| ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
+| ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 16-ui-states |
+| ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
+| ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
+| ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav |
+| ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE и компактный Pedal NAM | 16-ui-pitch, 16-ui-nav |
+| ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Педаль Noise Gate и PRE-FX | 16-ui-drive, 16-ui-nav |
+| ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST и быстрый доступ | 16-ui-gate, 16-ui-drive |
+| ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD, Pre-EQ и Console EQ | 16-ui-boost, 16-ui-nav |
+| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | Страницы POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch |
+| ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB и восстановление файлов | 16-ui-post, 16-ui-brand, 16-ui-nav |
+| ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
+| ⬜ [`16-ui-chain`](TASKS.md) | 1.0 U5 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
+| ⬜ [`16-ui-verify`](TASKS.md) | 1.0 U5 | Регрессия дизайн-системы | 16-ui-chain, 16-ui-settings, 16-ui-rig-safe, 16-ui-preset-mark |
+| ⬜ [`16-ui-history`](TASKS.md) | 1.5 U6 | История Undo и Redo | 16-ui-rig-safe, 16-ui-preset-mark, 16-ui-nav |
+| ⬜ [`16-ui-actions`](TASKS.md) | 1.5 U6 | Действия отдельной педали | 16-ui-history |
+| ⬜ [`16-ui-locks`](TASKS.md) | 1.5 U6 | Блокировка настроек при выборе пресета | 16-ui-history, 24-bank |
+| ⬜ [`16-ui-preview`](TASKS.md) | 1.5 U6 | Прослушивание пресетов с возвратом | 16-ui-history, 24-bank |
+| ⬜ [`16-ui-live`](TASKS.md) | 1.5 U6 | Live View для игры | 16-ui-states, 16-ui-nav |
 
 <!-- overview:end -->
 
@@ -357,7 +357,7 @@
 - ✅ `16-ui-spec` — дизайн-система, стандарты и план внедрения ([отчёт](iterations/16-ui-spec.md))
 - ⬜ `16-ui-rig-safe` — Защита копирования RIG A/B
 - ⬜ `16-ui-preset-mark` — Изменения пользовательского пресета
-- ⬜ `16-ui-prototype` — Макеты PITCH, DRIVE и оболочки
+- 🔄 `16-ui-prototype` — Макеты PITCH, DRIVE и оболочки
 - ⬜ `16-ui-decision` — Выбор компоновки владельцем
 - ⬜ `16-ui-tokens` — Цвет, типографика и геометрия
 - ⬜ `16-ui-pedal` — Общий корпус и приборы OCT
