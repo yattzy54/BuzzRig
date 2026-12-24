@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 280** · ✅ 68 · 🟡 161 · 🔄 5 · ➡️ 0 · ⬜ 46 · ⛔ 0
+**Всего 283** · ✅ 68 · 🟡 161 · 🔄 5 · ➡️ 0 · ⬜ 49 · ⛔ 0
 
 ## Сейчас в работе (5)
 
@@ -26,7 +26,7 @@
 | 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
 | 🔄 [`20-voice-time`](TASKS.md) | 1.0 R2 | Расстройка и задержка каждого голоса Multivoicer |
 
-## Можно брать по порядку волн (8)
+## Можно брать по порядку волн (11)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -34,6 +34,9 @@
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия |
 | ⬜ [`11-cab-blends`](TASKS.md) | 1.0 R3 | Заводские смеси микрофонов |
 | ⬜ [`11-nam-calibration`](TASKS.md) | 1.0 R3 | Калибровка существующего NAM-тракта |
+| ⬜ [`11-lead-slo`](TASKS.md) | 1.0 R3 | LEAD по Soldano SLO-100 |
+| ⬜ [`11-rhythm-mark`](TASKS.md) | 1.0 R3 | RHYTHM по Mesa/Boogie Mark IV |
+| ⬜ [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по Fender Twin |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
 | ⬜ [`21-amp-dynamics`](TASKS.md) | 1.5 E1 | Реакция усилителя на игру |
@@ -276,13 +279,16 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 3/27 готово, 18 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 3/30 готово, 18 частично</summary>
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
 - 🟡 `11-cln-cab` — новый кабинет Clean в новых проектах и программах 15–17, старые побитно прежние; осталось: слух, хост ([отчёт](iterations/11-cln-cab.md))
 - 🟡 `11-cab-96k` — встроенные кабинеты и свои IR в новых проектах выше 48 кГц как на 48 (на 96 кГц до 0,25 LU), старые побитно; осталось: хост, слух ([отчёт](iterations/11-cab-96k.md))
-- 🟡 `11-amp-voices` — LEAD — отдельный певучий усилитель в новых проектах, старые побитно; осталось: слух, хост, два допуска FAIL ([отчёт](iterations/11-amp-voices.md))
+- 🟡 `11-amp-voices` — Отзыв владельца и выбор образцов по R103. Осталось сравнение в REAPER после настройки ([отчёт](iterations/11-amp-voices.md))
+- ⬜ `11-lead-slo` — LEAD по Soldano SLO-100
+- ⬜ `11-rhythm-mark` — RHYTHM по Mesa/Boogie Mark IV
+- ⬜ `11-clean-twin` — CLEAN по Fender Twin
 - 🟡 `11-buzz-mzero` — BUZZ под MZero Overdrive в новых проектах, старые побитно; осталось: слух, хост, три допуска FAIL ([отчёт](iterations/11-buzz-mzero.md))
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
