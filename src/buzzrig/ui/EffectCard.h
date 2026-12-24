@@ -260,7 +260,7 @@ public:
 private:
     static constexpr float kGhost = 0.55f;     // greyed but readable: the control groups of the module
     static constexpr float kGhostText = 0.85f; // their captions stay legible: the text is secondary grey already
-    static juce::Colour kWarning() { return juce::Colour{0xffffb84d}; }
+    static juce::Colour kWarning() { return tokens::status::warning; }
 
     // Disabled JUCE sliders and combos still follow key presses; a card that is not connected must not move.
     struct Knob : RigSlider {

@@ -31,13 +31,13 @@ public:
 
 // JUCE creates the value box of a slider before the slider joins the window, so it takes the look and the font of the default
 // LookAndFeel. An editor calls this at the end of its constructor.
-inline void embedSliderBoxFonts(juce::Component& parent) {
+inline void embedSliderBoxFonts(juce::Component& parent, const juce::Font& font = tokens::typography::monoFont(15.0f)) {
     for (auto* child : parent.getChildren()) {
         if (dynamic_cast<juce::Slider*>(child) != nullptr) {
             for (auto* part : child->getChildren())
-                if (auto* box = dynamic_cast<juce::Label*>(part)) box->setFont(tokens::typography::monoFont(15.0f));
+                if (auto* box = dynamic_cast<juce::Label*>(part)) box->setFont(font);
         } else {
-            embedSliderBoxFonts(*child);
+            embedSliderBoxFonts(*child, font);
         }
     }
 }

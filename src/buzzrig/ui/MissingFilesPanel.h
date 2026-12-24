@@ -96,7 +96,7 @@ private:
     static constexpr int kHeader = 24, kRow = 66;
 
     struct RowView : juce::Component, juce::SettableTooltipClient {
-        const juce::Colour warn = tokens::status::clipRed.brighter(0.4f);
+        const juce::Colour warn = tokens::status::warning;
         Row data;
         NoticesTextButton locate{"LOCATE"}, use{"USE"};
         explicit RowView(Row r) : data(std::move(r)) {
@@ -120,7 +120,7 @@ private:
             auto area = getLocalBounds().reduced(10, 4).withTrimmedRight(90);
             auto line = [&](const juce::String& text, juce::Colour colour, float size, bool bold) {
                 g.setColour(colour);
-                g.setFont(tokens::typography::displayFont(size, bold, 0.0f));
+                g.setFont(tokens::typography::fontFor(text, tokens::typography::displayFont(size, bold, 0.0f)));
                 g.drawText(text, area.removeFromTop(17), juce::Justification::centredLeft, true);
             };
             line((data.missing.ir ? "IR  " : "NAM  ") + data.missing.name + "   -   " + data.missing.places.joinIntoString(", "), tokens::text::primary, 14.0f, true);

@@ -14,7 +14,7 @@
 
 namespace buzzrig {
 
-inline const juce::Colour kIrMuteColour{0xffffb84d}, kIrSoloColour{0xfff2d34b};
+inline const juce::Colour kIrMuteColour{tokens::status::warning}, kIrSoloColour{0xfff2d34b};
 
 struct IrSlotSwitches { bool on = false, mute = false, solo = false, hasIr = false; };
 

@@ -71,7 +71,7 @@ public:
     void mouseDown(const juce::MouseEvent&) override {} // clicks do not reach the controls underneath
 
 private:
-    static inline const juce::Colour kWarning{0xffffb84d}; // as on the cards
+    static inline const juce::Colour kWarning{tokens::status::warning};
     std::array<Side, 2> sides_;
     juce::TextButton cancel_{"CANCEL"}, copy_;
 };

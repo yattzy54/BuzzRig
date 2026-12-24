@@ -427,8 +427,35 @@ inline void drawLedJewel(juce::Graphics& g, juce::Point<float> c, float radius,
 // BuzzRig Industrial Hive LookAndFeel
 // ============================================================================
 
+// The keyboard focus: a light ring outside the control, over every state of it (ON, OFF, the open tab).
+struct FocusRing : juce::FocusOutline::OutlineWindowProperties {
+    explicit FocusRing(float gapToUse) : gap(gapToUse) {}
+    juce::Rectangle<int> getOutlineBounds(juce::Component& c) override {
+        const auto screen = c.getScreenBounds();
+        const float scale = c.getWidth() > 0 ? static_cast<float>(screen.getWidth()) / static_cast<float>(c.getWidth()) : 1.0f;
+        return screen.expanded(juce::roundToInt((gap + tokens::focus::width) * scale));
+    }
+    void drawOutline(juce::Graphics& g, int width, int height) override {
+        g.setColour(tokens::text::primary);
+        g.drawRoundedRectangle(juce::Rectangle<int>(width, height).toFloat().reduced(tokens::focus::width * 0.5f),
+                               tokens::radii::md + gap, tokens::focus::width);
+    }
+    const float gap;
+};
+
 class BuzzRigLookAndFeel : public EmbeddedFontLook {
 public:
+    std::unique_ptr<juce::FocusOutline> createFocusOutlineForComponent(juce::Component& c) override {
+        const bool knob = dynamic_cast<juce::Slider*>(&c) != nullptr;
+        return std::make_unique<juce::FocusOutline>(std::make_unique<FocusRing>(knob ? 0.0f : tokens::focus::gap));
+    }
+    juce::Font getLabelFont(juce::Label& label) override { return tokens::typography::fontFor(label.getText(), label.getFont()); }
+    juce::Label* createSliderTextBox(juce::Slider& slider) override {
+        auto* box = EmbeddedFontLook::createSliderTextBox(slider);
+        box->setFont(tokens::typography::monoFont(tokens::typography::size::value));
+        return box;
+    }
+
     BuzzRigLookAndFeel() {
         (void) finish::textures();
         setColour(juce::ComboBox::backgroundColourId, tokens::surface::bgPanelElevated);
@@ -885,7 +912,7 @@ public:
 
         if (style == "iconPower") {
             finish::face(g,r,tokens::radii::md,tokens::surface::bgPanelElevated.brighter(isDown ? 0.14f : (isHighlighted ? 0.08f : 0.0f)),isDown);
-            g.setColour(toggled ? tokens::border::active : tokens::border::subtle);
+            g.setColour(toggled ? tokens::border::active : tokens::border::control);
             g.drawRoundedRectangle(r, tokens::radii::md, 1.0f);
 
             const auto c = r.getCentre();
@@ -973,7 +1000,7 @@ public:
             if (isDown) fill = fill.brighter(0.14f);
             else if (isHighlighted) fill = fill.brighter(0.08f);
             finish::face(g,r,tokens::radii::md,fill,isDown);
-            g.setColour(toggled ? tokens::border::active : tokens::border::subtle);
+            g.setColour(toggled ? tokens::border::active : tokens::border::control);
             g.drawRoundedRectangle(r, tokens::radii::md, 1.0f);
             return;
         }
@@ -1002,7 +1029,7 @@ public:
         if (toggled && !lamp)
             drawNeonGlowRect(g, r, tokens::radii::md, 0.45f);
         finish::face(g,r,tokens::radii::md,fill,isDown);
-        g.setColour(toggled ? lit : tokens::border::subtle);
+        g.setColour(toggled ? lit : tokens::border::control);
         g.drawRoundedRectangle(r, tokens::radii::md, toggled ? 1.2f : 1.0f);
     }
 
@@ -1061,7 +1088,7 @@ public:
                       int buttonX, int, int buttonW, int, juce::ComboBox& box) override {
         const auto r = juce::Rectangle<float>(0.5f, 0.5f, static_cast<float>(width) - 1.0f, static_cast<float>(height) - 1.0f);
         finish::face(g,r,tokens::radii::md,tokens::surface::bgPanelElevated,isDown);
-        g.setColour(box.hasKeyboardFocus(true) ? tokens::border::active : tokens::border::strong);
+        g.setColour(box.hasKeyboardFocus(true) ? tokens::border::active : tokens::border::control);
         g.drawRoundedRectangle(r, tokens::radii::md, 1.0f);
 
         juce::Path arrow;

@@ -70,6 +70,14 @@ const char* sectionParamOfTab(int tab) {
 // Construction / Destruction
 // ============================================================================
 
+// 16-ui-tokens: every list shows the common focus ring, not only those made by bindCombo.
+static void ringCombos(juce::Component& parent) {
+    for (auto* child : parent.getChildren()) {
+        if (dynamic_cast<juce::ComboBox*>(child) != nullptr) child->setHasFocusOutline(true);
+        else ringCombos(*child);
+    }
+}
+
 BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     : AudioProcessorEditor(&p),
       processor_(p) {
@@ -755,6 +763,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kRevDecay_   = &addKnob(postFxTimePage_, param::kRevDecay,   "DECAY",   palette::kTextPrimary, false, "",    1, false, false, "miniTrim");
     kRevLowCut_  = &addKnob(postFxTimePage_, param::kRevLowCut,  "LO CUT",  palette::kTextPrimary, false, " Hz", 0, false, false, "miniTrim");
     kRevHighCut_ = &addKnob(postFxTimePage_, param::kRevHighCut, "HI CUT",  palette::kTextPrimary, false, " Hz", 0, false, false, "miniTrim");
+    // The old pedal of REVERB has no room for the common sizes between its two rows; 16-ui-post redraws it.
+    for (auto* k : {kRevMix_, kRevDecay_, kRevLowCut_, kRevHighCut_}) {
+        k->title->setFont(tokens::typography::displayFont(11.5f, true, 0.065f));
+        k->value->setFont(tokens::typography::monoFont(10.0f, true));
+    }
     kRevShimmer_ = &addKnob(postFxTimePage_, param::kRevShimmer, "SHIMMER", palette::kViolet,      false, "%",   0, false, true,  "hexBezel");
     setupToggle(postFxTimePage_, revDarkBtn_, param::kRevDark, palette::kViolet, "metalToggle");
     setupToggle(postFxTimePage_, revOnBtn_, param::kRevOn, palette::kViolet, "footswitch");
@@ -1188,7 +1201,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setUiScale(processor_.getUiScalePercent());
     refreshStatusStrip();
     driveSelBox_.setEnabled(processor_.getAPVTS().getRawParameterValue(param::kDriveLayout)->load() >= 0.5f);
-    embedSliderBoxFonts(*this);
+    embedSliderBoxFonts(*this, tokens::typography::monoFont(tokens::typography::size::value));
+    ringCombos(*this);
     for (auto* knob : irSlotsCard_.getChildren()) // three knobs side by side in a strip: "20000 Hz" needs a smaller type
         if (dynamic_cast<juce::Slider*>(knob) != nullptr)
             for (auto* part : knob->getChildren())
@@ -1262,16 +1276,19 @@ BuzzRigEditor::KnobUnit& BuzzRigEditor::addKnob(
         k->slider->setDoubleClickReturnValue(true, prm->convertFrom0to1(prm->getDefaultValue()));
     parent.addAndMakeVisible(*k->slider);
 
+    // The EQ racks keep their look (R59): their knobs stand too close for the common sizes.
+    const bool rack = verticalFader || resolvedStyle == "apiFluted" || resolvedStyle == "apiFreq"
+                      || resolvedStyle.startsWith("ssl") || resolvedStyle.startsWith("neve");
     k->title = std::make_unique<juce::Label>();
     k->title->setText(title, juce::dontSendNotification);
     k->title->setJustificationType(juce::Justification::centred);
-    k->title->setFont(tokens::typography::displayFont(11.5f, true, 0.065f));
+    k->title->setFont(tokens::typography::displayFont(rack ? 11.5f : tokens::typography::size::caption, true, rack ? 0.065f : 0.05f));
     k->title->setColour(juce::Label::textColourId, hardwareStyle ? tokens::text::primary : tokens::text::secondary);
     parent.addAndMakeVisible(*k->title);
 
     k->value = std::make_unique<juce::Label>();
     k->value->setJustificationType(juce::Justification::centred);
-    k->value->setFont(tokens::typography::monoFont(10.0f, true));
+    k->value->setFont(tokens::typography::monoFont(rack ? 10.0f : tokens::typography::size::value, true));
     k->value->setColour(juce::Label::textColourId, tokens::text::primary);
     parent.addAndMakeVisible(*k->value);
 
@@ -3040,7 +3057,7 @@ void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
     static constexpr const char* kNames[4] = {"OD", "DIRT", "GRIT", "FUZZ"};
     static constexpr const char* kSubs[4] = {"OVERDRIVE", "DISTORTION", "BOOST", "STUDIO"};
     static constexpr const char* kOns[4] = {param::kOdOn, param::kDrtOn, param::kGrindOn, param::kFuzzOn};
-    const juce::Colour inks[4] = {tokens::accent::neonCyan, juce::Colour{0xffff7542}, juce::Colour{0xffffb84d}, juce::Colour{0xffbc9cff}};
+    const juce::Colour inks[4] = {tokens::accent::neonCyan, tokens::chassis::dirt.ink, tokens::chassis::grit.ink, tokens::chassis::fuzz.ink};
     for (int i = 0; i < 4; ++i) {
         const bool on = read(kOns[i]) >= 0.5f;
         const bool runs = sec && on && (studio ? sel == i && !hm2 : i != 3);

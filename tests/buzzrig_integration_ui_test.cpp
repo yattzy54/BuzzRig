@@ -1700,6 +1700,115 @@ void pageShots(const juce::File& shots) {
         }
     }
 }
+// 16-ui-tokens, U02: every pair of meaning on the darkest and lightest ground it stands on, measured as sRGB relative
+// luminance; with a directory, one sample of each pair is drawn into token-pairs.png.
+double luminance(juce::Colour c) {
+    const auto lin = [](float v) { return v <= 0.04045f ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin(c.getFloatRed()) + 0.7152 * lin(c.getFloatGreen()) + 0.0722 * lin(c.getFloatBlue());
+}
+double contrast(juce::Colour a, juce::Colour b) {
+    const double x = luminance(a), y = luminance(b);
+    return (juce::jmax(x, y) + 0.05) / (juce::jmin(x, y) + 0.05);
+}
+void tokenPairs(const juce::File& shots) {
+    namespace t = buzzrig::tokens;
+    struct Pair { const char* name; juce::Colour ink, ground; double least; };
+    std::vector<Pair> pairs;
+    const auto text = [&](const char* name, juce::Colour ink, juce::Colour ground) { pairs.push_back({name, ink, ground, 4.5}); };
+    const auto edge = [&](const char* name, juce::Colour ink, juce::Colour ground) { pairs.push_back({name, ink, ground, 3.0}); };
+    const juce::Colour body = t::chassis::boost.top; // the lightest pedal body
+    for (const auto& [name, ground] : {std::pair<const char*, juce::Colour>{"stage", t::surface::bgBase}, {"panel", t::surface::bgPanel},
+                                       {"button", t::surface::bgPanelElevated}}) {
+        juce::ignoreUnused(name);
+        text("primary / dark", t::text::primary, ground);
+        text("secondary / dark", t::text::secondary, ground);
+        text("muted / dark", t::text::muted, ground);
+        text("applied value / dark", t::accent::neonCyan, ground);
+        text("warning / dark", t::status::warning, ground);
+        text("in tune / dark", t::status::inTune, ground);
+        edge("clip sign / dark", t::status::clipRed, ground);
+        edge("control edge / dark", t::border::control, ground);
+        edge("focus ring / dark", t::text::primary, ground);
+    }
+    text("primary / pedal body", t::text::primary, body);
+    text("secondary / pedal body", t::text::secondary, body);
+    text("muted on metal / pedal body", t::text::onMetal, body);
+    text("applied value / pedal body", t::accent::neonCyan, body);
+    edge("control edge / pedal body", t::border::control, body);
+    edge("focus ring / pedal body", t::text::primary, body);
+    text("dark text / lit button", t::surface::bgBase, t::accent::neonCyan);
+    for (const auto* paint : {&t::chassis::graphite, &t::chassis::grit, &t::chassis::od, &t::chassis::dirt, &t::chassis::fuzz,
+                              &t::chassis::saw, &t::chassis::boost}) {
+        text("name ink / name window", paint->ink, t::surface::bgBase);
+        text("muted on metal / body paint", t::text::onMetal, paint->top);
+    }
+
+    juce::StringArray low;
+    juce::Image sheet(juce::Image::RGB, 460, 22 * static_cast<int>(pairs.size()), true, juce::SoftwareImageType());
+    juce::Graphics g(sheet);
+    for (size_t i = 0; i < pairs.size(); ++i) {
+        const auto& p = pairs[i];
+        const double got = contrast(p.ink, p.ground);
+        const auto line = juce::String(p.name) + "  " + p.ink.toDisplayString(false) + " on " + p.ground.toDisplayString(false) + "  "
+                          + juce::String(got, 2) + " : 1  (least " + juce::String(p.least, 1) + ")";
+        std::cout << "      " << line << "\n";
+        if (got < p.least) low.add(line);
+        const juce::Rectangle<int> row(0, 22 * static_cast<int>(i), 460, 22);
+        g.setColour(p.ground);
+        g.fillRect(row);
+        g.setColour(p.ink);
+        g.setFont(t::typography::monoFont(12.0f));
+        g.drawText(line, row.reduced(6, 0), juce::Justification::centredLeft);
+    }
+    check(low.isEmpty(), "TK1 every pair of meaning has its contrast: text 4.5 : 1, edges and signs 3 : 1", low.joinIntoString("; "));
+    if (shots != juce::File()) {
+        const auto f = shots.getChildFile("token-pairs.png");
+        f.deleteFile();
+        juce::FileOutputStream out(f);
+        juce::PNGImageFormat().writeImageToStream(sheet, out);
+    }
+}
+void tokenUse() {
+    namespace t = buzzrig::tokens;
+    BuzzRigProcessor proc;
+    prepare(proc);
+    auto editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    auto* gate = dynamic_cast<juce::Slider*>(byId(*editor, "gateThresh"));
+    juce::StringArray unringed; // every list of the window
+    const std::function<void(juce::Component&)> lists = [&](juce::Component& c) {
+        for (auto* child : c.getChildren()) {
+            if (dynamic_cast<juce::ComboBox*>(child) == nullptr) lists(*child);
+            else if (!child->hasFocusOutline()) unringed.add(child->getComponentID());
+        }
+    };
+    lists(*editor);
+    juce::Label latin, russian;
+    latin.setFont(t::typography::displayFont(14.0f));
+    russian.setFont(t::typography::displayFont(14.0f));
+    latin.setText("Preset 1", juce::dontSendNotification);
+    russian.setText(juce::String::fromUTF8("\xd0\x9c\xd0\xbe\xd0\xb9 \xd1\x80\xd0\xb8\xd0\xb3"), juce::dontSendNotification);
+    auto& look = editor->getLookAndFeel();
+    check(gate != nullptr && look.getLabelFont(latin).getTypefacePtr() == t::typography::typeface(t::typography::Face::displayBold)
+              && look.getLabelFont(russian).getTypefacePtr() == t::typography::typeface(t::typography::Face::monoBold),
+          "TK2 a name with Cyrillic letters is set in JetBrains Mono, a Latin one stays in Barlow Condensed");
+
+    juce::Component parent, knob;
+    parent.setBounds(0, 0, 200, 200);
+    buzzrig::FocusRing aroundKnob(0.0f), aroundButton(t::focus::gap);
+    parent.addToDesktop(0);
+    parent.addAndMakeVisible(knob);
+    knob.setBounds(50, 50, 40, 40);
+    const auto screen = knob.getScreenBounds();
+    const bool placed = aroundKnob.getOutlineBounds(knob) == screen.expanded(2) && aroundButton.getOutlineBounds(knob) == screen.expanded(4);
+    juce::Image ring(juce::Image::ARGB, 48, 48, true, juce::SoftwareImageType());
+    { juce::Graphics g(ring); aroundButton.drawOutline(g, 48, 48); }
+    check(placed && ring.getPixelAt(24, 1) == t::text::primary && ring.getPixelAt(24, 3).getAlpha() == 0 && gate->hasFocusOutline()
+              && unringed.isEmpty(),
+          "TK3 the focus ring is light, 2 wide, with a gap of 2 around a button and none around a knob; lists and knobs have it",
+          unringed.joinIntoString(", "));
+    parent.removeFromDesktop();
+}
 void pages(const juce::File& temp) {
     BuzzRigProcessor proc;
     prepare(proc);
@@ -1834,6 +1943,15 @@ int main(int argc, char** argv) {
         std::cout << g_pass << " PASS, " << g_fail << " FAIL" << std::endl;
         return g_fail == 0 ? 0 : 1;
     }
+    if (argc > 1 && juce::String(argv[1]) == "--tokens") { // this section alone; argv[2]: directory for the sheet
+        const juce::ScopedJuceInitialiser_GUI init;
+        const auto dir = argc > 2 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]) : juce::File();
+        if (argc > 2) dir.createDirectory();
+        tokenPairs(dir);
+        tokenUse();
+        std::cout << g_pass << " PASS, " << g_fail << " FAIL" << std::endl;
+        return g_fail == 0 ? 0 : 1;
+    }
     if (argc > 1 && juce::String(argv[1]) == "--preset-mark") {
         const juce::ScopedJuceInitialiser_GUI init;
         const auto work = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig-mark-" + juce::Uuid().toString());
@@ -1860,6 +1978,9 @@ int main(int argc, char** argv) {
                     .getChildFile("buzzrig16tabs-" + juce::Uuid().toString());
     temp.createDirectory();
     const juce::ScopeGuard removeTemp { [&temp] { temp.deleteRecursively(); } };
+
+    tokenPairs(shots);
+    tokenUse();
 
     // ---------------- tabs ----------------
     {
