@@ -29,6 +29,7 @@ public:
             name_ = n;
             family_ = f;
             paint_ = p;
+            lit_ = p.ink;
             patina_ = patina;
             setTitle(name_);
         }
@@ -47,6 +48,15 @@ public:
             repaint();
         }
         bool isLit() const { return on_ && runs_; }
+        void lightWindow(juce::Colour ink) { lit_ = ink; } // a name window lit in another ink than the stripe
+        // BOOST: words of its own in the name window, and two lines above it that say what it comes to.
+        void say(const juce::String& state, const juce::String& first, const juce::String& second) {
+            if (state == state_ && first == lines_[0] && second == lines_[1]) return;
+            state_ = state;
+            lines_ = {first, second};
+            repaint();
+        }
+        const juce::String& line(int i) const { return lines_[static_cast<size_t>(i)]; }
 
         void resized() override {
             for (const auto& k : knobs_) {
@@ -70,15 +80,23 @@ public:
             }
             g.setColour(paint_.ink.withAlpha(isLit() ? 1.0f : 0.6f));
             g.fillRect(b.reduced(30.0f, 0.0f).withHeight(3.0f).translated(0.0f, 9.0f));
-            pedal::nameWindow(g, {17.0f, 252.0f, b.getWidth() - 34.0f, 62.0f}, name_, pedal::stateText(runs_, on_), paint_.ink, isLit());
+            g.setColour(tokens::text::primary);
+            g.setFont(tokens::typography::monoFont(tokens::typography::size::status));
+            for (int i = 0; i < 2; ++i)
+                g.drawText(lines_[static_cast<size_t>(i)], juce::Rectangle<float>(6.0f, 209.0f + 18.0f * static_cast<float>(i), b.getWidth() - 12.0f, 16.0f),
+                           juce::Justification::centred, false);
+            pedal::nameWindow(g, {17.0f, 252.0f, b.getWidth() - 34.0f, 62.0f}, name_,
+                              state_.isNotEmpty() ? state_ : juce::String(pedal::stateText(runs_, on_)), lit_, isLit());
             if (!runs_) pedal::savedState(g, getLocalBounds(), on_);
             pedal::plate(g, b, name_, family_, isLit());
         }
 
     private:
         struct Row { juce::Component* c; int y; juce::Point<int> size; };
-        juce::String name_, family_;
+        juce::String name_, family_, state_;
+        std::array<juce::String, 2> lines_;
         tokens::chassis::Paint paint_;
+        juce::Colour lit_;
         std::vector<Knob> knobs_;
         std::vector<Row> rows_;
         juce::Button* foot_ = nullptr;
@@ -96,9 +114,15 @@ public:
             addAndMakeVisible(bodies_[static_cast<size_t>(p)]);
             bodies_[static_cast<size_t>(p)].setBounds(box(p));
         }
+        boost_.set("BOOST", "SOLO", c::boost, false);
+        boost_.lightWindow(tokens::accent::neonCyan);
+        addAndMakeVisible(boost_);
+        boost_.setBounds(948, kTop, 168, pedal::kHeight);
     }
 
     Body& body(int pedal) { return bodies_[static_cast<size_t>(pedal)]; }
+    // BOOST stands after the five: it is global, DRIVE does not switch it (R69).
+    Body& boost() { return boost_; }
 
     void paint(juce::Graphics& g) override {
         g.setColour(tokens::text::primary);
@@ -109,6 +133,7 @@ public:
 
 private:
     std::array<Body, kPedals> bodies_;
+    Body boost_;
 };
 
 } // namespace buzzrig

@@ -241,26 +241,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     setupToggle(canvas_, doublerBtn_, param::kDoublerOn, palette::kTextPrimary, "pill");
 
-    // ---- 24-lead: BOOST ----
-    setupToggle(canvas_, boostBtn_, param::kBoostOn, BoostPanel::kInk, "boost");
-    boostBtn_.setColour(juce::TextButton::textColourOffId, palette::kTextPrimary);
-    boostBtn_.setColour(juce::TextButton::textColourOnId, tokens::surface::bgBase);
-    boostSetBtn_.setClickingTogglesState(true);
-    boostSetBtn_.setComponentID("boostSet");
-    boostSetBtn_.getProperties().set("btnStyle", "lamp");
-    boostSetBtn_.getProperties().set("accent", BoostPanel::kInk.toString());
-    boostSetBtn_.setHasFocusOutline(true);
-    boostSetBtn_.onClick = [this] { showOverlay(boostSetBtn_.getToggleState() ? Overlay::Boost : Overlay::None); };
-    canvas_.addAndMakeVisible(boostSetBtn_);
-    canvas_.addChildComponent(boostPanel_);
-    kBoostLevel_ = &addKnob(boostPanel_, param::kBoostLevel, "VOLUME", BoostPanel::kInk, false, " dB", 1);
-    kBoostGain_  = &addKnob(boostPanel_, param::kBoostGain,  "GAIN",   BoostPanel::kInk, false, {}, 1);
-    kBoostDelay_ = &addKnob(boostPanel_, param::kBoostDelay, "DELAY",  BoostPanel::kInk, false, " %", 0);
-    for (auto* k : {kBoostLevel_, kBoostGain_, kBoostDelay_})
-        k->customFormat = [k](float v) { return "+" + juce::String(v, k->decimals) + k->suffix; };
-    boostCloseBtn_.getProperties().set("btnStyle", "ghost");
-    boostCloseBtn_.onClick = [this] { showOverlay(Overlay::None); };
-    boostPanel_.addAndMakeVisible(boostCloseBtn_);
+    setupBoostPedal();
 
     // ---- Zone 3: Stage Pages ----
     canvas_.addChildComponent(synthPage_);
@@ -1147,7 +1128,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     // 16-tooltips-fill: controls without a parameter; those of a parameter get their text in registerLearnable()
     for (const auto& [c, id] : std::initializer_list<std::pair<juce::Component*, const char*>>{
              {&gateToggleBtn_, "gateToggle"}, {&presetPrevBtn_, "presetPrev"}, {&presetNextBtn_, "presetNext"},
-             {&chugAdvCloseBtn_, "chugAdvClose"}, {&gateAdvCloseBtn_, "gateAdvClose"}, {&boostSetBtn_, "boostSet"}, {&boostCloseBtn_, "boostClose"}, {&footerTunerBtn_, "footerTuner"},
+             {&chugAdvCloseBtn_, "chugAdvClose"}, {&gateAdvCloseBtn_, "gateAdvClose"}, {&footerTunerBtn_, "footerTuner"},
              {&footerTapBtn_, "footerTap"}, {&footerBpmLabel_, "footerBpm"}, {&dlyTapBtn_, "dlyTap"}, {&eqFlatBtn_, "eqFlat"},
              {&ampLoadBtn_, "ampLoad"}, {&ampClearNamBtn_, "ampClearNam"},
              {&cabABuiltinBox_, "cabA"}, {&cabAPrevBtn_, "cabAPrevNext"}, {&cabANextBtn_, "cabAPrevNext"},
@@ -2010,7 +1991,7 @@ bool BuzzRigEditor::showOverlay(Overlay which) {
     if (which != Overlay::MissingFiles && missingPanel_.isVisible()) missingPanel_.onStop(); // a search ends with its list
     const struct { Overlay id; juce::Component& panel; juce::Button* key; } panels[] = {
         {Overlay::ChugAdv, chugAdvPanel_, &chugAdvOpenBtn_}, {Overlay::StudioGate, gatePanel_, &gateAdvOpenBtn_},
-        {Overlay::Boost, boostPanel_, &boostSetBtn_}, {Overlay::RigCopy, rigCopyPanel_, nullptr},
+        {Overlay::RigCopy, rigCopyPanel_, nullptr},
         {Overlay::Tuner, tunerOverlay_, &footerTunerBtn_}, {Overlay::MissingFiles, missingPanel_, nullptr}};
     for (const auto& p : panels) {
         const bool open = p.id == which;
@@ -2026,7 +2007,7 @@ bool BuzzRigEditor::showOverlay(Overlay which) {
 bool BuzzRigEditor::keyPressed(const juce::KeyPress& key) {
     if (!key.isKeyCode(juce::KeyPress::escapeKey)) return false;
     juce::Button* opener = nullptr;
-    for (auto* b : {&chugAdvOpenBtn_, &gateAdvOpenBtn_, &boostSetBtn_, &footerTunerBtn_})
+    for (auto* b : {&chugAdvOpenBtn_, &gateAdvOpenBtn_, &footerTunerBtn_})
         if (b->getToggleState()) opener = b;
     if (rigCopyPanel_.isVisible()) opener = rigCopyPlan_.from == 0 ? &rigCopyAbBtn_ : &rigCopyBaBtn_;
     if (!showOverlay(Overlay::None)) return false; // nothing open: the host gets the key
@@ -2035,17 +2016,36 @@ bool BuzzRigEditor::keyPressed(const juce::KeyPress& key) {
 }
 
 // The sums as processBlock makes them.
+// 24-lead, R69: the BOOST pedal is the one control of BOOST in the window.
+void BuzzRigEditor::setupBoostPedal() {
+    auto& body = drivePage_.boost();
+    const auto knob = [this, &body](const char* id, const char* name, juce::Point<int> at, int size, const char* unit, int decimals) -> KnobUnit& {
+        auto& k = addKnob(body, id, name, palette::kEmerald, false, unit, decimals, false, true, "apiStepped");
+        body.adopt(*k.slider, *k.title, *k.value, at, size);
+        return k;
+    };
+    kBoostLevel_ = &knob(param::kBoostLevel, "VOLUME", {84, 39}, 60, " dB", 1);
+    kBoostGain_  = &knob(param::kBoostGain, "GAIN", {47, 139}, 46, "", 1);
+    kBoostDelay_ = &knob(param::kBoostDelay, "ECHO", {121, 139}, 46, " %", 0);
+    setupToggle(body, boostBtn_, param::kBoostOn, palette::kEmerald, "footswitch");
+    body.adopt(boostBtn_);
+    body.resized();
+}
+
+// The sums as processBlock makes them.
 void BuzzRigEditor::refreshBoostUI() {
     const auto raw = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
     const float gain = raw(param::kAmpGain), more = std::min(10.0f, gain + raw(param::kBoostGain));
     const bool delayOn = raw(param::kPostFxSecOn) >= 0.5f && raw(param::kDlyOn) >= 0.5f;
     const float mix = delayOn ? raw(param::kDlyMix) : 0.0f, wetter = std::min(100.0f, mix + raw(param::kBoostDelay));
-    boostPanel_.show({"after the amp",
-                      raw(param::kAmpSecOn) < 0.5f ? juce::String("AMP is off") : gain >= 10.0f ? juce::String("already at 10")
-                          : juce::String(gain, 1) + " > " + juce::String(more, 1),
-                      !delayOn ? juce::String("own echoes, DLY off") : mix >= 75.0f ? juce::String("DLY MIX is full")
-                          : "MIX " + juce::String(juce::roundToInt(mix)) + " > " + juce::String(juce::roundToInt(wetter)) + " %"},
-                     raw(param::kBoostOn) >= 0.5f);
+    const bool on = raw(param::kBoostOn) >= 0.5f;
+    const auto arrow = juce::String::fromUTF8(" \xe2\x86\x92 ");
+    drivePage_.boost().show(on, true);
+    drivePage_.boost().say(juce::String(on ? "ON" : "OFF") + juce::String::fromUTF8(" \xc2\xb7 GLOBAL"),
+                           raw(param::kAmpSecOn) < 0.5f ? juce::String("AMP IS OFF") : gain >= 10.0f ? juce::String("AMP GAIN IS AT 10")
+                               : "AMP GAIN " + juce::String(gain, 1) + arrow + juce::String(more, 1),
+                           !delayOn ? juce::String("OWN ECHO, DLY OFF") : mix >= 75.0f ? juce::String("DLY MIX IS FULL")
+                               : "DLY MIX " + juce::String(juce::roundToInt(mix)) + arrow + juce::String(juce::roundToInt(wetter)) + " %");
 }
 
 // 16-ui-states: a footswitch whose section is off keeps its saved position but its lamp is dark, and it says why.
@@ -3848,17 +3848,9 @@ void BuzzRigEditor::resized() {
     uiScaleBtn_.toFront(false);
     noticesBtn_.setBounds(98, 30, 78, 24);
     noticesBtn_.toFront(false);
-    missingBtn_.setBounds(W - 142, 40, 124, 13); // right of the last tab
+    missingBtn_.setBounds(W - 160, 15, 142, 24); // right of the last tab, where BOOST stood
     missingBtn_.toFront(false);
     missingPanel_.setBounds(0, kTopNavH, W, H - kTopNavH - kFooterH);
-    boostBtn_.setBounds(980, 4, 104, 34); // above MISSING FILES
-    boostSetBtn_.setBounds(1088, 6, 34, 30);
-    boostBtn_.toFront(false);
-    boostSetBtn_.toFront(false);
-    boostPanel_.setBounds(W - 18 - BoostPanel::kWidth, kStageY + 10, BoostPanel::kWidth, BoostPanel::kHeight); // below its key
-    boostCloseBtn_.setBounds(BoostPanel::kWidth - 54, 16, 40, 28);
-    for (int i = 0; auto* k : {kBoostLevel_, kBoostGain_, kBoostDelay_})
-        placeKnob(*k, BoostPanel::columnCentre(i++) - 34, 78, 68, 68);
 
     // Studio Gate overlay: same place as the Chug overlay.
     {

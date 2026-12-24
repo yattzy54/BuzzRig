@@ -174,6 +174,7 @@ private:
     enum class Overlay { None, ChugAdv, StudioGate, Boost, RigCopy, Tuner, MissingFiles, Notices };
     bool showOverlay(Overlay which);
     void refreshBoostUI(); // 24-lead: what the three amounts come to now
+    void setupBoostPedal();
     void refreshDoublerUI(); // free where it is heard
     void refreshRigLabels();
     void showStatus(const juce::String& text); // footer; the tooltip carries the whole text
@@ -298,8 +299,7 @@ private:
     LimiterMeter limMeter_;
 
     // 24-lead: the keys at the right end of the tab bar, seen on every tab, and the panel with the three amounts
-    juce::TextButton boostBtn_{"BOOST"}, boostSetBtn_{"SET"}, boostCloseBtn_{"X"};
-    BoostPanel boostPanel_;
+    juce::TextButton boostBtn_; // the footswitch of the BOOST pedal
     KnobUnit *kBoostLevel_ = nullptr, *kBoostGain_ = nullptr, *kBoostDelay_ = nullptr;
 
     // ---- Zone 3: Stage Containers ----
