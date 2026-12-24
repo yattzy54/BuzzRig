@@ -88,8 +88,7 @@ struct Amp {
         e.setLeadLaw(laws.lead);
         e.prepare(sr, maxBlock);
     }
-    void play(Out& out, const Out& x, int channel, float gain, const std::vector<int>& blocks) {
-        AmpChannelParams p;
+    void play(Out& out, const Out& x, int channel, float gain, const std::vector<int>& blocks, AmpChannelParams p = {}) {
         p.gain = gain;
         size_t pos = 0;
         juce::AudioBuffer<float> b(2, *std::max_element(blocks.begin(), blocks.end()));

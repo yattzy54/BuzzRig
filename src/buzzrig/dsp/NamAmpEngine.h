@@ -388,6 +388,52 @@ private:
     struct DriveVoice; // constants of a new voice
     static const DriveVoice* driveVoice(int voice) noexcept; // nullptr: a legacy voice
 
+    // The curves of Biquad as a state variable filter whose coefficients can glide sample by sample: Biquad steps every
+    // 32 samples, and a wide shelf stepped under a low note clicks. At 0 dB the sample passes untouched.
+    struct KnobFilter {
+        std::array<double, 6> c{0.0, 0.0, 0.0, 1.0, 0.0, 0.0}, to = c, step{}; // a1 a2 a3 of the filter, then dry, band, low
+        double s1 = 0.0, s2 = 0.0;
+        int left = 0;
+
+        void reset() noexcept { s1 = s2 = 0.0; }
+        void setLowShelf(double sr, double hz, double q, double db) noexcept {
+            const double a = std::pow(10.0, db / 40.0), k = 1.0 / q;
+            set(warp(sr, hz) / std::sqrt(a), k, 1.0, k * (a - 1.0), a * a - 1.0);
+        }
+        void setHighShelf(double sr, double hz, double q, double db) noexcept {
+            const double a = std::pow(10.0, db / 40.0), k = 1.0 / q;
+            set(warp(sr, hz) * std::sqrt(a), k, a * a, k * (1.0 - a) * a, 1.0 - a * a);
+        }
+        void setPeak(double sr, double hz, double q, double db) noexcept {
+            const double a = std::pow(10.0, db / 40.0), k = 1.0 / (q * a);
+            set(warp(sr, hz), k, 1.0, k * (a * a - 1.0), 0.0);
+        }
+        // Reach the coefficients just set in n samples, starting from those of `from`.
+        void glide(const KnobFilter& from, int n) noexcept {
+            c = from.c;
+            left = n;
+            for (size_t i = 0; i < c.size(); ++i) step[i] = (to[i] - c[i]) / n;
+        }
+        double process(double x) noexcept {
+            if (left > 0) {
+                if (--left == 0) c = to;
+                else for (size_t i = 0; i < c.size(); ++i) c[i] += step[i];
+            }
+            const double v3 = x - s2, v1 = c[0] * s1 + c[1] * v3, v2 = s2 + c[1] * s1 + c[2] * v3;
+            s1 = 2.0 * v1 - s1;
+            s2 = 2.0 * v2 - s2;
+            return c[3] * x + c[4] * v1 + c[5] * v2;
+        }
+
+    private:
+        static double warp(double sr, double hz) noexcept { return std::tan(juce::MathConstants<double>::pi * hz / sr); }
+        void set(double g, double k, double dry, double band, double low) noexcept {
+            const double a1 = 1.0 / (1.0 + g * (g + k));
+            c = to = {a1, g * a1, g * g * a1, dry, band, low};
+            left = 0;
+        }
+    };
+
     struct ToneStack {
         Biquad preBright;
         Biquad preTightHpf;
@@ -396,12 +442,14 @@ private:
         Biquad trebleShelf;
         Biquad presencePeak;
         Biquad depthShelf;
+        std::array<KnobFilter, 5> rhythm; // Presence (3) and Depth (2) of the built-in RHYTHM instead of the two above
         Biquad dcBlock;
         Biquad fizzLpf;
 
         bool paused = false;        // not run in the previous block: the filters hold old sound
         bool dcFromBuiltin = false; // dcBlock holds the constant level of the built-in stages, not that of a NAM model
         double dcLevel = 0.0;       // the constant level of the NAM model dcBlock has settled to
+        bool rhythmKnobs = false;   // Presence and Depth of the built-in RHYTHM (21-presence-shape), not of NAM or another amp
         bool coeffsValid = false;
         double lastSr = 0.0;
         int lastVoice = -1;

@@ -3,6 +3,96 @@
 // iterations/11-amp-voices.md, written before the change; the signals are synthetic, so no files of the owner are needed.
 #include "amp_law_common.h"
 
+namespace {
+using namespace amplaw;
+
+// Presence and Depth of RHYTHM against the reference RST (iterations/21-presence-shape.md): the knobs are linear filters
+// after the tubes, so one quiet tone gives the action of a knob at its frequency.
+double knobDb(Amp& a, int channel, double hz, float presence, float depth) {
+    AmpChannelParams p;
+    const auto level = [&](float pr, float de) {
+        p.presence = pr;
+        p.depth = de;
+        Out y;
+        a.play(y, sine(hz, -60.0, 0.5, a.sr), channel, 5.0f, {512}, p);
+        return componentDb(y, y.size() / 2, y.size() / 2, hz, a.sr);
+    };
+    level(presence, depth); // the knobs glide
+    const double moved = level(presence, depth);
+    level(5.0f, 5.0f);
+    return moved - level(5.0f, 5.0f);
+}
+
+void checkRhythmKnobs() {
+    static constexpr double hz[] = {100.0, 500.0, 1000.0, 4000.0};
+    struct Row { float presence, depth; double rst[4]; };
+    static constexpr Row rows[] = {{0, 5, {0.0, -0.3, -0.4, -0.5}}, {2.5f, 5, {0.1, -0.1, -0.2, -0.3}}, {7.5f, 5, {-0.2, 0.7, 1.2, 1.5}}, {8.75f, 5, {-1.0, 1.3, 2.9, 4.7}}, {10, 5, {-2.2, 0.6, 3.1, 8.6}},
+                                   {5, 0, {-7.8, -3.4, -2.0, -0.4}}, {5, 2.5f, {-4.1, -0.9, -0.2, 0.0}}, {5, 7.5f, {2.9, 0.0, -0.3, -0.1}}, {5, 10, {4.7, -0.1, -0.4, -0.2}}};
+    for (const double sr : {44100.0, 48000.0, 96000.0}) {
+        Amp a({}, sr);
+        for (const auto& r : rows) {
+            double worst = 0.0;
+            for (int i = 0; i < 4; ++i) worst = std::max(worst, std::abs(knobDb(a, RHYTHM, hz[i], r.presence, r.depth) - r.rst[i]));
+            check(worst <= 1.0, "RHYTHM Presence " + num(r.presence) + " Depth " + num(r.depth) + " follows the reference at " + num(sr, 0), num(worst) + " dB off");
+        }
+    }
+    { // A NAM model in the RHYTHM slot keeps the former knobs, those of every other amp.
+        const juce::TemporaryFile file(".nam");
+        file.getFile().replaceWithText("{\"version\":\"0.5.4\",\"architecture\":\"Linear\",\"config\":{\"receptive_field\":1,\"bias\":false},\"weights\":[1.0],\"sample_rate\":48000.0}");
+        Amp a({});
+        const auto error = a.e.loadNamModel(RHYTHM, file.getFile());
+        check(error.isEmpty(), "a NAM model in the RHYTHM slot", error);
+        double nam = 0.0, builtin = 0.0;
+        for (const double f : hz) {
+            nam = std::max(nam, std::abs(knobDb(a, RHYTHM, f, 10.0f, 5.0f) - knobDb(a, LEAD, f, 10.0f, 5.0f)));
+            nam = std::max(nam, std::abs(knobDb(a, RHYTHM, f, 5.0f, 0.0f) - knobDb(a, LEAD, f, 5.0f, 0.0f)));
+        }
+        a.e.clearNamModel(RHYTHM);
+        for (int i = 0; i < 4; ++i) builtin = std::max(builtin, std::abs(knobDb(a, RHYTHM, hz[i], 10.0f, 5.0f) - rows[4].rst[i]));
+        check(nam <= 0.05 && builtin <= 1.0, "its Presence and Depth are the former ones, without the model the new ones are back", num(nam, 3) + ", " + num(builtin) + " dB");
+    }
+    // Presence and Depth thrown from one end to the other on every block. A low note shows the clicks a riff hides.
+    for (const bool low : {false, true}) {
+        const auto x = low ? sine(82.4, -20.0, 2.0) : riff(48000.0);
+        AmpChannelParams p;
+        double steady = 0.0, moving = 0.0;
+        for (const float k : {0.0f, 5.0f, 10.0f})
+            for (const float d : {0.0f, 5.0f, 10.0f}) {
+                p.presence = k;
+                p.depth = d;
+                Amp a({});
+                Out y;
+                a.play(y, x, RHYTHM, 5.0f, {512}, p);
+                steady = std::max(steady, maxStep(y, 4800, y.size()));
+            }
+        for (const int block : {64, 512}) {
+            Amp a({});
+            Out y;
+            for (size_t at = 0; at + static_cast<size_t>(block) <= x.size(); at += static_cast<size_t>(block)) {
+                const bool up = at / static_cast<size_t>(block) % 2 == 0;
+                p.presence = up ? 10.0f : 0.0f;
+                p.depth = up ? 0.0f : 10.0f;
+                a.play(y, Out(x.begin() + static_cast<long>(at), x.begin() + static_cast<long>(at) + block), RHYTHM, 5.0f, {block}, p);
+            }
+            moving = std::max(moving, maxStep(y, 4800, y.size()));
+        }
+        check(moving <= 1.1 * steady, juce::String("RHYTHM Presence and Depth turned under ") + (low ? "a low note" : "a riff") + ": no step above the steady ones", num(moving, 4) + " / " + num(steady, 4));
+    }
+    {
+        const auto x = [] { auto r = riff(kSr); r.resize(96 * kBlock); return r; }();
+        BuzzRigProcessor p, q;
+        ampOnly(p, RHYTHM);
+        const auto noon = render(p, x);
+        set(p, P::kAmpPresence, 8.75f);
+        set(p, P::kAmpDepth, 1.25f);
+        const auto want = render(p, x);
+        const auto saved = stateOf(p);
+        load(q, saved);
+        check(want != noon && stateOf(q) == saved && render(q, x) == want, "RHYTHM Presence 8.75 Depth 1.25: save, load, save");
+    }
+}
+} // namespace
+
 int main() {
     using namespace amplaw;
     juce::ScopedJuceInitialiser_GUI juceInit;
@@ -87,5 +177,6 @@ int main() {
                   {3, 6, 13}};
     checkEngine(law);
     checkState(law);
+    checkRhythmKnobs();
     return finish();
 }

@@ -259,6 +259,7 @@ void NamAmpEngine::ToneStack::clearFilters() noexcept {
     trebleShelf.reset();
     presencePeak.reset();
     depthShelf.reset();
+    for (auto& f : rhythm) f.reset();
     dcBlock.reset();
     dcLevel = 0.0;
     fizzLpf.reset();
@@ -289,6 +290,8 @@ void NamAmpEngine::ToneStack::update(double sr, int voice, const AmpChannelParam
                          : (ampChannel == 3 ? 82.0 : (ampChannel == 2 ? 78.0 : (ampChannel == 1 ? 30.0 : 28.0)));
     preTightHpf.setHPF(sr, drive != nullptr ? drive->inputHpf : hpfFreq, drive != nullptr ? drive->inputHpfQ : 0.707);
 
+    if (!std::exchange(rhythmKnobs, !isNamActive && voice == 1) && rhythmKnobs)
+        for (auto& f : rhythm) f.reset(); // not run by the other amps: they hold an old note
     setToneFilters(sr, ampChannel, p.bass, p.mid, p.treble, p.presence, p.depth);
     dcBlock.setHPF(sr, 18.0, 0.707);
     if (drive != nullptr)
@@ -325,8 +328,24 @@ void NamAmpEngine::ToneStack::setToneFilters(double sr, int ampChannel, float ba
     bassShelf.setLowShelf(sr, bassFreq, 0.75, bassDb);
     midPeak.setPeak(sr, midFreq, 0.85, midDb);
     trebleShelf.setHighShelf(sr, trebleFreq, 0.75, trebleDb);
-    presencePeak.setPeak(sr, 4100.0, 0.9, presenceDb);
-    depthShelf.setLowShelf(sr, 92.0, 0.8, depthDb);
+    if (rhythmKnobs) {
+        // Fitted to the reference RST (21-presence-shape.py fit): frequency and Q are fixed, these dB follow the knob.
+        static constexpr double kKnob[] = {0.0, 2.5, 5.0, 7.5, 8.75, 10.0};
+        const auto at = [](float knob, const double (&db)[6]) {
+            const double x = std::clamp(static_cast<double>(knob), 0.0, 10.0);
+            int i = 0;
+            while (i < 4 && x > kKnob[i + 1]) ++i;
+            return db[i] + (x - kKnob[i]) / (kKnob[i + 1] - kKnob[i]) * (db[i + 1] - db[i]);
+        };
+        rhythm[0].setLowShelf(sr, 241.8, 0.683, at(presence, {-0.08, 0.0, 0.0, -0.22, -0.99, -2.18}));
+        rhythm[1].setPeak(sr, 3537.9, 0.35, at(presence, {0.35, 0.11, 0.0, -0.19, 2.15, 13.0}));
+        rhythm[2].setHighShelf(sr, 695.3, 0.472, at(presence, {-0.88, -0.42, 0.0, 1.79, 2.78, -4.59}));
+        rhythm[3].setLowShelf(sr, 123.9, 0.654, at(depth, {-2.19, -3.32, 0.0, 4.16, 5.745, 7.33}));
+        rhythm[4].setLowShelf(sr, 507.0, 0.368, at(depth, {-6.64, -1.73, 0.0, -0.17, -0.41, -0.65}));
+    } else {
+        presencePeak.setPeak(sr, 4100.0, 0.9, presenceDb);
+        depthShelf.setLowShelf(sr, 92.0, 0.8, depthDb);
+    }
 
     lastBass = bass;
     lastMid = mid;
@@ -1805,7 +1824,10 @@ void NamAmpEngine::playVoice(Voice& v, LoadedNam* activeNam, juce::AudioBuffer<f
                 for (int k = 0; k < 5; ++k)
                     v[k] = (e == numSamples) ? tTo[k]
                          : tFrom[k] + (tTo[k] - tFrom[k]) * (static_cast<float>(e) / static_cast<float>(numSamples));
+                const auto from = ts.rhythm;
                 ts.setToneFilters(sampleRate_, activeAmpChannel, v[0], v[1], v[2], v[3], v[4]);
+                if (ts.rhythmKnobs)
+                    for (size_t k = 0; k < from.size(); ++k) ts.rhythm[k].glide(from[k], juce::roundToInt(sampleRate_ * 0.01)); // 10 ms for any block
             }
             const float tm = (i + 1 == numSamples) ? targetMaster : masterFrom + masterStep * static_cast<float>(i + 1);
             gOut += coef * (tm - gOut);
@@ -1813,8 +1835,10 @@ void NamAmpEngine::playVoice(Voice& v, LoadedNam* activeNam, juce::AudioBuffer<f
             s = ts.bassShelf.process(s);
             s = ts.midPeak.process(s);
             s = ts.trebleShelf.process(s);
-            s = ts.presencePeak.process(s);
-            s = ts.depthShelf.process(s);
+            if (ts.rhythmKnobs)
+                for (auto& f : ts.rhythm) s = f.process(s);
+            else
+                s = ts.depthShelf.process(ts.presencePeak.process(s));
             s = ts.fizzLpf.process(s);
             s *= static_cast<double>(gOut);
 
