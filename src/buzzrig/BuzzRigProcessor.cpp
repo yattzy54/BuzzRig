@@ -709,11 +709,11 @@ const std::vector<FactoryProgram>& factoryPrograms() {
           {param::kAmpChannel, 2.0f}, {param::kAmpGain, 7.4f}, {param::kAmpMid, 5.0f}, {param::kAmpTreble, 6.2f},
           {param::kDlyOn, 1.0f}, {param::kDlyTime, 410.0f}, {param::kDlyFb, 58.0f}, {param::kDlyDrive, 5.5f}, {param::kDlyMix, 22.0f},
           {param::kRevOn, 1.0f}, {param::kRevDecay, 6.2f}, {param::kRevMix, 26.0f}, {param::kRevShimmer, 20.0f}}},
-        {"TONE3000 Neutral Rig (Noon EQ)", G::UserModel, 4.3f,
+        {"Neutral Rig (Noon EQ)", G::UserModel, 4.3f,
          {{param::kAmpChannel, 2.0f}, {param::kAmpGain, 5.0f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 5.0f},
           {param::kAmpTreble, 5.0f}, {param::kAmpPresence, 5.0f}, {param::kAmpDepth, 5.0f}, {param::kAmpMaster, 5.0f},
           {param::kAmpUseNam, 1.0f}}, true},
-        {"BuzzOuter Signature (T3K Amp + Custom IR)", G::UserModel, 2.3f,
+        {"BuzzOuter Signature (Custom IR)", G::UserModel, 2.3f,
          {{param::kAmpChannel, 3.0f}, {param::kAmpGain, 5.0f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 5.0f},
           {param::kAmpTreble, 5.0f}, {param::kAmpPresence, 5.0f}, {param::kAmpDepth, 5.0f}, {param::kAmpMaster, 5.0f},
           {param::kAmpUseNam, 1.0f}}, true, 3},
@@ -803,7 +803,7 @@ ProgramGroup BuzzRigProcessor::getProgramGroup(int index) {
     return programs[static_cast<size_t>(std::clamp(index, 0, static_cast<int>(programs.size()) - 1))].group;
 }
 
-// A small JSON object next to the TONE3000 config; it holds no secrets. Never touched from the audio thread.
+// A small JSON object; it holds no secrets. Never touched from the audio thread.
 namespace {
 constexpr int kMaxSettingsBytes = 4096; // a larger file is not ours: ignored (and replaced by the next save)
 constexpr const char* kAmpCabChoiceKey = "ampCabChoice";
@@ -2269,7 +2269,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 
     const bool boostOn = getBool(param::kBoostOn); // 24-lead
 
-    // 7. 4-Channel Amplifier Section (CLEAN / RUST / HOT / BUZZ — Built-in or TONE3000 NAM!)
+    // 7. 4-Channel Amplifier Section (CLEAN / RUST / HOT / BUZZ — Built-in or NAM)
     const int ampCh = std::clamp(static_cast<int>(std::lround(getRaw(param::kAmpChannel))), 0, 3);
     if (getBool(param::kAmpSecOn)) {
         AmpChannelParams ap;
@@ -2732,7 +2732,7 @@ HostTransport BuzzRigProcessor::readHostTransport() const noexcept {
 }
 
 // ============================================================================
-// Async NAM & IR Loading + TONE3000 Integration
+// Async NAM & IR Loading
 // ============================================================================
 
 void BuzzRigProcessor::publishPendingValues() {
@@ -2877,9 +2877,9 @@ void BuzzRigProcessor::applyLoaderOverridesToParams() {
 }
 
 ModelKind modelKindFromGear(const juce::String& gear) noexcept {
-    if (gear == t3k::gear::kPedal)  return ModelKind::Pedal;
-    if (gear == t3k::gear::kAmpCab) return ModelKind::AmpCab;
-    if (gear == t3k::gear::kCab)    return ModelKind::IR;
+    if (gear == gear::kPedal)  return ModelKind::Pedal;
+    if (gear == gear::kAmpCab) return ModelKind::AmpCab;
+    if (gear == gear::kCab)    return ModelKind::IR;
     return ModelKind::Amp;
 }
 
@@ -2951,8 +2951,8 @@ void BuzzRigProcessor::loadModelRoutedAsync(ModelKind kind, int slot, const juce
         case ModelKind::Amp:
         case ModelKind::AmpCab: {
             const int ch = std::clamp(slot, 0, 3);
-            const juce::String g = kind == ModelKind::AmpCab ? juce::String(t3k::gear::kAmpCab)
-                                 : gear.isNotEmpty() ? gear : juce::String(t3k::gear::kAmp);
+            const juce::String g = kind == ModelKind::AmpCab ? juce::String(gear::kAmpCab)
+                                 : gear.isNotEmpty() ? gear : juce::String(gear::kAmp);
             loadNamFileAsync(ch, file, displayName, toneId, modelId, g,
                 [this, ch, selectOnSuccess, onDone = std::move(onDone)](const juce::String& err) {
                     // Switch to the slot only once its model is in: a rejected file must not move the player to another sound.
@@ -3493,45 +3493,6 @@ void BuzzRigProcessor::matchCabLevels() {
     finish(S::Applied);
 }
 
-void BuzzRigProcessor::downloadAndLoadT3KModel(const t3k::Tone& tone,
-                                                    const t3k::Model& model,
-                                                    int targetSlot,
-                                                    bool isCabTarget,
-                                                    std::function<void(const juce::String&, bool)> onStatus) {
-    const juce::String label = tone.title + (model.name.isNotEmpty() ? (" — " + model.name) : "");
-    setStatusMessage("Downloading from TONE3000: " + label + "...");
-    if (onStatus) onStatus("Downloading " + label + "...", false);
-
-    t3kClient_.downloadModelFile(model, [this, tone, model, label, targetSlot, isCabTarget, onStatus](t3k::Result<juce::File> res) {
-        if (!res.ok()) {
-            auto msg = res.error.describe("Download");
-            setStatusMessage(msg);
-            if (onStatus) onStatus(msg, true);
-            return;
-        }
-
-        const auto file = *res;
-        // The target the user picked (Cab slot / Amp slot) and the type of the capture decide together; a capture of
-        // the wrong kind for the picked target is refused by its loader, which leaves the previous sound untouched.
-        const bool toCab = isCabTarget || model.isIR() || tone.format == t3k::format::kIr;
-        const auto kind = toCab ? ModelKind::IR : modelKindFromGear(tone.gear);
-        // An IR that came to an Amp slot goes to A or B, as ever: that number does not mean a cab.
-        const int slot = kind != ModelKind::IR ? targetSlot : std::clamp(targetSlot, 0, (isCabTarget ? DualCabIR::kNumSlots : DualCabIR::kNumCabs) - 1);
-        loadModelRoutedAsync(kind, slot, file, label, tone.id, model.id, tone.gear, /*selectOnSuccess*/ true,
-            [this, label, kind, slot, onStatus](const juce::String& err) {
-                if (! onStatus) return;
-                if (err.isNotEmpty()) { onStatus(err, true); return; }
-                const char* amps[4] = {"CLEAN", "RHYTHM", "LEAD", "BUZZ"};
-                switch (kind) {
-                    case ModelKind::IR:     onStatus("Loaded IR into Cab " + DualCabIR::getSlotName(slot) + ": " + label, false); break;
-                    case ModelKind::Pedal:  onStatus("Loaded Pedal NAM: " + label, false); break;
-                    default:                onStatus("Loaded NAM into Amp " + juce::String(amps[std::clamp(slot, 0, 3)]) + ": " + label
-                                                     + (isAmpCabOfferPending() ? " (Amp+Cab capture: switch the Cab off?)" : ""), false); break;
-                }
-            });
-    });
-}
-
 // ============================================================================
 // Factory Presets (BuzzRig)
 // ============================================================================
@@ -3656,7 +3617,7 @@ void BuzzRigProcessor::setProgramCab(int cabIndex, int builtinPresetIndex, bool 
 // ============================================================================
 
 juce::File BuzzRigProcessor::defaultUserSettingsFile() {
-    return t3k::Client::appDataDirectory().getChildFile("settings.json");
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("BuzzOuter/BuzzRig/settings.json");
 }
 
 AmpCabChoice BuzzRigProcessor::getAmpCabChoiceForNewProjects() const {

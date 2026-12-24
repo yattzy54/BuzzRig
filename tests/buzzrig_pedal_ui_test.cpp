@@ -153,18 +153,17 @@ int main(int argc, char** argv) {
     auto* onBtn   = byId<juce::Button>(*editor, "pedalNamOn");
     auto* label   = byId<juce::Label>(*editor, "pedalNamStatus");
     auto* loadBtn = byId<juce::Button>(*editor, "pedalNamLoad");
-    auto* t3kBtn  = byId<juce::Button>(*editor, "pedalNamT3k");
     auto* clrBtn  = byId<juce::Button>(*editor, "pedalNamClear");
     auto* inSl    = byId<juce::Slider>(*editor, "pedalNamIn");
     auto* outSl   = byId<juce::Slider>(*editor, "pedalNamOut");
-    check(onBtn && label && loadBtn && t3kBtn && clrBtn && inSl && outSl, "U1 strip has On, status, Load, Browse, Clear, In, Out");
-    if (onBtn && label && loadBtn && t3kBtn && clrBtn && inSl && outSl) {
-        for (auto* c : std::vector<juce::Component*>{onBtn, label, loadBtn, t3kBtn, inSl, outSl}) {
+    check(onBtn && label && loadBtn && clrBtn && inSl && outSl, "U1 strip has On, status, Load, Clear, In, Out");
+    if (onBtn && label && loadBtn && clrBtn && inSl && outSl) {
+        for (auto* c : std::vector<juce::Component*>{onBtn, label, loadBtn, inSl, outSl}) {
             check(visibleInEditor(*c, *editor) && editor->getLocalBounds().contains(c->getScreenBounds() - editor->getScreenPosition()),
                   "U2 visible and inside the editor: " + c->getComponentID());
         }
         // no overlap between strip controls
-        std::vector<juce::Component*> all{onBtn, label, loadBtn, t3kBtn, inSl, outSl};
+        std::vector<juce::Component*> all{onBtn, label, loadBtn, inSl, outSl};
         bool overlap = false;
         for (size_t i = 0; i < all.size(); ++i)
             for (size_t j = i + 1; j < all.size(); ++j)

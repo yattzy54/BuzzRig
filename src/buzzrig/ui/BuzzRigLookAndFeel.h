@@ -53,15 +53,6 @@ inline const juce::Image& getHiveHexMeshImage() {
     return mesh;
 }
 
-inline const juce::Image& getChannelPlate(int ch) {
-    static juce::Image imgs[4] = {
-        juce::ImageCache::getFromMemory(buzzrig_assets::plate_clean_png, buzzrig_assets::plate_clean_pngSize),
-        juce::ImageCache::getFromMemory(buzzrig_assets::plate_rust_png,  buzzrig_assets::plate_rust_pngSize),
-        juce::ImageCache::getFromMemory(buzzrig_assets::plate_hot_png,   buzzrig_assets::plate_hot_pngSize),
-        juce::ImageCache::getFromMemory(buzzrig_assets::plate_buzz_png,  buzzrig_assets::plate_buzz_pngSize)
-    };
-    return imgs[std::clamp(ch, 0, 3)];
-}
 inline const juce::Image& getEqHeaderBadge() {
     static juce::Image img = juce::ImageCache::getFromMemory(buzzrig_assets::eq_header_badge_png, buzzrig_assets::eq_header_badge_pngSize);
     return img;
@@ -430,59 +421,6 @@ inline void drawLedJewel(juce::Graphics& g, juce::Point<float> c, float radius,
     g.fillEllipse(finish::disc(c,radius));
     g.setColour(juce::Colours::white.withAlpha(isOn ? 0.88f : 0.22f));
     g.fillEllipse(finish::disc(c.translated(-0.3f*radius,-0.4f*radius),radius*0.2f));
-}
-
-// 24-names: the slot buttons of the TONE3000 tab still use pictures with the old names of amp channels 1 and 2. An opaque plate
-// with the present name covers the old one. `area` is the part of the picture to cover.
-inline void drawAmpNamePlate(juce::Graphics& g, juce::Rectangle<float> area, int channelIdx, float fontSize, float brightness) {
-    const auto col = channelIdx == 1 ? juce::Colour{0xff2ec5ff} : juce::Colour{0xffb04dff};
-    const float cr = std::min(4.0f, area.getHeight() * 0.15f);
-    g.setColour(juce::Colour{0xff080a10});
-    g.fillRoundedRectangle(area, cr);
-    g.setColour(col.withAlpha(0.28f * brightness));
-    g.drawRoundedRectangle(area.reduced(0.5f), cr, 0.8f);
-    g.setColour(col.withMultipliedAlpha(brightness));
-    g.setFont(tokens::typography::displayFont(fontSize, true, tokens::typography::labelTracking));
-    g.drawText(channelIdx == 1 ? "RHYTHM" : "LEAD", area, juce::Justification::centred, false);
-}
-
-inline void drawChannelPlateBadge(juce::Graphics& g, juce::Rectangle<float> bounds,
-                                  const juce::String& label, int channelIdx,
-                                  bool isActive, bool isHovered = false) {
-    const float cr = tokens::radii::md;
-    const juce::Colour chCol = (channelIdx == 0) ? tokens::accent::neonCyanBright
-                             : (channelIdx == 1) ? juce::Colour{0xff1b88ff}
-                             : (channelIdx == 2) ? tokens::accent::cyberPurple
-                                                 : tokens::accent::neonCyan;
-    if (isActive)
-        drawNeonGlowRect(g, bounds, cr, channelIdx == 3 ? 1.15f : 0.85f, chCol);
-
-    const auto& plateImg = getChannelPlate(channelIdx);
-    if (plateImg.isValid()) {
-        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-        g.setOpacity(isActive ? 1.0f : (isHovered ? 0.88f : 0.65f));
-        g.drawImage(plateImg, bounds, juce::RectanglePlacement::stretchToFit);
-        g.setOpacity(1.0f);
-        if (channelIdx == 1 || channelIdx == 2)
-            drawAmpNamePlate(g, bounds.withSizeKeepingCentre(bounds.getWidth() * 0.84f, bounds.getHeight() * 0.66f), channelIdx,
-                             std::min(14.0f, bounds.getHeight() * 0.42f), isActive ? 1.0f : (isHovered ? 0.88f : 0.65f));
-    } else {
-        drawHexMeshFill(g, bounds.reduced(1.5f), cr, 64.0f, 0.75f, isActive ? 0.5f : 0.1f, chCol);
-    }
-
-    if (isActive) {
-        g.setColour(chCol.withAlpha(0.92f));
-        g.drawRoundedRectangle(bounds.reduced(0.6f), cr, 1.5f);
-    } else if (isHovered) {
-        g.setColour(chCol.withAlpha(0.50f));
-        g.drawRoundedRectangle(bounds.reduced(0.6f), cr, 1.0f);
-    }
-
-    if (!plateImg.isValid() && label.isNotEmpty()) {
-        g.setColour(isActive ? tokens::text::primary : tokens::text::secondary);
-        g.setFont(tokens::typography::displayFont(12.5f, true, tokens::typography::labelTracking));
-        g.drawText(label, bounds, juce::Justification::centred);
-    }
 }
 
 // ============================================================================
@@ -878,13 +816,6 @@ public:
         const auto r = button.getLocalBounds().toFloat().reduced(0.5f);
         const bool toggled = button.getToggleState();
 
-        if (style == "channelPlate") {
-            const int chIdx = static_cast<int>(button.getProperties().getWithDefault("channelIdx", 0));
-            drawChannelPlateBadge(g, r, button.getButtonText(), chIdx, toggled, isHighlighted);
-            finish::bevel(g,r,tokens::radii::md);
-            return;
-        }
-
         if (style == "pill") {
             const float ph = std::min(r.getHeight(), 12.0f);
             const float pw = std::min(r.getWidth(), 24.0f);
@@ -1079,7 +1010,7 @@ public:
                         bool /*isMouseOverButton*/, bool /*isButtonDown*/) override {
         const auto style = button.getProperties().getWithDefault("btnStyle", "").toString();
         if (style == "pill" || style == "iconPower" || style == "footswitch" ||
-            style == "metalToggle" || style == "channelPlate")
+            style == "metalToggle")
             return;
 
         const bool toggled = button.getToggleState();

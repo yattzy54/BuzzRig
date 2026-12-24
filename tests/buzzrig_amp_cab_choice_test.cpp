@@ -207,10 +207,11 @@ void disableWindowAnimations() {
 int runFactoryProbe(const juce::File& home) {
     const auto f = BuzzRigProcessor::defaultUserSettingsFile();
     if (!f.isAChildOf(home)) { std::cout << "FAIL  F0 settings path is not inside the redirected home\n"; return 1; }
-    check(f.getFileName() == "settings.json" && f.getParentDirectory() == t3k::Client::appDataDirectory(),
-          "F1 settings.json sits next to the TONE3000 config, not in the token file", f.getFullPathName());
+    check(f.getFileName() == "settings.json",
+          "F1 the settings are a file of their own", f.getFullPathName());
     check(f == home.getChildFile(kSettingsInHome), "F1b R1 watches the path the product uses, relative to the home directory",
           f.getRelativePathFrom(home));
+    f.create(); // asking for the path does not make its folder
     f.replaceWithText("{\"ampCabChoice\": \"keep\"}");
     {
         std::unique_ptr<juce::AudioProcessor> p(createPluginFilter());

@@ -72,15 +72,13 @@ const char* sectionParamOfTab(int tab) {
 
 BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     : AudioProcessorEditor(&p),
-      processor_(p),
-      t3kPage_(p) {
+      processor_(p) {
     setOpaque(true);
     setLookAndFeel(&lnf_);
     addAndMakeVisible(canvas_);
     canvas_.setFocusContainerType(juce::Component::FocusContainerType::keyboardFocusContainer);
 
     processor_.addChangeListener(this);
-    processor_.getT3KClient().addChangeListener(this);
 
     auto& apvts = processor_.getAPVTS();
 
@@ -264,7 +262,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addChildComponent(cabPage_);
     canvas_.addChildComponent(eqPage_);
     canvas_.addChildComponent(postFxPage_);
-    canvas_.addChildComponent(t3kPage_);
 
     // 16-ui-tract: module cards; PITCH and MOD have room on their only page
     pitchPage_.addAndMakeVisible(subCard_);
@@ -344,13 +341,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         driveMain_.addAndMakeVisible(b);
     };
     stylePedalAction(pedalNamLoadBtn_,  "pedalNamLoad",  palette::kTextPrimary);
-    stylePedalAction(pedalNamT3kBtn_,   "pedalNamT3k",   palette::kCyan);
     stylePedalAction(pedalNamClearBtn_, "pedalNamClear", palette::kTextMuted);
     pedalNamLoadBtn_.onClick = [this] { launchLocalModelChooser(ModelKind::Pedal, 0); };
-    pedalNamT3kBtn_.onClick = [this] {
-        t3kPage_.focusFilter(t3k::gear::kPedal);
-        switchTab(ActiveTab::Tone3000);
-    };
     pedalNamClearBtn_.onClick = [this] {
         processor_.clearPedalNam();
         pedalLoadError_.clear();
@@ -361,7 +353,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kPedalIn_->slider->setComponentID("pedalNamIn");
     kPedalOut_->slider->setComponentID("pedalNamOut");
 
-    // 3. AMP PAGE (NAM / TONE3000 strip, 8 knobs on the picture of GlassAmpPage)
+    // 3. AMP PAGE (NAM strip, 8 knobs on the picture of GlassAmpPage)
     ampSlotNameLabel_.setFont(tokens::typography::monoFont(11.0f, true));
     ampSlotNameLabel_.setColour(juce::Label::textColourId, palette::kTextSecondary);
     ampMain_.addAndMakeVisible(ampSlotNameLabel_);
@@ -377,7 +369,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         b.getProperties().set("btnStyle", "ghost");
         ampMain_.addAndMakeVisible(b);
     };
-    styleAmpAction(ampWebPickBtn_,   palette::kTextPrimary);
     styleAmpAction(ampClearNamBtn_,  palette::kTextMuted);
     styleAmpAction(ampLoadBtn_,      palette::kCyan);
     ampLoadBtn_.setComponentID("ampLoadFile");
@@ -388,32 +379,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     ampCabChoiceBtn_.onClick = [this] { showAmpCabChoiceMenu(); };
     refreshAmpCabChoiceUI();
 
-    ampWebPickBtn_.onClick = [this] {
-        const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
-        t3kPage_.openWebPickerForSlot(ch, false);
-    };
     ampClearNamBtn_.onClick = [this] {
         const int ch = std::clamp(static_cast<int>(std::lround(*processor_.getAPVTS().getRawParameterValue(param::kAmpChannel))), 0, 3);
         processor_.clearNamSlot(ch);
         refreshRigLabels();
     };
-
-    // Integrated BuzzÖuter grille OLED dock buttons (shown only when BUZZ channel is active)
-    auto styleBuzzDockBtn = [&](juce::TextButton& b, juce::Colour accent) {
-        b.setColour(juce::TextButton::textColourOffId, palette::kTextPrimary);
-        b.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
-        b.getProperties().set("accent", accent.toString());
-        b.setToggleState(false, juce::dontSendNotification);
-        ampMain_.addChildComponent(b);
-    };
-    styleBuzzDockBtn(buzzT3kBtn_, palette::kCyan);
-    styleBuzzDockBtn(buzzWebPickBtn_, palette::kBuzzYellow);
-    buzzT3kBtn_.onClick = [this] {
-        t3kPage_.focusFilter(t3k::gear::kAmp);
-        switchTab(ActiveTab::Tone3000);
-    };
-    buzzWebPickBtn_.onClick = [this] { t3kPage_.openWebPickerForSlot(3, false); };
-
 
     {
         static constexpr const char* kIds[glass::kKnobs] = {param::kAmpGain, param::kAmpBass, param::kAmpMid, param::kAmpTreble,
@@ -459,7 +429,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     auto setupCabSide = [&](int idx,
                             juce::TextButton& prevB, juce::TextButton& nextB,
                             juce::ComboBox& builtinBox, juce::TextButton& onB, const char* onParam,
-                            juce::TextButton& t3kB,
                             juce::Label& statusLbl, juce::TextButton& clearIrB,
                             juce::TextButton& phB, const char* phParam) {
         prevB.getProperties().set("btnStyle", "ghost");
@@ -497,16 +466,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         setupToggle(cabMain_, onB, onParam, palette::kTextPrimary, "iconPower");
         setupToggle(cabMain_, phB, phParam, palette::kTextPrimary, "phase");
 
-        // Prominent bordered studio buttons for TONE3000 IR & custom .WAV loading
-        t3kB.setColour(juce::TextButton::textColourOffId, palette::kCyan);
-        t3kB.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
-        t3kB.getProperties().set("accent", palette::kCyan.toString());
-        t3kB.onClick = [this] {
-            t3kPage_.focusFilter(t3k::gear::kCab);
-            switchTab(ActiveTab::Tone3000);
-        };
-        cabMain_.addAndMakeVisible(t3kB);
-
         statusLbl.setFont(tokens::typography::monoFont(9.5f, true));
         statusLbl.setColour(juce::Label::textColourId, palette::kTextMuted);
         cabMain_.addAndMakeVisible(statusLbl);
@@ -521,7 +480,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
 
     setupCabSide(0, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_, param::kCabAOn,
-                 cabAT3KBtn_, cabAIrStatusLabel_, cabAClearIrBtn_, cabAPhaseBtn_, param::kCabAPhase);
+                 cabAIrStatusLabel_, cabAClearIrBtn_, cabAPhaseBtn_, param::kCabAPhase);
     kCabDynamics_ = &addKnob(cabMain_, param::kCabDynamics, "DYNAMICS", palette::kGold, false, "%", 1, false, false, "miniTrim");
     kCabAPos_  = &addKnob(cabMain_, param::kCabAMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
     kCabADist_ = &addKnob(cabMain_, param::kCabAMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
@@ -532,7 +491,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kCabALpf_  = &addKnob(cabMain_, param::kCabALpf,     "LPF",       palette::kTeal,        false, " Hz", 0, false, false, "miniTrim");
 
     setupCabSide(1, cabBPrevBtn_, cabBNextBtn_, cabBBuiltinBox_, cabBOnBtn_, param::kCabBOn,
-                 cabBT3KBtn_, cabBIrStatusLabel_, cabBClearIrBtn_, cabBPhaseBtn_, param::kCabBPhase);
+                 cabBIrStatusLabel_, cabBClearIrBtn_, cabBPhaseBtn_, param::kCabBPhase);
     kCabBPos_  = &addKnob(cabMain_, param::kCabBMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
     kCabBDist_ = &addKnob(cabMain_, param::kCabBMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
     kCabBLvl_  = &addKnob(cabMain_, param::kCabBLevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
@@ -1212,13 +1171,12 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
              {&gateToggleBtn_, "gateToggle"}, {&presetPrevBtn_, "presetPrev"}, {&presetNextBtn_, "presetNext"},
              {&chugAdvCloseBtn_, "chugAdvClose"}, {&gateAdvCloseBtn_, "gateAdvClose"}, {&boostSetBtn_, "boostSet"}, {&boostCloseBtn_, "boostClose"}, {&footerTunerBtn_, "footerTuner"},
              {&footerTapBtn_, "footerTap"}, {&footerBpmLabel_, "footerBpm"}, {&dlyTapBtn_, "dlyTap"}, {&eqFlatBtn_, "eqFlat"},
-             {&pedalNamLoadBtn_, "pedalNamLoad"}, {&pedalNamT3kBtn_, "pedalNamT3k"}, {&pedalNamClearBtn_, "pedalNamClear"},
-             {&ampLoadBtn_, "ampLoad"}, {&ampWebPickBtn_, "ampWebPick"}, {&ampClearNamBtn_, "ampClearNam"},
-             {&buzzT3kBtn_, "ampBrowse"}, {&buzzWebPickBtn_, "ampWebPick"},
+             {&pedalNamLoadBtn_, "pedalNamLoad"}, {&pedalNamClearBtn_, "pedalNamClear"},
+             {&ampLoadBtn_, "ampLoad"}, {&ampClearNamBtn_, "ampClearNam"},
              {&cabABuiltinBox_, "cabA"}, {&cabAPrevBtn_, "cabAPrevNext"}, {&cabANextBtn_, "cabAPrevNext"},
-             {&cabAT3KBtn_, "cabT3K"}, {&cabAClearIrBtn_, "cabAClearIr"},
+             {&cabAClearIrBtn_, "cabAClearIr"},
              {&cabBBuiltinBox_, "cabB"}, {&cabBPrevBtn_, "cabBPrevNext"}, {&cabBNextBtn_, "cabBPrevNext"},
-             {&cabBT3KBtn_, "cabT3K"}, {&cabBClearIrBtn_, "cabBClearIr"}})
+             {&cabBClearIrBtn_, "cabBClearIr"}})
         tips::fill(*c, tips::forControl(id));
 
     switchTab(ActiveTab::Amp);
@@ -1263,7 +1221,6 @@ BuzzRigEditor::~BuzzRigEditor() {
     if (ampCabOfferDialog_ != nullptr)
         ampCabOfferDialog_->exitModalState(0);
     processor_.removeChangeListener(this);
-    processor_.getT3KClient().removeChangeListener(this);
     cardSliderAttachments_.clear();
     sectionAttachments_.clear();
     btnAttachments_.clear();
@@ -1984,7 +1941,6 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     cabPage_.setVisible(tab == ActiveTab::Cab);
     eqPage_.setVisible(tab == ActiveTab::Eq);
     postFxPage_.setVisible(tab == ActiveTab::PostFx);
-    t3kPage_.setVisible(tab == ActiveTab::Tone3000);
     drivePages_.setButtonsVisible(tab == ActiveTab::Drive);
     ampPages_.setButtonsVisible(tab == ActiveTab::Amp);
     cabPages_.setButtonsVisible(tab == ActiveTab::Cab);
@@ -1993,7 +1949,6 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     postFxPages_.setButtonsVisible(tab == ActiveTab::PostFx);
 
     navBar_.setActiveTab(static_cast<int>(tab));
-    rigSwitcher_.setVisible(tab != ActiveTab::Tone3000);
     refreshGlassAmp();
     refreshIrSlots();
     refreshStatusStrip();
@@ -2115,8 +2070,6 @@ void BuzzRigEditor::refreshRigLabels() {
     const int ampCh = std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kAmpChannel))), 0, 3);
     const bool isBuzz = (ampCh == 3);
     ampBrightBtn_.setVisible(ampCh == 0);
-    buzzT3kBtn_.setVisible(false);
-    buzzWebPickBtn_.setVisible(false);
 
     refreshGlassAmp();
 
@@ -2134,15 +2087,12 @@ void BuzzRigEditor::refreshRigLabels() {
         ampSlotNameLabel_.setColour(juce::Label::textColourId, palette::kAmber);
     } else {
         ampSlotNameLabel_.setText((isBuzz ? "BUZZOUTER CUSTOM  /  " : ("BUILT-IN AMP " + juce::String(glass::kAmp[static_cast<size_t>(ampCh)].name) + " ENGINE  /  "))
-                                  + "Load TONE3000 or .nam",
+                                  + "Load a .nam file",
                                   juce::dontSendNotification);
         ampSlotNameLabel_.setColour(juce::Label::textColourId, isBuzz ? palette::kBuzzYellow.withAlpha(0.88f) : palette::kTextSecondary);
     }
 
     refreshPedalNamUI();
-
-    const bool t3kConn = processor_.getT3KClient().isConnected();
-    navBar_.setT3KConnected(t3kConn);
 
     const auto cabAInfo = processor_.getCabSlotInfo(0);
     const auto cabBInfo = processor_.getCabSlotInfo(1);
@@ -2224,7 +2174,7 @@ void BuzzRigEditor::refreshPedalNamUI() {
         text = (on ? "NAM: " : "BYPASSED: ") + info.displayName + "  [" + rate + "]";
         col = on ? palette::kAmber : palette::kTextSecondary;
     } else {
-        text = "No pedal model  /  LOAD .NAM or browse TONE3000 (pedal)";
+        text = "No pedal model  /  LOAD .NAM";
     }
     pedalNamLabel_.setText(text, juce::dontSendNotification);
     pedalNamLabel_.setColour(juce::Label::textColourId, col);
@@ -2238,15 +2188,15 @@ void BuzzRigEditor::refreshPedalNamUI() {
 }
 
 void BuzzRigEditor::loadLocalModelFile(ModelKind kind, int slot, const juce::File& file) {
-    const char* gear = kind == ModelKind::Pedal ? t3k::gear::kPedal
-                     : kind == ModelKind::AmpCab ? t3k::gear::kAmpCab
-                     : kind == ModelKind::IR ? t3k::gear::kCab : t3k::gear::kAmp;
+    const char* gearType = kind == ModelKind::Pedal ? gear::kPedal
+                     : kind == ModelKind::AmpCab ? gear::kAmpCab
+                     : kind == ModelKind::IR ? gear::kCab : gear::kAmp;
     if (kind == ModelKind::Pedal) {
         pedalLoadError_.clear();
         refreshPedalNamUI();
     }
     juce::Component::SafePointer<BuzzRigEditor> self(this);
-    processor_.loadModelRoutedAsync(kind, slot, file, {}, 0, 0, gear, /*selectOnSuccess*/ true,
+    processor_.loadModelRoutedAsync(kind, slot, file, {}, 0, 0, gearType, /*selectOnSuccess*/ true,
         [self, kind](const juce::String& err) {
             if (self == nullptr) return;
             if (kind == ModelKind::Pedal) {
@@ -2412,7 +2362,7 @@ void BuzzRigEditor::timerCallback() {
     refreshPreEqLaw();
 
     // Update section bypass icons
-    for (int i = 0; i < SignalChainNavBar::kSectionTabs; ++i)
+    for (int i = 0; i < SignalChainNavBar::kTabs; ++i)
         if (const auto area = pairedAreaOfTab(i))
             navBar_.setSectionEnabled(i, processor_.isSectionOn(*area));
         else if (const char* id = sectionParamOfTab(i))
@@ -2619,8 +2569,6 @@ void BuzzRigEditor::timerCallback() {
             return;
         case ActiveTab::Synth:
             refreshSynthCard();
-            return;
-        case ActiveTab::Tone3000:
             return;
     }
     if (values != lastStageValues_) {
@@ -3743,8 +3691,6 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
             case ActiveTab::Cab:    if (cabPages_.getShownPage() == 0) paintCabStage(g); break;
             case ActiveTab::Eq:     if (eqPages_.getShownPage() == 0) paintEqStage(g); break;
             case ActiveTab::PostFx: paintPostFxStage(g); break;
-            case ActiveTab::Tone3000:
-                break;
         }
     }
 
@@ -3896,7 +3842,6 @@ void BuzzRigEditor::resized() {
     cabPage_.setBounds(stageBounds);
     eqPage_.setBounds(stageBounds);
     postFxPage_.setBounds(stageBounds);
-    t3kPage_.setBounds(stageBounds.reduced(24, 10));
 
     // SYNTH and CREATIVE: cards of the modules that are not connected yet
     synthCard_.setBox({24, 24, 1092, 480}); // the span and height of the three CREATIVE cards
@@ -4014,9 +3959,8 @@ void BuzzRigEditor::resized() {
         // Pedal NAM strip below the cards, same width as the four cards
         const int sy = y0 + kDriveCardH + 8;
         pedalNamOnBtn_.setBounds(x0 + 12, sy + 11, 104, 26);
-        pedalNamLabel_.setBounds(x0 + 126, sy + 9, 330, 30);
-        pedalNamLoadBtn_.setBounds(x0 + 464, sy + 11, 84, 26);
-        pedalNamT3kBtn_.setBounds(x0 + 554, sy + 11, 96, 26);
+        pedalNamLabel_.setBounds(x0 + 126, sy + 9, 432, 30);
+        pedalNamLoadBtn_.setBounds(x0 + 566, sy + 11, 84, 26);
         pedalNamClearBtn_.setBounds(x0 + 656, sy + 11, 60, 26);
         auto placeStripKnob = [&](KnobUnit& k, int x) {
             k.title->setVisible(true);
@@ -4029,20 +3973,15 @@ void BuzzRigEditor::resized() {
         placeStripKnob(*kPedalOut_, x0 + 868);
     }
 
-    // 3. Amp page (picture, NAM/TONE3000 bar, 8 knobs)
+    // 3. Amp page (picture, NAM bar, 8 knobs)
     glassAmp_.setBounds(GlassAmpPage::bounds());
     {
-        ampSlotNameLabel_.setBounds(82, 12, 430, 30);
-        ampUseNamBtn_.setBounds(522, 14, 96, 26);
-        ampNormNamBtn_.setBounds(624, 14, 96, 26);
-        ampLoadBtn_.setBounds(726, 14, 88, 26);
-        ampWebPickBtn_.setBounds(820, 14, 82, 26);
+        ampSlotNameLabel_.setBounds(82, 12, 516, 30);
+        ampUseNamBtn_.setBounds(608, 14, 96, 26);
+        ampNormNamBtn_.setBounds(710, 14, 96, 26);
+        ampLoadBtn_.setBounds(812, 14, 88, 26);
         ampCabChoiceBtn_.setBounds(906, 14, 84, 26);
         ampClearNamBtn_.setBounds(994, 14, 64, 26);
-
-        // BuzzÖuter integrated grille OLED dock buttons
-        buzzT3kBtn_.setBounds(640, 236, 108, 28);
-        buzzWebPickBtn_.setBounds(754, 236, 90, 28);
 
         for (int i = 0; i < glass::kKnobs; ++i) ampKnobs_[static_cast<size_t>(i)]->setBounds(GlassKnob::boundsInPage(i));
         ampBrightBtn_.setBounds(GlassBrightSwitch::boundsInPage()); // the page of the tab starts where the picture does
@@ -4056,14 +3995,12 @@ void BuzzRigEditor::resized() {
         auto layoutSide = [&](int x,
                               juce::TextButton& prevB, juce::TextButton& nextB,
                               juce::ComboBox& box, juce::TextButton& onB,
-                              juce::TextButton& t3kB,
                               juce::Label& statusLbl, juce::TextButton& clearIrB,
                               KnobUnit* pos, KnobUnit* dist, KnobUnit* lvl, KnobUnit* pan,
                               KnobUnit* dly, KnobUnit* hpf, KnobUnit* lpf,
                               juce::TextButton& phB) {
             prevB.setBounds(x, 22, 26, 22);
             nextB.setBounds(x + 30, 22, 26, 22);
-            t3kB.setBounds(x + 76, 22, 92, 22);
 
             box.setBounds(x, 52, 214, 34);
             onB.setBounds(x + 218, 52, 34, 34);
@@ -4094,10 +4031,10 @@ void BuzzRigEditor::resized() {
             places[static_cast<size_t>(i)] = {1, {24 + kIrStripWidth * (i - DualCabIR::kNumCabs), 116, kIrStripWidth, 350}};
         cabPage_.setPlaces(places);
 
-        layoutSide(22, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_, cabAT3KBtn_,
+        layoutSide(22, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_,
                    cabAIrStatusLabel_, cabAClearIrBtn_,
                    kCabAPos_, kCabADist_, kCabALvl_, kCabAPan_, kCabADly_, kCabAHpf_, kCabALpf_, cabAPhaseBtn_);
-        layoutSide(866, cabBPrevBtn_, cabBNextBtn_, cabBBuiltinBox_, cabBOnBtn_, cabBT3KBtn_,
+        layoutSide(866, cabBPrevBtn_, cabBNextBtn_, cabBBuiltinBox_, cabBOnBtn_,
                    cabBIrStatusLabel_, cabBClearIrBtn_,
                    kCabBPos_, kCabBDist_, kCabBLvl_, kCabBPan_, kCabBDly_, kCabBHpf_, kCabBLpf_, cabBPhaseBtn_);
     }
@@ -4414,7 +4351,7 @@ void BuzzRigEditor::refreshStatusStrip() {
     using Area = BuzzRigProcessor::Area;
     static constexpr Area kAreas[SignalChainNavBar::kTabs] = { // order = SignalChainNavBar::Tab
         Area::None, Area::PreFx, Area::Pitch, Area::Drive, Area::Mod, Area::Amp,
-        Area::Eq, Area::Cab, Area::PostFx, Area::Creative, Area::None};
+        Area::Eq, Area::Cab, Area::PostFx, Area::Creative};
     juce::String input = "DI " + db(processor_.getInputLevelDb());
     input << "  KEY " << (processor_.isKeyBusConnected() ? db(juce::Decibels::gainToDecibels(keyPeakHold_, -100.0f)) : juce::String("--"));
     statusStrip_.setCells({percent(processor_.getCpuLoad()) + " pk " + percent(cpuPeakHold_), latency,

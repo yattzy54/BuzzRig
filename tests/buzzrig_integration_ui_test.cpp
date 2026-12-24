@@ -472,10 +472,9 @@ bool hasTipIn(juce::Component& canvas, juce::Rectangle<int> area) {
     }
     return false;
 }
-// Places of a planned card and the TONE3000 page (it goes away, R34) need no tip.
+// Places of a planned card need no tip.
 bool needsNoTip(juce::Component* c) {
     for (; c != nullptr; c = c->getParentComponent()) {
-        if (dynamic_cast<buzzrig::Tone3000BrowserPanel*>(c) != nullptr) return true;
         if (auto* card = dynamic_cast<EffectCard*>(c); card != nullptr && card->getState() == EffectCard::State::NotConnected) return true;
     }
     return false;
@@ -1242,6 +1241,17 @@ void presetMark(const juce::File& temp, const juce::File& shots) {
     }
     proc.setCurrentProgram(9);
     expect("the program again", "Saw Rhythm");
+    // 24-t3k-remove: programs 8 and 9 got new names; a project keeps the number, so it shows the new name without a star
+    for (const auto& [number, name] : {std::pair<int, const char*>{7, "Neutral Rig (Noon EQ)"}, {8, "BuzzOuter Signature (Custom IR)"}}) {
+        proc.setCurrentProgram(number);
+        expect("program", name);
+        const auto project = stateOf(proc);
+        proc.setCurrentProgram(9);
+        settle();
+        proc.setStateInformation(project.getData(), static_cast<int>(project.getSize()));
+        expect("its project", name);
+    }
+    proc.setCurrentProgram(9);
     if (!tipOf().startsWith("PROGRAM")) wrong.add("tip " + tipOf());
     editor->loadUserPresetFile(twin);
     BuzzRigProcessor blank;
@@ -1267,12 +1277,12 @@ const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::PreFx, nullptr}, {Nav:
                              {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
                              {Nav::Cab, "cabPageMain"}, {Nav::Cab, "cabPageMore"}, {Nav::Cab, "cabPageBall"}, {Nav::PostFx, "postFxPageTime"}, {Nav::PostFx, "postFxPageMod"},
                              {Nav::PostFx, "postFxPageHold"}, {Nav::Creative, "creativePageMain"}, {Nav::Creative, "creativePageMore"}};
-// Buttons that write no single parameter: files, browser and menus (they would open windows here), whole rigs and programs (they are
+// Buttons that write no single parameter: files and menus (they would open windows here), whole rigs and programs (they are
 // not recorded as gestures), the window itself. Everything else that can be pressed is pressed.
 bool notPressed(juce::Button& b) {
     static const juce::StringArray ids{"rigA", "rigB", "rigCopyAB", "rigCopyBA", "presetSave", "presetLoad", "uiScale", "midiLearn", "noticesOpen", "missingOpen",
-                                       "chugAdv", "gateAdv", "boostSet", "pedalNamLoad", "pedalNamT3k", "ampLoadFile", "ampCabChoice", "cabALoadIr", "cabBLoadIr"};
-    static const juce::StringArray texts{"WEB PICK", "BROWSE T3K", "TONE3000 IR", "LOAD IR", "LICENSES"};
+                                       "chugAdv", "gateAdv", "boostSet", "pedalNamLoad", "ampLoadFile", "ampCabChoice", "cabALoadIr", "cabBLoadIr"};
+    static const juce::StringArray texts{"LOAD IR", "LICENSES"};
     const auto* tip = dynamic_cast<juce::TooltipClient*>(&b);
     const auto text = tip != nullptr ? const_cast<juce::TooltipClient*>(tip)->getTooltip() : juce::String();
     return ids.contains(b.getComponentID()) || texts.contains(b.getButtonText()) || b.getComponentID().contains("Page")
@@ -1357,7 +1367,7 @@ struct GestureWalk {
         const std::function<void(juce::Component&)> collect = [&](juce::Component& c) {
             for (auto* child : c.getChildren()) {
                 if (!child->isVisible() || dynamic_cast<buzzrig::TipWindow*>(child) != nullptr || dynamic_cast<MidiLearnLayer*>(child) != nullptr
-                    || dynamic_cast<buzzrig::Tone3000BrowserPanel*>(child) != nullptr || dynamic_cast<buzzrig::IrSlotDisplay*>(child) != nullptr) continue;
+                    || dynamic_cast<buzzrig::IrSlotDisplay*>(child) != nullptr) continue;
                 bool a = false, b = false;
                 child->getInterceptsMouseClicks(a, b);
                 auto* button = dynamic_cast<juce::Button*>(child);
@@ -1865,7 +1875,7 @@ int main(int argc, char** argv) {
         // R12: the order and the names of the buttons, read from the bar itself
         juce::StringArray labels;
         for (int i = 0; i < Nav::kTabs; ++i) labels.add(Nav::tabLabel(i));
-        check(labels.joinIntoString(" ") == "SYNTH PRE-FX PITCH DRIVE MOD AMP EQ CAB POST-FX CREATIVE TONE3000",
+        check(labels.joinIntoString(" ") == "SYNTH PRE-FX PITCH DRIVE MOD AMP EQ CAB POST-FX CREATIVE",
               "T1b order and labels of the buttons (R12)", labels.joinIntoString(" "));
         const float wordmarkRight = Nav::kWordmarkX + juce::GlyphArrangement::getStringWidth(Nav::wordmarkFont(), Nav::kWordmark);
         const float keysLeft = static_cast<float>(byId(*editor, P::kBoostOn)->getX()); // 24-lead: BOOST stands where the brand lettering was
@@ -1884,30 +1894,48 @@ int main(int argc, char** argv) {
         check(ordered && previousRight <= keysLeft, "T1c buttons go left to right between the wordmark and BOOST",
               juce::String(wordmarkRight, 1) + " < " + juce::String(nav->getSlotBounds(0).getX(), 1) + " .. "
                   + juce::String(previousRight, 1) + " < " + juce::String(keysLeft, 1));
-        check(nav->getSlotBounds(Nav::Tone3000).getX() - nav->getSlotBounds(Nav::Creative).getRight()
-                  > nav->getSlotBounds(Nav::PreFx).getX() - nav->getSlotBounds(Nav::Synth).getRight() + 5.0f,
-              "T1d TONE3000 stands apart behind the divider");
+        juce::StringArray online; // 24-t3k-remove: nothing in the window, seen or hidden, speaks of the online library
+        const auto speaksOfIt = [](const juce::String& t) { return t.containsIgnoreCase("t3k") || t.containsIgnoreCase("tone3000") || t.containsIgnoreCase("web pick"); };
+        auto walked = std::make_unique<BuzzRigEditor>(proc); // a window of its own: the pages of this one stay on the first
+        for (const auto& view : kAllViews) {
+            firstOf<Nav>(*walked)->onSelectTab(view.tab);
+            if (view.page != nullptr) dynamic_cast<juce::Button*>(byId(*walked, view.page))->onClick();
+            tick(*walked);
+            std::vector<juce::Component*> parts;
+            collectAll(*walked, parts);
+            for (auto* c : parts) {
+                juce::StringArray said{c->getComponentID(), c->getName(), c->getTitle()};
+                if (auto* tip = dynamic_cast<juce::TooltipClient*>(c)) said.add(tip->getTooltip());
+                if (auto* b = dynamic_cast<juce::Button*>(c)) said.add(b->getButtonText());
+                if (auto* l = dynamic_cast<juce::Label*>(c)) said.add(l->getText());
+                if (auto* b = dynamic_cast<juce::ComboBox*>(c)) for (int i = 0; i < b->getNumItems(); ++i) said.add(b->getItemText(i));
+                for (const auto& t : said) if (speaksOfIt(t)) online.addIfNotAlreadyThere(t);
+            }
+        }
+        walked.reset();
+        for (const auto& tip : buzzrig::tips::kControls) if (speaksOfIt(juce::String(tip.id) + juce::String::fromUTF8(tip.text))) online.add(tip.id);
+        for (int i = 0; i < proc.getNumPrograms(); ++i) if (speaksOfIt(proc.getProgramName(i))) online.add(proc.getProgramName(i));
+        check(online.isEmpty(), "T1d no control, tip, status or program speaks of TONE3000", online.joinIntoString("; "));
         check(cut.isEmpty(), "T1e every label fits its button", cut.joinIntoString("; "));
         check(unclickable.isEmpty(), "T1f a click on a button opens its tab", unclickable.joinIntoString("; "));
 
-        static const char* kNames[Nav::kTabs] = {"synth", "prefx", "pitch", "drive", "mod", "amp", "eq", "cab", "postfx", "creative", "t3k"};
+        static const char* kNames[Nav::kTabs] = {"synth", "prefx", "pitch", "drive", "mod", "amp", "eq", "cab", "postfx", "creative"};
         juce::StringArray overlaps, outside;
         std::vector<int> controls;
         std::vector<juce::StringArray> ids;
         int learnShown = 0; // 23-autogain: LEARN and its target are top-bar controls, on every tab
         auto inspect = [&](int tab, const juce::String& name, const std::vector<juce::Component*>& list) {
-            if (tab != Nav::Tone3000) // TONE3000 page is the unchanged browser panel
-                for (size_t i = 0; i < list.size(); ++i) {
-                    const auto a = editor->getLocalArea(list[i], list[i]->getLocalBounds());
-                    if (!editor->getLocalBounds().contains(a)) outside.add(name + " " + a.toString());
-                    for (size_t j = i + 1; j < list.size(); ++j) {
-                        const auto b = editor->getLocalArea(list[j], list[j]->getLocalBounds());
-                        const auto x = a.getIntersection(b);
-                        // EQ: the three "IN" switches of a console share the section parameter but never the pane
-                        if (x.getWidth() > 3 && x.getHeight() > 3)
-                            overlaps.addIfNotAlreadyThere(name + " " + a.toString() + " / " + b.toString());
-                    }
+            for (size_t i = 0; i < list.size(); ++i) {
+                const auto a = editor->getLocalArea(list[i], list[i]->getLocalBounds());
+                if (!editor->getLocalBounds().contains(a)) outside.add(name + " " + a.toString());
+                for (size_t j = i + 1; j < list.size(); ++j) {
+                    const auto b = editor->getLocalArea(list[j], list[j]->getLocalBounds());
+                    const auto x = a.getIntersection(b);
+                    // EQ: the three "IN" switches of a console share the section parameter but never the pane
+                    if (x.getWidth() > 3 && x.getHeight() > 3)
+                        overlaps.addIfNotAlreadyThere(name + " " + a.toString() + " / " + b.toString());
                 }
+            }
             if (argc > 1) { tick(*editor); writePng(*editor, shots.getChildFile(juce::String(tab).paddedLeft('0', 2) + "-" + name + ".png")); }
         };
         juce::StringArray everywhere; // every control seen on any tab, EQ pane, page or overlay
@@ -2154,7 +2182,7 @@ int main(int argc, char** argv) {
                         wrong.add(juce::String("dot of ") + Nav::tabLabel(other));
             }
         }
-        for (int tab : {(int) Nav::Synth, (int) Nav::Creative, (int) Nav::Tone3000}) {
+        for (int tab : {(int) Nav::Synth, (int) Nav::Creative}) {
             const auto was = stateOf(proc);
             click(*nav, nav->getSlotBounds(tab).getCentre(), true);
             if (stateOf(proc) != was || nav->getActiveTab() != tab) wrong.add(juce::String(Nav::tabLabel(tab)) + " has a switch");
@@ -2320,20 +2348,20 @@ int main(int argc, char** argv) {
         editor->setVisible(true);
         auto* nav = firstOf<Nav>(*editor);
         // Hashes of pageLayout() printed by the build before 16-ui-tract. AMP: from 16-amp-glass, which moved its knobs and BRIGHT
-        // and draws the titles of the knobs without labels.
+        // and draws the titles of the knobs without labels. DRIVE, AMP and CAB: from 24-t3k-remove, which took their TONE3000 buttons away.
         struct Page { const char* name; int tab; const char* param; float value; int count; juce::int64 hash; };
         const Page pages[] = {
             {"prefx", Nav::PreFx, nullptr, 0.0f, 103, -8320798690850056430LL},
             {"pitch", Nav::Pitch, nullptr, 0.0f, 35, -8823250318627841317LL},
-            {"drive", Nav::Drive, nullptr, 0.0f, 121, -4550446347095250216LL},
+            {"drive", Nav::Drive, nullptr, 0.0f, 119, 715380997484093488LL},
             {"mod", Nav::Mod, nullptr, 0.0f, 57, 3204438262519946742LL},
-            {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 42, -5070572391294716308LL},
-            {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 39, -4230802475249961953LL},
+            {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 40, 7366611146785690944LL},
+            {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 37, 5080707172093226987LL},
             {"eq0", Nav::Eq, P::kEqMode, 0.0f, 71, 7370288726898742156LL},
             {"eq1", Nav::Eq, P::kEqMode, 1.0f, 63, 5433173866746369898LL},
             {"eq2", Nav::Eq, P::kEqMode, 2.0f, 94, 4311886726427925985LL},
             {"eq3", Nav::Eq, P::kEqMode, 3.0f, 49, -2629272748081339215LL},
-            {"cab", Nav::Cab, nullptr, 0.0f, 120, -3288239570122801846LL}, // 11-cab-dynamics adds the linked knob
+            {"cab", Nav::Cab, nullptr, 0.0f, 116, 661864383738493608LL}, // 11-cab-dynamics adds the linked knob
             {"postfx", Nav::PostFx, nullptr, 0.0f, 125, -5278019203575593184LL},
             {"postfx2", Nav::PostFx, nullptr, 0.0f, 69, 7751309589892131170LL},
         };
@@ -3978,7 +4006,7 @@ int main(int argc, char** argv) {
                                   + boxes[j].second + " " + boxes[j].first.toString());
                 }
         };
-        for (int tab = 0; tab < Nav::Tone3000; ++tab) {
+        for (int tab = 0; tab < Nav::kTabs; ++tab) {
             nav->onSelectTab(tab);
             scan(Nav::tabLabel(tab));
         }

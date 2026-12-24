@@ -127,10 +127,6 @@ juce_add_binary_data(BuzzRigAssets
     HEADER_NAME BuzzRigAssets.h
     SOURCES
         src/buzzrig/assets/hive_hex_mesh.jpg
-        src/buzzrig/assets/plate_clean.png
-        src/buzzrig/assets/plate_rust.png
-        src/buzzrig/assets/plate_hot.png
-        src/buzzrig/assets/plate_buzz.png
         src/buzzrig/assets/eq_header_badge.png
         src/buzzrig/assets/eq_rack_ear_l.png
         src/buzzrig/assets/eq_rack_ear_r.png
@@ -183,7 +179,7 @@ set_target_properties(BuzzRigNotices PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 target_link_libraries(BuzzRigNotices INTERFACE BuzzRigFonts)
 
 # ============================================================================
-# BuzzRig (BuzzOuter Guitar Rig + TONE3000 NAM/IR)
+# BuzzRig (BuzzOuter Guitar Rig + NAM/IR)
 # ============================================================================
 juce_add_plugin(BuzzRig
     COMPANY_NAME "BuzzOuter"
@@ -202,11 +198,6 @@ juce_add_plugin(BuzzRig
 )
 
 target_sources(BuzzRig PRIVATE
-    src/t3k/T3KTypes.h
-    src/t3k/T3KLoopbackServer.h
-    src/t3k/T3KLoopbackServer.cpp
-    src/t3k/T3KClient.h
-    src/t3k/T3KClient.cpp
     src/buzzrig/dsp/NamAmpEngine.h
     src/buzzrig/dsp/NamAmpEngine.cpp
     src/buzzrig/dsp/DualCabIR.h
@@ -223,8 +214,6 @@ target_sources(BuzzRig PRIVATE
     src/buzzrig/ui/HardwareWidgets.h
     src/buzzrig/ui/GlassAmp.h
     src/buzzrig/ui/GlassAmpSelector.h
-    src/buzzrig/ui/Tone3000BrowserPanel.h
-    src/buzzrig/ui/Tone3000BrowserPanel.cpp
     src/card/StateMigration.h
     src/card/StateMigration.cpp
     src/buzzrig/BuzzRigProcessor.h

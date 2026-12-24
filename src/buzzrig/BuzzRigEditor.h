@@ -27,7 +27,6 @@
 #include "ui/TipTexts.h"
 #include "ui/TipWindow.h"
 #include "ui/RigCopyPanel.h"
-#include "ui/Tone3000BrowserPanel.h"
 #include "ui/TranceGateSteps.h"
 
 #include <array>
@@ -303,7 +302,6 @@ private:
     IrDropArea cabPage_; // takes files for the IR slots of both pages
     juce::Component eqPage_;
     juce::Component postFxPage_;
-    Tone3000BrowserPanel t3kPage_;
 
     // PITCH Page controls (WOW + OCT)
     WowTreadleControl wowTreadle_;
@@ -347,14 +345,11 @@ private:
     juce::TextButton chrOnBtn_;
     KnobUnit *kChrRate_ = nullptr, *kChrDepth_ = nullptr, *kChrFb_ = nullptr, *kChrMix_ = nullptr;
 
-    // Amp page: picture, NAM/TONE3000 bar, 8 knobs, BRIGHT
+    // Amp page: picture, NAM bar, 8 knobs, BRIGHT
     juce::Label ampSlotNameLabel_;
     juce::TextButton ampUseNamBtn_{"NAM ENGINE"};
     juce::TextButton ampNormNamBtn_{"NORM -18dB"};
-    juce::TextButton ampWebPickBtn_{"WEB PICK"};
     juce::TextButton ampClearNamBtn_{"CLEAR"};
-    juce::TextButton buzzT3kBtn_{"BROWSE T3K"};
-    juce::TextButton buzzWebPickBtn_{"WEB PICK"};
     GlassBrightSwitch ampBrightBtn_;
     juce::TextButton ampCabChoiceBtn_{"CAB: ASK"}; // 05-amp-cab-choice: remembered Amp+Cab behaviour (menu)
     juce::TextButton ampLoadBtn_{"LOAD FILE"};   // 05-pedal-ui: menu of local file types (Amp / Amp+Cab / Pedal / IR A / IR B)
@@ -365,7 +360,7 @@ private:
     // DRIVE Page: Pedal NAM strip (05-pedal-ui) below the four pedal cards
     juce::TextButton pedalNamOnBtn_{"PEDAL NAM"};
     juce::Label pedalNamLabel_;
-    juce::TextButton pedalNamLoadBtn_{"LOAD .NAM"}, pedalNamT3kBtn_{"BROWSE T3K"}, pedalNamClearBtn_{"CLEAR"};
+    juce::TextButton pedalNamLoadBtn_{"LOAD .NAM"}, pedalNamClearBtn_{"CLEAR"};
     KnobUnit *kPedalIn_ = nullptr, *kPedalOut_ = nullptr;
     bool lastPedalHasModel_ = false, lastPedalOn_ = false;
     juce::String pedalLoadError_;                // shown in the strip until the next load, clear or successful load
@@ -383,7 +378,6 @@ private:
     juce::TextButton cabAPrevBtn_{"<"}, cabANextBtn_{">"};
     juce::ComboBox cabABuiltinBox_;
     juce::TextButton cabAOnBtn_, cabAPhaseBtn_;
-    juce::TextButton cabAT3KBtn_{"TONE3000 IR"};
     juce::Label cabAIrStatusLabel_;
     juce::TextButton cabAClearIrBtn_{"X"};
     KnobUnit* kCabDynamics_ = nullptr;
@@ -393,7 +387,6 @@ private:
     juce::TextButton cabBPrevBtn_{"<"}, cabBNextBtn_{">"};
     juce::ComboBox cabBBuiltinBox_;
     juce::TextButton cabBOnBtn_, cabBPhaseBtn_;
-    juce::TextButton cabBT3KBtn_{"TONE3000 IR"};
     juce::Label cabBIrStatusLabel_;
     juce::TextButton cabBClearIrBtn_{"X"};
     KnobUnit *kCabBPos_ = nullptr, *kCabBDist_ = nullptr, *kCabBLvl_ = nullptr, *kCabBPan_ = nullptr;

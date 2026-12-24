@@ -36,7 +36,6 @@
 #include "dsp/Tremolo.h"
 #include "MidiLearn.h"
 #include "RelinkSearch.h"
-#include "t3k/T3KClient.h"
 
 #include <array>
 #include <atomic>
@@ -446,8 +445,8 @@ inline constexpr std::array<CabSlotOf<const char*>, DualCabIR::kNumSlots> kCabSl
 // A factory program leaves the same ones alone and sets every other (24-presets). This is the only place that decides it
 // (owner's decision R29). Every parameter not listed is part of a side. The stored
 // side still contains the listed ones, so taking an entry out later gives them back their own values in old projects.
-// Not parameters, never part of a side: MIDI Learn map, window scale, LEARN target, remembered Amp+Cab answer, TONE3000
-// account. The number of the factory program is kept per side (24-program-state).
+// Not parameters, never part of a side: MIDI Learn map, window scale, LEARN target, remembered Amp+Cab answer.
+// The number of the factory program is kept per side (24-program-state).
 inline constexpr const char* kAbSharedParams[] = {
     param::kInputGain, param::kStereoIn,                                                   // input
     param::kGateThresh, param::kKgOn, param::kKgThresh, param::kKgRelease, param::kKgHold, // both gates
@@ -457,14 +456,19 @@ inline constexpr const char* kAbSharedParams[] = {
     param::kBoostOn, param::kBoostLevel, param::kBoostGain, param::kBoostDelay,          // the foot of the player (24-lead)
 };
 
-// 05-routing-ux: where a loaded capture goes. Derived from the TONE3000 gear type (or chosen by the user for a local file).
+// 05-routing-ux: where a loaded capture goes. Chosen by the user, or read from the gear type that the project keeps.
 //   Pedal  -> Pedal NAM slot (no tone stack, input calibration + output trim)
 //   Amp    -> Amp channel slot (NAM instead of the built-in tube amp); the Cab section is left as the user set it
 //   AmpCab -> Amp channel slot; the capture already contains a cabinet, so the user is offered to switch the Cab off
 //   IR     -> Cab slot A..F (turns the Cab section on)
 enum class ModelKind { Pedal, Amp, AmpCab, IR };
 
-// TONE3000 gear string -> kind. "pedal" -> Pedal, "amp-cab" -> AmpCab, "cab" -> IR, everything else (amp, outboard,
+// The gear types as the slots of a project store them: part of the state format.
+namespace gear {
+inline constexpr const char *kAmp = "amp", *kAmpCab = "amp-cab", *kPedal = "pedal", *kCab = "cab";
+}
+
+// Gear string -> kind. "pedal" -> Pedal, "amp-cab" -> AmpCab, "cab" -> IR, everything else (amp, outboard,
 // space, empty) -> Amp, which is where those captures were loaded before this card.
 ModelKind modelKindFromGear(const juce::String& gear) noexcept;
 
@@ -520,7 +524,6 @@ public:
     void setStateInformation(const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts_; }
-    t3k::Client& getT3KClient() noexcept { return t3kClient_; }
 
     // Async NAM & IR Loading (runs file parsing on worker thread, notifies UI via ChangeBroadcaster)
     void loadNamFileAsync(int ampChannel,
@@ -649,13 +652,6 @@ public:
     // All slots that play were lined up by APPLY, or found so by ALIGN, and nothing has changed since. False also means "not known":
     // a project that was saved lined up has to be measured once.
     bool areCabSlotsAligned() const;
-
-    // Download a TONE3000 model and load it directly into an Amp slot (0..3) or Cab slot (0..5)
-    void downloadAndLoadT3KModel(const t3k::Tone& tone,
-                                 const t3k::Model& model,
-                                 int targetAmpOrCabSlot,
-                                 bool isCabTarget,
-                                 std::function<void(const juce::String& statusOrError, bool isError)> onStatus);
 
     // Message-thread housekeeping: reports PDC after pitchHq changes, reclaims retired NAM DSP objects,
     // syncs lock-free MIDI overrides back to APVTS/host. Driven by the processor's own timer (works with
@@ -1002,7 +998,6 @@ private:
     std::atomic<float> uiCpuPeak_{0.0f};
     std::atomic<int> uiScalePct_{100};
     struct ScopedCpuMeter;
-    t3k::Client t3kClient_;
     // Loader completions are posted to the message loop and may arrive after the processor is gone: they hold this,
     // check `alive` under the mutex and keep it locked while they use the processor.
     struct LoaderGuard {
@@ -1253,7 +1248,7 @@ private:
     std::atomic<float> uiChugActivity_{0.0f};
 
     mutable std::mutex statusMutex_;
-    juce::String statusMessage_{"Ready  /  BuzzRig Engine + TONE3000 NAM/IR"};
+    juce::String statusMessage_{"Ready  /  BuzzRig Engine + NAM/IR"};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BuzzRigProcessor)
 };

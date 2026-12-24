@@ -129,7 +129,7 @@ void pump(const std::function<bool()>& done) {
 void names() {
     const juce::StringArray released{"Modern Rhythm (High-Gain)", "Crunch Rhythm (Tight)", "Frozen Shimmer (Ambient Clean)",
         "Octave Dive (Bend +2 Oct)", "Drop C Chug (-4 st + Doubler)", "Octave Doom Wall (OCT Sub)", "Soaring Tape Lead (DLY/REV)",
-        "TONE3000 Neutral Rig (Noon EQ)", "BuzzOuter Signature (T3K Amp + Custom IR)"};
+        "Neutral Rig (Noon EQ)", "BuzzOuter Signature (Custom IR)"};
     BuzzRigProcessor p;
     juce::StringArray all;
     int groups[6] = {};

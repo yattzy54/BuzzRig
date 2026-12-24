@@ -59,7 +59,7 @@ struct CabChannelParams {
  * Uses JUCE partitioned FFT Convolution. A convolution the audio thread runs is never loaded again: every pick
  * builds a new one on the calling thread, which process() takes over with a 50 ms crossfade (see CabUnit).
  * With built-in studio-voiced guitar cabinet IRs + custom .wav IR loading from
- * TONE3000 or disk + BuzzRig style Mic Position / Distance / Phase / Delay / EQ controls.
+ * disk + BuzzRig style Mic Position / Distance / Phase / Delay / EQ controls.
  */
 class DualCabIR {
 public:

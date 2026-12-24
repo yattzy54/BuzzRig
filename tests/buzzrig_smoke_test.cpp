@@ -381,7 +381,7 @@ int main(int argc, char** argv) {
         tempNam.deleteFile();
         return 1;
     }
-    const auto namErrBuzz = amp.loadNamModel(3, tempNam, "BuzzOuter T3K NAM", 1000, 1, "amp");
+    const auto namErrBuzz = amp.loadNamModel(3, tempNam, "BuzzOuter NAM", 1000, 1, "amp");
     if (namErrBuzz.isNotEmpty()) {
         std::cerr << "[FAIL] BUZZ NAM load failed: " << namErrBuzz << std::endl;
         tempNam.deleteFile();

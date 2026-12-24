@@ -7,6 +7,7 @@
 //   a) everything allocated is freed; b) after the housekeeping the last pick plays; c) while a pick waits for it, the sound is
 //   that of an engine without that pick, bit for bit; d) the change then is, bit for bit, the one of an engine that never had to
 //   wait; e) the audio thread allocates and frees nothing; f) the same with picks and a slow housekeeping on their own threads.
+// P16 (24-t3k-remove): NAM architecture 2 in the amp channels, and what a file the core does not know says.
 #include <juce_core/juce_core.h>
 
 #include "buzzrig/dsp/NamAmpEngine.h"
@@ -536,6 +537,60 @@ void retire(const juce::File& dir) {
 }
 } // namespace
 
+// P16 (24-t3k-remove): NAM architecture 2 from the disk in every amp channel: it loads, it is changed, it plays, at three rates.
+// BUZZRIG_TEST_A2=<file.nam> adds a capture of the owner. A file that the core does not know is refused in words.
+static void architecture2(const juce::File& dir) {
+    std::vector<juce::File> models{juce::File(BUZZRIG_NAM_MODELS).getChildFile("A2.nam"), juce::File(BUZZRIG_NAM_MODELS).getChildFile("slimmable_container.nam")};
+    if (const char* own = std::getenv("BUZZRIG_TEST_A2")) models.push_back(juce::File(juce::String::fromUTF8(own)));
+    const auto play = [](NamAmpEngine& e, int channel, double sr) {
+        std::vector<float> y;
+        AmpChannelParams p;
+        for (int k = 0; k < int(0.2 * sr) / 64; ++k) {
+            Buf b(2, 64);
+            for (int i = 0; i < 64; ++i) for (int c = 0; c < 2; ++c) b.setSample(c, i, Tone::at(k * 64 + i, sr));
+            e.process(b, channel, p, true);
+            y.insert(y.end(), b.getReadPointer(0), b.getReadPointer(0) + 64);
+        }
+        return y;
+    };
+    const auto level = [](const std::vector<float>& y) { double s = 0.0; for (size_t i = y.size() / 2; i < y.size(); ++i) s += double(y[i]) * y[i]; return std::sqrt(s / double(y.size() - y.size() / 2)); };
+    for (double sr : {44100.0, 48000.0, 96000.0})
+        for (int channel = 0; channel < 4; ++channel) {
+            const std::string tag = " channel " + std::to_string(channel) + " sr=" + std::to_string(int(sr));
+            NamAmpEngine e, tube;
+            e.prepare(sr, 64);
+            tube.prepare(sr, 64);
+            const auto own = play(tube, channel, sr);
+            for (const auto& m : models) {
+                const auto error = e.loadNamModel(channel, m);
+                const auto y = play(e, channel, sr);
+                const double r = level(y);
+                check(error.isEmpty() && e.getSlotInfo(channel).hasModel, "P16 load an A2 model, " + error.toStdString() + tag);
+                check(std::isfinite(r) && r > 1.0e-4 && r < 4.0 && maxDiff(y, own) > 1.0e-3, "P16 it plays instead of the built-in amp, rms " + std::to_string(r) + tag);
+            }
+        }
+    const auto a2 = models[0].loadFileAsString();
+    const auto file = dir.getChildFile("unknown.nam");
+    NamAmpEngine e;
+    e.prepare(48000.0, 64);
+    check(e.loadNamModel(0, models[0]).isEmpty(), "P16 a model before the refused ones");
+    const auto refused = [&](const juce::String& text, const char* says) {
+        file.replaceWithText(text);
+        const auto error = e.loadNamModel(0, file);
+        std::cout << "P16 refused: " << error << "\n";
+        check(error.containsIgnoreCase(says), std::string("P16 the message names the reason: ") + says);
+        check(e.getSlotInfo(0).hasModel && e.getSlotInfo(0).filePath == models[0].getFullPathName(), std::string("P16 the model before stays, ") + says);
+    };
+    const auto with = [&a2](const char* key, const char* value) {
+        auto json = juce::JSON::parse(a2);
+        json.getDynamicObject()->setProperty(key, value);
+        return juce::JSON::toString(json);
+    };
+    refused(with("version", "9.0.0"), "version");
+    refused(with("architecture", "Unheard"), "architecture");
+    refused("RIFF....WAVE", "not a NAM capture");
+}
+
 int main() {
     // Unique per process: parallel runs must not share (and delete) each other's fixtures.
     const auto dir = juce::File(juce::String(std::filesystem::temp_directory_path().string()))
@@ -552,6 +607,7 @@ int main() {
     swaps(dir);
     threads(dir);
     retire(dir);
+    architecture2(dir);
     for (double sr : {44100.0, 48000.0, 96000.0})
     for (int block : {64, 512}) {
         const std::string tag = " sr=" + std::to_string(int(sr)) + " blk=" + std::to_string(block);
