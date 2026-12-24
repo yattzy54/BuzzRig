@@ -5,6 +5,7 @@
 #include "card/ModuleParams.h"
 #include "card/StateMigration.h"
 #include "card/modules/AirDesc.h"
+#include "card/modules/BitcrusherDesc.h"
 #include "card/modules/GrainCloudDesc.h"
 #include "card/modules/RadioDesc.h"
 #include "card/modules/SpectralFreezeDesc.h"
@@ -617,6 +618,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         jassert(ok && error.empty());
         juce::ignoreUnused(ok);
     }
+    // 26-crush: Bitcrusher.
+    {
+        auto options = card::bitcrusherRegisterOptions(crush::kPrefix, 16);
+        for (auto& info : options.info) info.name = "CRUSH " + info.name;
+        std::string error;
+        const bool ok = card::appendModuleParams(p, card::bitcrusherModuleDesc(), options, error);
+        jassert(ok && error.empty());
+        juce::ignoreUnused(ok);
+    }
     return {p.begin(), p.end()};
 }
 
@@ -1214,6 +1224,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     glitchRunSamples_ = 0;
     chordHold_.prepare(sampleRate_);
     cloud_.prepare(sampleRate_);
+    crush_.prepare(sampleRate_);
     radio_.prepare(sampleRate_);
     radioRunSamples_ = 0;
     eqFadeLength_ = std::max(1, static_cast<int>(std::lround(0.010 * sampleRate_)));
@@ -1310,6 +1321,7 @@ void BuzzRigProcessor::releaseResources() {
     glitchRunSamples_ = 0;
     chordHold_.reset();
     cloud_.reset();
+    crush_.reset();
     radio_.reset();
     radioRunSamples_ = 0;
     cabEngine_.reset();
@@ -2401,14 +2413,17 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     // 11a1. Glitch (17-glitch-int): tab CREATIVE as Radio. No latency behind it, so it hears the same delayed transport as the Tremolo.
     processGlitch(buffer, procCh, numSamples, transport, tremLatency);
 
-    // 11a2. Radio (15-radio-int): tab CREATIVE, so POST-FX does not switch it. No latency, no tail.
+    // 11a2. Bitcrusher (26-crush): in front of Radio, so that Radio can filter what it adds and its noise is not crushed. No latency.
+    crush_.process(buffer.getWritePointer(0), procCh > 1 ? buffer.getWritePointer(1) : nullptr, numSamples, readCrushParameters());
+
+    // 11a3. Radio (15-radio-int): tab CREATIVE, so POST-FX does not switch it. No latency, no tail.
     processRadio(buffer, procCh, numSamples);
 
-    // 11a2b. Grain Cloud (25-cloud): behind Radio, whose MONO would take the width of the grains away (provisional, the owner has not
+    // 11a4. Grain Cloud (25-cloud): behind Radio, whose MONO would take the width of the grains away (provisional, the owner has not
     // chosen the order). No latency. Called while off too: it then finishes its fade and leaves the buffer alone.
     cloud_.process(buffer.getWritePointer(0), procCh > 1 ? buffer.getWritePointer(1) : nullptr, numSamples, readCloudParameters());
 
-    // 11a3. Multivoicer, place POST (20-multi-int).
+    // 11a5. Multivoicer, place POST (20-multi-int).
     {
         float* io[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
         multivoicer_.process(MultivoicerStage::Position::Post, io, procCh, numSamples, chainLatency_.load(std::memory_order_relaxed), false);
@@ -2470,6 +2485,7 @@ void BuzzRigProcessor::forgetAudio() noexcept {
     if (preEqRunSamples_ > 0) preEq_.reset();
     if (glitchRunSamples_ > 0) glitch_.reset();
     cloud_.reset();
+    if (crush_.isRunning()) crush_.reset();
     if (radioRunSamples_ > 0) radio_.reset();
     wowStage_.forget(wowEngine_);
     oct1Stage_.forget(oct1Engine_);
@@ -3855,7 +3871,8 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kFlangerOn, param::kFlangerRate, param::kFlangerDepth, param::kFlangerFeedback, param::kFlangerMix,
                            param::kAirMix,
                            param::kSfreezeOn, param::kSfreezeHold, param::kSfreezeLevel, param::kSfreezeAttack, param::kSfreezeRelease,
-                           param::kCloudOn, param::kCloudDensity, param::kCloudSize, param::kCloudSpread, param::kCloudMix};
+                           param::kCloudOn, param::kCloudDensity, param::kCloudSize, param::kCloudSpread, param::kCloudMix,
+                           param::kCrushOn, param::kCrushBits, param::kCrushRate, param::kCrushMix};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (size_t i = 0; i < param::kCabSlots.size(); ++i) {
@@ -4503,6 +4520,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
         }
         case Area::Creative:
             if (!getBool(param::kGlitchBypass)) parts.add("GLITCH 1x");
+            if (getBool(param::kCrushOn)) parts.add("CRUSH 1x");
             if (!getBool(param::kRadioBypass)) parts.add("RADIO 2x");
             if (getBool(param::kCloudOn)) parts.add("CLOUD 1x");
             if (!getBool(param::kMvBypass)) parts.add("VOICES 1x");

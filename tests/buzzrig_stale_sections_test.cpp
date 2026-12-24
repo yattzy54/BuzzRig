@@ -110,6 +110,7 @@ std::vector<Case> cases() {
     c.push_back({"Cab A, 20 ms", {{P::kCabBOn, 0.0f}, {P::kCabADelay, 20.0f}, {P::kCabSecOn, 1.0f}}, P::kCabAOn, 1, 0, {{"cabSecOn", P::kCabSecOn}}});
     c.push_back({"Glitch", {{P::kGlitchMode, 1.0f}, {P::kGlitchChaos, 100.0f}}, P::kGlitchBypass, 0, 1, {}});
     c.push_back({"Grain Cloud", {{P::kCloudDensity, 80.0f}, {P::kCloudSpread, 100.0f}, {P::kCloudMix, 100.0f}}, P::kCloudOn, 1, 0, {}});
+    c.push_back({"Bitcrusher", {{P::kCrushBits, 5.0f}, {P::kCrushRate, 2000.0f}}, P::kCrushOn, 1, 0, {}});
     c.push_back({"Radio", {}, P::kRadioBypass, 0, 1, {}});
     c.push_back({"Multivoicer, POST", {}, P::kMvBypass, 0, 1, {}});
     c.push_back({"Multivoicer, PRE", {{P::kMvPosition, 0.0f}}, P::kMvBypass, 0, 1, {}});

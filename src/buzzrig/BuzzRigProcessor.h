@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "dsp/DualCabIR.h"
+#include "dsp/BitcrusherStage.h" // also the parameter IDs crush_*
 #include "dsp/BuzzRigEffects.h"
 #include "dsp/InputComp.h"
 #include "dsp/ChugShaper.h"
@@ -408,6 +409,12 @@ inline constexpr const char* kSfreezeLevel   = "sfreeze_level";
 inline constexpr const char* kSfreezeAttack  = "sfreeze_attack";
 inline constexpr const char* kSfreezeRelease = "sfreeze_release";
 
+// Bitcrusher (26-crush): src/card/modules/BitcrusherDesc.h with the prefix "crush_". Between Glitch and Radio. Off by default.
+inline constexpr const char* kCrushOn      = crush::kOn;
+inline constexpr const char* kCrushBits    = crush::kBits;
+inline constexpr const char* kCrushRate    = crush::kRate;
+inline constexpr const char* kCrushMix     = crush::kMix;
+
 // Cab slots A..F (11-mir-dsp), one row per slot. Only A and B have Mic Position / Distance.
 template <typename T>
 struct CabSlotOf { T on, level, pan, delay, phase, hpf, lpf, mute, solo, micPos, micDist; };
@@ -677,6 +684,10 @@ public:
     // 25-freeze: the knobs as the stage gets them (off with the POST-FX section), and whether a chord is held now.
     SpectralFreezeStage::Params readChordHoldParameters() const noexcept;
     bool isChordHeld() const noexcept { return chordHold_.holding(); }
+    // 26-crush: the knobs as the effect gets them.
+    BitcrusherStage::Params readCrushParameters() const noexcept {
+        return BitcrusherStage::read([this](const char* id) { return getRaw(id); });
+    }
     // 17-glitch-int: the knobs as the core gets them, and the grid step it plays (-1: none), for the indicators of the card.
     GlitchCore::Params readGlitchParameters() const noexcept;
     std::int64_t getGlitchStep() const noexcept { return glitch_.uiStep(); }
@@ -976,6 +987,7 @@ private:
     int glitchRunSamples_ = 0;    // > 0 while it runs: it is on, or its bypass fade is still going
     void processGlitch(juce::AudioBuffer<float>& buffer, int channels, int numSamples, const HostTransport& transport, int latency) noexcept;
     SpectralFreezeStage chordHold_; // 25-freeze: after the Cab, in front of Tremolo, Delay and Reverb
+    BitcrusherStage crush_;       // 26-crush: between Glitch and Radio
     RadioLoFi radio_;             // 15-radio-int
     int radioRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processRadio(juce::AudioBuffer<float>& buffer, int channels, int numSamples) noexcept;

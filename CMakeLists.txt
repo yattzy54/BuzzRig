@@ -549,6 +549,17 @@ target_link_libraries(buzzrig_radio_connect_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Bitcrusher in the real processor (v3 26-crush).
+add_executable(buzzrig_crush_connect_test tests/buzzrig_crush_connect_test.cpp)
+target_include_directories(buzzrig_crush_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_crush_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_crush_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Glitch in the real processor against the BuzzRig Glitch satellite (v3 17-glitch-int).
 add_executable(buzzrig_glitch_connect_test tests/buzzrig_glitch_connect_test.cpp)
 target_include_directories(buzzrig_glitch_connect_test PRIVATE
@@ -1042,6 +1053,18 @@ target_include_directories(buzzrig_flanger_test PRIVATE src)
 # Bitcrusher core (v3 26-crush) and its comparison with RadioLoFi; no host or JUCE dependencies.
 add_executable(buzzrig_bitcrusher_test tests/buzzrig_bitcrusher_test.cpp)
 target_include_directories(buzzrig_bitcrusher_test PRIVATE src)
+
+# Bitcrusher as a ready module (v3 26-crush): description, stage and card, without BuzzRigProcessor.
+add_executable(buzzrig_crush_stage_test tests/buzzrig_crush_stage_test.cpp)
+target_include_directories(buzzrig_crush_stage_test PRIVATE src src/buzzrig)
+target_compile_definitions(buzzrig_crush_stage_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_crush_stage_test PRIVATE
+    buzzrig_card_params
+    BuzzRigAssets
+    juce::juce_audio_formats
+    juce::juce_gui_extra
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
 
 # Granular cloud core (v3 25-cloud) has no host or JUCE dependencies.
 add_executable(buzzrig_grain_cloud_test tests/buzzrig_grain_cloud_test.cpp)

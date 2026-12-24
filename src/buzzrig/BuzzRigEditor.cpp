@@ -263,6 +263,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     for (auto* card : {&glitchCard_, &radioCard_, &multivoicerCard_})
         creativePages_.page(0).addAndMakeVisible(*card);
     creativePages_.page(1).addAndMakeVisible(cloudCard_);
+    creativePages_.page(1).addAndMakeVisible(crushCard_);
 
     // 1. PITCH PAGE (WOW + OCT)
     pitchPage_.addAndMakeVisible(wowTreadle_);
@@ -957,6 +958,12 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         connectControl(chordHoldCard_, control, id);
     refreshChordHoldCard();
 
+    // ---- CREATIVE: Bitcrusher (26-crush) ----
+    for (const auto& [control, id] : {std::pair{"on", param::kCrushOn}, std::pair{"bits", param::kCrushBits},
+                                      std::pair{"rate", param::kCrushRate}, std::pair{"mix", param::kCrushMix}})
+        connectControl(crushCard_, control, id);
+    refreshCrushCard();
+
     // ---- MOD: Pre-EQ (10-eq-connect) ----
     connectControl(preEqCard_, param::kPreEqOn, param::kPreEqOn);
     for (int i = 0; i < PreEq::kBands; ++i)
@@ -1538,6 +1545,14 @@ static juce::String alignRow(int slot, const BuzzRigProcessor::CabAlign& a) {
         case R::empty: case R::invalidData: case R::noMatch: case R::matched: break;
     }
     return head + "  KEPT: THE IR IS DAMAGED";
+}
+
+void BuzzRigEditor::refreshCrushCard() {
+    const auto p = processor_.readCrushParameters();
+    const auto state = p.on ? EffectCard::State::Working : EffectCard::State::Off;
+    if (crushCard_.getState() != state) crushCard_.setState(state);
+    if (auto* curve = dynamic_cast<CrushCurve*>(crushCard_.control("steps")); curve != nullptr && !curve->shows(p.bits, p.rateHz))
+        curve->set(p.bits, p.rateHz);
 }
 
 void BuzzRigEditor::refreshAlignCard() {
@@ -2507,6 +2522,7 @@ void BuzzRigEditor::timerCallback() {
             refreshCloudCard();
             refreshRadioCard();
             refreshMultivoicerCard();
+            refreshCrushCard();
             return;
         case ActiveTab::Cab:
             refreshAlignCard();
@@ -3785,7 +3801,8 @@ void BuzzRigEditor::resized() {
     radioCard_.setBox({394, 24, 352, 480});
     multivoicerCard_.setBox({764, 24, 352, 480});
     chordHoldCard_.setBox({394, 24, 352, 480}); // page 3 of POST-FX
-    cloudCard_.setBox({394, 24, 352, 480}); // page 2 of CREATIVE
+    crushCard_.setBox({24, 24, 352, 480}); // page 2 of CREATIVE, in the order of the sound
+    cloudCard_.setBox({394, 24, 352, 480});
 
     // 16-ui-tract: page buttons and the cards of the planned modules
     for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_, &creativePages_}) pages->layout(drivePage_.getLocalBounds());

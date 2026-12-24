@@ -356,6 +356,7 @@ juce::String signature(juce::Component* c) {
     if (dynamic_cast<buzzrig::IrSphereView*>(c) != nullptr) return "ball";
     if (auto* h = dynamic_cast<buzzrig::HoldStatus*>(c)) return "hold " + h->text();
     if (dynamic_cast<buzzrig::GrainCloudView*>(c) != nullptr) return "cloud";
+    if (dynamic_cast<buzzrig::CrushCurve*>(c) != nullptr) return "steps";
     return "?";
 }
 struct TractCard {
@@ -440,6 +441,8 @@ std::vector<TractCard> tractCards() {
     cards.push_back({Nav::Creative, "creativePageMore", "card.cloud", {394, 24, 352, 480}, // 25-cloud
                      {{"density", "knob 1..80 20 /s"}, {"size", "knob 20..300 120 ms"}, {"spread", "knob 0..100 50 %"}, {"mix", "knob 0..100 35 %"},
                       {"view", "cloud"}, {"on", "button CLOUD ON"}}, true});
+    cards.push_back({Nav::Creative, "creativePageMore", "card.bitcrusher", {24, 24, 352, 480}, // 26-crush
+                     {{"steps", "steps"}, {"bits", "knob 4..16 8"}, {"rate", "knob 500..48000 12000 Hz"}, {"mix", "knob 0..100 100 %"}, {"on", "button ON"}}, true});
     return cards;
 }
 // 16-tooltips: everything on screen that shows a tip and that the pointer reaches at its centre.
@@ -492,8 +495,9 @@ juce::RectangleList<int> cardAreas(juce::Component& editor, const std::vector<Tr
     for (const auto& c : cards)
         if (auto* card = byId(editor, c.id))
             if (shownUnder(card, &editor)) areas.add(editor.getLocalArea(card, card->getLocalBounds()));
-    if (auto* synth = byId(editor, "card.synth"))
-        if (shownUnder(synth, &editor)) areas.add(editor.getLocalArea(synth, synth->getLocalBounds()));
+    for (auto* id : {"card.synth", "card.bitcrusher"})
+        if (auto* card = byId(editor, id))
+            if (shownUnder(card, &editor)) areas.add(editor.getLocalArea(card, card->getLocalBounds()));
     return areas;
 }
 // ---------------- 16-panel-fixes ----------------
@@ -1690,7 +1694,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 17, "V1 seventeen modules, each shown in exactly one place; only SUB, AIR, FLANGER, PRE-EQ, HM-2, the IR slots, ALIGN, the IR ball, CHORD HOLD and GRAIN CLOUD are connected",
+        check(wrong.isEmpty() && cards.size() == 18, "V1 eighteen modules, each shown in exactly one place; only SUB, AIR, FLANGER, PRE-EQ, HM-2, the IR slots, ALIGN, the IR ball, CHORD HOLD, GRAIN CLOUD and BITCRUSHER are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -2789,6 +2793,51 @@ int main(int argc, char** argv) {
             dynamic_cast<juce::Button*>(byId(*editor, "creativePageMain"))->onClick();
             tick(*editor);
         }
+        { // 26-crush: page 2 of CREATIVE
+            auto* c = dynamic_cast<EffectCard*>(byId(*editor, "card.bitcrusher"));
+            auto page = [&](const char* id) { dynamic_cast<juce::Button*>(byId(*editor, id))->onClick(); };
+            page("creativePageMore");
+            tick(*editor);
+            auto* learn = dynamic_cast<juce::Button*>(byId(*editor, "midiLearn"));
+            auto* layer = firstOf<MidiLearnLayer>(*editor);
+            learn->setToggleState(true, juce::sendNotificationSync);
+            juce::StringArray targets, faults;
+            for (const auto& t : layer->targets()) targets.add(t.paramId);
+            learn->setToggleState(false, juce::sendNotificationSync);
+            if (!shownUnder(c, editor.get()) || shownUnder(byId(*editor, "card.radio"), editor.get()) || c->stateText() != "OFF") faults.add("page 2");
+            for (const auto& p : card::bitcrusherModuleDesc().params) {
+                const juce::String id = "crush_" + juce::String(p.id);
+                auto* own = proc.getAPVTS().getParameter(id);
+                auto* k = c->control(p.id);
+                if (own == nullptr || k == nullptr || !targets.contains(id)) { faults.add(id + " missing"); continue; }
+                const auto was = parameterValues(proc);
+                const float start = own->getValue();
+                if (auto* slider = dynamic_cast<juce::Slider*>(k)) slider->setValue(slider->proportionOfLengthToValue(0.8), juce::sendNotificationSync);
+                else if (auto* b = dynamic_cast<juce::Button*>(k)) b->setToggleState(!b->getToggleState(), juce::sendNotificationSync);
+                const auto now = parameterValues(proc);
+                for (int i = 0; i < static_cast<int>(now.size()); ++i)
+                    if ((now[static_cast<size_t>(i)] != was[static_cast<size_t>(i)]) != (proc.getParameters()[i] == own)) faults.add(id + " moves " + juce::String(i));
+                for (const float v : {0.0f, 1.0f, start}) { // as the host would
+                    own->setValueNotifyingHost(v);
+                    if (std::abs(valueOf(k) - own->convertFrom0to1(own->getValue())) > 1.0e-3) faults.add(id + " does not follow");
+                }
+            }
+            check(faults.isEmpty(), "BC1 BITCRUSHER: page 2, four controls, four parameters, all learnable, all follow the host", faults.joinIntoString("; "));
+            set(proc, P::kCrushOn, 1.0f);
+            set(proc, P::kCrushBits, 5.0f);
+            tick(*editor);
+            auto* curve = dynamic_cast<buzzrig::CrushCurve*>(c->control("steps"));
+            check(c->stateText() == "ON" && curve->shows(5.0f, 12000.0f) && proc.describeOversampling(BuzzRigProcessor::Area::Creative) == "CRUSH 1x",
+                  "BC2 the card shows whether it sounds and what the knobs do; the status strip names it");
+            const auto crushScaled = scaleFaults(*editor, shots, "crush-on-");
+            check(crushScaled.isEmpty(), "BC3 page 2 at 100, 150 and 200 %: nothing lies on anything", crushScaled.joinIntoString("; "));
+            for (auto* id : {P::kCrushOn, P::kCrushBits}) {
+                auto* prm = proc.getAPVTS().getParameter(id);
+                prm->setValueNotifyingHost(prm->getDefaultValue());
+            }
+            page("creativePageMain");
+            tick(*editor);
+        }
         { // 17-glitch-int: the card shows whether it sounds, what each step does and which one plays
             auto* c = dynamic_cast<EffectCard*>(byId(*editor, "card.glitch"));
             tick(*editor);
@@ -3204,7 +3253,8 @@ int main(int argc, char** argv) {
                        "synth_release;synth_mode;synth_mix;synth_bypass;synth_slope;synth_source;irBallOn;irBallRotation;irBallTilt;irBallFocus;"
                        "flanger_on;flanger_rate;flanger_depth;flanger_feedback;flanger_mix;airMix;"
                        "sfreeze_on;sfreeze_hold;sfreeze_level;sfreeze_attack;sfreeze_release;"
-                       "cloud_on;cloud_density;cloud_size;cloud_spread;cloud_mix;", "T10b new parameters only at the end", added);
+                       "cloud_on;cloud_density;cloud_size;cloud_spread;cloud_mix;"
+                       "crush_on;crush_bits;crush_rate;crush_mix;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales

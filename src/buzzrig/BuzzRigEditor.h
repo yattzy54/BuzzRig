@@ -15,6 +15,7 @@
 #include "ui/IntegrationWidgets.h"
 #include "ui/NoticesPanel.h"
 #include "ui/MissingFilesPanel.h"
+#include "ui/BitcrusherCard.h"
 #include "ui/CreativeCards.h"
 #include "ui/GrainCloudCard.h"
 #include "ui/SynthCard.h"
@@ -134,6 +135,7 @@ private:
     void refreshChordHoldCard(); // state and what is held
     void refreshCloudCard(); // 25-cloud: state and the picture of the knobs
     void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
+    void refreshCrushCard(); // state and the picture of Bits and Rate
     void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
     void setupIrBall();
     void refreshIrBall(); // 11-ir-sphere: the ball follows the parameters and the slots; what is missing for a good mix
@@ -463,6 +465,7 @@ private:
     EffectCard radioCard_{radioCardSpec()};
     std::array<int, 8> voicesShown_{}; // mode, scale, voices, the four notes, 1 = shown once
     EffectCard chordHoldCard_{spectralFreezeCardSpec()}; // 25-freeze: ui/SpectralFreezeCard.h
+    EffectCard crushCard_{bitcrusherCardSpec()}; // 26-crush: ui/BitcrusherCard.h, page 2 of CREATIVE
     EffectCard multivoicerCard_{multivoicerCardSpec()};
     EffectCard cloudCard_{grainCloudCardSpec()}; // 25-cloud: ui/GrainCloudCard.h, page 2 of CREATIVE
 
@@ -497,7 +500,7 @@ private:
         2305};
     PageSwitch creativePages_{creativePage_, canvas_,
         {{"creativePageMain", "GLITCH / RADIO / MULTIVOICER", "CREATIVE page 1: Glitch, Radio and the Multivoicer", 216},
-         {"creativePageMore", "GRAIN CLOUD", "CREATIVE page 2: Grain Cloud, behind Radio in the signal path", 144}},
+         {"creativePageMore", "BITCRUSHER / CLOUD", "CREATIVE page 2: Bitcrusher, in front of Radio in the signal path, and Grain Cloud, behind Radio", 144}},
         2306};
     juce::Component& driveMain_ = drivePages_.page(0);
     juce::Component& ampMain_ = ampPages_.page(0);
