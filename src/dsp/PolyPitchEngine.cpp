@@ -18,6 +18,12 @@ inline float dbToGain(float db) noexcept {
 inline float gainToDb(float gain) noexcept {
     return 20.0f * std::log10(std::max(gain, 1e-5f));
 }
+
+// Scale FFT/window sizes by 2x for 88.2/96+ kHz so ms latency & Hz resolution stay consistent
+inline int sampleRateMultiple(double sampleRate) noexcept { return sampleRate > 60000.0 ? 2 : 1; }
+inline int fftSizeFor(double sampleRate, QualityMode mode) noexcept {
+    return (mode == QualityMode::Ultra ? 8192 : 4096) * sampleRateMultiple(sampleRate);
+}
 } // namespace
 
 void PolyPitchEngine::BiquadHPF::configure(double sampleRate, double cutoffHz) {
@@ -115,31 +121,24 @@ PolyPitchEngine::PolyPitchEngine() {
     smoothEnvLog_.assign(kMaxBins, -12.0f);
     peaks_.resize(kMaxPeaks);
     prevPeaks_.resize(kMaxPeaks);
+    window_.analysis.reserve(kMaxFFTSize);
+    window_.synthesis.reserve(kMaxFFTSize / 2);
 
     prepare(48000.0, 2, QualityMode::Balanced);
+}
+
+int PolyPitchEngine::latencySamplesFor(double sampleRate, QualityMode mode) noexcept {
+    // Synthesis window length M minus one: 512 / 768 / 1024 samples, doubled above 60 kHz.
+    return (512 + 256 * static_cast<int>(mode)) * sampleRateMultiple(std::max(sampleRate, 8000.0)) - 1;
 }
 
 void PolyPitchEngine::configureGeometry(double sampleRate, QualityMode mode) {
     sampleRate_ = std::max(sampleRate, 8000.0);
     currentMode_ = mode;
 
-    // Scale FFT/window sizes by 2x for 88.2/96+ kHz so ms latency & Hz resolution stay consistent
-    const int srMult = (sampleRate_ > 60000.0) ? 2 : 1;
+    fftSize_ = fftSizeFor(sampleRate_, mode);
 
-    switch (mode) {
-        case QualityMode::Tight:
-            fftSize_ = 4096 * srMult;
-            synthSize_ = 512 * srMult;
-            break;
-        case QualityMode::Balanced:
-            fftSize_ = 4096 * srMult;
-            synthSize_ = 768 * srMult;
-            break;
-        case QualityMode::Ultra:
-            fftSize_ = 8192 * srMult;
-            synthSize_ = 1024 * srMult;
-            break;
-    }
+    synthSize_ = latencySamplesFor(sampleRate_, mode) + 1;
 
     fftSize_ = std::min(fftSize_, kMaxFFTSize);
     synthSize_ = std::min(synthSize_, fftSize_ / 2);
@@ -148,7 +147,7 @@ void PolyPitchEngine::configureGeometry(double sampleRate, QualityMode mode) {
     latencySamples_ = synthSize_ - 1;
 
     window_.build(fftSize_, synthSize_);
-    fft_.resize(fftSize_);
+    fft_ = &fftBank_[mode == QualityMode::Ultra ? 1 : 0]; // sized in prepare()
 
     // Reassignment inverse table: centroid (relative to n0) of w_a over frame[d .. N-1], increasing in d
     {
@@ -213,6 +212,9 @@ void PolyPitchEngine::buildFormantBands() {
 void PolyPitchEngine::prepare(double sampleRate, int numChannels, QualityMode mode) {
     numChannels_ = std::clamp(numChannels, 1, kMaxChannels);
     params_.mode = mode;
+    // RealFFT::resize does nothing for an unchanged size.
+    fftBank_[0].resize(fftSizeFor(std::max(sampleRate, 8000.0), QualityMode::Balanced));
+    fftBank_[1].resize(fftSizeFor(std::max(sampleRate, 8000.0), QualityMode::Ultra));
     configureGeometry(sampleRate, mode);
     reset();
 }
@@ -1165,7 +1167,7 @@ void PolyPitchEngine::processHop(int activeChannels) {
             fftTimeBuf_[static_cast<size_t>(rightLen + n)] = ring[rIdx] * wa[n];
         }
 
-        fft_.forward(fftTimeBuf_.data(),
+        fft_->forward(fftTimeBuf_.data(),
                      specRe_[static_cast<size_t>(ch)].data(),
                      specIm_[static_cast<size_t>(ch)].data());
 
@@ -1176,7 +1178,7 @@ void PolyPitchEngine::processHop(int activeChannels) {
                 const float t = static_cast<float>(j < rightLen ? j : j - N);
                 timeWeightBuf_[static_cast<size_t>(j)] = fftTimeBuf_[static_cast<size_t>(j)] * t;
             }
-            fft_.forward(timeWeightBuf_.data(),
+            fft_->forward(timeWeightBuf_.data(),
                          timeRe_[static_cast<size_t>(ch)].data(),
                          timeIm_[static_cast<size_t>(ch)].data());
         }
@@ -1246,7 +1248,7 @@ void PolyPitchEngine::processHop(int activeChannels) {
             }
             break;
         }
-        fft_.inverse(outRe_[static_cast<size_t>(ch)].data(),
+        fft_->inverse(outRe_[static_cast<size_t>(ch)].data(),
                      outIm_[static_cast<size_t>(ch)].data(),
                      tb);
         if (!identity) {
@@ -1260,7 +1262,7 @@ void PolyPitchEngine::processHop(int activeChannels) {
                     quadRe_[static_cast<size_t>(k)] = im[k];
                     quadIm_[static_cast<size_t>(k)] = -re[k];
                 }
-                fft_.inverse(quadRe_.data(), quadIm_.data(), quadTime_.data());
+                fft_->inverse(quadRe_.data(), quadIm_.data(), quadTime_.data());
                 for (int m = 0; m < M; ++m) {
                     const float q = quadTime_[supportIdx(m)] * ws[m];
                     const double sq = static_cast<double>(q) * q;

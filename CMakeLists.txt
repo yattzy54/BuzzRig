@@ -428,6 +428,15 @@ target_link_libraries(buzzrig_render PRIVATE
 add_executable(polypitch_dualmono_test tests/polypitch_dualmono_test.cpp)
 target_link_libraries(polypitch_dualmono_test PRIVATE polypitch_dsp juce::juce_recommended_config_flags)
 
+# PolyShift quality switch while audio runs: no heap or FFT setup calls in processBlock (v3 09-poly-rt).
+add_executable(polyshift_quality_switch_test tests/polyshift_quality_switch_test.cpp)
+target_include_directories(polyshift_quality_switch_test PRIVATE $<TARGET_PROPERTY:PolyShift,INCLUDE_DIRECTORIES>)
+target_compile_definitions(polyshift_quality_switch_test PRIVATE $<TARGET_PROPERTY:PolyShift,COMPILE_DEFINITIONS>)
+target_link_libraries(polyshift_quality_switch_test PRIVATE
+    PolyShift
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # CPU bench for the multi-IR card (v3 11-mir-cpu). Not a test: run by iterations/11-mir-cpu.py, build Release.
 add_executable(buzzrig_mir_bench tests/buzzrig_mir_bench.cpp)
 target_include_directories(buzzrig_mir_bench PRIVATE

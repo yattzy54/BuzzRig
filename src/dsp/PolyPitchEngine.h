@@ -53,6 +53,8 @@ public:
 
     PolyPitchEngine();
 
+    // Allocates the FFT setups for every mode at this sample rate; setParams() may then change the mode
+    // on the audio thread without heap or FFT setup calls.
     void prepare(double sampleRate, int numChannels, QualityMode mode = QualityMode::Balanced);
     void reset();
 
@@ -60,6 +62,8 @@ public:
     const EngineParams& getParams() const noexcept { return params_; }
 
     int getLatencySamples() const noexcept { return latencySamples_; }
+    // The latency a mode has at a sample rate, without touching an engine (safe from any thread).
+    static int latencySamplesFor(double sampleRate, QualityMode mode) noexcept;
     double getLatencyMs() const noexcept {
         return sampleRate_ > 0.0 ? (1000.0 * static_cast<double>(latencySamples_) / sampleRate_) : 0.0;
     }
@@ -205,8 +209,9 @@ private:
     QualityMode currentMode_ = QualityMode::Balanced;
     EngineParams params_;
 
-    AsymmetricWindow window_;
-    RealFFT fft_;
+    AsymmetricWindow window_;       // capacity for the largest mode, rebuilt in place on a mode change
+    std::array<RealFFT, 2> fftBank_; // the two sizes of the current sample rate: Tight / Balanced, Ultra
+    RealFFT* fft_ = nullptr;         // the one of the current mode
     int fftSize_ = 2048;
     int numBins_ = 1025;
     int synthSize_ = 768;

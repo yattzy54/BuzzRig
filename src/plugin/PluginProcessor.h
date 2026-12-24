@@ -6,7 +6,8 @@
 #include <array>
 #include <atomic>
 
-class PolyShiftAudioProcessor : public juce::AudioProcessor {
+class PolyShiftAudioProcessor : public juce::AudioProcessor,
+                                private juce::Timer {
 public:
     static constexpr const char* kParamTranspose = "transpose";
     static constexpr const char* kParamFine      = "fine";
@@ -33,10 +34,14 @@ public:
     };
 
     PolyShiftAudioProcessor();
-    ~PolyShiftAudioProcessor() override = default;
+    ~PolyShiftAudioProcessor() override { stopTimer(); }
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
+
+    // Reports the latency of the selected mode to the host. Message thread only (timer, prepareToPlay):
+    // setLatencySamples() notifies the host, which may lock and allocate.
+    void publishLatency();
 
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
@@ -74,6 +79,7 @@ public:
 
 private:
     void syncParamsToEngine();
+    void timerCallback() override { publishLatency(); }
 
     juce::AudioProcessorValueTreeState apvts_;
     polypitch::PolyPitchEngine engine_;
@@ -91,7 +97,6 @@ private:
     std::atomic<float>* pInGain_    = nullptr;
     std::atomic<float>* pOutGain_   = nullptr;
 
-    int lastReportedLatency_ = -1;
     int currentProgram_ = 0;
 
     // Telemetry snapshots
