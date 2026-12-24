@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 257** · ✅ 57 · 🟡 144 · 🔄 5 · ➡️ 0 · ⬜ 51 · ⛔ 0
+**Всего 258** · ✅ 57 · 🟡 144 · 🔄 5 · ➡️ 0 · ⬜ 52 · ⛔ 0
 
 ## Сейчас в работе (5)
 
@@ -60,12 +60,12 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (35)
+## Ждут зависимости или решения (36)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
-| ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.5 E1 | цепочка из нескольких Pedal NAM | 11-nam-amp |
+| ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.0 R3 | цепочка из нескольких Pedal NAM | 05-amp-swap |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей | 24-t3k-remove |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
@@ -77,6 +77,7 @@
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`16-ui-preset-mark`](TASKS.md) | 1.0 U1 | Изменения пользовательского пресета | 16-ui-rig-safe |
 | ⬜ [`24-simple-remove`](TASKS.md) | 1.0 U1 | Убрать режим SIMPLE / ADVANCED | 10-eq-bypass |
+| ⬜ [`16-ui-nam-slots`](TASKS.md) | 1.0 U2 | Четыре NAM-педали на вкладке NAM | 16-ui-switches |
 | ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия | 24-simple-remove |
 | ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens, 16-ui-switches |
 | ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
@@ -84,7 +85,7 @@
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav |
-| ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch |
+| ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch, 16-ui-nam-slots, 05-nam-pedal-chain |
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
@@ -206,7 +207,7 @@
 - ✅ `05-nam-retire` — модели NAM не теряются при опоздавшей уборке: новая ждёт места, старая играет ([отчёт](iterations/05-nam-retire.md))
 - 🔄 `05-amp-swap` — замена модели NAM в AMP под звуком без щелчка
 - 🟡 `05-amp-cab-global` — значение Amp+Cab для новых проектов; осталось: живое меню и новый проект в REAPER ([отчёт](iterations/05-amp-cab-global.md))
-- ⬜ `05-nam-pedal-chain` — цепочка из нескольких Pedal NAM
+- ⬜ `05-nam-pedal-chain` — четыре NAM-педали подряд (R71)
 - 🟡 `05-pedal-block` — Pedal NAM при блоке больше подготовленного; осталось: хост, слух ([отчёт](iterations/05-pedal-block.md))
 
 </details>
@@ -342,7 +343,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 7/52 готово, 15 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 7/53 готово, 15 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -365,6 +366,7 @@
 - ✅ `16-ui-compact` — все вкладки одним экраном в прежнем каркасе, размеры для кода; живым гитаристом не проверено ([отчёт](iterations/16-ui-compact.md))
 - ✅ `16-ui-eq-look` — макеты: прежние эквалайзеры, кнопка PRE-EQ в ряду моделей, новый блок пресетов и RIG A/B, без SIMPLE и TONE3000; ответа владельца ещё нет ([отчёт](iterations/16-ui-eq-look.md))
 - 🔄 `16-ui-switches` — Переключатели режимов на педалях (R68)
+- ⬜ `16-ui-nam-slots` — Четыре NAM-педали на вкладке NAM (R71)
 - 🔄 `16-ui-ir-loader` — Вкладки CAB и IR: прежний кабинет с микрофонами, простой IR loader (R62, R66, R67)
 - 🔄 `16-ui-amp-types` — Семь типов усилителей в одном ряду (R63)
 - ⬜ `16-ui-tokens` — Цвет, типографика и геометрия
