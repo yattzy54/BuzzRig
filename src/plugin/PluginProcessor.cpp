@@ -94,6 +94,8 @@ PolyShiftAudioProcessor::PolyShiftAudioProcessor()
 
     for (auto& s : uiSpectrum_)
         s.store(0.0f, std::memory_order_relaxed);
+
+    startTimerHz(30);
 }
 
 void PolyShiftAudioProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock*/) {
@@ -102,10 +104,9 @@ void PolyShiftAudioProcessor::prepareToPlay(double sampleRate, int /*samplesPerB
 
     engine_.prepare(sampleRate, numCh, static_cast<polypitch::QualityMode>(modeIdx));
     syncParamsToEngine();
+    engine_.reset(); // start on the restored values: no ramp from the previous ones in the first block
 
-    lastReportedLatency_ = engine_.getLatencySamples();
-    setLatencySamples(lastReportedLatency_);
-    uiLatencyMs_.store(engine_.getLatencyMs(), std::memory_order_relaxed);
+    publishLatency();
 }
 
 void PolyShiftAudioProcessor::releaseResources() {
@@ -145,13 +146,17 @@ void PolyShiftAudioProcessor::syncParamsToEngine() {
     p.mode = static_cast<polypitch::QualityMode>(modeIdx);
 
     engine_.setParams(p);
+}
 
-    const int lat = engine_.getLatencySamples();
-    if (lat != lastReportedLatency_) {
-        lastReportedLatency_ = lat;
-        setLatencySamples(lat);
-        uiLatencyMs_.store(engine_.getLatencyMs(), std::memory_order_relaxed);
-    }
+void PolyShiftAudioProcessor::publishLatency() {
+    const double sampleRate = getSampleRate();
+    if (sampleRate <= 0.0)
+        return; // prepareToPlay() publishes
+
+    const int modeIdx = std::clamp(static_cast<int>(std::lround(pMode_->load(std::memory_order_relaxed))), 0, 2);
+    const int latency = polypitch::PolyPitchEngine::latencySamplesFor(sampleRate, static_cast<polypitch::QualityMode>(modeIdx));
+    setLatencySamples(latency); // no notification while the value is unchanged
+    uiLatencyMs_.store(1000.0 * latency / sampleRate, std::memory_order_relaxed);
 }
 
 void PolyShiftAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& /*midiMessages*/) {
