@@ -14,25 +14,24 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 274** · ✅ 68 · 🟡 158 · 🔄 7 · ➡️ 0 · ⬜ 41 · ⛔ 0
+**Всего 274** · ✅ 68 · 🟡 161 · 🔄 5 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (7)
+## Сейчас в работе (5)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`07-drive-chain`](TASKS.md) | 1.0 R1 | Пять педалей DRIVE одной цепочкой |
-| 🔄 [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | 🔄 [`16-post-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов POST-FX |
-| 🔄 [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT |
 | 🔄 [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты |
 | 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
 | 🔄 [`20-voice-time`](TASKS.md) | 1.0 R2 | Расстройка и задержка каждого голоса Multivoicer |
 
-## Можно брать по порядку волн (5)
+## Можно брать по порядку волн (6)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
+| ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
@@ -55,12 +54,12 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics, 16-ui-verify |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 16-ui-verify |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (27)
+## Ждут зависимости или решения (25)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -71,8 +70,6 @@
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
-| ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
-| ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 16-ui-states |
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings |
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav, 20-voice-edit, 20-voice-time |
@@ -90,7 +87,7 @@
 | ⬜ [`16-ui-actions`](TASKS.md) | 1.5 U6 | Действия отдельной педали | 16-ui-history |
 | ⬜ [`16-ui-locks`](TASKS.md) | 1.5 U6 | Блокировка настроек при выборе пресета | 16-ui-history, 24-bank |
 | ⬜ [`16-ui-preview`](TASKS.md) | 1.5 U6 | Прослушивание пресетов с возвратом | 16-ui-history, 24-bank |
-| ⬜ [`16-ui-live`](TASKS.md) | 1.5 U6 | Live View для игры | 16-ui-states, 16-ui-nav |
+| ⬜ [`16-ui-live`](TASKS.md) | 1.5 U6 | Live View для игры | 16-ui-nav |
 
 <!-- overview:end -->
 
@@ -273,7 +270,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 3/23 готово, 17 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 3/23 готово, 18 частично</summary>
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
@@ -285,7 +282,7 @@
 - ⬜ `11-piezo` — Piezo отдельным путём
 - 🟡 `11-cab-align` — кнопка ALIGN на CAB: предложить, применить, отменить; шаг задержки 0,01 мс; осталось: хост, слух ([отчёт](iterations/11-cab-align.md))
 - 🟡 `11-cab-dynamics` — DYNAMICS после суммы IR, при 0 % побитно; осталось: хост, слух ([отчёт](iterations/11-cab-dynamics.md))
-- 🔄 `11-cab-mics` — шесть микрофонов на слоты A и B; IR выгружены, права проверены, владелец оставил все шесть (R95), дальше встраивание ([подготовка](iterations/11-cab-mics-prep.md))
+- 🟡 `11-cab-mics` — шесть микрофонов в списках CAB A и B, лицензия указана (R95); осталось: слух, хост ([отчёт](iterations/11-cab-mics.md))
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
 - 🟡 `11-conv-race` — гонка при загрузке IR во время игры; осталось: хост, слух ([отчёт](iterations/11-conv-race.md))
 - 🟡 `11-cab-double` — шум фильтров −138 дБ и ниже, встроенные IR побитно прежние; осталось: хост, слух ([отчёт](iterations/11-cab-double.md))
@@ -338,7 +335,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 17/61 готово, 19 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 17/61 готово, 21 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -373,8 +370,8 @@
 - ✅ `16-ui-cab-art` — кабинеты и микрофоны рендером, макет принят (R83) ([отчёт](iterations/16-ui-cab-art.md))
 - ✅ `16-ui-amp-types` — семь типов усилителей в одном ряду, макет принят (R87) ([отчёт](iterations/16-ui-amp-types.md))
 - 🟡 `16-ui-tokens` — Цвет, типографика и геометрия ([отчёт](iterations/16-ui-tokens.md))
-- 🔄 `16-ui-pedal` — Общий корпус и приборы OCT
-- ⬜ `16-ui-states` — Причины bypass и доступность
+- 🟡 `16-ui-pedal` — общий корпус педали и переключатель режимов, OCT собран на нём; осталось: хост ([отчёт](iterations/16-ui-pedal.md))
+- 🟡 `16-ui-states` — при выключенной секции педали пишут SECTION OFF, лампы гаснут; осталось: хост ([отчёт](iterations/16-ui-states.md))
 - ⬜ `16-ui-nav` — Навигация, фокус и области нажатия
 - ⬜ `16-ui-settings` — Settings и масштаб окна
 - ⬜ `16-ui-brand` — Убрать лишний BuzzOuter
