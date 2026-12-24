@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 263** · ✅ 61 · 🟡 145 · 🔄 5 · ➡️ 0 · ⬜ 52 · ⛔ 0
+**Всего 264** · ✅ 61 · 🟡 145 · 🔄 5 · ➡️ 0 · ⬜ 53 · ⛔ 0
 
 ## Сейчас в работе (5)
 
@@ -26,12 +26,13 @@
 | 🔄 [`16-ui-cab-art`](TASKS.md) | 1.0 U2 | Реалистичные кабинеты и микрофоны |
 | 🔄 [`16-ui-amp-types`](TASKS.md) | 1.0 U2 | Семь типов усилителей в одном ряду |
 
-## Можно брать по порядку волн (7)
+## Можно брать по порядку волн (8)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`10-eq-bypass`](TASKS.md) | 1.0 U1 | Свой выключатель Pre-EQ, не зависящий от MOD |
+| ⬜ [`16-ui-postfx-look`](TASKS.md) | 1.0 U2 | POST-FX с большим прибором и экранами |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`05-nam-pedal-chain`](TASKS.md) | 1.0 R3 | цепочка из нескольких Pedal NAM |
@@ -90,7 +91,7 @@
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
 | ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 16-ui-mod-voicer, 10-eq-bypass, 16-ui-boost, 16-ui-nav |
 | ⬜ [`16-creative-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов CREATIVE | 10-eq-bypass |
-| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch, 16-ui-card-look, 16-creative-live |
+| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch, 16-ui-card-look, 16-ui-postfx-look, 16-creative-live |
 | ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB, IR и восстановление файлов | 16-ui-amp-types, 16-ui-cab-art, 16-ui-post, 16-ui-brand, 16-ui-nav |
 | ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
 | ⬜ [`16-ui-chain`](TASKS.md) | 1.5 U6 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
@@ -343,7 +344,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 11/58 готово, 15 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 11/59 готово, 15 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -369,6 +370,7 @@
 - ✅ `16-ui-nam-slots` — макет: четыре NAM-педали в прежней отделке, принят владельцем без полоски с рисунком ([отчёт](iterations/16-ui-nam-slots.md))
 - 🔄 `16-ui-card-look` — Прежняя отделка педалей (R72–R74)
 - 🔄 `16-ui-mod-voicer` — MOD и понятный Multivoicer (R81)
+- ⬜ `16-ui-postfx-look` — POST-FX с большим прибором и экранами (R82)
 - ✅ `16-ui-creative-look` — макет CREATIVE как EQ, с Trance Gate; владелец взял вариант 1 и живые экраны; в JUCE не проверено ([отчёт](iterations/16-ui-creative-look.md))
 - ⬜ `16-creative-live` — Данные для живых экранов CREATIVE (R80)
 - ✅ `16-ui-ir-loader` — макеты CAB и IR, владелец взял вариант с шаром; в JUCE не проверено ([отчёт](iterations/16-ui-ir-loader.md))
