@@ -453,7 +453,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         builtinBox.addItem("Clean 2x12 Open", 1);
         builtinBox.addItem("4x12 Modern", 2);
         builtinBox.addItem("4x12 Oversized", 3);
-        builtinBox.addItem("BuzzOuter Custom IR", 4);
+        builtinBox.addItem("Custom IR", 4);
         builtinBox.addSeparator();
         for (int i = DualCabIR::kNumComputedPresets; i < DualCabIR::kNumBuiltinPresets; ++i) // 11-cab-mics
             builtinBox.addItem(DualCabIR::getBuiltinName(i).fromFirstOccurrenceOf("Built-in: ", false, false), i + 1);
@@ -2166,8 +2166,7 @@ void BuzzRigEditor::refreshRigLabels() {
                                   juce::dontSendNotification);
         ampSlotNameLabel_.setColour(juce::Label::textColourId, palette::kAmber);
     } else {
-        ampSlotNameLabel_.setText((isBuzz ? "BUZZOUTER CUSTOM  /  " : ("BUILT-IN AMP " + juce::String(glass::kAmp[static_cast<size_t>(ampCh)].name) + " ENGINE  /  "))
-                                  + "Load a .nam file",
+        ampSlotNameLabel_.setText("BUILT-IN AMP " + juce::String(glass::kAmp[static_cast<size_t>(ampCh)].name) + " ENGINE  /  Load a .nam file",
                                   juce::dontSendNotification);
         ampSlotNameLabel_.setColour(juce::Label::textColourId, isBuzz ? palette::kBuzzYellow.withAlpha(0.88f) : palette::kTextSecondary);
     }
@@ -3290,13 +3289,6 @@ void BuzzRigEditor::paintEqClassicFaceplate(juce::Graphics& g, juce::Rectangle<f
     g.drawText("CLASSIC 9-BAND GRAPHIC EQ", static_cast<int>(eqBox.getX() + 36.0f), static_cast<int>(eqBox.getY() + 11.0f), 280, 20,
                juce::Justification::centredLeft);
 
-    const auto badge = juce::Rectangle<float>(eqBox.getCentreX() - 110.0f, eqBox.getY() + 5.0f, 220.0f, 32.0f);
-    const auto& hdrBadge = getEqHeaderBadge();
-    if (hdrBadge.isValid()) {
-        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-        g.drawImage(hdrBadge, badge, juce::RectanglePlacement::centred);
-    }
-
     // Recessed fader bay
     const auto bay = juce::Rectangle<float>(eqBox.getX() + 170.0f, eqBox.getY() + 46.0f, 634.0f, 286.0f);
     drawInsetPanel(g, bay, 5.0f, juce::Colour{0xff101216}, tokens::border::strong.withAlpha(0.75f), false);
@@ -3762,10 +3754,6 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
     g.setColour(juce::Colour{0xff2c303a});
     for (int px : {94, 152, 206, 294})
         g.drawVerticalLine(px, static_cast<float>(fy + 11), static_cast<float>(canvas_.getHeight() - 11));
-    g.setColour(tokens::text::secondary);
-    g.setFont(tokens::typography::monoFont(9.0f, true));
-    g.drawText("BUZZOUTER", 1066, fy + 8, 66, 11, juce::Justification::centredRight, false);
-    g.drawText("/  FX", 1066, fy + 19, 66, 11, juce::Justification::centredRight, false);
 }
 
 // ============================================================================

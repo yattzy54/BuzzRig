@@ -3323,7 +3323,7 @@ void BuzzRigProcessor::clearCustomCabIr(int cabIndex) {
     cabEngine_.clearCustomIR(cabIndex);
     setMissing("CAB" + juce::String(cabIndex), nullptr);
     setStatusMessage("Cleared Custom IR on Cab " + DualCabIR::getSlotName(cabIndex)
-                     + (cabIndex < DualCabIR::kNumCabs ? " (using BuzzOuter 4x12 Built-in)" : ""));
+                     + (cabIndex < DualCabIR::kNumCabs ? " (using the built-in BUZZ 4x12)" : ""));
 }
 
 // ============================================================================

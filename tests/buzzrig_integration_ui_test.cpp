@@ -1809,6 +1809,36 @@ void windowSizes() {
     check(read.joinIntoString(" ") == "100 150 200 110 175 100 200", "UI3 a project keeps its size, an unknown one takes the nearest",
           read.joinIntoString(" "));
 }
+// 16-ui-brand: one BUZZRIG in the window; the maker's name stays in preset names, files and licences only.
+void oneBrand() {
+    BuzzRigProcessor proc;
+    prepare(proc);
+    auto editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    juce::StringArray found;
+    const std::function<void(juce::Component&)> look = [&](juce::Component& c) {
+        juce::StringArray texts;
+        if (auto* l = dynamic_cast<juce::Label*>(&c)) texts.add(l->getText());
+        if (auto* b = dynamic_cast<juce::Button*>(&c)) texts.add(b->getButtonText());
+        if (auto* t = dynamic_cast<juce::TooltipClient*>(&c)) texts.add(t->getTooltip());
+        if (auto* box = dynamic_cast<juce::ComboBox*>(&c))
+            if (box->getNumItems() != BuzzRigProcessor::getFactoryPresetNames().size()) // a factory program keeps its name
+                for (int i = 0; i < box->getNumItems(); ++i) texts.add(box->getItemText(i));
+        for (const auto& text : texts)
+            if (text.containsIgnoreCase("buzzouter") || text.containsIgnoreCase("buzz outer")) found.addIfNotAlreadyThere(text);
+        for (auto* child : c.getChildren()) look(*child);
+    };
+    for (const int amp : {0, 3}) {
+        set(proc, P::kAmpChannel, static_cast<float>(amp));
+        for (const auto& v : pageViews()) {
+            set(proc, P::kEqMode, static_cast<float>(v.second));
+            go(*editor, v.first);
+            tick(*editor);
+            look(*editor);
+        }
+    }
+    check(found.isEmpty(), "BR1 no text, tip or list of the window says the maker's name again", found.joinIntoString(" | "));
+}
 void tokenUse() {
     namespace t = buzzrig::tokens;
     BuzzRigProcessor proc;
@@ -2079,6 +2109,7 @@ int main(int argc, char** argv) {
 
     states(shots);
     windowSizes();
+    oneBrand();
     tokenPairs(shots);
     tokenUse();
 
@@ -2594,7 +2625,7 @@ int main(int argc, char** argv) {
             {"drive", Nav::Drive, nullptr, 0.0f, 101, -1524274730053111755LL}, // 16-ui-nav: the Pedal NAM has its own tab (R51)
             {"mod", Nav::Mod, nullptr, 0.0f, 57, 3204438262519946742LL},
             {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 40, 7366611146785690944LL},
-            {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 37, 5080707172093226987LL},
+            {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 37, -794206847305785951LL}, // 16-ui-brand: the caption names the BUZZ engine
             {"eq0", Nav::Eq, P::kEqMode, 0.0f, 71, 7370288726898742156LL},
             {"eq1", Nav::Eq, P::kEqMode, 1.0f, 63, 5433173866746369898LL},
             {"eq2", Nav::Eq, P::kEqMode, 2.0f, 94, 4311886726427925985LL},

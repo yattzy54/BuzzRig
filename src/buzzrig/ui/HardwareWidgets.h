@@ -840,8 +840,6 @@ public:
         if (isBuzzCab) {
             g.setColour(tokens::accent::neonCyan.withAlpha(0.55f));
             g.drawRoundedRectangle(baffle, 4.0f, 1.4f);
-            buzz::drawSign(g, juce::Rectangle<float>(baffle.getCentreX() - 16.0f, baffle.getY() + 8.0f, 32.0f, 32.0f),
-                           tokens::accent::neonCyanBright, true);
         } else {
             g.setColour(tokens::border::subtle);
             g.drawRoundedRectangle(baffle, 4.0f, 1.0f);
