@@ -25,8 +25,13 @@ namespace buzzrig {
 
 class LiveScreen {
 public:
-    // New devices (POST-FX, MOD, SYNTH) are appended.
-    enum class Device : std::uint32_t { none = 0, tranceGate, glitch, bitcrusher, radio, grainCloud };
+    // New devices (MOD, SYNTH) are appended.
+    enum class Device : std::uint32_t { none = 0, tranceGate, glitch, bitcrusher, radio, grainCloud,
+                                        chordHold, tremolo, delay, reverseDelay, reverb, shimmer };
+    // CHORD HOLD and FREEZE. Shimmer: waiting = pressed with nothing to hold yet, the first note will be caught; catching = that note
+    // builds up the tail. Chord Hold: catching = the 20 ms before the held sound begins; empty = pressed on silence or taken over with a
+    // project, it has to be pressed again.
+    enum class Hold : std::uint8_t { none, waiting, catching, held, lettingGo, empty };
     enum Flags : std::uint32_t { kEffectOn = 1, kSectionOff = 2, kStereo = 4 };
 
     static constexpr int kSlots = 64;          // about 1 s
@@ -40,7 +45,7 @@ public:
     struct Point {
         float inPeak = 0.0f, outPeak = 0.0f;  // absolute, both channels
         // Trance Gate
-        float gain = 1.0f;                    // applied to the sample, mix and on/off fade included
+        float gain = 1.0f;                    // applied to the sample, mix and on/off fade included. Also Tremolo and Chord Hold, below
         float stepPos = -1.0f;                // step index + share of the (swung) step played; -1: off or waiting
         // Glitch; lengths and distances in samples
         std::int64_t step = -1;               // grid step, as GlitchCore::stepAction takes it
@@ -51,6 +56,23 @@ public:
         std::int32_t captureLength = 0;
         std::int32_t dir = 1;                 // -1: reversed
         float ratio = 1.0f;                   // playback speed (Laser)
+        // POST-FX. The sound of the effect alone as it is added to the dry one, L and R: Mix, Duck and the on/off fade included.
+        // Peaks over the point; mono: twice the same. Tremolo adds nothing: here its output, L and R, in Harmonic below and above 700 Hz.
+        float ownPeak[2] = {0.0f, 0.0f};
+        float tapePeak = 0.0f;                // Reverse Delay: what was recorded, input and repeats
+        bool ringing = false;                 // switched off, the tail sounds (13-fx-tails)
+        Hold hold = Hold::none;               // Shimmer, Chord Hold
+        float duckDb = 0.0f;                  // Delay, Reverb, Shimmer: how much Duck takes away now
+        float freezeAmount = 0.0f;            // Shimmer: 0 .. 1, crossfade into the held tail
+        // Tremolo: gain and gain2 are those of L and R, in Harmonic of the bands below and above 700 Hz.
+        // Chord Hold: gain is that of the chord with Attack, Release and Level, gain2 that of the one before, while it fades;
+        // captureBack and captureLength (above) say what was caught.
+        float gain2 = 1.0f;
+        float phase = -1.0f;                  // Tremolo: 0 .. 1 in the period, left channel; -1: at rest
+        // Reverse Delay: samples since the present head and the one before it started; -1: none. A head of age q reads 2q + 1 samples
+        // before now. Over headHop samples the first one rises with sin^2(pi/2 q/headHop), the other falls by as much.
+        std::int32_t headAge[2] = {-1, -1};
+        std::int32_t headHop = 0;
     };
 
     struct Frame {
@@ -64,7 +86,8 @@ public:
         int samplesPerPoint = 0;
         int numPoints = 0;
         std::array<Point, kMaxPoints> points{};
-        int numSamples = 0;                   // Bitcrusher and Radio only, left channel
+        // Left channel. Bitcrusher, Radio: before and after. Chord Hold, Reverb, Shimmer: the input and the sound of the effect alone.
+        int numSamples = 0;
         std::array<float, kMaxSamples> in{}, out{};
         int numGrains = 0;                    // Grain Cloud only
         std::int64_t grainsAt = 0;            // the sample (as sampleEnd) the grains were read at
@@ -81,6 +104,13 @@ public:
             ++count_;
             next_ += owner_->samplesPerPoint_;
         }
+        // POST-FX, for every sample that has it: see ownPeak and tapePeak. A sample without a call counts as silence.
+        void sound(int i, float left, float right) noexcept {
+            const auto at = static_cast<std::size_t>(offset_ + i);
+            owner_->ownL_[at] = left;
+            owner_->ownR_[at] = right;
+        }
+        void tape(int i, float peak) noexcept { owner_->tape_[static_cast<std::size_t>(offset_ + i)] = peak; }
 
     private:
         friend class LiveScreen;
@@ -96,13 +126,15 @@ public:
         int next_ = 0, count_ = 0;
     };
 
-    LiveScreen() : ring_(kSlots), dryL_(kMaxBlock), dryR_(kMaxBlock), trace_(kMaxBlock / 16 + 2) {}
+    LiveScreen() : ring_(kSlots), dryL_(kMaxBlock), dryR_(kMaxBlock), trace_(kMaxBlock / 16 + 2),
+                   ownL_(kMaxBlock), ownR_(kMaxBlock), tape_(kMaxBlock) {}
 
     // ---- any thread -----------------------------------------------------------------------------
     // Opens one device, or none. What was captured before is never handed out.
     void select(Device d) noexcept { change(static_cast<std::uint64_t>(d), true); }
     // What is on the screen is no longer true: reset, new sample rate, loaded project, bypass.
     void invalidate() noexcept { change(0, false); }
+    static constexpr bool isPostFx(Device d) noexcept { return d >= Device::chordHold && d <= Device::shimmer; }
     Device selected() const noexcept { return static_cast<Device>(state_.load(std::memory_order_relaxed) & kDeviceMask); }
 
     // ---- audio thread ---------------------------------------------------------------------------
@@ -135,6 +167,8 @@ public:
         numGrains_ = 0;
         std::copy_n(left, n, dryL_.data());
         std::copy_n(right != nullptr ? right : left, n, dryR_.data());
+        if (isPostFx(d))
+            for (auto* own : {&ownL_, &ownR_, &tape_}) std::fill_n(own->data(), n, 0.0f);
         std::fill_n(trace_.data(), std::min(trace_.size(), static_cast<std::size_t>((pointFill_ + n) / samplesPerPoint_)), Point{});
         return true;
     }
@@ -148,7 +182,7 @@ public:
 
     // After the device has run, on the same buffers and length.
     void end(const float* left, const float* right) noexcept {
-        const bool samples = wantsSamples();
+        const bool samples = wantsSamples(), own = isPostFx(writerDevice());
         const std::int64_t blockStart = position_;
         int traced = 0;
         for (int at = 0; at < n_;) {
@@ -159,11 +193,17 @@ public:
                 in = std::max({in, std::abs(dryL_[static_cast<std::size_t>(i)]), std::abs(dryR_[static_cast<std::size_t>(i)])});
                 out = std::max({out, std::abs(left[i]), right != nullptr ? std::abs(right[i]) : 0.0f});
             }
+            if (own)
+                for (std::size_t i = static_cast<std::size_t>(at); i < static_cast<std::size_t>(at + m); ++i) {
+                    point_.ownPeak[0] = std::max(point_.ownPeak[0], std::abs(ownL_[i]));
+                    point_.ownPeak[1] = std::max(point_.ownPeak[1], std::abs(ownR_[i]));
+                    point_.tapePeak = std::max(point_.tapePeak, std::abs(tape_[i]));
+                }
             point_.inPeak = in;
             point_.outPeak = out;
             if (samples && slot_ != nullptr) {
                 std::copy_n(dryL_.data() + at, m, slot_->in.data() + frameFill_);
-                std::copy_n(left + at, m, slot_->out.data() + frameFill_);
+                std::copy_n((own ? ownL_.data() : left) + at, m, slot_->out.data() + frameFill_);
             }
             at += m;
             pointFill_ += m;
@@ -174,6 +214,8 @@ public:
                 Point p = trace_[static_cast<std::size_t>(traced)];
                 p.inPeak = point_.inPeak;
                 p.outPeak = point_.outPeak;
+                std::copy_n(point_.ownPeak, 2, p.ownPeak);
+                p.tapePeak = point_.tapePeak;
                 slot_->points[static_cast<std::size_t>(frameFill_ / samplesPerPoint_ - 1)] = p;
             }
             ++traced;
@@ -223,9 +265,10 @@ private:
         } while (!state_.compare_exchange_weak(s, next, std::memory_order_relaxed));
     }
     std::uint32_t generation() const noexcept { return static_cast<std::uint32_t>(state_.load(std::memory_order_relaxed) >> 8); }
+    Device writerDevice() const noexcept { return static_cast<Device>(writerState_ & kDeviceMask); }
     bool wantsSamples() const noexcept {
-        const auto d = static_cast<Device>(writerState_ & kDeviceMask);
-        return d == Device::bitcrusher || d == Device::radio;
+        const auto d = writerDevice();
+        return d == Device::bitcrusher || d == Device::radio || d == Device::chordHold || d == Device::reverb || d == Device::shimmer;
     }
 
     void openFrame() noexcept {
@@ -242,7 +285,7 @@ private:
         if (slot_ == nullptr) return;
         Frame& f = *slot_;
         slot_ = nullptr;
-        f.device = static_cast<Device>(writerState_ & kDeviceMask);
+        f.device = writerDevice();
         f.generation = static_cast<std::uint32_t>(writerState_ >> 8);
         f.sequence = sequence_;
         f.flags = flags_;
@@ -265,6 +308,7 @@ private:
     // Audio thread only.
     std::vector<float> dryL_, dryR_;
     std::vector<Point> trace_;  // the states of the points that end in this block
+    std::vector<float> ownL_, ownR_, tape_;  // POST-FX: this block
     std::array<GrainCloud::View, GrainCloud::kMaxGrains> grains_{};
     Frame* slot_ = nullptr;
     Point point_{};

@@ -41,13 +41,16 @@ public:
     }
 
     // In place, any n; channels above the second pass through.
-    void process(float* const* ch, int numCh, int n, const Params& p, bool playing) noexcept {
+    void process(float* const* ch, int numCh, int n, const Params& p, bool playing) noexcept { process(ch, numCh, n, p, playing, NoProbe{}); }
+    // As above, with the probe of the core (16-post-live). Let go by the transport with Hold still pressed: Hold::lettingGo, then none.
+    template <class ProbeType>
+    void process(float* const* ch, int numCh, int n, const Params& p, bool playing, ProbeType&& probe) noexcept {
         if (n <= 0) return;
         if (wasPlaying_ && !playing) letGo_ = true;
         wasPlaying_ = playing;
         if (!p.hold) letGo_ = false;
         core_.setParameters({p.on, p.hold && !letGo_, p.levelPercent, p.attackMs, p.releaseMs});
-        core_.process(ch, numCh, n);
+        core_.process(ch, numCh, n, probe);
         holding_.store(p.on && core_.holding(), std::memory_order_relaxed);
     }
 

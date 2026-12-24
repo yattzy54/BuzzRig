@@ -7,6 +7,7 @@
 #include <numbers>
 #include <vector>
 
+#include "LiveProbe.h"
 #include "TailLaw.h"
 
 namespace buzzrig {
@@ -87,7 +88,10 @@ public:
     bool isRinging() const noexcept { return ringOut_ && dirty_ && !on_; }
 
     // In place; right may be null (mono). Any block length.
-    void process(float* left, float* right, int n, const Params& p) noexcept {
+    void process(float* left, float* right, int n, const Params& p) noexcept { process(left, right, n, p, NoProbe{}); }
+    // As above; `probe` may read the tape, the heads and the repeats (16-post-live). The sound is the same.
+    template <class ProbeType>
+    void process(float* left, float* right, int n, const Params& p, ProbeType&& probe) noexcept {
         if (left == nullptr || n <= 0 || ring_[0].empty()) return;
         const Targets t = targets(p, sampleRate_);
         on_ = p.on;
@@ -159,6 +163,7 @@ public:
             // The recording itself fades in over 15 ms after a clear: read
             // backwards, an abrupt start would be an abrupt stop in the wet.
             const float send = enable_ * std::min(1.0f, static_cast<float>(pos_ + 1) * enableStep_);
+            float own[2] = {}, taped = 0.0f; // for the screen
 
             for (int c = 0; c < 2; ++c) {
                 if (io[c] == nullptr) { // keep the unused line silent, not stale
@@ -181,7 +186,17 @@ public:
 
                 if (wetGain != 0.0f || dryGain != 1.0f)
                     io[c][i] = dryIn * dryGain + y * wetGain;
+                own[c] = y * wetGain;
+                taped = std::max(taped, std::abs(ring_[c][w]));
             }
+            probe.sound(i, own[0], io[1] != nullptr ? own[1] : own[0]);
+            probe.tape(i, taped);
+            probe(i, [&](auto& s) noexcept {
+                s.ringing = ringOut_ && !p.on;
+                s.headAge[0] = static_cast<std::int32_t>(q);
+                s.headAge[1] = static_cast<std::int32_t>(pos_ - prevStart_);
+                s.headHop = static_cast<std::int32_t>(hop_);
+            });
             if (closed) quiet_ = level < tail::kSilence ? quiet_ + 1 : 0;
             ++pos_;
         }

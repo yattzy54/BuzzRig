@@ -5,6 +5,7 @@
 #include <numbers>
 
 #include "HostTransport.h"
+#include "LiveProbe.h"
 
 namespace buzzrig {
 
@@ -66,6 +67,11 @@ public:
 
     // In place. `right` may be null (mono). Any block length.
     void process(float* left, float* right, int n, const Params& p, const HostTransport& t) noexcept {
+        process(left, right, n, p, t, NoProbe{});
+    }
+    // As above; `probe` may read the phase, the gains and the output (16-post-live). The sound is the same.
+    template <class ProbeType>
+    void process(float* left, float* right, int n, const Params& p, const HostTransport& t, ProbeType&& probe) noexcept {
         if (left == nullptr || n <= 0) return;
         const bool first = !primed_;
         primed_ = true;
@@ -103,6 +109,7 @@ public:
             }
 
             bool quiet = true;
+            float seen[2] = {}; // for the screen: the output, L and R or the two bands
             for (int c = 0; c < channels; ++c) {
                 const double m = depth > 0.0 ? lfo(shape, c == 1 ? wrap(phase_ + offset) : phase_, edge) : 0.0;
                 const double lowR = smooth(band_[c][0], depth * m, allowed, first && i == 0);
@@ -120,7 +127,20 @@ public:
                     quiet = false;
                     io[c][i] = static_cast<float>(x - highR * x - (lowR - highR) * low);
                 }
+                if (mode == Harmonic) {
+                    seen[0] = std::max(seen[0], static_cast<float>(std::abs((1.0 - lowR) * low)));
+                    seen[1] = std::max(seen[1], static_cast<float>(std::abs((1.0 - highR) * (x - low))));
+                } else {
+                    seen[c] = io[c][i];
+                    if (channels == 1) seen[1] = seen[0];
+                }
             }
+            probe.sound(i, seen[0], seen[1]);
+            probe(i, [&](auto& s) noexcept {
+                s.phase = static_cast<float>(phase_);
+                s.gain = static_cast<float>(1.0 - band_[0][0].out);
+                s.gain2 = static_cast<float>(1.0 - (mode == Harmonic ? band_[0][1].out : band_[channels - 1][0].out));
+            });
 
             // Also with the host clock (overwritten on the next sample): after a stop the LFO goes on without a stall.
             phase_ = wrap(phase_ + inc);

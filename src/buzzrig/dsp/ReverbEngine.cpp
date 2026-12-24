@@ -1,5 +1,8 @@
 #include "ReverbEngine.h"
 
+#include "LiveProbe.h"
+#include "LiveScreen.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -167,22 +170,7 @@ void FdnShimmerReverb::prepare(double sampleRate, int maxBlockSize) {
     // Mean magnitude of the 4-point Hermite read at 8 kHz over the fractional delay (the LFO sweeps it slowly):
     // -0.12 dB/pass at 48 kHz, -0.16 at 44.1, -0.01 at 96. The loop damping divides it out so RT60(8k) does not
     // depend on the sample rate.
-    {
-        const double w = kTwoPi * std::min(8000.0, sampleRate_ * 0.45) / sampleRate_;
-        double acc = 0.0;
-        constexpr int kSteps = 64;
-        for (int k = 0; k < kSteps; ++k) {
-            const double t = (k + 0.5) / kSteps;
-            const double cm1 = -0.5 * t + t * t - 0.5 * t * t * t;
-            const double c0 = 1.0 - 2.5 * t * t + 1.5 * t * t * t;
-            const double c1 = 0.5 * t + 2.0 * t * t - 1.5 * t * t * t;
-            const double c2 = -0.5 * t * t + 0.5 * t * t * t;
-            const double re = cm1 * std::cos(w) + c0 + c1 * std::cos(w) + c2 * std::cos(2.0 * w);
-            const double im = cm1 * std::sin(w) - c1 * std::sin(w) - c2 * std::sin(2.0 * w);
-            acc += std::sqrt(re * re + im * im);
-        }
-        interpMag8k_ = static_cast<float>(std::sqrt(std::clamp(acc / kSteps, 0.5, 1.0)));
-    }
+    interpMag8k_ = static_cast<float>(std::sqrt(std::clamp(hermiteMagnitude(kTwoPi * std::min(8000.0, sampleRate_ * 0.45) / sampleRate_), 0.5, 1.0)));
 
     // 10 ms enable/disable ramp step
     enableStep_ = 1.0f / static_cast<float>(std::max(1.0, sampleRate_ * 0.010));
@@ -345,10 +333,23 @@ void FdnShimmerReverb::updateFilterParams(float lowCutHz, float highCutHz, bool 
     filterCoeffsValid_ = true;
 }
 
-void FdnShimmerReverb::updateFeedbackParams(float decay, float shimmerAmt, bool darkMode) noexcept {
-    const float d = std::clamp(decay, 0.0f, 1.0f);
-    const float s = std::clamp(shimmerAmt, 0.0f, 1.0f);
+double FdnShimmerReverb::hermiteMagnitude(double w) noexcept {
+    double acc = 0.0;
+    constexpr int kSteps = 64;
+    for (int k = 0; k < kSteps; ++k) {
+        const double t = (k + 0.5) / kSteps;
+        const double cm1 = -0.5 * t + t * t - 0.5 * t * t * t;
+        const double c0 = 1.0 - 2.5 * t * t + 1.5 * t * t * t;
+        const double c1 = 0.5 * t + 2.0 * t * t - 1.5 * t * t * t;
+        const double c2 = -0.5 * t * t + 0.5 * t * t * t;
+        const double re = cm1 * std::cos(w) + c0 + c1 * std::cos(w) + c2 * std::cos(2.0 * w);
+        const double im = cm1 * std::sin(w) - c1 * std::sin(w) - c2 * std::sin(2.0 * w);
+        acc += std::sqrt(re * re + im * im);
+    }
+    return acc / kSteps;
+}
 
+FdnShimmerReverb::DecayTargets FdnShimmerReverb::decayTargets(Mode mode, float d, float s, bool darkMode) noexcept {
     // Target mid (500 Hz) and high (8 kHz) RT60 curves fit to reference measurements:
     //   Reverb  50%: mid ~5.22 s, 8k ~2.74 s
     //   Reverb 100%: mid ~9.93 s, 8k ~3.93 s
@@ -364,22 +365,52 @@ void FdnShimmerReverb::updateFeedbackParams(float decay, float shimmerAmt, bool 
     const float shmMidT60 = 3.00f + 21.50f * d;      // was 2.00 + 23.00 d; BB 13.91 s / 25.97 s
     const float shmHiT60  = 1.70f + 3.00f * d;       // was 4.20 + 3.30 d; octaves 125 Hz..8 kHz within +-9 %
 
-    const auto& profile = kProfiles[static_cast<size_t>(mode_)];
-    float targetMidT60 = mode_ == Mode::Legacy ? revMidT60 + s * (shmMidT60 - revMidT60)
+    const auto& profile = kProfiles[static_cast<size_t>(mode)];
+    float targetMidT60 = mode == Mode::Legacy ? revMidT60 + s * (shmMidT60 - revMidT60)
                                                        : profile.minT60 + profile.decayRange * d;
-    if (mode_ == Mode::Shimmer) {
+    if (mode == Mode::Shimmer) {
         // The shifted projections lose energy on each traversal. Longer requested
         // decays use less replacement per traversal, with compensation for its
         // measured contribution to the inverse mid-band RT60.
         targetMidT60 /= 1.0f - 0.17f * std::min(targetMidT60, 2.0f) * s;
     }
     float targetHiT60        = revHiT60  + s * (shmHiT60  - revHiT60);
-    if (mode_ != Mode::Legacy)
+    if (mode != Mode::Legacy)
         targetHiT60 = targetMidT60 * profile.highRatio;
     if (darkMode)
         targetHiT60 *= 0.65f; // was 0.72: RT60(8k) dark/normal 0.86 -> 0.81 (<= 0.85)
 
     targetHiT60 = std::min(targetHiT60, targetMidT60 * 0.98f);
+    return {targetMidT60, targetHiT60};
+}
+
+// The loop of updateFeedbackParams() at one frequency: the line gain, the two filters and the reads, over all lines.
+double FdnShimmerReverb::decayTime(double hz, Mode mode, float decay, float shimmerAmt, bool darkMode, double sampleRate) noexcept {
+    const float d = std::clamp(decay, 0.0f, 1.0f);
+    const auto [mid, high] = decayTargets(mode, d, std::clamp(shimmerAmt, 0.0f, 1.0f), darkMode);
+    const double w = kTwoPi * std::min(hz, sampleRate * 0.45) / sampleRate, w8k = kTwoPi * std::min(8000.0, sampleRate * 0.45) / sampleRate;
+    const double interp8k = std::sqrt(std::clamp(hermiteMagnitude(w8k), 0.5, 1.0));
+    OnePoleHP cut;
+    cut.setCutoff(sampleRate, 8.0f + 4.0f * d);
+    const auto pole = [w](double a) { return std::sqrt(1.0 - 2.0 * a * std::cos(w) + a * a); }; // |1 - a e^-jw|
+    const double common = cut.a * pole(1.0) / pole(cut.a) * hermiteMagnitude(w);
+    double seconds = 0.0, decades = 0.0;
+    for (const float ms : kDelayMs) {
+        const double line = ms * 0.001 * kProfiles[static_cast<size_t>(mode)].lineScale;
+        const double gMid = std::pow(10.0, -3.0 * line / std::max(0.1f, mid)), gHigh = std::pow(10.0, -3.0 * line / std::max(0.1f, high));
+        const double a = solveOnePoleAlpha(static_cast<float>(gHigh / (std::max(gMid, 1.0e-6) * interp8k)), static_cast<float>(w8k));
+        seconds += line;
+        decades -= std::log10(std::min(gMid, 0.9995) * (1.0 - a) / pole(a) * common);
+    }
+    return 3.0 * seconds / std::max(decades, 1.0e-9);
+}
+
+void FdnShimmerReverb::updateFeedbackParams(float decay, float shimmerAmt, bool darkMode) noexcept {
+    const float d = std::clamp(decay, 0.0f, 1.0f);
+    const float s = std::clamp(shimmerAmt, 0.0f, 1.0f);
+
+    const auto& profile = kProfiles[static_cast<size_t>(mode_)];
+    const auto [targetMidT60, targetHiT60] = decayTargets(mode_, d, s, darkMode);
 
     // Gentle HPF in the loop to match slight low-end (125 Hz) roll-off in reference RT60
     const float hpFreq = 8.0f + 4.0f * d;
@@ -415,6 +446,17 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
                                bool darkMode,
                                float lowCutHz,
                                float highCutHz, Mode mode, float duck, float pitchRatio, bool freeze) {
+    run(buffer, enabled, decay, mix, shimmerAmt, darkMode, lowCutHz, highCutHz, mode, duck, pitchRatio, freeze, NoProbe{});
+}
+
+void FdnShimmerReverb::process(LiveScreen& live, juce::AudioBuffer<float>& buffer, bool enabled, float decay, float mix, float shimmerAmt,
+                               bool darkMode, float lowCutHz, float highCutHz, Mode mode, float duck, float pitchRatio, bool freeze) {
+    run(buffer, enabled, decay, mix, shimmerAmt, darkMode, lowCutHz, highCutHz, mode, duck, pitchRatio, freeze, live.probe());
+}
+
+template <class ProbeType>
+void FdnShimmerReverb::run(juce::AudioBuffer<float>& buffer, bool enabled, float decay, float mix, float shimmerAmt, bool darkMode,
+                           float lowCutHz, float highCutHz, Mode mode, float duck, float pitchRatio, bool freeze, ProbeType probe) {
     if (!prepared_)
         return;
 
@@ -822,6 +864,20 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
                 modeGain_ = std::max(modeTarget, modeGain_ - enableStep_);
             const float wetG = wetMix * (1.0f - shim * (1.0f - wetMix))
                              * ducker_.process(inL, inR, duck) * modeGain_;
+
+            const float own = ring_ ? wetG : enableGain_ * wetG;
+            probe.sound(n, own * wetL, own * (right ? wetR : wetL));
+            probe(n, [&](auto& s) noexcept {
+                using Hold = decltype(s.hold);
+                s.ringing = ringing;
+                s.duckDb = ducker_.reductionDb();
+                s.freezeAmount = freezeAmount_;
+                s.hold = freezeStage_ == FreezeStage::waiting     ? Hold::waiting
+                         : freezeStage_ == FreezeStage::gathering ? Hold::catching
+                         : freezeStage_ == FreezeStage::held      ? Hold::held
+                         : freezeAmount_ > 0.0f                   ? Hold::lettingGo
+                                                                  : Hold::none;
+            });
 
             if (ring_ && enableGain_ < 1.0f) { // the dry sound moves between Mix and unity, the wet sound stays as it is
                 const float dry = enableGain_ > 0.0f ? 1.0f + enableGain_ * (dryMix - 1.0f) : 1.0f;

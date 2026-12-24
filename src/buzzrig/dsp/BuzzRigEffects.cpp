@@ -1,5 +1,8 @@
 #include "BuzzRigEffects.h"
 
+#include "LiveProbe.h"
+#include "LiveScreen.h"
+
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -2558,6 +2561,17 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
                              float mix,
                              bool pingPong,
                              float duck) {
+    run(buffer, enabled, timeMs, feedback, tone, tapeDrive, mix, pingPong, duck, NoProbe{});
+}
+
+void TapeDelayPedal::process(LiveScreen& live, int offset, juce::AudioBuffer<float>& buffer, bool enabled, float timeMs, float feedback,
+                             float tone, float tapeDrive, float mix, bool pingPong, float duck) {
+    run(buffer, enabled, timeMs, feedback, tone, tapeDrive, mix, pingPong, duck, live.probe(offset));
+}
+
+template <class ProbeType>
+void TapeDelayPedal::run(juce::AudioBuffer<float>& buffer, bool enabled, float timeMs, float feedback, float tone, float tapeDrive,
+                         float mix, bool pingPong, float duck, ProbeType probe) {
     on_ = enabled;
     if (enabled) {
         ring_ = tailLaw_ == TailLaw::ring;
@@ -2720,6 +2734,13 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
         else if (enableGain_ > enableTarget)
             enableGain_ = std::max(enableTarget, enableGain_ - enableStep_);
 
+        const float ownGain = ring_ ? wetGain : enableGain_ * wetGain;
+        const float ownL = (pR == nullptr && pingPong ? 0.5f * (tapA + tapB) : tapA) * ownGain;
+        probe.sound(i, ownL, pR != nullptr ? tapB * ownGain : ownL);
+        probe(i, [&](auto& s) noexcept {
+            s.ringing = ringing;
+            s.duckDb = ducker_.reductionDb();
+        });
         if (ring_ && enableGain_ < 1.0f) { // the dry sound moves between Mix and unity, the wet sound stays as it is
             const float dry = enableGain_ > 0.0f ? 1.0f + enableGain_ * (dryGain - 1.0f) : 1.0f;
             pL[i] = inL * dry + (pR == nullptr && pingPong ? 0.5f * (tapA + tapB) : tapA) * wetGain;

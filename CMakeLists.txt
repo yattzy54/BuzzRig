@@ -1393,9 +1393,11 @@ target_link_libraries(buzzrig_grain_cloud_connect_test PRIVATE
     juce::juce_recommended_warning_flags)
 
 # 16-creative-live: the data of the live screens and the cores with its probe. No JUCE.
-add_executable(buzzrig_live_screen_test tests/buzzrig_live_screen_test.cpp)
+add_executable(buzzrig_live_screen_test tests/buzzrig_live_screen_test.cpp
+    src/buzzrig/dsp/BuzzRigEffects.cpp src/buzzrig/dsp/ReverbEngine.cpp)
 target_include_directories(buzzrig_live_screen_test PRIVATE src)
-target_link_libraries(buzzrig_live_screen_test PRIVATE juce::juce_recommended_config_flags)
+target_compile_definitions(buzzrig_live_screen_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_live_screen_test PRIVATE juce::juce_audio_basics juce::juce_recommended_config_flags)
 
 # 16-creative-live: the screen data in the real processor.
 add_executable(buzzrig_live_screen_connect_test tests/buzzrig_live_screen_connect_test.cpp)

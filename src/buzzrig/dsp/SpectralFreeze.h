@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "buzzrig/dsp/LiveProbe.h"
 #include "dsp/RealFFT.h"
 
 namespace buzzrig {
@@ -132,7 +133,10 @@ public:
     }
 
     // In place, any n. Channels above the second pass through untouched.
-    void process(float* const* ch, int numCh, int n) noexcept {
+    void process(float* const* ch, int numCh, int n) noexcept { process(ch, numCh, n, NoProbe{}); }
+    // As above; `probe` may read the held sound, its gain and what was caught (16-post-live). The sound is the same.
+    template <class ProbeType>
+    void process(float* const* ch, int numCh, int n, ProbeType&& probe) noexcept {
         if (numCh <= 0 || n <= 0 || n_ == 0) return;
         const int channels = std::min(numCh, 2);
         for (int at = 0; at < n;) {
@@ -141,7 +145,7 @@ public:
             int len = std::min(n - at, untilStep_);
             for (const auto& v : voices_) len = std::min(len, untilEvent(v));
             record(ch, channels, at, len);
-            render(ch, channels, at, len);
+            render(ch, channels, at, len, probe);
             at += len;
             pos_ += len;
             untilStep_ -= len;
@@ -251,7 +255,8 @@ private:
             }
     }
 
-    void render(float* const* ch, int channels, int at, int len) noexcept {
+    template <class ProbeType>
+    void render(float* const* ch, int channels, int at, int len, ProbeType& probe) noexcept {
         for (int i = 0; i < len; ++i) {
             if (level_ != levelTarget_) {
                 level_ += levelCoef_ * (levelTarget_ - level_);
@@ -260,6 +265,7 @@ private:
             }
             bypass_ = params_.on ? std::min(1.0f, bypass_ + bypassStep_) : std::max(0.0f, bypass_ - bypassStep_);
             const float out = level_ * bypass_;
+            float own[2] = {}; // for the screen
             for (auto& v : voices_) {
                 if (v.state == State::Idle || v.state == State::Prepare) continue;
                 if (v.state != State::Hold) {
@@ -270,9 +276,14 @@ private:
                 const std::size_t k = index(pos_ + i);
                 const float g = v.gain * out * ceiling(v, k);
                 if (g != 0.0f)
-                    for (int c = 0; c < channels; ++c) ch[c][at + i] += g * v.ola[std::min(c, v.channels - 1)][k];
+                    for (int c = 0; c < channels; ++c) {
+                        ch[c][at + i] += g * v.ola[std::min(c, v.channels - 1)][k];
+                        own[c] += g * v.ola[std::min(c, v.channels - 1)][k];
+                    }
                 for (int c = 0; c < v.channels; ++c) v.ola[c][k] = 0.0f;
             }
+            probe.sound(at + i, own[0], own[channels - 1]);
+            probe(at + i, [&](auto& s) noexcept { describe(s, pos_ + i); });
         }
         for (auto& v : voices_) {
             if (v.state == State::Prepare && pos_ + len == v.origin + onsetDelaySamples()) {
@@ -286,6 +297,27 @@ private:
                 v.state = State::Idle;
             }
         }
+    }
+
+    // For the screen (16-post-live): the voice that is held, or the louder of those that fade.
+    template <class Point>
+    void describe(Point& s, std::int64_t now) const noexcept {
+        using Hold = decltype(s.hold);
+        const auto gainOf = [&](const Voice& v) { return v.state == State::Idle ? 0.0f : v.gain * level_ * bypass_; };
+        const int first = held_ >= 0 ? held_ : gainOf(voices_[1]) > gainOf(voices_[0]) ? 1 : 0;
+        const Voice& v = voices_[first];
+        s.gain = gainOf(v);
+        s.gain2 = gainOf(voices_[1 - first]);
+        const bool sounds = v.state != State::Idle;
+        if (sounds) {
+            s.captureBack = static_cast<std::int32_t>(std::min<std::int64_t>(now - v.origin + n_, 0x7fffffff));
+            s.captureLength = n_;
+        }
+        if (!params_.on) s.hold = sounds && bypass_ > 0.0f ? Hold::lettingGo : Hold::none;
+        else if (capturePending_ || v.state == State::Prepare) s.hold = Hold::catching;
+        else if (held_ >= 0) s.hold = Hold::held;
+        else if (sounds) s.hold = Hold::lettingGo;
+        else s.hold = params_.freeze ? Hold::empty : Hold::none;
     }
 
     // Gain for this sample, common to both channels: 1 up to the knee, the result never passes the ceiling.

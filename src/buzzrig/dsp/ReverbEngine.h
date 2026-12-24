@@ -11,6 +11,8 @@
 
 namespace buzzrig {
 
+class LiveScreen;
+
 // 8-channel modulated FDN Reverb, with Legacy mono and independent stereo Shimmer modes.
 // Pre-allocates all memory in prepare() so process() is strictly allocation-free.
 class FdnShimmerReverb {
@@ -36,6 +38,13 @@ public:
                  float duck = 0.0f,
                  float pitchRatio = 2.0f,
                  bool freeze = false);
+    // The same sound, and the screen gets the tail alone, what Duck takes away and the state of FREEZE (16-post-live). Between
+    // LiveScreen::begin() and end().
+    void process(LiveScreen& live, juce::AudioBuffer<float>& buffer, bool enabled, float decay, float mix, float shimmerAmt, bool darkMode,
+                 float lowCutHz, float highCutHz, Mode mode, float duck, float pitchRatio = 2.0f, bool freeze = false);
+    // Seconds in which the tail falls by 60 dB at this frequency, from the knobs alone: for the screen. The octave feed of Shimmer
+    // in Mode::Legacy is not in it.
+    static double decayTime(double hz, Mode mode, float decay, float shimmerAmt, bool darkMode, double sampleRate) noexcept;
     // What OFF does to the tail, see TailLaw.h. isRinging(): switched off, and the tail still sounds. Audio thread, both.
     void setTailLaw(TailLaw law) noexcept { tailLaw_ = law; }
     bool isRinging() const noexcept { return ring_ && wasEnabled_ && !on_; }
@@ -154,6 +163,12 @@ private:
         }
     };
 
+    template <class ProbeType>
+    void run(juce::AudioBuffer<float>& buffer, bool enabled, float decay, float mix, float shimmerAmt, bool darkMode, float lowCutHz,
+             float highCutHz, Mode mode, float duck, float pitchRatio, bool freeze, ProbeType probe);
+    struct DecayTargets { float mid, high; }; // RT60 of the loop, seconds: at 500 Hz and at 8 kHz
+    static DecayTargets decayTargets(Mode mode, float d, float s, bool darkMode) noexcept;
+    static double hermiteMagnitude(double w) noexcept;
     void clearAudioState();
     void endTail();
     enum class FreezeStage { released, waiting, gathering, held };

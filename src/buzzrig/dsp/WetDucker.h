@@ -32,6 +32,8 @@ public:
         return std::exp(-0.11512925465f * reductionDb_);
     }
 
+    float reductionDb() const noexcept { return reductionDb_; }
+
 private:
     float attack_ = 0.0f, release_ = 0.0f;
     float reductionDb_ = 0.0f;

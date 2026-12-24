@@ -12,6 +12,8 @@
 
 namespace buzzrig {
 
+class LiveScreen;
+
 // Filters of the OD, DRT and Delay. In float the low-frequency ones add roundoff noise that grows with the sample rate
 // (OD tone band 150 Hz: -69 dB at 96 kHz, 11-amp-double), so the signal path uses double.
 template <typename Sample>
@@ -748,6 +750,10 @@ public:
                  float mix,
                  bool pingPong,
                  float duck = 0.0f);
+    // The same sound, and the screen gets the echoes and what Duck takes away (16-post-live). Between LiveScreen::begin() and end();
+    // `offset`: where this part of the block starts.
+    void process(LiveScreen& live, int offset, juce::AudioBuffer<float>& buffer, bool enabled, float timeMs, float feedback, float tone,
+                 float tapeDrive, float mix, bool pingPong, float duck);
     // What OFF does to the tail, see TailLaw.h. isRinging(): switched off, and the tail still sounds. Audio thread, both.
     void setTailLaw(TailLaw law) noexcept { tailLaw_ = law; }
     bool isRinging() const noexcept { return ring_ && wasEnabled_ && !on_; }
@@ -755,6 +761,9 @@ public:
     void followWobble(const TapeDelayPedal& other) noexcept { wowPhase_ = other.wowPhase_; }
 
 private:
+    template <class ProbeType>
+    void run(juce::AudioBuffer<float>& buffer, bool enabled, float timeMs, float feedback, float tone, float tapeDrive, float mix,
+             bool pingPong, float duck, ProbeType probe);
     void clearLines() noexcept;
     void forget() noexcept; // empty, and not run again until ON
 

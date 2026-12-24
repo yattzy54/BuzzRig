@@ -1,4 +1,4 @@
-// buzzrig_live_screen_test - 16-creative-live: the data of the live CREATIVE screens (LiveScreen) and the cores with its probe.
+// buzzrig_live_screen_test - 16-creative-live, 16-post-live: the data of the live screens (LiveScreen) and the cores with its probe.
 //   --bench   CPU of the audio thread without a screen, with no device open and with the device open.
 #include <algorithm>
 #include <atomic>
@@ -13,14 +13,20 @@
 #include <new>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "buzzrig/dsp/BitcrusherStage.h"
+#include "buzzrig/dsp/BuzzRigEffects.h"
 #include "buzzrig/dsp/GlitchCore.h"
 #include "buzzrig/dsp/GrainCloudStage.h"
 #include "buzzrig/dsp/LiveScreen.h"
 #include "buzzrig/dsp/RadioLoFi.h"
+#include "buzzrig/dsp/ReverbEngine.h"
+#include "buzzrig/dsp/ReverseDelay.h"
+#include "buzzrig/dsp/SpectralFreezeStage.h"
 #include "buzzrig/dsp/TranceGate.h"
+#include "buzzrig/dsp/Tremolo.h"
 
 static std::atomic<long> gAllocations{0};
 static thread_local bool gCounting = false;
@@ -63,7 +69,7 @@ HostTransport hostAt(double sr, long long at) {
     return t;
 }
 
-// The five devices, tapped as the processor is to tap them (step 2 of the card). `screen` may be null.
+// The devices, tapped as the processor does it (POST-FX: is to do it, step 2 of 16-post-live). `screen` may be null.
 struct Fx {
     Device device;
     TranceGate gate;
@@ -77,7 +83,22 @@ struct Fx {
     BitcrusherStage::Params cp;
     RadioLoFi::Parameters rp;
     GrainCloudStage::Params kp;
-    int split = 0;  // 1: Gate and Glitch are called in two parts, as at a tempo change
+    // POST-FX
+    SpectralFreezeStage hold;
+    Tremolo trem;
+    TapeDelayPedal delay;
+    ReverseDelay reverse;
+    FdnShimmerReverb reverb;  // also the Shimmer
+    bool on = true, pressed = false;  // pressed: HOLD, FREEZE
+    TailLaw law = TailLaw::ring;
+    SpectralFreezeStage::Params hp{true, false, 60.0f, 40.0f, 200.0f};
+    Tremolo::Params tp;
+    ReverseDelay::Params vp;
+    float mix = 0.6f, duck = 0.5f, delayMs = 130.0f, feedback = 0.4f, decay = 0.2f;
+    bool pingPong = false;
+    FdnShimmerReverb::Mode room = FdnShimmerReverb::Mode::Legacy;
+
+    int split = 0;  // 1: Gate, Glitch, Tremolo and Delay are called in two parts, as at a tempo change
 
     Fx(Device d, double rate) : device(d), sr(rate) {
         gp.on = true;
@@ -96,11 +117,51 @@ struct Fx {
         radio.setParameters(rp);
         radio.reset();
         cloud.prepare(sr);
+        vp.timeMs = 150.0f;
+        vp.mix = 60.0f;
+        if (d == Device::chordHold) hold.prepare(sr);
+        if (d == Device::tremolo) trem.prepare(sr);
+        if (d == Device::delay) delay.prepare(sr);
+        if (d == Device::reverseDelay) reverse.prepare(sr);
+        if (d == Device::reverb || d == Device::shimmer) reverb.prepare(sr);
+    }
+
+    bool isRinging() const { return delay.isRinging() || reverse.isRinging() || reverb.isRinging(); }
+
+    void post(float* l, float* r, int n, int pos, const HostTransport& t, LiveScreen* live) {
+        float* io[2] = {l, r};
+        juce::AudioBuffer<float> view(io, r != nullptr ? 2 : 1, n);
+        const int channels = r != nullptr ? 2 : 1;
+        if (device == Device::chordHold) {
+            hp.on = on;
+            hp.hold = pressed;
+            if (live) hold.process(io, channels, n, hp, true, live->probe(pos));
+            else hold.process(io, channels, n, hp, true);
+        } else if (device == Device::tremolo) {
+            tp.on = on;
+            if (live) trem.process(l, r, n, tp, t, live->probe(pos));
+            else trem.process(l, r, n, tp, t);
+        } else if (device == Device::delay) {
+            delay.setTailLaw(law);
+            if (live) delay.process(*live, pos, view, on, delayMs, feedback, 0.5f, 0.3f, mix, pingPong, duck);
+            else delay.process(view, on, delayMs, feedback, 0.5f, 0.3f, mix, pingPong, duck);
+        } else if (device == Device::reverseDelay) {
+            vp.on = on;
+            reverse.setTailLaw(law);
+            if (live) reverse.process(l, r, n, vp, live->probe(pos));
+            else reverse.process(l, r, n, vp);
+        } else {
+            const bool shimmer = device == Device::shimmer;
+            const auto mode = shimmer ? FdnShimmerReverb::Mode::Shimmer : room;
+            reverb.setTailLaw(law);
+            if (live) reverb.process(*live, view, on, decay, mix, 0.0f, false, 40.0f, 9000.0f, mode, duck, 2.0f, shimmer && pressed);
+            else reverb.process(view, on, decay, mix, 0.0f, false, 40.0f, 9000.0f, mode, duck, 2.0f, shimmer && pressed);
+        }
     }
 
     void process(float* l, float* r, int n, long long at, LiveScreen* screen = nullptr, std::uint32_t nowMs = 0, int latency = 0) {
         const bool live = screen != nullptr && screen->begin(device, l, r, n, sr, nowMs, latency, LiveScreen::kEffectOn);
-        const int first = split != 0 && n > 1 ? n / 3 + 1 : n;
+        const int first = split != 0 && n > 1 && device < Device::reverseDelay && device != Device::chordHold ? n / 3 + 1 : n;
         for (int pos = 0; pos < n; pos += pos == 0 ? first : n) {
             const int m = pos == 0 ? std::min(first, n) : n - pos;
             float* const pl = l + pos;
@@ -118,8 +179,10 @@ struct Fx {
             } else if (device == Device::radio) {
                 radio.setParameters(rp);
                 radio.process(pl, pr, m);
-            } else {
+            } else if (device == Device::grainCloud) {
                 cloud.process(pl, pr, m, kp);
+            } else {
+                post(pl, pr, m, pos, t, live ? screen : nullptr);
             }
         }
         if (live) {
@@ -129,9 +192,11 @@ struct Fx {
     }
 };
 
-constexpr Device kDevices[] = {Device::tranceGate, Device::glitch, Device::bitcrusher, Device::radio, Device::grainCloud};
+constexpr Device kDevices[] = {Device::tranceGate, Device::glitch, Device::bitcrusher, Device::radio, Device::grainCloud,
+                                Device::chordHold, Device::tremolo, Device::delay, Device::reverseDelay, Device::reverb, Device::shimmer};
 const char* name(Device d) {
-    static const char* n[] = {"none", "trancegate", "glitch", "bitcrusher", "radio", "graincloud"};
+    static const char* n[] = {"none", "trancegate", "glitch", "bitcrusher", "radio", "graincloud",
+                              "chordhold", "tremolo", "delay", "reversedelay", "reverb", "shimmer"};
     return n[static_cast<int>(d)];
 }
 
@@ -160,6 +225,14 @@ void soundTest() {
                             f->rp.mode = static_cast<RadioLoFi::Mode>(variant);
                             f->cp.mix = variant == 2 ? 50.0f : 100.0f;
                             f->kp.density = 10.0f + 35.0f * variant;
+                            f->tp.mode = static_cast<Tremolo::Mode>(variant);
+                            f->tp.shape = static_cast<Tremolo::Shape>(variant);
+                            f->tp.hostSync = variant == 1;
+                            f->mix = 0.35f + 0.3f * variant; // the last one is above 75 %: the dry sound goes down
+                            f->vp.mix = 100.0f * f->mix;
+                            f->pingPong = variant == 1;
+                            f->law = variant == 0 ? TailLaw::cut : TailLaw::ring;
+                            f->room = static_cast<FdnShimmerReverb::Mode>(variant);
                         }
                         live.split = variant == 1;
                         plain.split = live.split;
@@ -169,6 +242,11 @@ void soundTest() {
                             // the screen goes on and off under sound, and another device is opened in between
                             if (k % 37 == 0) screen->select(d);
                             if (k % 37 == 19) screen->select(k % 2 ? Device::none : (d == Device::radio ? Device::glitch : Device::radio));
+                            for (Fx* f : {&plain, &live}) { // switched and pressed under sound
+                                const double s = at / sr;
+                                f->on = !(s > 0.25 && s < 0.4) && s < 0.7;
+                                f->pressed = (s > 0.1 && s < 0.2) || s > 0.45;
+                            }
                             plain.process(plainL.data() + at, stereo ? plainR.data() + at : nullptr, m, at);
                             live.process(liveL.data() + at, stereo ? liveR.data() + at : nullptr, m, at, screen.get(), now, 100);
                             frames += screen->read(now, [](const LiveScreen::Frame&) {});
@@ -190,7 +268,9 @@ struct Run {
     std::vector<LiveScreen::Frame> frames;
 };
 
-Run capture(Fx& fx, int n, int block, bool stereo, std::vector<float> l, std::vector<float> r) {
+// `before`: called with the position in front of every block, `after` behind it.
+Run capture(Fx& fx, int n, int block, bool stereo, std::vector<float> l, std::vector<float> r,
+            const std::function<void(long long)>& before = {}, const std::function<void(long long)>& after = {}) {
     Run run;
     run.inL = l;
     run.inR = stereo ? r : l;
@@ -199,7 +279,9 @@ Run capture(Fx& fx, int n, int block, bool stereo, std::vector<float> l, std::ve
     for (int at = 0, k = 0; at < n; ++k) {
         const int m = std::min(blockLength(block, k), n - at);
         const auto now = static_cast<std::uint32_t>(1000.0 * at / fx.sr) + 1000u;
+        if (before) before(at);
         fx.process(l.data() + at, stereo ? r.data() + at : nullptr, m, at, screen.get(), now, 0);
+        if (after) after(at + m);
         screen->read(now + 200, [&](const LiveScreen::Frame& f) { run.frames.push_back(f); });
         at += m;
     }
@@ -218,8 +300,10 @@ void peaksTest() {
                 for (const bool stereo : {false, true}) {
                     const int n = static_cast<int>(sr);
                     Fx fx(d, sr);
-                    const Run run = capture(fx, n, block, stereo, signal(sr, n, 1), signal(sr, n, 2));
+                    const Run run = capture(fx, n, block, stereo, signal(sr, n, 1), signal(sr, n, 2),
+                                            [&](long long at) { fx.pressed = at > n / 2; });
                     long long expected = 0, wrong = 0;
+                    float heard = 0.0f;
                     for (const auto& f : run.frames) {
                         wrong += f.device != d || pointStart(f, 0) != expected || f.numPoints < 1;
                         expected = f.sampleEnd;
@@ -230,17 +314,33 @@ void peaksTest() {
                                 in = std::max({in, std::abs(run.inL[s]), std::abs(run.inR[s])});
                                 out = std::max({out, std::abs(run.outL[s]), std::abs(run.outR[s])});
                             }
+                            if (LiveScreen::isPostFx(d)) { // Mix is below 75 %: the dry sound is untouched, the rest is the effect
+                                float own[2] = {};
+                                const float dry = d == Device::tremolo ? 0.0f : 1.0f;
+                                for (long long i = pointStart(f, k); i < pointStart(f, k) + f.samplesPerPoint; ++i) {
+                                    const auto s = static_cast<size_t>(i);
+                                    own[0] = std::max(own[0], std::abs(run.outL[s] - dry * run.inL[s]));
+                                    own[1] = std::max(own[1], std::abs(run.outR[s] - dry * run.inR[s]));
+                                }
+                                const auto& p = f.points[static_cast<size_t>(k)];
+                                wrong += std::abs(p.ownPeak[0] - own[0]) > 1.0e-6f || std::abs(p.ownPeak[1] - own[1]) > 1.0e-6f;
+                                heard = std::max({heard, p.ownPeak[0], p.ownPeak[1]});
+                            }
                             wrong += f.points[static_cast<size_t>(k)].inPeak != in || f.points[static_cast<size_t>(k)].outPeak != out;
                         }
-                        const bool samples = d == Device::bitcrusher || d == Device::radio;
+                        const bool samples = d == Device::bitcrusher || d == Device::radio || d == Device::chordHold
+                                             || d == Device::reverb || d == Device::shimmer;
                         wrong += f.numSamples != (samples ? f.numPoints * f.samplesPerPoint : 0);
                         for (int i = 0; i < f.numSamples; ++i) {
                             const auto s = static_cast<size_t>(pointStart(f, 0) + i);
-                            wrong += f.in[static_cast<size_t>(i)] != run.inL[s] || f.out[static_cast<size_t>(i)] != run.outL[s];
+                            wrong += f.in[static_cast<size_t>(i)] != run.inL[s];
+                            wrong += LiveScreen::isPostFx(d) ? std::abs(f.out[static_cast<size_t>(i)] - (run.outL[s] - run.inL[s])) > 1.0e-6f
+                                                             : f.out[static_cast<size_t>(i)] != run.outL[s];
                         }
                     }
                     const std::string what = std::string(name(d)) + " sr " + std::to_string(static_cast<int>(sr)) + " block " + std::to_string(block);
                     check(wrong == 0, "peaks / samples / continuity: " + what + " wrong " + std::to_string(wrong));
+                    if (LiveScreen::isPostFx(d)) check(heard > 0.01f, "the effect was not heard: " + what);
                     check(n - expected < 0.02 * sr + 1, "frames missing at the end: " + what);
                 }
 }
@@ -369,6 +469,266 @@ void cloudTest() {
     }
 }
 
+// ---- POST-FX (16-post-live) ---------------------------------------------------------------------
+template <class Fn>
+void eachPoint(const Run& run, Fn&& fn) { // fn(point, its last sample, its first sample)
+    for (const auto& f : run.frames)
+        for (int k = 0; k < f.numPoints; ++k)
+            fn(f.points[static_cast<size_t>(k)], pointStart(f, k) + f.samplesPerPoint - 1, pointStart(f, k));
+}
+
+void tremoloTest() {
+    const double sr = 48000.0;
+    const int n = static_cast<int>(3 * sr);
+    const std::vector<float> dc(static_cast<size_t>(n), 0.5f);
+    for (const auto mode : {Tremolo::Standard, Tremolo::Harmonic, Tremolo::Stereo})
+        for (const bool sync : {false, true})
+            for (const int block : {64, 512, 0}) {
+                Fx fx(Device::tremolo, sr);
+                fx.split = 1;
+                fx.tp.mode = mode;
+                fx.tp.hostSync = sync;
+                fx.tp.rateHz = 5.0f;
+                fx.tp.noteBeats = 0.5f;
+                fx.tp.depth = 80.0f;
+                fx.tp.phaseDeg = 90.0f;
+                const Run run = capture(fx, n, block, true, dc, dc, [&](long long at) { fx.on = at < 2 * sr; });
+                double worstPhase = 0.0, worstGain = 0.0, lowest = 1.0;
+                long long rest = 0, notAtRest = 0;
+                eachPoint(run, [&](const LiveScreen::Point& p, long long i, long long) {
+                    const auto s = static_cast<size_t>(i);
+                    if (i > 2.1 * sr) {
+                        ++rest;
+                        notAtRest += p.phase != -1.0f || p.gain != 1.0f || p.gain2 != 1.0f;
+                    }
+                    if (i >= 2 * sr || i < 0.1 * sr) return;
+                    const double cycles = static_cast<double>(i) * (sync ? 4.0 : 5.0) / sr; // 1/8 at 120 BPM: 4 Hz
+                    double off = std::abs(p.phase - (cycles - std::floor(cycles)));
+                    worstPhase = std::max(worstPhase, std::min(off, 1.0 - off));
+                    if (mode == Tremolo::Harmonic) { // a constant is all below 700 Hz
+                        worstGain = std::max({worstGain, std::abs(run.outL[s] / 0.5 - p.gain), std::abs(p.gain + p.gain2 - 1.2)});
+                        worstGain = std::max<double>(worstGain, p.ownPeak[1]);
+                    } else {
+                        worstGain = std::max({worstGain, std::abs(run.outL[s] / 0.5 - p.gain), std::abs(run.outR[s] / 0.5 - p.gain2)});
+                    }
+                    lowest = std::min<double>(lowest, p.gain);
+                });
+                const std::string what = "tremolo mode " + std::to_string(mode) + " sync " + std::to_string(sync);
+                check(worstPhase <= 1.0e-4, what + ": phase off by " + std::to_string(worstPhase));
+                check(worstGain <= 1.0e-6, what + ": gain off by " + std::to_string(worstGain));
+                check(lowest < 0.21, what + ": never quiet");
+                check(rest > 100 && notAtRest == 0, what + ": not at rest after OFF");
+            }
+}
+
+// What Duck takes away against a ducker of its own; the tail after OFF against isRinging() of the core.
+void tailTest() {
+    const double sr = 48000.0;
+    const int n = static_cast<int>(6 * sr);
+    for (const Device d : {Device::delay, Device::reverseDelay, Device::reverb, Device::shimmer})
+        for (const TailLaw law : {TailLaw::ring, TailLaw::cut})
+            for (const int block : {64, 512, 0}) {
+                Fx fx(d, sr);
+                fx.law = law;
+                fx.decay = d == Device::shimmer ? 0.0f : 0.05f;
+                std::vector<std::pair<long long, bool>> truth;
+                long long off = 0;
+                const Run run = capture(fx, n, block, true, signal(sr, n, 1), signal(sr, n, 2),
+                                        [&](long long at) {
+                                            fx.on = at < sr;
+                                            if (!fx.on && off == 0) off = at; // the start of a block
+                                        }, [&](long long end) { truth.emplace_back(end, fx.isRinging()); });
+                WetDucker ducker;
+                ducker.prepare(sr);
+                long long next = 0, wrongDuck = 0, wrongRing = 0, compared = 0, rang = 0, after = 0;
+                size_t t = 0;
+                eachPoint(run, [&](const LiveScreen::Point& p, long long i, long long) {
+                    const bool ducks = d != Device::reverseDelay;
+                    for (; next <= i; ++next) ducker.process(run.inL[static_cast<size_t>(next)], run.inR[static_cast<size_t>(next)], fx.duck);
+                    if (i < off || p.ringing) wrongDuck += p.duckDb != (ducks ? ducker.reductionDb() : 0.0f);
+                    while (t < truth.size() && truth[t].first <= i) ++t;
+                    if (t < truth.size() && truth[t].first == i + 1) {
+                        ++compared;
+                        wrongRing += p.ringing != truth[t].second;
+                    }
+                    rang += p.ringing;
+                    if (p.ringing) wrongRing += i < off;
+                    if (i > off + 96 && !p.ringing && law == TailLaw::ring) {
+                        ++after;
+                        wrongRing += p.ownPeak[0] > 1.0e-4f;
+                    }
+                });
+                const std::string what = std::string(name(d)) + (law == TailLaw::ring ? " rings" : " cut") + ", block " + std::to_string(block);
+                check(wrongDuck == 0, what + ": Duck differs at " + std::to_string(wrongDuck));
+                check(wrongRing == 0 && compared > (block == 0 ? 3 : 20), what + ": the tail after OFF differs at " + std::to_string(wrongRing) + " of " + std::to_string(compared));
+                check(law == TailLaw::ring ? rang > 100 && after > 100 : rang == 0, what + ": points with a tail " + std::to_string(rang));
+            }
+}
+
+// One sample is heard where a head reads it, and only there; the tape holds what was played.
+void reverseTest() {
+    const double sr = 48000.0;
+    const int n = static_cast<int>(3 * sr), at = 60000, hop = 3600; // 150 ms
+    for (const int block : {64, 512, 0}) {
+        std::vector<float> x(static_cast<size_t>(n));
+        x[static_cast<size_t>(at)] = 1.0f;
+        Fx fx(Device::reverseDelay, sr);
+        fx.vp.feedback = 0.0f;
+        fx.vp.lowCutHz = 20.0f;
+        fx.vp.highCutHz = 16000.0f;
+        const Run run = capture(fx, n, block, true, x, x);
+        int loud = 0, wrong = 0, wrongHead = 0, taped = 0;
+        eachPoint(run, [&](const LiveScreen::Point& p, long long i, long long from) {
+            wrongHead += p.headHop != hop || p.headAge[0] != i % hop || p.headAge[1] != p.headAge[0] + hop;
+            taped += p.tapePeak == 1.0f;
+            wrongHead += p.tapePeak != p.inPeak;
+            if (p.ownPeak[0] < 0.02f) return; // the rest is the filters settling
+            ++loud;
+            const long long length = i - from + 1;
+            bool read = false;
+            for (const int age : p.headAge) {
+                const long long now = i - (2LL * age + 1); // read at the end of the point; two samples back per sample
+                read = read || (now <= at + 1 && now + 2 * length >= at - 1);
+            }
+            wrong += !read;
+        });
+        check(wrongHead == 0 && taped == 1, "reverse: heads or tape wrong at " + std::to_string(wrongHead));
+        check(wrong == 0 && loud >= 1, "reverse: heard where no head is, " + std::to_string(wrong) + " of " + std::to_string(loud));
+    }
+}
+
+using Hold = LiveScreen::Hold;
+std::vector<std::pair<Hold, int>> statesOf(const Run& run) { // in order, with the number of points
+    std::vector<std::pair<Hold, int>> out;
+    eachPoint(run, [&](const LiveScreen::Point& p, long long, long long) {
+        if (out.empty() || out.back().first != p.hold) out.emplace_back(p.hold, 0);
+        ++out.back().second;
+    });
+    return out;
+}
+std::string text(const std::vector<std::pair<Hold, int>>& s) {
+    std::string t;
+    for (const auto& [h, k] : s) t += std::to_string(static_cast<int>(h)) + "x" + std::to_string(k) + " ";
+    return t;
+}
+bool order(const std::vector<std::pair<Hold, int>>& s, std::initializer_list<Hold> want) {
+    return std::equal(s.begin(), s.end(), want.begin(), want.end(), [](const auto& a, Hold b) { return a.first == b; });
+}
+
+void holdTest() {
+    const double sr = 48000.0;
+    const int n = static_cast<int>(4 * sr);
+    for (const int block : {64, 512, 0}) {
+        auto x = signal(sr, n, 1);
+        Fx fx(Device::chordHold, sr);
+        long long press = -1;
+        const Run run = capture(fx, n, block, true, x, x, [&](long long at) {
+            const bool now = at > sr && at < 3 * sr;
+            if (now && !fx.pressed) press = at;
+            fx.pressed = now;
+        });
+        const auto states = statesOf(run);
+        check(order(states, {Hold::none, Hold::catching, Hold::held, Hold::lettingGo, Hold::none}), "chord hold: states " + text(states));
+        long long wrong = 0, held = 0;
+        Hold last = Hold::none;
+        eachPoint(run, [&](const LiveScreen::Point& p, long long i, long long) {
+            const Hold before = std::exchange(last, p.hold); // the point in which the sound ends still has its peak
+            if (p.hold == Hold::none) { wrong += p.captureBack != -1 || p.gain != 0.0f || (before == Hold::none && p.ownPeak[0] != 0.0f); return; }
+            wrong += p.captureLength != 16384 || p.captureBack != i - press + 16384;
+            if (p.hold == Hold::held && i > press + sr) { ++held; wrong += p.gain != fx.hp.levelPercent * 0.01f || p.ownPeak[0] < 1.0e-3f; }
+        });
+        check(wrong == 0 && held > 100, "chord hold: place, gain or sound wrong at " + std::to_string(wrong));
+        const int onset = states.size() > 1 ? states[1].second : 0;
+        check(std::abs(onset * 96 - fx.hold.onsetDelaySamples()) <= 96, "chord hold: catching lasts " + std::to_string(onset) + " points");
+
+        const std::vector<float> nothing(static_cast<size_t>(n));
+        Fx empty(Device::chordHold, sr);
+        const auto e = statesOf(capture(empty, n, block, true, nothing, nothing, [&](long long at) { empty.pressed = at > sr && at < 2 * sr; }));
+        check(order(e, {Hold::none, Hold::catching, Hold::empty, Hold::none}), "chord hold on silence: states " + text(e));
+    }
+}
+
+void freezeTest() {
+    const double sr = 48000.0;
+    const int n = static_cast<int>(5 * sr);
+    for (const int block : {64, 512, 0}) {
+        auto x = signal(sr, n, 1);
+        std::fill_n(x.begin(), static_cast<int>(sr), 0.0f); // the first note comes after a second
+        Fx fx(Device::shimmer, sr);
+        fx.decay = 0.0f + (2.0f - 0.2f) / 14.8f; // 2 s: the tail builds up for 0.5 s
+        const Run run = capture(fx, n, block, true, x, x, [&](long long at) { fx.pressed = at < 3 * sr; });
+        const auto states = statesOf(run);
+        check(order(states, {Hold::waiting, Hold::catching, Hold::held, Hold::lettingGo, Hold::none}), "freeze: states " + text(states));
+        const int points = states.size() > 1 ? states[1].second : 0;
+        check(std::abs(points - 250) <= 1, "freeze: the tail builds up for " + std::to_string(points) + " points");
+        long long wrong = 0;
+        eachPoint(run, [&](const LiveScreen::Point& p, long long i, long long) {
+            if (p.hold == Hold::waiting || p.hold == Hold::catching || p.hold == Hold::none) wrong += p.freezeAmount != 0.0f;
+            if (p.hold == Hold::held && i > 2.5 * sr) wrong += p.freezeAmount != 1.0f || p.ownPeak[0] < 1.0e-4f;
+        });
+        check(wrong == 0, "freeze: amount wrong at " + std::to_string(wrong));
+
+        Fx off(Device::shimmer, sr); // OFF lets go of the held tail, FREEZE may stay pressed
+        off.pressed = true;
+        off.decay = fx.decay;
+        const Run tail = capture(off, n, block, true, x, x, [&](long long at) { off.on = at < 3 * sr; });
+        long long held = 0, rings = 0;
+        eachPoint(tail, [&](const LiveScreen::Point& p, long long i, long long) {
+            if (i < 3.1 * sr) return;
+            held += p.hold == Hold::held || p.hold == Hold::waiting || p.hold == Hold::catching;
+            rings += p.ringing;
+        });
+        check(held == 0 && rings > 100, "freeze: held after OFF at " + std::to_string(held) + ", ringing " + std::to_string(rings));
+    }
+}
+
+// Seconds for 60 dB from the backward integral of one band of the impulse response, -5 .. -35 dB.
+double measuredDecay(const std::vector<float>& h, double hz, double sr) {
+    std::vector<double> y(h.begin(), h.end());
+    const double w = 6.283185307179586 * hz / sr, alpha = std::sin(w) / (2.0 * 2.0), a0 = 1.0 + alpha;
+    for (int pass = 0; pass < 2; ++pass) {
+        double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        for (auto& v : y) {
+            const double o = (alpha * v - alpha * x2 + 2.0 * std::cos(w) * y1 - (1.0 - alpha) * y2) / a0;
+            x2 = x1; x1 = v; y2 = y1; y1 = o;
+            v = o;
+        }
+    }
+    double sum = 0.0;
+    for (size_t i = y.size(); i-- > 0;) y[i] = sum += y[i] * y[i];
+    size_t a = 0, b = 0;
+    while (a < y.size() && y[a] > y[0] * std::pow(10.0, -0.5)) ++a;
+    while (b < y.size() && y[b] > y[0] * std::pow(10.0, -3.5)) ++b;
+    return 2.0 * static_cast<double>(b - a) / sr;
+}
+void decayTest() {
+    using Mode = FdnShimmerReverb::Mode;
+    double worst[3] = {};
+    for (const double sr : {48000.0, 96000.0})
+        for (const Mode mode : {Mode::Legacy, Mode::Room, Mode::Hall, Mode::Plate})
+            for (const float decay : {0.2f, 0.7f}) {
+                FdnShimmerReverb core;
+                core.prepare(sr);
+                std::vector<float> l(static_cast<size_t>(sr * 14)), r = l;
+                l[0] = r[0] = 1.0f;
+                for (size_t at = 0; at < l.size(); at += 512) {
+                    const int m = static_cast<int>(std::min<size_t>(512, l.size() - at));
+                    float* io[2] = {l.data() + at, r.data() + at};
+                    juce::AudioBuffer<float> view(io, 2, m);
+                    core.process(view, true, decay, 1.0f, 0.0f, false, 20.0f, 20000.0f, mode);
+                }
+                const double hz[3] = {125.0, 1000.0, 5000.0};
+                for (int k = 0; k < 3; ++k) {
+                    const double got = measuredDecay(l, hz[k], sr), drawn = FdnShimmerReverb::decayTime(hz[k], mode, decay, 0.0f, false, sr);
+                    const double off = 100.0 * (drawn / got - 1.0);
+                    worst[k] = std::max(worst[k], std::abs(off));
+                    check(std::abs(off) <= (k < 2 ? 10.0 : 15.0), "decay time, mode " + std::to_string(static_cast<int>(mode)) + ", decay "
+                              + std::to_string(decay) + ", " + std::to_string(hz[k]) + " Hz: " + std::to_string(drawn) + " s drawn, " + std::to_string(got) + " heard");
+                }
+            }
+    std::printf("decay time against the impulse: up to %.1f / %.1f / %.1f %% off at 125 / 1000 / 5000 Hz\n", worst[0], worst[1], worst[2]);
+}
+
 // The helpers the screens draw from the knobs, against the core.
 void curveTest() {
     const double sr = 48000.0;
@@ -473,6 +833,8 @@ void allocationTest() {
         gCounting = true;
         const long before = gAllocations;
         for (int at = 0, k = 0; at < 96000; ++k) {
+            fx.on = at < 40000 || at > 60000;
+            fx.pressed = at > 20000;
             const int m = std::min(blockLength(0, k), 96000 - at);
             fx.process(l.data() + at, r.data() + at, m, at, screen.get(), 1000, 0);
             screen->read(5, [](const LiveScreen::Frame&) {});
@@ -556,6 +918,57 @@ void threadTest() {
     std::printf("threads: %lld frames, %lld inconsistencies\n", frames, torn);
 }
 
+// The real POST-FX cores on the audio thread, another device opened again and again: the points must fit the samples of their frame.
+void postThreadTest() {
+    auto screen = std::make_unique<LiveScreen>();
+    std::vector<std::unique_ptr<Fx>> fx;
+    for (const Device d : kDevices)
+        if (LiveScreen::isPostFx(d)) fx.push_back(std::make_unique<Fx>(d, 48000.0));
+    const auto start = std::chrono::steady_clock::now();
+    auto clock = [&] {
+        return static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count()) + 1000u;
+    };
+    std::atomic<bool> stop{false};
+    std::thread writer([&] {
+        const auto x = signal(48000.0, 48000, 1);
+        std::vector<float> l(512), r(512);
+        for (long long k = 0; !stop; ++k) {
+            const auto at = static_cast<size_t>(k * 512 % 47000);
+            for (auto& f : fx) {
+                std::copy_n(x.begin() + static_cast<std::ptrdiff_t>(at), 512, l.begin());
+                r = l;
+                f->on = k % 50 < 40;
+                f->pressed = k % 70 < 35;
+                f->process(l.data(), r.data(), 512, k * 512, screen.get(), clock(), 0);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+    });
+    long long torn = 0, frames[6] = {};
+    for (int k = 0; k < 300; ++k) {
+        const auto d = static_cast<Device>(static_cast<std::uint32_t>(Device::chordHold) + static_cast<std::uint32_t>(k / 10 % 6));
+        if (k % 10 == 0) screen->select(d);
+        screen->read(clock(), [&](const LiveScreen::Frame& f) {
+            torn += f.device != d;
+            ++frames[k / 10 % 6];
+            if (f.numSamples == 0) return;
+            for (int p = 0; p < f.numPoints; ++p) {
+                float in = 0.0f, own = 0.0f;
+                for (int i = p * f.samplesPerPoint; i < (p + 1) * f.samplesPerPoint; ++i) {
+                    in = std::max(in, std::abs(f.in[static_cast<size_t>(i)]));
+                    own = std::max(own, std::abs(f.out[static_cast<size_t>(i)]));
+                }
+                torn += f.points[static_cast<size_t>(p)].inPeak != in || f.points[static_cast<size_t>(p)].ownPeak[0] != own;
+            }
+        });
+        std::this_thread::sleep_for(std::chrono::milliseconds(12));
+    }
+    stop = true;
+    writer.join();
+    check(torn == 0, "POST-FX frames with inconsistent content: " + std::to_string(torn));
+    check(*std::min_element(std::begin(frames), std::end(frames)) > 10, "POST-FX: a device without frames from two threads");
+}
+
 // ---- CPU ----------------------------------------------------------------------------------------
 // Time of the audio thread per block, the reader left out. `mode`: 0 no screen, 1 no device open, 2 the device open.
 double cost(Device d, int block, int mode) {
@@ -604,10 +1017,17 @@ int main(int argc, char** argv) {
     gateTest();
     glitchTest();
     cloudTest();
+    tremoloTest();
+    tailTest();
+    reverseTest();
+    holdTest();
+    freezeTest();
+    decayTest();
     curveTest();
     freshnessTest();
     allocationTest();
     threadTest();
+    postThreadTest();
     std::printf("%d checks, %d failed\n", gChecks, gFailures);
     return gFailures == 0 ? 0 : 1;
 }
