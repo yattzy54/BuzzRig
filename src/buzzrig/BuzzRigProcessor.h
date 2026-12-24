@@ -731,6 +731,7 @@ public:
         return SynthStage::snapshot([this](const char* id) { return getRaw(id); });
     }
     SynthStage::Notes synthNotes() const noexcept { return synth_.notes(); }
+    float synthLevel() const noexcept { return synth_.level(); }
     RadioLoFi::Parameters readRadioParameters() const noexcept;
     // 25-freeze: the knobs as the stage gets them (off with the POST-FX section), and whether a chord is held now.
     SpectralFreezeStage::Params readChordHoldParameters() const noexcept;

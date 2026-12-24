@@ -460,7 +460,7 @@ juce::RectangleList<int> cardAreas(juce::Component& editor, const std::vector<Tr
     for (const auto& c : cards)
         if (auto* card = byId(editor, c.id))
             if (shownUnder(card, &editor)) areas.add(editor.getLocalArea(card, card->getLocalBounds()));
-    for (auto* id : {"card.synth", "card.bitcrusher"})
+    for (auto* id : {"synthTab", "card.bitcrusher"})
         if (auto* card = byId(editor, id))
             if (shownUnder(card, &editor)) areas.add(editor.getLocalArea(card, card->getLocalBounds()));
     return areas;
@@ -2225,12 +2225,12 @@ int main(int argc, char** argv) {
         // SYNTH (16-ui-synth): 8 knobs; 5 + 3 + 2 + 2 switch buttons and BYPASS. What is left is on every tab.
         nav->onSelectTab(Nav::Synth);
         std::vector<juce::Component*> onSynthCard;
-        if (auto* synth = byId(*editor, "card.synth")) collectControls(*synth, *synth, onSynthCard);
+        if (auto* synth = byId(*editor, "synthTab")) collectControls(*synth, *synth, onSynthCard);
         const int bare = controls[Nav::Synth] - static_cast<int>(onSynthCard.size());
         // CREATIVE (16-ui-creative): Glitch 8 knobs and fields, 1 list, 5 buttons; Radio 4 knobs, 8 buttons;
         // Multivoicer 2 knobs, 2 lists, 13 buttons (four of them switch the voices)
-        check(onSynthCard.size() == 21 && controls[Nav::Creative] == bare + 14 + 12 + 2 && controls[Nav::PreFx] == bare + 17 && controls[Nav::Drive] > bare + 15,
-              "T4 SYNTH adds the 21 of its card; CREATIVE adds the 26 of its two cards and two page buttons; PRE-FX adds its section switch, the Trance Gate button and the knobs and buttons of three pedals; DRIVE has its pedals",
+        check(onSynthCard.size() == 9 && controls[Nav::Creative] == bare + 14 + 12 + 2 && controls[Nav::PreFx] == bare + 17 && controls[Nav::Drive] > bare + 15,
+              "T4 SYNTH adds the 9 knobs and buttons of its tab; CREATIVE adds the 26 of its two cards and two page buttons; PRE-FX adds its section switch, the Trance Gate button and the knobs and buttons of three pedals; DRIVE has its pedals",
               juce::String(bare) + " / " + juce::String(controls[Nav::PreFx]) + " / " + juce::String(controls[Nav::Creative])
                   + " / " + juce::String(controls[Nav::Drive]));
 
@@ -3350,8 +3350,7 @@ int main(int argc, char** argv) {
         auto editor = std::make_unique<BuzzRigEditor>(proc);
         editor->setVisible(true);
         auto* nav = firstOf<Nav>(*editor);
-        const std::pair<int, const char*> cards[] = {{Nav::Synth, "card.synth"}, {Nav::Creative, "card.glitch"},
-                                                     {Nav::Creative, "card.radio"}};
+        const std::pair<int, const char*> cards[] = {{Nav::Creative, "card.glitch"}, {Nav::Creative, "card.radio"}};
         juce::StringArray wrong;
         std::vector<juce::Rectangle<int>> boxes;
         for (const auto& [tab, id] : cards) {
@@ -3742,132 +3741,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    // ---------------- 16-ui-synth: the control set of the Guitar Synth, against the satellite's own parameters ----------------
-    {
-        BuzzRigProcessor proc;
-        prepare(proc);
-        const auto untouched = stateOf(proc);
-        buzzrig::satellite::SynthSatelliteProcessor satellite;
-        buzzrig::BuzzRigLookAndFeel look; // the font of the switch segments
-        auto editor = std::make_unique<BuzzRigEditor>(proc);
-        editor->setVisible(true);
-        firstOf<Nav>(*editor)->onSelectTab(Nav::Synth);
-        auto* c = dynamic_cast<EffectCard*>(byId(*editor, "card.synth"));
-        check(c != nullptr, "E0 the SYNTH card exists");
-        if (c == nullptr) return 1;
-
-        juce::StringArray expected, listed, set_, data, layout, missing;
-        for (auto* prm : satellite.getParameters()) expected.add(dynamic_cast<juce::AudioProcessorParameterWithID*>(prm)->paramID);
-        const int parameterCount = expected.size();
-        expected.addArray({"envelope", "voices", "status"});
-        for (const auto& k : c->spec().controls)
-            if (k.kind != EffectCard::Kind::Label) listed.add(k.id);
-        expected.sort(false);
-        listed.sort(false);
-        std::vector<juce::Component*> all;
-        collectAll(*c, all);
-        for (const auto& id : expected) {
-            int n = 0;
-            const auto key = proc.getAPVTS().getParameter("synth_" + id) ? "synth_" + id : "card.synth." + id;
-            for (auto* child : all) n += child->getComponentID() == key ? 1 : 0;
-            if (n != 1 || c->control(id) == nullptr) set_.add(id + " x" + juce::String(n));
-        }
-        std::vector<juce::Component*> inputs; // nothing to press or turn that is not a parameter
-        collectControls(*c, *c, inputs);
-        for (auto* in : inputs) {
-            bool owned = false;
-            for (auto* prm : satellite.getParameters())
-                if (auto* own = c->control(dynamic_cast<juce::AudioProcessorParameterWithID*>(prm)->paramID))
-                    owned = owned || own == in || own->isParentOf(in);
-            if (!owned) set_.add("stray " + in->getComponentID());
-        }
-        check(parameterCount == 13 && listed == expected && set_.isEmpty(),
-              "E1 every parameter of the satellite has exactly one control; the only others are envelope, voices, status",
-              juce::String(parameterCount) + " parameters; " + listed.joinIntoString(",") + " " + set_.joinIntoString("; "));
-
-        for (auto* prm : satellite.getParameters()) {
-            auto* real = dynamic_cast<juce::RangedAudioParameter*>(prm);
-            auto* k = c->control(real->paramID);
-            if (k == nullptr) continue;
-            const auto name = real->paramID;
-            const auto& range = real->getNormalisableRange();
-            const float def = real->convertFrom0to1(real->getDefaultValue());
-            if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(real)) {
-                auto* sw = dynamic_cast<EffectCard::Segments*>(k);
-                if (sw == nullptr || sw->items().size() != choice->choices.size()
-                    || sw->items().joinIntoString("|").compareIgnoreCase(choice->choices.joinIntoString("|")) != 0
-                    || sw->getSelectedIndex() != juce::roundToInt(def))
-                    data.add(name + " choices or default");
-                else
-                    for (auto* b : sw->getChildren()) // a segment keeps its whole word
-                        if (auto* t = dynamic_cast<juce::TextButton*>(b))
-                            if (juce::GlyphArrangement::getStringWidth(look.getTextButtonFont(*t, t->getHeight()), t->getButtonText())
-                                > static_cast<float>(t->getWidth() - 4))
-                                layout.add(name + " cut " + t->getButtonText());
-            } else if (dynamic_cast<juce::AudioParameterBool*>(real) != nullptr) {
-                if (dynamic_cast<juce::Button*>(k) == nullptr || valueOf(k) != 1.0) data.add(name + " must start bypassed");
-            } else {
-                auto* s = dynamic_cast<juce::Slider*>(k);
-                const auto unit = real->getLabel();
-                if (s == nullptr) { data.add(name + " is not a knob"); continue; }
-                if (static_cast<float>(s->getMinimum()) != range.start || static_cast<float>(s->getMaximum()) != range.end) data.add(name + " range");
-                if (std::abs(s->getValue() - static_cast<double>(def)) > 1e-3) data.add(name + " default " + juce::String(s->getValue()) + " / " + juce::String(def));
-                if (static_cast<float>(s->getInterval()) != range.interval) data.add(name + " step");
-                if (static_cast<float>(s->getSkewFactor()) != range.skew
-                    || std::abs(s->proportionOfLengthToValue(0.5) - static_cast<double>(range.convertFrom0to1(0.5f))) > 1.0)
-                    data.add(name + " skew");
-                if (s->getTextValueSuffix() != (unit.isEmpty() ? juce::String() : " " + unit)) data.add(name + " unit '" + s->getTextValueSuffix() + "'");
-                if (juce::jmin(s->getWidth(), s->getHeight() - s->getTextBoxHeight()) < 44) layout.add(name + " knob under 44 px");
-            }
-        }
-        check(data.isEmpty(), "E2 ids, ranges, defaults, steps, skews, units and choices are those of the satellite", data.joinIntoString("; "));
-        layoutFaults(*c, "card.synth", layout);
-        check(layout.isEmpty(), "E3 knobs of 44 px or more, captions whole, nothing overlaps or leaves its card", layout.joinIntoString("; "));
-        check(editor->getLocalArea(c->getParentComponent(), c->getBox()) == juce::Rectangle<int>(24, 178, 1092, 480),
-              "E3b the card spans the three CREATIVE cards, same height and line",
-              editor->getLocalArea(c->getParentComponent(), c->getBox()).toString());
-
-        check(c->getState() == EffectCard::State::Off && stateOf(proc) == untouched,
-              "E4 opening SYNTH keeps state and starts bypassed");
-        auto* learn = dynamic_cast<juce::Button*>(byId(*editor, "midiLearn"));
-        learn->setToggleState(true, juce::sendNotificationSync);
-        const auto targets = firstOf<MidiLearnLayer>(*editor)->targets();
-        for (auto* prm : satellite.getParameters()) {
-            auto key = "synth_" + dynamic_cast<juce::AudioProcessorParameterWithID*>(prm)->paramID;
-            if (std::none_of(targets.begin(), targets.end(), [&](const auto& t) { return t.paramId == key; }))
-                missing.add(key);
-        }
-        learn->setToggleState(false, juce::sendNotificationSync);
-        check(missing.isEmpty(), "E5 every Synth control is a Learn target", missing.joinIntoString(" "));
-
-        const auto scaled = scaleFaults(*editor, shots, "synth-");
-        check(scaled.isEmpty(), "E6 SYNTH at 100, 150 and 200 %: nothing lies on anything", scaled.joinIntoString("; "));
-
-        // Connected status follows automation.
-        auto* status = dynamic_cast<buzzrig::SynthStatus*>(c->control("status"));
-        auto* voices = dynamic_cast<buzzrig::VoiceNotes*>(c->control("voices"));
-        auto* envelope = dynamic_cast<buzzrig::EnvelopeReadout*>(c->control("envelope"));
-        check(status && voices && envelope, "E7 envelope, voices and status read-outs exist");
-        if (status && voices && envelope) {
-            check(status->sourceText() == "AUDIO MONO: note tracking of input" && status->subText() == "SUB OCTAVE: -12st (ON)"
-                      && voices->text(0) == "--",
-                  "E8 the read-outs start from the defaults", status->sourceText() + " | " + status->subText());
-            set(proc, P::kSynthBypass, 0);
-            set(proc, "synth_mode", 1);
-            set(proc, "synth_source", 1);
-            set(proc, "synth_osc_wave", 2);
-            juce::AudioBuffer<float> block(2, 64);
-            block.clear();
-            juce::MidiBuffer notes;
-            notes.addEvent(juce::MidiMessage::noteOn(1, 40, 1.0f), 0);
-            proc.processBlock(block, notes);
-            tick(*editor);
-            check(status->sourceText() == "MIDI POLY: up to 8 keys" && status->subText() == "SUB OCTAVE: OFF"
-                      && voices->text(0) == "E2" && voices->text(3) == "--",
-                  "E9 the read-outs follow automation and MIDI", status->sourceText() + " | " + voices->text(0));
-            if (shots != juce::File()) writePng(*editor, shots.getChildFile("synth-working.png"));
-        }
-    }
+    // 16-ui-synth-controls: SYNTH has its own test, tests/buzzrig_synth_ui_test.cpp
 
     // ---------------- 16-ui-shell: page switch ----------------
     {

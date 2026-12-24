@@ -15,6 +15,7 @@
 #include "ui/tabs/DriveTab.h"
 #include "ui/tabs/MultivoicerPanel.h"
 #include "ui/tabs/PreFxTab.h"
+#include "ui/tabs/SynthTab.h"
 #include "ui/GlassAmp.h"
 #include "ui/GlassAmpSelector.h"
 #include "ui/HardwareWidgets.h"
@@ -25,7 +26,6 @@
 #include "ui/BitcrusherCard.h"
 #include "ui/CreativeCards.h"
 #include "ui/GrainCloudCard.h"
-#include "ui/SynthCard.h"
 #include "ui/TractCards.h"
 #include "ui/AirCard.h"
 #include "ui/PageSwitch.h"
@@ -150,7 +150,10 @@ private:
     void showPitchView(int view);
     void refreshGlitchCard(); // state, steps; PITCH DROP is dim where it does nothing
     void refreshMultivoicerCard(); // state, the interval of each voice and the note it sings now
-    void refreshSynthCard(); // state, envelope, the notes that sound
+    SynthTab synthTab_; // 16-ui-synth-controls
+    void setupSynthTab();
+    void refreshSynthTab();
+    std::unique_ptr<juce::ParameterAttachment> synthPowerAttachment_; // the inverse of synth_bypass
     void refreshChordHoldCard(); // state and what is held
     void refreshCloudCard(); // 25-cloud: state and the picture of the knobs
     void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
@@ -495,7 +498,6 @@ private:
     KnobUnit *kShimDecay_ = nullptr, *kShimDamp_ = nullptr, *kShimDuck_ = nullptr, *kShimMix_ = nullptr;
 
     // 16-ui-shell: cards of modules that are planned but not connected (SYNTH, CREATIVE); Radio (15-radio-int) and Glitch (17-glitch-int) work
-    EffectCard synthCard_{synthCardSpec()}; // 16-ui-synth: ui/SynthCard.h
     EffectCard glitchCard_{glitchCardSpec()}; // 16-ui-creative: ui/CreativeCards.h
     std::array<std::int64_t, 4> glitchShown_{-1, -1, -1, -1}; // mode, seed, chaos, step on show
     EffectCard radioCard_{radioCardSpec()};

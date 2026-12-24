@@ -229,7 +229,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     connectSegments(eqPositionRow_.choice(), param::kEqPosition);
     eqPositionRow_.showPlace(apvts.getRawParameterValue(param::kDoublerLayout)->load() >= 0.5f);
 
-    synthPage_.addAndMakeVisible(synthCard_);
     for (auto* card : {&glitchCard_, &radioCard_})
         creativePages_.page(0).addAndMakeVisible(*card);
     creativePages_.page(1).addAndMakeVisible(cloudCard_);
@@ -756,10 +755,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setupSectionButton(modPage_, modSecBtn_, BuzzRigProcessor::Area::Mod, palette::kTeal);
 
     // ---- PITCH: SUB (21-sub-block) ----
-    // SYNTH (19-synth-int)
-    for (const char* id : {"osc_wave", "cutoff", "resonance", "env_mod", "attack", "decay", "sustain", "release", "mode", "mix", "bypass", "slope", "source"})
-        connectControl(synthCard_, id, (juce::String(param::kSynthPrefix) + id).toRawUTF8());
-    refreshSynthCard();
+    setupSynthTab();
     kSub_ = &addKnob(pitchPedals_, param::kSubLevel, "SUB", palette::kEmerald, false, " %", 0, false, true, "apiStepped");
     kAir_ = &addKnob(pitchPedals_, param::kAirMix, "AIR", palette::kEmerald, false, " %", 0, false, true, "apiStepped");
 
@@ -1253,16 +1249,65 @@ void BuzzRigEditor::refreshGlitchCard() {
     view->set(std::move(steps), active);
 }
 
-void BuzzRigEditor::refreshSynthCard() {
+// 16-ui-synth-controls: the SYNTH tab.
+void BuzzRigEditor::setupSynthTab() {
+    auto& apvts = processor_.getAPVTS();
+    synthPage_.addAndMakeVisible(synthTab_);
+    synthTab_.setComponentID("synthTab");
+    const auto id = [](const char* name) { return juce::String(param::kSynthPrefix) + name; };
+    for (const auto& [control, name] : {std::pair{&synthTab_.mode, "mode"}, std::pair{&synthTab_.source, "source"},
+                                        std::pair{&synthTab_.wave, "osc_wave"}, std::pair{&synthTab_.slope, "slope"}}) {
+        connectMode(*control, id(name).toRawUTF8());
+    }
+    const struct { const char* name; const char* title; const char* suffix; int decimals; } knobs[] = {
+        {"cutoff", "CUTOFF", " Hz", 0},   {"resonance", "RESONANCE", "%", 0}, {"env_mod", "ENV MOD", "%", 0},
+        {"attack", "ATTACK", " ms", 0},   {"decay", "DECAY", " ms", 0},       {"sustain", "SUSTAIN", "%", 0},
+        {"release", "RELEASE", " ms", 0}, {"mix", "MIX", "%", 0}};
+    for (size_t i = 0; i < std::size(knobs); ++i) {
+        const auto paramId = id(knobs[i].name);
+        auto* k = &addKnob(synthTab_, paramId, knobs[i].title, palette::kCyan, false, knobs[i].suffix, knobs[i].decimals, false, true);
+        k->slider->setComponentID(paramId);
+        if (i == 0)
+            k->customFormat = [](float v) { return v >= 1000.0f ? juce::String(v / 1000.0f, 2) + " kHz" : juce::String(juce::roundToInt(v)) + " Hz"; };
+        synthTab_.knobs[i] = {k->slider.get(), k->title.get(), k->value.get()};
+    }
+    // SYNTH ON is the inverse of synth_bypass.
+    auto& power = synthTab_.power;
+    power.setClickingTogglesState(true);
+    power.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
+    power.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+    power.getProperties().set("accent", palette::kCyan.toString());
+    power.setComponentID(param::kSynthBypass);
+    synthPowerAttachment_ = std::make_unique<juce::ParameterAttachment>(
+        *apvts.getParameter(param::kSynthBypass), [&power](float v) { power.setToggleState(v < 0.5f, juce::dontSendNotification); });
+    power.onClick = [this] { synthPowerAttachment_->setValueAsCompleteGesture(synthTab_.power.getToggleState() ? 0.0f : 1.0f); };
+    synthPowerAttachment_->sendInitialUpdate();
+    registerLearnable(power, param::kSynthBypass);
+    synthTab_.resized();
+    refreshSynthTab();
+}
+
+void BuzzRigEditor::refreshSynthTab() {
     const auto p = processor_.readSynthParameters();
-    const auto state = p.bypass ? EffectCard::State::Off : EffectCard::State::Working;
-    if (synthCard_.getState() != state) synthCard_.setState(state);
-    if (auto* status = dynamic_cast<SynthStatus*>(synthCard_.control("status")))
-        status->setStatus(static_cast<int>(p.mode), static_cast<int>(p.source), p.wave);
-    if (auto* shape = dynamic_cast<EnvelopeReadout*>(synthCard_.control("envelope")))
-        shape->setEnvelope(p.attackMs, p.decayMs, p.sustain, p.releaseMs);
-    if (auto* notes = dynamic_cast<VoiceNotes*>(synthCard_.control("voices")))
-        notes->setNotes(processor_.synthNotes());
+    SynthTab::State s;
+    s.notes = processor_.synthNotes();
+    s.level = p.bypass ? 0.0f : processor_.synthLevel();
+    if (s.level <= SynthTab::kSilent) s.level = 0.0f;
+    s.cutoff = p.cutoffHz;
+    s.resonance = p.resonance;
+    s.envMod = p.envMod;
+    s.attack = p.attackMs;
+    s.decay = p.decayMs;
+    s.sustain = p.sustain;
+    s.release = p.releaseMs;
+    s.mix = p.mix;
+    s.wave = p.wave;
+    s.mode = static_cast<int>(p.mode);
+    s.source = static_cast<int>(p.source);
+    s.slope = p.slope24 ? 1 : 0;
+    s.transpose = juce::roundToInt(processor_.getAPVTS().getRawParameterValue(param::kTranspose)->load());
+    s.on = !p.bypass;
+    synthTab_.show(s);
 }
 
 void BuzzRigEditor::refreshChordHoldCard() {
@@ -1881,6 +1926,7 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     postFxPages_.setButtonsVisible(tab == ActiveTab::PostFx);
 
     if (tab == ActiveTab::Mod) refreshModTab();
+    if (tab == ActiveTab::Synth) refreshSynthTab();
     if (tab == ActiveTab::Eq) refreshPreEqPane();
 
     palmStrip_.setVisible(tab == ActiveTab::Eq);
@@ -2900,7 +2946,7 @@ void BuzzRigEditor::timerCallback() {
             refreshAlignCard();
             return;
         case ActiveTab::Synth:
-            refreshSynthCard();
+            refreshSynthTab();
             return;
     }
     if (values != lastStageValues_) {
@@ -3908,7 +3954,7 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
     // Include the cabinet and pedal shadows beyond the stage bounds.
     if (g.clipRegionIntersects(stageRect_.getSmallestIntegerContainer().expanded(20))) {
         switch (activeTab_) {
-            case ActiveTab::Synth:     // module cards paint themselves
+            case ActiveTab::Synth:     // the tab paints itself
             case ActiveTab::Amp:       // GlassAmpPage
             case ActiveTab::Creative: break;
             case ActiveTab::PreFx:  paintPreFxStage(g);  break;
@@ -4031,7 +4077,7 @@ void BuzzRigEditor::resized() {
     postFxPage_.setBounds(stageBounds);
 
     // SYNTH and CREATIVE: cards of the modules that are not connected yet
-    synthCard_.setBox({24, 24, 1092, 480}); // the span and height of the three CREATIVE cards
+    synthTab_.setBounds(synthPage_.getLocalBounds());
     glitchCard_.setBox({24, 24, 352, 480}); // 480: the full control sets (16-ui-creative) keep 44 px knobs
     radioCard_.setBox({394, 24, 352, 480});
     chordHoldCard_.setBox({394, 24, 352, 480}); // page 3 of POST-FX
