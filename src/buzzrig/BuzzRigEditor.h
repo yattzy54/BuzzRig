@@ -471,7 +471,7 @@ private:
     EffectCard glitchCard_{glitchCardSpec()}; // 16-ui-creative: ui/CreativeCards.h
     std::array<std::int64_t, 4> glitchShown_{-1, -1, -1, -1}; // mode, seed, chaos, step on show
     EffectCard radioCard_{radioCardSpec()};
-    std::array<int, 8> voicesShown_{}; // mode, scale, voices, the four notes, 1 = shown once
+    std::array<int, 14> voicesShown_{}; // on, interval and note of the four voices, mode, 1 = shown once
     EffectCard chordHoldCard_{spectralFreezeCardSpec()}; // 25-freeze: ui/SpectralFreezeCard.h
     EffectCard crushCard_{bitcrusherCardSpec()}; // 26-crush: ui/BitcrusherCard.h, page 2 of CREATIVE
     EffectCard multivoicerCard_{multivoicerCardSpec()};

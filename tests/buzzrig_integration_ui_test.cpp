@@ -2198,9 +2198,9 @@ int main(int argc, char** argv) {
         if (auto* synth = byId(*editor, "card.synth")) collectControls(*synth, *synth, onSynthCard);
         const int bare = controls[Nav::Synth] - static_cast<int>(onSynthCard.size());
         // CREATIVE (16-ui-creative): Glitch 8 knobs and fields, 1 list, 5 buttons; Radio 4 knobs, 8 buttons;
-        // Multivoicer 3 knobs, 2 lists, 9 buttons
-        check(onSynthCard.size() == 21 && controls[Nav::Creative] == bare + 14 + 12 + 14 + 2 && controls[Nav::PreFx] == bare + 18 && controls[Nav::Drive] > bare + 15,
-              "T4 SYNTH adds the 21 of its card; CREATIVE adds the 40 of its three cards and two page buttons; PRE-FX adds its section switch, the compressor and the Trance Gate; DRIVE has its pedals",
+        // Multivoicer 2 knobs, 2 lists, 13 buttons (four of them switch the voices)
+        check(onSynthCard.size() == 21 && controls[Nav::Creative] == bare + 14 + 12 + 17 + 2 && controls[Nav::PreFx] == bare + 18 && controls[Nav::Drive] > bare + 15,
+              "T4 SYNTH adds the 21 of its card; CREATIVE adds the 43 of its three cards and two page buttons; PRE-FX adds its section switch, the compressor and the Trance Gate; DRIVE has its pedals",
               juce::String(bare) + " / " + juce::String(controls[Nav::PreFx]) + " / " + juce::String(controls[Nav::Creative])
                   + " / " + juce::String(controls[Nav::Drive]));
 
@@ -2318,9 +2318,12 @@ int main(int argc, char** argv) {
                 if (!everywhere.contains(withId->paramID)) orphan.add(withId->paramID);
         // Sub Mix has no knob at 0 % on purpose (R10, 04-sub-remove); SV3 and SV4 check that it appears when used.
         // NAM pedals 2..4 (05-nam-pedal-chain) get theirs with the NAM tab: 16-ui-nam takes these lines out.
-        juce::StringArray without{P::kChugAdvSubMix};
+        // The Multivoicer has the switch of each voice; the other fields get theirs with 16-ui-pitch. mv_voices does nothing: the voices have switches.
+        juce::StringArray without{P::kChugAdvSubMix, P::kMvVoices};
         for (size_t k = 1; k < P::kPedalNam.size(); ++k) without.addArray(juce::StringArray{P::kPedalNam[k].on, P::kPedalNam[k].in, P::kPedalNam[k].out});
-        check(orphan == without, "T6b every parameter but the unused Sub Mix and NAM pedals 2..4 has a control",
+        for (const auto& p2 : buzzrig::card::multivoicerVoicesDesc().params)
+            if (p2.kind != buzzrig::card::ParamKind::Bool) without.add(P::kMvPrefix + juce::String(p2.id));
+        check(orphan == without, "T6b every parameter but the unused Sub Mix and VOICES, NAM pedals 2..4 and the settings of the voices has a control",
               orphan.joinIntoString(" "));
 
         set(proc, P::kKgOn, 1.0f);
@@ -3643,10 +3646,14 @@ int main(int argc, char** argv) {
         auto* nav = firstOf<Nav>(*editor);
         nav->onSelectTab(Nav::Creative);
         namespace card = buzzrig::card;
+        auto voicer = card::multivoicerModuleDesc(); // the switches of the voices stand in for their number
+        voicer.params.erase(std::find_if(voicer.params.begin(), voicer.params.end(), [](const auto& p) { return p.id == "voices"; }));
+        for (const auto& p : card::multivoicerVoicesDesc().params)
+            if (p.kind == card::ParamKind::Bool) voicer.params.push_back(p);
         const struct { const char* id; card::ModuleDesc desc; const char* readout; int params; } modules[] = {
             {"card.glitch", card::glitchModuleDesc(), "steps", 12},
             {"card.radio", card::radioModuleDesc(), "band", 8},
-            {"card.multivoicer", card::multivoicerModuleDesc(), "lanes", 9}};
+            {"card.multivoicer", voicer, "lanes", 12}};
         juce::StringArray set_, data, layout, moved, coloured;
         std::vector<std::pair<juce::Component*, double>> values; // not connected
         int controls3 = 0;
@@ -3659,7 +3666,7 @@ int main(int argc, char** argv) {
             juce::StringArray expected, listed;
             for (const auto& p : m.desc.params) expected.add(p.id);
             expected.add(m.readout);
-            for (const auto& k : c->spec().controls) listed.add(k.id);
+            for (const auto& k : c->spec().controls) if (k.kind != EffectCard::Kind::Label) listed.add(k.id);
             expected.sort(false);
             listed.sort(false);
             if (listed != expected) set_.add(juce::String(m.id) + " has " + listed.joinIntoString(",") + " not " + expected.joinIntoString(","));
@@ -3708,7 +3715,7 @@ int main(int argc, char** argv) {
             layoutFaults(*c, m.id, layout);
             for (const auto& k : c->spec().controls) {
                 auto* made = c->control(k.id);
-                if (made == nullptr) continue;
+                if (made == nullptr || k.kind == EffectCard::Kind::Label) continue;
                 ++controls3;
                 if (connected) continue;
                 values.emplace_back(made, valueOf(made));
@@ -3716,7 +3723,7 @@ int main(int argc, char** argv) {
                 if (const int hued = huedPixels(*c, *made); hued > 0) coloured.add(juce::String(m.id) + "." + k.id + " " + juce::String(hued));
             }
         }
-        check(set_.isEmpty() && controls3 == 32, "D1 every parameter of the three descriptions has exactly one control; the only others are steps, band, lanes",
+        check(set_.isEmpty() && controls3 == 35, "D1 every parameter of the three descriptions has exactly one control; the only others are steps, band, lanes",
               juce::String(controls3) + " " + set_.joinIntoString("; "));
         check(data.isEmpty(), "D2 choices, ranges and defaults are those of the descriptions", data.joinIntoString("; "));
         check(layout.isEmpty(), "D3 knobs of 44 px or more, captions whole, nothing overlaps or leaves its card", layout.joinIntoString("; "));
@@ -3938,9 +3945,9 @@ int main(int argc, char** argv) {
             if (shots != juce::File()) scaleFaults(*editor, shots, "multivoicer-on-");
             check(proc.describeOversampling(BuzzRigProcessor::Area::Creative) == "VOICES 1x", "D16 the status strip names the Multivoicer while it runs");
             set(proc, P::kMvMode, 1.0f);
-            set(proc, P::kMvVoices, 4.0f);
+            set(proc, "mv_v4_on", 1.0f);
             look3();
-            for (auto* id : {P::kMvBypass, P::kMvMode, P::kMvVoices}) {
+            for (auto* id : {P::kMvBypass, P::kMvMode, "mv_v4_on"}) {
                 auto* prm = proc.getAPVTS().getParameter(id);
                 prm->setValueNotifyingHost(prm->getDefaultValue());
             }
@@ -4275,7 +4282,11 @@ int main(int argc, char** argv) {
                        "sfreeze_on;sfreeze_hold;sfreeze_level;sfreeze_attack;sfreeze_release;"
                        "cloud_on;cloud_density;cloud_size;cloud_spread;cloud_mix;"
                        "crush_on;crush_bits;crush_rate;crush_mix;boostOn;boostLevel;boostGain;boostDelay;"
-                       "pedalNam2On;pedalNam2In;pedalNam2Out;pedalNam3On;pedalNam3In;pedalNam3Out;pedalNam4On;pedalNam4In;pedalNam4Out;", "T10b new parameters only at the end", added);
+                       "pedalNam2On;pedalNam2In;pedalNam2Out;pedalNam3On;pedalNam3In;pedalNam3Out;pedalNam4On;pedalNam4In;pedalNam4Out;"
+                       "mv_v1_on;mv_v1_degree;mv_v1_semitones;mv_v1_level;mv_v1_pan;mv_v1_detune;mv_v1_delay;"
+                       "mv_v2_on;mv_v2_degree;mv_v2_semitones;mv_v2_level;mv_v2_pan;mv_v2_detune;mv_v2_delay;"
+                       "mv_v3_on;mv_v3_degree;mv_v3_semitones;mv_v3_level;mv_v3_pan;mv_v3_detune;mv_v3_delay;"
+                       "mv_v4_on;mv_v4_degree;mv_v4_semitones;mv_v4_level;mv_v4_pan;mv_v4_detune;mv_v4_delay;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales

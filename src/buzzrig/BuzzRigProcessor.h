@@ -741,10 +741,10 @@ public:
     GlitchCore::Params readGlitchParameters() const noexcept;
     std::int64_t getGlitchStep() const noexcept { return glitch_.uiStep(); }
     // 20-multi-int: the knobs as the core gets them, and the notes that sound, for the lanes of the card.
-    MultivoicerStage::Params readMultivoicerParameters() const noexcept {
-        return MultivoicerStage::snapshot([this](const char* id) { return getRaw(id); });
-    }
+    // Each voice has its own switch, interval, level, panorama, detune and delay (20-voice-edit, 20-voice-time).
+    MultivoicerStage::Params readMultivoicerParameters() const noexcept;
     MultivoicerStage::Notes getMultivoicerNotes() const noexcept { return multivoicer_.notes(); }
+    bool isMultivoicerKeyHeld(int note) const noexcept { return multivoicer_.isKeyHeld(note); }
     GrainCloudStage::Params readCloudParameters() const noexcept; // 25-cloud
     // 24-sections: PreFx, Pitch, Drive, Mod only. On = own switch and the switch shared by the pair (see kSecPreFxOn).
     struct SectionIds { const char* own; const char* shared; const char* siblingOwn; };
@@ -1192,6 +1192,7 @@ private:
     TransportDelay gateTransport_, tremTransport_, glitchTransport_;
     std::array<std::atomic<float>*, TranceGate::kMaxSteps> tgStepRaw_{};
     std::array<param::CabSlotOf<const std::atomic<float>*>, DualCabIR::kNumSlots> cabRaw_{};
+    std::array<std::array<const std::atomic<float>*, card::kVoiceFields>, card::kVoiceCount> mvVoiceRaw_{}; // [voice][card::VoiceField]
     DualCabIR::SlotParams readCabParams() const noexcept;
     Tremolo tremolo_;             // 23-tremolo: between the Legacy Doubler and the Delay
     TapeDelayPedal delayPedal_;

@@ -642,6 +642,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         p.push_back(std::make_unique<juce::AudioParameterFloat>(
             juce::ParameterID{id.out, 18}, name + " Output", juce::NormalisableRange<float>(-24.0f, 24.0f, 0.1f), 0.0f));
     }
+    // 20-voice-edit, 20-voice-time: seven parameters for each voice of the Multivoicer.
+    {
+        std::string error;
+        const bool ok = MultivoicerStage::appendVoices(p, param::kMvPrefix, 19, error);
+        jassert(ok && error.empty());
+        juce::ignoreUnused(ok);
+    }
     return {p.begin(), p.end()};
 }
 
@@ -874,6 +881,9 @@ BuzzRigProcessor::BuzzRigProcessor(juce::File userSettingsFile)
         cabRaw_[i] = {raw(id.on), raw(id.level), raw(id.pan), raw(id.delay), raw(id.phase), raw(id.hpf), raw(id.lpf),
                       raw(id.mute), raw(id.solo), raw(id.micPos), raw(id.micDist)};
     }
+    const auto voices = card::multivoicerVoicesDesc();
+    for (size_t i = 0; i < voices.params.size(); ++i)
+        mvVoiceRaw_[i / card::kVoiceFields][i % card::kVoiceFields] = apvts_.getRawParameterValue(param::kMvPrefix + juce::String(voices.params[i].id));
     apvts_.addParameterListener(param::kCabSecOn, &cabSecListener_);
     if (juce::MessageManager::getInstanceWithoutCreating() != nullptr)
         startTimerHz(kHousekeepingHz);
@@ -1527,6 +1537,20 @@ DualCabIR::SlotParams BuzzRigProcessor::readCabParams() const noexcept {
         }
     }
     return slots;
+}
+
+MultivoicerStage::Params BuzzRigProcessor::readMultivoicerParameters() const noexcept {
+    auto p = MultivoicerStage::snapshot([this](const char* id) { return getRaw(id); });
+    p.ownVoices = true; // mv_voices counts nothing here
+    for (size_t k = 0; k < p.voice.size(); ++k) {
+        const auto value = [&](card::VoiceField field) { // resolved once: no lookup by name here
+            const auto* raw = mvVoiceRaw_[k][field];
+            return midiLearn_.value(raw, raw->load(std::memory_order_relaxed));
+        };
+        p.voice[k] = MultivoicerStage::voiceFromRaw(value(card::kVoiceOn), value(card::kVoiceDegree), value(card::kVoiceSemitones),
+                                                    value(card::kVoiceLevel), value(card::kVoicePan), value(card::kVoiceDetune), value(card::kVoiceDelay));
+    }
+    return p;
 }
 
 // 17-glitch-int. Read as in the satellite: the two then sound the same bit for bit.
@@ -4140,8 +4164,6 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kGlitchMode, param::kGlitchRate, param::kGlitchGrain, param::kGlitchPitch, param::kGlitchChaos,
                            param::kGlitchFilter, param::kGlitchMix, param::kGlitchSync, param::kGlitchBypass, param::kGlitchBpm,
                            param::kGlitchSmooth, param::kGlitchSeed, param::kCabDynamics,
-                           param::kMvKey, param::kMvScale, param::kMvVoices, param::kMvDetune, param::kMvMix, param::kMvMode,
-                           param::kMvHumanize, param::kMvBypass, param::kMvPosition,
                            param::kIrBallOn, param::kIrBallRotation, param::kIrBallTilt, param::kIrBallFocus,
                            param::kFlangerOn, param::kFlangerRate, param::kFlangerDepth, param::kFlangerFeedback, param::kFlangerMix,
                            param::kAirMix,
@@ -4161,7 +4183,7 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
     }
     for (auto* base : getParameters())
         if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(base))
-            if (p->paramID.startsWith(param::kSynthPrefix)) added.push_back(p->paramID.toRawUTF8());
+            if (p->paramID.startsWith(param::kSynthPrefix) || p->paramID.startsWith(param::kMvPrefix)) added.push_back(p->paramID.toRawUTF8());
     for (const char* id : added) {
         bool found = false;
         for (auto* e : rig.getChildIterator())

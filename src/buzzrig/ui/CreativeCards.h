@@ -158,18 +158,21 @@ inline EffectCard::Spec multivoicerCardSpec() {
     using namespace creative;
     using K = EffectCard::Kind;
     const Builder m{{card::multivoicerModuleDesc(), card::multivoicerRegisterOptions("", 1)}};
-    // the intervals of the default mode (Diatonic) and the default number of voices
-    const int count = juce::roundToInt(m.desc.params[m.index("voices")].def);
+    const Builder v{{card::multivoicerVoicesDesc(), card::multivoicerVoicesOptions("", 1)}};
+    const auto on = [&v](const char* id, const char* label, int column, int row) {
+        return v.make(id, K::Button, label, {131 + 32 * column, kRow2 + 34 * row, 30, 30});
+    };
     return {"card.multivoicer", "MULTIVOICER", "HARMONY",
             {m.make("mode", K::Switch, "MODE", {kLeft, kRow1, 228, 26}),
              m.make("position", K::Switch, "POSITION", {254, kRow1, 80, 26}),
              m.make("key", K::Choice, "KEY", {kLeft, kRow2, 104, 24}), m.make("scale", K::Choice, "SCALE", {kLeft, kRow2 + 44, 104, 24}),
-             m.knob("voices", "VOICES", 131, kRow2, 62), m.knob("detune", "DETUNE / SPREAD", 200, kRow2, 62),
+             EffectCard::Control{"group.voices", K::Label, "VOICES", {131, kRow2 - 16, 62, 14}},
+             on("v1_on", "1", 0, 0), on("v2_on", "2", 1, 0), on("v3_on", "3", 0, 1), on("v4_on", "4", 1, 1),
+             m.knob("detune", "DETUNE", 200, kRow2, 62),
              m.knob("mix", "MIX", 269, kRow2, 62),
              readout<VoiceLanes>("lanes", "VOICES NOW", {kLeft, kRow3, kWidth, kKnobH},
-                                 [count](VoiceLanes& lanes) {
-                                     lanes.setVoices({{{"+3RD", "--", count >= 1}, {"+5TH", "--", count >= 2},
-                                                       {"+12 ST", "--", count >= 3}, {"-12 ST", "--", count >= 4}}});
+                                 [](VoiceLanes& lanes) {
+                                     lanes.setVoices({{{"+3RD", "--", true}, {"+5TH", "--", true}, {"+12 ST", "--", true}, {"-12 ST", "--", false}}});
                                  }),
              m.make("humanize", K::Switch, "HUMANIZE  0 / 5 / 15 ms", {kLeft, kRow4, kWidth, 26}),
              m.bypass()}};

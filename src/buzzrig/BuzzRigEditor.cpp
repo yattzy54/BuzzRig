@@ -944,7 +944,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
                                       std::pair{"noise", param::kRadioNoise}, std::pair{"mono", param::kRadioMono}, std::pair{"bypass", param::kRadioBypass}})
         connectControl(radioCard_, control, id);
     refreshRadioCard();
-    for (const char* id : {"key", "scale", "voices", "detune", "mix", "mode", "humanize", "bypass", "position"}) // 20-multi-int
+    for (const char* id : {"key", "scale", "v1_on", "v2_on", "v3_on", "v4_on", "detune", "mix", "mode", "humanize", "bypass", "position"}) // 20-multi-int
         connectControl(multivoicerCard_, id, (juce::String(param::kMvPrefix) + id).toRawUTF8());
     refreshMultivoicerCard();
 
@@ -1541,19 +1541,29 @@ void BuzzRigEditor::refreshMultivoicerCard() {
 
     auto* lanes = dynamic_cast<VoiceLanes*>(multivoicerCard_.control("lanes"));
     const auto notes = processor_.getMultivoicerNotes();
-    const std::array<int, 8> shown{static_cast<int>(p.mode), static_cast<int>(p.scale), p.voices, notes.voice[0], notes.voice[1], notes.voice[2], notes.voice[3], 1};
+    std::array<int, 14> shown{};
+    for (size_t k = 0; k < p.voice.size(); ++k) {
+        shown[k] = p.voice[k].on;
+        shown[4 + k] = p.mode == multivoice::Mode::Chordal ? p.voice[k].semitones : p.voice[k].degree;
+        shown[8 + k] = notes.voice[k];
+    }
+    shown[12] = static_cast<int>(p.mode);
+    shown[13] = 1;
     if (lanes == nullptr || shown == voicesShown_) return;
     voicesShown_ = shown;
-    const auto interval = [&p](int k) -> juce::String {
-        if (p.mode == multivoice::Mode::Midi) return "KEY " + juce::String(k + 1);
-        if (k >= 2) return k == 2 ? "+12 ST" : "-12 ST";
-        if (p.mode == multivoice::Mode::Diatonic) return k == 0 ? "+3RD" : "+5TH";
-        return "+" + juce::String(multivoice::scaleSemitones(p.scale)[k == 0 ? 2 : 4]) + " ST"; // Chordal: a fixed interval
+    const auto interval = [&](size_t k) -> juce::String {
+        const int step = shown[4 + k];
+        const juce::String sign = step < 0 ? "-" : "+";
+        if (p.mode == multivoice::Mode::Midi) return "KEY"; // the voices that are on share the held keys
+        if (step == 0) return "UNISON";
+        if (p.mode == multivoice::Mode::Chordal) return sign + juce::String(std::abs(step)) + " ST";
+        static constexpr const char* names[] = {"2ND", "3RD", "4TH", "5TH", "6TH", "7TH", "12 ST"};
+        return sign + names[std::clamp(std::abs(step), 1, 7) - 1];
     };
     std::array<VoiceLanes::Voice, VoiceLanes::kVoices> voices;
-    for (int k = 0; k < VoiceLanes::kVoices; ++k) {
-        const int note = notes.voice[static_cast<size_t>(k)];
-        voices[static_cast<size_t>(k)] = {interval(k), note < 0 ? juce::String("--") : juce::MidiMessage::getMidiNoteName(note, true, true, 4), k < p.voices};
+    for (size_t k = 0; k < voices.size(); ++k) {
+        const int note = notes.voice[k];
+        voices[k] = {interval(k), note < 0 ? juce::String("--") : juce::MidiMessage::getMidiNoteName(note, true, true, 4), p.voice[k].on};
     }
     lanes->setVoices(std::move(voices));
 }

@@ -10,7 +10,8 @@
 //   * PDC: + 511 / 511 / 1023 only while on, equal at PRE and POST; an impulse comes out there, +-1;
 //   * a held note: largest step at on / off / PRE / POST <= 1.25 x the steady one;
 //   * CC1 and MIDI Learn work with it on; notes move nothing else;
-//   * save, load, save identical; an old project, a program and the other side of the rig decide about it; no voice after a load;
+//   * save, load, save identical; a file without it, a program, a user preset and the other side of the rig decide about it, each voice
+//     with its own settings (20-voice-edit, 20-voice-time); no voice after a load;
 //   * no operator new in processBlock.
 
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -183,11 +184,37 @@ struct Rig {
     }
 };
 
+juce::String voiceId(int k, const char* field) { return "mv_v" + juce::String(k + 1) + "_" + field; }
+const juce::StringArray& allIds() { // the nine and the 28
+    static const juce::StringArray ids = [] {
+        juce::StringArray a;
+        for (const auto& p : buzzrig::card::multivoicerFullDesc().params) a.add("mv_" + juce::String(p.id));
+        return a;
+    }();
+    return ids;
+}
+std::vector<float> valuesOf(BuzzRigProcessor& p) {
+    std::vector<float> v;
+    for (const auto& id : allIds()) v.push_back(get(p, id));
+    return v;
+}
+bool same(const std::vector<float>& a, const std::vector<float>& b) { // the text of a state rounds
+    bool ok = a.size() == b.size();
+    for (size_t i = 0; ok && i < a.size(); ++i) ok = std::abs(a[i] - b[i]) < 1.0e-3f;
+    return ok;
+}
+// Every field of every voice off its default.
+void ownVoices(BuzzRigProcessor& p) {
+    static constexpr float v[4][7] = {{1, 4, -5, -4.5f, 60, 12, 7.5f}, {0, 13, 9, 3, -80, -21, 0.3f}, {1, 7, -12, -12.3f, 15, 50, 50}, {1, 10, 4, 1.7f, -100, -50, 22.2f}};
+    static constexpr const char* fields[] = {"on", "degree", "semitones", "level", "pan", "detune", "delay"};
+    for (int k = 0; k < 4; ++k) for (int f = 0; f < 7; ++f) set(p, voiceId(k, fields[f]), v[k][f]);
+}
 struct Voices { float key = 8, scale = 1, voices = 3, detune = 15, mix = 45, mode = 0, humanize = 1, position = 1; };
 void voicesOn(BuzzRigProcessor& p, const Voices& v = {}) {
-    for (const auto& [id, x] : {std::pair{P::kMvKey, v.key}, std::pair{P::kMvScale, v.scale}, std::pair{P::kMvVoices, v.voices}, std::pair{P::kMvDetune, v.detune},
+    for (const auto& [id, x] : {std::pair{P::kMvKey, v.key}, std::pair{P::kMvScale, v.scale}, std::pair{P::kMvDetune, v.detune},
                                 std::pair{P::kMvMix, v.mix}, std::pair{P::kMvMode, v.mode}, std::pair{P::kMvHumanize, v.humanize}, std::pair{P::kMvPosition, v.position}})
         set(p, id, x);
+    for (int k = 0; k < 4; ++k) set(p, voiceId(k, "on"), static_cast<float>(k) < v.voices ? 1.0f : 0.0f);
     set(p, P::kMvBypass, 0.0f);
 }
 using Pair = std::array<std::vector<float>, 2>;
@@ -195,12 +222,6 @@ Pair dryOf(Rig& r, size_t n) {
     Pair x;
     for (int c = 0; c < 2; ++c) for (size_t i = 0; i < n; ++i) x[size_t(c)].push_back(r.sample(static_cast<long long>(i), c));
     return x;
-}
-// 20-voice-edit: a state without voiceLaw, as older versions wrote it: VOICES counts the voices.
-void useOldVoiceLaw(MultivoicerSatelliteProcessor& s) {
-    juce::MemoryBlock state;
-    juce::AudioProcessor::copyXmlToBinary(juce::XmlElement("MULTIVOICER_SATELLITE"), state);
-    s.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
 }
 
 // The core alone on x, notes from `di` (nullptr: from x itself, as the satellite).
@@ -294,6 +315,26 @@ int main(int argc, char** argv) {
                 || std::abs(prm->convertFrom0to1(prm->getDefaultValue()) - (d.id == "bypass" ? 1.0 : d.def)) > 1.0e-4) wrong.add(prm->paramID);
         }
         check(wrong.isEmpty(), "P1 nine parameters in a row, bypassed by default", wrong.joinIntoString(" "));
+
+        const auto voices = buzzrig::card::multivoicerVoicesDesc();
+        int at = 0, highest = 0;
+        while (at < all.size() && dynamic_cast<juce::RangedAudioParameter*>(all[at])->getParameterID() != voiceId(0, "on")) ++at;
+        for (int i = 0; i < at; ++i) highest = std::max(highest, all[i]->getVersionHint());
+        for (int i = 0; i < 28 && at + 28 <= all.size(); ++i) {
+            auto* prm = dynamic_cast<juce::RangedAudioParameter*>(all[at + i]);
+            const auto& d = voices.params[size_t(i)];
+            if (prm->paramID != "mv_" + juce::String(d.id) || prm->getVersionHint() != highest + 1 || std::abs(prm->convertFrom0to1(prm->getDefaultValue()) - d.def) > 1.0e-4) wrong.add(prm->paramID);
+        }
+        check(voices.params.size() == 28 && at + 28 <= all.size() && highest == 18 && wrong.isEmpty(), "P2 28 parameters of the voices in a row behind the others, hint 19, defaults of the card",
+              juce::String(all.size()) + " " + wrong.joinIntoString(" "));
+
+        ownVoices(p);
+        const auto q = p.readMultivoicerParameters();
+        const auto is = [](const mvc::VoiceParams& v, bool on, int degree, int st, float db, float pan, float ct, float ms) {
+            return v.on == on && v.degree == degree && v.semitones == st && std::abs(v.levelDb - db) < 1e-3f && std::abs(v.pan - pan) < 1e-3f && std::abs(v.detuneCents - ct) < 1e-3f && std::abs(v.delayMs - ms) < 1e-3f;
+        };
+        check(q.ownVoices && is(q.voice[0], true, -3, -5, -4.5f, 0.6f, 12, 7.5f) && is(q.voice[1], false, 6, 9, 3, -0.8f, -21, 0.3f)
+                  && is(q.voice[2], true, 0, -12, -12.3f, 0.15f, 50, 50) && is(q.voice[3], true, 3, 4, 1.7f, -1, -50, 22.2f), "P3 the core gets each field of each voice");
     }
 
     // ---------------- parity
@@ -321,7 +362,6 @@ int main(int argc, char** argv) {
                   juce::String(difference(post.out[0], want[0], 0, 0)) + ", voices / guitar " + juce::String(sung, 2));
             if (!full) {
                 MultivoicerSatelliteProcessor s;
-                useOldVoiceLaw(s);
                 s.prepareToPlay(f.sr, 512);
                 Pair y = clean;
                 for (size_t at = 0; at < y[0].size(); at += 512) {
@@ -401,14 +441,16 @@ int main(int argc, char** argv) {
         double worst = 0.0;
         juce::StringArray clicks;
         for (const int block : {64, 512, 4096})
-            for (const int kind : {0, 1, 2}) { // off-on-off, PRE-POST-PRE, mix and voices
+            for (const int kind : {0, 1, 2, 3}) { // off-on-off, PRE-POST-PRE, mix and voices, the settings of the voices
                 Rig r([&](BuzzRigProcessor& p) { voicesOn(p); if (kind == 0) set(p, P::kMvBypass, 1.0f); if (kind == 1) set(p, P::kMvPosition, 0.0f); }, 48000.0, block);
                 r.input = Input::Tone;
                 const int seg = 61440; // the detuned voices beat with the guitar over 0.6 s: the steady step needs more than that
                 r.render(seg, block);
-                set(r.p, kind == 0 ? P::kMvBypass : kind == 1 ? P::kMvPosition : P::kMvMix, kind == 0 ? 0.0f : kind == 1 ? 1.0f : 90.0f);
+                if (kind == 3) ownVoices(r.p);
+                else set(r.p, kind == 0 ? P::kMvBypass : kind == 1 ? P::kMvPosition : P::kMvMix, kind == 0 ? 0.0f : kind == 1 ? 1.0f : 90.0f);
                 r.render(seg, block);
-                set(r.p, kind == 0 ? P::kMvBypass : kind == 1 ? P::kMvPosition : P::kMvVoices, kind == 0 ? 1.0f : kind == 1 ? 0.0f : 1.0f);
+                if (kind >= 2) voicesOn(r.p, {8, 1, kind == 2 ? 1.0f : 4.0f, 15, kind == 2 ? 90.0f : 45.0f});
+                else set(r.p, kind == 0 ? P::kMvBypass : P::kMvPosition, kind == 0 ? 1.0f : 0.0f);
                 r.render(seg, block);
                 for (const auto& o : r.out) {
                     const size_t s = size_t(seg);
@@ -418,7 +460,32 @@ int main(int argc, char** argv) {
                     if (ratio > 1.25) clicks.add(juce::String(kind) + "/" + juce::String(block) + " " + juce::String(ratio));
                 }
             }
-        check(clicks.isEmpty(), "S1 no click: on, off, PRE, POST, Mix, Voices", "worst " + juce::String(worst, 3) + " " + clicks.joinIntoString("; "));
+        check(clicks.isEmpty(), "S1 no click: on, off, PRE, POST, Mix, voices off and on, all settings of all voices at once", "worst " + juce::String(worst, 3) + " " + clicks.joinIntoString("; "));
+
+        { // the other side of the rig sets the voices differently
+            Rig r([](BuzzRigProcessor& p) { voicesOn(p); });
+            r.input = Input::Tone;
+            r.p.copyAbSide(0);
+            r.render(61440, 64);
+            const auto toSide = [&](int side) {
+                r.p.selectAbSide(side);
+                for (int i = 0; i < 960; ++i) { // 1.28 s
+                    r.run(64);
+                    if (i % 8 == 0) r.p.performHousekeeping();
+                }
+            };
+            toSide(1);
+            ownVoices(r.p);
+            r.render(61440, 64);
+            const size_t from = r.out[0].size();
+            toSide(0);
+            const bool a = r.p.getAbStatus().active == 0 && !r.p.getAbStatus().busy && get(r.p, voiceId(1, "on")) == 1.0f;
+            toSide(1);
+            const bool b = r.p.getAbStatus().active == 1 && !r.p.getAbStatus().busy && get(r.p, voiceId(1, "on")) == 0.0f;
+            double ratio = 0.0;
+            for (const auto& o : r.out) ratio = std::max(ratio, maxStep(o, from, o.size()) / std::max(maxStep(o, 16384, 61440), maxStep(o, from - 45000, from)));
+            check(a && b && ratio <= 1.25, "S1b no click: the other side of the rig and back", juce::String(ratio, 3));
+        }
 
         Rig r(both(kFull, [](BuzzRigProcessor& p) { voicesOn(p); set(p, P::kDlyOn, 0.0f); set(p, P::kRevOn, 0.0f); }));
         r.input = Input::Tone;
@@ -436,7 +503,7 @@ int main(int argc, char** argv) {
     { // ---------------- mono rig, PRE: both hard-panned voices reach the amp
         // CLEAN at Gain 0: the level of the voice is measured behind the amp, and LEAD and BUZZ of 11-amp-voices are 9 to 18 dB quieter there.
         const auto play = [](float voices, float detune, float mono) {
-            auto r = std::make_unique<Rig>(both(kFull, [=](BuzzRigProcessor& p) { set(p, P::kAmpChannel, 0.0f); set(p, P::kStereoIn, mono > 0 ? 0.0f : 1.0f); voicesOn(p, {8, 1, voices, detune, 100, 1, 0, 0}); set(p, P::kDlyOn, 0.0f); set(p, P::kRevOn, 0.0f); set(p, P::kAmpGain, 0.0f); }));
+            auto r = std::make_unique<Rig>(both(kFull, [=](BuzzRigProcessor& p) { set(p, P::kAmpChannel, 0.0f); set(p, P::kStereoIn, mono > 0 ? 0.0f : 1.0f); voicesOn(p, {8, 1, voices, detune, 100, 1, 0, 0}); set(p, voiceId(0, "pan"), -100.0f); set(p, voiceId(1, "pan"), 100.0f); set(p, P::kDlyOn, 0.0f); set(p, P::kRevOn, 0.0f); set(p, P::kAmpGain, 0.0f); }));
             r->input = Input::Tone;
             r->render(48000, 512);
             return r;
@@ -471,6 +538,14 @@ int main(int argc, char** argv) {
         r.render(24000, 512);
         r.p.performHousekeeping();
         check(std::abs(get(r.p, P::kMvMix) - 100.0f) < 0.1f && r.p.getMultivoicerNotes().voice[0] == 64, "N3 a learned CC moves MIX while a key sounds");
+        r.p.getMidiLearn().set(21, "mv_v1_level");
+        r.midiIn = {{r.pos + 100, juce::MidiMessage::controllerEvent(1, 21, 0)}};
+        r.render(4800, 512);
+        const bool heard = r.p.readMultivoicerParameters().voice[0].levelDb == -60.0f; // before the parameter itself follows
+        r.midiIn = {{r.pos + 100, juce::MidiMessage::controllerEvent(1, 21, 127)}};
+        r.render(4800, 512);
+        r.p.performHousekeeping();
+        check(heard && std::abs(get(r.p, "mv_v1_level") - 6.0f) < 0.1f && r.p.isMultivoicerKeyHeld(64), "N3b a learned CC moves the level of voice 1");
         const auto silentNow = [&](const juce::String& name) {
             r.render(9600, 512);
             const size_t from = r.out[0].size();
@@ -493,9 +568,10 @@ int main(int argc, char** argv) {
     { // ---------------- state, programs, sides of the rig
         BuzzRigProcessor a, b;
         voicesOn(a, {3, 2, 4, 33, 71, 1, 2, 0});
+        ownVoices(a);
         const auto saved = stateOf(a);
         b.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
-        check(get(b, P::kMvBypass) == 0.0f && get(b, P::kMvPosition) == 0.0f && get(b, P::kMvVoices) == 4.0f && stateOf(b) == saved && b.getLatencySamples() == 58 + BuzzRigProcessor::kDriveLatency + 511,
+        check(get(b, P::kMvBypass) == 0.0f && get(b, P::kMvPosition) == 0.0f && same(valuesOf(a), valuesOf(b)) && stateOf(b) == saved && b.getLatencySamples() == 58 + BuzzRigProcessor::kDriveLatency + 511,
               "Z1 save, load, save: identical, PDC at once", juce::String(stateOf(b) == saved ? 1 : 0) + " " + juce::String(b.getLatencySamples()) + " " + juce::String(a.getLatencySamples()));
         std::unique_ptr<juce::XmlElement> xml(juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize())));
         int removed = 0;
@@ -508,25 +584,48 @@ int main(int argc, char** argv) {
         juce::AudioProcessor::copyXmlToBinary(*xml, old);
         b.setStateInformation(old.getData(), static_cast<int>(old.getSize()));
         BuzzRigProcessor plain;
-        bool defaults = true;
-        for (auto* id : {P::kMvKey, P::kMvScale, P::kMvVoices, P::kMvDetune, P::kMvMix, P::kMvMode, P::kMvHumanize, P::kMvBypass, P::kMvPosition}) defaults = defaults && std::abs(get(b, id) - get(plain, id)) < 1.0e-3f; // the text of a state rounds
+        const bool defaults = same(valuesOf(b), valuesOf(plain));
         juce::String values;
         for (auto* id : {P::kMvKey, P::kMvDetune, P::kMvMix}) values << get(b, id) - get(plain, id) << " ";
-        check(removed == 9 && defaults && get(b, P::kMvBypass) == 1.0f && b.getLatencySamples() == plain.getLatencySamples(), "Z2 an old project over an instance with it on: off, defaults, old PDC", juce::String(removed) + " " + values + juce::String(b.getLatencySamples()) + " " + juce::String(plain.getLatencySamples()));
+        check(removed == 37 && defaults && get(b, P::kMvBypass) == 1.0f && b.getLatencySamples() == plain.getLatencySamples(), "Z2 a file without it over an instance with it on: off, defaults, PDC of a new instance", juce::String(removed) + " " + values + juce::String(b.getLatencySamples()) + " " + juce::String(plain.getLatencySamples()));
         bool off = true;
         for (int i = 0; i < a.getNumPrograms(); ++i) {
             set(a, P::kMvBypass, 0.0f);
+            ownVoices(a);
             a.setCurrentProgram(i);
-            off = off && get(a, P::kMvBypass) == 1.0f;
+            off = off && same(valuesOf(a), valuesOf(plain));
         }
-        check(off, "Z3 every factory program switches it off");
+        check(off, "Z3 every factory program switches it off and resets the voices");
         BuzzRigProcessor p;
         p.selectAbSide(1);
         voicesOn(p, {3, 2, 4, 33, 71, 1, 2, 0});
+        ownVoices(p);
+        const auto own = valuesOf(p);
         p.selectAbSide(0);
-        const bool onA = p.getAbStatus().active == 0 && get(p, P::kMvBypass) == 1.0f && get(p, P::kMvVoices) == 3.0f;
+        const bool onA = p.getAbStatus().active == 0 && same(valuesOf(p), valuesOf(plain));
         p.selectAbSide(1);
-        check(onA && get(p, P::kMvBypass) == 0.0f && get(p, P::kMvVoices) == 4.0f, "Z4 it belongs to a side of the rig");
+        check(onA && same(valuesOf(p), own) && !same(own, valuesOf(plain)), "Z4 it belongs to a side of the rig");
+        const auto sides = stateOf(p);
+        BuzzRigProcessor q;
+        q.setStateInformation(sides.getData(), static_cast<int>(sides.getSize()));
+        const bool identical = stateOf(q) == sides, onB = same(valuesOf(q), own);
+        q.selectAbSide(0);
+        check(identical && onB && same(valuesOf(q), valuesOf(plain)), "Z5 a project keeps both sides: save, load, save identical");
+        set(q, voiceId(2, "delay"), 33.3f);
+        const auto edited = valuesOf(q);
+        q.copyAbSide(0);
+        set(q, voiceId(2, "delay"), 0.0f);
+        q.selectAbSide(1);
+        check(q.getAbStatus().active == 1 && same(valuesOf(q), edited), "Z6 A copied to B: B has the voices of A and later edits of A do not reach it");
+
+        const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("voices", ".xml");
+        const auto error = p.saveUserPreset(file);
+        BuzzRigProcessor loaded;
+        const auto error2 = loaded.loadUserPreset(file);
+        const bool all = same(valuesOf(loaded), own) && !loaded.getUserPresetStatus().modified;
+        set(loaded, voiceId(3, "pan"), 12.0f);
+        check(error.isEmpty() && error2.isEmpty() && all && loaded.getUserPresetStatus().modified, "Z7 a user preset keeps every setting, and a moved one marks it as modified", error + error2);
+        file.deleteFile();
     }
 
     { // ---------------- real time, wild automation, everything else on
@@ -534,9 +633,11 @@ int main(int argc, char** argv) {
         r.render(4800, 512);
         g_allocs = 0;
         juce::Random random(3);
-        const char* const ids[] = {P::kMvKey, P::kMvScale, P::kMvVoices, P::kMvDetune, P::kMvMix, P::kMvMode, P::kMvHumanize, P::kMvPosition, P::kTranspose};
+        auto ids = allIds();
+        ids.removeString(P::kMvBypass);
+        ids.add(P::kTranspose);
         for (int b = 0; b < 700; ++b) {
-            for (auto* id : ids) if (random.nextInt(8) == 0) r.p.getAPVTS().getParameter(id)->setValueNotifyingHost(random.nextFloat());
+            for (const auto& id : ids) if (random.nextInt(8) == 0) r.p.getAPVTS().getParameter(id)->setValueNotifyingHost(random.nextFloat());
             set(r.p, P::kMvBypass, b % 50 < 40 ? 0.0f : 1.0f);
             set(r.p, P::kTunerMute, b % 110 > 100 ? 1.0f : 0.0f);
             r.midiIn = {{r.pos + 5, juce::MidiMessage::noteOn(1, random.nextInt(128), 0.7f)}, {r.pos + 9, juce::MidiMessage::noteOff(1, random.nextInt(128))}};
