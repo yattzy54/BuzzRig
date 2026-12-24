@@ -8,15 +8,15 @@
 
 **01-A01**
 
-[X](../../../../Pitch-listening/11-amp-voices/BUZZ/01-A01/X.wav) · [Y](../../../../Pitch-listening/11-amp-voices/BUZZ/01-A01/Y.wav) · [Z](../../../../Pitch-listening/11-amp-voices/BUZZ/01-A01/Z.wav)
+[X](../../../Pitch-listening/11-amp-voices/BUZZ/01-A01/X.wav) · [Y](../../../Pitch-listening/11-amp-voices/BUZZ/01-A01/Y.wav) · [Z](../../../Pitch-listening/11-amp-voices/BUZZ/01-A01/Z.wav)
 
 **02-A02**
 
-[X](../../../../Pitch-listening/11-amp-voices/BUZZ/02-A02/X.wav) · [Y](../../../../Pitch-listening/11-amp-voices/BUZZ/02-A02/Y.wav) · [Z](../../../../Pitch-listening/11-amp-voices/BUZZ/02-A02/Z.wav)
+[X](../../../Pitch-listening/11-amp-voices/BUZZ/02-A02/X.wav) · [Y](../../../Pitch-listening/11-amp-voices/BUZZ/02-A02/Y.wav) · [Z](../../../Pitch-listening/11-amp-voices/BUZZ/02-A02/Z.wav)
 
 **03-B02**
 
-[X](../../../../Pitch-listening/11-amp-voices/BUZZ/03-B02/X.wav) · [Y](../../../../Pitch-listening/11-amp-voices/BUZZ/03-B02/Y.wav) · [Z](../../../../Pitch-listening/11-amp-voices/BUZZ/03-B02/Z.wav)
+[X](../../../Pitch-listening/11-amp-voices/BUZZ/03-B02/X.wav) · [Y](../../../Pitch-listening/11-amp-voices/BUZZ/03-B02/Y.wav) · [Z](../../../Pitch-listening/11-amp-voices/BUZZ/03-B02/Z.wav)
 
 ## Мой ответ
 

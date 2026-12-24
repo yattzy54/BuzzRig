@@ -8,7 +8,7 @@
 
 **Файлы**
 
-[01-clean-off](../../../../Pitch-listening/25-flanger/01-clean-off.wav) · [02-clean-default](../../../../Pitch-listening/25-flanger/02-clean-default.wav) · [03-clean-extreme-slow](../../../../Pitch-listening/25-flanger/03-clean-extreme-slow.wav) · [04-gain-off](../../../../Pitch-listening/25-flanger/04-gain-off.wav) · [05-gain-default](../../../../Pitch-listening/25-flanger/05-gain-default.wav) · [06-gain-extreme-fast](../../../../Pitch-listening/25-flanger/06-gain-extreme-fast.wav) · [07-clean-feedback100-no-guard](../../../../Pitch-listening/25-flanger/07-clean-feedback100-no-guard.wav) · [08-clean-feedback100-guard](../../../../Pitch-listening/25-flanger/08-clean-feedback100-guard.wav)
+[01-clean-off](../../../Pitch-listening/25-flanger/01-clean-off.wav) · [02-clean-default](../../../Pitch-listening/25-flanger/02-clean-default.wav) · [03-clean-extreme-slow](../../../Pitch-listening/25-flanger/03-clean-extreme-slow.wav) · [04-gain-off](../../../Pitch-listening/25-flanger/04-gain-off.wav) · [05-gain-default](../../../Pitch-listening/25-flanger/05-gain-default.wav) · [06-gain-extreme-fast](../../../Pitch-listening/25-flanger/06-gain-extreme-fast.wav) · [07-clean-feedback100-no-guard](../../../Pitch-listening/25-flanger/07-clean-feedback100-no-guard.wav) · [08-clean-feedback100-guard](../../../Pitch-listening/25-flanger/08-clean-feedback100-guard.wav)
 
 Флэнджер стоит на вкладке MOD, между PHSR и CHR, то есть перед усилителем. Громкость файлов одинаковая (−18 LUFS). Лучше слушать в наушниках: левый и правый каналы движутся по-разному.
 

@@ -8,11 +8,11 @@
 
 **01-A02**
 
-[1](../../../../Pitch-listening/11-amp-voices/UZNAY/01-A02/1.wav) · [2](../../../../Pitch-listening/11-amp-voices/UZNAY/01-A02/2.wav) · [3](../../../../Pitch-listening/11-amp-voices/UZNAY/01-A02/3.wav) · [4](../../../../Pitch-listening/11-amp-voices/UZNAY/01-A02/4.wav)
+[1](../../../Pitch-listening/11-amp-voices/UZNAY/01-A02/1.wav) · [2](../../../Pitch-listening/11-amp-voices/UZNAY/01-A02/2.wav) · [3](../../../Pitch-listening/11-amp-voices/UZNAY/01-A02/3.wav) · [4](../../../Pitch-listening/11-amp-voices/UZNAY/01-A02/4.wav)
 
 **02-A04**
 
-[1](../../../../Pitch-listening/11-amp-voices/UZNAY/02-A04/1.wav) · [2](../../../../Pitch-listening/11-amp-voices/UZNAY/02-A04/2.wav) · [3](../../../../Pitch-listening/11-amp-voices/UZNAY/02-A04/3.wav) · [4](../../../../Pitch-listening/11-amp-voices/UZNAY/02-A04/4.wav)
+[1](../../../Pitch-listening/11-amp-voices/UZNAY/02-A04/1.wav) · [2](../../../Pitch-listening/11-amp-voices/UZNAY/02-A04/2.wav) · [3](../../../Pitch-listening/11-amp-voices/UZNAY/02-A04/3.wav) · [4](../../../Pitch-listening/11-amp-voices/UZNAY/02-A04/4.wav)
 
 ## Мой ответ
 

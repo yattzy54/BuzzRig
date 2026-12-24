@@ -6,7 +6,7 @@
 
 Обычный строй звучит на 5–8, 17–20, 29–32 и 41–44 с. Для низкого строя на дорожке 28 удобен цикл 9–33 с. Если номер не указан, начни с 28. Старые названия WOW, DRT, Grind и HM-2 соответствуют BEND, DIRT, GRIT и SAW. Положение органов зависит от версии.
 
-[22-host-listen-AU.rpp](../../../../Pitch-listening/22-host/22-host-listen-AU.rpp) · [22-host-listen-VST3.rpp](../../../../Pitch-listening/22-host/22-host-listen-VST3.rpp)
+[22-host-listen-AU.rpp](../../../Pitch-listening/22-host/22-host-listen-AU.rpp) · [22-host-listen-VST3.rpp](../../../Pitch-listening/22-host/22-host-listen-VST3.rpp)
 
 Открой файл через Finder в REAPER. В каждом формате запиши результат отдельно.
 

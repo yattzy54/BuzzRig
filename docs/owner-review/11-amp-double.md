@@ -8,19 +8,19 @@
 
 **01-A01**
 
-[A](../../../../Pitch-listening/11-amp-double/01-A01/A.wav) · [B](../../../../Pitch-listening/11-amp-double/01-A01/B.wav)
+[A](../../../Pitch-listening/11-amp-double/01-A01/A.wav) · [B](../../../Pitch-listening/11-amp-double/01-A01/B.wav)
 
 **02-A01**
 
-[A](../../../../Pitch-listening/11-amp-double/02-A01/A.wav) · [B](../../../../Pitch-listening/11-amp-double/02-A01/B.wav)
+[A](../../../Pitch-listening/11-amp-double/02-A01/A.wav) · [B](../../../Pitch-listening/11-amp-double/02-A01/B.wav)
 
 **03-B01**
 
-[A](../../../../Pitch-listening/11-amp-double/03-B01/A.wav) · [B](../../../../Pitch-listening/11-amp-double/03-B01/B.wav)
+[A](../../../Pitch-listening/11-amp-double/03-B01/A.wav) · [B](../../../Pitch-listening/11-amp-double/03-B01/B.wav)
 
 **04-B01**
 
-[A](../../../../Pitch-listening/11-amp-double/04-B01/A.wav) · [B](../../../../Pitch-listening/11-amp-double/04-B01/B.wav)
+[A](../../../Pitch-listening/11-amp-double/04-B01/A.wav) · [B](../../../Pitch-listening/11-amp-double/04-B01/B.wav)
 
 ## Мой ответ
 

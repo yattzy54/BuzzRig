@@ -8,7 +8,7 @@
 
 **Файлы**
 
-[01-clean-off](../../../../Pitch-listening/25-air/01-clean-off.wav) · [02-clean-air100](../../../../Pitch-listening/25-air/02-clean-air100.wav) · [03-clean-air100-cut300](../../../../Pitch-listening/25-air/03-clean-air100-cut300.wav) · [04-clean-air100-cut600](../../../../Pitch-listening/25-air/04-clean-air100-cut600.wav) · [05-highgain-off](../../../../Pitch-listening/25-air/05-highgain-off.wav) · [06-highgain-air100](../../../../Pitch-listening/25-air/06-highgain-air100.wav) · [07-highgain-air100-cut300](../../../../Pitch-listening/25-air/07-highgain-air100-cut300.wav) · [08-highgain-air100-cut600](../../../../Pitch-listening/25-air/08-highgain-air100-cut600.wav)
+[01-clean-off](../../../Pitch-listening/25-air/01-clean-off.wav) · [02-clean-air100](../../../Pitch-listening/25-air/02-clean-air100.wav) · [03-clean-air100-cut300](../../../Pitch-listening/25-air/03-clean-air100-cut300.wav) · [04-clean-air100-cut600](../../../Pitch-listening/25-air/04-clean-air100-cut600.wav) · [05-highgain-off](../../../Pitch-listening/25-air/05-highgain-off.wav) · [06-highgain-air100](../../../Pitch-listening/25-air/06-highgain-air100.wav) · [07-highgain-air100-cut300](../../../Pitch-listening/25-air/07-highgain-air100-cut300.wav) · [08-highgain-air100-cut600](../../../Pitch-listening/25-air/08-highgain-air100-cut600.wav)
 
 Air Mix добавляет к гитаре чистую октаву вверх. Она идёт мимо усилителя и кабинета, поэтому не искажается. Во всех файлах с AIR ручка стоит на 100 %, это её предел. По умолчанию она на 0 %, то есть эффект выключен.
 

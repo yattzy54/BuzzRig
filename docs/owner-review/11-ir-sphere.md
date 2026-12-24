@@ -8,7 +8,7 @@
 
 **Файлы**
 
-[01-with-ball](../../../../Pitch-listening/11-ir-sphere/01-with-ball.wav) · [02-without-ball](../../../../Pitch-listening/11-ir-sphere/02-without-ball.wav)
+[01-with-ball](../../../Pitch-listening/11-ir-sphere/01-with-ball.wav) · [02-without-ball](../../../Pitch-listening/11-ir-sphere/02-without-ball.wav)
 
 Одна и та же гитара, 24 секунды, громкость обоих файлов −19,6 LUFS.
 

@@ -8,7 +8,7 @@
 
 **Файлы**
 
-[01-off](../../../../Pitch-listening/19-synth-int/01-off.wav) · [02-lead](../../../../Pitch-listening/19-synth-int/02-lead.wav) · [03-bass](../../../../Pitch-listening/19-synth-int/03-bass.wav) · [04-pad](../../../../Pitch-listening/19-synth-int/04-pad.wav) · [05-dark](../../../../Pitch-listening/19-synth-int/05-dark.wav) · [06-bright](../../../../Pitch-listening/19-synth-int/06-bright.wav)
+[01-off](../../../Pitch-listening/19-synth-int/01-off.wav) · [02-lead](../../../Pitch-listening/19-synth-int/02-lead.wav) · [03-bass](../../../Pitch-listening/19-synth-int/03-bass.wav) · [04-pad](../../../Pitch-listening/19-synth-int/04-pad.wav) · [05-dark](../../../Pitch-listening/19-synth-int/05-dark.wav) · [06-bright](../../../Pitch-listening/19-synth-int/06-bright.wav)
 
 Начните с 01 и 02, затем сравните 03 и 04. Везде звучат первые 12 секунд одной записи DI_A01 через встроенный CLEAN с Gain 4 и кабинет A. После обработки я выровнял громкость постоянным усилением. Файлы WAV, 48 кГц, стерео, 24 бита. Разброс 0,15 LU. Рендер с блоком 512.
 

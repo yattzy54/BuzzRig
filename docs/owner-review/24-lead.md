@@ -8,7 +8,7 @@
 
 **Файлы**
 
-[1-LEAD-a-no-boost](../../../../Pitch-listening/24-lead/1-LEAD-a-no-boost.wav) · [1-LEAD-b-boost-as-it-comes](../../../../Pitch-listening/24-lead/1-LEAD-b-boost-as-it-comes.wav) · [1-LEAD-c-boost-stronger](../../../../Pitch-listening/24-lead/1-LEAD-c-boost-stronger.wav) · [2-NAM-a-no-boost](../../../../Pitch-listening/24-lead/2-NAM-a-no-boost.wav) · [2-NAM-b-boost-as-it-comes](../../../../Pitch-listening/24-lead/2-NAM-b-boost-as-it-comes.wav) · [2-NAM-c-boost-stronger](../../../../Pitch-listening/24-lead/2-NAM-c-boost-stronger.wav)
+[1-LEAD-a-no-boost](../../../Pitch-listening/24-lead/1-LEAD-a-no-boost.wav) · [1-LEAD-b-boost-as-it-comes](../../../Pitch-listening/24-lead/1-LEAD-b-boost-as-it-comes.wav) · [1-LEAD-c-boost-stronger](../../../Pitch-listening/24-lead/1-LEAD-c-boost-stronger.wav) · [2-NAM-a-no-boost](../../../Pitch-listening/24-lead/2-NAM-a-no-boost.wav) · [2-NAM-b-boost-as-it-comes](../../../Pitch-listening/24-lead/2-NAM-b-boost-as-it-comes.wav) · [2-NAM-c-boost-stronger](../../../Pitch-listening/24-lead/2-NAM-c-boost-stronger.wav)
 
 Одна и та же игра, 27 секунд. С 0 до 8 с рифф, с 8 до 18 с соло, дальше опять рифф.
 

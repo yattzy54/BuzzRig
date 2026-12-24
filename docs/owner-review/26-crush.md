@@ -8,7 +8,7 @@
 
 **Файлы**
 
-[01-off](../../../../Pitch-listening/26-crush/01-off.wav) · [02-bitcrusher-start](../../../../Pitch-listening/26-crush/02-bitcrusher-start.wav) · [03-radio-start](../../../../Pitch-listening/26-crush/03-radio-start.wav) · [04-bitcrusher-strong](../../../../Pitch-listening/26-crush/04-bitcrusher-strong.wav) · [05-radio-strong](../../../../Pitch-listening/26-crush/05-radio-strong.wav) · [06-bits-min](../../../../Pitch-listening/26-crush/06-bits-min.wav) · [07-rate-min](../../../../Pitch-listening/26-crush/07-rate-min.wav) · [08-note-decay](../../../../Pitch-listening/26-crush/08-note-decay.wav)
+[01-off](../../../Pitch-listening/26-crush/01-off.wav) · [02-bitcrusher-start](../../../Pitch-listening/26-crush/02-bitcrusher-start.wav) · [03-radio-start](../../../Pitch-listening/26-crush/03-radio-start.wav) · [04-bitcrusher-strong](../../../Pitch-listening/26-crush/04-bitcrusher-strong.wav) · [05-radio-strong](../../../Pitch-listening/26-crush/05-radio-strong.wav) · [06-bits-min](../../../Pitch-listening/26-crush/06-bits-min.wav) · [07-rate-min](../../../Pitch-listening/26-crush/07-rate-min.wav) · [08-note-decay](../../../Pitch-listening/26-crush/08-note-decay.wav)
 
 Bitcrusher делает звук грубым и цифровым, как у старого сэмплера. Главный вопрос: нужен ли он, если уже есть Radio. Поэтому слушайте парами: 02 и 03, затем 04 и 05.
 

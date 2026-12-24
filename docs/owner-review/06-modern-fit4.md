@@ -8,19 +8,19 @@
 
 **01-A02**
 
-[X](../../../../Pitch-listening/06-modern-fit4/01-A02/X.wav) · [Y](../../../../Pitch-listening/06-modern-fit4/01-A02/Y.wav) · [Z](../../../../Pitch-listening/06-modern-fit4/01-A02/Z.wav)
+[X](../../../Pitch-listening/06-modern-fit4/01-A02/X.wav) · [Y](../../../Pitch-listening/06-modern-fit4/01-A02/Y.wav) · [Z](../../../Pitch-listening/06-modern-fit4/01-A02/Z.wav)
 
 **02-B01**
 
-[X](../../../../Pitch-listening/06-modern-fit4/02-B01/X.wav) · [Y](../../../../Pitch-listening/06-modern-fit4/02-B01/Y.wav) · [Z](../../../../Pitch-listening/06-modern-fit4/02-B01/Z.wav)
+[X](../../../Pitch-listening/06-modern-fit4/02-B01/X.wav) · [Y](../../../Pitch-listening/06-modern-fit4/02-B01/Y.wav) · [Z](../../../Pitch-listening/06-modern-fit4/02-B01/Z.wav)
 
 **03-A06**
 
-[X](../../../../Pitch-listening/06-modern-fit4/03-A06/X.wav) · [Y](../../../../Pitch-listening/06-modern-fit4/03-A06/Y.wav) · [Z](../../../../Pitch-listening/06-modern-fit4/03-A06/Z.wav)
+[X](../../../Pitch-listening/06-modern-fit4/03-A06/X.wav) · [Y](../../../Pitch-listening/06-modern-fit4/03-A06/Y.wav) · [Z](../../../Pitch-listening/06-modern-fit4/03-A06/Z.wav)
 
 **04-A02-fuzz100**
 
-[X](../../../../Pitch-listening/06-modern-fit4/04-A02-fuzz100/X.wav) · [Y](../../../../Pitch-listening/06-modern-fit4/04-A02-fuzz100/Y.wav) · [Z](../../../../Pitch-listening/06-modern-fit4/04-A02-fuzz100/Z.wav)
+[X](../../../Pitch-listening/06-modern-fit4/04-A02-fuzz100/X.wav) · [Y](../../../Pitch-listening/06-modern-fit4/04-A02-fuzz100/Y.wav) · [Z](../../../Pitch-listening/06-modern-fit4/04-A02-fuzz100/Z.wav)
 
 ## Мой ответ
 

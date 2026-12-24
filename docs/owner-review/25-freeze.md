@@ -8,7 +8,7 @@
 
 **Файлы**
 
-[01-clean-off](../../../../Pitch-listening/25-freeze/01-clean-off.wav) · [02-clean-start](../../../../Pitch-listening/25-freeze/02-clean-start.wav) · [03-clean-hard](../../../../Pitch-listening/25-freeze/03-clean-hard.wav) · [04-clean-slow](../../../../Pitch-listening/25-freeze/04-clean-slow.wav) · [05-clean-space](../../../../Pitch-listening/25-freeze/05-clean-space.wav) · [06-gain-off](../../../../Pitch-listening/25-freeze/06-gain-off.wav) · [07-gain-start](../../../../Pitch-listening/25-freeze/07-gain-start.wav)
+[01-clean-off](../../../Pitch-listening/25-freeze/01-clean-off.wav) · [02-clean-start](../../../Pitch-listening/25-freeze/02-clean-start.wav) · [03-clean-hard](../../../Pitch-listening/25-freeze/03-clean-hard.wav) · [04-clean-slow](../../../Pitch-listening/25-freeze/04-clean-slow.wav) · [05-clean-space](../../../Pitch-listening/25-freeze/05-clean-space.wav) · [06-gain-off](../../../Pitch-listening/25-freeze/06-gain-off.wav) · [07-gain-start](../../../Pitch-listening/25-freeze/07-gain-start.wav)
 
 Вы играете аккорд, нажимаете HOLD, и он тянется, пока вы играете дальше поверх него. Это не FREEZE у Shimmer: тот держит хвост реверберации, а этот саму гитару.
 

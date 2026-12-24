@@ -8,7 +8,7 @@
 
 **Файлы**
 
-[01-SM57](../../../../Pitch-listening/11-cab-mics/examples/01-SM57.wav) · [02-e906](../../../../Pitch-listening/11-cab-mics/examples/02-e906.wav) · [03-MD421](../../../../Pitch-listening/11-cab-mics/examples/03-MD421.wav) · [04-RE20](../../../../Pitch-listening/11-cab-mics/examples/04-RE20.wav) · [05-U87](../../../../Pitch-listening/11-cab-mics/examples/05-U87.wav) · [06-RIBB](../../../../Pitch-listening/11-cab-mics/examples/06-RIBB.wav)
+[01-SM57](../../../Pitch-listening/11-cab-mics/examples/01-SM57.wav) · [02-e906](../../../Pitch-listening/11-cab-mics/examples/02-e906.wav) · [03-MD421](../../../Pitch-listening/11-cab-mics/examples/03-MD421.wav) · [04-RE20](../../../Pitch-listening/11-cab-mics/examples/04-RE20.wav) · [05-U87](../../../Pitch-listening/11-cab-mics/examples/05-U87.wav) · [06-RIBB](../../../Pitch-listening/11-cab-mics/examples/06-RIBB.wav)
 
 Откройте examples/ и переключайтесь между файлами на одном и том же месте. Везде играет одна запись гитары через BuzzRig Rhythm и закрытый кабинет 4×12. Позиция микрофона одна и та же. Меняется только модель микрофона и поправка громкости после записи. Примеры для личного сравнения, 48 кГц, около −20 LUFS.
 

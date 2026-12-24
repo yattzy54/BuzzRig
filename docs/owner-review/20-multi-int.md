@@ -8,7 +8,7 @@
 
 **Файлы**
 
-[01-off](../../../../Pitch-listening/20-multi-int/01-off.wav) · [02-default](../../../../Pitch-listening/20-multi-int/02-default.wav) · [03-pre](../../../../Pitch-listening/20-multi-int/03-pre.wav) · [04-duo](../../../../Pitch-listening/20-multi-int/04-duo.wav) · [05-choir](../../../../Pitch-listening/20-multi-int/05-choir.wav) · [06-only-voices](../../../../Pitch-listening/20-multi-int/06-only-voices.wav) · [07-riff-off](../../../../Pitch-listening/20-multi-int/07-riff-off.wav) · [08-riff-chordal](../../../../Pitch-listening/20-multi-int/08-riff-chordal.wav)
+[01-off](../../../Pitch-listening/20-multi-int/01-off.wav) · [02-default](../../../Pitch-listening/20-multi-int/02-default.wav) · [03-pre](../../../Pitch-listening/20-multi-int/03-pre.wav) · [04-duo](../../../Pitch-listening/20-multi-int/04-duo.wav) · [05-choir](../../../Pitch-listening/20-multi-int/05-choir.wav) · [06-only-voices](../../../Pitch-listening/20-multi-int/06-only-voices.wav) · [07-riff-off](../../../Pitch-listening/20-multi-int/07-riff-off.wav) · [08-riff-chordal](../../../Pitch-listening/20-multi-int/08-riff-chordal.wav)
 
 Начните с 01 и 02, затем сравните 02 и 03. Файлы 01–06 — мелодия из записи DI_A04 (7,6–21,1 с), 07 и 08 — рифф из DI_A02 (15,5–27,5 с). Звук: программа «Modern Rhythm (High-Gain)», встроенный усилитель и кабинеты. Громкость выровнена постоянным усилением, −23,0 LUFS у всех файлов. WAV, 48 кГц, стерео, 24 бита.
 

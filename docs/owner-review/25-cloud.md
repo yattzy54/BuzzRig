@@ -8,7 +8,7 @@
 
 **Файлы**
 
-[01-gain-off](../../../../Pitch-listening/25-cloud/01-gain-off.wav) · [02-gain-default](../../../../Pitch-listening/25-cloud/02-gain-default.wav) · [03-gain-dense-wide](../../../../Pitch-listening/25-cloud/03-gain-dense-wide.wav) · [04-gain-sparse-drops](../../../../Pitch-listening/25-cloud/04-gain-sparse-drops.wav) · [05-clean-off](../../../../Pitch-listening/25-cloud/05-clean-off.wav) · [06-clean-haze](../../../../Pitch-listening/25-cloud/06-clean-haze.wav) · [07-cloud-then-radio](../../../../Pitch-listening/25-cloud/07-cloud-then-radio.wav) · [08-radio-then-cloud](../../../../Pitch-listening/25-cloud/08-radio-then-cloud.wav)
+[01-gain-off](../../../Pitch-listening/25-cloud/01-gain-off.wav) · [02-gain-default](../../../Pitch-listening/25-cloud/02-gain-default.wav) · [03-gain-dense-wide](../../../Pitch-listening/25-cloud/03-gain-dense-wide.wav) · [04-gain-sparse-drops](../../../Pitch-listening/25-cloud/04-gain-sparse-drops.wav) · [05-clean-off](../../../Pitch-listening/25-cloud/05-clean-off.wav) · [06-clean-haze](../../../Pitch-listening/25-cloud/06-clean-haze.wav) · [07-cloud-then-radio](../../../Pitch-listening/25-cloud/07-cloud-then-radio.wav) · [08-radio-then-cloud](../../../Pitch-listening/25-cloud/08-radio-then-cloud.wav)
 
 Grain Cloud всё время записывает последнюю секунду игры и возвращает её множеством коротких кусочков внахлёст. За нотой появляется размытый широкий шлейф, без ритма и без сдвига высоты.
 

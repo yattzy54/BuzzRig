@@ -8,15 +8,15 @@
 
 **01-A05**
 
-[X](../../../../Pitch-listening/11-cln-cab/01-A05/X.wav) · [Y](../../../../Pitch-listening/11-cln-cab/01-A05/Y.wav) · [Z](../../../../Pitch-listening/11-cln-cab/01-A05/Z.wav)
+[X](../../../Pitch-listening/11-cln-cab/01-A05/X.wav) · [Y](../../../Pitch-listening/11-cln-cab/01-A05/Y.wav) · [Z](../../../Pitch-listening/11-cln-cab/01-A05/Z.wav)
 
 **02-B02**
 
-[X](../../../../Pitch-listening/11-cln-cab/02-B02/X.wav) · [Y](../../../../Pitch-listening/11-cln-cab/02-B02/Y.wav) · [Z](../../../../Pitch-listening/11-cln-cab/02-B02/Z.wav)
+[X](../../../Pitch-listening/11-cln-cab/02-B02/X.wav) · [Y](../../../Pitch-listening/11-cln-cab/02-B02/Y.wav) · [Z](../../../Pitch-listening/11-cln-cab/02-B02/Z.wav)
 
 **03-A03**
 
-[X](../../../../Pitch-listening/11-cln-cab/03-A03/X.wav) · [Y](../../../../Pitch-listening/11-cln-cab/03-A03/Y.wav) · [Z](../../../../Pitch-listening/11-cln-cab/03-A03/Z.wav)
+[X](../../../Pitch-listening/11-cln-cab/03-A03/X.wav) · [Y](../../../Pitch-listening/11-cln-cab/03-A03/Y.wav) · [Z](../../../Pitch-listening/11-cln-cab/03-A03/Z.wav)
 
 ## Мой ответ
 
