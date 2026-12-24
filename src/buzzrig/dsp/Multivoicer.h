@@ -56,6 +56,8 @@ struct VoiceParams {
     int semitones = 0;     // Chordal: -12..12
     float levelDb = 0.0f;  // kMinLevelDb = silent .. kMaxLevelDb; never changes another voice
     float pan = 0.0f;      // -1 = left .. 1 = right, equal power
+    float detuneCents = 0.0f; // -50..50, added to the global spread
+    float delayMs = 0.0f;     // 0..50, after Humanize and the note envelope
 };
 inline constexpr int kMaxDegree = 7, kMaxSemitones = 12;
 inline constexpr float kMinLevelDb = -60.0f, kMaxLevelDb = 6.0f;
@@ -273,6 +275,7 @@ public:
         for (auto& v : voice_) {
             v.engine.prepare(sampleRate_, 1, polypitch::QualityMode::Tight);
             v.line.assign(kLineSize, 0.0f);
+            v.timing.prepare(sampleRate_);
             v.gain.setTime(sampleRate_, 1.0);
         }
         latency_ = voice_[0].engine.getLatencySamples();
@@ -302,6 +305,7 @@ public:
             auto& v = voice_[static_cast<size_t>(k)];
             v.engine.reset();
             std::fill(v.line.begin(), v.line.end(), 0.0f);
+            v.timing.clear();
             v.write = 0;
             v.running = false;
             v.gain.snap(0.0f);
@@ -338,6 +342,10 @@ public:
             v.semitones = std::clamp(v.semitones, -kMaxSemitones, kMaxSemitones);
             v.levelDb = std::clamp(v.levelDb, kMinLevelDb, kMaxLevelDb);
             v.pan = std::clamp(v.pan, -1.0f, 1.0f);
+            v.detuneCents = std::clamp(v.detuneCents, -50.0f, 50.0f);
+            v.delayMs = std::isfinite(v.delayMs) ? std::clamp(v.delayMs, 0.0f, 50.0f) : 0.0f;
+            if (before.ownVoices && !params_.ownVoices)
+                voice_[k].timing.clear();
             auto& level = voice_[k].level;
             if (!params_.ownVoices)
                 level.target = 1.0f;
@@ -373,6 +381,17 @@ public:
         if (playing_ && !playing)
             releaseAll();
         playing_ = playing;
+    }
+
+    // State restore on the audio thread. Do not disturb dry compensation or old zero-delay sessions.
+    void discardVoiceDelays() noexcept {
+        bool delayed = false;
+        for (auto& v : voice_) {
+            delayed |= v.timing.delayed();
+            v.timing.clear();
+        }
+        if (delayed)
+            releaseAll();
     }
 
     void releaseAll() noexcept {
@@ -442,7 +461,60 @@ private:
     static constexpr int kLineSize = 4096; // > 15 ms at 192 kHz
     static constexpr double kFrameSeconds = 0.085;
 
+    // Delay the enveloped signal: even a MIDI note shorter than the delay comes out intact.
+    // Keep history at zero too. Two stationary taps avoid a pitch sweep when the time jumps.
+    struct VoiceDelay {
+        std::vector<float> line;
+        int write = 0, valid = 0, tap = 0, previous = 0;
+        float fade = 1.0f;
+        Ramp gate;
+
+        void prepare(double rate) {
+            line.resize(static_cast<size_t>(std::ceil(0.050 * rate)) + 1);
+            gate.setTime(rate, 0.005);
+        }
+        void clear() noexcept {
+            write = valid = tap = previous = 0;
+            fade = 1.0f;
+            gate.snap(1.0f);
+        }
+        bool delayed() const noexcept { return tap != 0 || fade < 1.0f; }
+
+        void target(int samples, bool enabled) noexcept {
+            if (valid == 0)
+                tap = samples;
+            if (samples != tap && fade >= 1.0f) {
+                previous = tap;
+                tap = samples;
+                fade = 0.0f;
+            }
+            gate.target = enabled || !delayed() ? 1.0f : 0.0f;
+        }
+
+        float read(int age) const noexcept {
+            if (age > valid) return 0.0f;
+            const int pos = write - age;
+            return line[static_cast<size_t>(pos < 0 ? pos + static_cast<int>(line.size()) : pos)];
+        }
+
+        float process(float x, float fadeStep) noexcept {
+            line[static_cast<size_t>(write)] = x;
+            float y = read(tap);
+            if (fade < 1.0f) {
+                const float old = read(previous);
+                y = old + fade * (y - old);
+                fade = std::min(1.0f, fade + fadeStep);
+            }
+            if (++write == static_cast<int>(line.size())) write = 0;
+            valid = std::min(valid + 1, static_cast<int>(line.size()) - 1);
+            const float g = gate.next();
+            if (g == 0.0f) valid = 0;
+            return y * g;
+        }
+    };
+
     struct Voice {
+        VoiceDelay timing;
         polypitch::PolyPitchEngine engine;
         std::vector<float> line; // humanize delay
         int write = 0, delay = 0, oldDelay = 0;
@@ -470,8 +542,10 @@ private:
 
         if (!params_.bypass && bypassed_) { // re-enabled: the tracker was not fed
             tracker_.reset();
-            for (auto& v : voice_)
+            for (auto& v : voice_) {
+                v.timing.clear();
                 v.running = false;
+            }
             bypassed_ = false;
         }
         bypassFade_.target = params_.bypass ? 0.0f : 1.0f;
@@ -547,7 +621,7 @@ private:
     }
 
     static bool isUnison(int shift, float cents) noexcept { // |ratio - 1| <= 1e-3, the bound of PolyPitchEngine
-        return shift == 0 && std::abs(cents) < 1.75f;
+        return std::abs(static_cast<float>(shift) * 100.0f + cents) < 1.75f;
     }
 
     void updateTargets() noexcept {
@@ -567,8 +641,16 @@ private:
                 shift = foldShift(target - played_);
             }
             const float position = detunePosition(params_, k);
-            const float cents = used ? position * params_.detuneCents : (v.swapLeft > 0 ? v.nextCents : v.cents);
-            if (params_.ownVoices && v.running && (v.swapLeft > 0 || isUnison(shift, cents) != isUnison(v.shift, v.cents))) {
+            const auto& settings = params_.voice[static_cast<size_t>(k)];
+            float cents = used ? position * params_.detuneCents : (v.swapLeft > 0 ? v.nextCents : v.cents);
+            if (params_.ownVoices) {
+                if (used) cents += settings.detuneCents;
+                v.timing.target(static_cast<int>(std::lround(sampleRate_ * 0.001 * settings.delayMs)), used && armed_);
+            }
+            // A jump across zero on a unison voice can pass through the HPF threshold inside the glide.
+            const bool crosses = shift == 0 && v.shift == 0 && cents * v.cents < 0.0f;
+            if (params_.ownVoices && v.running
+                && (v.swapLeft > 0 || crosses || isUnison(shift, cents) != isUnison(v.shift, v.cents))) {
                 // PolyPitchEngine switches its high-pass off at ratio 1, per process() call and with a jump. Unison is
                 // an ordinary interval here, so the voice goes there and back through a short silence and a restart.
                 if (v.swapLeft == 0)
@@ -608,8 +690,10 @@ private:
 
         for (int k = 0; k < kVoices; ++k) {
             auto& v = voice_[static_cast<size_t>(k)];
-            const bool need = !bypassed_ && (isVoiceOn(params_, k) || v.gain.value > 0.0f);
+            const bool fadingTail = v.timing.delayed() && v.timing.gate.value > 0.0f && v.timing.valid > 0;
+            const bool need = !bypassed_ && (isVoiceOn(params_, k) || v.gain.value > 0.0f || fadingTail);
             if (!need) {
+                v.timing.clear();
                 v.running = false;
                 v.gain.snap(0.0f);
                 v.swapLeft = 0;
@@ -693,6 +777,8 @@ private:
                 v.gain.next(gainStep);
             }
             y *= v.gain.value;
+            if (params_.ownVoices)
+                y = v.timing.process(y, humanFadeStep_);
             y *= v.level.next(panStep_);
             peak = std::max(peak, std::abs(y));
             v.left += std::clamp(pan[0] - v.left, -panStep_, panStep_);

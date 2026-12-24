@@ -425,6 +425,139 @@ const char* kOldState = R"(<MULTIVOICER_SATELLITE><PARAM id="bypass" value="0.0"
 <PARAM id="scale" value="0.0"/><PARAM id="voices" value="2.0"/></MULTIVOICER_SATELLITE>)";
 const char* kOldPreset = R"({"schemaVersion":1,"module":"multivoicer","params":{"key":"A","scale":"Major","voices":2,"detune":50,"mix":60},"assets":[]})";
 
+// 20-voice-time. Bounds fixed before measuring: <=5 ct, exact rounded samples,
+// peak step <=1.25 times steady, silence below 1e-6 after the documented releases.
+void timing() {
+    for (const int sr : {44100, 48000, 96000}) {
+        const auto tone = sine(57, sr, sr);
+        double cents = 0, worst = 0;
+        bool exact = true, present = true;
+        std::string bad;
+        for (size_t k = 0; k < 4; ++k) {
+            auto p = single(4, 7, Mode::Chordal);
+            std::swap(p.voice[0], p.voice[k]);
+            p.humanize = Humanize::High;
+            p.detuneCents = 50;
+            // Keep the global spread but isolate this voice for measurement.
+            for (size_t j = 0; j < 4; ++j) {
+                p.voice[j].on = true;
+                if (j != k) p.voice[j].levelDb = kMinLevelDb;
+            }
+            constexpr int spread[] = {-50, 50, -25, 25};
+            for (const int offset : {-50, 50}) {
+                p.voice[k].detuneCents = float(offset);
+                p.voice[k].delayMs = 0;
+                const auto ref = play(p, tone, sr, 0, 1).l;
+                const double target = hz(64 + (offset + spread[k]) / 100.0);
+                present &= amplitude(ref, sr / 2, sr / 2, target, sr) > 0.1;
+                cents = std::max(cents, std::abs(centsOff(ref, sr / 2, sr / 2, target, sr)));
+                const double ms = offset > 0 ? 50.0 : 13.7;
+                p.voice[k].delayMs = float(ms);
+                const auto late = play(p, tone, sr, 0, 1).l;
+                const int d = int(std::lround(sr * ms / 1000.0));
+                for (int i = 0; i < sr; ++i)
+                    exact &= late[size_t(i)] == (i < d ? 0.0f : ref[size_t(i - d)]);
+            }
+
+            // Jumps both ways followed by a sweep across the range, also across unison.
+            for (int kind : {0, 1, 2}) {
+                auto q = single(2, kind == 2 ? 0 : 3, Mode::Chordal);
+                std::swap(q.voice[0], q.voice[k]);
+                const auto y = play(q, sine(57, sr, sr * 2), sr, 64, 1, {}, [&](Params& a, int pos) {
+                    const double t = double(pos) / sr;
+                    const float u = t < 0.5 ? 0.0f : t < 1 ? 1.0f : std::clamp(float((t - 1.25) * 2), 0.0f, 1.0f);
+                    if (kind == 0) a.voice[k].delayMs = 50 * u;
+                    else a.voice[k].detuneCents = std::round(100 * u - 50);
+                }).l;
+                const double steady = std::max(maxStep(y, sr / 4, sr / 2), maxStep(y, 3 * sr / 4, sr));
+                const double ratio = maxStep(y, sr / 2, sr * 2) / steady;
+                if (!(ratio <= 1.25)) bad += std::to_string(k) + "/" + std::to_string(kind) + "=" + num(ratio) + " ";
+                worst = std::max(worst, ratio);
+            }
+        }
+        check(present && cents <= 5 && exact, "Time1 " + num(sr) + " Hz, summed detune and exact delay", num(cents) + " ct");
+        check(bad.empty(), "Time2 " + num(sr) + " Hz, steps and sweeps", num(worst) + " " + bad);
+
+        auto p = single(2, 3, Mode::Midi);
+        p.voice[0].delayMs = 50;
+        p.voice[0].detuneCents = 25;
+        const int at = sr / 2, off = at + sr / 100, d = sr / 20;
+        const std::vector<Key> keys{{at, 0x90, 64, 90}, {off, 0x80, 64, 0}};
+        const auto y = play(p, tone, sr, 0, 1, keys).l;
+        check(peakOf(Buf(y.begin(), y.begin() + at + d)) == 0 && peakOf(y) > 0.05
+                  && peakOf(Buf(y.begin() + off + sr * 81 / 1000, y.end())) < 1e-6,
+              "Time3 delayed 10 ms MIDI note survives release");
+        const auto sustained = play(p, tone, sr, 512, 1, {{0, 0x90, 64, 90}}).l;
+        const double f = hz(64.25);
+        check(amplitude(sustained, at, at, f, sr) > 0.1 && std::abs(centsOff(sustained, at, at, f, sr)) <= 5,
+              "Time4 MIDI detune");
+        p.mode = Mode::Diatonic;
+        const int latency = sr == 96000 ? 1023 : 511;
+        for (bool bypass : {false, true}) {
+            p.bypass = bypass;
+            p.mixPct = bypass ? 100.0f : 0.0f;
+            auto core = std::make_unique<Multivoicer>();
+            const auto dry = play(p, tone, sr, 0, 1, {}, {}, core.get()).l;
+            check(core->getLatencySamples() == latency && std::equal(dry.begin() + latency, dry.end(), tone.begin()),
+                  "Time5 dry and bypass keep PDC", std::to_string(latency));
+        }
+    }
+}
+
+void delayedTail() {
+    const auto x = sine(57, 48000, 48000);
+    struct Head : juce::AudioPlayHead {
+        bool running = true;
+        juce::Optional<PositionInfo> getPosition() const override {
+            PositionInfo info;
+            info.setIsPlaying(running);
+            return info;
+        }
+    };
+    for (int event = 0; event < 6; ++event) {
+        Head head;
+        Satellite s;
+        s.setPlayHead(&head);
+        set(s, "mode", 2);
+        set(s, "mix", 100);
+        set(s, "v1_delay", 50);
+        set(s, "v2_on", 0);
+        set(s, "v3_on", 0);
+        const auto state = saved(s);
+        s.prepareToPlay(48000, 512);
+        juce::MidiBuffer midi;
+        midi.addEvent(juce::MidiMessage::noteOn(1, 64, 0.8f), 0);
+        auto y = x;
+        juce::AudioBuffer<float> b(2, 512);
+        constexpr int cut = 512 * 40, resume = cut + 512 * 8;
+        for (int pos = 0; pos + 512 <= 48000; pos += 512) {
+            if (pos == cut) {
+                if (event == 0) set(s, "v1_on", 0);
+                if (event == 1) load(s, state);
+                if (event == 2) s.reset();
+                if (event == 3) set(s, "bypass", 1);
+                if (event == 5) head.running = false;
+                if (event == 4) midi.addEvent(juce::MidiMessage::allNotesOff(1), 0);
+            }
+            if (pos == resume) {
+                set(s, "bypass", 0);
+                set(s, "v1_on", 1);
+            }
+            for (int c = 0; c < 2; ++c) b.copyFrom(c, 0, x.data() + pos, 512);
+            g_armed = true;
+            s.processBlock(b, midi);
+            g_armed = false;
+            midi.clear();
+            std::copy_n(b.getReadPointer(0), 512, y.begin() + pos);
+        }
+        const bool quiet = event == 3 ? std::equal(y.begin() + cut + 2400, y.begin() + resume, x.begin() + cut + 2400 - 511)
+                                      : peakOf(Buf(y.begin() + cut + 2400, y.begin() + resume)) < 1e-6;
+        check(quiet && peakOf(Buf(y.begin(), y.begin() + cut)) > 0.05 && g_allocs == 0
+                  && peakOf(Buf(y.begin() + resume + 512, y.begin() + resume + 2300)) < 1e-6,
+              "Time6 mute and no stale delayed voice on resume", std::to_string(event));
+    }
+}
+
 void satellite() {
     const auto x = line(48000.0, 43200);
     Satellite fresh;
@@ -437,7 +570,7 @@ void satellite() {
         if (p->paramID != juce::String(want.id) || p->getVersionHint() != (i < 9 ? 1 : 2) || std::abs(p->convertFrom0to1(p->getDefaultValue()) - float(want.def)) > 1.0e-4f)
             wrong += want.id + " ";
     }
-    check(list.size() == 29 && wrong.empty(), "S1 nine old parameters first with hint 1, twenty new ones with hint 2", wrong);
+    check(list.size() == 37 && wrong.empty(), "S1 nine old parameters first with hint 1, twenty-eight new ones with hint 2", wrong);
     {
         const Params p = fresh.currentParams(), core = own();
         bool same = p.ownVoices;
@@ -497,6 +630,8 @@ void satellite() {
     Satellite n;
     set(n, "v1_degree", 0); set(n, "v1_pan", -100); set(n, "v2_on", 0); set(n, "v3_semitones", -7); set(n, "v3_level", -7.35f);
     set(n, "v4_on", 1); set(n, "v4_level", -60); set(n, "v4_pan", 100);
+    set(n, "v1_detune", -50); set(n, "v1_delay", 13.7f);
+    set(n, "v3_detune", 37); set(n, "v3_delay", 50);
     Satellite m, j;
     load(m, saved(n));
     check(m.hasOwnVoices() && saved(m) == saved(n) && m.exportPresetJson() == n.exportPresetJson(), "S9 state: saved, loaded, saved, byte for byte");
@@ -510,6 +645,8 @@ void satellite() {
                             R"({"schemaVersion":1,"module":"multivoicer","params":{"v1_level":7}})", R"({"schemaVersion":1,"module":"multivoicer","params":{"v1_degree":"0"}})"})
         check(!n.importPresetJson(bad, error) && n.exportPresetJson() == before && n.hasOwnVoices(), std::string("S13 rejected without changes: ") + bad);
     load(n, blob(kOldState));
+    check(n.currentParams().voice[0].delayMs == 0 && n.currentParams().voice[2].detuneCents == 0,
+          "S14a missing timing fields reset after loading an old project");
     check(!n.hasOwnVoices() && render(n, x).l == want.l, "S14 an old state over an edited instance");
     check(g_allocs == 0, "S15 no operator new in processBlock", std::to_string(g_allocs));
 
@@ -528,7 +665,7 @@ void satellite() {
     Satellite wild;
     juce::Random random(7);
     const auto noisy = render(wild, line(48000.0, 48000 * 6), false, [&](int) {
-        auto* q = wild.getParameters()[random.nextInt(29)];
+        auto* q = wild.getParameters()[random.nextInt(wild.getParameters().size())];
         q->setValueNotifyingHost(random.nextInt(4) == 0 ? float(random.nextInt(2)) : random.nextFloat());
     });
     bool finite = true;
@@ -541,7 +678,8 @@ void satellite() {
     old.editVoices();
     ed->refresh();
     check(oldShown && ed->voiceControlsShown() && ed->laneText(0) == "3rd up" && ed->voiceText(0, 0) == "3rd up" && ed->voiceText(0, 2) == "LEVEL 1.8 dB"
-              && ed->voiceText(1, 3) == "PAN R100",
+              && ed->voiceText(1, 3) == "PAN R100" && ed->voiceText(0, 4).startsWith("DETUNE ")
+              && ed->voiceText(3, 5).startsWith("DELAY "),
           "S18 editor: VOICES of an old state, then the controls of each voice", (ed->laneText(0) + "|" + ed->voiceText(0, 0) + "|" + ed->voiceText(0, 2) + "|" + ed->voiceText(1, 3)).toStdString());
 }
 
@@ -549,7 +687,7 @@ void stage() {
     card::ParamList list;
     std::string error;
     const bool ok = MultivoicerStage::append(list, "mv_", 13, error) && list.size() == 9 && MultivoicerStage::appendVoices(list, "mv_", 18, error);
-    bool good = ok && list.size() == 29;
+    bool good = ok && list.size() == 37;
     for (std::size_t i = 9; good && i < list.size(); ++i)
         good = list[i]->paramID == "mv_" + juce::String(card::multivoicerVoicesDesc().params[i - 9].id) && list[i]->getVersionHint() == 18
                && list[i]->getName(99).startsWith("MULTIVOICER Voice ");
@@ -566,7 +704,7 @@ void stage() {
         const auto b = Params{}.voice[k];
         same = same && a.on == b.on && a.degree == b.degree && a.semitones == b.semitones && a.levelDb == b.levelDb && a.pan == b.pan;
         for (int f = 0; f < card::kVoiceFields; ++f)
-            same = same && std::abs(MultivoicerStage::rawOf(a, f) - raw(("mv_v" + std::to_string(k + 1) + std::array{"_on", "_degree", "_semitones", "_level", "_pan"}[std::size_t(f)]).c_str())) < 1.0e-4f;
+            same = same && std::abs(MultivoicerStage::rawOf(a, f) - raw(("mv_v" + std::to_string(k + 1) + std::array{"_on", "_degree", "_semitones", "_level", "_pan", "_detune", "_delay"}[std::size_t(f)]).c_str())) < 1.0e-4f;
     }
     check(same, "T2 readVoices() and rawOf()");
 
@@ -629,6 +767,8 @@ int main() {
     clicks();
     blocks();
     midi();
+    timing();
+    delayedTail();
     satellite();
     stage();
     std::printf("%d PASS, %d FAIL\n", g_pass, g_fail);

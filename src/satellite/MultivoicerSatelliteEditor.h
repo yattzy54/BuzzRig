@@ -103,7 +103,7 @@ public:
         addSwitch(human_[1], "LOW 5 ms", "humanize", 1);
         addSwitch(human_[2], "HIGH 15 ms", "humanize", 2);
 
-        // The voices: ON, interval of the mode (degree or semitones), LEVEL, PAN.
+        // The voices: ON, interval of the mode (degree or semitones), LEVEL, PAN, DETUNE, DELAY.
         const auto voices = card::multivoicerVoicesDesc();
         for (size_t k = 0; k < voiceUi_.size(); ++k) {
             auto& ui = voiceUi_[k];
@@ -112,8 +112,8 @@ public:
             ui.on.setClickingTogglesState(true);
             addChildComponent(ui.on);
             ui.onAttach = std::make_unique<juce::ButtonParameterAttachment>(*apvts.getParameter(id(card::kVoiceOn)), ui.on);
-            const char* prefix[] = {"", "", "LEVEL ", "PAN "};
-            const char* suffix[] = {"", " st", " dB", ""};
+            const char* prefix[] = {"", "", "LEVEL ", "PAN ", "DETUNE ", "DELAY "};
+            const char* suffix[] = {"", " st", " dB", "", " ct", " ms"};
             for (size_t i = 0; i < ui.bars.size(); ++i) {
                 auto& s = ui.bars[i];
                 auto* param = apvts.getParameter(id(i + 1));
@@ -134,7 +134,7 @@ public:
             }
         }
         editVoices_.setButtonText("EDIT VOICES");
-        editVoices_.setTooltip("Interval, level and pan for every voice. The sound stays; VOICES and its automation stop acting");
+        editVoices_.setTooltip("Edit each voice including detune and delay. VOICES automation stops acting.");
         editVoices_.onClick = [this] { proc_.editVoices(); refresh(); };
         addChildComponent(editVoices_);
 
@@ -155,7 +155,7 @@ public:
         }
         pdcLabel_.setJustificationType(juce::Justification::centredRight);
         embedSliderBoxFonts(*this);
-        setSize(720, 580);
+        setSize(720, 636);
         refresh();
         startTimerHz(15);
     }
@@ -239,7 +239,7 @@ public:
         for (auto& b : human_)
             b.setBounds(h.removeFromLeft(92).reduced(1, 0));
         area.removeFromBottom(8);
-        const auto edit = area.removeFromBottom(112);
+        const auto edit = area.removeFromBottom(168);
         editVoices_.setBounds(edit.withSizeKeepingCentre(160, 30));
         for (size_t k = 0; k < voiceUi_.size(); ++k) {
             const int w = (edit.getWidth() - 16) / static_cast<int>(voiceUi_.size());
@@ -249,8 +249,8 @@ public:
             const auto interval = c.removeFromTop(28).reduced(0, 2);
             ui.bars[0].setBounds(interval);
             ui.bars[1].setBounds(interval);
-            ui.bars[2].setBounds(c.removeFromTop(28).reduced(0, 2));
-            ui.bars[3].setBounds(c.removeFromTop(28).reduced(0, 2));
+            for (size_t i = 2; i < ui.bars.size(); ++i)
+                ui.bars[i].setBounds(c.removeFromTop(28).reduced(0, 2));
         }
         area.removeFromBottom(4);
         laneArea_ = area.removeFromBottom(144);
@@ -339,8 +339,8 @@ private:
             ui.on.setVisible(own);
             ui.bars[0].setVisible(own && mode_ == 0);
             ui.bars[1].setVisible(own && mode_ == 1);
-            ui.bars[2].setVisible(own);
-            ui.bars[3].setVisible(own);
+            for (size_t i = 2; i < ui.bars.size(); ++i)
+                ui.bars[i].setVisible(own);
         }
         for (auto* b : {&modeButtons_[0], &modeButtons_[1], &modeButtons_[2], &position_[0], &position_[1],
                         &human_[0], &human_[1], &human_[2]})
@@ -398,8 +398,8 @@ private:
     struct VoiceUi {
         juce::TextButton on;
         std::unique_ptr<juce::ButtonParameterAttachment> onAttach;
-        std::array<juce::Slider, 4> bars; // degree, semitones, level, pan
-        std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 4> barAttach;
+        std::array<juce::Slider, card::kVoiceFields - 1> bars;
+        std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, card::kVoiceFields - 1> barAttach;
     };
     std::array<VoiceUi, multivoice::kVoices> voiceUi_;
     juce::TextButton editVoices_;

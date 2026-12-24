@@ -43,7 +43,7 @@ inline constexpr const char* kVoiceLaw = "voiceLaw"; // attribute of a state, to
 inline constexpr const char* kVoiceLawOwn = "own";
 
 inline constexpr int kVoiceCount = 4;
-enum VoiceField { kVoiceOn = 0, kVoiceDegree, kVoiceSemitones, kVoiceLevel, kVoicePan, kVoiceFields };
+enum VoiceField { kVoiceOn = 0, kVoiceDegree, kVoiceSemitones, kVoiceLevel, kVoicePan, kVoiceDetune, kVoiceDelay, kVoiceFields };
 
 // Parameter i of multivoicerVoicesDesc() is field i % kVoiceFields of voice i / kVoiceFields.
 inline ModuleDesc multivoicerVoicesDesc() {
@@ -63,6 +63,8 @@ inline ModuleDesc multivoicerVoicesDesc() {
         d.params.push_back({v + "semitones", ParamKind::Int, -12, 12, def.semitones, {}});
         d.params.push_back({v + "level", ParamKind::Float, -60, 6, 0, {}});
         d.params.push_back({v + "pan", ParamKind::Float, -100, 100, def.pan, {}});
+        d.params.push_back({v + "detune", ParamKind::Float, -50, 50, 0, {}});
+        d.params.push_back({v + "delay", ParamKind::Float, 0, 50, 0, {}});
     }
     return d;
 }
@@ -90,6 +92,8 @@ inline RegisterOptions multivoicerVoicesOptions(const std::string& idPrefix, int
         // 0.01 dB: a converted old state keeps its level; the skew gives the range around 0 dB most of the travel
         o.info.push_back({v + "Level", "dB", 0.01, 2.0, std::numeric_limits<double>::infinity(), levelText, levelValue});
         o.info.push_back({v + "Pan", "", 1.0, 1.0, std::numeric_limits<double>::infinity(), panText, panValue});
+        o.info.push_back({v + "Detune", "ct", 1.0, 1.0});
+        o.info.push_back({v + "Delay", "ms", 0.1, 1.0});
     }
     return o;
 }

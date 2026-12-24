@@ -54,22 +54,24 @@ public:
         return card::appendModuleParams(list, card::multivoicerVoicesDesc(), options, error);
     }
 
-    static multivoice::VoiceParams voiceFromRaw(float on, float degree, float semitones, float level, float pan) noexcept {
+    static multivoice::VoiceParams voiceFromRaw(float on, float degree, float semitones, float level, float pan,
+                                               float detune, float delay) noexcept {
         return {on >= 0.5f, static_cast<int>(std::lround(degree)) - multivoice::kMaxDegree, static_cast<int>(std::lround(semitones)),
                 std::round(level * 100.0f) / 100.0f, // the step of the parameter, without the rounding error of its range
-                pan / 100.0f};
+                pan / 100.0f, std::round(detune), std::round(delay * 10.0f) / 10.0f};
     }
 
     // For the parameters registered by appendVoices() with the prefix "mv_"; the caller sets p.ownVoices by the law of the state.
     template <typename Read>
     static void readVoices(Params& p, Read&& read) noexcept {
         static constexpr const char* ids[kVoices][card::kVoiceFields] = {
-            {"mv_v1_on", "mv_v1_degree", "mv_v1_semitones", "mv_v1_level", "mv_v1_pan"},
-            {"mv_v2_on", "mv_v2_degree", "mv_v2_semitones", "mv_v2_level", "mv_v2_pan"},
-            {"mv_v3_on", "mv_v3_degree", "mv_v3_semitones", "mv_v3_level", "mv_v3_pan"},
-            {"mv_v4_on", "mv_v4_degree", "mv_v4_semitones", "mv_v4_level", "mv_v4_pan"}};
+            {"mv_v1_on", "mv_v1_degree", "mv_v1_semitones", "mv_v1_level", "mv_v1_pan", "mv_v1_detune", "mv_v1_delay"},
+            {"mv_v2_on", "mv_v2_degree", "mv_v2_semitones", "mv_v2_level", "mv_v2_pan", "mv_v2_detune", "mv_v2_delay"},
+            {"mv_v3_on", "mv_v3_degree", "mv_v3_semitones", "mv_v3_level", "mv_v3_pan", "mv_v3_detune", "mv_v3_delay"},
+            {"mv_v4_on", "mv_v4_degree", "mv_v4_semitones", "mv_v4_level", "mv_v4_pan", "mv_v4_detune", "mv_v4_delay"}};
         for (std::size_t k = 0; k < p.voice.size(); ++k)
-            p.voice[k] = voiceFromRaw(read(ids[k][0]), read(ids[k][1]), read(ids[k][2]), read(ids[k][3]), read(ids[k][4]));
+            p.voice[k] = voiceFromRaw(read(ids[k][0]), read(ids[k][1]), read(ids[k][2]), read(ids[k][3]), read(ids[k][4]),
+                                      read(ids[k][5]), read(ids[k][6]));
     }
 
     // Raw value of field `field` of a voice, for writing converted voices (multivoice::toOwnVoices) to the parameters.
@@ -79,7 +81,10 @@ public:
             case card::kVoiceDegree:    return static_cast<float>(v.degree + multivoice::kMaxDegree);
             case card::kVoiceSemitones: return static_cast<float>(v.semitones);
             case card::kVoiceLevel:     return v.levelDb;
-            default:                    return v.pan * 100.0f;
+            case card::kVoicePan:       return v.pan * 100.0f;
+            case card::kVoiceDetune:    return v.detuneCents;
+            case card::kVoiceDelay:     return v.delayMs;
+            default:                    return 0.0f;
         }
     }
 
@@ -100,7 +105,7 @@ public:
         return p;
     }
 
-    static constexpr double tailSeconds() noexcept { return 0.05; } // release 30 ms, Humanize 15 ms
+    static constexpr double tailSeconds() noexcept { return 0.10; } // release 30 ms + Humanize 15 ms + voice delay 50 ms
     int latencySamples() const noexcept { return core_->getLatencySamples(); }
     // Delay this effect puts into the path at that place in this block (valid after its process() call).
     int delayAt(Position place) const noexcept { return running_ && slot_ == place ? latencySamples() : 0; }

@@ -93,7 +93,7 @@ public:
         run(buffer, midi, true); // keeps the reported latency
     }
     juce::AudioProcessorParameter* getBypassParameter() const override { return apvts_.getParameter("bypass"); }
-    double getTailLengthSeconds() const override { return 0.05; }
+    double getTailLengthSeconds() const override { return MultivoicerStage::tailSeconds(); }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     juce::AudioProcessorEditor* createEditor() override; // defined in MultivoicerSatelliteEditor.h
@@ -149,8 +149,15 @@ public:
             if (xml->hasTagName(apvts_.state.getType())) {
                 const bool own = xml->getStringAttribute(card::kVoiceLaw) == card::kVoiceLawOwn;
                 xml->removeAttribute(card::kVoiceLaw);
-                apvts_.replaceState(juce::ValueTree::fromXml(*xml));
+                auto tree = juce::ValueTree::fromXml(*xml);
+                // APVTS may retain a live value when an older XML has no node for it.
+                for (const auto& field : card::multivoicerVoicesDesc().params)
+                    if ((field.id.ends_with("_detune") || field.id.ends_with("_delay"))
+                        && !tree.getChildWithProperty("id", juce::String(field.id)).isValid())
+                        tree.appendChild(juce::ValueTree("PARAM", {{"id", juce::String(field.id)}, {"value", 0.0f}}), nullptr);
+                apvts_.replaceState(tree);
                 ownVoices_.store(own, std::memory_order_release);
+                loaded_.store(true, std::memory_order_release);
                 // setLatencySamples() announces only a change. The PDC does not depend on the state, so an unchanged
                 // value is announced here: AU hosts register their latency listener after construction (as Chug).
                 const int before = getLatencySamples();
@@ -184,7 +191,7 @@ private:
         p.ownVoices = ownVoices_.load(std::memory_order_acquire);
         for (size_t k = 0; k < p.voice.size(); ++k) {
             auto f = [this, k](size_t field) { return voiceRaw_[k * card::kVoiceFields + field]->load(std::memory_order_relaxed); };
-            p.voice[k] = MultivoicerStage::voiceFromRaw(f(0), f(1), f(2), f(3), f(4));
+            p.voice[k] = MultivoicerStage::voiceFromRaw(f(0), f(1), f(2), f(3), f(4), f(5), f(6));
         }
         return p;
     }
@@ -198,6 +205,8 @@ private:
         if (getMainBusNumInputChannels() == 1 && numOut == 2)
             buffer.copyFrom(1, 0, buffer, 0, 0, total);
 
+        if (loaded_.exchange(false, std::memory_order_acq_rel))
+            core_->discardVoiceDelays();
         core_->setParams(readParams(hostBypass));
         if (auto* head = getPlayHead())
             if (const auto position = head->getPosition())
@@ -223,6 +232,7 @@ private:
     juce::AudioProcessorValueTreeState apvts_;
     std::array<std::atomic<float>*, 9> raw_{};
     std::array<std::atomic<float>*, card::kVoiceCount * card::kVoiceFields> voiceRaw_{};
+    std::atomic<bool> loaded_{false};
     std::atomic<bool> ownVoices_{true};
     std::unique_ptr<multivoice::Multivoicer> core_ = std::make_unique<multivoice::Multivoicer>();
 };
