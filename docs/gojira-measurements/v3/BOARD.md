@@ -14,13 +14,11 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 308** · ✅ 70 · 🟡 167 · 🔄 1 · ➡️ 0 · ⬜ 70 · ⛔ 0
+**Всего 308** · ✅ 70 · 🟡 168 · 🔄 0 · ➡️ 0 · ⬜ 70 · ⛔ 0
 
-## Сейчас в работе (1)
+## Сейчас в работе (0)
 
-| ID | Волна | Задача |
-|---|---|---|
-| 🔄 [`16-post-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов POST-FX |
+Пусто.
 
 ## Можно брать по порядку волн (17)
 
@@ -104,7 +102,7 @@
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
 | ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 16-ui-boost, 16-ui-nav |
-| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch, 16-post-live |
+| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch |
 | ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB, IR и восстановление файлов | 16-ui-post, 16-ui-brand, 16-ui-nav |
 | ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
 | ⬜ [`16-ui-chain`](TASKS.md) | 1.5 U6 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
@@ -393,7 +391,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 17/61 готово, 21 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 17/61 готово, 22 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -423,7 +421,7 @@
 - ✅ `16-ui-postfx-look` — POST-FX с большим прибором и экранами, макет принят (R90) ([отчёт](iterations/16-ui-postfx-look.md))
 - ✅ `16-ui-creative-look` — макет CREATIVE как EQ, с Trance Gate; владелец взял вариант 1 и живые экраны; в JUCE не проверено ([отчёт](iterations/16-ui-creative-look.md))
 - 🟡 `16-creative-live` — Данные для живых экранов CREATIVE (R80) ([отчёт](iterations/16-creative-live.md))
-- 🔄 `16-post-live` — Данные для живых экранов POST-FX (R90)
+- 🟡 `16-post-live` — Данные для живых экранов POST-FX (R90)
 - ✅ `16-ui-ir-loader` — макеты CAB и IR, владелец взял вариант с шаром; в JUCE не проверено ([отчёт](iterations/16-ui-ir-loader.md))
 - ✅ `16-ui-cab-art` — кабинеты и микрофоны рендером, макет принят (R83) ([отчёт](iterations/16-ui-cab-art.md))
 - ✅ `16-ui-amp-types` — семь типов усилителей в одном ряду, макет принят (R87) ([отчёт](iterations/16-ui-amp-types.md))

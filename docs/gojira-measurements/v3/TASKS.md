@@ -784,16 +784,6 @@ R1–R17 и R23–R28 приняты 22.12.2026. R29–R35 приняты 23.12.
 - Проверка: U03, U06, U14 с обоими EQ, MOD OFF и обеими позициями.
 - Приёмка: Кнопка PRE-EQ не меняет модель и звук, видно, что обе ступени играют. Модели Console EQ выглядят как прежде, надписи BUZZOUTER нет. Положение и обход прежние.
 
-### 16-post-live · Данные для живых экранов POST-FX
-- Исполнитель: агент
-- Зависит: 16-creative-live, 13-fx-tails, 14-shimmer-freeze
-- Файлы: ядра Hold, Delay, Reverse Delay, Reverb, Shimmer и Tremolo в `src/buzzrig/dsp/`, dsp/LiveScreen.h, `BuzzRigProcessor.*`, tests/buzzrig_live_screen_test.cpp, tests/buzzrig_live_screen_connect_test.cpp
-- Контекст: принятый макет `16-ui-postfx-look` (R90) показывает живые эхо, хвосты и состояние FREEZE. Кольцо и способ чтения готовы в `16-creative-live`.
-- Контекст 24.12.2026: шаг 1 сделан, съём есть во всех шести ядрах ([отчёт](iterations/16-post-live.md)). Осталось подключить его в процессоре после `07-drive-chain`.
-- Сделать: Передавать экрану данные открытого прибора по таблице макета тем же кольцом. Добавить признаки «хвост звучит после OFF» и «FREEZE ждёт первую ноту».
-- Проверка: выход побитно прежний со съёмом и без него, 0 выделений в `processBlock`, ThreadSanitizer, CPU на блоках 64 и 512.
-- Приёмка: Звук и задержка не изменились, данные совпадают с эталоном теста, устаревшее помечено.
-
 ### 16-ui-post · POST-FX и CREATIVE
 - Исполнитель: агент
 - Зависит: 16-ui-mod-eq, 16-ui-pitch, 16-ui-card-look, 16-ui-creative-look, 16-ui-postfx-look, 16-creative-live, 16-post-live, 25-freeze, 25-cloud, 26-crush
@@ -1026,6 +1016,7 @@ R1–R17 и R23–R28 приняты 22.12.2026. R29–R35 приняты 23.12.
 | `13-fx-tails` | Слух и REAPER AU/VST3 на заново добавленном BuzzRig: OFF у Delay, Reverse Delay, Reverb и Shimmer, автоматизация OFF, рендер с хвостом. BOOST с DELAY при выключенном, но ещё звучащем Delay поднимает эхо на 3–5 дБ, если MIX меньше 75 %. CPU на 96 кГц и с четырьмя хвостами сразу не измерен | [отчёт](iterations/13-fx-tails.md) |
 | `14-shimmer-freeze` | Слух: порог −40 dBFS и время набора; REAPER и отдельный Shimmer. Подсказку FREEZE и экран «WAITING FOR A NOTE» сделает `16-ui-post`, признак ожидания даст `16-post-live` | [отчёт](iterations/14-shimmer-freeze.md) |
 | `16-creative-live` | Сами экраны — `16-ui-post`. REAPER: опережение экрана, обход плагина хостом, два окна одного экземпляра | [отчёт](iterations/16-creative-live.md) |
+| `16-post-live` | Съём подключён, звук и задержка прежние; экраны рисует `16-ui-post`, вызовы чтения в отчёте. REAPER: совпадение экрана со звуком — вместе с `16-ui-post` | [отчёт](iterations/16-post-live.md) |
 | `16-ui-tokens` | REAPER AU/VST3 и живое окно: рамка фокуса, контраст наведённых и выключенных состояний; в раскрытом меню кириллица прежним шрифтом | [отчёт](iterations/16-ui-tokens.md) |
 | `11-slot-click` | REAPER и слух: под длинную ноту быстро перебрать десяток IR в слоте C. Остаётся плавное изменение громкости тона за 50 мс, до 1,2 раза | [отчёт](iterations/11-slot-click.md) |
 | `17-glitch-int` | Хост: REAPER AU и VST3, Logic — метроном, цикл, перемотка, смена темпа, режима и деления: шаги ложатся ровно, щелчков нет; офлайн-рендер, автоматизация. Слух: характер после Amp и Cab, громкость, нужен ли отдельный Low Cut повторов | [отчёт](iterations/17-glitch-int.md) |
