@@ -627,6 +627,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         jassert(ok && error.empty());
         juce::ignoreUnused(ok);
     }
+
+    // 24-lead: version hint 17 (16 belongs to the five modules installed first). Off by default: older sessions and new instances sound as before.
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{param::kBoostOn, 17}, "Boost On", false));
+    const auto boost = [&p](const char* id, const char* name, float max, float step, float def, const char* unit) {
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id, 17}, name, juce::NormalisableRange<float>(0.0f, max, step), def,
+            juce::AudioParameterFloatAttributes().withLabel(unit)));
+    };
+    boost(param::kBoostLevel, "Boost Volume", 12.0f, 0.1f, 3.0f, "dB");
+    boost(param::kBoostGain, "Boost Gain", 5.0f, 0.1f, 1.5f, "");
+    boost(param::kBoostDelay, "Boost Delay", 100.0f, 1.0f, 20.0f, "%");
     return {p.begin(), p.end()};
 }
 
@@ -1242,6 +1252,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     tremTransport_.prepare(sampleRate_);
     glitchTransport_.prepare(sampleRate_);
     delayPedal_.prepare(sampleRate_);
+    boost_.prepare(sampleRate_, maxBlockSize_);
     reverseDelay_.prepare(sampleRate_);
     reverbPedal_.prepare(sampleRate_, maxBlockSize_);
     shimmerPedal_.prepare(sampleRate_, maxBlockSize_);
@@ -1336,6 +1347,7 @@ void BuzzRigProcessor::releaseResources() {
     tremTransport_.reset();
     glitchTransport_.reset();
     delayPedal_.reset();
+    boost_.reset();
     reverseDelay_.reset();
     reverbPedal_.reset();
     shimmerPedal_.reset();
@@ -2250,11 +2262,15 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         preEqRunSamples_ = 0;
     }
 
+    const bool boostOn = getBool(param::kBoostOn); // 24-lead
+
     // 7. 4-Channel Amplifier Section (CLEAN / RUST / HOT / BUZZ — Built-in or TONE3000 NAM!)
     const int ampCh = std::clamp(static_cast<int>(std::lround(getRaw(param::kAmpChannel))), 0, 3);
     if (getBool(param::kAmpSecOn)) {
         AmpChannelParams ap;
-        ap.gain         = getRaw(param::kAmpGain);
+        ap.gain         = getRaw(param::kAmpGain); // the amp glides to a new gain by itself (10 ms), built-in and NAM
+        if (boostOn)
+            ap.gain = std::min(10.0f, ap.gain + getRaw(param::kBoostGain));
         ap.bass         = getRaw(param::kAmpBass);
         ap.mid          = getRaw(param::kAmpMid);
         ap.treble       = getRaw(param::kAmpTreble);
@@ -2320,6 +2336,8 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     const bool doublerOn = getBool(param::kDoublerOn);
     const float doublerSpread = getRaw(param::kDoublerSprd);
     doubler_.process(buffer, doublerOn && !doublerStudio, doublerSpread, stereoIn);
+    // 10a. Volume of BOOST (24-lead): in front of the time effects, so that what rings in them does not jump when it goes off.
+    boost_.processLevel(buffer, boostOn, getRaw(param::kBoostLevel), rampSnap_);
     applyAbGain(buffer, numSamples, false);
 
     // A bypassed section still runs the pedals with enabled=false: each pedal then drops its state
@@ -2329,13 +2347,14 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     if (pendingPostFxReset_.exchange(false, std::memory_order_acquire)) {
         tremolo_.reset();
         delayPedal_.reset();
+        boost_.reset();
         reverseDelay_.reset();
         reverbPedal_.reset();
         shimmerPedal_.reset();
         chordHold_.reset(); // a program, a project or the other side of the rig: the old chord must not go on
         cloud_.reset();     // nor its last 1.3 s in new grains
     }
-    // 10a. CHORD HOLD (25-freeze, R26): latency 0; off = buffer untouched, it only records.
+    // 10a2. CHORD HOLD (25-freeze, R26), behind the level of BOOST: a chord keeps the level it was caught at: latency 0; off = buffer untouched, it only records.
     chordHold_.process(buffer.getArrayOfWritePointers(), procCh, numSamples, readChordHoldParameters(), transport.playing);
     // 10b. Tremolo (23-tremolo): no latency, no tail; off = buffer untouched.
     {
@@ -2371,14 +2390,25 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     uiRdlNoteMs_.store(rdlNoteMs, std::memory_order_relaxed);
 
     {
-        delayPedal_.process(buffer, postFxOn && getBool(param::kDlyOn),
-                            dlyTimeMs,
-                            getRaw(param::kDlyFb) * 0.01f,
-                            getRaw(param::kDlyTone) * 0.1f,
-                            getRaw(param::kDlyDrive) * 0.1f,
-                            getRaw(param::kDlyMix) * 0.01f,
-                            getBool(param::kDlyPingPong),
-                            getRaw(param::kDlyDuck) * 0.01f);
+        const bool dlyOn = postFxOn && getBool(param::kDlyOn);
+        const float dlyFb = getRaw(param::kDlyFb) * 0.01f, dlyTone = getRaw(param::kDlyTone) * 0.1f, dlyDrive = getRaw(param::kDlyDrive) * 0.1f;
+        const float dlyMix = getRaw(param::kDlyMix) * 0.01f, dlyDuck = getRaw(param::kDlyDuck) * 0.01f;
+        const bool dlyPingPong = getBool(param::kDlyPingPong);
+        // 24-lead: the echoes of BOOST come from a Delay of their own beside this one, also while this one or POST-FX is off.
+        const bool echoes = boost_.beginBlock(boostOn, {getRaw(param::kBoostDelay) * 0.01f, dlyOn ? dlyMix : 0.0f, dlyTimeMs, dlyFb, dlyTone,
+                                                        dlyDrive, dlyDuck, dlyPingPong}, delayPedal_, rampSnap_);
+        const int part = echoes ? boost_.maxPart() : numSamples; // one part unless the host sends more than it has announced
+        for (int pos = 0; pos < numSamples; pos += part) {
+            const int n = std::min(part, numSamples - pos);
+            float* io[2] = {buffer.getWritePointer(0) + pos, buffer.getWritePointer(std::min(1, procCh - 1)) + pos};
+            if (echoes)
+                boost_.render(io, procCh, n);
+            juce::AudioBuffer<float> view(io, procCh, n);
+            delayPedal_.process(view, dlyOn, dlyTimeMs, dlyFb, dlyTone, dlyDrive, dlyMix, dlyPingPong, dlyDuck);
+            if (echoes)
+                boost_.add(io, n);
+        }
+        boost_.endBlock();
 
         // 11a. Reverse Delay (23-reverse-delay): latency 0; off = buffer untouched.
         ReverseDelay::Params rp;
@@ -2508,6 +2538,7 @@ void BuzzRigProcessor::forgetAudio() noexcept {
     chordHold_.reset();
     tremolo_.reset();
     delayPedal_.reset();
+    boost_.reset();
     reverseDelay_.reset();
     reverbPedal_.reset();
     shimmerPedal_.reset();
@@ -3872,7 +3903,8 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kAirMix,
                            param::kSfreezeOn, param::kSfreezeHold, param::kSfreezeLevel, param::kSfreezeAttack, param::kSfreezeRelease,
                            param::kCloudOn, param::kCloudDensity, param::kCloudSize, param::kCloudSpread, param::kCloudMix,
-                           param::kCrushOn, param::kCrushBits, param::kCrushRate, param::kCrushMix};
+                           param::kCrushOn, param::kCrushBits, param::kCrushRate, param::kCrushMix,
+                           param::kBoostOn, param::kBoostLevel, param::kBoostGain, param::kBoostDelay};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (size_t i = 0; i < param::kCabSlots.size(); ++i) {

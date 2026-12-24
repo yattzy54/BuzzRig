@@ -6,6 +6,7 @@
 
 #include "DesignTokens.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <functional>
@@ -176,8 +177,16 @@ public:
     }
     const std::vector<Target>& targets() const { return targets_; }
 
+    // The strip above this line keeps its own clicks (the tabs), but for the controls in it that can learn (24-lead: BOOST).
+    void setOpenStrip(int height) { openStrip_ = height; }
+    bool hitTest(int x, int y) override {
+        return juce::Component::hitTest(x, y)
+            && (y >= openStrip_ || std::any_of(targets_.begin(), targets_.end(), [&](const Target& t) { return t.area.contains(x, y); }));
+    }
+
     void paint(juce::Graphics& g) override {
-        g.fillAll(juce::Colours::black.withAlpha(0.28f));
+        g.setColour(juce::Colours::black.withAlpha(0.28f));
+        g.fillRect(getLocalBounds().withTrimmedTop(openStrip_));
         g.setFont(tokens::typography::monoFont(10.0f, true));
         for (const auto& t : targets_) {
             const auto r = t.area.toFloat().expanded(1.0f);
@@ -210,6 +219,7 @@ public:
 
 private:
     std::vector<Target> targets_;
+    int openStrip_ = 0;
 };
 
 // Frame behind the Studio Gate controls (knobs and buttons are children created by the editor).
@@ -230,6 +240,50 @@ public:
                    24, getHeight() - 30, getWidth() - 48, 20, juce::Justification::centredLeft);
     }
     void mouseDown(const juce::MouseEvent&) override {}
+};
+
+// 24-lead: frame behind the three knobs of BOOST, and below each what it comes to with the settings of now.
+class BoostPanel : public juce::Component {
+public:
+    static constexpr int kWidth = 450, kHeight = 232, kColumn = 134;
+    static inline const juce::Colour kInk{0xffffb84d};
+    static int columnCentre(int i) { return kWidth / 2 + (i - 1) * kColumn; }
+
+    BoostPanel() { setComponentID("boostPanel"); }
+    void show(const std::array<juce::String, 3>& sums, bool on) {
+        if (sums == sums_ && on == on_) return;
+        sums_ = sums;
+        on_ = on;
+        repaint();
+    }
+    const juce::String& sum(int i) const { return sums_[static_cast<size_t>(i)]; }
+
+    void paint(juce::Graphics& g) override {
+        const auto r = getLocalBounds().toFloat().reduced(1.f);
+        g.setColour(tokens::surface::bgPanel);
+        g.fillRoundedRectangle(r, tokens::radii::lg);
+        g.setColour(on_ ? kInk : tokens::border::strong);
+        g.drawRoundedRectangle(r, tokens::radii::lg, 1.5f);
+        g.setColour(kInk);
+        g.setFont(tokens::typography::displayFont(24.f, true, 0.08f));
+        g.drawText("BOOST", 24, 12, 90, 34, juce::Justification::centredLeft);
+        g.setColour(on_ ? tokens::text::primary : tokens::text::muted);
+        g.setFont(tokens::typography::monoFont(11.f, true));
+        g.drawText(on_ ? "ON" : "OFF", 114, 14, 60, 34, juce::Justification::centredLeft);
+        for (int i = 0; i < 3; ++i) {
+            g.setColour(tokens::text::secondary);
+            g.setFont(tokens::typography::monoFont(10.f, false));
+            g.drawFittedText(sums_[static_cast<size_t>(i)], columnCentre(i) - kColumn / 2, 170, kColumn, 14, juce::Justification::centred, 1, 0.8f);
+        }
+        g.setColour(tokens::text::muted);
+        g.setFont(tokens::typography::monoFont(10.f, false));
+        g.drawText("Added while BOOST is on. Your own knobs do not move.", 24, getHeight() - 32, getWidth() - 48, 20, juce::Justification::centredLeft);
+    }
+    void mouseDown(const juce::MouseEvent&) override {}
+
+private:
+    std::array<juce::String, 3> sums_;
+    bool on_ = false;
 };
 
 // 24-limiter: gain reduction of the output limiter, a number over a bar (0..12 dB).

@@ -159,8 +159,9 @@ private:
     void switchTab(ActiveTab tab);
     // 16-panel-fixes: the panels over the window. At most one is open; every way to open or close one leads here, and another
     // tab leaves it open. True: a panel was closed.
-    enum class Overlay { None, ChugAdv, StudioGate, Tuner, MissingFiles, Notices };
+    enum class Overlay { None, ChugAdv, StudioGate, Boost, Tuner, MissingFiles, Notices };
     bool showOverlay(Overlay which);
+    void refreshBoostUI(); // 24-lead: what the three amounts come to now
     void refreshDoublerUI(); // free where it is heard
     void refreshRigLabels();
     void showStatus(const juce::String& text); // footer; the tooltip carries the whole text
@@ -279,6 +280,11 @@ private:
     juce::TextButton limOnBtn_{"LIMIT"};
     KnobUnit* kLimCeiling_ = nullptr;
     LimiterMeter limMeter_;
+
+    // 24-lead: the keys at the right end of the tab bar, seen on every tab, and the panel with the three amounts
+    juce::TextButton boostBtn_{"BOOST"}, boostSetBtn_{"SET"}, boostCloseBtn_{"X"};
+    BoostPanel boostPanel_;
+    KnobUnit *kBoostLevel_ = nullptr, *kBoostGain_ = nullptr, *kBoostDelay_ = nullptr;
 
     // ---- Zone 3: Stage Containers ----
     juce::Component synthPage_;

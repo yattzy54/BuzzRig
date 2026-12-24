@@ -533,6 +533,7 @@ void overlayPanels(const juce::File& shots) {
     const std::vector<Panel> panels = {
         {"CHUG ADV", button(idIs("chugAdv")), [&e] { return firstOf<buzzrig::ChugAdvPanel>(e); }, true},
         {"STUDIO GATE", button(idIs("gateAdv")), [&e] { return firstOf<buzzrig::StudioGatePanel>(e); }, true},
+        {"BOOST", button(idIs("boostSet")), [&e] { return firstOf<buzzrig::BoostPanel>(e); }, true},
         {"TUNER", button([](juce::Button& b) { return b.getButtonText().startsWith("TUNER"); }), [&e] { return firstOf<buzzrig::TunerOverlay>(e); }, true},
         {"MISSING FILES", button(idIs("missingOpen")), [&e] { return byId(e, "missingPanel"); }, false},
         {"LICENSES", button(idIs("noticesOpen")), [&e] { return byId(e, "noticesPanel"); }, false}};
@@ -737,6 +738,136 @@ struct GestureLog : juce::AudioProcessorParameter::Listener {
         return text;
     }
 };
+// ---------------- 24-lead ----------------
+// BOOST in the window: on every tab, its panel, what the panel says at the ends of the ranges, MIDI Learn above the stage.
+void boostWindow(const juce::File& shots) {
+    BuzzRigProcessor proc;
+    prepare(proc);
+    const auto untouched = stateOf(proc);
+    auto editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    auto* nav = firstOf<Nav>(*editor);
+    auto* key = dynamic_cast<juce::Button*>(byId(*editor, P::kBoostOn));
+    auto* open = dynamic_cast<juce::Button*>(byId(*editor, "boostSet"));
+    auto* panel = firstOf<buzzrig::BoostPanel>(*editor);
+    check(key != nullptr && open != nullptr && panel != nullptr && !panel->isVisible() && !key->getToggleState() && key->getButtonText() == "BOOST", "BO1 the key is there, off, the panel closed");
+    if (key == nullptr || open == nullptr || panel == nullptr) return;
+
+    // the pointer reaches both keys on every tab and in every size, and nothing lies on them
+    juce::StringArray wrong;
+    juce::StringArray seen;
+    const auto orange = [&] { // mean of red minus blue over the key, 0..255: the grey one is near 0, the lit one far from it
+        const auto area = editor->getLocalArea(key, key->getLocalBounds());
+        const auto img = editor->createComponentSnapshot(area, true, 1.0f);
+        double sum = 0.0;
+        for (int y = 0; y < img.getHeight(); ++y)
+            for (int x = 0; x < img.getWidth(); ++x) sum += img.getPixelAt(x, y).getRed() - img.getPixelAt(x, y).getBlue();
+        return sum / (img.getWidth() * img.getHeight());
+    };
+    for (const int pct : {100, 150, 200}) {
+        editor->setUiScale(pct);
+        for (int tab = 0; tab < Nav::kTabs; ++tab) {
+            nav->onSelectTab(tab);
+            for (const bool on : {false, true}) {
+                set(proc, P::kBoostOn, on ? 1.0f : 0.0f); // as automation or a pedal
+                tick(*editor);
+                const auto where = juce::String(Nav::tabLabel(tab)) + " " + juce::String(pct) + (on ? " on" : " off");
+                if (key->getToggleState() != on || (on ? orange() < 60.0 : orange() > 20.0)) wrong.add("not to be seen: " + where);
+                if (tab == Nav::Amp) seen.add(juce::String(orange(), 0));
+                for (auto* b : {key, open}) {
+                    const auto a = editor->getLocalArea(b, b->getLocalBounds());
+                    if (editor->getComponentAt(a.getCentre()) != b || !editor->getLocalBounds().contains(a)) wrong.add(b->getButtonText() + " not hit: " + where);
+                    for (auto* other : b->getParentComponent()->getChildren())
+                        if (other != b && other->isVisible() && other != nav && other->getBounds().intersects(b->getBounds())) wrong.add(b->getButtonText() + " over " + other->getComponentID() + ": " + where);
+                }
+            }
+        }
+    }
+    check(wrong.isEmpty(), "BO2 on every tab at 100, 150 and 200 %: free, hit, and lit while it is on", wrong.joinIntoString("; ") + "orange " + seen.joinIntoString(" "));
+    nav->onSelectTab(Nav::Amp);
+    editor->setUiScale(100);
+
+    { // one press, one gesture; it moves nothing else
+        set(proc, P::kBoostOn, 0.0f);
+        GestureLog log(proc);
+        key->setToggleState(true, juce::sendNotificationSync);
+        const auto faults = log.take();
+        const bool alone = log.whole(P::kBoostOn) == 1 && log.begun() == 1;
+        key->setToggleState(false, juce::sendNotificationSync);
+        check(faults.isEmpty() && alone && log.begun() == 2 && stateOf(proc) == untouched, "BO3 a press is one gesture of boostOn alone, a second press leaves the project as it was", faults);
+    }
+
+    // the panel: whole words, inside, nothing overlaps, the sums as the sound makes them
+    juce::StringArray cut, sums;
+    const auto look = [&](const char* shot) {
+        tick(*editor);
+        sums.add(panel->sum(1) + " | " + panel->sum(2));
+        for (int i = 0; i < 3; ++i)
+            if (juce::GlyphArrangement::getStringWidth(buzzrig::tokens::typography::monoFont(10.0f, false), panel->sum(i)) > static_cast<float>(buzzrig::BoostPanel::kColumn - 4)) cut.add(panel->sum(i));
+        for (auto* a : panel->getChildren())
+            for (auto* b : panel->getChildren())
+                if (a != b && a->isVisible() && b->isVisible() && a->getBounds().intersects(b->getBounds())) cut.add("overlap in the panel " + a->getBounds().toString() + " / " + b->getBounds().toString());
+        if (!panel->getParentComponent()->getLocalBounds().contains(panel->getBounds())) cut.add("panel outside");
+        if (shots != juce::File())
+            for (const int pct : {100, 150, 200}) {
+                editor->setUiScale(pct);
+                tick(*editor);
+                writePng(*editor, shots.getChildFile(juce::String("boost-") + shot + "-" + juce::String(pct) + ".png"));
+            }
+        editor->setUiScale(100);
+    };
+    set(proc, P::kAmpGain, 5.0f);
+    look("closed-off");
+    set(proc, P::kBoostOn, 1.0f);
+    look("closed-on");
+    open->setToggleState(true, juce::sendNotificationSync);
+    check(panel->isVisible(), "BO4 SET opens the panel");
+    look("panel-on");
+    set(proc, P::kDlyOn, 1.0f);
+    look("panel-delay");
+    set(proc, P::kAmpGain, 9.0f);
+    set(proc, P::kDlyMix, 60.0f);
+    set(proc, P::kBoostDelay, 80.0f);
+    look("panel-near-the-end");
+    set(proc, P::kAmpGain, 10.0f);
+    set(proc, P::kDlyMix, 100.0f);
+    look("panel-full");
+    set(proc, P::kPostFxSecOn, 0.0f);
+    set(proc, P::kAmpSecOn, 0.0f);
+    look("panel-sections-off");
+    set(proc, P::kPostFxSecOn, 1.0f);
+    set(proc, P::kAmpSecOn, 1.0f);
+    set(proc, P::kBoostOn, 0.0f);
+    look("panel-off");
+    const juce::StringArray expected{"5.0 > 6.5 | own echoes, DLY off", "5.0 > 6.5 | own echoes, DLY off", "5.0 > 6.5 | own echoes, DLY off", "5.0 > 6.5 | MIX 25 > 45 %",
+                                     "9.0 > 10.0 | MIX 60 > 100 %", "already at 10 | DLY MIX is full", "AMP is off | own echoes, DLY off", "already at 10 | DLY MIX is full"};
+    check(sums == expected, "BO5 what each amount comes to, also at the ends", sums.joinIntoString("; "));
+    check(cut.isEmpty(), "BO6 the panel: every word whole, nothing overlaps", cut.joinIntoString("; "));
+
+    { // MIDI Learn: the layer lets the tabs through and catches BOOST
+        auto* learn = dynamic_cast<juce::Button*>(byId(*editor, "midiLearn"));
+        auto* layer = firstOf<MidiLearnLayer>(*editor);
+        learn->setToggleState(true, juce::sendNotificationSync);
+        const auto at = editor->getLocalArea(key, key->getLocalBounds()).getCentre();
+        const auto tabAt = editor->getLocalPoint(nav, nav->getSlotBounds(Nav::Cab).getCentre()).roundToInt();
+        const bool caught = editor->getComponentAt(at) == layer, through = editor->getComponentAt(tabAt) == nav;
+        layer->mouseDown(mouseAt(*layer, layer->getLocalPoint(editor.get(), at).toFloat()));
+        const bool armed = proc.getMidiLearn().armedParam() == P::kBoostOn;
+        juce::StringArray targets;
+        for (const auto& t : layer->targets()) targets.add(t.paramId);
+        proc.getMidiLearn().handleController(80, 127);
+        proc.performHousekeeping();
+        tick(*editor);
+        const bool on = get(proc, P::kBoostOn) == 1.0f && key->getToggleState();
+        if (shots != juce::File()) writePng(*editor, shots.getChildFile("boost-learn-100.png"));
+        learn->setToggleState(false, juce::sendNotificationSync);
+        proc.getMidiLearn().handleController(80, 0);
+        proc.performHousekeeping();
+        tick(*editor);
+        check(caught && through && armed && on && !key->getToggleState() && proc.getMidiLearn().ccFor(P::kBoostOn) == 80, "BO7 MIDI Learn: click BOOST, press the pedal; the tabs still open");
+        check(targets.contains(P::kBoostLevel) && targets.contains(P::kBoostGain) && targets.contains(P::kBoostDelay), "BO8 and the three knobs can be learned", targets.joinIntoString(" "));
+    }
+}
 struct TabView { int tab; const char* page; };
 const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::PreFx, nullptr}, {Nav::Pitch, nullptr}, {Nav::Drive, "drivePageMain"}, {Nav::Drive, "drivePageMore"},
                              {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
@@ -746,7 +877,7 @@ const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::PreFx, nullptr}, {Nav:
 // not recorded as gestures), the window itself. Everything else that can be pressed is pressed.
 bool notPressed(juce::Button& b) {
     static const juce::StringArray ids{"rigA", "rigB", "rigCopyAB", "rigCopyBA", "presetSave", "presetLoad", "uiScale", "midiLearn", "noticesOpen", "missingOpen",
-                                       "chugAdv", "gateAdv", "pedalNamLoad", "pedalNamT3k", "ampLoadFile", "ampCabChoice", "cabALoadIr", "cabBLoadIr"};
+                                       "chugAdv", "gateAdv", "boostSet", "pedalNamLoad", "pedalNamT3k", "ampLoadFile", "ampCabChoice", "cabALoadIr", "cabBLoadIr"};
     static const juce::StringArray texts{"WEB PICK", "BROWSE T3K", "TONE3000 IR", "LOAD IR", "LICENSES"};
     const auto* tip = dynamic_cast<juce::TooltipClient*>(&b);
     const auto text = tip != nullptr ? const_cast<juce::TooltipClient*>(tip)->getTooltip() : juce::String();
@@ -877,7 +1008,7 @@ void gestures(const juce::File& temp) {
                 }
             }
         }
-        for (auto* panel : {"chugAdv", "gateAdv"}) {
+        for (auto* panel : {"chugAdv", "gateAdv", "boostSet"}) {
             auto* open = dynamic_cast<juce::Button*>(byId(*editor, panel));
             open->setToggleState(true, juce::sendNotificationSync);
             tick(*editor);
@@ -1151,8 +1282,7 @@ int main(int argc, char** argv) {
         check(labels.joinIntoString(" ") == "SYNTH PRE-FX PITCH DRIVE MOD AMP EQ CAB POST-FX CREATIVE TONE3000",
               "T1b order and labels of the buttons (R12)", labels.joinIntoString(" "));
         const float wordmarkRight = Nav::kWordmarkX + juce::GlyphArrangement::getStringWidth(Nav::wordmarkFont(), Nav::kWordmark);
-        const float brandLeft = static_cast<float>(nav->getWidth() - Nav::kBrandRightMargin)
-                                - juce::GlyphArrangement::getStringWidth(Nav::brandFont(), Nav::kBrand);
+        const float keysLeft = static_cast<float>(byId(*editor, P::kBoostOn)->getX()); // 24-lead: BOOST stands where the brand lettering was
         juce::StringArray cut, unclickable;
         float previousRight = wordmarkRight;
         bool ordered = true;
@@ -1165,9 +1295,9 @@ int main(int argc, char** argv) {
             click(*nav, slot.getCentre());
             if (nav->getActiveTab() != i) unclickable.add(Nav::tabLabel(i));
         }
-        check(ordered && previousRight <= brandLeft, "T1c buttons go left to right between the wordmark and the brand lettering",
+        check(ordered && previousRight <= keysLeft, "T1c buttons go left to right between the wordmark and BOOST",
               juce::String(wordmarkRight, 1) + " < " + juce::String(nav->getSlotBounds(0).getX(), 1) + " .. "
-                  + juce::String(previousRight, 1) + " < " + juce::String(brandLeft, 1));
+                  + juce::String(previousRight, 1) + " < " + juce::String(keysLeft, 1));
         check(nav->getSlotBounds(Nav::Tone3000).getX() - nav->getSlotBounds(Nav::Creative).getRight()
                   > nav->getSlotBounds(Nav::PreFx).getX() - nav->getSlotBounds(Nav::Synth).getRight() + 5.0f,
               "T1d TONE3000 stands apart behind the divider");
@@ -1319,7 +1449,7 @@ int main(int argc, char** argv) {
         check(!textOf(before).contains("uiScale") && !textOf(before).contains("MIDI_LEARN"),
               "T6 a state without MIDI Learn or scaling carries no new data");
 
-        for (auto* id : {"gateAdv", "chugAdv"}) { // overlay panels (one at a time)
+        for (auto* id : {"gateAdv", "chugAdv", "boostSet"}) { // overlay panels (one at a time)
             auto* open = dynamic_cast<juce::Button*>(byId(*editor, id));
             check(open != nullptr, juce::String("T ") + id + " button");
             if (open == nullptr) continue;
@@ -2514,6 +2644,8 @@ int main(int argc, char** argv) {
         editor->setUiScale(100);
     }
 
+    boostWindow(shots);
+
     // ---------------- 16-ui-shell: module cards of the modules that are not connected ----------------
     {
         BuzzRigProcessor proc;
@@ -3254,7 +3386,7 @@ int main(int argc, char** argv) {
                        "flanger_on;flanger_rate;flanger_depth;flanger_feedback;flanger_mix;airMix;"
                        "sfreeze_on;sfreeze_hold;sfreeze_level;sfreeze_attack;sfreeze_release;"
                        "cloud_on;cloud_density;cloud_size;cloud_spread;cloud_mix;"
-                       "crush_on;crush_bits;crush_rate;crush_mix;", "T10b new parameters only at the end", added);
+                       "crush_on;crush_bits;crush_rate;crush_mix;boostOn;boostLevel;boostGain;boostDelay;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales
@@ -3853,7 +3985,7 @@ int main(int argc, char** argv) {
                     if (choice != nullptr) set(proc, choice, was);
                 }
                 nav->onSelectTab(Nav::Amp);
-                for (auto* panel : {"chugAdv", "gateAdv"}) {
+                for (auto* panel : {"chugAdv", "gateAdv", "boostSet"}) {
                     press(panel);
                     checkShown(pct, panel);
                     press(panel);
@@ -3891,7 +4023,7 @@ int main(int argc, char** argv) {
                 }
             }
             set(proc, P::kEqMode, 0.0f);
-            for (auto* panel : {"chugAdv", "gateAdv"}) {
+            for (auto* panel : {"chugAdv", "gateAdv", "boostSet"}) {
                 press(panel);
                 lookFor();
                 press(panel);
@@ -4036,7 +4168,7 @@ int main(int argc, char** argv) {
                 move(*ratio);
                 auto rest = [&](juce::Component& c) {
                     tips->hideTip();
-                    move(*nav, {530, 0}); // right of the tabs: no tip there
+                    move(*nav, {-400, 0}); // left of the tabs: no tip there
                     run(0.7);
                     move(c, {2, 0});
                     return wait();

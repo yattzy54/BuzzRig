@@ -1047,6 +1047,20 @@ public:
             return;
         }
 
+        if (style == "boost") { // 24-lead: a lit block when it is on, to be seen from the stage
+            const auto ink = juce::Colour::fromString(button.getProperties()["accent"].toString());
+            if (toggled) {
+                g.setColour(ink.withAlpha(0.30f));
+                g.fillRoundedRectangle(r, tokens::radii::md + 2.0f);
+            }
+            const auto cap = r.reduced(2.0f);
+            const auto fill = toggled ? ink : tokens::surface::bgPanelElevated;
+            finish::face(g, cap, tokens::radii::md, isDown ? fill.darker(0.15f) : isHighlighted ? fill.brighter(0.10f) : fill, isDown);
+            g.setColour(toggled ? ink.brighter(0.5f) : ink.withAlpha(0.65f));
+            g.drawRoundedRectangle(cap, tokens::radii::md, 1.3f);
+            return;
+        }
+
         // Default Industrial Hive button; "lamp": the same, lit in the colour of its "accent"
         const bool lamp = style == "lamp";
         const auto lit = lamp ? juce::Colour::fromString(button.getProperties()["accent"].toString()) : tokens::border::active;
@@ -1087,6 +1101,11 @@ public:
             : button.findColour(toggled ? juce::TextButton::textColourOnId
                                         : juce::TextButton::textColourOffId);
         g.setColour(textCol.withMultipliedAlpha(button.isEnabled() ? 1.0f : 0.45f));
+        if (style == "boost") {
+            g.setFont(tokens::typography::displayFont(21.0f, true, 0.10f));
+            g.drawText(button.getButtonText(), button.getLocalBounds(), juce::Justification::centred, false);
+            return;
+        }
         if (style == "mini") { // 14 px buttons of the top bar whose word must stay readable
             g.setFont(tokens::typography::displayFont(10.0f, true, 0.02f));
             g.drawFittedText(button.getButtonText(), button.getLocalBounds().reduced(1, 0),

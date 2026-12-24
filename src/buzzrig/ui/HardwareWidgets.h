@@ -34,12 +34,10 @@ public:
         return i >= 0 && i < kTabs ? labels[i] : "";
     }
     static juce::Font labelFont() { return tokens::typography::displayFont(11.5f, true, 0.07f); }
-    // Screen-printed lettering at both ends of the bar; the buttons must stay between the two.
+    // Screen-printed lettering on the left; on the right the bar is free for the keys of BOOST (24-lead), which every tab shows.
     static juce::Font wordmarkFont() { return tokens::typography::displayFont(26.f, true, 0.045f); }
-    static juce::Font brandFont() { return tokens::typography::monoFont(12.f, true); }
     static constexpr const char* kWordmark = "BUZZRIG";
-    static constexpr const char* kBrand = "BUZZOUTER   /   FX";
-    static constexpr int kWordmarkX = 59, kBrandRightMargin = 25;
+    static constexpr int kWordmarkX = 59;
 
     SignalChainNavBar() {
         setRepaintsOnMouseActivity(true);
@@ -61,7 +59,7 @@ public:
         constexpr float slotW = 68.0f;
         constexpr float gap = 2.0f;
         constexpr float dividerExtra = 10.0f;
-        constexpr float startX = 192.0f; // clear of the wordmark; ends before the brand lettering at 1140 px
+        constexpr float startX = 192.0f; // clear of the wordmark; ends before the keys of BOOST at 1140 px
         float x = startX + static_cast<float>(i) * (slotW + gap);
         if (i == Tone3000) x += dividerExtra;
         return juce::Rectangle<float>(x, 2.0f, slotW, static_cast<float>(getHeight()) - 4.0f);
@@ -114,9 +112,6 @@ public:
         g.setColour(tokens::text::primary);
         g.setFont(wordmarkFont());
         g.drawText(kWordmark, kWordmarkX, 0, 130, getHeight(), juce::Justification::centredLeft);
-        g.setColour(tokens::text::secondary);
-        g.setFont(brandFont());
-        g.drawText(kBrand, getWidth() - kBrandRightMargin - 150, 0, 150, getHeight(), juce::Justification::centredRight);
 
         for (int i = 0; i < kTabs; ++i) {
             const auto slot = getSlotBounds(i);

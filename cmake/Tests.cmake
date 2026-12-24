@@ -17,6 +17,7 @@ set(BUZZRIG_MACOS_TESTS
 
 # Timeouts in seconds, at least 5x the time measured on an M-series Mac with 4 tests in parallel (22.12.2026).
 set(BUZZRIG_DEFAULT_TIMEOUT 120)
+set(BUZZRIG_TIMEOUT_buzzrig_boost_connect_test 600)       # 124 s
 set(BUZZRIG_TIMEOUT_buzzrig_crush_connect_test 200)
 set(BUZZRIG_TIMEOUT_buzzrig_doubler_layout_test 600)      # 109 s
 set(BUZZRIG_TIMEOUT_buzzrig_eq_position_test 400)         # 36 s

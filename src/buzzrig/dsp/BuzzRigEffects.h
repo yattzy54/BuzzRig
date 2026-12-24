@@ -747,6 +747,8 @@ public:
                  float mix,
                  bool pingPong,
                  float duck = 0.0f);
+    // The tape wobble from here on in step with that of `other`: the echoes of the two then add up without beating (24-lead).
+    void followWobble(const TapeDelayPedal& other) noexcept { wowPhase_ = other.wowPhase_; }
 
 private:
     void clearLines() noexcept;

@@ -4,7 +4,7 @@
 //   buzzrig_ir_ball_connect_test --loud ir1.wav .. ir6.wav g.wav ..  loudness on real IRs after ALIGN and APPLY of the plug-in
 //
 // Acceptance, fixed before the first run. "Cab chain" = every other section off.
-//   * the 4 parameters stand at the very end with hint 15, whatever is in front of them, off by default; while the ball is off its three knobs change no bit (P);
+//   * the 4 parameters stand together with hint 15, only lower hints in front of them, only higher ones behind, off by default; while the ball is off its three knobs change no bit (P);
 //   * on: the output is sqrt(N) * sum(share * slot alone with its own Level, Pan, Phase, Delay, filters) within 1e-5, for 1..6 slots,
 //     Mute and Solo, 44.1/48/96 kHz, blocks 1/64/512/4096; FOCUS 0 % is the mix without the ball within 1e-5 (L);
 //   * on, off, jumps of angle and FOCUS, 179 -> -179 degrees, Mute, Solo, On with the ball on, under a 110 Hz sine: largest sample step
@@ -242,16 +242,16 @@ constexpr std::array<const char*, 4> kFour{P::kIrBallOn, P::kIrBallRotation, P::
 void parameters(const juce::MemoryBlock& state) {
     BuzzRigProcessor p;
     const auto& all = p.getParameters();
-    bool good = all.size() > 4;
-    int highest = 0;
-    const int first = p.getAPVTS().getParameter(kFour[0])->getParameterIndex(); // later tasks stand behind them
-    for (int i = 0; i < std::min(first + 4, all.size()); ++i) {
+    int first = 0, highest = 0, lowest = 99;
+    while (first < all.size() && dynamic_cast<juce::RangedAudioParameter*>(all[first])->getParameterID() != kFour[0]) ++first;
+    bool good = first + 4 <= all.size();
+    for (int i = 0; i < all.size(); ++i) {
         const auto* prm = dynamic_cast<juce::RangedAudioParameter*>(all[i]);
-        const int last = i - first;
-        if (last < 0) highest = std::max(highest, prm->getVersionHint());
-        else good = good && prm->getParameterID() == kFour[static_cast<size_t>(last)] && prm->getVersionHint() == 15;
+        if (i < first) highest = std::max(highest, prm->getVersionHint());
+        else if (i >= first + 4) lowest = std::min(lowest, prm->getVersionHint());
+        else good = good && prm->getParameterID() == kFour[static_cast<size_t>(i - first)] && prm->getVersionHint() == 15;
     }
-    check(good && highest < 15, "P1 the four parameters in one run, hint 15 behind lower ones", juce::String(highest));
+    check(good && highest < 15 && lowest > 15, "P1 the four parameters together, hint 15, lower ones before and higher ones after", juce::String(highest) + " / " + juce::String(lowest));
     check(get(p, P::kIrBallOn) < 0.5f && get(p, P::kIrBallRotation) == 0.0f && get(p, P::kIrBallTilt) == 0.0f && get(p, P::kIrBallFocus) == 50.0f, "P2 off, 0, 0, 50 % by default");
     const auto plain = render(state);
     const auto turned = render(with(state, {{P::kIrBallRotation, 77.0f}, {P::kIrBallTilt, -120.0f}, {P::kIrBallFocus, 100.0f}}));

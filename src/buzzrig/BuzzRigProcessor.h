@@ -25,6 +25,7 @@
 #include "dsp/PreEq.h"
 #include "dsp/RadioLoFi.h"
 #include "dsp/ReverseDelay.h"
+#include "dsp/SoloBoost.h"
 #include "dsp/SpectralFreezeStage.h"
 #include "dsp/SplicePitchEngine.h"
 #include "dsp/SubBlock.h"
@@ -415,6 +416,12 @@ inline constexpr const char* kCrushBits    = crush::kBits;
 inline constexpr const char* kCrushRate    = crush::kRate;
 inline constexpr const char* kCrushMix     = crush::kMix;
 
+// BOOST (24-lead): more level, gain and echoes for a solo, on top of the knobs, which stay where they are. Off by default.
+inline constexpr const char* kBoostOn    = "boostOn";
+inline constexpr const char* kBoostLevel = "boostLevel"; // 0..12 dB, behind the Cab, in front of the time effects
+inline constexpr const char* kBoostGain  = "boostGain";  // 0..5, added to ampGain, together at most 10
+inline constexpr const char* kBoostDelay = "boostDelay"; // 0..100 %, added to dlyMix (to 0 while the Delay is off), together at most 100
+
 // Cab slots A..F (11-mir-dsp), one row per slot. Only A and B have Mic Position / Distance.
 template <typename T>
 struct CabSlotOf { T on, level, pan, delay, phase, hpf, lpf, mute, solo, micPos, micDist; };
@@ -446,6 +453,7 @@ inline constexpr const char* kAbSharedParams[] = {
     param::kKgRange, param::kKgHpf, param::kKgMode, param::kKgDetector, param::kKgBypass,
     param::kOutputGain, param::kLimOn, param::kLimCeiling,                                 // output
     param::kTunerMute,
+    param::kBoostOn, param::kBoostLevel, param::kBoostGain, param::kBoostDelay,          // the foot of the player (24-lead)
 };
 
 // 05-routing-ux: where a loaded capture goes. Derived from the TONE3000 gear type (or chosen by the user for a local file).
@@ -1058,6 +1066,7 @@ private:
     DualCabIR::SlotParams readCabParams() const noexcept;
     Tremolo tremolo_;             // 23-tremolo: between the Legacy Doubler and the Delay
     TapeDelayPedal delayPedal_;
+    SoloBoost boost_;             // 24-lead: level behind the Cab, echoes beside delayPedal_
     ReverseDelay reverseDelay_;   // 23-reverse-delay: between the Delay and the reverbs
     std::atomic<float> uiRdlNoteMs_{375.0f}; // rdlNote at the last seen tempo, before the 100..2000 ms clamp
     std::atomic<float> uiDlyTimeMs_{380.0f}; // effective DLY time (Free ms or Host note @ tempo)
