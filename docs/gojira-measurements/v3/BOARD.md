@@ -14,22 +14,22 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 252** · ✅ 55 · 🟡 145 · 🔄 2 · ➡️ 0 · ⬜ 50 · ⛔ 0
+**Всего 254** · ✅ 56 · 🟡 144 · 🔄 3 · ➡️ 0 · ⬜ 51 · ⛔ 0
 
-## Сейчас в работе (2)
+## Сейчас в работе (3)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`05-amp-swap`](TASKS.md) | 1.0 R3 | замена модели NAM в AMP под звуком |
 | 🔄 [`16-ui-rig-safe`](TASKS.md) | 1.0 U1 | Защита копирования RIG A/B |
+| 🔄 [`16-ui-eq-look`](TASKS.md) | 1.0 U2 | Прежний вид эквалайзеров вместе с Pre-EQ |
 
-## Можно брать по порядку волн (8)
+## Можно брать по порядку волн (7)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`10-eq-bypass`](TASKS.md) | 1.0 U1 | Свой выключатель Pre-EQ, не зависящий от MOD |
-| ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
@@ -54,12 +54,12 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics, 16-ui-verify |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple-remove, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics, 16-ui-verify |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (32)
+## Ждут зависимости или решения (34)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -74,6 +74,8 @@
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`16-ui-preset-mark`](TASKS.md) | 1.0 U1 | Изменения пользовательского пресета | 16-ui-rig-safe |
+| ⬜ [`24-simple-remove`](TASKS.md) | 1.0 U1 | Убрать режим SIMPLE / ADVANCED | 10-eq-bypass |
+| ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия | 24-simple-remove |
 | ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens |
 | ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 16-ui-states |
@@ -84,7 +86,7 @@
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST и быстрый доступ | 16-ui-gate, 16-ui-drive |
-| ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD, Pre-EQ и Console EQ | 10-eq-bypass, 16-ui-boost, 16-ui-nav |
+| ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD, Pre-EQ и Console EQ | 16-ui-eq-look, 10-eq-bypass, 16-ui-boost, 16-ui-nav |
 | ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch |
 | ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB и восстановление файлов | 16-ui-post, 16-ui-brand, 16-ui-nav |
 | ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
@@ -338,7 +340,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 6/48 готово, 15 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 6/49 готово, 15 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -359,6 +361,7 @@
 - ✅ `16-ui-prototype` — Макеты PITCH, DRIVE и оболочки, U01–U03 на макете проходят, живым гитаристом не проверено ([отчёт](iterations/16-ui-prototype.md))
 - 🟡 `16-ui-decision` — Выбор компоновки владельцем
 - ✅ `16-ui-compact` — все вкладки одним экраном в прежнем каркасе, размеры для кода; живым гитаристом не проверено ([отчёт](iterations/16-ui-compact.md))
+- 🔄 `16-ui-eq-look` — Прежний вид эквалайзеров вместе с Pre-EQ (R59)
 - ⬜ `16-ui-tokens` — Цвет, типографика и геометрия
 - ⬜ `16-ui-pedal` — Общий корпус и приборы OCT
 - ⬜ `16-ui-states` — Причины bypass и доступность
@@ -465,7 +468,7 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 1/15 готово, 11 частично</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 2/16 готово, 10 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
@@ -475,7 +478,8 @@
 - 🟡 `24-program-state` — номер программы и пометка изменений сохраняются с проектом и сторонами A/B, старые проекты — NO PROGRAM; осталось: хост ([отчёт](iterations/24-program-state.md))
 - ⬜ `24-mvp` — Приёмка кандидата MVP владельцем
 - 🟡 `24-relink` — ссылки на пропавшие NAM и IR не теряются при сохранении; список, поиск по папке и содержимому, обе стороны A/B; осталось: хост ([отчёт](iterations/24-relink.md))
-- 🟡 `24-simple` — SIMPLE / ADVANCED на всех вкладках, по умолчанию ADVANCED; осталось: вид, хост ([отчёт](iterations/24-simple.md))
+- ✅ `24-simple` — SIMPLE / ADVANCED сделан и отменён владельцем (R60), убирает `24-simple-remove` ([отчёт](iterations/24-simple.md))
+- ⬜ `24-simple-remove` — Убрать режим SIMPLE / ADVANCED (R60)
 - 🟡 `24-lead` — BOOST: громкость, гейн и эхо для соло одной кнопкой, по умолчанию выключен, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-lead.md))
 - ⬜ `24-bank` — Заводская библиотека 1.0
 - 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решение R20 ([отчёт](iterations/24-rights.md))
