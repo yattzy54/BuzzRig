@@ -429,7 +429,7 @@ std::vector<TractCard> tractCards() {
     }
     cards.push_back(slots);
     cards.push_back({Nav::Cab, "cabPageMore", "card.align", {780, 24, 336, 314}, // 11-cab-align, 11-mir-align6
-                     {{"align", "button ALIGN"}, {"apply", "button APPLY"}, {"undo", "button UNDO"}, {"reference", "switch AUTO|A|B|C|D|E|F 0"}, {"result", "readout"}}, true});
+                     {{"align", "button ALIGN"}, {"apply", "button APPLY"}, {"levels", "button MATCH LEVELS"}, {"undo", "button UNDO"}, {"reference", "switch AUTO|A|B|C|D|E|F 0"}, {"result", "readout"}}, true});
     cards.push_back({Nav::Cab, "cabPageMore", "card.secondCab", {780, 346, 336, 158}, // 21-dual-chain
                      {{"open", "caption IR SOURCE: NOT DECIDED"}}});
     cards.push_back({Nav::Cab, "cabPageBall", "card.irBall", {24, 24, 1092, 480}, // 11-ir-sphere
@@ -2448,25 +2448,67 @@ int main(int argc, char** argv) {
             set(proc, P::kCabSlots[3].mute, 0.0f);
             const juce::StringArray expected{
                 "READY: PRESS ALIGN TO COMPARE / THE SLOTS THAT PLAY [align]",
-                "SUGGESTED: A REF    0.77 ms  NORMAL   / B 100%   0.00 ms  INVERTED    0.0 dB / APPLY SETS DELAY AND PHASE [align apply]",
-                "APPLIED: A REF    0.77 ms  NORMAL   / B 100%   0.00 ms  INVERTED    0.0 dB / UNDO BRINGS THE OLD VALUES BACK [align undo]",
-                "ALIGNED: A REF    0.77 ms  NORMAL   / B 100%   0.00 ms  INVERTED    0.0 dB / ALREADY SET. NOTHING TO APPLY [align undo]",
+                "SUGGESTED: A REF    0.77 ms  NORMAL / B 100%   0.00 ms  INVERTED / APPLY SETS DELAY AND PHASE [align apply]",
+                "APPLIED: A REF    0.77 ms  NORMAL / B 100%   0.00 ms  INVERTED / UNDO BRINGS THE OLD VALUES BACK [align undo]",
+                "ALIGNED: A REF    0.77 ms  NORMAL / B 100%   0.00 ms  INVERTED / ALREADY SET. NOTHING TO APPLY [align undo]",
                 "READY: UNDONE / THE OLD VALUES ARE BACK [align]",
                 "READY: AN IR, A SLOT OR A KNOB HAS CHANGED / PRESS ALIGN AGAIN [align]",
                 "NOT SURE: A REF  / B   5%  KEPT: TOO DIFFERENT / NOTHING WAS CHANGED [align]",
                 "READY: ALIGN NEEDS TWO SLOTS THAT PLAY / CHECK ON, MUTE AND SOLO [align]",
-                "SUGGESTED: A REF    0.77 ms  NORMAL   / B 100%   0.00 ms  INVERTED    0.0 dB / C 100%   0.00 ms  INVERTED    0.0 dB / D   5%  KEPT: TOO DIFFERENT / APPLY SETS DELAY AND PHASE, NOT D [align apply]",
-                "APPLIED: A REF    0.77 ms  NORMAL   / B 100%   0.00 ms  INVERTED    0.0 dB / C 100%   0.00 ms  INVERTED    0.0 dB / D   5%  KEPT: TOO DIFFERENT / UNDO BRINGS THE OLD VALUES BACK [align undo]",
+                "SUGGESTED: A REF    0.77 ms  NORMAL / B 100%   0.00 ms  INVERTED / C 100%   0.00 ms  INVERTED / D   5%  KEPT: TOO DIFFERENT / APPLY SETS DELAY AND PHASE, NOT D [align apply]",
+                "APPLIED: A REF    0.77 ms  NORMAL / B 100%   0.00 ms  INVERTED / C 100%   0.00 ms  INVERTED / D   5%  KEPT: TOO DIFFERENT / UNDO BRINGS THE OLD VALUES BACK [align undo]",
                 "READY: AN IR, A SLOT OR A KNOB HAS CHANGED / PRESS ALIGN AGAIN [align]",
                 "NOT SURE: A   5%  KEPT: TOO DIFFERENT / B   5%  KEPT: TOO DIFFERENT / C   5%  KEPT: TOO DIFFERENT / D REF  / NOTHING WAS CHANGED [align]",
                 "READY: SLOT D DOES NOT PLAY / COMPARE WITH ANOTHER ONE [align]",
-                "SUGGESTED: A 100%   0.77 ms  INVERTED    0.0 dB / B 100%   0.00 ms  NORMAL      0.0 dB / C REF    0.00 ms  NORMAL   / APPLY SETS DELAY AND PHASE [align apply]"};
+                "SUGGESTED: A 100%   0.77 ms  INVERTED / B 100%   0.00 ms  NORMAL / C REF    0.00 ms  NORMAL / APPLY SETS DELAY AND PHASE [align apply]"};
             juce::StringArray wrong;
             for (int i = 0; i < expected.size(); ++i) if (seen[i] != expected[i]) wrong.add(seen[i]);
             check(wrong.isEmpty() && seen.size() == expected.size(), "AL2 what the card says and which buttons work in every state", wrong.joinIntoString(" | "));
             check(only && back && kept && four && offDelay == 0.0f && std::abs(a1 - 0.77f) < 0.001f && b1 == 0.0f && ph > 0.5f && oldB != b1,
                   "AL3 ALIGN and a doubtful result change nothing, APPLY sets the three values, UNDO restores the project");
             check(cut.isEmpty(), "AL4 texts whole, buttons reachable, nothing on top of anything at 100, 150 and 200 %", cut.joinIntoString("; "));
+
+            // 11-mir-level: MATCH LEVELS with six slots, one of them far quieter by its tone knobs
+            cut.clear();
+            seen.clear();
+            dynamic_cast<juce::Button*>(reference->getChildComponent(0))->onClick(); // AUTO
+            load(1, early);
+            load(3, early);
+            load(4, early);
+            load(5, early);
+            for (size_t i = 0; i < 6; ++i) { set(proc, P::kCabSlots[i].on, 1.0f); set(proc, P::kCabSlots[i].lpf, 20000.0f); set(proc, P::kCabSlots[i].hpf, 20.0f); set(proc, P::kCabSlots[i].level, 0.0f); }
+            set(proc, P::kCabBMicPos, get(proc, P::kCabAMicPos));
+            set(proc, P::kCabBMicDist, get(proc, P::kCabAMicDist));
+            set(proc, P::kCabSlots[1].level, -5.0f);
+            auto* match = dynamic_cast<juce::Button*>(card->control("levels"));
+            const auto levels = [&](const char* shot) {
+                const auto line = look(shot);
+                if (editor->getComponentAt(editor->getLocalArea(match, match->getLocalBounds()).getCentre()) != match || match->getClickingTogglesState()) cut.add("MATCH LEVELS covered");
+                return line + (match->isEnabled() ? " match" : "");
+            };
+            b[0]->onClick();
+            const auto start = stateOf(proc);
+            match->onClick();
+            seen.add(levels("levels"));
+            const bool still = b[1]->isEnabled(); // the suggestion of ALIGN is still there
+            set(proc, P::kCabSlots[0].level, 6.0f);
+            set(proc, P::kCabSlots[5].lpf, 2000.0f);
+            match->onClick();
+            seen.add(levels("levels-moved"));
+            b[2]->onClick();
+            seen.add(levels("levels-undone"));
+            const bool undone = get(proc, P::kCabSlots[0].level) > 5.99f;
+            for (size_t i = 0; i < 6; ++i) set(proc, P::kCabSlots[i].mute, i == 0 ? 0.0f : 1.0f);
+            match->onClick();
+            seen.add(levels("levels-few"));
+            for (size_t i = 0; i < 6; ++i) set(proc, P::kCabSlots[i].mute, 0.0f);
+            seen.add(levels("levels-gone"));
+            for (int i = 0; i < seen.size(); ++i) std::cout << "      " << seen[i] << "\n";
+            check(start != stateOf(proc) && still && undone && seen[0].startsWith("LEVELS SET: A REF LEVEL") && seen[0].contains("BY AN AVERAGE GUITAR. PLAY, PRESS AGAIN [align apply undo] match")
+                      && seen[1].contains("ALL MOVED") && seen[1].contains("F     LEVEL") && seen[2] == "READY: UNDONE / THE OLD LEVELS ARE BACK [align apply] match"
+                      && seen[3] == "READY: MATCH LEVELS NEEDS TWO SLOTS THAT PLAY / CHECK ON, MUTE AND SOLO [align] match" && !seen[4].contains("LEVELS"),
+                  "AL5 MATCH LEVELS: what the card says, UNDO belongs to it, the suggestion of ALIGN stays", seen.joinIntoString(" | "));
+            check(cut.isEmpty(), "AL6 its texts whole and its button free at 100, 150 and 200 %", cut.joinIntoString("; "));
         }
     }
 

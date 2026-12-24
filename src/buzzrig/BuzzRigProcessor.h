@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "dsp/CabLoudness.h"
 #include "dsp/DualCabIR.h"
 #include "dsp/BitcrusherStage.h" // also the parameter IDs crush_*
 #include "dsp/BuzzRigEffects.h"
@@ -597,7 +598,7 @@ public:
     // measure compares every playing slot with one of them, the reference, and only suggests: the Delay of each, and its Phase so
     // that it matches the reference (whose Phase is never written). apply writes the suggestion as one host gesture, undo puts back
     // exactly the values from before. A slot that is unlike the reference or needs more Delay than it has stays as it is. The levels
-    // are told, never written. A suggestion ends with another IR, Delay or Phase of a slot in it, with a slot that joins or leaves,
+    // are left to matchCabLevels(). A suggestion ends with another IR, Delay or Phase of a slot in it, with a slot that joins or leaves,
     // another reference, side, project or preset; undo with any later change of what apply wrote. Nothing is saved.
     struct CabAlign {
         enum class State {
@@ -614,19 +615,34 @@ public:
             float delayMs = 0.0f;                              // on the grid of the parameter
             bool inverted = false;                             // Phase as it is after APPLY
             float match = 0.0f;                                // 0..1, correlation with the reference at the best shift
-            float levelDb = 0.0f;                              // what Level would need to be as loud as the reference
             bool fits() const noexcept { return compared && reason == IrMulti::Reason::matched; }
         };
         State state = State::Idle;
         std::array<Slot, DualCabIR::kNumSlots> slots{};
         int reference = -1;
         bool alreadySet = false; // Suggested, and every value is there
-        bool canUndo = false;
+        bool canUndo = false;    // undoCabAlignment() has something to put back
+        bool undoLevels = false; // and that is LEVEL, not Delay and Phase
     };
     CabAlign getCabAlignment();
     void measureCabAlignment(); // some 10 ms of work per slot
     void applyCabAlignment();
-    void undoCabAlignment();
+    void undoCabAlignment(); // the newer one of APPLY and matchCabLevels(); once more: the other one
+    // 11-mir-level: sets the Level of every playing slot so that it is as loud as the reference on what was played into the cabinets
+    // in the last seconds, or on a mean guitar if nothing was (dsp/CabLoudness.h). One host gesture. The Level of the reference stays,
+    // unless another slot would leave the range of the knob: then all move together. The result is shown until anything about a
+    // playing slot changes, undo ends with another Level, IR, side, project or preset.
+    struct CabLevels {
+        CabAlign::State state = CabAlign::State::Idle; // Applied, Undone, Unsure (a silent slot, or too far apart), TooFew, ReferenceOff, Busy
+        struct Slot { bool set = false; float beforeDb = 0.0f, afterDb = 0.0f; };
+        std::array<Slot, DualCabIR::kNumSlots> slots{};
+        int reference = -1;
+        float groupDb = 0.0f;    // by how much all moved to stay in the range
+        bool alreadySet = false; // Applied, and nothing had to change
+        bool heard = false;      // by the guitar just played, not by the mean one
+    };
+    CabLevels getCabLevels();
+    void matchCabLevels();
     static constexpr int kCabAlignAuto = -1; // the first slot that plays
     void setCabAlignReference(int slot);
     int getCabAlignReference() const noexcept { return cabAlignChoice_; }
@@ -825,6 +841,29 @@ private:
         CabAlignMark after;
         std::array<std::array<float, 2>, DualCabIR::kNumSlots> before{}; // normalised Delay and Phase
     };
+    // The IRs of the slots that play and the slot to compare with. Idle: read; otherwise why not.
+    struct CabIrs {
+        std::array<juce::AudioBuffer<float>, DualCabIR::kNumSlots> ir; // empty: does not play
+        double rate = 0.0;
+        int reference = -1;
+    };
+    CabAlign::State readPlayingIrs(const CabAlignKey& key, const DualCabIR::SlotMask& plays, CabIrs& out);
+    struct CabLevelMark { // what a result of matchCabLevels() belongs to
+        CabAlignKey key;
+        DualCabIR::SlotMask slots{};
+        std::array<float, DualCabIR::kNumSlots> level{};
+        std::array<std::array<float, 4>, DualCabIR::kNumSlots> tone{}; // HPF, LPF, Position, Distance
+    };
+    CabLevelMark readCabLevelMark() const;
+    static bool sameCabLevels(const CabLevelMark& mark, const CabLevelMark& now, bool withTone);
+    struct CabLevelUndo {
+        CabLevelMark after;
+        std::array<float, DualCabIR::kNumSlots> before{}; // normalised
+    };
+    CabLevels cabLevels_;
+    CabLevelMark cabLevelMark_; // of cabLevels_
+    std::optional<CabLevelUndo> cabLevelUndo_;
+    bool cabLevelsNewer_ = false; // than APPLY: UNDO takes it first
     CabAlign cabAlign_;
     CabAlignMark cabAlignMark_; // of cabAlign_; its slots are those that played
     int cabAlignChoice_ = kCabAlignAuto;
@@ -1044,6 +1083,7 @@ private:
     double eqDryEnergy_ = 0.0, eqWetEnergy_ = 0.0; // at the Pre-Cab place, last 20 ms of the 30
     float eqFadeGain_ = 1.0f;
     DualCabIR cabEngine_;
+    cabloudness::CabTap cabTap_; // 11-mir-level: what goes into the cabinets
     MultivoicerStage multivoicer_; // 20-multi-int: capture() on the DI, process() after OCT and behind Radio
     SubBlock sub_;                // 21-sub-block: capture() after Transpose, mix() after the Cab
     SynthStage synth_;            // 19-synth-int: capture() on the DI, process() between Chug and the compressor

@@ -254,13 +254,14 @@ inline EffectCard::Spec irSlotsCardSpec() {
     return spec;
 }
 
-// 11-cab-align, 11-mir-align6: suggest Delay and Phase for the slots that play, apply by a button, undo. Connected by the editor.
+// 11-cab-align, 11-mir-align6: suggest Delay and Phase for the slots that play, apply by a button, undo. 11-mir-level: MATCH LEVELS.
+// Connected by the editor.
 inline EffectCard::Spec alignCardSpec() {
     EffectCard::Control reference{"reference", tract::Kind::Switch, "COMPARE WITH", {24, 146, 288, 22}, {"AUTO"}};
     for (int slot = 0; slot < DualCabIR::kNumSlots; ++slot) reference.options.add(DualCabIR::getSlotName(slot));
     return {"card.align", "ALIGN", {},
-            {tract::button("align", "ALIGN", {24, 98, 90, 28}), tract::button("apply", "APPLY", {123, 98, 90, 28}),
-             tract::button("undo", "UNDO", {222, 98, 90, 28}),
+            {tract::button("align", "ALIGN", {24, 98, 62, 28}), tract::button("apply", "APPLY", {91, 98, 62, 28}),
+             tract::button("levels", "MATCH LEVELS", {158, 98, 94, 28}), tract::button("undo", "UNDO", {257, 98, 55, 28}),
              reference, tract::text("result", {24, 176, 288, 100}, {"DELAY: --   PHASE: --"})}};
 }
 

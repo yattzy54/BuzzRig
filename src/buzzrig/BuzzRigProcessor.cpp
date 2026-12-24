@@ -1239,6 +1239,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     radioRunSamples_ = 0;
     eqFadeLength_ = std::max(1, static_cast<int>(std::lround(0.010 * sampleRate_)));
     cabEngine_.prepare(sampleRate_, maxBlockSize_);
+    cabTap_.prepare(sampleRate_);
     ++missingRevision_; // it takes an IR of C..F that has come back
     multivoicer_.prepare(sampleRate_, maxBlockSize_);
     sub_.prepare(sampleRate_, maxBlockSize_);
@@ -2308,6 +2309,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     processEqAt(false, buffer, eq);
 
     // 9. Dual Cabinet / IR Loader Section
+    cabTap_.push(buffer, procCh, numSamples); // reads only
     const int cabSecOvr = cabSecOnOverride_.load(std::memory_order_acquire);
     if ((cabSecOvr >= 0) ? (cabSecOvr != 0) : getBool(param::kCabSecOn)) {
         cabEngine_.setDynamics(getRaw(param::kCabDynamics) * 0.01f);
@@ -3191,10 +3193,33 @@ bool BuzzRigProcessor::stillTrue(const CabAlignMark& mark) const {
     return same;
 }
 
+BuzzRigProcessor::CabLevelMark BuzzRigProcessor::readCabLevelMark() const {
+    CabLevelMark mark{cabAlignKey(), getPlayingCabSlots(), {}, {}};
+    const auto slots = readCabParams();
+    for (size_t i = 0; i < slots.size(); ++i) {
+        mark.level[i] = slots[i].levelDb;
+        mark.tone[i] = {slots[i].hpfHz, slots[i].lpfHz, slots[i].micPos, slots[i].micDist};
+    }
+    return mark;
+}
+
+bool BuzzRigProcessor::sameCabLevels(const CabLevelMark& mark, const CabLevelMark& now, bool withTone) {
+    bool same = now.key.rig == mark.key.rig && now.key.side == mark.key.side && (!withTone || now.slots == mark.slots);
+    for (size_t i = 0; i < mark.slots.size(); ++i)
+        same = same && (!mark.slots[i] || (now.key.ir[i] == mark.key.ir[i] && juce::exactlyEqual(now.level[i], mark.level[i])
+                                           && (!withTone || now.tone[i] == mark.tone[i])));
+    return same;
+}
+
 void BuzzRigProcessor::pollCabAlignment() {
     using S = CabAlign::State;
-    if ((cabAlign_.state == S::Idle && !cabAlignUndo_) || !juce::MessageManager::existsAndIsCurrentThread())
+    if ((cabAlign_.state == S::Idle && !cabAlignUndo_ && cabLevels_.state == S::Idle && !cabLevelUndo_) || !juce::MessageManager::existsAndIsCurrentThread())
         return;
+    const auto levels = readCabLevelMark();
+    if (cabLevelUndo_ && !sameCabLevels(cabLevelUndo_->after, levels, false))
+        cabLevelUndo_.reset();
+    if (cabLevels_.state != S::Idle && !sameCabLevels(cabLevelMark_, levels, true))
+        cabLevels_ = {};
     if (cabAlignUndo_ && !stillTrue(cabAlignUndo_->after))
         cabAlignUndo_.reset();
     if (cabAlign_.state == S::Applied) {
@@ -3210,7 +3235,8 @@ void BuzzRigProcessor::pollCabAlignment() {
 BuzzRigProcessor::CabAlign BuzzRigProcessor::getCabAlignment() {
     pollCabAlignment();
     auto out = cabAlign_;
-    out.canUndo = cabAlignUndo_.has_value();
+    out.canUndo = cabAlignUndo_ || cabLevelUndo_;
+    out.undoLevels = cabLevelUndo_ && (cabLevelsNewer_ || !cabAlignUndo_);
     out.alreadySet = out.state == CabAlign::State::Suggested;
     const auto now = readCabAlignValues();
     for (size_t i = 0; i < out.slots.size(); ++i)
@@ -3221,10 +3247,33 @@ BuzzRigProcessor::CabAlign BuzzRigProcessor::getCabAlignment() {
 
 void BuzzRigProcessor::setCabAlignReference(int slot) {
     if (std::exchange(cabAlignChoice_, juce::jlimit(kCabAlignAuto, DualCabIR::kNumSlots - 1, slot)) == slot) return;
+    cabLevels_ = {};
     if (cabAlign_.state == CabAlign::State::Applied) return; // UNDO still belongs to it
     const bool lost = cabAlign_.state == CabAlign::State::Suggested;
     cabAlign_ = {};
     if (lost) cabAlign_.state = CabAlign::State::Outdated;
+}
+
+BuzzRigProcessor::CabAlign::State BuzzRigProcessor::readPlayingIrs(const CabAlignKey& key, const DualCabIR::SlotMask& plays, CabIrs& out) {
+    using S = CabAlign::State;
+    const auto loading = [this] {
+        bool any = getAbStatus().busy;
+        for (int i = 0; i < DualCabIR::kNumSlots; ++i) any = any || cabEngine_.isLoadPending(i);
+        return any;
+    };
+    if (loading()) return S::Busy;
+    if (std::count(plays.begin(), plays.end(), true) < 2) return S::TooFew;
+    out.reference = cabAlignChoice_ != kCabAlignAuto ? cabAlignChoice_ : static_cast<int>(std::find(plays.begin(), plays.end(), true) - plays.begin());
+    if (!plays[static_cast<size_t>(out.reference)]) return S::ReferenceOff;
+    for (size_t i = 0; i < plays.size(); ++i) {
+        if (!plays[i]) continue;
+        double own = 0.0;
+        if (!cabEngine_.getConvolvedIr(static_cast<int>(i), out.ir[i], own) || (out.rate > 0.0 && !juce::exactlyEqual(own, out.rate))) return S::Busy;
+        out.rate = own;
+    }
+    // A loader thread or prepareToPlay() may have come in between.
+    if (loading()) return S::Busy;
+    return cabAlignKey() != key ? S::Outdated : S::Idle;
 }
 
 void BuzzRigProcessor::measureCabAlignment() {
@@ -3232,36 +3281,21 @@ void BuzzRigProcessor::measureCabAlignment() {
     publishPendingValues(); // an IR that has just arrived also switches its cab on
     pollCabAlignment();
     cabAlign_ = {};
+    cabLevels_ = {};
     const auto plays = getPlayingCabSlots();
     cabAlignMark_ = {cabAlignKey(), plays, readCabAlignValues()};
     const auto finish = [this](S state) { cabAlign_.state = state; };
-    const auto loading = [this] {
-        bool any = getAbStatus().busy;
-        for (int i = 0; i < DualCabIR::kNumSlots; ++i) any = any || cabEngine_.isLoadPending(i);
-        return any;
-    };
-    if (loading()) return finish(S::Busy);
-    if (std::count(plays.begin(), plays.end(), true) < 2) return finish(S::TooFew);
-    const int ref = cabAlignChoice_ != kCabAlignAuto ? cabAlignChoice_ : static_cast<int>(std::find(plays.begin(), plays.end(), true) - plays.begin());
-    if (!plays[static_cast<size_t>(ref)]) return finish(S::ReferenceOff);
-
-    std::array<juce::AudioBuffer<float>, DualCabIR::kNumSlots> irs;
-    std::vector<IrMulti::Slot> slots(irs.size()); // a slot that does not play stays empty
-    std::vector<double> longest(irs.size());
-    double rate = 0.0;
-    for (size_t i = 0; i < irs.size(); ++i) {
+    CabIrs irs;
+    if (const auto fault = readPlayingIrs(cabAlignMark_.key, plays, irs); fault != S::Idle) return finish(fault);
+    const int ref = irs.reference;
+    std::vector<IrMulti::Slot> slots(plays.size()); // a slot that does not play stays empty
+    std::vector<double> longest(plays.size());
+    for (size_t i = 0; i < plays.size(); ++i) {
         longest[i] = apvts_.getParameterRange(param::kCabSlots[i].delay).end;
-        if (!plays[i]) continue;
-        double own = 0.0;
-        if (!cabEngine_.getConvolvedIr(static_cast<int>(i), irs[i], own) || (rate > 0.0 && !juce::exactlyEqual(own, rate))) return finish(S::Busy);
-        rate = own;
-        slots[i] = {irs[i].getArrayOfReadPointers(), irs[i].getNumChannels(), irs[i].getNumSamples()};
+        if (plays[i]) slots[i] = {irs.ir[i].getArrayOfReadPointers(), irs.ir[i].getNumChannels(), irs.ir[i].getNumSamples()};
     }
-    // A loader thread or prepareToPlay() may have come in between.
-    if (loading()) return finish(S::Busy);
-    if (cabAlignKey() != cabAlignMark_.key) return finish(S::Outdated);
 
-    const auto result = IrMulti::analyse(slots, ref, rate, longest);
+    const auto result = IrMulti::analyse(slots, ref, irs.rate, longest);
     if (result.empty()) return finish(S::Unsure);
     const bool refPhase = cabAlignMark_.values.phase[static_cast<size_t>(ref)] >= 0.5f;
     int fits = 0;
@@ -3269,7 +3303,7 @@ void BuzzRigProcessor::measureCabAlignment() {
         const auto* prm = apvts_.getParameter(param::kCabSlots[i].delay);
         const auto& r = result[i];
         cabAlign_.slots[i] = {plays[i], r.reason, prm->convertFrom0to1(prm->convertTo0to1(static_cast<float>(r.delayMs))), refPhase != r.invert,
-                              static_cast<float>(r.confidence()), static_cast<float>(r.gainDb)};
+                              static_cast<float>(r.confidence())};
         fits += cabAlign_.slots[i].fits() ? 1 : 0;
     }
     cabAlign_.reference = ref;
@@ -3305,6 +3339,8 @@ void BuzzRigProcessor::applyCabAlignment() {
     cabAlignUndo_ = undo;
     cabAligned_ = undo.after;
     cabAlign_.state = CabAlign::State::Applied;
+    cabLevels_ = {};
+    cabLevelsNewer_ = false;
     setStatusMessage("Cab " + names.joinIntoString(", ") + " aligned");
 }
 
@@ -3323,7 +3359,22 @@ bool BuzzRigProcessor::areCabSlotsAligned() const {
 void BuzzRigProcessor::undoCabAlignment() {
     publishPendingValues();
     pollCabAlignment();
-    if (!cabAlignUndo_ || getAbStatus().busy)
+    if (getAbStatus().busy)
+        return;
+    if (cabLevelUndo_ && (cabLevelsNewer_ || !cabAlignUndo_)) {
+        const auto undo = *cabLevelUndo_;
+        cabLevelUndo_.reset();
+        std::vector<ParamValue> values;
+        for (size_t i = 0; i < undo.before.size(); ++i)
+            if (undo.after.slots[i]) values.push_back({apvts_.getParameter(param::kCabSlots[i].level), undo.before[i]});
+        setAsGesture(values);
+        cabLevels_ = {};
+        cabLevels_.state = CabAlign::State::Undone;
+        cabLevelMark_ = readCabLevelMark();
+        setStatusMessage("Cab levels are back");
+        return;
+    }
+    if (!cabAlignUndo_)
         return;
     const auto undo = *cabAlignUndo_;
     cabAlignUndo_.reset();
@@ -3335,9 +3386,107 @@ void BuzzRigProcessor::undoCabAlignment() {
         }
     setAsGesture(values);
     cabAlign_ = {};
+    cabLevels_ = {};
     cabAlign_.state = CabAlign::State::Undone;
     cabAlignMark_ = {cabAlignKey(), getPlayingCabSlots(), readCabAlignValues()};
     setStatusMessage("Cab alignment undone");
+}
+
+BuzzRigProcessor::CabLevels BuzzRigProcessor::getCabLevels() {
+    pollCabAlignment();
+    return cabLevels_;
+}
+
+void BuzzRigProcessor::matchCabLevels() {
+    using S = CabAlign::State;
+    publishPendingValues();
+    pollCabAlignment();
+    cabLevels_ = {};
+    cabLevelMark_ = readCabLevelMark();
+    const auto finish = [this](S state) { cabLevels_.state = state; };
+    const auto& plays = cabLevelMark_.slots;
+    CabIrs irs;
+    if (const auto fault = readPlayingIrs(cabLevelMark_.key, plays, irs); fault != S::Idle) return finish(fault == S::Outdated ? S::Busy : fault);
+
+    // The knobs of a slot, heard through a cabinet module of its own with the same built-in IR everywhere: the filters of A and B
+    // (slot 0) and of C..F (slot 2) against a slot 2 that is wide open. So they are always the filters of the sound.
+    constexpr int kBlock = 4096;
+    DualCabIR probe;
+    probe.loadBuiltinIR(0, 3);
+    probe.loadBuiltinIR(2, 3);
+    probe.prepare(irs.rate, kBlock);
+    juce::AudioBuffer<float> tap(1, kBlock * static_cast<int>(std::ceil(0.25 * irs.rate / kBlock)));
+    int longest = tap.getNumSamples();
+    for (const auto& ir : irs.ir) longest = std::max(longest, ir.getNumSamples());
+    const int order = juce::roundToInt(std::log2(juce::nextPowerOfTwo(longest)));
+    const auto through = [&](size_t slot, CabChannelParams knobs) {
+        DualCabIR::SlotParams all;
+        for (auto& p : all) p.enabled = false;
+        knobs.enabled = true;
+        knobs.mute = knobs.solo = knobs.phaseInvert = false;
+        knobs.levelDb = knobs.pan = knobs.delayMs = 0.0f;
+        all[slot] = knobs;
+        tap.clear();
+        tap.setSample(0, 0, 1.0f);
+        probe.reset();
+        for (int at = 0; at < tap.getNumSamples(); at += kBlock) {
+            float* data = tap.getWritePointer(0, at);
+            juce::AudioBuffer<float> block(&data, 1, kBlock);
+            probe.process(block, all, true);
+        }
+        return cabloudness::powerSpectrum(tap, order);
+    };
+    CabChannelParams open;
+    open.hpfHz = 20.0f;
+    open.lpfHz = 20000.0f;
+    const auto wide = through(2, open);
+    auto guitar = cabTap_.guitar();
+    cabLevels_.heard = static_cast<bool>(guitar);
+    if (!guitar) guitar = cabloudness::meanGuitar;
+    const auto knobs = readCabParams();
+    std::array<double, DualCabIR::kNumSlots> loud{};
+    for (size_t i = 0; i < plays.size(); ++i) {
+        if (!plays[i]) continue;
+        const auto tone = through(i < DualCabIR::kNumCabs ? 0 : 2, knobs[i]);
+        loud[i] = cabloudness::loudnessDb(cabloudness::powerSpectrum(irs.ir[i], order), [&](size_t k) { return tone[k] / std::max(wide[k], 1.0e-30); }, guitar, irs.rate);
+        if (!std::isfinite(loud[i])) return finish(S::Unsure); // silent or damaged
+    }
+
+    const auto& range = apvts_.getParameterRange(param::kCabSlots[0].level);
+    const auto ref = static_cast<size_t>(irs.reference);
+    std::array<double, DualCabIR::kNumSlots> want{};
+    double lo = cabLevelMark_.level[ref], hi = lo;
+    for (size_t i = 0; i < plays.size(); ++i) {
+        if (!plays[i]) continue;
+        want[i] = cabLevelMark_.level[ref] + loud[ref] - loud[i];
+        lo = std::min(lo, want[i]);
+        hi = std::max(hi, want[i]);
+    }
+    if (hi - lo > range.end - range.start) return finish(S::Unsure);
+    const double shift = hi > range.end ? range.end - hi : lo < range.start ? range.start - lo : 0.0;
+
+    CabLevelUndo undo;
+    std::vector<ParamValue> values;
+    for (size_t i = 0; i < plays.size(); ++i) {
+        if (!plays[i]) continue;
+        auto* level = apvts_.getParameter(param::kCabSlots[i].level);
+        const float to = level->convertTo0to1(static_cast<float>(want[i] + shift));
+        undo.before[i] = level->getValue();
+        auto& shown = cabLevels_.slots[i] = {true, cabLevelMark_.level[i], level->convertFrom0to1(to)};
+        if (std::abs(shown.afterDb - shown.beforeDb) > 0.5f * range.interval) values.push_back({level, to});
+        else shown.afterDb = shown.beforeDb; // stays to the bit
+    }
+    cabLevels_.reference = irs.reference;
+    cabLevels_.groupDb = static_cast<float>(shift);
+    cabLevels_.alreadySet = values.empty();
+    if (!values.empty()) {
+        setAsGesture(values);
+        cabLevelMark_ = undo.after = readCabLevelMark();
+        cabLevelUndo_ = undo;
+        cabLevelsNewer_ = true;
+        setStatusMessage("Cab levels matched");
+    }
+    finish(S::Applied);
 }
 
 void BuzzRigProcessor::downloadAndLoadT3KModel(const t3k::Tone& tone,

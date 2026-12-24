@@ -19,7 +19,8 @@
 //   * real IRs of one cabinet after APPLY (--loud): loudness at any rotation within 1 dB of the mean over all rotations, any FOCUS and
 //     slots. Very different cabinets: within 3 dB, what a linear crossfade of unrelated signals does (LOUD). First run: failed, up to
 //     4.4 dB, because the slots alone were up to 6 dB apart: the ball multiplies the LEVELs, it does not even them out. Since then
-//     measured twice against the same bounds, with every LEVEL at 0 dB and with the slots set equally loud on this guitar by LEVEL.
+//     measured against the same bounds with every LEVEL at 0 dB, after MATCH LEVELS of the plug-in (11-mir-level: once this guitar was
+//     played, once nothing) and with the slots set exactly equally loud on this guitar.
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -607,7 +608,26 @@ int loud(int count, char** paths) {
         };
         std::cout << "  " << juce::File(juce::String::fromUTF8(paths[g])).getFileName() << ": least correlation of two slots " << juce::String(least, 3) << ", slots alone " << each.joinIntoString(" ") << " dB\n";
         const double limit = oneCabinet ? 1.0 : 3.0;
-        for (const bool matched : {false, true}) {
+        const auto asPlayed = gram;
+        for (const int mode : {0, 1, 2, 3}) { // LEVEL 0 dB; MATCH LEVELS, played and not; exactly
+            const bool matched = mode == 3;
+            gram = asPlayed;
+            juce::String how = matched ? "slots equally loud" : "LEVEL 0 dB";
+            if (mode == 1 || mode == 2) {
+                BuzzRigProcessor q;
+                load(q, state);
+                Player player(q, 48000.0, 512, guitar);
+                if (mode == 1) player.run(total);
+                q.matchCabLevels();
+                const auto v = q.getCabLevels();
+                std::array<double, 6> gain{};
+                juce::StringArray set, left;
+                for (size_t i = 0; i < 6; ++i) { gain[i] = std::pow(10.0, 0.05 * get(q, slot(static_cast<int>(i)).level)); set.add(juce::String(get(q, slot(static_cast<int>(i)).level), 1)); }
+                for (size_t i = 0; i < 6; ++i) for (size_t j = 0; j < 6; ++j) gram[i][j] *= gain[i] * gain[j];
+                for (size_t i = 0; i < 6; ++i) left.add(juce::String(10.0 * std::log10(gram[i][i] / gram[0][0]), 2));
+                how = mode == 1 ? "MATCH LEVELS after this guitar" : "MATCH LEVELS, nothing played";
+                check(v.state == BuzzRigProcessor::CabAlign::State::Applied && v.heard == (mode == 1), "LOUD " + how, "LEVEL " + set.joinIntoString(" ") + ", then alone " + left.joinIntoString(" ") + " dB");
+            }
             if (matched) { // LEVEL of each slot, by hand
                 const auto own = gram;
                 for (size_t i = 0; i < 6; ++i) for (size_t j = 0; j < 6; ++j) gram[i][j] /= std::sqrt(own[i][i] * own[j][j] / (own[0][0] * own[0][0]));
@@ -630,8 +650,8 @@ int loud(int count, char** paths) {
                     if (bits == 63) offSix = std::max(offSix, d);
                 }
             }
-            check(off <= limit, juce::String("LOUD any rotation, FOCUS and slots against the mean, ") + (matched ? "slots equally loud" : "LEVEL 0 dB"), juce::String(off, 2) + " dB at " + where + ", all six " + juce::String(offSix, 2) + " dB, limit " + juce::String(limit, 0));
-            if (matched) break;
+            check(off <= limit, juce::String("LOUD any rotation, FOCUS and slots against the mean, ") + how, juce::String(off, 2) + " dB at " + where + ", all six " + juce::String(offSix, 2) + " dB, limit " + juce::String(limit, 0));
+            if (mode != 0) continue;
             double model = 0.0; // the calculation against the ball in the plug-in, three places
             for (const Pose& pose : {Pose{1.0f, 0.0f, 0.0f, 50.0f}, Pose{1.0f, 130.0f, -40.0f, 100.0f}, Pose{1.0f, -70.0f, 160.0f, 70.0f}}) {
                 BuzzRigProcessor q;

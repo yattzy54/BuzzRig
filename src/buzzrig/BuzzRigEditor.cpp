@@ -913,6 +913,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     for (const auto& [control, run, tip] : {
              std::tuple{"align", &BuzzRigProcessor::measureCabAlignment, "cabAlign"},
              std::tuple{"apply", &BuzzRigProcessor::applyCabAlignment, "cabAlignApply"},
+             std::tuple{"levels", &BuzzRigProcessor::matchCabLevels, "cabLevels"},
              std::tuple{"undo", &BuzzRigProcessor::undoCabAlignment, "cabAlignUndo"}})
         if (auto* b = dynamic_cast<juce::TextButton*>(alignCard_.control(control))) {
             b->setClickingTogglesState(false);
@@ -1547,15 +1548,13 @@ void BuzzRigEditor::refreshMultivoicerCard() {
     lanes->setVoices(std::move(voices));
 }
 
-// One slot of the suggestion, in columns: letter, match, DELAY, PHASE, what LEVEL would make it as loud as the reference.
+// One slot of the suggestion, in columns: letter, match, DELAY, PHASE.
 static juce::String alignRow(int slot, const BuzzRigProcessor::CabAlign& a) {
     using R = IrMulti::Reason;
     const auto& s = a.slots[static_cast<size_t>(slot)];
     const auto head = DualCabIR::getSlotName(slot) + " " + (slot == a.reference ? juce::String("REF ") : juce::String(juce::roundToInt(s.match * 100.0f)).paddedLeft(' ', 3) + "%");
-    const int tenths = juce::roundToInt(s.levelDb * 10.0f);
     if (s.fits())
-        return head + juce::String(s.delayMs, 2).paddedLeft(' ', 7) + " ms  " + (s.inverted ? "INVERTED" : "NORMAL  ")
-             + (slot == a.reference ? juce::String() : ((tenths > 0 ? "+" : "") + juce::String(tenths / 10.0, 1)).paddedLeft(' ', 7) + " dB");
+        return head + juce::String(s.delayMs, 2).paddedLeft(' ', 7) + " ms  " + (s.inverted ? "INVERTED" : "NORMAL");
     if (slot == a.reference && s.reason != R::silent && s.reason != R::empty && s.reason != R::invalidData) return head;
     switch (s.reason) {
         case R::weakCorrelation:  return head + "  KEPT: TOO DIFFERENT";
@@ -1603,7 +1602,30 @@ void BuzzRigEditor::refreshAlignCard() {
         case S::Outdated:     lines = {"AN IR, A SLOT OR A KNOB HAS CHANGED", "PRESS ALIGN AGAIN"}; break;
         case S::Idle:         lines = {"PRESS ALIGN TO COMPARE", "THE SLOTS THAT PLAY"}; break;
     }
-    const auto state = a.state == S::Applied ? EffectCard::State::Working : EffectCard::State::Off;
+    // 11-mir-level: the tool that was used last has the display
+    bool set = a.state == S::Applied;
+    if (const auto v = processor_.getCabLevels(); v.state != S::Idle) {
+        lines.clear();
+        label = "READY";
+        set = v.state == S::Applied && !v.alreadySet;
+        const auto db = [](float x) { const int t = juce::roundToInt(x * 10.0f); return ((t > 0 ? "+" : "") + juce::String(t / 10.0, 1)).paddedLeft(' ', 5); };
+        for (int i = 0; i < DualCabIR::kNumSlots; ++i)
+            if (const auto& s = v.slots[static_cast<size_t>(i)]; s.set)
+                lines.add(DualCabIR::getSlotName(i) + (i == v.reference ? " REF " : "     ") + "LEVEL " + db(s.beforeDb) + " > " + db(s.afterDb) + " dB"
+                          + (i == v.reference && std::abs(v.groupDb) >= 0.05f ? "  ALL MOVED" : ""));
+        switch (v.state) {
+            case S::Applied:
+                label = v.alreadySet ? "EQUALLY LOUD" : "LEVELS SET";
+                lines.add(v.heard ? "BY WHAT YOU JUST PLAYED" : "BY AN AVERAGE GUITAR. PLAY, PRESS AGAIN");
+                break;
+            case S::Undone:       lines = {"UNDONE", "THE OLD LEVELS ARE BACK"}; break;
+            case S::Unsure:       label = "NOT SURE"; lines = {"A SILENT IR, OR THE SLOTS ARE", "MORE THAN 30 dB APART. NOTHING CHANGED"}; break;
+            case S::TooFew:       lines = {"MATCH LEVELS NEEDS TWO SLOTS THAT PLAY", "CHECK ON, MUTE AND SOLO"}; break;
+            case S::ReferenceOff: lines = {"SLOT " + DualCabIR::getSlotName(processor_.getCabAlignReference()) + " DOES NOT PLAY", "COMPARE WITH ANOTHER ONE"}; break;
+            case S::Busy: case S::Suggested: case S::Outdated: case S::Idle: lines = {"STILL LOADING", "TRY AGAIN IN A MOMENT"}; break;
+        }
+    }
+    const auto state = set ? EffectCard::State::Working : EffectCard::State::Off;
     if (alignCard_.getState() != state || alignCard_.stateText() != label) alignCard_.setState(state, label);
     if (auto* text = dynamic_cast<TextReadout*>(alignCard_.control("result")); text != nullptr && text->lines() != lines)
         text->setLines(lines);
@@ -1613,7 +1635,8 @@ void BuzzRigEditor::refreshAlignCard() {
     const bool free = !processor_.getAbStatus().busy;
     bool loading = false;
     for (int i = 0; i < DualCabIR::kNumSlots; ++i) loading = loading || processor_.isCabIrLoadPending(i);
-    if (auto* b = alignCard_.control("align")) b->setEnabled(free && !loading);
+    for (const char* id : {"align", "levels"})
+        if (auto* b = alignCard_.control(id)) b->setEnabled(free && !loading);
     if (auto* b = alignCard_.control("apply")) b->setEnabled(free && a.state == S::Suggested && !a.alreadySet);
     if (auto* b = alignCard_.control("undo")) b->setEnabled(free && a.canUndo);
 }

@@ -30,6 +30,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 #include "buzzrig/BuzzRigProcessor.h"
+#include "buzzrig/dsp/CabLoudness.h"
 
 #include <algorithm>
 #include <array>
@@ -828,6 +829,255 @@ void allSlotsUndo() {
     r.p.measureCabAlignment();
     std::cout << "NOTE  ALIGN of the slots that play took " << juce::Time::getMillisecondCounterHiRes() - t0 << " ms, " << list(r.p.getCabAlignment()) << "\n";
 }
+
+// ---- 11-mir-level ----
+// Bounds, fixed before the first run:
+//   * six unlike slots, each with its own HPF, LPF, Position and Distance, 44.1 / 48 / 96 kHz, both references: after MATCH LEVELS
+//     every slot, heard alone through the plug-in, is within 0.2 dB of the reference (LEVEL has steps of 0.1 dB), K-weighted: on the
+//     noise that was played before, and on the mean guitar if nothing was;
+//   * only LEVEL of playing slots is written, one group of gestures, UNDO restores the state to the byte; pressed again: nothing;
+//   * the reference keeps its LEVEL while all fit -24..+6 dB, otherwise all move by the same amount and one stands at the end;
+//   * UNDO takes the newer of APPLY and MATCH LEVELS first, then the other, whatever the order;
+//   * MATCH LEVELS and UNDO on a held note: largest step <= 1.25 x the larger steady one, no operator new in processBlock.
+using Levels = std::array<float, kSlots>;
+Levels levelsOf(BuzzRigProcessor& p) { Levels v{}; for (size_t i = 0; i < kSlots; ++i) v[i] = get(p, slot(i).level); return v; }
+bool sameLevels(const Levels& a, const Levels& b) { return std::memcmp(a.data(), b.data(), sizeof a) == 0; }
+juce::String say(const Levels& v) { juce::StringArray s; for (float x : v) s.add(juce::String(x, 1)); return s.joinIntoString(" "); }
+
+// A noise with a tilt: far from the mean guitar, so an estimate that ignores what was played is wrong here. The same in both channels.
+std::function<float(int)> tilted(float dark) {
+    return [r = juce::Random(3), y = 0.0f, at = -1, dark](int i) mutable { if (i != at) { at = i; y += dark * (0.5f * (r.nextFloat() - 0.5f) - y); } return 1.2f * y; };
+}
+// Six slots that differ in the file and in the knobs.
+void unlikeSlots(Rig& r) {
+    const auto ir = [&](const char* name, double hz, double ms, double top) {
+        Vec v(static_cast<size_t>(r.sr * 0.06));
+        for (size_t i = 0; i < v.size(); ++i) {
+            const double t = static_cast<double>(i) / r.sr;
+            v[i] = static_cast<float>(0.2 * std::exp(-t * 1000.0 / ms) * std::sin(2.0 * juce::MathConstants<double>::pi * hz * t + 0.5) + top * std::exp(-t * 4000.0) * std::sin(2.0 * juce::MathConstants<double>::pi * 2700.0 * t + 0.3));
+        }
+        return write(name, v, r.sr);
+    };
+    const juce::File files[] = {ir("lo", 110.0, 9.0, 0.1), ir("mid", 420.0, 4.0, 0.2), ir("hi", 1400.0, 1.0, 0.3), ir("top", 2900.0, 0.5, 0.0), ir("box", 250.0, 6.0, 0.05), ir("wide", 700.0, 2.0, 0.4)};
+    for (size_t i = 0; i < kSlots; ++i) r.load(static_cast<int>(i), files[i], false);
+    r.settle();
+    const float hpf[] = {90.0f, 20.0f, 140.0f, 20.0f, 300.0f, 60.0f}, lpf[] = {4000.0f, 12000.0f, 20000.0f, 3000.0f, 9000.0f, 6000.0f};
+    for (size_t i = 0; i < kSlots; ++i) { set(r.p, slot(i).hpf, hpf[i]); set(r.p, slot(i).lpf, lpf[i]); set(r.p, slot(i).delay, 0.1f * static_cast<float>(i)); set(r.p, slot(i).pan, 0.0f); }
+    set(r.p, P::kCabAMicPos, 0.9f); set(r.p, P::kCabAMicDist, 0.7f); set(r.p, P::kCabBMicPos, 0.05f); set(r.p, P::kCabBMicDist, 0.0f);
+}
+// Loudness of each slot alone: its response through the plug-in under a spectrum.
+std::array<double, kSlots> aloneDb(Rig& r, const buzzrig::cabloudness::Weight& weight) {
+    std::array<double, kSlots> out{};
+    for (size_t i = 0; i < kSlots; ++i) {
+        const auto h = heard(r, {i});
+        const int order = 15;
+        juce::AudioBuffer<float> b(1, static_cast<int>(h.size()));
+        b.copyFrom(0, 0, h.data(), b.getNumSamples());
+        out[i] = buzzrig::cabloudness::loudnessDb(buzzrig::cabloudness::powerSpectrum(b, order), [](size_t) { return 1.0; }, weight, r.sr);
+    }
+    return out;
+}
+int oneGroup(const std::vector<int>& events) { // begins, values, ends: how many parameters; -1: not one group
+    int phase = 0, open = 0, begun = 0;
+    for (int e : events) {
+        const int kind = e > 1000 ? 1 : e > 0 ? 0 : 2;
+        if (kind < phase) return -1;
+        phase = kind;
+        open += kind == 0 ? 1 : kind == 2 ? -1 : 0;
+        begun += kind == 0 ? 1 : 0;
+    }
+    return open == 0 ? begun : -1;
+}
+
+void levelsMatch(double rate) {
+    const juce::String at = " @" + juce::String(static_cast<int>(rate));
+    const float dark = static_cast<float>(1.0 - std::exp(-2.0 * juce::MathConstants<double>::pi * 300.0 / rate));
+    const auto played = [rate](double hz) { const double x = hz / 300.0; return hz < 0.45 * rate ? buzzrig::cabloudness::kGain(hz) / (1.0 + x * x) : 0.0; };
+    for (const bool play : {true, false}) {
+        Rig r(rate);
+        unlikeSlots(r);
+        juce::StringArray seen;
+        double worst = 0.0, before = 0.0;
+        bool ok = true;
+        const auto own = levelsOf(r.p);
+        for (const int ref : {-1, 4}) {
+            for (size_t i = 0; i < kSlots; ++i) set(r.p, slot(i).level, own[i]);
+            if (!play) r.p.prepareToPlay(rate, 512); // forgets what was played
+            r.p.setCabAlignReference(ref);
+            const auto weight = play ? buzzrig::cabloudness::Weight(played) : buzzrig::cabloudness::Weight(buzzrig::cabloudness::meanGuitar);
+            const auto old = aloneDb(r, weight);
+            if (play) r.render(static_cast<int>(6.0 * rate), tilted(dark));
+            else r.p.prepareToPlay(rate, 512);
+            r.p.matchCabLevels();
+            const auto v = r.p.getCabLevels();
+            const size_t k = static_cast<size_t>(std::max(0, ref));
+            ok = ok && v.state == S::Applied && v.heard == play && v.reference == static_cast<int>(k);
+            const auto now = aloneDb(r, weight);
+            for (size_t i = 0; i < kSlots; ++i) { before = std::max(before, std::abs(old[i] - old[k])); worst = std::max(worst, std::abs(now[i] - now[k])); }
+            seen.add(say(levelsOf(r.p)));
+        }
+        check(ok && worst <= 0.2 && before > 3.0, juce::String("MATCH LEVELS, six unlike slots with their own tone knobs, ") + (play ? "on what was played" : "nothing played: on the mean guitar") + at,
+              "off by " + juce::String(before, 1) + " -> " + juce::String(worst, 3) + " dB, LEVEL " + seen.joinIntoString(" | "));
+    }
+}
+
+void levelsRange() {
+    Rig r;
+    unlikeSlots(r);
+    for (size_t i = 0; i < kSlots; ++i) set(r.p, slot(i).level, -6.0f);
+    const float own = get(r.p, slot(0).level);
+    r.p.matchCabLevels();
+    const auto free = levelsOf(r.p);
+    check(sameBits(free[0], own) && r.p.getCabLevels().groupDb == 0.0f, "all fit: the reference keeps its LEVEL", say(free));
+    juce::StringArray bad, seen;
+    for (const float at : {6.0f, -24.0f}) {
+        set(r.p, slot(0).level, at);
+        r.p.matchCabLevels();
+        const auto v = r.p.getCabLevels();
+        const auto now = levelsOf(r.p);
+        const float end = at > 0.0f ? *std::max_element(now.begin(), now.end()) : *std::min_element(now.begin(), now.end());
+        bool apart = std::abs(v.groupDb) > 0.0f && std::abs(end - at) < 0.001f;
+        for (size_t i = 0; i < kSlots; ++i) apart = apart && std::abs((now[i] - now[0]) - (free[i] - free[0])) <= 0.1001f && now[i] >= -24.0f && now[i] <= 6.0f;
+        seen.add(say(now) + " moved " + juce::String(v.groupDb, 2));
+        if (!apart || v.state != S::Applied) bad.add(juce::String(at));
+    }
+    check(bad.isEmpty(), "at both ends of the knob all slots move together, the differences stay", seen.joinIntoString(" | "));
+}
+
+void levelsUndo() {
+    Rig r;
+    Host host;
+    unlikeSlots(r);
+    set(r.p, slot(3).mute, 1.0f);
+    set(r.p, slot(5).on, 0.0f);
+    const auto saved = stateOf(r.p);
+    const auto was = levelsOf(r.p);
+    const auto times = all(r.p);
+    r.p.addListener(&host);
+    r.p.matchCabLevels();
+    const int wrote = oneGroup(host.events);
+    const auto now = levelsOf(r.p);
+    const bool only = std::memcmp(times.data(), all(r.p).data(), sizeof times) == 0 && sameBits(now[3], was[3]) && sameBits(now[5], was[5]) && sameBits(now[0], was[0]);
+    host.events.clear();
+    r.p.matchCabLevels();
+    const auto again = r.p.getCabLevels();
+    const bool nothing = host.events.empty() && again.alreadySet && r.p.getCabAlignment().canUndo && r.p.getCabAlignment().undoLevels;
+    r.p.undoCabAlignment();
+    const int back = oneGroup(host.events);
+    r.p.removeListener(&host);
+    check(wrote >= 2 && wrote <= 3 && only, "one group of gestures for LEVEL of the slots that play, nothing else", juce::String(wrote) + " parameters, " + say(was) + " -> " + say(now));
+    check(nothing, "pressed again: equally loud, nothing written, UNDO stays");
+    check(back == wrote && stateOf(r.p) == saved && r.p.getCabLevels().state == S::Undone && !r.p.getCabAlignment().canUndo, "UNDO: one group, the exact saved state");
+
+    // together with APPLY
+    juce::StringArray bad;
+    Rig q;
+    for (size_t i = 0; i < kSlots; ++i) q.load(static_cast<int>(i), shifted(48000, 0.5 + 0.7 * static_cast<double>(i % 5), i % 2 ? -1.0 : 1.0), false);
+    q.settle();
+    for (size_t i = 0; i < kSlots; ++i) set(q.p, slot(i).lpf, 3000.0f + 2500.0f * static_cast<float>(i));
+    const auto start = stateOf(q.p);
+    for (const bool levelsLast : {true, false}) {
+        const auto match = [&] { q.p.matchCabLevels(); if (q.p.getCabLevels().state != S::Applied) bad.add("match"); };
+        const auto align = [&] { q.p.measureCabAlignment(); q.p.applyCabAlignment(); if (q.p.getCabAlignment().state != S::Applied) bad.add("align"); };
+        levelsLast ? align() : match();
+        const auto middle = stateOf(q.p);
+        levelsLast ? match() : align();
+        const bool both = stateOf(q.p) != middle && middle != start && q.p.getCabAlignment().undoLevels == levelsLast;
+        const bool aligned = q.p.areCabSlotsAligned();
+        q.p.undoCabAlignment();
+        const bool first = stateOf(q.p) == middle && q.p.getCabAlignment().canUndo && q.p.getCabAlignment().undoLevels != levelsLast;
+        q.p.undoCabAlignment();
+        if (!both || !aligned || !first || stateOf(q.p) != start || q.p.getCabAlignment().canUndo) bad.add(levelsLast ? "ALIGN, LEVELS" : "LEVELS, ALIGN");
+    }
+    q.p.measureCabAlignment();
+    q.p.matchCabLevels(); // between ALIGN and APPLY: the suggestion stays
+    const bool kept = q.p.getCabAlignment().state == S::Suggested;
+    q.p.applyCabAlignment();
+    if (!kept || q.p.getCabAlignment().state != S::Applied) bad.add("between ALIGN and APPLY");
+    set(q.p, slot(2).level, -9.0f); // ends UNDO of the levels only
+    q.p.undoCabAlignment();
+    if (q.p.getCabAlignment().canUndo || get(q.p, slot(2).level) != -9.0f || q.p.getCabAlignment().state != S::Undone) bad.add("LEVEL turned");
+    check(bad.isEmpty(), "UNDO after APPLY and MATCH LEVELS in both orders: step by step to the exact start", bad.joinIntoString("; "));
+
+    // what ends it
+    const auto other = shifted(48000, 6.0, 1.0, "o");
+    const auto project = stateOf(q.p);
+    struct Case { const char* name; std::function<void()> act; bool endsShown, endsUndo; };
+    for (const auto& k : {Case{"LEVEL", [&] { set(q.p, slot(1).level, -7.7f); }, true, true}, Case{"an IR", [&] { q.load(4, other); }, true, true}, Case{"a project", [&] { q.p.setStateInformation(project.getData(), static_cast<int>(project.getSize())); q.settle(); }, true, true},
+                          Case{"a program", [&] { q.p.setCurrentProgram(3); }, true, true}, Case{"side B", [&] { juce::Thread::sleep(260); q.p.selectAbSide(1); q.settle(); }, true, true}, Case{"LPF", [&] { set(q.p, slot(1).lpf, 4321.0f); }, true, false},
+                          Case{"Mute", [&] { set(q.p, slot(1).mute, 1.0f); }, true, false}, Case{"DELAY", [&] { set(q.p, slot(1).delay, 3.3f); }, false, false}, Case{"PAN", [&] { set(q.p, slot(1).pan, 0.5f); }, false, false}}) {
+        q.p.setStateInformation(project.getData(), static_cast<int>(project.getSize()));
+        q.settle();
+        for (size_t i = 0; i < kSlots; ++i) set(q.p, slot(i).level, -3.0f);
+        q.p.matchCabLevels();
+        const bool ready = q.p.getCabLevels().state == S::Applied && q.p.getCabAlignment().canUndo;
+        k.act();
+        q.p.performHousekeeping();
+        const auto keep = levelsOf(q.p);
+        const bool shown = q.p.getCabLevels().state == S::Applied, undo = q.p.getCabAlignment().canUndo;
+        q.p.undoCabAlignment();
+        if (!ready || shown == k.endsShown || undo == k.endsUndo || sameLevels(keep, levelsOf(q.p)) != k.endsUndo) bad.add(k.name);
+    }
+    check(bad.isEmpty(), "LEVEL, an IR, a project, a program and the other side end UNDO; tone knobs, Mute, DELAY and PAN do not", bad.joinIntoString("; "));
+}
+
+void levelsRefuse() {
+    Rig r;
+    unlikeSlots(r);
+    juce::StringArray bad;
+    const auto expect = [&](const char* name, S want) {
+        const auto was = stateOf(r.p);
+        r.p.matchCabLevels();
+        const auto s = r.p.getCabLevels().state;
+        if (s != want || stateOf(r.p) != was) bad.add(juce::String(name) + " " + juce::String(static_cast<int>(s)));
+    };
+    for (size_t i = 1; i < kSlots; ++i) set(r.p, slot(i).mute, 1.0f);
+    expect("one slot", S::TooFew);
+    set(r.p, slot(1).mute, 0.0f);
+    r.p.setCabAlignReference(3);
+    expect("reference muted", S::ReferenceOff);
+    r.p.setCabAlignReference(-1);
+    r.load(1, write("zero", Vec(3000, 0.0f), 48000));
+    expect("a silent IR", S::Unsure);
+    r.load(1, shifted(48000, 1.0, 1.0), false);
+    if (r.p.isCabIrLoadPending(1)) expect("loading", S::Busy);
+    r.settle();
+    BuzzRigProcessor cold;
+    cold.matchCabLevels();
+    if (cold.getCabLevels().state != S::Busy) bad.add("cold");
+    check(bad.isEmpty(), "one slot, a muted reference, a silent IR, loading, before the host starts: says so, changes nothing", bad.joinIntoString("; "));
+}
+
+void levelsClick() {
+    juce::StringArray bad;
+    double worst = 0.0;
+    const auto before = g_allocs.load();
+    for (double rate : {44100.0, 48000.0, 96000.0})
+        for (int start = 0; start < 4; ++start) {
+            Rig rig(rate);
+            unlikeSlots(rig);
+            const double w = 2.0 * juce::MathConstants<double>::pi * 659.26 / rate;
+            const int on = 512 * static_cast<int>(rate * 0.5 / 512), off = 2 * on;
+            const auto out = rig.render(3 * on, [&](int i) { return static_cast<float>(0.2 * std::sin(w * i + 0.5 * start)); }, [&](int pos) {
+                g_armed = false;
+                if (pos == on) rig.p.matchCabLevels();
+                if (pos == off) rig.p.undoCabAlignment();
+            }, 0);
+            const auto step = [&](int from, int to) { double m = 0.0; for (int i = from + 1; i < to; ++i) m = std::max(m, static_cast<double>(std::abs(out[static_cast<size_t>(i)] - out[static_cast<size_t>(i - 1)]))); return m; };
+            const int tail = static_cast<int>(rate * 0.2);
+            const double steady = std::max({step(on - tail, on), step(off - tail, off), step(3 * on - tail, 3 * on)});
+            const double most = std::max(step(on, on + tail), step(off, off + tail)) / steady;
+            worst = std::max(worst, most);
+            if (!(most <= 1.25) || !(steady > 0.0)) bad.add(juce::String(rate) + " " + juce::String(most, 2));
+        }
+    check(bad.isEmpty() && g_allocs.load() == before, "MATCH LEVELS and UNDO on a held note: no click, no operator new", "worst " + juce::String(worst, 2) + "; " + bad.joinIntoString("; "));
+    Rig r;
+    unlikeSlots(r);
+    r.render(300000, tilted(0.04f));
+    const auto t0 = juce::Time::getMillisecondCounterHiRes();
+    r.p.matchCabLevels();
+    std::cout << "NOTE  MATCH LEVELS of six slots took " << juce::Time::getMillisecondCounterHiRes() - t0 << " ms\n";
+}
 } // namespace
 
 int main() {
@@ -851,6 +1101,11 @@ int main() {
     tooLong();
     allSlotsUndo();
     clicks();
+    for (double rate : {44100.0, 48000.0, 96000.0}) levelsMatch(rate);
+    levelsRange();
+    levelsUndo();
+    levelsRefuse();
+    levelsClick();
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;
 }
