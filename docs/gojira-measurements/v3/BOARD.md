@@ -23,7 +23,7 @@
 | 🔄 [`05-amp-swap`](TASKS.md) | 1.0 R3 | замена модели NAM в AMP под звуком |
 | 🔄 [`16-ui-rig-safe`](TASKS.md) | 1.0 U1 | Защита копирования RIG A/B |
 | 🔄 [`16-ui-eq-look`](TASKS.md) | 1.0 U2 | Прежний вид эквалайзеров и кнопка PRE-EQ |
-| 🔄 [`16-ui-ir-loader`](TASKS.md) | 1.0 U2 | CAB: прежний кабинет, микрофоны и простой IR loader |
+| 🔄 [`16-ui-ir-loader`](TASKS.md) | 1.0 U2 | Вкладки CAB и IR: прежний кабинет с микрофонами, простой IR loader |
 | 🔄 [`16-ui-amp-types`](TASKS.md) | 1.0 U2 | Семь типов усилителей в одном ряду |
 
 ## Можно брать по порядку волн (6)
@@ -90,7 +90,7 @@
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST и быстрый доступ | 16-ui-gate, 16-ui-drive |
 | ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 16-ui-eq-look, 10-eq-bypass, 16-ui-boost, 16-ui-nav |
 | ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch |
-| ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB и восстановление файлов | 16-ui-amp-types, 16-ui-ir-loader, 16-ui-post, 16-ui-brand, 16-ui-nav |
+| ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB, IR и восстановление файлов | 16-ui-amp-types, 16-ui-ir-loader, 16-ui-post, 16-ui-brand, 16-ui-nav |
 | ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
 | ⬜ [`16-ui-chain`](TASKS.md) | 1.5 U6 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
 | ⬜ [`16-ui-verify`](TASKS.md) | 1.0 U5 | Регрессия дизайн-системы | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls, 16-ui-brand, 16-ui-settings, 16-ui-rig-safe, 16-ui-preset-mark |
@@ -364,7 +364,7 @@
 - 🟡 `16-ui-decision` — Выбор компоновки владельцем
 - ✅ `16-ui-compact` — все вкладки одним экраном в прежнем каркасе, размеры для кода; живым гитаристом не проверено ([отчёт](iterations/16-ui-compact.md))
 - 🔄 `16-ui-eq-look` — Прежний вид эквалайзеров и кнопка PRE-EQ (R59, R61)
-- 🔄 `16-ui-ir-loader` — CAB: прежний кабинет, микрофоны и простой IR loader (R62, R66)
+- 🔄 `16-ui-ir-loader` — Вкладки CAB и IR: прежний кабинет с микрофонами, простой IR loader (R62, R66, R67)
 - 🔄 `16-ui-amp-types` — Семь типов усилителей в одном ряду (R63)
 - ⬜ `16-ui-tokens` — Цвет, типографика и геометрия
 - ⬜ `16-ui-pedal` — Общий корпус и приборы OCT
@@ -379,7 +379,7 @@
 - ⬜ `16-ui-boost` — Педаль BOOST и быстрый доступ
 - ⬜ `16-ui-mod-eq` — MOD и EQ с кнопкой PRE-EQ
 - ⬜ `16-ui-post` — POST-FX и CREATIVE одним экраном
-- ⬜ `16-ui-amp-cab` — AMP, CAB и восстановление файлов
+- ⬜ `16-ui-amp-cab` — AMP, CAB, IR и восстановление файлов
 - ⬜ `16-ui-synth-controls` — SYNTH и специальные контролы
 - ⬜ `16-ui-chain` — Обзор фактической цепи
 - ⬜ `16-ui-verify` — Регрессия дизайн-системы
