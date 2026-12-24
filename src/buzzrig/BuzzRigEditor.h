@@ -21,6 +21,7 @@
 #include "ui/FlangerCard.h"
 #include "ui/AirCard.h"
 #include "ui/PageSwitch.h"
+#include "ui/SpectralFreezeCard.h"
 #include "ui/TipTexts.h"
 #include "ui/TipWindow.h"
 #include "ui/Tone3000BrowserPanel.h"
@@ -129,6 +130,7 @@ private:
     void refreshGlitchCard(); // state, steps; PITCH DROP is dim where it does nothing
     void refreshMultivoicerCard(); // state, the interval of each voice and the note it sings now
     void refreshSynthCard(); // state, envelope, the notes that sound
+    void refreshChordHoldCard(); // state and what is held
     void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
     void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
     void setupIrBall();
@@ -458,6 +460,7 @@ private:
     std::array<std::int64_t, 4> glitchShown_{-1, -1, -1, -1}; // mode, seed, chaos, step on show
     EffectCard radioCard_{radioCardSpec()};
     std::array<int, 8> voicesShown_{}; // mode, scale, voices, the four notes, 1 = shown once
+    EffectCard chordHoldCard_{spectralFreezeCardSpec()}; // 25-freeze: ui/SpectralFreezeCard.h
     EffectCard multivoicerCard_{multivoicerCardSpec()};
 
     // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN, the IR slots and the EQ position planned, not connected
@@ -496,8 +499,9 @@ private:
 
     // POST-FX pages and the Tremolo card (23-tremolo)
     PageSwitch postFxPages_{postFxPage_, canvas_,
-        {{"postFxPageTime", "DELAY / REV / SHIMMER", "POST-FX page 1: Delay, Reverb, Shimmer"},
-         {"postFxPageMod", "TREMOLO / REVERSE", "POST-FX page 2: Tremolo (before the Delay) and Reverse Delay (after it)"}},
+        {{"postFxPageTime", "DELAY / REV / SHIMMER", "POST-FX page 1: Delay, Reverb, Shimmer", 144},
+         {"postFxPageMod", "TREMOLO / REVERSE", "POST-FX page 2: Tremolo (before the Delay) and Reverse Delay (after it)", 122},
+         {"postFxPageHold", "CHORD HOLD", "POST-FX page 3: Chord Hold, in front of the Tremolo and the Delay", 88}},
         2301};
     juce::Component& postFxTimePage_ = postFxPages_.page(0);
     juce::Component& postFxModPage_ = postFxPages_.page(1);

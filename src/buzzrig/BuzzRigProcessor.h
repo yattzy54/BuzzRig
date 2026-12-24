@@ -23,6 +23,7 @@
 #include "dsp/PreEq.h"
 #include "dsp/RadioLoFi.h"
 #include "dsp/ReverseDelay.h"
+#include "dsp/SpectralFreezeStage.h"
 #include "dsp/SplicePitchEngine.h"
 #include "dsp/SubBlock.h"
 #include "dsp/SynthStage.h"
@@ -398,6 +399,14 @@ inline constexpr const char* kFlangerDepth    = "flanger_depth";
 inline constexpr const char* kFlangerFeedback = "flanger_feedback";
 inline constexpr const char* kFlangerMix      = "flanger_mix";
 
+// CHORD HOLD (25-freeze): the module card (src/card/modules/SpectralFreezeDesc.h) registered with the prefix "sfreeze_".
+inline constexpr const char* kSfreezePrefix  = "sfreeze_";
+inline constexpr const char* kSfreezeOn      = "sfreeze_on";
+inline constexpr const char* kSfreezeHold    = "sfreeze_hold";
+inline constexpr const char* kSfreezeLevel   = "sfreeze_level";
+inline constexpr const char* kSfreezeAttack  = "sfreeze_attack";
+inline constexpr const char* kSfreezeRelease = "sfreeze_release";
+
 // Cab slots A..F (11-mir-dsp), one row per slot. Only A and B have Mic Position / Distance.
 template <typename T>
 struct CabSlotOf { T on, level, pan, delay, phase, hpf, lpf, mute, solo, micPos, micDist; };
@@ -664,6 +673,9 @@ public:
     }
     SynthStage::Notes synthNotes() const noexcept { return synth_.notes(); }
     RadioLoFi::Parameters readRadioParameters() const noexcept;
+    // 25-freeze: the knobs as the stage gets them (off with the POST-FX section), and whether a chord is held now.
+    SpectralFreezeStage::Params readChordHoldParameters() const noexcept;
+    bool isChordHeld() const noexcept { return chordHold_.holding(); }
     // 17-glitch-int: the knobs as the core gets them, and the grid step it plays (-1: none), for the indicators of the card.
     GlitchCore::Params readGlitchParameters() const noexcept;
     std::int64_t getGlitchStep() const noexcept { return glitch_.uiStep(); }
@@ -961,6 +973,7 @@ private:
     GlitchCore glitch_;           // 17-glitch-int
     int glitchRunSamples_ = 0;    // > 0 while it runs: it is on, or its bypass fade is still going
     void processGlitch(juce::AudioBuffer<float>& buffer, int channels, int numSamples, const HostTransport& transport, int latency) noexcept;
+    SpectralFreezeStage chordHold_; // 25-freeze: after the Cab, in front of Tremolo, Delay and Reverb
     RadioLoFi radio_;             // 15-radio-int
     int radioRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processRadio(juce::AudioBuffer<float>& buffer, int channels, int numSamples) noexcept;

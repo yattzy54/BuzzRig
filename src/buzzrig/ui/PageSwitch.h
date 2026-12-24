@@ -22,6 +22,7 @@ public:
 
     struct Entry {
         juce::String buttonId, label, tooltip;
+        int width = 0; // 0: an even share; pages with labels of different length set it, together as wide as two buttons
     };
 
     std::function<void(int)> onChange; // after every show(), also of the page that is already shown
@@ -33,6 +34,7 @@ public:
             tab.addChildComponent(*pages_.back());
         }
         for (size_t i = 0; i < entries.size(); ++i) {
+            widths_.push_back(entries[i].width);
             auto b = std::make_unique<juce::TextButton>(entries[i].label);
             b->setComponentID(entries[i].buttonId);
             b->setTooltip(entries[i].tooltip);
@@ -54,9 +56,10 @@ public:
 
     void layout(juce::Rectangle<int> tabArea) {
         for (auto& p : pages_) p->setBounds(tabArea);
-        const int n = getNumPages(), width = n <= 2 ? kWidth : (2 * kWidth + kGap - (n - 1) * kGap) / n; // three share the place of two
+        const int n = getNumPages(), even = n <= 2 ? kWidth : (2 * kWidth + kGap - (n - 1) * kGap) / n; // three share the place of two
         int x = kRight + kGap;
         for (int i = n - 1; i >= 0; --i) {
+            const int own = widths_[static_cast<size_t>(i)], width = own > 0 ? own : even;
             x -= width + kGap;
             buttons_[static_cast<size_t>(i)]->setBounds(x, kTop, width, kHeight);
         }
@@ -83,6 +86,7 @@ private:
 
     std::vector<std::unique_ptr<juce::Component>> pages_;
     std::vector<std::unique_ptr<juce::TextButton>> buttons_;
+    std::vector<int> widths_;
     int shown_ = 0;
 };
 

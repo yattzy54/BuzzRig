@@ -1082,6 +1082,28 @@ if(APPLE)
     target_link_libraries(buzzrig_spectral_freeze_test PRIVATE "-framework Accelerate")
 endif()
 
+# Chord Hold (v3 25-freeze): parameters, stage and card around the Spectral Freeze core.
+add_executable(buzzrig_spectral_freeze_stage_test tests/buzzrig_spectral_freeze_stage_test.cpp)
+target_include_directories(buzzrig_spectral_freeze_stage_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_spectral_freeze_stage_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_spectral_freeze_stage_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+# Chord Hold in the real processor (v3 25-freeze).
+add_executable(buzzrig_spectral_freeze_connect_test tests/buzzrig_spectral_freeze_connect_test.cpp)
+target_include_directories(buzzrig_spectral_freeze_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_spectral_freeze_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_spectral_freeze_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Auto Swell core (v3 25-swell) has no host or JUCE dependencies.
 add_executable(buzzrig_auto_swell_test tests/buzzrig_auto_swell_test.cpp)
 target_include_directories(buzzrig_auto_swell_test PRIVATE src)

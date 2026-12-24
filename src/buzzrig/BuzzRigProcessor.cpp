@@ -6,6 +6,7 @@
 #include "card/StateMigration.h"
 #include "card/modules/AirDesc.h"
 #include "card/modules/RadioDesc.h"
+#include "card/modules/SpectralFreezeDesc.h"
 
 #include <algorithm>
 #include <cmath>
@@ -601,6 +602,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         jassert(ok && error.empty());
         juce::ignoreUnused(ok);
     }
+    // 25-freeze: CHORD HOLD.
+    {
+        std::string error;
+        const bool ok = card::appendModuleParams(p, card::spectralFreezeModuleDesc(), card::spectralFreezeRegisterOptions(param::kSfreezePrefix, 16), error);
+        jassert(ok && error.empty());
+        juce::ignoreUnused(ok);
+    }
     return {p.begin(), p.end()};
 }
 
@@ -848,10 +856,13 @@ BuzzRigProcessor::~BuzzRigProcessor() {
 double BuzzRigProcessor::getTailLengthSeconds() const {
     if (getBool(param::kPostFxSecOn) && getBool(param::kShimmerOn) && getBool(param::kShimmerFreeze))
         return std::numeric_limits<double>::infinity();
+    const auto hold = readChordHoldParameters();
+    if (SpectralFreezeStage::endless(hold))
+        return std::numeric_limits<double>::infinity();
     // 30 s is the allowance of the plugin without the Reverse Delay. Called from any thread: parameters only.
     constexpr double kBaseTail = 30.0;
     if (!getBool(param::kPostFxSecOn) || !getBool(param::kRdlOn))
-        return kBaseTail;
+        return kBaseTail + SpectralFreezeStage::tailSeconds(hold);
     ReverseDelay::Params rp;
     rp.on = true;
     // Host: the tempo may change at any time, so take the note at 30 BPM, the slowest noteToMs knows
@@ -866,7 +877,7 @@ double BuzzRigProcessor::getTailLengthSeconds() const {
         tail += kBaseTail;
     if (!getBool(param::kGlitchBypass))
         tail += glitch_.tailSeconds(); // it repeats what it has recorded
-    return std::max(kBaseTail, tail);
+    return std::max(kBaseTail, tail) + SpectralFreezeStage::tailSeconds(hold); // Delay and Reverb ring on after it
 }
 
 float BuzzRigProcessor::getRaw(const char* paramId) const noexcept {
@@ -1191,6 +1202,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     eqEnd_.prepare(sampleRate_);
     glitch_.prepare(sampleRate_);
     glitchRunSamples_ = 0;
+    chordHold_.prepare(sampleRate_);
     radio_.prepare(sampleRate_);
     radioRunSamples_ = 0;
     eqFadeLength_ = std::max(1, static_cast<int>(std::lround(0.010 * sampleRate_)));
@@ -1285,6 +1297,7 @@ void BuzzRigProcessor::releaseResources() {
     eqEnd_.reset();
     glitch_.reset();
     glitchRunSamples_ = 0;
+    chordHold_.reset();
     radio_.reset();
     radioRunSamples_ = 0;
     cabEngine_.reset();
@@ -1535,6 +1548,17 @@ RadioLoFi::Parameters BuzzRigProcessor::readRadioParameters() const noexcept {
     rp.mixPercent = std::round(getRaw(param::kRadioMix));
     rp.bypass = getBool(param::kRadioBypass);
     return rp;
+}
+
+// 25-freeze.
+SpectralFreezeStage::Params BuzzRigProcessor::readChordHoldParameters() const noexcept {
+    auto hp = SpectralFreezeStage::read([this](const char* id) {
+        using namespace std::string_view_literals;
+        return getRaw(id == "on"sv ? param::kSfreezeOn : id == "hold"sv ? param::kSfreezeHold : id == "level"sv ? param::kSfreezeLevel
+                      : id == "attack"sv ? param::kSfreezeAttack : param::kSfreezeRelease);
+    });
+    hp.on = hp.on && getBool(param::kPostFxSecOn);
+    return hp;
 }
 
 // As the compressor: bypassed, it fades out over the 15 ms of the core and is then not run at all. The next switch-on starts from
@@ -2280,7 +2304,10 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         reverseDelay_.reset();
         reverbPedal_.reset();
         shimmerPedal_.reset();
+        chordHold_.reset(); // a program, a project or the other side of the rig: the old chord must not go on
     }
+    // 10a. CHORD HOLD (25-freeze, R26): latency 0; off = buffer untouched, it only records.
+    chordHold_.process(buffer.getArrayOfWritePointers(), procCh, numSamples, readChordHoldParameters(), transport.playing);
     // 10b. Tremolo (23-tremolo): no latency, no tail; off = buffer untouched.
     {
         Tremolo::Params tp;
@@ -2440,6 +2467,7 @@ void BuzzRigProcessor::forgetAudio() noexcept {
     eqEnd_.reset();
     doubler_.reset();
     doublerEnd_.reset();
+    chordHold_.reset();
     tremolo_.reset();
     delayPedal_.reset();
     reverseDelay_.reset();
@@ -3803,7 +3831,8 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kMvHumanize, param::kMvBypass, param::kMvPosition,
                            param::kIrBallOn, param::kIrBallRotation, param::kIrBallTilt, param::kIrBallFocus,
                            param::kFlangerOn, param::kFlangerRate, param::kFlangerDepth, param::kFlangerFeedback, param::kFlangerMix,
-                           param::kAirMix};
+                           param::kAirMix,
+                           param::kSfreezeOn, param::kSfreezeHold, param::kSfreezeLevel, param::kSfreezeAttack, param::kSfreezeRelease};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (size_t i = 0; i < param::kCabSlots.size(); ++i) {
@@ -4438,6 +4467,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             break;
         case Area::PostFx:
             if (!getBool(param::kPostFxSecOn)) return "SECTION OFF";
+            if (getBool(param::kSfreezeOn)) parts.add("HOLD 1x");
             if (getBool(param::kTremOn)) parts.add("TREM 1x");
             if (getBool(param::kRdlOn)) parts.add("REVERSE 1x");
             if (getBool(param::kDlyOn) || getBool(param::kRevOn) || getBool(param::kShimmerOn)) parts.add("TIME FX 1x");

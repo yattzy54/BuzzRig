@@ -353,6 +353,7 @@ juce::String signature(juce::Component* c) {
     if (dynamic_cast<buzzrig::TextReadout*>(c) != nullptr) return "readout";
     if (dynamic_cast<buzzrig::IrSlotDisplay*>(c) != nullptr) return "slot display";
     if (dynamic_cast<buzzrig::IrSphereView*>(c) != nullptr) return "ball";
+    if (auto* h = dynamic_cast<buzzrig::HoldStatus*>(c)) return "hold " + h->text();
     return "?";
 }
 struct TractCard {
@@ -431,6 +432,9 @@ std::vector<TractCard> tractCards() {
     cards.push_back({Nav::Cab, "cabPageBall", "card.irBall", {24, 24, 1092, 480}, // 11-ir-sphere
                      {{"ball", "ball"}, {"on", "button BALL ON"}, {"rotation", "knob -180..180 0 deg"}, {"tilt", "knob -180..180 0 deg"},
                       {"focus", "knob 0..100 50 %"}, {"hint", "readout"}, {"toAlign", "button GO TO ALIGN"}}, true});
+    cards.push_back({Nav::PostFx, "postFxPageHold", "card.spectral_freeze", {394, 24, 352, 480}, // 25-freeze
+                     {{"status", "hold OFF"}, {"level", "knob 0..100 50 %"}, {"attack", "knob 5..2000 50 ms"}, {"release", "knob 20..5000 500 ms"},
+                      {"hold_title", "caption HOLD"}, {"hold", "foot"}, {"on", "button ON"}}, true});
     return cards;
 }
 // 16-tooltips: everything on screen that shows a tip and that the pointer reaches at its centre.
@@ -728,7 +732,7 @@ struct TabView { int tab; const char* page; };
 const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::PreFx, nullptr}, {Nav::Pitch, nullptr}, {Nav::Drive, "drivePageMain"}, {Nav::Drive, "drivePageMore"},
                              {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
                              {Nav::Cab, "cabPageMain"}, {Nav::Cab, "cabPageMore"}, {Nav::Cab, "cabPageBall"}, {Nav::PostFx, "postFxPageTime"}, {Nav::PostFx, "postFxPageMod"},
-                             {Nav::Creative, nullptr}};
+                             {Nav::PostFx, "postFxPageHold"}, {Nav::Creative, nullptr}};
 // Buttons that write no single parameter: files, browser and menus (they would open windows here), whole rigs and programs (they are
 // not recorded as gestures), the window itself. Everything else that can be pressed is pressed.
 bool notPressed(juce::Button& b) {
@@ -1204,6 +1208,15 @@ int main(int argc, char** argv) {
                 collectControls(*editor, *editor, page2);
                 shownIds(*editor, everywhere);
                 inspect(tab, "postfx2", page2);
+                auto* third = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageHold")); // 25-freeze
+                check(third != nullptr, "T1i POST-FX page 3: CHORD HOLD");
+                if (third != nullptr) {
+                    third->onClick();
+                    std::vector<juce::Component*> page3;
+                    collectControls(*editor, *editor, page3);
+                    shownIds(*editor, everywhere);
+                    inspect(tab, "postfx3", page3);
+                }
                 first->onClick();
             }
             for (const auto& more : kMorePages) { // 16-ui-tract: second pages of DRIVE, AMP, CAB and EQ
@@ -1651,6 +1664,7 @@ int main(int argc, char** argv) {
         for (int tab = 0; tab < Nav::kTabs; ++tab) places.push_back({tab, nullptr});
         for (const auto& more : kMorePages) places.push_back({more.tab, more.second});
         places.push_back({Nav::PostFx, "postFxPageMod"});
+        places.push_back({Nav::PostFx, "postFxPageHold"});
 
         juce::StringArray wrong;
         for (const auto& c : cards) {
@@ -1671,7 +1685,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 15, "V1 fifteen modules, each shown in exactly one place; only SUB, AIR, FLANGER, PRE-EQ, HM-2, the IR slots, ALIGN and the IR ball are connected",
+        check(wrong.isEmpty() && cards.size() == 16, "V1 sixteen modules, each shown in exactly one place; only SUB, AIR, FLANGER, PRE-EQ, HM-2, the IR slots, ALIGN, the IR ball and CHORD HOLD are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -1927,6 +1941,57 @@ int main(int argc, char** argv) {
             check(target && moved2 == 1 && follows && seen == "OFF ON OFF OFF", "V15 SUB: one knob, its own parameter, learnable; ON above 0 % while PITCH runs", seen);
         }
 
+        { // 25-freeze: every control moves its own parameter, is a MIDI Learn target and follows automation; the card says what is held
+            close();
+            open(Nav::PostFx, "postFxPageHold");
+            tick(*editor);
+            auto* card = dynamic_cast<EffectCard*>(byId(*editor, "card.spectral_freeze"));
+            auto* status = dynamic_cast<buzzrig::HoldStatus*>(card->control("status"));
+            learn->setToggleState(true, juce::sendNotificationSync);
+            juce::StringArray targets, faults, seen;
+            for (const auto& t : layer->targets()) targets.add(t.paramId);
+            learn->setToggleState(false, juce::sendNotificationSync);
+            for (const auto& p : buzzrig::card::spectralFreezeModuleDesc().params) {
+                const auto id = "sfreeze_" + juce::String(p.id);
+                auto* own = proc.getAPVTS().getParameter(id);
+                auto* k = card->control(p.id);
+                if (k == nullptr || own == nullptr || !targets.contains(id)) { faults.add(id + " missing"); continue; }
+                const auto was = parameterValues(proc);
+                if (auto* slider = dynamic_cast<juce::Slider*>(k)) slider->setValue(slider->proportionOfLengthToValue(0.8), juce::sendNotificationSync);
+                else if (auto* button2 = dynamic_cast<juce::Button*>(k)) button2->setToggleState(true, juce::sendNotificationSync);
+                const auto now = parameterValues(proc);
+                for (int i = 0; i < static_cast<int>(now.size()); ++i)
+                    if ((now[static_cast<size_t>(i)] != was[static_cast<size_t>(i)]) != (proc.getParameters()[i] == own)) faults.add(id + " moves " + juce::String(i));
+                own->setValueNotifyingHost(0.25f);
+                if (auto* slider = dynamic_cast<juce::Slider*>(k); slider && std::abs(slider->getValue() - own->convertFrom0to1(own->getValue())) > 1.0e-2)
+                    faults.add(id + " does not follow");
+                own->setValueNotifyingHost(own->getDefaultValue());
+            }
+            const auto play = [&] {
+                juce::AudioBuffer<float> audio(2, kBlock);
+                juce::MidiBuffer midi;
+                for (int n = 0; n * kBlock < 48000; ++n) {
+                    for (int i = 0; i < kBlock; ++i)
+                        for (int ch = 0; ch < 2; ++ch) audio.setSample(ch, i, 0.2f * static_cast<float>(std::sin(2.0 * juce::MathConstants<double>::pi * 164.814 * (n * kBlock + i) / proc.getSampleRate())));
+                    proc.processBlock(audio, midi);
+                }
+                tick(*editor);
+                seen.add(card->stateText() + " " + status->text());
+            };
+            play();
+            set(proc, P::kSfreezeOn, 1.0f);
+            play();
+            set(proc, P::kSfreezeHold, 1.0f);
+            play();
+            faults.addArray(scaleFaults(*editor, shots, "chord-hold-on-"));
+            set(proc, P::kSfreezeHold, 0.0f);
+            play();
+            set(proc, P::kSfreezeOn, 0.0f);
+            play();
+            check(faults.isEmpty() && seen.joinIntoString(", ") == "OFF OFF, ON READY, ON HOLDING, ON READY, OFF OFF",
+                  "V19 CHORD HOLD: five controls, five parameters, clear at 100, 150 and 200 %; the card says what is held", faults.joinIntoString("; ") + " " + seen.joinIntoString(", "));
+            close();
+        }
         { // AIR (25-air): one knob, one parameter; lit above 0 % while PITCH runs
             close();
             open(Nav::Pitch, nullptr);
@@ -2032,6 +2097,7 @@ int main(int argc, char** argv) {
         buzzrig::BuzzRigLookAndFeel look;
         std::vector<MorePages> paged(std::begin(kMorePages), std::end(kMorePages));
         paged.push_back({Nav::PostFx, "postFxPageTime", "postFxPageMod"});
+        paged.push_back({Nav::PostFx, "postFxPageTime", "postFxPageHold"});
         juce::Component* selector = firstOf<buzzrig::GlassAmpSelector>(*editor);
         juce::StringArray buttons;
         for (int tab = 0; tab < Nav::kTabs; ++tab) {
@@ -2044,8 +2110,11 @@ int main(int argc, char** argv) {
                     if (shownUnder(b, editor.get()) != (pg.tab == tab)) buttons.add(juce::String(id) + " @ " + Nav::tabLabel(tab));
                     if (pg.tab != tab) continue;
                     const auto a = editor->getLocalArea(b, b->getLocalBounds());
-                    // three buttons share the place of two on CAB (11-ir-sphere)
-                    const auto place = tab == Nav::Cab ? juce::Rectangle<int>(id == pg.first ? 756 : juce::String(id) == "cabPageMore" ? 880 : 1004, 697, 118, 26)
+                    // three buttons share the place of two: evenly on CAB (11-ir-sphere), by the length of the label on POST-FX (25-freeze)
+                    const juce::String name(id);
+                    const auto place = tab == Nav::PostFx ? (name == "postFxPageTime" ? juce::Rectangle<int>(756, 697, 144, 26)
+                                                             : name == "postFxPageMod" ? juce::Rectangle<int>(906, 697, 122, 26) : juce::Rectangle<int>(1034, 697, 88, 26))
+                                       : tab == Nav::Cab ? juce::Rectangle<int>(id == pg.first ? 756 : juce::String(id) == "cabPageMore" ? 880 : 1004, 697, 118, 26)
                                                        : juce::Rectangle<int>(id == pg.first ? 756 : 942, 697, 180, 26);
                     if (a != place) buttons.add(juce::String(id) + " at " + a.toString());
                     if (selector != nullptr && a.intersects(editor->getLocalArea(selector, selector->getLocalBounds())))
@@ -2937,8 +3006,8 @@ int main(int argc, char** argv) {
         nav->onSelectTab(Nav::PostFx);
         auto* first = button("postFxPageTime");
         auto* second = button("postFxPageMod");
-        check(first && second && editor->getLocalArea(first, first->getLocalBounds()) == juce::Rectangle<int>(756, 697, 180, 26)
-                  && editor->getLocalArea(second, second->getLocalBounds()) == juce::Rectangle<int>(942, 697, 180, 26),
+        check(first && second && editor->getLocalArea(first, first->getLocalBounds()) == juce::Rectangle<int>(756, 697, 144, 26)
+                  && editor->getLocalArea(second, second->getLocalBounds()) == juce::Rectangle<int>(906, 697, 122, 26),
               "P2 the POST-FX page buttons stand in the common place beside the amp selector");
         if (first && second) {
             auto shows = [&](const char* id) { auto* c = byId(*editor, id); return c != nullptr && shownUnder(c, editor.get()); };
@@ -3009,6 +3078,8 @@ int main(int argc, char** argv) {
         nav->onSelectTab(Nav::PostFx);
         editor->showPostFxPage(1);
         scan("POST-FX 2");
+        editor->showPostFxPage(2);
+        scan("POST-FX 3");
         editor->showPostFxPage(0);
         nav->onSelectTab(Nav::Eq);
         for (int mode = 0; mode < 4; ++mode) {
@@ -3078,7 +3149,8 @@ int main(int argc, char** argv) {
                        "mv_key;mv_scale;mv_voices;mv_detune;mv_mix;mv_mode;mv_humanize;mv_bypass;mv_position;"
                        "synth_osc_wave;synth_cutoff;synth_resonance;synth_env_mod;synth_attack;synth_decay;synth_sustain;"
                        "synth_release;synth_mode;synth_mix;synth_bypass;synth_slope;synth_source;irBallOn;irBallRotation;irBallTilt;irBallFocus;"
-                       "flanger_on;flanger_rate;flanger_depth;flanger_feedback;flanger_mix;airMix;", "T10b new parameters only at the end", added);
+                       "flanger_on;flanger_rate;flanger_depth;flanger_feedback;flanger_mix;airMix;"
+                       "sfreeze_on;sfreeze_hold;sfreeze_level;sfreeze_attack;sfreeze_release;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales
@@ -3658,7 +3730,7 @@ int main(int argc, char** argv) {
                     nav->onSelectTab(tab);
                     tick(*editor);
                     juce::StringArray pages;
-                    for (auto* id : {"drivePageMore", "ampPageMore", "cabPageBall", "cabPageMore", "eqPageMore", "postFxPageMod",
+                    for (auto* id : {"drivePageMore", "ampPageMore", "cabPageBall", "cabPageMore", "eqPageMore", "postFxPageMod", "postFxPageHold",
                                      "drivePageMain", "ampPageMain", "cabPageMain", "eqPageMain", "postFxPageTime"})
                         if (auto* b = byId(*editor, id); b != nullptr && shownUnder(b, editor.get())) pages.add(id);
                     if (pages.isEmpty()) pages.add({});
@@ -3704,7 +3776,7 @@ int main(int argc, char** argv) {
             };
             for (int tab = 0; tab < Nav::kTabs; ++tab) {
                 nav->onSelectTab(tab);
-                for (const char* page : {"drivePageMore", "cabPageBall", "cabPageMore", "postFxPageMod", "drivePageMain", "cabPageMain", "postFxPageTime"})
+                for (const char* page : {"drivePageMore", "cabPageBall", "cabPageMore", "postFxPageMod", "postFxPageHold", "drivePageMain", "cabPageMain", "postFxPageTime"})
                     if (auto* b = dynamic_cast<juce::Button*>(byId(*editor, page)); b != nullptr && shownUnder(b, editor.get())) {
                         b->onClick();
                         lookFor();

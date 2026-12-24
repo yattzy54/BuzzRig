@@ -945,6 +945,13 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         connectControl(flangerCard_, control, id);
     refreshFlangerCard();
 
+    // ---- POST-FX: CHORD HOLD (25-freeze) ----
+    postFxPages_.page(2).addAndMakeVisible(chordHoldCard_);
+    for (const auto& [control, id] : {std::pair{"on", param::kSfreezeOn}, std::pair{"hold", param::kSfreezeHold}, std::pair{"level", param::kSfreezeLevel},
+                                      std::pair{"attack", param::kSfreezeAttack}, std::pair{"release", param::kSfreezeRelease}})
+        connectControl(chordHoldCard_, control, id);
+    refreshChordHoldCard();
+
     // ---- MOD: Pre-EQ (10-eq-connect) ----
     connectControl(preEqCard_, param::kPreEqOn, param::kPreEqOn);
     for (int i = 0; i < PreEq::kBands; ++i)
@@ -1448,6 +1455,14 @@ void BuzzRigEditor::refreshSynthCard() {
         shape->setEnvelope(p.attackMs, p.decayMs, p.sustain, p.releaseMs);
     if (auto* notes = dynamic_cast<VoiceNotes*>(synthCard_.control("voices")))
         notes->setNotes(processor_.synthNotes());
+}
+
+void BuzzRigEditor::refreshChordHoldCard() {
+    const auto p = processor_.readChordHoldParameters();
+    const auto state = p.on ? EffectCard::State::Working : EffectCard::State::Off;
+    if (chordHoldCard_.getState() != state) chordHoldCard_.setState(state);
+    if (auto* status = dynamic_cast<HoldStatus*>(chordHoldCard_.control("status")))
+        status->setState(HoldStatus::stateOf(p.on, p.hold, processor_.isChordHeld()));
 }
 
 void BuzzRigEditor::refreshRadioCard() {
@@ -2456,6 +2471,7 @@ void BuzzRigEditor::timerCallback() {
             }
             break;
         case ActiveTab::PostFx:
+            refreshChordHoldCard();
             values[0] = read(param::kDlyOn);
             values[1] = read(param::kRevOn);
             values[2] = read(param::kDlyPingPong);
@@ -3472,6 +3488,7 @@ void BuzzRigEditor::paintReverseCard(juce::Graphics& g) {
 }
 
 void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
+    if (postFxPages_.getShownPage() == 2) return; // CHORD HOLD is a card
     if (postFxPages_.getShownPage() == 1) {
         paintTremoloCard(g);
         paintReverseCard(g);
@@ -3752,6 +3769,7 @@ void BuzzRigEditor::resized() {
     glitchCard_.setBox({24, 24, 352, 480}); // 480: the full control sets (16-ui-creative) keep 44 px knobs
     radioCard_.setBox({394, 24, 352, 480});
     multivoicerCard_.setBox({764, 24, 352, 480});
+    chordHoldCard_.setBox({394, 24, 352, 480});
 
     // 16-ui-tract: page buttons and the cards of the planned modules
     for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_}) pages->layout(drivePage_.getLocalBounds());
