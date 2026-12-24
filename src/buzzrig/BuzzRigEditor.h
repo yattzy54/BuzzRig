@@ -20,9 +20,7 @@
 #include "ui/IntegrationWidgets.h"
 #include "ui/NoticesPanel.h"
 #include "ui/MissingFilesPanel.h"
-#include "ui/BitcrusherCard.h"
 #include "ui/CreativeCards.h"
-#include "ui/GrainCloudCard.h"
 #include "ui/SynthCard.h"
 #include "ui/TractCards.h"
 #include "ui/FlangerCard.h"
@@ -33,6 +31,8 @@
 #include "ui/TipWindow.h"
 #include "ui/RigCopyPanel.h"
 #include "ui/TranceGateSteps.h"
+#include "ui/tabs/CreativeTab.h"
+#include "ui/tabs/PostFxTab.h"
 
 #include <array>
 #include <memory>
@@ -80,8 +80,9 @@ public:
     void setUiScale(int percent);
     // 23-autogain: brings the LEARN button and panel up to date (30 Hz timer; public for headless tests).
     void refreshInputLearnUI();
-    // 23-tremolo: the two pages inside the POST-FX tab (0 = DELAY / REVERB / SHIMMER, 1 = TREMOLO / REVERSE).
-    void showPostFxPage(int page);
+    // 16-ui-post: what POST-FX and CREATIVE show now (window state; public for the headless tests).
+    stage::StageTab& postFxTab() noexcept { return postFxPage_; }
+    stage::StageTab& creativeTab() noexcept { return creativePage_; }
     // Text under the EQ curve: which EQ is shown (public for the headless test).
     static juce::String eqCurveStatus(int eqMode, bool sslIsG);
     // The two "dB/OCT" texts of the SSL faceplate (0 = HPF, 1 = LPF), in canvas coordinates (public for the headless test).
@@ -121,7 +122,21 @@ private:
     // Type value (knobs only) / MIDI Learn / Forget for one parameter; `area` in screen coordinates.
     void showParamMenu(const juce::String& paramId, juce::Component& target, juce::Rectangle<int> area, KnobUnit* knob);
     void setupTranceGate();
-    void refreshTranceGateUI(); // levels, playhead, active state and THRESHOLD; PRE-FX only
+    void refreshTranceGateUI(); // levels, playhead, active state and THRESHOLD; CREATIVE only
+    // 16-ui-post: the two tabs with one instrument each (ui/tabs/PostFxTab.h, CreativeTab.h)
+    void setupPostFxTab();
+    void setupCreativeTab();
+    void refreshPostFxTab();
+    void refreshPostFxLocks(); // what the knobs of POST-FX lock out, on every tick whatever tab is shown
+    void tipStageButtons(stage::StageTab& tab, stage::Instrument& device, const juce::String& name);
+    void refreshCreativeTab();
+    void updateLiveDevice(); // which instrument the audio thread is asked to show, none while the window is hidden
+    void bindSwitch(juce::Button& button, const char* paramId, bool inverted = false);
+    ModeSwitch& addMode(stage::Instrument& device, const char* paramId, const juce::String& caption, const juce::StringArray& items, int width,
+                        const juce::String& tip = {});
+    LampButton& addLamp(stage::Instrument& device, const char* paramId, const juce::String& caption, const juce::String& name, int width);
+    KnobUnit& addStageKnob(stage::Instrument& device, const char* paramId, const juce::String& title, const juce::String& suffix, int decimals,
+                           int width, bool bipolar = false, juce::Colour accent = tokens::accent::neonCyan, int size = 64);
     juce::String formatKnob(const KnobUnit& k, float v) const;
     void bindCombo(juce::Component& parent, juce::ComboBox& box, const char* paramId);
     void registerLearnable(juce::Component& c, const juce::String& paramId) {
@@ -151,13 +166,8 @@ private:
     int pitchView_ = 0, mvHarmony_ = 0, mvLastNote_ = -1; // view and the harmony that MIDI returns to: of this window only
     void setupMultivoicer();
     void showPitchView(int view);
-    void refreshGlitchCard(); // state, steps; PITCH DROP is dim where it does nothing
     void refreshMultivoicerCard(); // state, the interval of each voice and the note it sings now
     void refreshSynthCard(); // state, envelope, the notes that sound
-    void refreshChordHoldCard(); // state and what is held
-    void refreshCloudCard(); // 25-cloud: state and the picture of the knobs
-    void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
-    void refreshCrushCard(); // state and the picture of Bits and Rate
     void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
     void setupIrBall();
     void refreshIrBall(); // 11-ir-sphere: the ball follows the parameters and the slots; what is missing for a good mix
@@ -219,11 +229,6 @@ private:
     void paintEqNeveFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
     void syncEqModeUI(int eqMode, bool sslIsG);
     void invalidateEqCurve();
-    void paintPostFxStage(juce::Graphics& g);
-    void paintTremoloCard(juce::Graphics& g);
-    void refreshTremoloUI();
-    void paintReverseCard(juce::Graphics& g);
-    void refreshReverseUI();
     float reverseShownMs() const; // what the line really uses (Host: after the 100..2000 ms clamp)
 
     BuzzRigProcessor& processor_;
@@ -316,11 +321,11 @@ private:
     juce::Component preFxPage_; // Compressor and Trance Gate
     juce::Component pitchPage_;
     juce::Component modPage_;
-    juce::Component creativePage_;
+    stage::StageTab creativePage_{"creative"};
     juce::Component ampPage_;
     IrDropArea cabPage_; // takes files for the IR slots of both pages
     juce::Component eqPage_;
-    juce::Component postFxPage_;
+    stage::StageTab postFxPage_{"postFx"};
 
     // PITCH Page controls (WOW + OCT)
     WowTreadleControl wowTreadle_;
@@ -352,9 +357,11 @@ private:
     float compGrShown_ = 0.0f;
     int compOverTicks_ = 0;
     // PRE-FX: Trance Gate card (23-trance-gate)
-    TranceGateSteps tgSteps_;
-    juce::ComboBox tgStepsBox_, tgRateBox_, tgTriggerBox_;
-    juce::TextButton tgOnBtn_;
+    TranceGateSteps* tgSteps_ = nullptr; // the screen of Trance Gate on CREATIVE
+    // 16-ui-post: the controls of POST-FX and CREATIVE that are no knobs, and the three play buttons
+    std::vector<std::unique_ptr<juce::Component>> stageControls_;
+    stage::PlayButton holdBtn_{"HOLD"}, dlyTapBtn_{"TAP"}, freezeBtn_{"FREEZE"};
+    LiveScreen::Device liveDevice_ = LiveScreen::Device::none;
     KnobUnit *kTgAttack_ = nullptr, *kTgRelease_ = nullptr, *kTgSwing_ = nullptr, *kTgMix_ = nullptr, *kTgThresh_ = nullptr;
 
     juce::TextButton grindOnBtn_, fuzzOnBtn_, hm2OnBtn_;
@@ -478,28 +485,14 @@ private:
     juce::Rectangle<float> eqCurveRect_;
 
     // Post-FX Page controls (DLY + REV)
-    juce::TextButton dlyOnBtn_, dlyPingPongBtn_, dlyTapBtn_;
-    juce::TextButton dlySyncBtn_;   // DLY Sync: off = Free (ms/TAP), on = Host tempo
-    juce::ComboBox dlyNoteBox_;     // DLY Note value for Host sync
-    KnobUnit *kDlyTime_ = nullptr, *kDlyFb_ = nullptr, *kDlyTone_ = nullptr, *kDlyDrive_ = nullptr, *kDlyMix_ = nullptr, *kDlyDuck_ = nullptr;
-    juce::ComboBox revModeBox_;
-    KnobUnit* kRevDuck_ = nullptr;
-    juce::TextButton revOnBtn_, revDarkBtn_;
-    KnobUnit *kRevDecay_ = nullptr, *kRevShimmer_ = nullptr, *kRevMix_ = nullptr, *kRevLowCut_ = nullptr, *kRevHighCut_ = nullptr;
+    KnobUnit *kDlyTime_ = nullptr, *kRevShimmer_ = nullptr, *kRdlTime_ = nullptr, *kRdlFb_ = nullptr;
+    ModeSwitch *dlyNote_ = nullptr, *tremNote_ = nullptr, *rdlNote_ = nullptr;
+    KnobUnit *kTremRate_ = nullptr, *kTremPhase_ = nullptr;
 
-    // Shimmer & Freeze card (POST-FX) and Doubler position (EQ)
-    juce::ComboBox shimmerPitchBox_, doublerLayoutBox_;
-    juce::TextButton shimmerOnBtn_, shimmerFreezeBtn_;
-    KnobUnit *kShimDecay_ = nullptr, *kShimDamp_ = nullptr, *kShimDuck_ = nullptr, *kShimMix_ = nullptr;
+    juce::ComboBox doublerLayoutBox_; // Doubler position (EQ)
 
     // 16-ui-shell: cards of modules that are planned but not connected (SYNTH, CREATIVE); Radio (15-radio-int) and Glitch (17-glitch-int) work
     EffectCard synthCard_{synthCardSpec()}; // 16-ui-synth: ui/SynthCard.h
-    EffectCard glitchCard_{glitchCardSpec()}; // 16-ui-creative: ui/CreativeCards.h
-    std::array<std::int64_t, 4> glitchShown_{-1, -1, -1, -1}; // mode, seed, chaos, step on show
-    EffectCard radioCard_{radioCardSpec()};
-    EffectCard chordHoldCard_{spectralFreezeCardSpec()}; // 25-freeze: ui/SpectralFreezeCard.h
-    EffectCard crushCard_{bitcrusherCardSpec()}; // 26-crush: ui/BitcrusherCard.h, page 2 of CREATIVE
-    EffectCard cloudCard_{grainCloudCardSpec()}; // 25-cloud: ui/GrainCloudCard.h, page 2 of CREATIVE
 
     // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN, the IR slots and the EQ position planned, not connected
     EffectCard preEqCard_{preEqCardSpec()}; // 25-air: ui/AirCard.h
@@ -530,33 +523,12 @@ private:
         {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, American EQ, British Console and British Vintage, and the place of the EQ"},
          {"eqPageMore", "PALM EQ", "EQ page 2: Palm EQ. Planned, it does nothing yet"}},
         2305};
-    PageSwitch creativePages_{creativePage_, canvas_,
-        {{"creativePageMain", "GLITCH / RADIO / MULTIVOICER", "CREATIVE page 1: Glitch, Radio and the Multivoicer", 216},
-         {"creativePageMore", "BITCRUSHER / CLOUD", "CREATIVE page 2: Bitcrusher, in front of Radio in the signal path, and Grain Cloud, behind Radio", 144}},
-        2306};
     juce::Component& driveMain_ = drivePage_; // the section button
     juce::Component& ampMain_ = ampPages_.page(0);
     juce::Component& cabMain_ = cabPages_.page(0);
     NamTab namPage_; // CAB pages 2 and 3 are the IR tab
     juce::TextButton namSecBtn_;
     juce::Component& eqMain_ = eqPages_.page(0);
-
-    // POST-FX pages and the Tremolo card (23-tremolo)
-    PageSwitch postFxPages_{postFxPage_, canvas_,
-        {{"postFxPageTime", "DELAY / REV / SHIMMER", "POST-FX page 1: Delay, Reverb, Shimmer", 144},
-         {"postFxPageMod", "TREMOLO / REVERSE", "POST-FX page 2: Tremolo (before the Delay) and Reverse Delay (after it)", 122},
-         {"postFxPageHold", "CHORD HOLD", "POST-FX page 3: Chord Hold, in front of the Tremolo and the Delay", 88}},
-        2301};
-    juce::Component& postFxTimePage_ = postFxPages_.page(0);
-    juce::Component& postFxModPage_ = postFxPages_.page(1);
-    juce::ComboBox tremModeBox_, tremShapeBox_, tremNoteBox_;
-    juce::TextButton tremOnBtn_, tremSyncBtn_;
-    KnobUnit *kTremRate_ = nullptr, *kTremDepth_ = nullptr, *kTremPhase_ = nullptr;
-
-    // Reverse Delay card, right half of the same page (23-reverse-delay)
-    juce::ComboBox rdlNoteBox_;
-    juce::TextButton rdlOnBtn_, rdlSyncBtn_;
-    KnobUnit *kRdlTime_ = nullptr, *kRdlFb_ = nullptr, *kRdlMix_ = nullptr, *kRdlLowCut_ = nullptr, *kRdlHighCut_ = nullptr;
 
     // Studio Gate overlay
     juce::TextButton gateAdvOpenBtn_{"ADV"}, gateAdvBypassBtn_{"BYPASS"}, gateAdvCloseBtn_{"X"};
@@ -598,7 +570,6 @@ private:
     float meterOutDb_ = -96.0f;
     float gateOpen_ = 1.0f;
     float chugActivity_ = 0.0f;
-    float glitchAnimPhase_ = 0.0f;
     int lastSyncedAmpCh_ = -1;
     juce::String lastCabAName_;
     juce::String lastCabBName_;

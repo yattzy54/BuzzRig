@@ -1,73 +1,16 @@
-// CreativeCards — the three cards of the CREATIVE tab as data (16-ui-creative): Glitch, Radio, Multivoicer.
-// Every parameter of a module description (src/card/) has exactly one control whose id is that parameter id; ranges,
-// defaults, units and choices are read from the description. "band", "lanes" and "steps" are read-outs, not parameters.
-// Radio (15-radio-int) and Glitch (17-glitch-int) are connected by the editor; 20-multi-int attaches the parameters of the third.
-//
-// Not taken from the satellites: preset export/import and factory presets (BuzzRig has its own presets), the PDC line
-// (the footer shows the latency), the satellite's standalone title and status line.
+// CreativeCards — the Multivoicer card as data (16-ui-creative), shown on CREATIVE until it stands on PITCH (16-ui-pitch).
+// Every parameter of its module description (src/card/) has exactly one control whose id is that parameter id; ranges,
+// defaults, units and choices are read from the description. "lanes" is a read-out, not a parameter. The editor connects it.
+// Glitch and Radio are screens: ui/tabs/CreativeTab.h (16-ui-post).
 #pragma once
 
 #include <array>
 #include <cmath>
 
 #include "buzzrig/ui/CardBuilder.h"
-#include "card/GlitchCard.h"
 #include "card/MultivoicerCard.h"
-#include "card/modules/RadioDesc.h"
 
 namespace buzzrig {
-
-// Radio: the pass band the DSP really uses, and a warning when the high cut is held above the low cut.
-class BandReadout : public juce::Component {
-public:
-    BandReadout() { setInterceptsMouseClicks(false, false); }
-
-    void setBand(float lowHz, float highHz, float requestedHighHz, bool limited) {
-        low_ = lowHz; high_ = highHz; requested_ = requestedHighHz; limited_ = limited;
-        repaint();
-    }
-    bool shows(float lowHz, float highHz, float requestedHighHz, bool limited) const noexcept {
-        return low_ == lowHz && high_ == highHz && requested_ == requestedHighHz && limited_ == limited;
-    }
-    juce::String bandText() const { return hz(low_) + " - " + hz(high_); }
-    juce::String limitText() const { return limited_ ? "HIGH CUT LIMITED (set " + hz(requested_) + ")" : juce::String(); }
-
-    void paint(juce::Graphics& g) override {
-        const auto box = getLocalBounds().toFloat();
-        drawInsetPanel(g, box, 4.0f, tokens::surface::bgBase, limited_ ? tokens::status::clipRed : tokens::border::strong, false);
-        const auto scale = box.reduced(10.0f, 0.0f).withTrimmedTop(8.0f).withHeight(18.0f);
-        const auto xOf = [&scale](float f) { // logarithmic 50 Hz .. 12 kHz
-            const float n = std::log(juce::jmax(50.0f, f) / 50.0f) / std::log(12000.0f / 50.0f);
-            return scale.getX() + juce::jlimit(0.0f, 1.0f, n) * scale.getWidth();
-        };
-        g.setColour(tokens::accent::neonCyan.withAlpha(0.18f));
-        g.fillRect(juce::Rectangle<float>::leftTopRightBottom(xOf(low_), scale.getY(), xOf(high_), scale.getBottom()));
-        g.setColour(tokens::text::muted);
-        g.fillRect(scale.getX(), scale.getCentreY(), scale.getWidth(), 1.0f);
-        for (const float f : {100.0f, 200.0f, 500.0f, 1000.0f, 2000.0f, 5000.0f, 10000.0f})
-            g.fillRect(xOf(f), scale.getCentreY() - 4.0f, 1.0f, 9.0f);
-        g.setColour(tokens::accent::neonCyan);
-        for (const float f : {low_, high_}) g.fillRect(xOf(f) - 1.0f, scale.getY(), 2.0f, scale.getHeight());
-
-        auto text = getLocalBounds().withTrimmedTop(28);
-        g.setColour(tokens::text::primary);
-        g.setFont(tokens::typography::monoFont(limited_ ? 12.0f : 15.0f, true));
-        g.drawText(bandText(), text.removeFromTop(limited_ ? 18 : 30), juce::Justification::centred);
-        if (limited_) {
-            g.setColour(tokens::status::clipRed);
-            g.setFont(tokens::typography::monoFont(10.0f, true));
-            g.drawText(limitText(), text.removeFromTop(14), juce::Justification::centred);
-        }
-    }
-
-    static juce::String hz(float f) {
-        return f < 1000.0f ? juce::String(juce::roundToInt(f)) + " Hz" : juce::String(f / 1000.0f, 2) + " kHz";
-    }
-
-private:
-    float low_ = 0.0f, high_ = 0.0f, requested_ = 0.0f;
-    bool limited_ = false;
-};
 
 // Multivoicer: one lane per voice with its interval and the note it sings now.
 class VoiceLanes : public juce::Component {
@@ -117,42 +60,6 @@ struct Builder : ModuleBuilder {
 };
 
 } // namespace creative
-
-inline EffectCard::Spec glitchCardSpec() {
-    using namespace creative;
-    using K = EffectCard::Kind;
-    const Builder m{{card::glitchModuleDesc(), card::glitchRegisterOptions("", 1)}};
-    EffectCard::Control steps{"steps", K::Steps, "STEPS", {kLeft, kRow4, 228, 26}};
-    steps.steps = 16;
-    return {"card.glitch", "GLITCH", "STUTTER",
-            {m.make("mode", K::Switch, "MODE", {kLeft, kRow1, kWidth, 26}),
-             // what is heard
-             m.knob("grain_len", "GRAIN / LENGTH", knobX(0), kRow2), m.knob("pitch_drop", "PITCH DROP", knobX(1), kRow2),
-             m.knob("chaos", "CHAOS", knobX(2), kRow2), m.knob("mix", "MIX", knobX(3), kRow2),
-             // timing, then the tone of the slices
-             m.make("rate", K::Choice, "RATE", {20, kRow3, 75, 24}), m.make("sync_daw", K::Button, "DAW SYNC", {20, kRow3 + 36, 75, 26}),
-             m.knob("free_bpm", "FREE BPM", knobX(1) - 5, kRow3, kKnobW + 10), m.knob("smooth", "SMOOTH", knobX(2), kRow3),
-             m.knob("filter", "FILTER LP/HP", knobX(3), kRow3),
-             steps, m.make("seed", K::Number, "SEED", {254, kRow4, 80, 26}),
-             m.bypass()}};
-}
-
-inline EffectCard::Spec radioCardSpec() {
-    using namespace creative;
-    using K = EffectCard::Kind;
-    const Builder m{{card::radioModuleDesc(), card::radioRegisterOptions("", 1)}};
-    const float low = static_cast<float>(m.desc.params[m.index("low_cut")].def);
-    const float high = static_cast<float>(m.desc.params[m.index("high_cut")].def);
-    return {"card.radio", "RADIO", "LO-FI",
-            {m.make("mode", K::Switch, "COLOR MODE", {kLeft, kRow1, kWidth, 26}),
-             m.knob("low_cut", "LOW CUT", knobX(0), kRow2), m.knob("high_cut", "HIGH CUT", knobX(1), kRow2),
-             m.knob("drive", "DRIVE / GRIT", knobX(2), kRow2), m.knob("mix", "MIX", knobX(3), kRow2),
-             readout<BandReadout>("band", "ACTUAL BAND", {kLeft, kRow3, kWidth, kKnobH},
-                                  [low, high](BandReadout& r) { r.setBand(low, high, high, false); }),
-             m.make("noise", K::Switch, "NOISE CRACKLE", {kLeft, kRow4, 228, 26}),
-             m.make("mono", K::Button, "MONO", {254, kRow4, 80, 26}),
-             m.bypass()}};
-}
 
 inline EffectCard::Spec multivoicerCardSpec() {
     using namespace creative;
