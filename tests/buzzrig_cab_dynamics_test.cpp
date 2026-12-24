@@ -309,6 +309,124 @@ void loadAndSwitching() {
         check(step(on, off) < 1.1f * step(held, off), "no click when Dynamics switches");
     }
 }
+// The reference scale: more drive is more load, all the way to saturation, and more distortion from the speaker.
+void loadScale() {
+    std::cout << "peak dBFS -> load, H2 H3 dBc at 100 %\n";
+    float before = -1.0f, first = 0.0f, last = 0.0f;
+    bool rising = true;
+    for (int level = -42; level <= 18; level += 6) {
+        buzzrig::CabDynamics dsp;
+        const int n = kRate / 2;
+        dsp.prepare(kRate, n);
+        juce::AudioBuffer<float> x(1, n);
+        for (int i = 0; i < n; ++i)
+            x.setSample(0, i, juce::Decibels::decibelsToGain(static_cast<float>(level))
+                                  * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * 200 * i / kRate)));
+        dsp.excite(x, 0, 1, n);
+        const float load = dsp.speakerLoad();
+        dsp.process(x, 1, n, 1.0f);
+        const double f = line(x, kRate, 200);
+        std::cout << level << " " << load << " " << 20 * std::log10(line(x, kRate, 400) / f) << " "
+                  << 20 * std::log10(line(x, kRate, 600) / f) << '\n';
+        rising = rising && load >= before && load < 1.0f;
+        if (level == -42) first = load;
+        before = last = load;
+    }
+    check(rising && juce::exactlyEqual(first, 0.0f) && last > 0.8f, "load rises with the drive up to saturation");
+}
+
+// A NAM model of one gain: the same sound at any loudness written into the file.
+juce::File gainModel(const juce::String& name, const juce::String& metadata) {
+    auto file = juce::File::getCurrentWorkingDirectory().getChildFile(name);
+    file.replaceWithText("{\"version\":\"0.5.4\",\"architecture\":\"Linear\",\"config\":{\"receptive_field\":1,\"bias\":false},"
+                         "\"weights\":[2.0],\"sample_rate\":48000" + metadata + "}");
+    return file;
+}
+
+struct Played { std::vector<float> loads, sound; };
+
+void set(buzzrig::BuzzRigProcessor& p, const char* id, float value) {
+    auto* param = p.getAPVTS().getParameter(id);
+    param->setValueNotifyingHost(param->convertTo0to1(value));
+}
+
+void load(buzzrig::BuzzRigProcessor& p, const juce::File& file, const char* gear) {
+    p.loadNamFileAsync(2, file, {}, 0, 0, gear, {}, false);
+    for (int i = 0; i < 1000 && p.isNamLoadPending(2); ++i) juce::Thread::sleep(5);
+}
+
+Played play(buzzrig::BuzzRigProcessor& p, bool norm, float dynamics, bool cab = true) {
+    set(p, buzzrig::param::kAmpNormNam, norm ? 1.0f : 0.0f);
+    set(p, buzzrig::param::kCabDynamics, dynamics);
+    set(p, buzzrig::param::kCabSecOn, cab ? 1.0f : 0.0f);
+    constexpr int block = 256;
+    p.prepareToPlay(kRate, block);
+    Played out;
+    juce::MidiBuffer midi;
+    juce::AudioBuffer<float> x(2, block);
+    for (int at = 0; at < kRate / 2; at += block) {
+        for (int i = 0; i < block; ++i)
+            for (int c = 0; c < 2; ++c)
+                x.setSample(c, i, 0.1f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * 200 * (at + i) / kRate)));
+        p.processBlock(x, midi);
+        out.loads.push_back(p.getCabDynamicsLoad());
+        out.sound.insert(out.sound.end(), x.getReadPointer(0), x.getReadPointer(0) + block);
+    }
+    return out;
+}
+
+float apart(const Played& a, const Played& b) {
+    float worst = 0.0f;
+    for (size_t i = 0; i < a.loads.size(); ++i) worst = std::max(worst, std::abs(a.loads[i] - b.loads[i]));
+    return worst;
+}
+float peakLoad(const Played& a) { return *std::max_element(a.loads.begin(), a.loads.end()); }
+
+void sources() {
+    const auto loud = gainModel("cab_cal_loud.nam", ",\"metadata\":{\"loudness\":-6.0}");
+    const auto quiet = gainModel("cab_cal_quiet.nam", ",\"metadata\":{\"loudness\":-36.0}");
+    const auto bare = gainModel("cab_cal_bare.nam", "");
+    buzzrig::BuzzRigProcessor p;
+    const auto builtIn = play(p, true, 100.0f);
+    check(peakLoad(builtIn) > 0.1f, "built-in amp loads the speaker");
+    check(apart(builtIn, play(p, false, 100.0f)) == 0.0f, "NORM does nothing to a built-in amp");
+    for (const auto& file : {loud, quiet}) {
+        load(p, file, "amp");
+        const auto on = play(p, true, 100.0f), off = play(p, false, 100.0f);
+        float level = 0.0f;
+        for (size_t i = 0; i < on.sound.size(); ++i) level = std::max(level, std::abs(on.sound[i] - off.sound[i]));
+        std::cout << file.getFileName() << ": load NORM on " << peakLoad(on) << ", off " << peakLoad(off) << '\n';
+        check(level > 0.01f, "NORM changes the sound");
+        check(peakLoad(on) > 0.05f && apart(on, off) < 1.0e-5f, "NORM does not change the load");
+    }
+    load(p, bare, "amp");
+    const auto raw = play(p, true, 100.0f);
+    check(peakLoad(raw) > 0.05f && apart(raw, play(p, false, 100.0f)) == 0.0f, "no loudness: the level of the model as it is");
+
+    load(p, loud, "amp");
+    const auto normOff = play(p, false, 100.0f);
+    juce::MemoryBlock saved;
+    p.getStateInformation(saved);
+    {
+        buzzrig::BuzzRigProcessor again;
+        again.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
+        for (int i = 0; i < 1000 && again.isNamLoadPending(2); ++i) juce::Thread::sleep(5);
+        check(apart(normOff, play(again, false, 100.0f)) < 1.0e-5f, "a restored project has the same load");
+    }
+
+    load(p, loud, "amp-cab");
+    const auto captured = play(p, true, 100.0f);
+    check(peakLoad(captured) == 0.0f && captured.sound == play(p, true, 0.0f).sound, "Amp+Cab capture: no second speaker");
+    p.clearNamSlot(2);
+    check(apart(builtIn, play(p, true, 100.0f)) == 0.0f, "cleared slot: the built-in load again");
+    set(p, buzzrig::param::kAmpUseNam, 0.0f);
+    load(p, loud, "amp-cab");
+    check(apart(builtIn, play(p, true, 100.0f)) == 0.0f, "model not in use: the built-in load");
+    set(p, buzzrig::param::kAmpUseNam, 1.0f);
+    load(p, loud, "amp");
+    const auto cabOff = play(p, false, 100.0f, false);
+    check(peakLoad(cabOff) == 0.0f && cabOff.sound == play(p, false, 0.0f, false).sound, "CAB off: nothing added");
+}
 } // namespace
 
 int main() {
@@ -316,6 +434,8 @@ int main() {
     for (int rate : {44100, 48000, 88200, 96000, 192000}) probe(rate);
     micIndependence();
     loadAndSwitching();
+    loadScale();
+    sources();
     buzzrig::BuzzRigProcessor p;
     const auto id = buzzrig::param::kCabDynamics;
     auto* param = p.getAPVTS().getParameter(id);

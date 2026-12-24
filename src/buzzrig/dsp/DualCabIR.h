@@ -90,7 +90,11 @@ public:
     ~DualCabIR();
 
     // Audio thread, before process(). Applies only to the convolved sum.
-    void setDynamics(float amount) noexcept { dynamicsAmount_ = amount; }
+    // drive: what the speaker detector hears, as a gain on the cabinet input (11-cab-cal). The sound is not scaled by it.
+    void setDynamics(float amount, float drive = 1.0f) noexcept {
+        dynamicsAmount_ = amount;
+        dynamics_.setDrive(drive);
+    }
     // Load of the speaker after the last process(), 0..1. It follows the input only (11-cab-load). Audio thread.
     float dynamicsLoad() const noexcept { return dynamics_.speakerLoad(); }
 

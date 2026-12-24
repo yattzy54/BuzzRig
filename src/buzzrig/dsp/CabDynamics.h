@@ -15,8 +15,9 @@ namespace buzzrig {
 // with its drive (heat, cone travel) belongs into excite().
 class CabDynamics {
 public:
-    // Scale of the drive, +-1.0 at the cabinet input, on the scale of the load
-    // thresholds. Gives the mean load the detector had behind the default cabs.
+    // The reference scale of the load (11-cab-cal): +-1.0 at the cabinet input on the scale of the load thresholds.
+    // It is relative, not volts or watts: nothing measured ties dBFS to a power amp. 11-cab-load set it to the mean
+    // load the detector had behind the default cabs. In sine peaks: load 0 below -32 dBFS, 0.5 at -13, 0.82 at 0.
     static constexpr float kDriveScale = 0.46f;
 
     void prepare(double rate, int maxBlock) {
@@ -38,6 +39,9 @@ public:
         resetColour();
     }
 
+    // Gain on the detector only, on top of kDriveScale: brings a source to the reference level.
+    void setDrive(float drive) noexcept { drive_ = drive; }
+
     void resetLoad() noexcept { env_ = average_ = last_ = 0.0f; }
 
     // Load of the last excited sample, 0..1, before the Dynamics amount.
@@ -55,7 +59,7 @@ public:
         for (int i = 0; i < count; ++i) {
             float peak = std::abs(drive.getSample(0, offset + i));
             if (channels == 2) peak = std::max(peak, std::abs(drive.getSample(1, offset + i)));
-            peak *= kDriveScale;
+            peak *= kDriveScale * drive_;
             env_ += (peak > env_ ? attack_ : release_) * (peak - env_);
             const float excess = std::max(0.0f, env_ - 0.012f);
             last_ = excess / (excess + 0.085f);
@@ -124,7 +128,7 @@ private:
     }
 
     struct Channel { float low = 0, dc = 0; } state_[2];
-    float attack_{}, release_{}, recovery_{}, shelf_{}, dc_{}, env_{}, average_{}, last_{};
+    float attack_{}, release_{}, recovery_{}, shelf_{}, dc_{}, env_{}, average_{}, last_{}, drive_ = 1.0f;
     juce::LinearSmoothedValue<float> amount_;
     juce::AudioBuffer<float> delta_, load_;
     juce::dsp::Oversampling<float> os_{2, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR};
