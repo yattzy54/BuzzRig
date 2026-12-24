@@ -9,6 +9,7 @@
 #include "ui/ChugAdvPanel.h"
 #include "ui/EffectCard.h"
 #include "ui/Pedal.h"
+#include "ui/tabs/NamTab.h"
 #include "ui/GlassAmp.h"
 #include "ui/GlassAmpSelector.h"
 #include "ui/HardwareWidgets.h"
@@ -109,7 +110,6 @@ private:
 
     void paintCanvas(juce::Graphics& g);
     void paintDriveStage(juce::Graphics& g);
-    void paintNamStage(juce::Graphics& g);
     void paintPreFxStage(juce::Graphics& g);
     void updateCompMeter();
     void paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
@@ -128,7 +128,8 @@ private:
         tips::fill(c, tips::forParam(paramId)); // 16-tooltips-fill: a setTooltip() after this one replaces it
     }
     // 24-sections: the button of PRE-FX, PITCH, DRIVE or MOD. Shows whether the section runs, switches this section only.
-    void setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area, juce::Colour accent);
+    void setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area, juce::Colour accent,
+                            const juce::String& id = {}, const juce::String& label = {});
     // Attaches one control of a module card (Knob, Button or Switch) to a parameter: value, default on double click, menu, MIDI Learn.
     void connectControl(EffectCard& card, const juce::String& controlId, const char* paramId);
     void connectSegments(EffectCard::Segments& control, const char* paramId);
@@ -368,13 +369,17 @@ private:
     void refreshGlassAmp();
 
     // DRIVE Page: Pedal NAM strip (05-pedal-ui) below the four pedal cards
-    juce::TextButton pedalNamOnBtn_{"PEDAL NAM"};
-    juce::Label pedalNamLabel_;
-    juce::TextButton pedalNamLoadBtn_{"LOAD .NAM"}, pedalNamClearBtn_{"CLEAR"};
-    KnobUnit *kPedalIn_ = nullptr, *kPedalOut_ = nullptr;
-    bool lastPedalHasModel_ = false, lastPedalOn_ = false;
-    juce::String pedalLoadError_;                // shown in the strip until the next load, clear or successful load
     std::unique_ptr<juce::FileChooser> localChooser_;
+    // 16-ui-nam: the NAM tab, the footswitches of its four slots and what only the editor knows about them
+    std::array<juce::TextButton, NamTab::kSlots> pedalNamOnBtn_;
+    std::array<juce::String, NamTab::kSlots> pedalLoadError_; // shown in the slot until its next load, clear or success
+    NamOverload namOverload_;
+    std::vector<MissingFile> namMissing_;
+    std::uint32_t namMissingRevision_ = 0;
+    bool namMissingRead_ = false;
+    void setupNamTab();
+    void loadPedalFile(int pedal, const juce::File& file);
+    const MissingFile* missingPedal(int pedal);
     void refreshPedalNamUI();
     void showLocalLoadMenu();
     void showAmpCabChoiceMenu();
@@ -520,7 +525,8 @@ private:
     juce::Component& driveMain_ = drivePages_.page(0);
     juce::Component& ampMain_ = ampPages_.page(0);
     juce::Component& cabMain_ = cabPages_.page(0);
-    juce::Component namPage_; // the Pedal NAM; CAB pages 2 and 3 are the IR tab
+    NamTab namPage_; // CAB pages 2 and 3 are the IR tab
+    juce::TextButton namSecBtn_;
     juce::Component& eqMain_ = eqPages_.page(0);
 
     // POST-FX pages and the Tremolo card (23-tremolo)

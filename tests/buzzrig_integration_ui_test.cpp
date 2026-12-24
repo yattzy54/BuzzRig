@@ -2391,13 +2391,11 @@ int main(int argc, char** argv) {
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
                 if (!everywhere.contains(withId->paramID)) orphan.add(withId->paramID);
         // Sub Mix has no knob at 0 % on purpose (R10, 04-sub-remove); SV3 and SV4 check that it appears when used.
-        // NAM pedals 2..4 (05-nam-pedal-chain) get theirs with the NAM tab: 16-ui-nam takes these lines out.
         // The Multivoicer has the switch of each voice; the other fields get theirs with 16-ui-pitch. mv_voices does nothing: the voices have switches.
         juce::StringArray without{P::kChugAdvSubMix, P::kMvVoices};
-        for (size_t k = 1; k < P::kPedalNam.size(); ++k) without.addArray(juce::StringArray{P::kPedalNam[k].on, P::kPedalNam[k].in, P::kPedalNam[k].out});
         for (const auto& p2 : buzzrig::card::multivoicerVoicesDesc().params)
             if (p2.kind != buzzrig::card::ParamKind::Bool) without.add(P::kMvPrefix + juce::String(p2.id));
-        check(orphan == without, "T6b every parameter but the unused Sub Mix and VOICES, NAM pedals 2..4 and the settings of the voices has a control",
+        check(orphan == without, "T6b every parameter but the unused Sub Mix and VOICES and the settings of the voices has a control",
               orphan.joinIntoString(" "));
 
         set(proc, P::kKgOn, 1.0f);
@@ -2622,7 +2620,7 @@ int main(int argc, char** argv) {
         const Page pages[] = {
             {"prefx", Nav::PreFx, nullptr, 0.0f, 112, 4902883186545088961LL}, // 16-ui-nav: the Studio Gate strip stands here (R52)
             {"pitch", Nav::Pitch, nullptr, 0.0f, 35, -2649933241336747040LL}, // 16-ui-pedal: OCT on the compact body (R73, R87)
-            {"drive", Nav::Drive, nullptr, 0.0f, 101, -1524274730053111755LL}, // 16-ui-nav: the Pedal NAM has its own tab (R51)
+            {"drive", Nav::Drive, nullptr, 0.0f, 96, 1502081578200402739LL}, // 16-ui-nav: the Pedal NAM has its own tab (R51)
             {"mod", Nav::Mod, nullptr, 0.0f, 57, 3204438262519946742LL},
             {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 40, 7366611146785690944LL},
             {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 37, -794206847305785951LL}, // 16-ui-brand: the caption names the BUZZ engine

@@ -339,31 +339,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setupToggle(modPage_, chrOnBtn_, param::kChrOn, palette::kCyan, "footswitch");
 
     // Pedal NAM strip (05-pedal-nam parameters, 05-pedal-ui controls)
-    setupToggle(namPage_, pedalNamOnBtn_, param::kPedalNamOn, palette::kAmber);
-    pedalNamOnBtn_.setComponentID("pedalNamOn");
-    pedalNamLabel_.setComponentID("pedalNamStatus");
-    pedalNamLabel_.setFont(tokens::typography::monoFont(11.0f, true));
-    pedalNamLabel_.setMinimumHorizontalScale(1.0f);
-    namPage_.addAndMakeVisible(pedalNamLabel_);
-    auto stylePedalAction = [&](juce::TextButton& b, const char* id, juce::Colour col) {
-        b.setComponentID(id);
-        b.setColour(juce::TextButton::textColourOffId, col);
-        b.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
-        b.getProperties().set("btnStyle", "ghost");
-        namPage_.addAndMakeVisible(b);
-    };
-    stylePedalAction(pedalNamLoadBtn_,  "pedalNamLoad",  palette::kTextPrimary);
-    stylePedalAction(pedalNamClearBtn_, "pedalNamClear", palette::kTextMuted);
-    pedalNamLoadBtn_.onClick = [this] { launchLocalModelChooser(ModelKind::Pedal, 0); };
-    pedalNamClearBtn_.onClick = [this] {
-        processor_.clearPedalNam();
-        pedalLoadError_.clear();
-        refreshPedalNamUI();
-    };
-    kPedalIn_  = &addKnob(namPage_, param::kPedalNamIn,  "IN",  palette::kAmber, true, " dB", 1, false, true, "apiStepped");
-    kPedalOut_ = &addKnob(namPage_, param::kPedalNamOut, "OUT", palette::kAmber, true, " dB", 1, false, true, "apiStepped");
-    kPedalIn_->slider->setComponentID("pedalNamIn");
-    kPedalOut_->slider->setComponentID("pedalNamOut");
+    setupNamTab();
 
     // 3. AMP PAGE (NAM strip, 8 knobs on the picture of GlassAmpPage)
     ampSlotNameLabel_.setFont(tokens::typography::monoFont(11.0f, true));
@@ -1205,7 +1181,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
              {&gateToggleBtn_, "gateToggle"}, {&presetPrevBtn_, "presetPrev"}, {&presetNextBtn_, "presetNext"},
              {&chugAdvCloseBtn_, "chugAdvClose"}, {&gateAdvCloseBtn_, "gateAdvClose"}, {&boostSetBtn_, "boostSet"}, {&boostCloseBtn_, "boostClose"}, {&footerTunerBtn_, "footerTuner"},
              {&footerTapBtn_, "footerTap"}, {&footerBpmLabel_, "footerBpm"}, {&dlyTapBtn_, "dlyTap"}, {&eqFlatBtn_, "eqFlat"},
-             {&pedalNamLoadBtn_, "pedalNamLoad"}, {&pedalNamClearBtn_, "pedalNamClear"},
              {&ampLoadBtn_, "ampLoad"}, {&ampClearNamBtn_, "ampClearNam"},
              {&cabABuiltinBox_, "cabA"}, {&cabAPrevBtn_, "cabAPrevNext"}, {&cabANextBtn_, "cabAPrevNext"},
              {&cabAClearIrBtn_, "cabAClearIr"},
@@ -1370,9 +1345,9 @@ juce::String BuzzRigEditor::sectionTip(BuzzRigProcessor::Area area) const {
 }
 
 void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area,
-                                       juce::Colour accent) {
+                                       juce::Colour accent, const juce::String& id, const juce::String& label) {
     using Area = BuzzRigProcessor::Area;
-    const juce::String name = area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
+    const juce::String name = label.isNotEmpty() ? label : area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
     const bool first = area == Area::PreFx || area == Area::Pitch;
     const auto ids = BuzzRigProcessor::sectionIds(area);
     btn.setClickingTogglesState(true);
@@ -1380,7 +1355,7 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
     btn.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
     btn.getProperties().set("accent", accent.toString());
     btn.setHasFocusOutline(true);
-    btn.setComponentID(first ? (area == Area::PreFx ? "secPreFx" : "secPitch") : (area == Area::Drive ? "secDrive" : "secMod"));
+    btn.setComponentID(id.isNotEmpty() ? id : first ? (area == Area::PreFx ? "secPreFx" : "secPitch") : (area == Area::Drive ? "secDrive" : "secMod"));
     btn.setTooltip(sectionTip(area));
     parent.addAndMakeVisible(btn);
     registerLearnable(btn, ids.own);
@@ -2053,7 +2028,9 @@ void BuzzRigEditor::refreshHeldPedals() {
     const bool post = processor_.getAPVTS().getRawParameterValue(param::kPostFxSecOn)->load() >= 0.5f;
     const struct { juce::Button& button; bool running; const char* section; } pedals[] = {
         {wowOnBtn_, pitch, "PITCH"},    {octOnBtn_, pitch, "PITCH"},   {odOnBtn_, drive, "DRIVE"},     {drtOnBtn_, drive, "DRIVE"},
-        {grindOnBtn_, drive, "DRIVE"},  {fuzzOnBtn_, drive, "DRIVE"},  {phsrOnBtn_, mod, "MOD"},       {chrOnBtn_, mod, "MOD"},
+        {grindOnBtn_, drive, "DRIVE"},  {fuzzOnBtn_, drive, "DRIVE"},
+        {pedalNamOnBtn_[0], drive, "DRIVE"}, {pedalNamOnBtn_[1], drive, "DRIVE"}, {pedalNamOnBtn_[2], drive, "DRIVE"},
+        {pedalNamOnBtn_[3], drive, "DRIVE"},  {phsrOnBtn_, mod, "MOD"},       {chrOnBtn_, mod, "MOD"},
         {compOnBtn_, pre, "PRE-FX"},    {tgOnBtn_, pre, "PRE-FX"},     {dlyOnBtn_, post, "POST-FX"},   {revOnBtn_, post, "POST-FX"},
         {shimmerOnBtn_, post, "POST-FX"}, {shimmerFreezeBtn_, post, "POST-FX"}, {tremOnBtn_, post, "POST-FX"}, {rdlOnBtn_, post, "POST-FX"}};
     for (const auto& p : pedals) {
@@ -2240,30 +2217,100 @@ void BuzzRigEditor::syncChugAdvUI() {
         }
 }
 
+// 16-ui-nam: the controls of the four slots; their ids are those of their parameters.
+void BuzzRigEditor::setupNamTab() {
+    for (int p = 0; p < NamTab::kSlots; ++p) {
+        const auto i = static_cast<size_t>(p);
+        const auto& ids = param::kPedalNam[i];
+        auto& slot = namPage_.slot(p);
+        setupToggle(slot, pedalNamOnBtn_[i], ids.on, palette::kAmber, "footswitch");
+        pedalNamOnBtn_[i].setComponentID(ids.on);
+        slot.adopt(pedalNamOnBtn_[i]);
+        for (int k = 0; k < 2; ++k) {
+            const char* id = k == 0 ? ids.in : ids.out;
+            auto& knob = addKnob(slot, id, k == 0 ? "INPUT" : "OUTPUT", palette::kAmber, true, " dB", 1, false, true, "apiStepped");
+            knob.slider->setComponentID(id);
+            slot.adopt(k, *knob.slider, *knob.title, *knob.value);
+        }
+        tips::fill(slot.load, tips::forControl("pedalNamLoad"));
+        tips::fill(slot.clear, tips::forControl("pedalNamClear"));
+    }
+    namPage_.onLoad = [this](int p) { launchLocalModelChooser(ModelKind::Pedal, p); };
+    namPage_.onClear = [this](int p) {
+        processor_.clearPedalNam(p);
+        pedalLoadError_[static_cast<size_t>(p)].clear();
+        refreshPedalNamUI();
+    };
+    namPage_.onFile = [this](int p, const juce::File& file) { loadPedalFile(p, file); };
+    namPage_.onMove = [this](int from, int to) {
+        processor_.movePedalNam(from, to);
+        refreshPedalNamUI();
+    };
+    namPage_.onLocate = [this](int p) {
+        if (const auto* missing = missingPedal(p)) launchRelinkChooser(missing);
+    };
+    setupSectionButton(namPage_, namSecBtn_, BuzzRigProcessor::Area::Drive, palette::kEmerald, "secDriveNam", "DRIVE + NAM");
+}
+
+void BuzzRigEditor::loadPedalFile(int pedal, const juce::File& file) {
+    pedalLoadError_[static_cast<size_t>(pedal)].clear();
+    refreshPedalNamUI();
+    juce::Component::SafePointer<BuzzRigEditor> self(this);
+    processor_.loadPedalNamFileAsync(pedal, file, {}, 0, 0, [self, pedal](const juce::String& error) {
+        if (self == nullptr) return;
+        self->pedalLoadError_[static_cast<size_t>(pedal)] = error;
+        self->refreshRigLabels();
+    });
+}
+
+// The file of this slot of the rig that plays, if it is not where the project says.
+const MissingFile* BuzzRigEditor::missingPedal(int pedal) {
+    if (const auto revision = processor_.getMissingFilesRevision(); revision != namMissingRevision_ || !namMissingRead_) {
+        namMissingRevision_ = revision;
+        namMissingRead_ = true;
+        namMissing_ = processor_.getMissingFiles();
+    }
+    const auto place = pedal > 0 ? "PEDAL " + juce::String(pedal + 1) : juce::String("PEDAL");
+    const auto side = juce::String(processor_.getAbStatus().active == 0 ? "RIG A " : "RIG B ");
+    for (const auto& m : namMissing_)
+        if (!m.ir && (m.places.contains(place) || m.places.contains(side + place))) return &m;
+    return nullptr;
+}
+
 void BuzzRigEditor::refreshPedalNamUI() {
-    const auto info = processor_.getPedalNamInfo();
-    const bool on = *processor_.getAPVTS().getRawParameterValue(param::kPedalNamOn) >= 0.5f;
-    juce::String text;
-    juce::Colour col = palette::kTextMuted;
-    if (pedalLoadError_.isNotEmpty()) {
-        text = "LOAD FAILED: " + pedalLoadError_;
-        col = palette::kCrimson;
-    } else if (info.hasModel) {
-        const auto rate = juce::String(info.expectedSampleRate / 1000.0, 1) + " kHz";
-        text = (on ? "NAM: " : "BYPASSED: ") + info.displayName + "  [" + rate + "]";
-        col = on ? palette::kAmber : palette::kTextSecondary;
-    } else {
-        text = "No pedal model  /  LOAD .NAM";
+    const auto& apvts = processor_.getAPVTS();
+    const bool runs = processor_.isSectionOn(BuzzRigProcessor::Area::Drive);
+    std::array<NamTab::State, NamTab::kSlots> states;
+    bool playing = false;
+    for (int p = 0; p < NamTab::kSlots; ++p) {
+        const auto i = static_cast<size_t>(p);
+        const auto info = processor_.getPedalNamInfo(p);
+        auto& s = states[i];
+        s.on = apvts.getRawParameterValue(param::kPedalNam[i].on)->load() >= 0.5f;
+        s.loading = processor_.isPedalNamLoadPending(p);
+        if (info.hasModel) {
+            s.name = info.displayName;
+            s.path = info.filePath + "  [" + juce::String(info.expectedSampleRate / 1000.0, 1) + " kHz]";
+            s.note = processor_.getPedalNamHint(p);
+            s.warning = s.note.isNotEmpty();
+        } else if (const auto* missing = missingPedal(p)) {
+            s.missing = true;
+            s.name = missing->name;
+            s.path = missing->path;
+            s.note = "The file is not where it was saved. This pedal is silent";
+            s.warning = true;
+        }
+        if (pedalLoadError_[i].isNotEmpty()) {
+            s.note = "LOAD FAILED: " + pedalLoadError_[i];
+            s.warning = true;
+        }
+        playing = playing || (runs && s.on && info.hasModel);
     }
-    pedalNamLabel_.setText(text, juce::dontSendNotification);
-    pedalNamLabel_.setColour(juce::Label::textColourId, col);
-    pedalNamLabel_.setTooltip(text);
-    pedalNamClearBtn_.setVisible(info.hasModel);
-    if (info.hasModel != lastPedalHasModel_ || on != lastPedalOn_) {
-        lastPedalHasModel_ = info.hasModel;
-        lastPedalOn_ = on;
-        canvas_.repaint(namPage_.getBounds());
-    }
+    const auto order = processor_.getPedalNamOrder();
+    std::array<int, NamTab::kSlots> places{};
+    for (size_t i = 0; i < places.size(); ++i) places[i] = static_cast<int>(order[i]);
+    namPage_.show(places, states, runs);
+    namPage_.showOverload(namOverload_.tick(processor_.getCpuLoad(), playing));
 }
 
 void BuzzRigEditor::loadLocalModelFile(ModelKind kind, int slot, const juce::File& file) {
@@ -2271,18 +2318,13 @@ void BuzzRigEditor::loadLocalModelFile(ModelKind kind, int slot, const juce::Fil
                      : kind == ModelKind::AmpCab ? gear::kAmpCab
                      : kind == ModelKind::IR ? gear::kCab : gear::kAmp;
     if (kind == ModelKind::Pedal) {
-        pedalLoadError_.clear();
-        refreshPedalNamUI();
+        loadPedalFile(std::clamp(slot, 0, NamTab::kSlots - 1), file);
+        return;
     }
     juce::Component::SafePointer<BuzzRigEditor> self(this);
     processor_.loadModelRoutedAsync(kind, slot, file, {}, 0, 0, gearType, /*selectOnSuccess*/ true,
-        [self, kind](const juce::String& err) {
-            if (self == nullptr) return;
-            if (kind == ModelKind::Pedal) {
-                self->pedalLoadError_ = err;
-                self->refreshPedalNamUI();
-            }
-            self->refreshRigLabels();
+        [self](const juce::String&) {
+            if (self != nullptr) self->refreshRigLabels();
         });
 }
 
@@ -2644,7 +2686,7 @@ void BuzzRigEditor::timerCallback() {
             refreshCrushCard();
             return;
         case ActiveTab::Nam:
-            return;
+            return; // refreshPedalNamUI() runs on every tick
         case ActiveTab::Ir:
         case ActiveTab::Cab:
             refreshAlignCard();
@@ -3076,20 +3118,6 @@ void BuzzRigEditor::paintModStage(juce::Graphics& g) {
                        i + 2, i == 0 ? "PHSR" : "CHR", i == 0 ? "PHASER" : "CHORUS",
                        i == 0 ? juce::Colour{0xff54dfed} : juce::Colour{0xffbc9cff}, on && sec, pedal::stateText(sec, on), 200.f, 88.f);
     }
-}
-
-// The Pedal NAM has its own tab (R51): it runs before DRIVE and goes off with it.
-void BuzzRigEditor::paintNamStage(juce::Graphics& g) {
-    const float sy = static_cast<float>(kStageY);
-    g.setColour(tokens::text::secondary);
-    g.setFont(tokens::typography::monoFont(tokens::typography::size::value));
-    g.drawText("BEFORE DRIVE  -  BYPASSED WITH DRIVE", juce::Rectangle<float>(24.f, sy + 12.f, 1092.f, 20.f),
-               juce::Justification::centredLeft);
-    const auto strip = juce::Rectangle<float>(kDriveCardX, sy + kDriveCardY + kDriveCardH + 8.0f,
-                                              4.0f * kDriveCardW + 3.0f * kDriveCardGap, 48.0f);
-    const bool on = processor_.getAPVTS().getRawParameterValue(param::kPedalNamOn)->load() >= 0.5f
-                    && processor_.getPedalNamInfo().hasModel;
-    drawInsetPanel(g, strip, 5.0f, tokens::surface::bgPanel, palette::kAmber.withAlpha(on ? 0.6f : 0.28f), false);
 }
 
 void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
@@ -3742,7 +3770,7 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
             case ActiveTab::Mod:    paintModStage(g);    break;
             case ActiveTab::Cab:    paintCabStage(g); break;
             case ActiveTab::Ir:     break; // module cards paint themselves
-            case ActiveTab::Nam:    paintNamStage(g); break;
+            case ActiveTab::Nam:    break; // the tab paints itself
             case ActiveTab::Eq:     if (eqPages_.getShownPage() == 0) paintEqStage(g); break;
             case ActiveTab::PostFx: paintPostFxStage(g); break;
         }
@@ -3886,6 +3914,7 @@ void BuzzRigEditor::resized() {
     synthPage_.setBounds(stageBounds);
     drivePage_.setBounds(stageBounds);
     namPage_.setBounds(stageBounds);
+    namSecBtn_.setBounds(908, 14, 208, 26);
     preFxPage_.setBounds(stageBounds);
     pitchPage_.setBounds(stageBounds);
     modPage_.setBounds(stageBounds);
@@ -4007,21 +4036,6 @@ void BuzzRigEditor::resized() {
         for (int i = 0; i < 4; ++i)
             switches[i]->setBounds(px(i) + (kDriveCardW - 74) / 2, y0 + 296, 74, 60);
 
-        // Pedal NAM strip below the cards, same width as the four cards
-        const int sy = y0 + kDriveCardH + 8;
-        pedalNamOnBtn_.setBounds(x0 + 12, sy + 11, 104, 26);
-        pedalNamLabel_.setBounds(x0 + 126, sy + 9, 432, 30);
-        pedalNamLoadBtn_.setBounds(x0 + 566, sy + 11, 84, 26);
-        pedalNamClearBtn_.setBounds(x0 + 656, sy + 11, 60, 26);
-        auto placeStripKnob = [&](KnobUnit& k, int x) {
-            k.title->setVisible(true);
-            k.title->setBounds(x, sy + 17, 24, 14);
-            k.slider->setBounds(x + 26, sy + 6, 36, 36);
-            k.value->setVisible(true);
-            k.value->setBounds(x + 64, sy + 17, 56, 14);
-        };
-        placeStripKnob(*kPedalIn_,  x0 + 740);
-        placeStripKnob(*kPedalOut_, x0 + 868);
     }
 
     // 3. Amp page (picture, NAM bar, 8 knobs)
