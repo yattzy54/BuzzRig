@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 284** · ✅ 68 · 🟡 162 · 🔄 4 · ➡️ 0 · ⬜ 50 · ⛔ 0
+**Всего 297** · ✅ 69 · 🟡 162 · 🔄 4 · ➡️ 0 · ⬜ 62 · ⛔ 0
 
 ## Сейчас в работе (4)
 
@@ -25,15 +25,17 @@
 | 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
 | 🔄 [`20-voice-time`](TASKS.md) | 1.0 R2 | Расстройка и задержка каждого голоса Multivoicer |
 
-## Можно брать по порядку волн (12)
+## Можно брать по порядку волн (14)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия |
 | ⬜ [`06-fuzz-controls`](TASKS.md) | 1.0 R1 | FUZZ — динамика Vintage и ход ручек тембра |
-| ⬜ [`11-cab-blends`](TASKS.md) | 1.0 R3 | Заводские смеси микрофонов |
+| ⬜ [`11-cab-phase`](TASKS.md) | 1.0 R3 | Фаза встроенных пар CAB в моно |
 | ⬜ [`11-nam-calibration`](TASKS.md) | 1.0 R3 | Калибровка существующего NAM-тракта |
+| ⬜ [`11-cab-load`](TASKS.md) | 1.0 R3 | Нагрузка DYNAMICS до микширования |
+| ⬜ [`11-cab-distance`](TASKS.md) | 1.0 R3 | Эффект близости каждого микрофона |
 | ⬜ [`11-lead-slo`](TASKS.md) | 1.0 R3 | LEAD по Soldano SLO-100 |
 | ⬜ [`11-rhythm-rectifier`](TASKS.md) | 1.0 R3 | RHYTHM по MESA DUAL RECTIFIER 2025 |
 | ⬜ [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по 1973 Fender Twin Reverb |
@@ -48,7 +50,7 @@
 |---|---|---|
 | ⬜ [`11-piezo`](TASKS.md) | Резерв X2 | Piezo отдельным путём |
 
-## Нужен человек (13)
+## Нужен человек (14)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -60,13 +62,14 @@
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen, 22-tone-benchmark |
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 16-ui-verify |
+| ⬜ [`11-cab-drive-ab`](TASKS.md) | 1.5 E1 | Сверка DYNAMICS с реальным динамиком | 11-cab-excursion |
 | ⬜ [`11-cab-real-ab`](TASKS.md) | 1.0 R3 | Расчётные и физически снятые IR | 11-cab-blends |
 | ⬜ [`11-cab-capture`](TASKS.md) | 1.5 E1 | Собственные или заказные снятые IR | 11-cab-real-ab! |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (27)
+## Ждут зависимости или решения (36)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -75,6 +78,15 @@
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`24-legacy-remove`](TASKS.md) | 1.0 R4 | Убрать поддержку старых проектов | 20-voice-edit, 20-voice-time, 16-ui-synth-controls |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
+| ⬜ [`11-cab-cal`](TASKS.md) | 1.0 R3 | Шкала DYNAMICS для AMP и NAM | 11-cab-load, 11-nam-calibration |
+| ⬜ [`11-cab-excursion`](TASKS.md) | 1.0 R3 | Ход диффузора и профиль корпуса | 11-cab-cal |
+| ⬜ [`11-cab-motor`](TASKS.md) | 1.5 E1 | Нелинейность мотора и подвеса | 11-cab-excursion |
+| ⬜ [`11-cab-positions`](TASKS.md) | 1.5 E1 | Позиции микрофонов на диффузоре | 11-cab-distance, 11-cab-phase |
+| ⬜ [`11-cab-room`](TASKS.md) | Резерв X3 | Ранние отражения и открытый корпус | 11-cab-positions |
+| ⬜ [`11-cab-heat`](TASKS.md) | Резерв X3 | Тепловая компрессия катушки | 11-cab-excursion |
+| ⬜ [`11-cab-impedance`](TASKS.md) | Резерв X3 | Взаимодействие оконечника и нагрузки CAB | 11-cab-cal, 21-amp-dynamics |
+| ⬜ [`11-cab-capsule`](TASKS.md) | Резерв X3 | Угол и перегрузка микрофона | 11-cab-positions |
+| ⬜ [`11-cab-blends`](TASKS.md) | 1.0 R3 | Заводские смеси микрофонов | 11-cab-phase |
 | ⬜ [`22-tone-benchmark`](TASKS.md) | 1.0 R5 | Десять сценариев готового звука | 24-bank, 22-host-final |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 11-cab-blends |
@@ -280,7 +292,7 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 3/30 готово, 18 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 4/43 готово, 18 частично</summary>
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
@@ -296,6 +308,19 @@
 - 🟡 `11-cab-align` — кнопка ALIGN на CAB: предложить, применить, отменить; шаг задержки 0,01 мс; осталось: хост, слух ([отчёт](iterations/11-cab-align.md))
 - 🟡 `11-cab-dynamics` — DYNAMICS после суммы IR, при 0 % побитно; осталось: хост, слух ([отчёт](iterations/11-cab-dynamics.md))
 - 🟡 `11-cab-mics` — шесть микрофонов в списках CAB A и B, лицензия указана (R95); осталось: слух, хост ([отчёт](iterations/11-cab-mics.md))
+- ✅ `11-cab-audit` — Аудит физики CAB и DYNAMICS ([отчёт](iterations/11-cab-audit.md))
+- ⬜ `11-cab-phase` — Фаза встроенных пар CAB в моно
+- ⬜ `11-cab-load` — Нагрузка DYNAMICS до микширования
+- ⬜ `11-cab-cal` — Шкала DYNAMICS для AMP и NAM
+- ⬜ `11-cab-excursion` — Ход диффузора и профиль корпуса
+- ⬜ `11-cab-distance` — Эффект близости каждого микрофона
+- ⬜ `11-cab-drive-ab` — Сверка DYNAMICS с реальным динамиком
+- ⬜ `11-cab-motor` — Нелинейность мотора и подвеса
+- ⬜ `11-cab-positions` — Позиции микрофонов на диффузоре
+- ⬜ `11-cab-room` — Ранние отражения и открытый корпус
+- ⬜ `11-cab-heat` — Тепловая компрессия катушки
+- ⬜ `11-cab-impedance` — Взаимодействие оконечника и нагрузки CAB
+- ⬜ `11-cab-capsule` — Угол и перегрузка микрофона
 - ⬜ `11-cab-capture` — Собственные или заказные снятые IR
 - ⬜ `11-nam-calibration` — Калибровка существующего NAM-тракта
 - ⬜ `11-cab-real-ab` — Расчётные и физически снятые IR
