@@ -149,6 +149,93 @@ void NamAmpEngine::BiquadOf<Sample>::setLPF(double sr, double freq, double q) {
 }
 
 // ============================================================================
+// New built-in voices (R39)
+// ============================================================================
+
+// Fitted to measurements, see iterations/11-buzz-mzero.md. Frequencies in Hz, gains in dB.
+struct NamAmpEngine::DriveVoice {
+    struct Peak { double freq, q, gainDb; };
+    double inputHpf, inputHpfQ; // before everything, in the tone stack
+    Peak pre;
+    double preLpf;
+    std::array<double, 3> gainDb; // of the stages at Gain 5
+    std::array<double, 3> bias, asym;
+    std::array<double, 4> between; // high-pass, low-pass after stage 1; after stage 2
+    double lowCut, lowCutQ;
+    std::array<Peak, 3> post;
+    double topLpf, topLpfQ; // after everything, in the tone stack
+    double levelDb;
+};
+
+const NamAmpEngine::DriveVoice* NamAmpEngine::driveVoice(int voice) noexcept {
+    static constexpr DriveVoice buzz{
+        25.8, 0.446, {726, 0.305, 6.33}, 7620,
+        {34.49, 24.37, 3.39}, {0.16, -0.43, 0.25}, {0.09, 0.32, 0.11},
+        {84.2, 5360, 21.7, 5560},
+        53.4, 0.918, {{{71.6, 1.69, 1.33}, {467, 0.332, -9.81}, {4130, 0.546, -2.4}}},
+        13700, 0.943, -4.9};
+    return voice == kVoiceBuzz ? &buzz : nullptr;
+}
+
+void NamAmpEngine::DriveStages::reset() noexcept {
+    for (auto& f : pre) f.reset();
+    for (auto& f : between) f.reset();
+    for (auto& f : post) f.reset();
+    up.fill({});
+    down.fill({});
+}
+
+void NamAmpEngine::DriveStages::prepare(double sr, const DriveVoice& v) noexcept {
+    voice = &v;
+    pre[0].setPeak(sr, v.pre.freq, v.pre.q, v.pre.gainDb);
+    pre[1].setLPF(sr, v.preLpf, 0.6);
+    for (size_t i = 0; i < between.size(); i += 2) {
+        between[i].setHPF(2.0 * sr, v.between[i], 0.6);
+        between[i + 1].setLPF(2.0 * sr, v.between[i + 1], 0.6);
+    }
+    post[0].setHPF(sr, v.lowCut, v.lowCutQ);
+    for (size_t i = 0; i < v.post.size(); ++i)
+        post[i + 1].setPeak(sr, v.post[i].freq, v.post[i].q, v.post[i].gainDb);
+    for (size_t i = 0; i < offset.size(); ++i) {
+        offset[i] = std::tanh(v.bias[i]);
+        gain[i] = std::pow(10.0, v.gainDb[i] / 20.0);
+    }
+    level = std::pow(10.0, v.levelDb / 20.0);
+}
+
+template <bool Settle>
+double NamAmpEngine::DriveStages::run(double x, float gain01, float sagComp) noexcept {
+    const auto filter = [](Biquad& f, double in) noexcept {
+        if constexpr (Settle) return f.settle(in);
+        else return f.process(in);
+    };
+    const auto allPass = [](AllPass& f, double in, [[maybe_unused]] double c) noexcept {
+        if constexpr (Settle) return f.settle(in);
+        else return f.process(in, c);
+    };
+    constexpr std::array<double, 4> kHalfBand{0.0798664262, 0.2838293431, 0.5453236451, 0.8344118914};
+
+    const double in = filter(pre[1], filter(pre[0], x));
+    std::array<double, 2> s{allPass(up[2], allPass(up[0], in, kHalfBand[0]), kHalfBand[2]),
+                            allPass(up[3], allPass(up[1], in, kHalfBand[1]), kHalfBand[3])};
+    // Every stage from 0.14 (Gain 0) over 1 (Gain 5) to 1.86 (Gain 10) of its gain.
+    const double knob = 0.14 + 1.72 * static_cast<double>(gain01);
+    const std::array<double, 3> g{gain[0] * knob, gain[1] * knob, gain[2] * knob * static_cast<double>(sagComp)};
+    for (auto& v : s)
+        for (size_t stage = 0; stage < g.size(); ++stage) {
+            const double shifted = v * g[stage] + voice->bias[stage];
+            const double driven = shifted > 0.0 ? shifted * (1.0 + voice->asym[stage]) : shifted;
+            v = static_cast<double>(std::tanh(static_cast<float>(driven))) - offset[stage];
+            if (stage < 2)
+                v = filter(between[2 * stage + 1], filter(between[2 * stage], v));
+        }
+    double out = 0.5 * (allPass(down[2], allPass(down[0], s[1], kHalfBand[0]), kHalfBand[2])
+                        + allPass(down[3], allPass(down[1], s[0], kHalfBand[1]), kHalfBand[3]));
+    for (auto& f : post) out = filter(f, out);
+    return out * level;
+}
+
+// ============================================================================
 // ToneStack & BuiltinTubeState
 // ============================================================================
 
@@ -171,10 +258,10 @@ void NamAmpEngine::ToneStack::clearFilters() noexcept {
     fizzLpf.reset();
 }
 
-void NamAmpEngine::ToneStack::update(double sr, int ampChannel, const AmpChannelParams& p, bool isNamActive) {
+void NamAmpEngine::ToneStack::update(double sr, int voice, const AmpChannelParams& p, bool isNamActive) {
     if (coeffsValid &&
         lastSr == sr &&
-        lastChannel == ampChannel &&
+        lastVoice == voice &&
         lastIsNam == isNamActive &&
         lastBass == p.bass &&
         lastMid == p.mid &&
@@ -185,6 +272,8 @@ void NamAmpEngine::ToneStack::update(double sr, int ampChannel, const AmpChannel
         return;
     }
 
+    const int ampChannel = channelOfVoice(voice);
+    const DriveVoice* drive = isNamActive ? nullptr : driveVoice(voice);
     const double brightDb = (p.bright && ampChannel == 0) ? 4.5 : 0.0;
     preBright.setHighShelf(sr, 2600.0, 0.707, brightDb);
 
@@ -192,15 +281,18 @@ void NamAmpEngine::ToneStack::update(double sr, int ampChannel, const AmpChannel
     // RUST 58 -> 30 Hz: reference RST keeps the 63-125 Hz body on real DI (fixes/pedal-lows.md).
     const double hpfFreq = isNamActive ? 14.0
                          : (ampChannel == 3 ? 82.0 : (ampChannel == 2 ? 78.0 : (ampChannel == 1 ? 30.0 : 28.0)));
-    preTightHpf.setHPF(sr, hpfFreq, 0.707);
+    preTightHpf.setHPF(sr, drive != nullptr ? drive->inputHpf : hpfFreq, drive != nullptr ? drive->inputHpfQ : 0.707);
 
     setToneFilters(sr, ampChannel, p.bass, p.mid, p.treble, p.presence, p.depth);
     dcBlock.setHPF(sr, 18.0, 0.707);
-    fizzLpf.setLPF(sr, isNamActive ? 19500.0 : (ampChannel == 0 ? 11500.0 : (ampChannel == 3 ? 8600.0 : 8200.0)), 0.707);
+    if (drive != nullptr)
+        fizzLpf.setLPF(sr, drive->topLpf, drive->topLpfQ);
+    else
+        fizzLpf.setLPF(sr, isNamActive ? 19500.0 : (ampChannel == 0 ? 11500.0 : (ampChannel == 3 ? 8600.0 : 8200.0)), 0.707);
 
     coeffsValid = true;
     lastSr = sr;
-    lastChannel = ampChannel;
+    lastVoice = voice;
     lastIsNam = isNamActive;
     lastBass = p.bass;
     lastMid = p.mid;
@@ -245,7 +337,8 @@ void NamAmpEngine::BuiltinTubeState::reset() noexcept {
     voicingLow.reset();
     voicingMid.reset();
     rstPreHpf.reset();
-    lastVoicingChannel_ = -1;
+    driveStages.reset();
+    lastVoice_ = -1;
     sagEnv = 0.0f;
 }
 
@@ -255,14 +348,22 @@ void NamAmpEngine::BuiltinTubeState::prepare(double sr) {
     stage2Hpf.setHPF(sr_, 135.0, 0.707);
     stage3Lpf.setLPF(sr_, 6400.0, 0.707);
     powerLpf.setLPF(sr_, 7800.0, 0.707);
+    sagAttack = static_cast<float>(0.004 * 48000.0 / sr_);
+    sagRelease = static_cast<float>(0.0003 * 48000.0 / sr_);
     voicingLow.reset();
     voicingMid.reset();
-    lastVoicingChannel_ = -1;
+    lastVoice_ = -1;
 }
 
-bool NamAmpEngine::BuiltinTubeState::updateVoicing(int ampChannel) noexcept {
-    if (ampChannel == lastVoicingChannel_)
+bool NamAmpEngine::BuiltinTubeState::updateVoicing(int voice) noexcept {
+    if (voice == lastVoice_)
         return false;
+    if (const auto* v = driveVoice(voice)) {
+        driveStages.prepare(sr_, *v);
+        lastVoice_ = voice;
+        return true;
+    }
+    const int ampChannel = voice; // a legacy voice
 
     // Inter-stage coupling HPF: 95 Hz, RUST 40 Hz (see below).
     stage1Hpf.setHPF(sr_, ampChannel == 1 ? 40.0 : 95.0, 0.707);
@@ -287,13 +388,21 @@ bool NamAmpEngine::BuiltinTubeState::updateVoicing(int ampChannel) noexcept {
         voicingLow.setLowShelf(sr_, 115.0, 0.75, 2.5);
         voicingMid.setPeak(sr_, 850.0, 0.80, -5.0);
     }
-    lastVoicingChannel_ = ampChannel;
+    lastVoice_ = voice;
     return true;
 }
 
 // One sample through the stages, or (Settle) the filters set to their steady state for a constant input x.
 template <bool Settle>
-float NamAmpEngine::BuiltinTubeState::runStages(float x, int ampChannel, float gain01, bool bright) noexcept {
+float NamAmpEngine::BuiltinTubeState::runStages(float x, int voice, float gain01, bool bright) noexcept {
+    if (isDriveVoice(voice)) {
+        if constexpr (!Settle) {
+            const float level = std::abs(x);
+            sagEnv += (level > sagEnv ? sagAttack : sagRelease) * (level - sagEnv);
+        }
+        return static_cast<float>(driveStages.run<Settle>(static_cast<double>(x), gain01, 1.0f / (1.0f + 0.35f * sagEnv)));
+    }
+    const int ampChannel = voice;
     const auto run = [](Biquad& filter, double in) noexcept {
         if constexpr (Settle) return filter.settle(in);
         else return filter.process(in);
@@ -351,12 +460,12 @@ float NamAmpEngine::BuiltinTubeState::runStages(float x, int ampChannel, float g
     return static_cast<float>(run(powerLpf, run(voicingMid, run(voicingLow, static_cast<double>(out)))));
 }
 
-float NamAmpEngine::BuiltinTubeState::processSample(float x, int ampChannel, float gain01, bool bright) noexcept {
-    return runStages<false>(x, ampChannel, gain01, bright);
+float NamAmpEngine::BuiltinTubeState::processSample(float x, int voice, float gain01, bool bright) noexcept {
+    return runStages<false>(x, voice, gain01, bright);
 }
 
-float NamAmpEngine::BuiltinTubeState::settle(int ampChannel, float gain01, bool bright) noexcept {
-    return runStages<true>(0.0f, ampChannel, gain01, bright);
+float NamAmpEngine::BuiltinTubeState::settle(int voice, float gain01, bool bright) noexcept {
+    return runStages<true>(0.0f, voice, gain01, bright);
 }
 
 // ============================================================================
@@ -653,7 +762,7 @@ void NamAmpEngine::prepare(double sampleRate, int maxBlockSize) {
     pedalSmoothInit_ = false;
 
     // Nothing is playing: the first block picks its channel as is, without the fade-in of a change.
-    lastAmpChannel_ = -1;
+    lastAmpChannel_ = lastBuiltinVoice_ = -1;
     crossfadeSamplesRemaining_.fill(0);
     coreWasBusy_.fill(false);
     blockLength_ = previousBlock_ = usualBlock_ = 0;
@@ -1257,6 +1366,8 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
             justSwappedActive = true;
     }
 
+    const int voice = activeAmpChannel == 3 && getBuzzLaw() == BuzzLaw::mzero ? kVoiceBuzz : activeAmpChannel;
+
     // The 15 ms fade-in is for changes during playback. The first block after prepare() has nothing to change from,
     // even if its model was published after prepare().
     if (lastAmpChannel_ >= 0 && (activeAmpChannel != lastAmpChannel_ || justSwappedActive))
@@ -1266,14 +1377,17 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
     auto* activeNam = slots_[static_cast<size_t>(activeAmpChannel)].active.load(std::memory_order_acquire);
     const bool runNam = params.useNam && activeNam != nullptr && activeNam->dspL != nullptr;
     blockLength_ = numSamples;
+    if (!runNam && lastBuiltinVoice_ >= 0 && voice != lastBuiltinVoice_) // another law of the same channel counts, too
+        crossfadeSamplesRemaining_.fill(crossfadeTotalSamples_);
+    lastBuiltinVoice_ = runNam ? -1 : voice;
 
     // Update interactive tone stack filters. Structural changes (channel, NAM, bright, rate, reset) snap all
     // coefficients here; knob-only changes of processed channels glide in the post-stage (32-sample sub-blocks).
     const int procChTs = stereoInput ? numCh : 1;
     for (int c = 0; c < numCh; ++c) {
         auto& ts = toneStack_[static_cast<size_t>(c)];
-        if (c >= procChTs || !ts.sameStructure(sampleRate_, activeAmpChannel, params, runNam))
-            ts.update(sampleRate_, activeAmpChannel, params, runNam);
+        if (c >= procChTs || !ts.sameStructure(sampleRate_, runNam ? activeAmpChannel : voice, params, runNam))
+            ts.update(sampleRate_, runNam ? activeAmpChannel : voice, params, runNam);
     }
 
     // Input gain: for NAM, Gain knob at 5.0 = 0 dB unity, sweeps -12 dB .. +14 dB so you can clean up or push any NAM capture!
@@ -1366,16 +1480,16 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
             float* ptr = buffer.getWritePointer(c);
             auto& tb = tubeState_[static_cast<size_t>(c)];
             // First block after prepare() / reset(), another channel, or these stages were not in use in the block before.
-            if (tb.updateVoicing(activeAmpChannel)) {
+            if (tb.updateVoicing(voice)) {
                 if (c == 0) smoothedTubeGain_ = gain01; // a new sound: no glide from the gain of the previous one
                 toneStack_[static_cast<size_t>(c)].dcBlock.settle(
-                    static_cast<double>(tb.settle(activeAmpChannel, smoothedTubeGain_, params.bright)));
+                    static_cast<double>(tb.settle(voice, smoothedTubeGain_, params.bright)));
             }
             toneStack_[static_cast<size_t>(c)].dcFromBuiltin = true;
             float gTube = smoothedTubeGain_;
             for (int i = 0; i < numSamples; ++i) {
                 gTube += coef * (gain01 - gTube);
-                ptr[i] = tb.processSample(ptr[i], activeAmpChannel, gTube, params.bright);
+                ptr[i] = tb.processSample(ptr[i], voice, gTube, params.bright);
             }
             if (c == procCh - 1)
                 smoothedTubeGain_ = gTube;

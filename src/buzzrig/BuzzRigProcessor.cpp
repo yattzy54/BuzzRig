@@ -723,7 +723,7 @@ const std::vector<FactoryProgram>& factoryPrograms() {
           {param::kHm2Treble, 85.0f}, {param::kHm2Level, 60.0f},
           {param::kAmpChannel, 1.0f}, {param::kAmpGain, 3.0f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 6.0f},
           {param::kAmpTreble, 5.2f}, {param::kAmpPresence, 5.0f}, {param::kEqBand[2], -2.0f}, {param::kEqLpf, 9500.0f}}},
-        {"Low Tight Rhythm (Pre-EQ)", G::Rhythm, 0.9f,
+        {"Low Tight Rhythm (Pre-EQ)", G::Rhythm, 0.4f,
          {{param::kTranspose, -2.0f}, {param::kChug, 35.0f},
           {param::kPreEqOn, 1.0f}, {param::kPreEqFreq[0], 110.0f}, {param::kPreEqQ[0], 0.7f}, {param::kPreEqGain[0], -7.0f},
           {param::kPreEqFreq[1], 750.0f}, {param::kPreEqQ[1], 0.8f}, {param::kPreEqGain[1], 4.0f},
@@ -737,7 +737,7 @@ const std::vector<FactoryProgram>& factoryPrograms() {
           {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.0f}, {param::kAmpBass, 4.6f}, {param::kAmpMid, 5.6f},
           {param::kAmpTreble, 6.2f}, {param::kAmpPresence, 6.4f},
           {param::kEqPosition, 1.0f}, {param::kEqBand[2], -2.0f}, {param::kEqBand[6], 1.5f}}},
-        {"Stutter Breakdown (Gate Pattern)", G::Breakdown, 1.5f,
+        {"Stutter Breakdown (Gate Pattern)", G::Breakdown, 1.2f,
          ParamValues{{param::kTgOn, 1.0f}, {param::kTgTrigger, 1.0f}, {param::kTgThresh, -36.0f}, {param::kTgRate, 1.0f},
           {param::kTgAttack, 2.0f}, {param::kTgRelease, 8.0f}, {param::kTranspose, -3.0f},
           {param::kOdOn, 1.0f}, {param::kOdDrive, 1.0f}, {param::kOdTone, 6.6f}, {param::kOdLevel, 8.0f},
@@ -3563,6 +3563,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
             p->setValueNotifyingHost(normalised);
     cabEngine_.setCleanLaw(DualCabIR::CleanLaw::fit); // the cabinets belong to the program, also in an old project (11-cln-cab)
     cabEngine_.setLevelLaw(DualCabIR::LevelLaw::rate); // and their level (11-cab-96k)
+    ampEngine_.setBuzzLaw(NamAmpEngine::kNewBuzzLaw); // and so does the BUZZ amp (11-buzz-mzero)
     setProgramCab(0, program.cabA, program.userModels);
     setProgramCab(1, program.cabB, program.userModels);
     cabEngine_.applyLaws();
@@ -3614,6 +3615,9 @@ BuzzRigProcessor::ProgramStatus BuzzRigProcessor::getProgramStatus() {
         status.modified = true; // saved when this program had the old Clean cabinet, and it still plays that one
     if (cabEngine_.getLevelLaw() != DualCabIR::LevelLaw::rate && DualCabIR::levelLawMatters(getSampleRate()))
         status.modified = true; // selected again, both cabinets play at another level
+    const auto channel = std::find_if(program.values.begin(), program.values.end(), [](const auto& v) { return juce::String(v.first) == param::kAmpChannel; });
+    if (channel != program.values.end() && channel->second == 3.0f && ampEngine_.getBuzzLaw() != NamAmpEngine::kNewBuzzLaw)
+        status.modified = true; // the same for the BUZZ amp before 11-buzz-mzero
     return status;
 }
 
@@ -3884,6 +3888,8 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
         xml->setAttribute("cabCleanLaw", "fit"); // absent = the Clean cabinet before 11-cln-cab
     if (cabEngine_.getLevelLaw() == DualCabIR::LevelLaw::rate)
         xml->setAttribute("cabLevelLaw", "rate"); // absent = the cabinets are louder above 48 kHz (11-cab-96k)
+    if (ampEngine_.getBuzzLaw() == NamAmpEngine::BuzzLaw::mzero)
+        xml->setAttribute("ampBuzzLaw", "mzero"); // absent = the BUZZ amp before 11-buzz-mzero
     if (const int program = currentProgram_.load(std::memory_order_relaxed); program >= 0)
         xml->setAttribute(kProgramAttribute, program); // absent = none: such states stay byte-identical to before
 
@@ -4201,6 +4207,8 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     xmlState->removeAttribute("cabCleanLaw");
     cabEngine_.setLevelLaw(xmlState->getStringAttribute("cabLevelLaw") == "rate" ? DualCabIR::LevelLaw::rate : DualCabIR::LevelLaw::legacy);
     xmlState->removeAttribute("cabLevelLaw");
+    ampEngine_.setBuzzLaw(xmlState->getStringAttribute("ampBuzzLaw") == "mzero" ? NamAmpEngine::BuzzLaw::mzero : NamAmpEngine::BuzzLaw::legacy);
+    xmlState->removeAttribute("ampBuzzLaw");
     for (int i = 0; i < DualCabIR::kNumSlots; ++i)
         startCabPick(i);
     std::array<bool, DualCabIR::kNumSlots> named{};
@@ -4523,7 +4531,7 @@ bool BuzzRigProcessor::isRigLive(const juce::XmlElement& rig) {
             return false;
     }
     const auto live = createRigXml(false);
-    for (const char* law : {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw"})
+    for (const char* law : {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw"})
         if (rig.getStringAttribute(law) != live->getStringAttribute(law))
             return false;
     for (const char* slots : {"NAM_SLOTS", "PEDAL_NAM", "CAB_SLOTS"}) {

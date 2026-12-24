@@ -68,6 +68,15 @@ public:
     // Saved states < v5 get ampOutput = −trim of their channel so old projects keep their loudness.
     static constexpr std::array<float, kNumChannels> kBuiltinTrimDb = {-1.55f, -10.00f, -8.85f, -8.85f};
 
+    // Sound of the built-in BUZZ (R39). legacy: as in projects saved before 11-buzz-mzero, sample for sample. mzero: after the
+    // Mezzabarba MZero Overdrive. One law for the whole engine; a NAM model in the slot does not depend on it.
+    enum class BuzzLaw { legacy, mzero };
+    // What a new instance and a factory program get. Back to legacy: that law is off for them, saved projects keep theirs.
+    static constexpr BuzzLaw kNewBuzzLaw = BuzzLaw::mzero;
+    // Any thread. During playback the change is heard like a change of the channel: 15 ms fade-in.
+    void setBuzzLaw(BuzzLaw law) noexcept { buzzLaw_.store(law, std::memory_order_relaxed); }
+    BuzzLaw getBuzzLaw() const noexcept { return buzzLaw_.load(std::memory_order_relaxed); }
+
     NamAmpEngine();
     ~NamAmpEngine();
 
@@ -339,6 +348,13 @@ private:
     };
     using Biquad = BiquadOf<double>;
 
+    // The built-in sounds: a legacy voice has the number of its channel, the new ones follow.
+    static constexpr int kVoiceBuzz = kNumChannels;
+    static constexpr int channelOfVoice(int voice) noexcept { return voice == kVoiceBuzz ? 3 : voice; }
+    static constexpr bool isDriveVoice(int voice) noexcept { return voice >= kNumChannels; }
+    struct DriveVoice; // constants of a new voice
+    static const DriveVoice* driveVoice(int voice) noexcept; // nullptr: a legacy voice
+
     struct ToneStack {
         Biquad preBright;
         Biquad preTightHpf;
@@ -355,7 +371,7 @@ private:
         double dcLevel = 0.0;       // the constant level of the NAM model dcBlock has settled to
         bool coeffsValid = false;
         double lastSr = 0.0;
-        int lastChannel = -1;
+        int lastVoice = -1;
         bool lastIsNam = false;
         float lastBass = 0.0f;
         float lastMid = 0.0f;
@@ -366,11 +382,11 @@ private:
 
         void reset() noexcept;
         void clearFilters() noexcept;
-        void update(double sr, int ampChannel, const AmpChannelParams& p, bool isNamActive);
+        void update(double sr, int voice, const AmpChannelParams& p, bool isNamActive);
         // Automation smoothing (20.12.2026): knob-only changes are applied by the caller in 32-sample
         // sub-blocks with interpolated knob values (setToneFilters); structural changes snap via update().
-        bool sameStructure(double sr, int ampChannel, const AmpChannelParams& p, bool isNamActive) const noexcept {
-            return coeffsValid && lastSr == sr && lastChannel == ampChannel && lastIsNam == isNamActive
+        bool sameStructure(double sr, int voice, const AmpChannelParams& p, bool isNamActive) const noexcept {
+            return coeffsValid && lastSr == sr && lastVoice == voice && lastIsNam == isNamActive
                 && lastBright == p.bright;
         }
         bool sameKnobs(const AmpChannelParams& p) const noexcept {
@@ -380,29 +396,58 @@ private:
         void setToneFilters(double sr, int ampChannel, float bass, float mid, float treble, float presence, float depth);
     };
 
+    // The new voices: pre-emphasis, three triode stages at twice the host rate with a high-pass and a low-pass between
+    // them, tone after the clipping. The half-band filters are all-pass pairs: about 2 samples of delay, no latency to
+    // report, -70 dB from 0.6 of the host rate.
+    struct DriveStages {
+        const DriveVoice* voice = nullptr;
+        std::array<Biquad, 2> pre;     // peak, low-pass
+        std::array<Biquad, 4> between; // high-pass, low-pass after stages 1 and 2, at twice the rate
+        std::array<Biquad, 4> post;    // high-pass, three peaks
+        std::array<double, 3> offset{}, gain{}; // tanh(bias); gain of the stages at Gain 5
+        double level = 1.0;
+        struct AllPass {
+            double x = 0.0, y = 0.0;
+            double process(double in, double c) noexcept {
+                const double out = (in - y) * c + x;
+                x = in;
+                return y = out;
+            }
+            double settle(double in) noexcept { return x = y = in; }
+        };
+        std::array<AllPass, 4> up, down;
+
+        void reset() noexcept;
+        void prepare(double sr, const DriveVoice& v) noexcept;
+        template <bool Settle>
+        double run(double x, float gain01, float sagComp) noexcept;
+    };
+
     struct BuiltinTubeState {
+        DriveStages driveStages;
+        float sagAttack = 0.004f, sagRelease = 0.0003f; // of the new voices: the same times at every rate
         Biquad stage1Hpf, stage2Hpf, stage3Lpf, powerLpf;
         Biquad voicingLow, voicingMid;
         Biquad rstPreHpf;   // RUST pre-emphasis before the first stage (fixes/pedal-rust-cab.md)
         float rstPreGain = 1.0f;
         double sr_ = 48000.0;
-        int lastVoicingChannel_ = -1;
+        int lastVoice_ = -1;
         float sagEnv = 0.0f;
         void reset() noexcept;
         void prepare(double sr);
-        // True if the stages now belong to another channel than their state does: settle() has to follow.
-        bool updateVoicing(int ampChannel) noexcept;
+        // True if the stages now belong to another voice than their state does: settle() has to follow.
+        bool updateVoicing(int voice) noexcept;
         // Not in use (NAM, mono input or the amp section off): what the stages hold is out of date when they are used again.
         void bypassed() noexcept {
-            lastVoicingChannel_ = -1;
+            lastVoice_ = -1;
             sagEnv = 0.0f;
         }
-        float processSample(float x, int ampChannel, float gain01, bool bright) noexcept;
+        float processSample(float x, int voice, float gain01, bool bright) noexcept;
         // Biased stages put out a constant level at zero input. Starts every filter between them from the state long
         // silence leaves (from zero they click, 05-amp-click) and returns the constant output level. Constant time.
-        float settle(int ampChannel, float gain01, bool bright) noexcept;
+        float settle(int voice, float gain01, bool bright) noexcept;
         template <bool Settle>
-        float runStages(float x, int ampChannel, float gain01, bool bright) noexcept;
+        float runStages(float x, int voice, float gain01, bool bright) noexcept;
     };
 
     struct Slot {
@@ -465,6 +510,8 @@ private:
     std::array<ToneStack, 2> toneStack_;
     std::array<BuiltinTubeState, 2> tubeState_;
 
+    std::atomic<BuzzLaw> buzzLaw_{kNewBuzzLaw};
+    int lastBuiltinVoice_ = -1; // of the previous block; -1: a NAM model or nothing played
     int lastAmpChannel_ = -1;
     std::array<int, 2> crossfadeSamplesRemaining_{}; // equal, unless one channel had to wait for its core
     std::array<bool, 2> coreWasBusy_{};
