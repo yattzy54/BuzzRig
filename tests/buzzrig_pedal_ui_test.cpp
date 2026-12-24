@@ -13,6 +13,8 @@
 #include "buzzrig/BuzzRigEditor.h"
 #include "buzzrig/BuzzRigProcessor.h"
 #include "buzzrig/ui/HardwareWidgets.h"
+#include "buzzrig/ui/ModeSwitch.h"
+#include "buzzrig/ui/Pedal.h"
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <objc/message.h>
@@ -117,6 +119,130 @@ void disableWindowAnimations() {
     CFRelease(dict);
 }
 
+// 16-ui-pedal: the compact body on OCT and the common mode switch (R68).
+struct Gestures : juce::AudioProcessorParameter::Listener {
+    int began = 0, ended = 0, values = 0;
+    void parameterValueChanged(int, float) override { ++values; }
+    void parameterGestureChanged(int, bool starting) override { ++(starting ? began : ended); }
+};
+void compactPedal(const juce::File& shots) { // shots: directory for PITCH with OCT lit and held, or none
+    const auto snap = [&shots](juce::Component& c, const char* name) {
+        if (shots != juce::File()) writePng(c, shots.getChildFile(name).getFullPathName().toRawUTF8());
+    };
+    namespace pedal = buzzrig::pedal;
+    check(pedal::stepsFor(0.0f) == 0 && pedal::stepsFor(0.01f) == 0 && pedal::stepsFor(0.5f) == 4 && pedal::stepsFor(1.0f) == 8,
+          "PD1 eight steps follow the knob: 0 and 1 % none, 50 % four, 100 % all");
+
+    BuzzRigProcessor proc;
+    proc.setRateAndBufferSizeDetails(48000.0, 512);
+    proc.prepareToPlay(48000.0, 512);
+    auto editor = std::make_unique<buzzrig::BuzzRigEditor>(proc);
+    editor->setSize(1140, 780);
+    firstOf<buzzrig::SignalChainNavBar>(*editor)->onSelectTab(buzzrig::SignalChainNavBar::Pitch);
+    setParam(proc, P::kOctOn, 1.0f);
+    settle(150);
+    auto* foot = byId<juce::Button>(*editor, P::kOctOn);
+    const auto dark = [&] { return static_cast<bool>(foot->getProperties()["dark"]); };
+    const auto lampCyan = [&] { // any cyan on the footswitch: its ring or its lamp
+        const auto img = foot->createComponentSnapshot(foot->getLocalBounds(), true, 1.0f);
+        int n = 0;
+        for (int y = 0; y < img.getHeight(); ++y)
+            for (int x = 0; x < img.getWidth(); ++x) {
+                const auto c = img.getPixelAt(x, y);
+                n += c.getGreen() > 180 && c.getBlue() > 180 && c.getRed() < 100 ? 1 : 0;
+            }
+        return n;
+    };
+    check(foot != nullptr && !dark() && foot->getToggleState() && lampCyan() > 20, "PD2 OCT on: the lamp of its footswitch is lit");
+    snap(*editor, "pitch-oct-on.png");
+    proc.setSectionOn(BuzzRigProcessor::Area::Pitch, false);
+    settle(150);
+    check(dark() && foot->getToggleState() && getParam(proc, P::kOctOn) >= 0.5f && lampCyan() == 0,
+          "PD3 PITCH off: no false ON on OCT, the saved switch stays", juce::String(lampCyan()));
+    snap(*editor, "pitch-oct-section-off.png");
+    proc.setSectionOn(BuzzRigProcessor::Area::Pitch, true);
+    settle(150);
+    check(!dark() && lampCyan() > 20, "PD4 PITCH on again: lit");
+
+    juce::StringArray line;
+    for (const char* id : {P::kOct1, P::kOct2, P::kOctDry}) {
+        auto* knob = byId<juce::Slider>(*editor, id);
+        if (knob == nullptr || knob->getWidth() != 54) line.add(id);
+    }
+    check(line.isEmpty() && foot->getY() == 52 + pedal::kFootY && foot->getWidth() == pedal::kFootW,
+          "PD5 OCT: three knobs of 54 and the footswitch on the common line", line.joinIntoString(", ") + " " + foot->getBounds().toString());
+}
+void modeSwitch() {
+    using buzzrig::ModeSwitch;
+    BuzzRigProcessor proc;
+    struct Case { const char* id; ModeSwitch::Style style; };
+    juce::StringArray wrong;
+    for (const auto& c : {Case{P::kCompMode, ModeSwitch::Style::Lever}, Case{P::kWowMode, ModeSwitch::Style::Lamps},
+                          Case{"mv_key", ModeSwitch::Style::Window}}) {
+        auto* param = dynamic_cast<juce::AudioParameterChoice*>(proc.getAPVTS().getParameter(c.id));
+        if (param == nullptr) { wrong.add(juce::String(c.id) + " missing"); continue; }
+        ModeSwitch sw(c.id, param->choices);
+        juce::ParameterAttachment attach(*param, [&sw](float v) { sw.setSelectedIndex(juce::roundToInt(v)); });
+        sw.onChange = [&attach](int i) { attach.setValueAsCompleteGesture(static_cast<float>(i)); };
+        attach.sendInitialUpdate();
+        const auto size = sw.idealSize();
+        sw.setSize(size.x, size.y);
+        Gestures heard;
+        param->addListener(&heard);
+        const int n = param->choices.size(), from = sw.getSelectedIndex();
+        sw.keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
+        const bool stepped = sw.getSelectedIndex() == (from + 1) % n && param->getIndex() == (from + 1) % n;
+        sw.choose(sw.getSelectedIndex()); // the same again: nothing
+        const bool once = heard.began == 1 && heard.ended == 1 && heard.values == 1;
+        *param = 0; // from the host: shown, not written back
+        settle(20);
+        const bool followed = sw.getSelectedIndex() == 0 && heard.began == 1;
+        auto* handler = sw.getAccessibilityHandler();
+        juce::ignoreUnused(handler);
+        bool names = true;
+        if (sw.style() != ModeSwitch::Style::Window)
+            for (int i = 0; i < n; ++i) names = names && sw.getLocalBounds().contains(sw.itemBounds(i));
+        if (sw.style() != c.style || !stepped || !once || !followed || !names || sw.getTitle() != c.id || !sw.hasFocusOutline())
+            wrong.add(juce::String(c.id) + " " + juce::String(int(sw.style())) + juce::String(int(stepped)) + juce::String(int(once))
+                      + juce::String(int(followed)) + juce::String(int(names)));
+        param->removeListener(&heard);
+    }
+    check(wrong.isEmpty(), "MS1 lever, lamps and window: one host gesture for a change, none for the host's own value, names inside",
+          wrong.joinIntoString("; "));
+}
+void modeSheet(const juce::File& file) { // the three styles beside each other, for the eye
+    juce::Component sheet;
+    buzzrig::ModeSwitch two("VCA", {"VCA", "OPT"}), three("MODE", {"PRE-EQ", "GRIT", "TIGHT MID"}),
+        five("BEND", {"+2 OCT", "+1 OCT", "-1 OCT", "-2 OCT", "FIFTH +7"}), key("KEY", {"C", "C#", "D", "D#", "E", "F", "F#"});
+    buzzrig::LampButton off("SATURATE"), on("MONO");
+    on.setToggleState(true, juce::dontSendNotification);
+    two.setSelectedIndex(1);
+    three.setSelectedIndex(1);
+    five.setSelectedIndex(1);
+    int y = 12;
+    for (auto* sw : {&two, &three, &five, &key}) {
+        sheet.addAndMakeVisible(sw);
+        const auto size = sw->idealSize();
+        sw->setBounds(12, y, size.x, size.y);
+        y += size.y + 14;
+    }
+    for (auto* b : {&off, &on}) {
+        sheet.addAndMakeVisible(b);
+        b->setBounds(12, y, 120, 26);
+        y += 34;
+    }
+    sheet.setSize(260, y);
+    juce::Image image(juce::Image::RGB, 520, y * 2, true, juce::SoftwareImageType());
+    {
+        juce::Graphics g(image);
+        g.addTransform(juce::AffineTransform::scale(2.0f));
+        g.fillAll(buzzrig::tokens::chassis::graphite.top);
+        sheet.paintEntireComponent(g, false);
+    }
+    file.deleteFile();
+    juce::FileOutputStream out(file);
+    juce::PNGImageFormat().writeImageToStream(image, out);
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -264,6 +390,9 @@ int main(int argc, char** argv) {
     if (argc > 1) { nav->onSelectTab(buzzrig::SignalChainNavBar::Drive); settle(150); writePng(*editor, argv[1]); }
     if (argc > 2) { nav->onSelectTab(buzzrig::SignalChainNavBar::Amp); settle(150); writePng(*editor, argv[2]); }
     editor.reset();
+    compactPedal(argc > 3 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]).getParentDirectory() : juce::File());
+    modeSwitch();
+    if (argc > 3) modeSheet(juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]));
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;
 }

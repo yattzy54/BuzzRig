@@ -63,6 +63,7 @@ inline const Paint od      {juce::Colour{0xff25302b}, juce::Colour{0xff111613}, 
 inline const Paint dirt    {juce::Colour{0xff33252a}, juce::Colour{0xff171113}, juce::Colour{0xffFF7542}};
 inline const Paint fuzz    {juce::Colour{0xff2e2834}, juce::Colour{0xff151219}, juce::Colour{0xffBC9CFF}};
 inline const Paint saw     {juce::Colour{0xff34291f}, juce::Colour{0xff17120e}, juce::Colour{0xffE8B98A}};
+inline const Paint sub     {juce::Colour{0xff272a30}, juce::Colour{0xff121418}, juce::Colour{0xff00F0FF}}; // OCT
 inline const Paint boost   {juce::Colour{0xff363a42}, juce::Colour{0xff191b20}, juce::Colour{0xffC3CAD4}};
 } // namespace chassis
 

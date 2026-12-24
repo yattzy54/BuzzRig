@@ -8,6 +8,7 @@
 #include "ui/BuzzOuterBranding.h"
 #include "ui/ChugAdvPanel.h"
 #include "ui/EffectCard.h"
+#include "ui/Pedal.h"
 #include "ui/GlassAmp.h"
 #include "ui/GlassAmpSelector.h"
 #include "ui/HardwareWidgets.h"

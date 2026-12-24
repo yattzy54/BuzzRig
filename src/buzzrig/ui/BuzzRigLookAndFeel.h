@@ -926,6 +926,7 @@ public:
         }
 
         if (style == "footswitch") {
+            const bool engaged = toggled && !static_cast<bool>(button.getProperties()["dark"]); // "dark": a section holds it
             const auto c = r.getCentre();
             const float pressY = isDown ? 1.4f : 0.0f;
             const float wellR = 21.f;
@@ -937,7 +938,7 @@ public:
             g.fillEllipse(ring);
             finish::tile(g,ring,wellR,finish::textures().brushedMetalTile);
             finish::bevel(g,ring,wellR,80);
-            g.setColour(toggled ? tokens::accent::neonCyan : isHighlighted ? tokens::text::primary : tokens::border::strong);
+            g.setColour(engaged ? tokens::accent::neonCyan : isHighlighted ? tokens::text::primary : tokens::border::strong);
             g.drawEllipse(ring.reduced(2.f),1.6f);
             const auto cup = ring.reduced(4.f);
             g.setGradientFill(finish::light(cup,juce::Colour(0xff050609),juce::Colour(0xff252932)));
@@ -952,7 +953,7 @@ public:
             const juce::Point<float> led = (ledPos == "top")
                                                ? juce::Point<float>(c.x, c.y - 25.5f)
                                                : juce::Point<float>(c.x + juce::jmin(29.f,r.getWidth()*0.5f-5.5f), c.y - 1.0f);
-            drawLedJewel(g, led, 3.8f, toggled, tokens::accent::neonCyan);
+            drawLedJewel(g, led, 3.8f, engaged, tokens::accent::neonCyan);
             return;
         }
 

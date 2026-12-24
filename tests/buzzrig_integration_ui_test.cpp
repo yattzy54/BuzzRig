@@ -2476,7 +2476,7 @@ int main(int argc, char** argv) {
         struct Page { const char* name; int tab; const char* param; float value; int count; juce::int64 hash; };
         const Page pages[] = {
             {"prefx", Nav::PreFx, nullptr, 0.0f, 103, -8320798690850056430LL},
-            {"pitch", Nav::Pitch, nullptr, 0.0f, 35, -8823250318627841317LL},
+            {"pitch", Nav::Pitch, nullptr, 0.0f, 35, -2649933241336747040LL}, // 16-ui-pedal: OCT on the compact body (R73, R87)
             {"drive", Nav::Drive, nullptr, 0.0f, 119, 715380997484093488LL},
             {"mod", Nav::Mod, nullptr, 0.0f, 57, 3204438262519946742LL},
             {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 40, 7366611146785690944LL},

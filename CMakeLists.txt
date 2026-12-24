@@ -217,6 +217,8 @@ target_sources(BuzzRig PRIVATE
     src/buzzrig/ui/DesignTokens.h
     src/buzzrig/ui/HardwareFinish.h
     src/buzzrig/ui/BuzzRigLookAndFeel.h
+    src/buzzrig/ui/Pedal.h
+    src/buzzrig/ui/ModeSwitch.h
     src/buzzrig/ui/BuzzOuterBranding.h
     src/buzzrig/ui/HardwareWidgets.h
     src/buzzrig/ui/GlassAmp.h

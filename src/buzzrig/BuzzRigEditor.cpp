@@ -11,7 +11,8 @@ constexpr int kBaseW = BuzzRigEditor::kBaseWidth;
 constexpr int kBaseH = BuzzRigEditor::kBaseHeight;
 constexpr int kDriveCardX = 42, kDriveCardW = 252, kDriveCardGap = 16, kDriveCardY = 52, kDriveCardH = 396;
 constexpr int kDlyShift = -136, kRevShift = -252; // POST-FX: room for the Shimmer & Freeze card
-constexpr int kWowShift = 47, kOctShift = -38;    // PITCH: WOW and OCT centred as a pair
+constexpr int kWowShift = 47;                     // PITCH: BEND
+constexpr int kOctX = 685, kOctY = 52, kOctW = 200; // OCT, on the page: the compact body of 16-ui-pedal
 constexpr int kModCardX = 359, kModCardW = 204, kModCardGap = 14, kModCardY = 52; // MOD: centred pair
 constexpr int kTopNavH = 56;
 constexpr int kGlobalBarH = 98; // y = 56..154
@@ -2490,6 +2491,11 @@ void BuzzRigEditor::timerCallback() {
             const char* ids[] = {param::kWowOn, param::kOctOn, param::kOct1, param::kOct2, param::kOctDry};
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
             values[std::size(ids)] = processor_.isSectionOn(BuzzRigProcessor::Area::Pitch) ? 1.0f : 0.0f;
+            // no false ON: the lamp of the footswitch is dark while the section holds the pedal, the saved switch is in words
+            if (const bool dark = values[std::size(ids)] < 0.5f; dark != static_cast<bool>(octOnBtn_.getProperties()["dark"])) {
+                octOnBtn_.getProperties().set("dark", dark);
+                octOnBtn_.repaint();
+            }
             break;
         }
         case ActiveTab::PreFx:
@@ -2948,7 +2954,7 @@ void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds
 void BuzzRigEditor::paintPitchStage(juce::Graphics& g) { // PITCH: WOW + OCT
     const float sy = static_cast<float>(kStageY);
     const auto wowBox = juce::Rectangle<float>(185.0f + kWowShift, sy + 52.0f, 400.0f, 420.0f);
-    const auto octBox = juce::Rectangle<float>(700.0f + kOctShift, sy + 78.0f, 246.0f, 368.0f);
+    const auto octBox = juce::Rectangle<int>(kOctX, kStageY + kOctY, kOctW, pedal::kHeight).toFloat();
     const auto& apvts = processor_.getAPVTS();
     const bool wowOn = *apvts.getRawParameterValue(param::kWowOn) >= 0.5f;
     const bool octOn = *apvts.getRawParameterValue(param::kOctOn) >= 0.5f;
@@ -2966,44 +2972,16 @@ void BuzzRigEditor::paintPitchStage(juce::Graphics& g) { // PITCH: WOW + OCT
                             "BEND", wowOn, "PITCH");
 
     // OCT Sub-Octave Pedal
-    drawStompboxChassis(g, octBox, juce::Colour{0xff272a30}, juce::Colour{0xff121418}, 10.0f, false, true);
-    g.setColour(tokens::text::muted);
-    g.setFont(tokens::typography::monoFont(8.0f, true));
-    g.drawText("9VDC", octBox.withHeight(18.0f).translated(0.0f, 6.0f), juce::Justification::centred);
-
-    // Recessed meter window below kOctDry_ (local y = 264..334)
-    const auto meterWin = juce::Rectangle<float>(octBox.getX() + 18.0f, octBox.getY() + 186.0f, octBox.getWidth() - 36.0f, 70.0f);
-    drawInsetPanel(g, meterWin, 5.0f, tokens::surface::bgBase, tokens::border::strong.withAlpha(0.65f), false);
-    drawHexMeshFill(g, juce::Rectangle<float>(meterWin.getX() + 6.0f, meterWin.getY() + 6.0f, 44.0f, meterWin.getHeight() - 12.0f),
-                    3.0f, 40.0f, 0.85f, octOn ? 0.22f : 0.02f, tokens::accent::neonCyan);
-    drawHexMeshFill(g, juce::Rectangle<float>(meterWin.getRight() - 50.0f, meterWin.getY() + 6.0f, 44.0f, meterWin.getHeight() - 12.0f),
-                    3.0f, 40.0f, 0.85f, octOn ? 0.22f : 0.02f, tokens::accent::neonCyan);
-
-    const float octVals[3] = {
-        *apvts.getRawParameterValue(param::kOct1) * 0.01f,
-        *apvts.getRawParameterValue(param::kOct2) * 0.01f,
-        *apvts.getRawParameterValue(param::kOctDry) * 0.01f
-    };
-    for (int i = 0; i < 3; ++i) {
-        const float bx = meterWin.getCentreX() - 34.0f + static_cast<float>(i) * 26.0f;
-        const auto bar = juce::Rectangle<float>(bx, meterWin.getY() + 8.0f, 16.0f, meterWin.getHeight() - 16.0f);
-        finish::face(g, bar, 2.5f, juce::Colour{0xff08090c}, true);
-        g.setColour(tokens::border::subtle);
-        g.drawRoundedRectangle(bar, 2.5f, 0.7f);
-        if (octOn && octVals[i] > 0.02f) {
-            constexpr int kSegs = 8;
-            const int lit = std::clamp(static_cast<int>(std::round(octVals[i] * static_cast<float>(kSegs))), 0, kSegs);
-            const float segH = (bar.getHeight() - 4.0f - 1.5f * (kSegs - 1)) / static_cast<float>(kSegs);
-            for (int s = 0; s < lit; ++s) {
-                const float syBar = bar.getBottom() - 2.0f - static_cast<float>(s + 1) * segH - static_cast<float>(s) * 1.5f;
-                g.setColour(s >= 6 ? tokens::accent::neonCyanBright : tokens::accent::neonCyan);
-                g.fillRoundedRectangle(bar.getX() + 2.0f, syBar, bar.getWidth() - 4.0f, segH, 1.0f);
-            }
-        }
-    }
-
-    drawIndustrialNameplate(g, juce::Rectangle<float>(octBox.getX() + 28.0f, octBox.getBottom() - 34.0f, octBox.getWidth() - 56.0f, 22.0f),
-                            "OCT", octOn, "SUB");
+    const auto& paint = tokens::chassis::sub;
+    const bool section = processor_.isSectionOn(BuzzRigProcessor::Area::Pitch), lit = section && octOn;
+    pedal::body(g, octBox, paint);
+    pedal::settingWindow(g, {octBox.getX() + 17.0f, octBox.getY() + 204.0f, octBox.getWidth() - 34.0f, 64.0f},
+                         {*apvts.getRawParameterValue(param::kOct1) * 0.01f, *apvts.getRawParameterValue(param::kOct2) * 0.01f,
+                          *apvts.getRawParameterValue(param::kOctDry) * 0.01f}, paint.ink, lit);
+    pedal::nameWindow(g, {octBox.getX() + 17.0f, octBox.getY() + 278.0f, octBox.getWidth() - 34.0f, 58.0f}, "OCT",
+                      !section ? "SECTION OFF" : octOn ? "ON" : "OFF", paint.ink, lit);
+    if (!section) pedal::savedState(g, octBox.toNearestInt(), octOn);
+    pedal::plate(g, octBox, "OCT", "SUB", lit);
 }
 
 void BuzzRigEditor::paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
@@ -3924,10 +3902,11 @@ void BuzzRigEditor::resized() {
         wowModeSel_.setBounds(418 + kWowShift, 188, 146, 126);
         wowOnBtn_.setBounds(458 + kWowShift, 362, 64, 64);
 
-        placeKnob(*kOct1_,   736 + kOctShift, 104, 54, 54);
-        placeKnob(*kOct2_,   856 + kOctShift, 104, 54, 54);
-        placeKnob(*kOctDry_, 797 + kOctShift, 194, 52, 52); // title clear of the OCT 1 / 2 readouts
-        octOnBtn_.setBounds(786 + kOctShift, 346, 74, 62);
+        const juce::Rectangle<int> oct(kOctX, kOctY, kOctW, pedal::kHeight);
+        placeKnob(*kOct1_,   oct.getX() + 30,  oct.getY() + 37,  54, 54);
+        placeKnob(*kOct2_,   oct.getX() + 116, oct.getY() + 37,  54, 54);
+        placeKnob(*kOctDry_, oct.getX() + 73,  oct.getY() + 129, 54, 54);
+        octOnBtn_.setBounds(pedal::footswitch(oct));
     }
 
     // MOD page: PHSR + CHR
