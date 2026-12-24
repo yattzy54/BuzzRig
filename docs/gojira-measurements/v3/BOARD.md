@@ -87,7 +87,7 @@
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav |
 | ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch, 05-nam-pedal-chain |
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
-| ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav, 16-ui-card-look |
+| ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav, 16-ui-card-look, 16-ui-creative-look |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
 | ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 10-eq-bypass, 16-ui-boost, 16-ui-nav |
 | ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch, 16-ui-card-look, 16-ui-creative-look |
@@ -368,7 +368,7 @@
 - ✅ `16-ui-switches` — макеты трёх видов переключателя, владелец выбрал рычажок; в JUCE не проверено ([отчёт](iterations/16-ui-switches.md))
 - ✅ `16-ui-nam-slots` — макет: четыре NAM-педали в прежней отделке, принят владельцем без полоски с рисунком ([отчёт](iterations/16-ui-nam-slots.md))
 - 🔄 `16-ui-card-look` — Прежняя отделка педалей (R72–R74)
-- 🔄 `16-ui-creative-look` — Проработать вкладку CREATIVE (R75)
+- 🔄 `16-ui-creative-look` — CREATIVE как EQ: большой прибор и ряд кнопок, с Trance Gate (R75, R76)
 - 🔄 `16-ui-ir-loader` — Вкладки CAB и IR: прежний кабинет с микрофонами, простой IR loader (R62, R66, R67)
 - 🔄 `16-ui-amp-types` — Семь типов усилителей в одном ряду (R63)
 - ⬜ `16-ui-tokens` — Цвет, типографика и геометрия
