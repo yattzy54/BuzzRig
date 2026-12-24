@@ -152,6 +152,10 @@ double energyOf(const juce::AudioBuffer<float>& ir) {
 // so on CLEAN than on a driven amp: each trim is the middle between the amps, measured on seven DI (11-cab-mics).
 constexpr std::array<double, DualCabIR::kNumBuiltinPresets - DualCabIR::kNumComputedPresets> kMicrophoneTrimDb{-0.8, -0.3, -0.2, -1.4, -2.1, -2.4};
 
+// The computed cabinets arrive as late as the microphone cabinets do: without it their mono sum lost up to 17 dB around
+// 6.5 kHz (11-cab-phase). In the order of the presets, so that they also fit each other better.
+constexpr std::array<double, DualCabIR::kNumComputedPresets> kComputedDelayMs{0.060, 0.077, 0.050, 0.060};
+
 double builtinTarget() { return 0.38 * std::pow(10.0, static_cast<double>(DualCabIR::kBuiltinLevelTrimDb) / 20.0); }
 
 // The microphone cabinets in the order of getBuiltinName(), as exported at 96 kHz: down from there the engine changes the response least.
@@ -281,6 +285,13 @@ juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double 
         lpf2.setLPF(sampleRate, 5800.0, 0.70);
     }
 
+    // A delay of whole samples and a first-order all-pass for the rest (0.5..1.5 samples): the magnitude response stays.
+    const double delay = sampleRate * 0.001 * kComputedDelayMs[static_cast<size_t>(std::clamp(presetIndex, 0, kNumComputedPresets - 1))];
+    const int wholeDelay = std::max(0, static_cast<int>(delay - 0.5));
+    const double allPass = (1.0 - (delay - wholeDelay)) / (1.0 + (delay - wholeDelay));
+    std::vector<float> line(static_cast<size_t>(wholeDelay + 1), 0.0f); // a ring of the last wholeDelay + 1 samples
+    double lastIn = 0.0, lastOut = 0.0;
+
     float* data = ir.getWritePointer(0);
     const int fadeLen = std::max(16, static_cast<int>(std::lround(sampleRate * (128.0 / 48000.0))));
     for (int i = 0; i < irLen; ++i) {
@@ -294,6 +305,11 @@ juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double 
         x = airCut.process(x);
         x = lpf1.process(x);
         x = lpf2.process(x);
+        line[static_cast<size_t>(i) % line.size()] = x;
+        const double in = line[static_cast<size_t>(i + 1) % line.size()]; // wholeDelay samples ago
+        lastOut = allPass * (in - lastOut) + lastIn;
+        lastIn = in;
+        x = static_cast<float>(lastOut);
         // Short (2.7 ms) raised-cosine fade at the end: near-hard truncation like the reference FIR cabs
         if (i > irLen - 1 - fadeLen) {
             const double t = static_cast<double>(irLen - 1 - i) / static_cast<double>(fadeLen);
