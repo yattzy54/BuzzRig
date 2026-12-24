@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 251** · ✅ 54 · 🟡 142 · 🔄 4 · ➡️ 0 · ⬜ 51 · ⛔ 0
+**Всего 252** · ✅ 54 · 🟡 142 · 🔄 4 · ➡️ 0 · ⬜ 52 · ⛔ 0
 
 ## Сейчас в работе (4)
 
@@ -25,12 +25,13 @@
 | 🔄 [`16-ui-compact`](TASKS.md) | 1.0 U2 | Компактные педали, 4–5 на экране |
 | 🔄 [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
 
-## Можно брать по порядку волн (6)
+## Можно брать по порядку волн (7)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`16-ui-rig-safe`](TASKS.md) | 1.0 U1 | Защита копирования RIG A/B |
+| ⬜ [`10-eq-bypass`](TASKS.md) | 1.0 U1 | Свой выключатель Pre-EQ, не зависящий от MOD |
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
@@ -85,9 +86,9 @@
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav |
 | ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch |
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
-| ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Педаль Noise Gate и PRE-FX | 16-ui-drive, 16-ui-nav |
+| ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST и быстрый доступ | 16-ui-gate, 16-ui-drive |
-| ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD, Pre-EQ и Console EQ | 16-ui-boost, 16-ui-nav |
+| ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD, Pre-EQ и Console EQ | 10-eq-bypass, 16-ui-boost, 16-ui-nav |
 | ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch |
 | ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB и восстановление файлов | 16-ui-post, 16-ui-brand, 16-ui-nav |
 | ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
@@ -266,7 +267,7 @@
 </details>
 
 <details>
-<summary><b>10 · Pre-FX</b> — 0/7 готово, 7 частично</summary>
+<summary><b>10 · Pre-FX</b> — 0/8 готово, 7 частично</summary>
 
 - 🟡 `10-eq` — ядро Pre-EQ 38/38; осталось: параметры и подключение в процессор, хост ([отчёт](iterations/10-eq.md))
 - 🟡 `10-comp` — ядро VCA/Opt 77/77, статика на 100 Гц 0,364 dB > 0,3, эталона нет; осталось: подключение, хост ([отчёт](iterations/10-comp.md))
@@ -275,6 +276,7 @@
 - 🟡 `10-wow-heel` — на ровных нотах провал не глубже −0,7 дБ (было −7,5); на аккордах и живых DI почти без изменений; осталось: хост, слух ([отчёт](iterations/10-wow-heel.md))
 - 🟡 `10-comp-connect` — подключён на PRE-FX, старый звук побитно; осталось: хост и слух ([отчёт](iterations/10-comp-connect.md))
 - 🟡 `10-eq-connect` — Pre-EQ подключён на MOD между Chorus и Amp, по умолчанию выключен; осталось: хост, слух, CPU ([отчёт](iterations/10-eq-connect.md))
+- ⬜ `10-eq-bypass` — Свой выключатель Pre-EQ, не зависящий от MOD (R55)
 </details>
 
 <details>
@@ -370,7 +372,7 @@
 - ⬜ `16-ui-pitch` — SUB + AIR и гармонии
 - ⬜ `16-ui-nam` — Вкладка NAM для NAM-педалей (R51)
 - ⬜ `16-ui-drive` — DRIVE: пять педалей на одном экране
-- ⬜ `16-ui-gate` — Педаль Noise Gate и PRE-FX
+- ⬜ `16-ui-gate` — Гейты, Chug и PRE-FX
 - ⬜ `16-ui-boost` — Педаль BOOST и быстрый доступ
 - ⬜ `16-ui-mod-eq` — MOD, Pre-EQ и Console EQ
 - ⬜ `16-ui-post` — POST-FX и CREATIVE одним экраном
