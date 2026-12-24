@@ -91,6 +91,23 @@ void checkRhythmKnobs() {
         check(want != noon && stateOf(q) == saved && render(q, x) == want, "RHYTHM Presence 8.75 Depth 1.25: save, load, save");
     }
 }
+// CLEAN after the capture "73 Twin N676 DI" at unity input, Gain 5 (iterations/11-clean-twin.md): the response of the Twin,
+// headroom that the Gain knob takes away above 5.
+void checkCleanTwin() {
+    static constexpr double hz[] = {82.41, 220.0, 1000.0, 2500.0, 6000.0};
+    static constexpr double capture[] = {15.62, 6.69, 7.73, 15.37, 18.17}; // dB against 440 Hz
+    const Laws fresh{};
+    const double at440 = toneLevel(CLEAN, 5.0f, 440.0, -42.0, fresh);
+    double worst = 0.0;
+    for (int i = 0; i < 5; ++i) worst = std::max(worst, std::abs(toneLevel(CLEAN, 5.0f, hz[i], -42.0, fresh) - at440 - capture[i]));
+    check(worst <= 1.0, "CLEAN follows the response of the Twin capture", num(worst) + " dB off");
+    const auto squash = [&](float gain) {
+        return toneLevel(CLEAN, gain, 1000.0, -42.0, fresh) + 30.0 - toneLevel(CLEAN, gain, 1000.0, -12.0, fresh);
+    };
+    check(squash(3.0f) <= 1.0 && squash(5.0f) <= 1.0 && squash(8.0f) >= squash(5.0f) + 1.0,
+          "CLEAN keeps its headroom up to Gain 5 and breaks up above it",
+          num(squash(3.0f)) + ", " + num(squash(5.0f)) + ", " + num(squash(8.0f)) + " dB at Gain 3, 5, 8");
+}
 } // namespace
 
 int main() {
@@ -178,5 +195,6 @@ int main() {
     checkEngine(law);
     checkState(law);
     checkRhythmKnobs();
+    checkCleanTwin();
     return finish();
 }

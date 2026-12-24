@@ -242,6 +242,56 @@ double NamAmpEngine::DriveStages::run(double x, float gain01, float sagComp) noe
 }
 
 // ============================================================================
+// CLEAN (R103)
+// ============================================================================
+
+// Fitted to the capture "73 Twin N676 DI" at unity input, Gain 5: iterations/11-clean-twin.md.
+void NamAmpEngine::CleanStages::reset() noexcept {
+    for (auto& f : pre) f.reset();
+    for (auto& f : post) f.reset();
+    up.fill({});
+    down.fill({});
+}
+
+void NamAmpEngine::CleanStages::prepare(double sr) noexcept {
+    pre[0].setHPF(sr, 20.9, 0.7);
+    pre[1].setLowShelf(sr, 211.6, 0.336, 9.84);
+    pre[2].setPeak(sr, 494.5, 0.923, -5.83);
+    pre[3].setHighShelf(sr, 3581.0, 0.6, 9.53);
+    post[0].setLowShelf(sr, 50.0, 0.6, 4.79);
+    post[1].setPeak(sr, 356.5, 0.552, -7.67);
+    post[2].setPeak(sr, 2276.0, 0.655, 4.25);
+    post[3].setHighShelf(sr, 7403.0, 0.6, 1.47);
+}
+
+double NamAmpEngine::CleanStages::run(double x, float gain01) noexcept {
+    constexpr std::array<double, 4> kHalfBand{0.0798664262, 0.2838293431, 0.5453236451, 0.8344118914};
+    constexpr double kDriveDb = 2.31, kLevelDb = 6.92, kBias = 0.229, kNegativeKnee = 0.5;
+    // Small signal: -11.6 dB at Gain 0, 0 at 5, +4.8 at 10. Above 5 the knob also drives the clipper harder
+    // than it raises the level (+12 dB at 10), so the amp starts to break up.
+    const double gain = std::clamp(static_cast<double>(gain01), 0.0, 1.0);
+    const double smallDb = 20.0 * std::log10((1.0 + 5.6 * gain) / 3.8);
+    const double driveDb = gain > 0.5 ? (gain - 0.5) * 24.0 : smallDb;
+    const double drive = std::pow(10.0, (kDriveDb + driveDb) / 20.0);
+    const double level = std::pow(10.0, (kLevelDb + smallDb - driveDb) / 20.0);
+    // A soft knee at 1 above zero and at kNegativeKnee below; the bias gives the even harmonics.
+    const auto knee = [](double v) noexcept {
+        const double k = v > 0.0 ? v : v / kNegativeKnee;
+        return v / std::sqrt(1.0 + k * k);
+    };
+    const double rest = knee(kBias);
+
+    for (auto& f : pre) x = f.process(x);
+    std::array<double, 2> s{up[2].process(up[0].process(x, kHalfBand[0]), kHalfBand[2]),
+                            up[3].process(up[1].process(x, kHalfBand[1]), kHalfBand[3])};
+    for (auto& v : s) v = knee(v * drive + kBias) - rest;
+    double out = 0.5 * (down[2].process(down[0].process(s[1], kHalfBand[0]), kHalfBand[2])
+                        + down[3].process(down[1].process(s[0], kHalfBand[1]), kHalfBand[3]));
+    for (auto& f : post) out = f.process(out);
+    return out * level;
+}
+
+// ============================================================================
 // ToneStack & BuiltinTubeState
 // ============================================================================
 
@@ -298,6 +348,8 @@ void NamAmpEngine::ToneStack::update(double sr, int voice, const AmpChannelParam
         fizzLpf.setLPF(sr, drive->topLpf, drive->topLpfQ);
     else
         fizzLpf.setLPF(sr, isNamActive ? 19500.0 : (ampChannel == 0 ? 11500.0 : (ampChannel == 3 ? 8600.0 : 8200.0)), 0.707);
+    if (!isNamActive && ampChannel == 0)
+        fizzLpf.setLPF(sr, 19500.0, 0.707); // the Twin is open at the top
 
     coeffsValid = true;
     lastSr = sr;
@@ -363,6 +415,7 @@ void NamAmpEngine::BuiltinTubeState::reset() noexcept {
     voicingMid.reset();
     rstPreHpf.reset();
     driveStages.reset();
+    cleanStages.reset();
     lastVoice_ = -1;
     sagEnv = 0.0f;
 }
@@ -388,14 +441,16 @@ bool NamAmpEngine::BuiltinTubeState::updateVoicing(int voice) noexcept {
         lastVoice_ = voice;
         return true;
     }
+    if (voice == 0) {
+        cleanStages.prepare(sr_);
+        lastVoice_ = voice;
+        return true;
+    }
     const int ampChannel = voice; // a legacy voice
 
     // Inter-stage coupling HPF: 95 Hz, RUST 40 Hz (see below).
     stage1Hpf.setHPF(sr_, ampChannel == 1 ? 40.0 : 95.0, 0.707);
-    if (ampChannel == 0) {
-        voicingLow.setHighShelf(sr_, 2600.0, 0.707, 3.0);
-        voicingMid.setPeak(sr_, 930.0, 0.85, -5.5);
-    } else if (ampChannel == 1) {
+    if (ampChannel == 1) {
         // RUST lows vs reference RST (fixes/pedal-lows.md): pre-HPF 30 Hz, stage-1 HPF 40 Hz.
         // Gain structure (fixes/pedal-rust-cab.md): reference RST rises ~+6 dB/oct up to ~1 kHz at small signal
         // (55 Hz at -48 dBFS was +16 dB vs the reference). Pre-emphasis before the first stage: 2nd-order HPF 600 Hz
@@ -419,7 +474,15 @@ bool NamAmpEngine::BuiltinTubeState::updateVoicing(int voice) noexcept {
 
 // One sample through the stages, or (Settle) the filters set to their steady state for a constant input x.
 template <bool Settle>
-float NamAmpEngine::BuiltinTubeState::runStages(float x, int voice, float gain01, bool bright) noexcept {
+float NamAmpEngine::BuiltinTubeState::runStages(float x, int voice, float gain01, [[maybe_unused]] bool bright) noexcept {
+    if (voice == 0) { // Bright acts before the stages (ToneStack)
+        if constexpr (Settle) { // x is 0, and so is the output: the clipper is taken about its bias
+            cleanStages.reset();
+            return 0.0f;
+        } else {
+            return static_cast<float>(cleanStages.run(static_cast<double>(x), gain01));
+        }
+    }
     if (isDriveVoice(voice)) {
         if constexpr (!Settle) {
             const float level = std::abs(x);
@@ -441,14 +504,7 @@ float NamAmpEngine::BuiltinTubeState::runStages(float x, int voice, float gain01
     const float sagComp = 1.0f / (1.0f + 0.35f * sagEnv);
 
     float out = 0.0f;
-    if (ampChannel == 0) {
-        // CLEAN: Vintage warm glassy tube amp
-        const float drive = 1.0f + gain01 * 5.6f;
-        float s = x * drive * (bright ? 1.15f : 1.0f);
-        s = softTriode(s, 0.08f, 0.12f) * 0.85f;
-        s = softTriode(s * 1.15f * sagComp, -0.05f, 0.08f);
-        out = s * 0.78f;
-    } else if (ampChannel == 1) {
+    if (ampChannel == 1) {
         // RUST: Aggressive high-gain crunch / tight metal rhythm
         const float drive1 = 1.2f + gain01 * 15.0f;
         const float xp = static_cast<float>(run(rstPreHpf, static_cast<double>(x))) * rstPreGain;   // pre-emphasis (see updateVoicing)

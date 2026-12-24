@@ -504,8 +504,19 @@ private:
         double run(double x, float gain01, float sagComp) noexcept;
     };
 
+    // The built-in CLEAN, after a 1973 Fender Twin Reverb (11-clean-twin): the scoop of its tone stack before one soft
+    // clipper at twice the host rate, the rest of the response after it.
+    struct CleanStages {
+        std::array<Biquad, 4> pre, post;
+        std::array<DriveStages::AllPass, 4> up, down;
+        void reset() noexcept;
+        void prepare(double sr) noexcept;
+        double run(double x, float gain01) noexcept;
+    };
+
     struct BuiltinTubeState {
         DriveStages driveStages;
+        CleanStages cleanStages;
         float sagAttack = 0.004f, sagRelease = 0.0003f; // of the new voices: the same times at every rate
         Biquad stage1Hpf, stage2Hpf, stage3Lpf, powerLpf;
         Biquad voicingLow, voicingMid;
