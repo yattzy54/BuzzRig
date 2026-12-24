@@ -10,7 +10,6 @@ namespace {
 constexpr int kBaseW = BuzzRigEditor::kBaseWidth;
 constexpr int kBaseH = BuzzRigEditor::kBaseHeight;
 constexpr int kDriveCardX = 42, kDriveCardW = 252, kDriveCardGap = 16, kDriveCardY = 52, kDriveCardH = 396;
-constexpr int kDlyShift = -136, kRevShift = -252; // POST-FX: room for the Shimmer & Freeze card
 constexpr int kWowShift = -161;                   // PITCH: BEND stands at x 24
 constexpr int kOctX = 440, kOctY = 52, kOctW = 340; // OCT
 constexpr int kSubAirX = 796, kSubAirW = 320;      // SUB + AIR
@@ -222,17 +221,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addChildComponent(postFxPage_);
 
     // 16-ui-tract: module cards; PITCH and MOD have room on their only page
-    for (auto* card : {&namAmpCard_, &piezoCard_, &secondAmpCard_}) ampPages_.page(1).addAndMakeVisible(*card);
     for (auto* card : {&irSlotsCard_, &alignCard_, &secondCabCard_}) cabPages_.page(1).addAndMakeVisible(*card);
     cabPages_.page(2).addAndMakeVisible(irBallCard_);
     eqMain_.addAndMakeVisible(eqPositionRow_);
     connectSegments(eqPositionRow_.choice(), param::kEqPosition);
     eqPositionRow_.showPlace(apvts.getRawParameterValue(param::kDoublerLayout)->load() >= 0.5f);
-
-    for (auto* card : {&glitchCard_, &radioCard_})
-        creativePages_.page(0).addAndMakeVisible(*card);
-    creativePages_.page(1).addAndMakeVisible(cloudCard_);
-    creativePages_.page(1).addAndMakeVisible(crushCard_);
 
     // 1. PITCH PAGE (WOW + OCT)
     pitchPedals_.addAndMakeVisible(wowTreadle_);
@@ -327,10 +320,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         speakerStack_.onMicBChanged = [this, m = mics[1]](float pos, float dist) { micDrag_.set({{m[0], pos}, {m[1], dist}}); };
         speakerStack_.onMicReleased = [this] { micDrag_.end(); };
     }
-    speakerStack_.onAmpHeadClicked = [this] {
-        ampPages_.show(0); // the head is on page 1
-        switchTab(ActiveTab::Amp);
-    };
+    speakerStack_.onAmpHeadClicked = [this] { switchTab(ActiveTab::Amp); };
 
     auto setupCabSide = [&](int idx,
                             juce::TextButton& prevB, juce::TextButton& nextB,
@@ -628,54 +618,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     syncEqModeUI(std::clamp(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kEqMode))), 0, 3),
                  *apvts.getRawParameterValue(param::kSslType) >= 0.5f);
 
-    // 6. POST-FX PAGE (DLY + REV)
-    setupToggle(postFxTimePage_, dlyPingPongBtn_, param::kDlyPingPong, palette::kTextPrimary, "metalToggle");
-    setupToggle(postFxTimePage_, dlySyncBtn_, param::kDlySync, palette::kAmber, "metalToggle");
-    dlySyncBtn_.setTooltip("DELAY SYNC: on = the echo follows the host tempo and the note value. Off = the TIME knob or TAP");
-    if (auto* noteP = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kDlyNote)))
-        dlyNoteBox_.addItemList(noteP->choices, 1);
-    dlyNoteBox_.setTooltip("DELAY NOTE: time between echoes as a note value. Used while SYNC is on");
-    dlyNoteBox_.setComponentID(param::kDlyNote);
-    postFxTimePage_.addAndMakeVisible(dlyNoteBox_);
-    comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
-        processor_.getAPVTS(), param::kDlyNote, dlyNoteBox_));
-    kDlyMix_   = &addKnob(postFxTimePage_, param::kDlyMix,   "MIX",      palette::kTextPrimary, false, "%",   0, false, true);
-    kDlyDuck_  = &addKnob(postFxTimePage_, param::kDlyDuck,  "DUCK",     palette::kTextPrimary, false, "%",   0, false, true);
-    kDlyFb_    = &addKnob(postFxTimePage_, param::kDlyFb,    "FEEDBACK", palette::kTextPrimary, false, "%",   0, false, true);
-    kDlyTone_  = &addKnob(postFxTimePage_, param::kDlyTone,  "TONE",     palette::kTextPrimary, false, "",    1, false, true);
-    kDlyTime_  = &addKnob(postFxTimePage_, param::kDlyTime,  "TIME",     palette::kTextPrimary, false, " ms", 0, false, true);
-    kDlyDrive_ = &addKnob(postFxTimePage_, param::kDlyDrive, "TAPE SAT", palette::kTextPrimary, false, "",    1, false, true);
-    setupToggle(postFxTimePage_, dlyOnBtn_, param::kDlyOn, palette::kTeal, "footswitch");
-    dlyOnBtn_.getProperties().set("ledPos", "top");
-
-    dlyTapBtn_.getProperties().set("btnStyle", "footswitch");
-    dlyTapBtn_.getProperties().set("ledPos", "top");
-    dlyTapBtn_.getProperties().set("accent", palette::kAmber.toString());
-    dlyTapBtn_.onClick = [this] { handleTapTempo(); };
-    postFxTimePage_.addAndMakeVisible(dlyTapBtn_);
-
-    if (auto* mode = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kRevMode)))
-        revModeBox_.addItemList(mode->choices, 1);
-    revModeBox_.setTooltip("REVERB TYPE. The SHIMMER knob of this pedal works only with Legacy");
-    revModeBox_.setComponentID(param::kRevMode);
-    postFxTimePage_.addAndMakeVisible(revModeBox_);
-    comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
-        processor_.getAPVTS(), param::kRevMode, revModeBox_));
-    kRevDuck_ = &addKnob(postFxTimePage_, param::kRevDuck, "DUCK", palette::kTextPrimary, false, "%", 0, false, false, "miniTrim");
-    kRevMix_     = &addKnob(postFxTimePage_, param::kRevMix,     "MIX",     palette::kTextPrimary, false, "%",   0, false, false, "miniTrim");
-    kRevDecay_   = &addKnob(postFxTimePage_, param::kRevDecay,   "DECAY",   palette::kTextPrimary, false, "",    1, false, false, "miniTrim");
-    kRevLowCut_  = &addKnob(postFxTimePage_, param::kRevLowCut,  "LO CUT",  palette::kTextPrimary, false, " Hz", 0, false, false, "miniTrim");
-    kRevHighCut_ = &addKnob(postFxTimePage_, param::kRevHighCut, "HI CUT",  palette::kTextPrimary, false, " Hz", 0, false, false, "miniTrim");
-    // The old pedal of REVERB has no room for the common sizes between its two rows; 16-ui-post redraws it.
-    for (auto* k : {kRevMix_, kRevDecay_, kRevLowCut_, kRevHighCut_}) {
-        k->title->setFont(tokens::typography::displayFont(11.5f, true, 0.065f));
-        k->value->setFont(tokens::typography::monoFont(10.0f, true));
-    }
-    kRevShimmer_ = &addKnob(postFxTimePage_, param::kRevShimmer, "SHIMMER", palette::kViolet,      false, "%",   0, false, true,  "hexBezel");
-    setupToggle(postFxTimePage_, revDarkBtn_, param::kRevDark, palette::kViolet, "metalToggle");
-    setupToggle(postFxTimePage_, revOnBtn_, param::kRevOn, palette::kViolet, "footswitch");
-    revOnBtn_.getProperties().set("ledPos", "right");
-
     // ---- Zone 4: Floating Bottom Rig Quick-Switcher ----
     canvas_.addAndMakeVisible(rigSwitcher_);
     rigSwitcher_.onSelectAmp = [this](int ampIdx) {
@@ -701,6 +643,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         refreshRigLabels();
     };
     rigSwitcher_.onToggleLink = [this] { flipParam(param::kAmpCabLink); };
+    rigSwitcher_.onPlanned = [this](const juce::String& name) { showStatus(name + " IS PLANNED"); };
 
     // ---- Zone 5: Footer Utility Bar + Floating Tuner Overlay ----
     styleGhost(footerTunerBtn_, palette::kTextSecondary);
@@ -759,117 +702,22 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kSub_ = &addKnob(pitchPedals_, param::kSubLevel, "SUB", palette::kEmerald, false, " %", 0, false, true, "apiStepped");
     kAir_ = &addKnob(pitchPedals_, param::kAirMix, "AIR", palette::kEmerald, false, " %", 0, false, true, "apiStepped");
 
-    // ---- CREATIVE: Glitch (17-glitch-int), Radio (15-radio-int) ----
-    for (const auto& [control, id] : {std::pair{"mode", param::kGlitchMode}, std::pair{"rate", param::kGlitchRate}, std::pair{"grain_len", param::kGlitchGrain},
-                                      std::pair{"pitch_drop", param::kGlitchPitch}, std::pair{"chaos", param::kGlitchChaos}, std::pair{"filter", param::kGlitchFilter},
-                                      std::pair{"mix", param::kGlitchMix}, std::pair{"sync_daw", param::kGlitchSync}, std::pair{"bypass", param::kGlitchBypass},
-                                      std::pair{"free_bpm", param::kGlitchBpm}, std::pair{"smooth", param::kGlitchSmooth}, std::pair{"seed", param::kGlitchSeed}})
-        connectControl(glitchCard_, control, id);
-    refreshGlitchCard();
-    for (const auto& [control, id] : {std::pair{"on", param::kCloudOn}, std::pair{"density", param::kCloudDensity}, std::pair{"size", param::kCloudSize},
-                                      std::pair{"spread", param::kCloudSpread}, std::pair{"mix", param::kCloudMix}}) // 25-cloud
-        connectControl(cloudCard_, control, id);
-    refreshCloudCard();
-    for (const auto& [control, id] : {std::pair{"low_cut", param::kRadioLowCut}, std::pair{"high_cut", param::kRadioHighCut},
-                                      std::pair{"drive", param::kRadioDrive}, std::pair{"mix", param::kRadioMix}, std::pair{"mode", param::kRadioMode},
-                                      std::pair{"noise", param::kRadioNoise}, std::pair{"mono", param::kRadioMono}, std::pair{"bypass", param::kRadioBypass}})
-        connectControl(radioCard_, control, id);
-    refreshRadioCard();
     setupMultivoicer();
-
-    // ---- POST-FX: CHORD HOLD (25-freeze) ----
-    postFxPages_.page(2).addAndMakeVisible(chordHoldCard_);
-    for (const auto& [control, id] : {std::pair{"on", param::kSfreezeOn}, std::pair{"hold", param::kSfreezeHold}, std::pair{"level", param::kSfreezeLevel},
-                                      std::pair{"attack", param::kSfreezeAttack}, std::pair{"release", param::kSfreezeRelease}})
-        connectControl(chordHoldCard_, control, id);
-    refreshChordHoldCard();
-
-    // ---- CREATIVE: Bitcrusher (26-crush) ----
-    for (const auto& [control, id] : {std::pair{"on", param::kCrushOn}, std::pair{"bits", param::kCrushBits},
-                                      std::pair{"rate", param::kCrushRate}, std::pair{"mix", param::kCrushMix}})
-        connectControl(crushCard_, control, id);
-    refreshCrushCard();
 
     setupModTab();
 
     setupPreFx();
-    setupTranceGate();
 
-    // ---- POST-FX: Shimmer & Freeze ----
-    bindCombo(postFxTimePage_, shimmerPitchBox_, param::kShimmerPitch);
-    setupToggle(postFxTimePage_, shimmerOnBtn_, param::kShimmerOn, palette::kViolet, "footswitch");
-    setupToggle(postFxTimePage_, shimmerFreezeBtn_, param::kShimmerFreeze, palette::kCyan, "footswitch");
-    shimmerOnBtn_.getProperties().set("ledPos", "top");
-    shimmerFreezeBtn_.getProperties().set("ledPos", "top");
-    kShimDecay_ = &addKnob(postFxTimePage_, param::kShimmerDecay,   "DECAY",   palette::kViolet, false, " s",  1, false, false, "miniTrim");
-    kShimDamp_  = &addKnob(postFxTimePage_, param::kShimmerDamping, "DAMPING", palette::kViolet, false, " Hz", 0, false, false, "miniTrim");
-    kShimDuck_  = &addKnob(postFxTimePage_, param::kShimmerDuck,    "DUCK",    palette::kViolet, false, "%",   0, false, false, "miniTrim");
-    kShimMix_   = &addKnob(postFxTimePage_, param::kShimmerMix,     "MIX",     palette::kViolet, false, "%",   0, false, false, "miniTrim");
-
-    // ---- POST-FX pages (PageSwitch) and Tremolo (23-tremolo) ----
     // 16-ui-tract: the canvas art belongs to page 1 of its tab
-    for (auto* pages : {&ampPages_, &cabPages_, &creativePages_})
+    for (auto* pages : {&cabPages_})
         pages->onChange = [this](int) {
             refreshGlassAmp();
             refreshLearnLayer();
             canvas_.repaint();
         };
 
-    postFxPages_.onChange = [this](int) {
-        tgSteps_.endGestures(); // a page switch ends a step drag, nothing else is closed
-        refreshTremoloUI();
-        refreshReverseUI();
-        refreshLearnLayer();
-        canvas_.repaint();
-    };
-
-    bindCombo(postFxModPage_, tremModeBox_, param::kTremMode);
-    tremModeBox_.setTooltip("TREMOLO MODE: Standard moves the volume, Harmonic moves lows and highs in turns, Stereo moves left and right apart by PHASE");
-    bindCombo(postFxModPage_, tremShapeBox_, param::kTremShape);
-    tremShapeBox_.setTooltip("TREMOLO SHAPE: how the level moves. Sine is smooth, Square switches, Saw fades out and jumps back");
-    bindCombo(postFxModPage_, tremNoteBox_, param::kTremNote);
-    tremNoteBox_.setTooltip("TREMOLO NOTE: length of one swing as a note value. Used while SYNC is on");
-    setupToggle(postFxModPage_, tremSyncBtn_, param::kTremSync, palette::kAmber, "metalToggle");
-    tremSyncBtn_.setComponentID(param::kTremSync);
-    tremSyncBtn_.setTooltip("TREMOLO SYNC: on = follows the host tempo and the note value. Off = the RATE knob");
-    setupToggle(postFxModPage_, tremOnBtn_, param::kTremOn, palette::kTeal, "footswitch");
-    tremOnBtn_.setComponentID(param::kTremOn);
-    tremOnBtn_.getProperties().set("ledPos", "top");
-    tremOnBtn_.setTooltip("TREMOLO on / off");
-    kTremRate_  = &addKnob(postFxModPage_, param::kTremRate,  "RATE",  palette::kTeal, false, " Hz", 2, false, true);
-    kTremDepth_ = &addKnob(postFxModPage_, param::kTremDepth, "DEPTH", palette::kTeal, false, "%",   0, false, true);
-    kTremPhase_ = &addKnob(postFxModPage_, param::kTremPhase, "PHASE", palette::kTeal, false,
-                           juce::String::fromUTF8("\xc2\xb0"), 0, false, true);
-    kTremRate_->slider->setTooltip("RATE: swings per second. Used while SYNC is off");
-    kTremDepth_->slider->setTooltip("DEPTH: how far the level drops. 100 % = down to silence");
-    kTremPhase_->slider->setTooltip("PHASE: how far the right channel runs ahead of the left. Only in Stereo mode");
-    for (auto* k : {kTremRate_, kTremDepth_, kTremPhase_})
-        k->slider->setComponentID(k->paramId);
-    refreshTremoloUI();
-
-    // ---- POST-FX page 2: Reverse Delay (23-reverse-delay) ----
-    bindCombo(postFxModPage_, rdlNoteBox_, param::kRdlNote);
-    rdlNoteBox_.setTooltip("REVERSE NOTE: length of one reversed piece as a note value, 100 to 2000 ms. Used while SYNC is on");
-    setupToggle(postFxModPage_, rdlSyncBtn_, param::kRdlSync, palette::kAmber, "metalToggle");
-    rdlSyncBtn_.setComponentID(param::kRdlSync);
-    rdlSyncBtn_.setTooltip("REVERSE SYNC: on = follows the host tempo and the note value. Off = the TIME knob");
-    setupToggle(postFxModPage_, rdlOnBtn_, param::kRdlOn, palette::kTeal, "footswitch");
-    rdlOnBtn_.setComponentID(param::kRdlOn);
-    rdlOnBtn_.getProperties().set("ledPos", "top");
-    rdlOnBtn_.setTooltip("REVERSE DELAY on / off");
-    kRdlTime_    = &addKnob(postFxModPage_, param::kRdlTime,    "TIME",     palette::kTeal, false, " ms", 0, false, true);
-    kRdlFb_      = &addKnob(postFxModPage_, param::kRdlFb,      "FEEDBACK", palette::kTeal, false, "%",   0, false, true);
-    kRdlMix_     = &addKnob(postFxModPage_, param::kRdlMix,     "MIX",      palette::kTeal, false, "%",   0, false, true);
-    kRdlLowCut_  = &addKnob(postFxModPage_, param::kRdlLowCut,  "LO CUT",   palette::kTeal, false, " Hz", 0, false, true);
-    kRdlHighCut_ = &addKnob(postFxModPage_, param::kRdlHighCut, "HI CUT",   palette::kTeal, false, " Hz", 0, false, true);
-    kRdlTime_->slider->setTooltip("TIME: length of one reversed piece. Used while SYNC is off");
-    kRdlFb_->slider->setTooltip("FEEDBACK: how many times it repeats. Each repeat is reversed again");
-    kRdlMix_->slider->setTooltip("MIX: the guitar keeps its level up to 75 %. 100 % = only the reversed sound");
-    kRdlLowCut_->slider->setTooltip("LO CUT: removes lows from the repeats");
-    kRdlHighCut_->slider->setTooltip("HI CUT: removes highs from the repeats");
-    for (auto* k : {kRdlTime_, kRdlFb_, kRdlMix_, kRdlLowCut_, kRdlHighCut_})
-        k->slider->setComponentID(k->paramId);
-    refreshReverseUI();
+    setupCreativeTab();
+    setupPostFxTab();
 
     // ---- EQ: Doubler position ----
     bindCombo(eqMain_, doublerLayoutBox_, param::kDoublerLayout);
@@ -1011,7 +859,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 BuzzRigEditor::~BuzzRigEditor() {
     stopTimer();
     // A drag may still be running: its gesture ends here, while the attachments are alive.
-    tgSteps_.endGestures();
+    if (tgSteps_ != nullptr) tgSteps_->endGestures();
     wowDrag_.end();
     micDrag_.end();
     const std::function<void(juce::Component&)> release = [&release](juce::Component& c) {
@@ -1029,6 +877,8 @@ BuzzRigEditor::~BuzzRigEditor() {
     if (ampCabOfferDialog_ != nullptr)
         ampCabOfferDialog_->exitModalState(0);
     processor_.removeChangeListener(this);
+    processor_.liveScreen().select(LiveScreen::Device::none);
+    segmentAttachments_.clear();
     cardSliderAttachments_.clear();
     sectionAttachments_.clear();
     btnAttachments_.clear();
@@ -1221,34 +1071,6 @@ void BuzzRigEditor::showCard(EffectCard& card, bool sectionRuns, bool on) {
     if (card.getState() != state || card.stateText() != text) card.setState(state, sectionRuns ? juce::String() : text);
 }
 
-void BuzzRigEditor::refreshGlitchCard() {
-    const auto p = processor_.readGlitchParameters();
-    const auto state = p.bypass ? EffectCard::State::Off : EffectCard::State::Working;
-    if (glitchCard_.getState() != state) glitchCard_.setState(state);
-    glitchCard_.control("pitch_drop")->setAlpha(p.mode == GlitchCore::Laser ? 1.0f : 0.45f);
-
-    auto* view = dynamic_cast<EffectCard::StepView*>(glitchCard_.control("steps"));
-    const auto step = p.bypass ? std::int64_t{-1} : processor_.getGlitchStep();
-    const std::array<std::int64_t, 4> shown{p.mode, static_cast<std::int64_t>(p.seed), juce::roundToInt(p.chaos), step};
-    if (view == nullptr || shown == glitchShown_) return;
-    glitchShown_ = shown;
-    // The sixteen steps around the one that plays: height and colour say what each of them does, as in the satellite.
-    const int active = step < 0 ? -1 : static_cast<int>(step % 16);
-    std::vector<EffectCard::StepView::Step> steps;
-    for (int i = 0; i < view->size(); ++i) {
-        using A = GlitchCore::Action;
-        switch (GlitchCore::stepAction(p.mode, p.seed, p.chaos, (step < 0 ? 0 : step - active) + i)) {
-            case A::Capture: steps.push_back({1.0f, tokens::accent::neonCyan}); break;
-            case A::Repeat:
-            case A::Jump:    steps.push_back({0.6f, tokens::accent::cyberPurple}); break;
-            case A::Reverse: steps.push_back({0.85f, tokens::accent::electricBlue}); break;
-            case A::Zap:     steps.push_back({0.8f, tokens::accent::cyberPurple}); break;
-            case A::Live:    steps.push_back({0.25f, tokens::accent::neonCyan}); break;
-        }
-    }
-    view->set(std::move(steps), active);
-}
-
 // 16-ui-synth-controls: the SYNTH tab.
 void BuzzRigEditor::setupSynthTab() {
     auto& apvts = processor_.getAPVTS();
@@ -1308,37 +1130,6 @@ void BuzzRigEditor::refreshSynthTab() {
     s.transpose = juce::roundToInt(processor_.getAPVTS().getRawParameterValue(param::kTranspose)->load());
     s.on = !p.bypass;
     synthTab_.show(s);
-}
-
-void BuzzRigEditor::refreshChordHoldCard() {
-    const auto p = processor_.readChordHoldParameters();
-    showCard(chordHoldCard_, processor_.getAPVTS().getRawParameterValue(param::kPostFxSecOn)->load() >= 0.5f, p.on);
-    if (auto* status = dynamic_cast<HoldStatus*>(chordHoldCard_.control("status")))
-        status->setState(HoldStatus::stateOf(p.on, p.hold, processor_.isChordHeld()));
-}
-
-void BuzzRigEditor::refreshCloudCard() {
-    const auto p = processor_.readCloudParameters();
-    const auto state = p.on ? EffectCard::State::Working : EffectCard::State::Off;
-    if (cloudCard_.getState() != state) cloudCard_.setState(state);
-    if (auto* view = dynamic_cast<GrainCloudView*>(cloudCard_.control("view")); view != nullptr && !view->shows(p.density, p.sizeMs, p.spread, p.on))
-        view->setCloud(p.density, p.sizeMs, p.spread, p.on);
-}
-
-void BuzzRigEditor::refreshRadioCard() {
-    const auto p = processor_.readRadioParameters();
-    const auto state = p.bypass ? EffectCard::State::Off : EffectCard::State::Working;
-    if (radioCard_.getState() != state) radioCard_.setState(state);
-
-    RadioLoFi probe; // the 1.1 x Low Cut rule stays in the core, and the one of the audio thread is not read from here
-    probe.prepare(processor_.getSampleRate() > 0.0 ? processor_.getSampleRate() : 48000.0);
-    probe.setParameters(p);
-    const float high = probe.effectiveHighCutHz();
-    const bool limited = probe.highCutLimited();
-    if (auto* band = dynamic_cast<BandReadout*>(radioCard_.control("band")); band != nullptr && !band->shows(p.lowCutHz, high, p.highCutHz, limited))
-        band->setBand(p.lowCutHz, high, p.highCutHz, limited);
-    if (auto* title = radioCard_.caption("high_cut"))
-        title->setColour(juce::Label::textColourId, limited ? tokens::status::clipRed : tokens::text::secondary);
 }
 
 // 16-ui-pitch: the large device of the Multivoicer and the row that leads to it.
@@ -1470,14 +1261,6 @@ static juce::String alignRow(int slot, const BuzzRigProcessor::CabAlign& a) {
         case R::empty: case R::invalidData: case R::noMatch: case R::matched: break;
     }
     return head + "  KEPT: THE IR IS DAMAGED";
-}
-
-void BuzzRigEditor::refreshCrushCard() {
-    const auto p = processor_.readCrushParameters();
-    const auto state = p.on ? EffectCard::State::Working : EffectCard::State::Off;
-    if (crushCard_.getState() != state) crushCard_.setState(state);
-    if (auto* curve = dynamic_cast<CrushCurve*>(crushCard_.control("steps")); curve != nullptr && !curve->shows(p.bits, p.rateHz))
-        curve->set(p.bits, p.rateHz);
 }
 
 void BuzzRigEditor::refreshAlignCard() {
@@ -1906,10 +1689,8 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     drivePage_.setVisible(tab == ActiveTab::Drive);
     namPage_.setVisible(tab == ActiveTab::Nam);
     preFxPage_.setVisible(tab == ActiveTab::PreFx);
-    if (tab != ActiveTab::PreFx)
-        tgSteps_.endGestures(); // hiding the page does not tell the component
-    else
-        refreshTranceGateUI();
+    if (tab != ActiveTab::Creative)
+        tgSteps_->endGestures(); // hiding the page does not tell the component
     pitchPage_.setVisible(tab == ActiveTab::Pitch);
     modPage_.setVisible(tab == ActiveTab::Mod);
     creativePage_.setVisible(tab == ActiveTab::Creative);
@@ -1920,10 +1701,10 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     if (tab == ActiveTab::Ir && cabPages_.getShownPage() == 0) cabPages_.show(1);
     eqPage_.setVisible(tab == ActiveTab::Eq);
     postFxPage_.setVisible(tab == ActiveTab::PostFx);
-    ampPages_.setButtonsVisible(tab == ActiveTab::Amp);
     cabPages_.setButtonsVisible(tab == ActiveTab::Ir, 1);
-    creativePages_.setButtonsVisible(tab == ActiveTab::Creative);
-    postFxPages_.setButtonsVisible(tab == ActiveTab::PostFx);
+    updateLiveDevice();
+    if (tab == ActiveTab::PostFx) refreshPostFxTab();
+    if (tab == ActiveTab::Creative) refreshCreativeTab();
 
     if (tab == ActiveTab::Mod) refreshModTab();
     if (tab == ActiveTab::Synth) refreshSynthTab();
@@ -2004,14 +1785,12 @@ void BuzzRigEditor::refreshHeldPedals() {
     using Area = BuzzRigProcessor::Area;
     const auto runs = [this](Area a) { return processor_.isSectionOn(a); };
     const bool pre = runs(Area::PreFx), pitch = runs(Area::Pitch), drive = runs(Area::Drive), mod = runs(Area::Mod);
-    const bool post = processor_.getAPVTS().getRawParameterValue(param::kPostFxSecOn)->load() >= 0.5f;
     const struct { juce::Button& button; bool running; const char* section; } pedals[] = {
         {wowOnBtn_, pitch, "PITCH"},    {octOnBtn_, pitch, "PITCH"},   {odOnBtn_, drive, "DRIVE"},     {drtOnBtn_, drive, "DRIVE"},
         {grindOnBtn_, drive, "DRIVE"},  {fuzzOnBtn_, drive, "DRIVE"},  {hm2OnBtn_, drive, "DRIVE"},
         {pedalNamOnBtn_[0], drive, "DRIVE"}, {pedalNamOnBtn_[1], drive, "DRIVE"}, {pedalNamOnBtn_[2], drive, "DRIVE"},
-        {pedalNamOnBtn_[3], drive, "DRIVE"},  {phsrOnBtn_, mod, "MOD"},       {chrOnBtn_, mod, "MOD"},       {flangerFoot_, mod, "MOD"},
-        {compOnBtn_, pre, "PRE-FX"},    {tgOnBtn_, pre, "PRE-FX"},     {dlyOnBtn_, post, "POST-FX"},   {revOnBtn_, post, "POST-FX"},
-        {shimmerOnBtn_, post, "POST-FX"}, {shimmerFreezeBtn_, post, "POST-FX"}, {tremOnBtn_, post, "POST-FX"}, {rdlOnBtn_, post, "POST-FX"}};
+        {pedalNamOnBtn_[3], drive, "DRIVE"},  {phsrOnBtn_, mod, "MOD"},       {chrOnBtn_, mod, "MOD"},
+        {compOnBtn_, pre, "PRE-FX"},      {flangerFoot_, mod, "MOD"}};
     for (const auto& p : pedals) {
         if (static_cast<bool>(p.button.getProperties()["dark"]) != p.running) continue;
         p.button.getProperties().set("dark", !p.running);
@@ -2041,41 +1820,11 @@ void BuzzRigEditor::refreshDoublerUI() {
     }
 }
 
-void BuzzRigEditor::showPostFxPage(int page) { postFxPages_.show(page); }
-
-// RATE works only in Free, NOTE only in Host, PHASE only in Stereo mode.
-void BuzzRigEditor::refreshTremoloUI() {
-    const auto& apvts = processor_.getAPVTS();
-    const bool host = apvts.getRawParameterValue(param::kTremSync)->load() >= 0.5f;
-    const bool stereo = std::lround(apvts.getRawParameterValue(param::kTremMode)->load()) == Tremolo::Stereo;
-    auto enable = [](KnobUnit& k, bool on) {
-        k.slider->setEnabled(on);
-        k.slider->getProperties().set("dimmed", !on);
-        k.slider->repaint();
-        k.title->setAlpha(on ? 1.0f : 0.4f);
-        k.value->setAlpha(on ? 1.0f : 0.4f);
-    };
-    enable(*kTremRate_, !host);
-    enable(*kTremPhase_, stereo);
-    tremNoteBox_.setEnabled(host);
-}
-
 float BuzzRigEditor::reverseShownMs() const {
     const auto& apvts = processor_.getAPVTS();
     if (apvts.getRawParameterValue(param::kRdlSync)->load() < 0.5f)
         return apvts.getRawParameterValue(param::kRdlTime)->load();
     return std::clamp(processor_.getReverseNoteMs(), ReverseDelay::kMinTimeMs, ReverseDelay::kMaxTimeMs);
-}
-
-// TIME works only in Free, NOTE only in Host.
-void BuzzRigEditor::refreshReverseUI() {
-    const bool host = processor_.getAPVTS().getRawParameterValue(param::kRdlSync)->load() >= 0.5f;
-    kRdlTime_->slider->setEnabled(!host);
-    kRdlTime_->slider->getProperties().set("dimmed", host);
-    kRdlTime_->slider->repaint();
-    kRdlTime_->title->setAlpha(host ? 0.4f : 1.0f);
-    kRdlTime_->value->setAlpha(host ? 0.4f : 1.0f);
-    rdlNoteBox_.setEnabled(host);
 }
 
 void BuzzRigEditor::changeListenerCallback(juce::ChangeBroadcaster*) {
@@ -2096,7 +1845,7 @@ void BuzzRigEditor::refreshGlassAmp() {
     const int amp = static_cast<int>(std::lround(apvts.getRawParameterValue(param::kAmpChannel)->load()));
     const bool on = apvts.getRawParameterValue(param::kAmpSecOn)->load() >= 0.5f;
     glassAmp_.setAmp(amp);
-    glassAmp_.setVisible(activeTab_ == ActiveTab::Amp && ampPages_.getShownPage() == 0);
+    glassAmp_.setVisible(activeTab_ == ActiveTab::Amp);
     glassAmp_.setOn(on);
     speakerStack_.setAmp(amp, on); // the small head on CAB
 }
@@ -2200,15 +1949,18 @@ void BuzzRigEditor::refreshPreFx() {
     preFxTab_.comp.showSaved(sec, comp);
     preFxTab_.comp.showMeter(compGrShown_, compOverTicks_ > 0);
 
-    preFxTab_.show(sec, read(param::kTgOn) >= 0.5f, tranceShown_);
+    preFxTab_.show(sec, read(param::kTgOn) >= 0.5f, false);
 }
 
 // 16-ui-gate: the three pedals of PRE-FX.
 void BuzzRigEditor::setupPreFx() {
     auto& apvts = processor_.getAPVTS();
     preFxPage_.addAndMakeVisible(preFxTab_);
-    preFxTab_.onTrance = [this] { showTranceGate(!tranceShown_); };
-    preFxTab_.trance.setTooltip("The Trance Gate card of PRE-FX. It plays whether it is shown or not");
+    preFxTab_.onTrance = [this] { // the Trance Gate is shown on CREATIVE (R76)
+        switchTab(ActiveTab::Creative);
+        creativeTab().pick(0);
+    };
+    preFxTab_.trance.setTooltip("Opens the Trance Gate on CREATIVE. It plays in PRE-FX whether it is shown or not");
     const auto unit = [](KnobUnit* k) { return PreFxTab::Knob{k->slider.get(), k->title.get(), k->value.get()}; };
     const auto foot = [this](juce::Component& on, juce::TextButton& b, const char* id, const juce::String& tip) {
         setupToggle(on, b, id, palette::kCyan, "footswitch");
@@ -2319,19 +2071,6 @@ void BuzzRigEditor::setupPreFx() {
     refreshPreFx();
 }
 
-// The Trance Gate card stands in the place of the pedals while it is asked for.
-void BuzzRigEditor::showTranceGate(bool shown) {
-    tranceShown_ = shown;
-    if (!shown) tgSteps_.endGestures();
-    for (juce::Component* c : std::initializer_list<juce::Component*>{&tgSteps_, &tgStepsBox_, &tgRateBox_, &tgTriggerBox_, &tgOnBtn_})
-        c->setVisible(shown);
-    for (auto* k : {kTgAttack_, kTgRelease_, kTgSwing_, kTgMix_, kTgThresh_})
-        PreFxTab::setShown({k->slider.get(), k->title.get(), k->value.get()}, shown);
-    refreshTranceGateUI();
-    refreshPreFx();
-    refreshLearnLayer();
-    canvas_.repaint();
-}
 
 // 16-ui-mod-eq: the three pedals of MOD, and the Pre-EQ with its button among the models of the EQ tab.
 void BuzzRigEditor::setupModTab() {
@@ -2740,8 +2479,8 @@ void BuzzRigEditor::timerCallback() {
             kLimCeiling_->slider->repaint();
         }
     }
-    if (activeTab_ == ActiveTab::PreFx)
-        refreshTranceGateUI();
+    updateLiveDevice();
+    refreshPostFxLocks();
     tunerReading_ = processor_.getTunerReading();
 
     const auto& apvts = processor_.getAPVTS();
@@ -2799,8 +2538,6 @@ void BuzzRigEditor::timerCallback() {
     wowTreadle_.setValue(*apvts.getRawParameterValue(param::kWowPedal) * 0.01f);
     wowModeSel_.setMode(static_cast<int>(std::lround(*apvts.getRawParameterValue(param::kWowMode))));
 
-    glitchAnimPhase_ += 0.08f;
-
     refreshGlassAmp(); // AMP on / off by automation
 
     // Sync Cab stack & Rig switcher (and refresh labels whenever channel/IR changes via automation or preset)
@@ -2816,10 +2553,6 @@ void BuzzRigEditor::timerCallback() {
 
     // Sync live BPM in footer from DLY Time
     const bool dlyHost = apvts.getRawParameterValue(param::kDlySync)->load() >= 0.5f;
-    dlyNoteBox_.setEnabled(dlyHost);
-    refreshTremoloUI();
-    refreshReverseUI();
-    kRevShimmer_->slider->setEnabled(apvts.getRawParameterValue(param::kRevMode)->load() < 0.5f);
     const float dlyMs = std::max(60.0f, processor_.getDelayEffectiveMs());
     const float bpm = dlyHost ? processor_.getDelayHostBpm() : 60000.0f / dlyMs;
     footerBpmLabel_.setText(juce::String(bpm, 1) + " BPM", juce::dontSendNotification);
@@ -2852,8 +2585,6 @@ void BuzzRigEditor::timerCallback() {
             values[0] = read(param::kCompOn);
             values[1] = read(param::kCompMode);
             values[2] = processor_.isSectionOn(BuzzRigProcessor::Area::PreFx) ? 1.0f : 0.0f;
-            values[3] = read(param::kTgOn);
-            values[4] = read(param::kTgTrigger);
             break;
         case ActiveTab::Mod:
             refreshModTab();
@@ -2915,29 +2646,10 @@ void BuzzRigEditor::timerCallback() {
             }
             break;
         case ActiveTab::PostFx:
-            refreshChordHoldCard();
-            values[0] = read(param::kDlyOn);
-            values[1] = read(param::kRevOn);
-            values[2] = read(param::kDlyPingPong);
-            values[3] = read(param::kDlySync);
-            values[4] = processor_.getDelayEffectiveMs();
-            values[5] = bpm;
-            values[6] = read(param::kShimmerOn);
-            values[7] = read(param::kShimmerFreeze);
-            values[8] = read(param::kTremOn);
-            values[9] = read(param::kTremSync);
-            values[10] = read(param::kTremMode);
-            values[11] = static_cast<float>(postFxPages_.getShownPage());
-            values[12] = read(param::kRdlOn);
-            values[13] = read(param::kRdlSync);
-            values[14] = reverseShownMs();
-            values[15] = read(param::kPostFxSecOn);
-            break;
+            refreshPostFxTab();
+            return;
         case ActiveTab::Creative:
-            refreshGlitchCard();
-            refreshCloudCard();
-            refreshRadioCard();
-            refreshCrushCard();
+            refreshCreativeTab();
             return;
         case ActiveTab::Nam:
             return; // refreshPedalNamUI() runs on every tick
@@ -3404,51 +3116,438 @@ void BuzzRigEditor::updateCompMeter() {
 }
 
 void BuzzRigEditor::setupTranceGate() {
-    tgSteps_.setComponentID("tgStepEditor");
-    preFxPage_.addAndMakeVisible(tgSteps_);
+    tgSteps_->setComponentID("tgStepEditor");
     auto step = [this](int i) { return processor_.getAPVTS().getParameter(param::kTgStep[i]); };
-    tgSteps_.onGestureStart = [step](int i) { step(i)->beginChangeGesture(); };
-    tgSteps_.onLevel = [step](int i, float v) { step(i)->setValueNotifyingHost(step(i)->convertTo0to1(v)); };
-    tgSteps_.onGestureEnd = [step](int i) { step(i)->endChangeGesture(); };
-    tgSteps_.onContextMenu = [this](int i) {
-        showParamMenu(param::kTgStep[i], tgSteps_,
-                      tgSteps_.localAreaToGlobal(tgSteps_.cellBounds(i).getSmallestIntegerContainer()), nullptr);
+    tgSteps_->onGestureStart = [step](int i) { step(i)->beginChangeGesture(); };
+    tgSteps_->onLevel = [step](int i, float v) { step(i)->setValueNotifyingHost(step(i)->convertTo0to1(v)); };
+    tgSteps_->onGestureEnd = [step](int i) { step(i)->endChangeGesture(); };
+    tgSteps_->onContextMenu = [this](int i) {
+        showParamMenu(param::kTgStep[i], *tgSteps_,
+                      tgSteps_->localAreaToGlobal(tgSteps_->cellBounds(i).getSmallestIntegerContainer()), nullptr);
+    };
+}
+
+// ============================================================================
+// 16-ui-post: POST-FX and CREATIVE, one instrument at a time (ui/tabs/StageTab.h, PostFxTab.h, CreativeTab.h)
+// ============================================================================
+void BuzzRigEditor::bindSwitch(juce::Button& button, const char* paramId, bool inverted) {
+    auto* prm = processor_.getAPVTS().getParameter(paramId);
+    jassert(prm != nullptr);
+    auto attachment = std::make_unique<juce::ParameterAttachment>(*prm, [&button, inverted](float v) {
+        button.setToggleState((v >= 0.5f) != inverted, juce::dontSendNotification);
+    });
+    button.setClickingTogglesState(true);
+    button.onClick = [&button, inverted, a = attachment.get()] { a->setValueAsCompleteGesture(button.getToggleState() != inverted ? 1.0f : 0.0f); };
+    attachment->sendInitialUpdate();
+    segmentAttachments_.push_back(std::move(attachment));
+    registerLearnable(button, paramId);
+}
+
+ModeSwitch& BuzzRigEditor::addMode(stage::Instrument& device, const char* paramId, const juce::String& caption, const juce::StringArray& items,
+                                   int width, const juce::String& tip) {
+    auto* prm = processor_.getAPVTS().getParameter(paramId);
+    jassert(prm != nullptr && prm->getNumSteps() == items.size());
+    auto owned = std::make_unique<ModeSwitch>(caption, items);
+    auto& mode = *owned;
+    mode.setComponentID(paramId);
+    auto attachment = std::make_unique<juce::ParameterAttachment>(*prm, [&mode](float v) { mode.setSelectedIndex(juce::roundToInt(v)); });
+    mode.onChange = [a = attachment.get()](int index) { a->setValueAsCompleteGesture(static_cast<float>(index)); };
+    attachment->sendInitialUpdate();
+    segmentAttachments_.push_back(std::move(attachment));
+    if (tip.isNotEmpty()) mode.setTooltip(tip);
+    registerLearnable(mode, paramId);
+    device.addControl(mode, caption, width, mode.idealSize());
+    stageControls_.push_back(std::move(owned));
+    return mode;
+}
+
+LampButton& BuzzRigEditor::addLamp(stage::Instrument& device, const char* paramId, const juce::String& caption, const juce::String& name, int width) {
+    auto owned = std::make_unique<LampButton>(name);
+    auto& button = *owned;
+    button.setComponentID(paramId);
+    btnAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processor_.getAPVTS(), paramId, button));
+    registerLearnable(button, paramId);
+    const auto font = tokens::typography::displayFont(tokens::typography::size::caption, true);
+    device.addControl(button, caption, width, {43 + juce::roundToInt(juce::GlyphArrangement::getStringWidth(font, name)), 26});
+    stageControls_.push_back(std::move(owned));
+    return button;
+}
+
+BuzzRigEditor::KnobUnit& BuzzRigEditor::addStageKnob(stage::Instrument& device, const char* paramId, const juce::String& title,
+                                                     const juce::String& suffix, int decimals, int width, bool bipolar, juce::Colour accent,
+                                                     int size) {
+    auto& k = addKnob(device, paramId, title, accent, bipolar, suffix, decimals, false, true);
+    k.slider->setComponentID(paramId);
+    device.addKnob(*k.slider, *k.title, *k.value, width, size);
+    return k;
+}
+
+namespace {
+juce::StringArray upperChoices(juce::AudioProcessorValueTreeState& apvts, const char* id) {
+    juce::StringArray items;
+    if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(apvts.getParameter(id)))
+        for (const auto& s : choice->choices) items.add(s.toUpperCase());
+    return items;
+}
+} // namespace
+
+void BuzzRigEditor::tipStageButtons(stage::StageTab& tab, stage::Instrument& device, const juce::String& name) {
+    auto& button = *tab.slot(tab.size() - 1).button;
+    button.setTooltip(name + ": shows its screen and settings. It changes nothing; the lamp in it switches the effect");
+    tips::fill(button.lamp, name + " on / off. The shown screen stays as it is"); // the text of its parameter wins
+    tips::fill(device.power, name + " on / off");
+    device.sectionButton.setTooltip("Switches the section of " + name + " on. The settings of the effects stay as they are");
+}
+
+void BuzzRigEditor::setupCreativeTab() {
+    using Device = LiveScreen::Device;
+    auto& tab = creativePage_;
+    auto& apvts = processor_.getAPVTS();
+    const auto read = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
+    const auto arrow = juce::String::fromUTF8(" \xe2\x80\xba ");
+    const auto path = [&arrow](const char* a, const char* b, const char* c) { return juce::String(a) + arrow + b + arrow + c; };
+    tab.addFrame({24, stage::kRowY, 276, stage::kRowH}, "BEFORE AMP");
+    tab.addFrame({312, stage::kRowY, 804, stage::kRowH}, "AFTER POST-FX");
+    for (const int x : {534, 688, 800, 960}) tab.addArrow(x);
+
+    const auto device = [&](const char* id, const char* button, const char* title, const juce::String& where, const char* section, Device live,
+                            int x, int width, const char* onId, bool inverted, const char* powerName,
+                            std::unique_ptr<stage::Screen> screen) -> stage::Instrument& {
+        auto& inst = tab.add(id, button, title, where, section, live, {x, stage::kRowY + 3, width, 32});
+        screen->read = read;
+        screen->live = &tab.history;
+        inst.setScreen(std::move(screen));
+        auto& lamp = tab.slot(tab.size() - 1).button->lamp;
+        lamp.setComponentID("lamp." + juce::String(onId));
+        lamp.setTitle(juce::String(button) + " on / off");
+        bindSwitch(lamp, onId, inverted);
+        inst.setPowerName(powerName);
+        inst.power.setComponentID(onId);
+        bindSwitch(inst.power, onId, inverted);
+        tipStageButtons(tab, inst, button);
+        return inst;
     };
 
-    bindCombo(preFxPage_, tgStepsBox_, param::kTgSteps);
-    tgStepsBox_.setTooltip("STEPS: length of the pattern, 16 or 32 steps");
-    bindCombo(preFxPage_, tgRateBox_, param::kTgRate);
-    tgRateBox_.setTooltip("RATE: length of one step as a note value, at the host tempo");
-    bindCombo(preFxPage_, tgTriggerBox_, param::kTgTrigger);
-    tgTriggerBox_.setTooltip("TRIGGER: Host = the pattern follows the song. Input = it starts again with each note you pick");
-    setupToggle(preFxPage_, tgOnBtn_, param::kTgOn, palette::kGold, "footswitch");
-    tgOnBtn_.setComponentID(param::kTgOn);
-    tgOnBtn_.getProperties().set("ledPos", "top");
-    tgOnBtn_.setTooltip("TRANCE GATE on / off");
-    kTgAttack_  = &addKnob(preFxPage_, param::kTgAttack,  "ATTACK",    palette::kGold, false, " ms", 1, false, true);
-    kTgRelease_ = &addKnob(preFxPage_, param::kTgRelease, "RELEASE",   palette::kGold, false, " ms", 1, false, true);
-    kTgSwing_   = &addKnob(preFxPage_, param::kTgSwing,   "SWING",     palette::kGold, false, "%",   0, false, true);
-    kTgMix_     = &addKnob(preFxPage_, param::kTgMix,     "MIX",       palette::kGold, false, "%",   0, false, true);
-    kTgThresh_  = &addKnob(preFxPage_, param::kTgThresh,  "THRESHOLD", palette::kGold, false, " dB", 1, false, true);
-    kTgAttack_->slider->setTooltip("ATTACK: how fast a step opens");
-    kTgRelease_->slider->setTooltip("RELEASE: how fast a step closes");
-    kTgSwing_->slider->setTooltip("SWING: plays every second step later");
-    kTgMix_->slider->setTooltip("MIX: 0 % = the pattern is not heard, 100 % = the steps as drawn");
-    kTgThresh_->slider->setTooltip("THRESHOLD: how hard you have to pick to start the pattern again. Only with TRIGGER set to Input");
-    for (auto* k : {kTgAttack_, kTgRelease_, kTgSwing_, kTgMix_, kTgThresh_})
-        k->slider->setComponentID(k->paramId);
+    // Trance Gate: the pattern editor is its screen
+    {
+        auto screen = std::make_unique<stage::TranceGateScreen>();
+        tgSteps_ = &screen->steps;
+        screen->step = [this] { return tgSteps_->isActive() ? tgSteps_->getPlayhead() : -1; };
+        screen->stepMs = [this] {
+            constexpr float kBeats[] = {0.5f, 0.25f, 1.0f / 6.0f, 0.125f}; // 1/8, 1/16, 1/16T, 1/32
+            const float bpm = processor_.getDelayHostBpm();
+            const auto rate = std::lround(processor_.getAPVTS().getRawParameterValue(param::kTgRate)->load());
+            return 60000.0f / (bpm > 0.0f ? bpm : 120.0f) * kBeats[juce::jlimit(0L, 3L, rate)];
+        };
+        auto& d = device("tranceGate", "TRANCE GATE", "TRANCE GATE", path("COMPRESSOR", "TRANCE GATE", "PITCH, DRIVE, AMP"), "PRE-FX",
+                         Device::tranceGate, 106, 190, param::kTgOn, false, "TRANCE", std::move(screen));
+        setupTranceGate();
+        addMode(d, param::kTgSteps, "STEPS", upperChoices(apvts, param::kTgSteps), 74, "STEPS: length of the pattern, 16 or 32 steps");
+        addMode(d, param::kTgRate, "RATE", upperChoices(apvts, param::kTgRate), 104, "RATE: length of one step as a note value, at the host tempo");
+        addMode(d, param::kTgTrigger, "TRIGGER", upperChoices(apvts, param::kTgTrigger), 90,
+                "TRIGGER: Host = the pattern follows the song. Input = it starts again with each note you pick");
+        kTgAttack_ = &addStageKnob(d, param::kTgAttack, "ATTACK", " ms", 1, 90);
+        kTgRelease_ = &addStageKnob(d, param::kTgRelease, "RELEASE", " ms", 1, 90);
+        kTgSwing_ = &addStageKnob(d, param::kTgSwing, "SWING", "%", 0, 90);
+        kTgMix_ = &addStageKnob(d, param::kTgMix, "MIX", "%", 0, 90);
+        kTgThresh_ = &addStageKnob(d, param::kTgThresh, "THRESHOLD", " dB", 1, 100);
+        kTgAttack_->slider->setTooltip("ATTACK: how fast a step opens");
+        kTgRelease_->slider->setTooltip("RELEASE: how fast a step closes");
+        kTgSwing_->slider->setTooltip("SWING: plays every second step later");
+        kTgMix_->slider->setTooltip("MIX: 0 % = the pattern is not heard, 100 % = the steps as drawn");
+        kTgThresh_->slider->setTooltip("THRESHOLD: how hard you have to pick to start the pattern again. Only with TRIGGER set to Input");
+        d.sectionButton.setComponentID("creative.preFxOn");
+        d.sectionButton.onClick = [this] { processor_.setSectionOn(BuzzRigProcessor::Area::PreFx, true); };
+        d.layout();
+    }
+    {
+        auto screen = std::make_unique<stage::GlitchScreen>();
+        screen->step = [this] { return processor_.getGlitchStep(); };
+        auto& d = device("glitch", "GLITCH", "GLITCH", path("SHIMMER", "GLITCH", "BITCRUSHER"), "", Device::glitch, 416, 112,
+                         param::kGlitchBypass, true, "GLITCH", std::move(screen));
+        addMode(d, param::kGlitchMode, "MODE", upperChoices(apvts, param::kGlitchMode), 96);
+        addStageKnob(d, param::kGlitchGrain, "GRAIN", " ms", 0, 68);
+        addStageKnob(d, param::kGlitchPitch, "PITCH DROP", " st", 0, 80, true);
+        addStageKnob(d, param::kGlitchChaos, "CHAOS", "%", 0, 68);
+        addStageKnob(d, param::kGlitchMix, "MIX", "%", 0, 68);
+        addMode(d, param::kGlitchRate, "RATE", upperChoices(apvts, param::kGlitchRate), 108);
+        addLamp(d, param::kGlitchSync, "DAW SYNC", "SYNC", 76);
+        addStageKnob(d, param::kGlitchBpm, "FREE BPM", "", 1, 68);
+        addStageKnob(d, param::kGlitchSmooth, "SMOOTH", " ms", 1, 68);
+        addStageKnob(d, param::kGlitchFilter, "LP / HP", "%", 0, 68, true);
+        auto& seed = addStageKnob(d, param::kGlitchSeed, "SEED", "", 0, 76, false, tokens::accent::neonCyan, 40);
+        seed.slider->setSliderStyle(juce::Slider::IncDecButtons);
+        d.layout();
+    }
+    {
+        auto& d = device("bitcrusher", "BITCRUSHER", "BITCRUSHER", path("GLITCH", "BITCRUSHER", "RADIO"), "", Device::bitcrusher, 536, 144,
+                         param::kCrushOn, false, "CRUSH", std::make_unique<stage::BitcrusherScreen>());
+        addStageKnob(d, param::kCrushBits, "BITS", "", 1, 110);
+        addStageKnob(d, param::kCrushRate, "RATE", " Hz", 0, 110);
+        addStageKnob(d, param::kCrushMix, "MIX", "%", 0, 110);
+        d.layout();
+    }
+    {
+        auto& d = device("radio", "RADIO", "RADIO", path("BITCRUSHER", "RADIO", "GRAIN CLOUD"), "", Device::radio, 696, 100,
+                         param::kRadioBypass, true, "RADIO", std::make_unique<stage::RadioScreen>());
+        addMode(d, param::kRadioMode, "COLOR MODE", upperChoices(apvts, param::kRadioMode), 130);
+        addStageKnob(d, param::kRadioLowCut, "LOW CUT", " Hz", 0, 92);
+        addStageKnob(d, param::kRadioHighCut, "HIGH CUT", " Hz", 0, 92);
+        addStageKnob(d, param::kRadioDrive, "DRIVE", "%", 0, 92);
+        addStageKnob(d, param::kRadioMix, "MIX", "%", 0, 92);
+        addMode(d, param::kRadioNoise, "NOISE", upperChoices(apvts, param::kRadioNoise), 90);
+        addLamp(d, param::kRadioMono, "MONO", "MONO", 90);
+        d.layout();
+    }
+    {
+        auto& d = device("cloud", "GRAIN CLOUD", "GRAIN CLOUD", path("RADIO", "GRAIN CLOUD", "MULTIVOICER (POST), OUTPUT"), "", Device::grainCloud,
+                         808, 148, param::kCloudOn, false, "CLOUD", std::make_unique<stage::CloudScreen>());
+        addStageKnob(d, param::kCloudDensity, "DENSITY", " /s", 1, 110);
+        addStageKnob(d, param::kCloudSize, "SIZE", " ms", 0, 110);
+        addStageKnob(d, param::kCloudSpread, "SPREAD", "%", 0, 110);
+        addStageKnob(d, param::kCloudMix, "MIX", "%", 0, 110);
+        d.layout();
+    }
+    tab.onPick = [this] {
+        tgSteps_->endGestures();
+        updateLiveDevice();
+        refreshCreativeTab();
+        refreshLearnLayer();
+    };
+}
+
+void BuzzRigEditor::setupPostFxTab() {
+    using Device = LiveScreen::Device;
+    auto& tab = postFxPage_;
+    auto& apvts = processor_.getAPVTS();
+    const auto read = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
+    const auto arrow = juce::String::fromUTF8(" \xe2\x80\xba ");
+    const auto path = [&arrow](const char* a, const char* b, const char* c) { return juce::String(a) + arrow + b + arrow + c; };
+    tab.addFrame({24, stage::kRowY, 834, stage::kRowH}, {});
+    tab.addFrame({868, stage::kRowY, 248, stage::kRowH}, {});
+    for (const int x : {172, 304, 416, 588, 712}) tab.addArrow(x);
+
+    const auto device = [&](const char* id, const char* button, const juce::String& where, Device live, int x, int width, const char* onId,
+                            const char* powerName, std::unique_ptr<stage::Screen> screen) -> stage::Instrument& {
+        auto& inst = tab.add(id, button, button, where, "POST-FX", live, {x, stage::kRowY + 3, width, 32});
+        screen->read = read;
+        screen->live = &tab.history;
+        inst.setScreen(std::move(screen));
+        auto& lamp = tab.slot(tab.size() - 1).button->lamp;
+        lamp.setComponentID("lamp." + juce::String(onId));
+        lamp.setTitle(juce::String(button) + " on / off");
+        bindSwitch(lamp, onId);
+        inst.setPowerName(powerName);
+        inst.power.setComponentID(onId);
+        bindSwitch(inst.power, onId);
+        inst.sectionButton.setComponentID("postFx." + juce::String(id) + ".sectionOn");
+        inst.sectionButton.onClick = [this] { writeParam(param::kPostFxSecOn, 1.0f); };
+        tipStageButtons(tab, inst, button);
+        return inst;
+    };
+    const juce::StringArray sync{"FREE", "HOST"};
+    const auto hostMs = [this](const char* noteId) {
+        const float bpm = processor_.getDelayHostBpm();
+        return TapeDelayPedal::noteToMs(static_cast<int>(std::lround(processor_.getAPVTS().getRawParameterValue(noteId)->load())),
+                                        bpm > 0.0f ? bpm : 120.0f);
+    };
+
+    {
+        auto screen = std::make_unique<stage::ChordHoldScreen>();
+        screen->held = [this] { return processor_.isChordHeld(); };
+        auto& d = device("chordHold", "CHORD HOLD", path("CAB, DOUBLER", "CHORD HOLD", "TREMOLO"), Device::chordHold, 30, 134,
+                         param::kSfreezeOn, "CHORD HOLD", std::move(screen));
+        addStageKnob(d, param::kSfreezeLevel, "LEVEL", "%", 0, 110);
+        addStageKnob(d, param::kSfreezeAttack, "ATTACK", " ms", 0, 110);
+        addStageKnob(d, param::kSfreezeRelease, "RELEASE", " ms", 0, 110);
+        d.layout();
+    }
+    {
+        auto screen = std::make_unique<stage::TremoloScreen>();
+        screen->periodMs = [this, hostMs] {
+            auto& p = processor_.getAPVTS();
+            return p.getRawParameterValue(param::kTremSync)->load() >= 0.5f
+                       ? hostMs(param::kTremNote)
+                       : 1000.0f / juce::jmax(0.1f, p.getRawParameterValue(param::kTremRate)->load());
+        };
+        auto& d = device("tremolo", "TREMOLO", path("CHORD HOLD", "TREMOLO", "DELAY"), Device::tremolo, 180, 116, param::kTremOn, "TREMOLO",
+                         std::move(screen));
+        addMode(d, param::kTremMode, "MODE", upperChoices(apvts, param::kTremMode), 112,
+                "TREMOLO MODE: Standard moves the volume, Harmonic moves lows and highs in turns, Stereo moves left and right apart by PHASE");
+        addMode(d, param::kTremShape, "SHAPE", upperChoices(apvts, param::kTremShape), 96,
+                "TREMOLO SHAPE: how the level moves. Sine is smooth, Square switches, Saw fades out and jumps back");
+        kTremRate_ = &addStageKnob(d, param::kTremRate, "RATE", " Hz", 2, 90);
+        addStageKnob(d, param::kTremDepth, "DEPTH", "%", 0, 90)
+            .slider->setTooltip("DEPTH: how far the level drops. 100 % = down to silence");
+        kTremPhase_ = &addStageKnob(d, param::kTremPhase, "PHASE", juce::String::fromUTF8("\xc2\xb0"), 0, 90);
+        kTremRate_->slider->setTooltip("RATE: swings per second. Used while SYNC is off");
+        kTremPhase_->slider->setTooltip("PHASE: how far the right channel runs ahead of the left. Only in Stereo mode");
+        addMode(d, param::kTremSync, "SYNC", sync, 82, "TREMOLO SYNC: Host = follows the host tempo and the note value. Free = the RATE knob");
+        tremNote_ = &addMode(d, param::kTremNote, "NOTE", upperChoices(apvts, param::kTremNote), 112,
+                             "TREMOLO NOTE: length of one swing as a note value. Used while SYNC is on");
+        d.layout();
+    }
+    {
+        auto screen = std::make_unique<stage::DelayScreen>();
+        screen->timeMs = [this] {
+            auto& p = processor_.getAPVTS();
+            return p.getRawParameterValue(param::kDlySync)->load() >= 0.5f ? processor_.getDelayEffectiveMs()
+                                                                           : p.getRawParameterValue(param::kDlyTime)->load();
+        };
+        auto& d = device("delay", "DELAY", path("TREMOLO", "DELAY", "REVERSE DELAY"), Device::delay, 312, 96, param::kDlyOn, "DELAY",
+                         std::move(screen));
+        addMode(d, param::kDlySync, "SYNC", sync, 72, "DELAY SYNC: Host = the echo follows the host tempo and the note value. Free = the TIME knob or TAP");
+        dlyNote_ = &addMode(d, param::kDlyNote, "NOTE", upperChoices(apvts, param::kDlyNote), 106,
+                            "DELAY NOTE: time between echoes as a note value. Used while SYNC is on");
+        kDlyTime_ = &addStageKnob(d, param::kDlyTime, "TIME", " ms", 0, 80);
+        addStageKnob(d, param::kDlyFb, "FEEDBACK", "%", 0, 90);
+        addStageKnob(d, param::kDlyMix, "MIX", "%", 0, 72);
+        addStageKnob(d, param::kDlyTone, "TONE", "", 1, 72);
+        addStageKnob(d, param::kDlyDrive, "TAPE SAT", "", 1, 80);
+        addStageKnob(d, param::kDlyDuck, "DUCK", "%", 0, 72);
+        addLamp(d, param::kDlyPingPong, "PING PONG", "PING PONG", 120);
+        d.layout();
+    }
+    {
+        auto screen = std::make_unique<stage::ReverseScreen>();
+        screen->timeMs = [this] { return reverseShownMs(); };
+        auto& d = device("reverseDelay", "REVERSE DELAY", path("DELAY", "REVERSE DELAY", "REVERB"), Device::reverseDelay, 424, 156, param::kRdlOn,
+                         "REVERSE", std::move(screen));
+        addMode(d, param::kRdlSync, "SYNC", sync, 82, "REVERSE SYNC: Host = follows the host tempo and the note value. Free = the TIME knob");
+        rdlNote_ = &addMode(d, param::kRdlNote, "NOTE", upperChoices(apvts, param::kRdlNote), 112,
+                            "REVERSE NOTE: length of one reversed piece as a note value, 100 to 2000 ms. Used while SYNC is on");
+        kRdlTime_ = &addStageKnob(d, param::kRdlTime, "TIME", " ms", 0, 100);
+        kRdlFb_ = &addStageKnob(d, param::kRdlFb, "FEEDBACK", "%", 0, 100);
+        auto& mix = addStageKnob(d, param::kRdlMix, "MIX", "%", 0, 100);
+        auto& lo = addStageKnob(d, param::kRdlLowCut, "LO CUT", " Hz", 0, 100);
+        auto& hi = addStageKnob(d, param::kRdlHighCut, "HI CUT", " Hz", 0, 100);
+        kRdlTime_->slider->setTooltip("TIME: length of one reversed piece. Used while SYNC is off");
+        kRdlFb_->slider->setTooltip("FEEDBACK: how many times it repeats. Each repeat is reversed again");
+        mix.slider->setTooltip("MIX: the guitar keeps its level up to 75 %. 100 % = only the reversed sound");
+        lo.slider->setTooltip("LO CUT: removes lows from the repeats");
+        hi.slider->setTooltip("HI CUT: removes highs from the repeats");
+        d.layout();
+    }
+    {
+        auto screen = std::make_unique<stage::ReverbScreen>();
+        screen->sampleRate = processor_.getSampleRate() > 0.0 ? processor_.getSampleRate() : 48000.0;
+        auto& d = device("reverb", "REVERB", path("REVERSE DELAY", "REVERB", "SHIMMER"), Device::reverb, 596, 108, param::kRevOn, "REVERB",
+                         std::move(screen));
+        addMode(d, param::kRevMode, "MODE", upperChoices(apvts, param::kRevMode), 108, "REVERB TYPE. The SHIMMER knob of this effect works only with Legacy");
+        addStageKnob(d, param::kRevDecay, "DECAY", "", 1, 90);
+        addStageKnob(d, param::kRevMix, "MIX", "%", 0, 90);
+        addStageKnob(d, param::kRevDuck, "DUCK", "%", 0, 90);
+        addStageKnob(d, param::kRevLowCut, "LO CUT", " Hz", 0, 96);
+        addStageKnob(d, param::kRevHighCut, "HI CUT", " Hz", 0, 96);
+        kRevShimmer_ = &addStageKnob(d, param::kRevShimmer, "SHIMMER", "%", 0, 96, false, stage::violet);
+        addLamp(d, param::kRevDark, "DARK", "DARK", 90);
+        d.layout();
+    }
+    {
+        auto& d = device("shimmer", "SHIMMER", path("REVERB", "SHIMMER", "GLITCH"), Device::shimmer, 720, 116, param::kShimmerOn, "SHIMMER",
+                         std::make_unique<stage::ShimmerScreen>());
+        addMode(d, param::kShimmerPitch, "PITCH", upperChoices(apvts, param::kShimmerPitch), 150);
+        addStageKnob(d, param::kShimmerDecay, "DECAY", " s", 1, 110, false, stage::violet);
+        addStageKnob(d, param::kShimmerMix, "MIX", "%", 0, 110, false, stage::violet);
+        addStageKnob(d, param::kShimmerDamping, "DAMPING", " Hz", 0, 110, false, stage::violet);
+        addStageKnob(d, param::kShimmerDuck, "DUCK", "%", 0, 110, false, stage::violet);
+        d.layout();
+    }
+
+    // HOLD, TAP and FREEZE: in the row, whichever instrument is open
+    int x = 872;
+    for (auto [button, width] : {std::pair<stage::PlayButton*, int>{&holdBtn_, 76}, {&dlyTapBtn_, 68}, {&freezeBtn_, 88}}) {
+        button->setBounds(x, stage::kRowY + 3, width, 32);
+        tab.addAndMakeVisible(*button);
+        x += width + 4;
+    }
+    holdBtn_.setComponentID(param::kSfreezeHold);
+    freezeBtn_.setComponentID(param::kShimmerFreeze);
+    bindSwitch(holdBtn_, param::kSfreezeHold);
+    bindSwitch(freezeBtn_, param::kShimmerFreeze);
+    dlyTapBtn_.onClick = [this] { handleTapTempo(); };
+    refreshPostFxLocks();
+    tab.onPick = [this] {
+        updateLiveDevice();
+        refreshPostFxTab();
+        refreshLearnLayer();
+    };
+}
+
+void BuzzRigEditor::updateLiveDevice() {
+    auto device = activeTab_ == ActiveTab::PostFx ? postFxPage_.liveDevice()
+                  : activeTab_ == ActiveTab::Creative ? creativePage_.liveDevice() : LiveScreen::Device::none;
+    if (getPeer() != nullptr && !isShowing()) device = LiveScreen::Device::none; // a hidden window captures nothing
+    if (device == liveDevice_) return; // select() throws away what was captured
+    liveDevice_ = device;
+    processor_.liveScreen().select(device);
+}
+
+void BuzzRigEditor::refreshPostFxTab() {
+    const auto raw = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
+    const bool sec = raw(param::kPostFxSecOn) >= 0.5f;
+    postFxPage_.listen(processor_.liveScreen(), juce::Time::getMillisecondCounter());
+    int i = 0;
+    for (const char* id : {param::kSfreezeOn, param::kTremOn, param::kDlyOn, param::kRdlOn, param::kRevOn, param::kShimmerOn})
+        postFxPage_.refresh(i++, raw(id) >= 0.5f, sec);
+
+    refreshPostFxLocks();
+}
+
+void BuzzRigEditor::refreshPostFxLocks() {
+    const auto raw = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
+    const bool sec = raw(param::kPostFxSecOn) >= 0.5f;
+    // A play button that would do nothing is off, one that is pressed can always be let go.
+    holdBtn_.setEnabled(holdBtn_.getToggleState() || (sec && raw(param::kSfreezeOn) >= 0.5f));
+    freezeBtn_.setEnabled(freezeBtn_.getToggleState() || (sec && raw(param::kShimmerOn) >= 0.5f));
+
+    const auto knob = [](KnobUnit& k, bool usable) {
+        if (k.slider->isEnabled() == usable && !k.slider->getProperties()["dimmed"].isVoid()) return;
+        k.slider->setEnabled(usable);
+        k.slider->getProperties().set("dimmed", !usable);
+        k.slider->repaint();
+        k.title->setAlpha(usable ? 1.0f : 0.4f);
+        k.value->setAlpha(usable ? 1.0f : 0.4f);
+    };
+    const auto mode = [](ModeSwitch& m, bool usable) {
+        if (m.isEnabled() == usable) return;
+        m.setEnabled(usable);
+        m.setAlpha(usable ? 1.0f : 0.45f);
+    };
+    // RATE and TIME work only in Free, NOTE only in Host, PHASE only in Stereo, the SHIMMER of Reverb only in Legacy.
+    knob(*kTremRate_, raw(param::kTremSync) < 0.5f);
+    knob(*kTremPhase_, std::lround(raw(param::kTremMode)) == Tremolo::Stereo);
+    mode(*tremNote_, raw(param::kTremSync) >= 0.5f);
+    mode(*dlyNote_, raw(param::kDlySync) >= 0.5f);
+    knob(*kRdlTime_, raw(param::kRdlSync) < 0.5f);
+    mode(*rdlNote_, raw(param::kRdlSync) >= 0.5f);
+    knob(*kRevShimmer_, raw(param::kRevMode) < 0.5f);
+}
+
+void BuzzRigEditor::refreshCreativeTab() {
+    const auto raw = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
+    const bool pre = processor_.isSectionOn(BuzzRigProcessor::Area::PreFx);
+    creativePage_.listen(processor_.liveScreen(), juce::Time::getMillisecondCounter());
+    refreshTranceGateUI();
+    creativePage_.refresh(0, raw(param::kTgOn) >= 0.5f, pre);
+    creativePage_.refresh(1, raw(param::kGlitchBypass) < 0.5f, true);
+    creativePage_.refresh(2, raw(param::kCrushOn) >= 0.5f, true);
+    creativePage_.refresh(3, raw(param::kRadioBypass) < 0.5f, true);
+    creativePage_.refresh(4, raw(param::kCloudOn) >= 0.5f, true);
+    if (auto* pitch = creativePage_.instrument(1).findChildWithID(param::kGlitchPitch)) // PITCH DROP does something only in Laser
+        pitch->setAlpha(std::lround(raw(param::kGlitchMode)) == GlitchCore::Laser ? 1.0f : 0.45f);
 }
 
 // The editor component is only a view: everything it shows comes from the parameters and the processor.
 void BuzzRigEditor::refreshTranceGateUI() {
     const auto& apvts = processor_.getAPVTS();
     auto read = [&](const char* id) { return apvts.getRawParameterValue(id)->load(); };
-    tgSteps_.setSteps(std::lround(read(param::kTgSteps)) == 1 ? 32 : 16);
+    tgSteps_->setSteps(std::lround(read(param::kTgSteps)) == 1 ? 32 : 16);
     for (int i = 0; i < TranceGateSteps::kSteps; ++i)
-        tgSteps_.setLevel(i, read(param::kTgStep[i])); // repaints only what changed
+        tgSteps_->setLevel(i, read(param::kTgStep[i])); // repaints only what changed
     const bool active = read(param::kTgOn) >= 0.5f && processor_.isSectionOn(BuzzRigProcessor::Area::PreFx);
-    tgSteps_.setActive(active);
-    tgSteps_.setPlayhead(active ? processor_.getTranceGateStep() : -1);
+    tgSteps_->setActive(active);
+    tgSteps_->setPlayhead(active ? processor_.getTranceGateStep() : -1);
 
     const bool input = read(param::kTgTrigger) >= 0.5f;
     if (kTgThresh_->slider->isEnabled() != input || kTgThresh_->slider->getProperties()["dimmed"].isVoid()) {
@@ -3458,37 +3557,6 @@ void BuzzRigEditor::refreshTranceGateUI() {
         kTgThresh_->title->setAlpha(input ? 1.0f : 0.4f);
         kTgThresh_->value->setAlpha(input ? 1.0f : 0.4f);
     }
-}
-
-// PRE-FX: the pedals paint themselves; here is the Trance Gate card, when it is asked for.
-void BuzzRigEditor::paintPreFxStage(juce::Graphics& g) {
-    if (!tranceShown_) return;
-    const float sy = static_cast<float>(kStageY);
-    const auto& apvts = processor_.getAPVTS();
-    const bool sec = processor_.isSectionOn(BuzzRigProcessor::Area::PreFx);
-
-    // Trance Gate card: window, selector captions and the footswitch plate; the controls are children of the page.
-    const auto gate = juce::Rectangle<float>(440.0f, sy + 52.0f, 680.0f, 420.0f);
-    const bool tgOn = *apvts.getRawParameterValue(param::kTgOn) >= 0.5f;
-    const bool input = *apvts.getRawParameterValue(param::kTgTrigger) >= 0.5f;
-    drawStompboxChassis(g, gate, juce::Colour{0xff2e3238}, juce::Colour{0xff14161a}, 10.0f, false, true);
-    const auto gateWin = gate.reduced(22.0f, 0.0f).withHeight(44.0f).translated(0.0f, 20.0f);
-    drawInsetPanel(g, gateWin, 4.0f, tokens::surface::bgBase, tokens::accent::neonCyan.withAlpha(tgOn && sec ? .95f : .35f),
-                   tgOn && sec);
-    g.setColour(tokens::accent::neonCyanBright);
-    g.setFont(tokens::typography::displayFont(22.f, true, .05f));
-    g.drawText("TRANCE GATE", gateWin.reduced(12.f, 0.f), juce::Justification::centredLeft);
-    g.setFont(tokens::typography::monoFont(11.f, true));
-    g.drawText(juce::String(!sec ? "SECTION OFF" : tgOn ? "ON" : "OFF") + "  |  " + (input ? "INPUT" : "HOST"),
-               gateWin.reduced(12.f, 0.f), juce::Justification::centredRight);
-    g.setColour(tokens::text::muted);
-    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
-    for (const auto& [caption, box] : {std::pair<const char*, juce::ComboBox*>{"STEPS", &tgStepsBox_},
-                                       {"RATE", &tgRateBox_}, {"TRIGGER", &tgTriggerBox_}})
-        g.drawText(caption, juce::Rectangle<float>(static_cast<float>(box->getX()), static_cast<float>(kStageY + box->getY() - 14),
-                                                   static_cast<float>(box->getWidth()), 12.0f), juce::Justification::centred);
-    drawIndustrialNameplate(g, juce::Rectangle<float>(static_cast<float>(tgOnBtn_.getBounds().getCentreX()) - 42.0f,
-                                                      gate.getBottom() - 32.0f, 84.0f, 20.0f), "ENGAGE", tgOn && sec);
 }
 
 void BuzzRigEditor::paintCabStage(juce::Graphics& g) {
@@ -3787,148 +3855,6 @@ void BuzzRigEditor::paintEqStage(juce::Graphics& g) {
 }
 
 // Left half of page 2; the right half (x 582..1116) is the Reverse Delay card.
-void BuzzRigEditor::paintTremoloCard(juce::Graphics& g) {
-    const float sy = static_cast<float>(kStageY);
-    const auto box = juce::Rectangle<float>(24.0f, sy + 62.0f, 534.0f, 404.0f);
-    const bool sec = *processor_.getAPVTS().getRawParameterValue(param::kPostFxSecOn) >= 0.5f;
-    const bool own = *processor_.getAPVTS().getRawParameterValue(param::kTremOn) >= 0.5f, on = sec && own;
-    drawStompboxChassis(g, box, juce::Colour{0xff2b2f35}, juce::Colour{0xff14161a}, 10.0f, false, true);
-    const auto win = box.reduced(22.0f, 0.0f).withHeight(52.0f).translated(0.0f, 22.0f);
-    drawInsetPanel(g, win, 4.0f, tokens::surface::bgBase, tokens::accent::neonCyan.withAlpha(on ? .95f : .35f), on);
-    g.setColour(tokens::accent::neonCyanBright);
-    g.setFont(tokens::typography::displayFont(24.f, true, .05f));
-    g.drawText("TREMOLO", win.reduced(12.f, 0.f), juce::Justification::centredLeft);
-    g.setFont(tokens::typography::monoFont(11.f, true));
-    g.drawText(pedal::stateText(sec, own), win.reduced(12.f, 0.f), juce::Justification::centredRight);
-    g.setColour(tokens::text::muted);
-    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
-    auto label = [&](const char* text, int x, int y, int w) { g.drawText(text, x, kStageY + y, w, 12, juce::Justification::centred); };
-    label("MODE", 66, 158, 170);
-    label("SHAPE", 256, 158, 170);
-    label("SYNC", 450, 152, 60);
-    label("NOTE", 81, 332, 100);
-    drawIndustrialNameplate(g, juce::Rectangle<float>(box.getCentreX() - 55.0f, box.getBottom() - 32.0f, 110.0f, 20.0f), "ENGAGE", on);
-}
-
-void BuzzRigEditor::paintReverseCard(juce::Graphics& g) {
-    const float sy = static_cast<float>(kStageY);
-    const auto box = juce::Rectangle<float>(582.0f, sy + 62.0f, 534.0f, 404.0f);
-    const auto& apvts = processor_.getAPVTS();
-    const bool sec = *apvts.getRawParameterValue(param::kPostFxSecOn) >= 0.5f;
-    const bool own = *apvts.getRawParameterValue(param::kRdlOn) >= 0.5f, on = sec && own;
-    const bool host = *apvts.getRawParameterValue(param::kRdlSync) >= 0.5f;
-    drawStompboxChassis(g, box, juce::Colour{0xff2b2f35}, juce::Colour{0xff14161a}, 10.0f, false, true);
-    const auto win = box.reduced(22.0f, 0.0f).withHeight(52.0f).translated(0.0f, 22.0f);
-    drawInsetPanel(g, win, 4.0f, tokens::surface::bgBase, tokens::accent::neonCyan.withAlpha(on ? .95f : .35f), on);
-    g.setColour(tokens::accent::neonCyanBright);
-    g.setFont(tokens::typography::displayFont(24.f, true, .05f));
-    g.drawText("REVERSE DELAY", win.reduced(12.f, 0.f), juce::Justification::centredLeft);
-    // The effective time; in Host mode says when the note does not fit into the line.
-    juce::String time = juce::String(juce::roundToInt(reverseShownMs())) + " ms";
-    if (host && processor_.getReverseNoteMs() > ReverseDelay::kMaxTimeMs + 0.5f) time << " (MAX)";
-    if (host && processor_.getReverseNoteMs() < ReverseDelay::kMinTimeMs - 0.5f) time << " (MIN)";
-    g.setFont(tokens::typography::monoFont(11.f, true));
-    g.drawText(juce::String(pedal::stateText(sec, own)) + "  |  " + time, win.reduced(12.f, 0.f), juce::Justification::centredRight);
-    g.setColour(tokens::text::muted);
-    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
-    auto label = [&](const char* text, int x, int y, int w) { g.drawText(text, x, kStageY + y, w, 12, juce::Justification::centred); };
-    label("SYNC", 608, 292, 60);
-    label("NOTE", 682, 292, 100);
-    drawIndustrialNameplate(g, juce::Rectangle<float>(box.getCentreX() - 55.0f, box.getBottom() - 32.0f, 110.0f, 20.0f), "ENGAGE", on);
-}
-
-void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
-    if (postFxPages_.getShownPage() == 2) return; // CHORD HOLD is a card
-    if (postFxPages_.getShownPage() == 1) {
-        paintTremoloCard(g);
-        paintReverseCard(g);
-        return;
-    }
-    const float sy = static_cast<float>(kStageY);
-    const auto dlyBox = juce::Rectangle<float>(160.0f + kDlyShift, sy + 96.0f, 424.0f, 342.0f);
-    const auto revBox = juce::Rectangle<float>(716.0f + kRevShift, sy + 62.0f, 248.0f, 404.0f);
-
-    // Left wide Industrial Hive DELAY pedal
-    const bool sec = *processor_.getAPVTS().getRawParameterValue(param::kPostFxSecOn) >= 0.5f;
-    const bool dlyOn = sec && *processor_.getAPVTS().getRawParameterValue(param::kDlyOn) >= 0.5f;
-    drawStompboxChassis(g, dlyBox, juce::Colour{0xff2c3037}, juce::Colour{0xff13151a}, 10.0f, false, true);
-    g.setColour(tokens::text::muted);
-    g.setFont(tokens::typography::monoFont(8.0f, true));
-    g.drawText("9VDC", dlyBox.withHeight(18.0f).translated(0.0f, 6.0f), juce::Justification::centred);
-    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
-    g.drawText("PING PONG", static_cast<int>(dlyBox.getCentreX() - 45), static_cast<int>(dlyBox.getY() + 18), 90, 12, juce::Justification::centred);
-    g.drawText("SYNC", static_cast<int>(dlyBox.getCentreX() + 72 - 25), static_cast<int>(dlyBox.getY() + 18), 50, 12, juce::Justification::centred);
-
-    // Recessed glowing orange monospace LED screen inside DELAY
-    const auto lcd = juce::Rectangle<float>(dlyBox.getX() + 112.0f, dlyBox.getY() + 76.0f, 200.0f, 52.0f);
-    drawInsetPanel(g, lcd, 4.0f, juce::Colour{0xff08090b}, tokens::border::active.withAlpha(0.60f), dlyOn);
-
-    const float dlyMs = processor_.getDelayEffectiveMs();
-    const bool dlyHost = *processor_.getAPVTS().getRawParameterValue(param::kDlySync) >= 0.5f;
-    const float bpm = dlyHost ? processor_.getDelayHostBpm() : 60000.0f / std::max(60.0f, dlyMs);
-    const bool pp = *processor_.getAPVTS().getRawParameterValue(param::kDlyPingPong) >= 0.5f;
-    g.setColour(tokens::accent::neonCyanBright);
-    g.setFont(tokens::typography::monoFont(9.5f, true));
-    g.drawText(pp ? "P-P: ON" : "P-P: OFF", lcd.reduced(10.0f, 6.0f).withHeight(14.0f), juce::Justification::centredRight);
-    g.drawText("DELAY", lcd.reduced(10.0f, 6.0f).withHeight(14.0f), juce::Justification::centredLeft);
-    g.setColour(tokens::accent::neonCyanBright);
-    g.setFont(tokens::typography::monoFont(14.0f, true));
-    g.drawText(juce::String(static_cast<int>(dlyMs)) + " ms", lcd.reduced(10.0f, 6.0f).withTrimmedTop(16.0f), juce::Justification::centredLeft);
-    g.setColour(tokens::text::secondary);
-    g.setFont(tokens::typography::monoFont(9.5f, true));
-    g.drawText((dlyHost ? "HOST " : "FREE ") + juce::String(bpm, 1), lcd.reduced(10.0f, 6.0f).withHeight(14.0f), juce::Justification::centred);
-
-    // Recessed Duck control between ENGAGE and TAP TEMPO footswitches
-    const auto dlyBay = juce::Rectangle<float>(dlyBox.getCentreX() - 62.0f, dlyBox.getY() + 236.0f, 124.0f, 66.0f);
-    drawInsetPanel(g, dlyBay, 5.0f, tokens::surface::bgBase, tokens::border::strong.withAlpha(0.55f), false);
-    drawHexMeshFill(g, dlyBay.reduced(2.0f), 4.0f, 40.0f, 0.85f, dlyOn ? 0.28f : 0.03f, tokens::accent::neonCyan);
-
-    drawIndustrialNameplate(g, juce::Rectangle<float>(dlyBox.getX() + 34.0f, dlyBox.getBottom() - 28.0f, 100.0f, 18.0f), "ENGAGE", dlyOn);
-    drawIndustrialNameplate(g, juce::Rectangle<float>(dlyBox.getRight() - 134.0f, dlyBox.getBottom() - 28.0f, 100.0f, 18.0f), "TAP TEMPO", true);
-
-    // Right tall Industrial Hive REV pedal with backlit hex-mesh furnace chamber centered behind SHIMMER
-    const bool revOn = sec && *processor_.getAPVTS().getRawParameterValue(param::kRevOn) >= 0.5f;
-    drawStompboxChassis(g, revBox, juce::Colour{0xff282b32}, juce::Colour{0xff121418}, 10.0f, false, true);
-    const auto revChamber = juce::Rectangle<float>(746.0f + kRevShift, sy + 266.0f, 188.0f, 114.0f);
-    drawInsetPanel(g, revChamber, 6.0f, tokens::surface::bgBase, revOn ? tokens::accent::neonCyan.withAlpha(0.75f) : tokens::border::strong.withAlpha(0.55f), revOn);
-    drawHexMeshFill(g, revChamber.reduced(2.0f), 5.0f, 44.0f, 0.85f, revOn ? 0.62f : 0.06f, tokens::accent::neonCyan);
-    if (revOn)
-        drawNeonGlowEllipse(g, revChamber.getCentre(), 68.0f, 0.72f);
-    drawSocketScrew(g, {revChamber.getX() + 7.0f, revChamber.getY() + 7.0f}, 2.4f);
-    drawSocketScrew(g, {revChamber.getRight() - 7.0f, revChamber.getY() + 7.0f}, 2.4f);
-    drawSocketScrew(g, {revChamber.getX() + 7.0f, revChamber.getBottom() - 7.0f}, 2.4f);
-    drawSocketScrew(g, {revChamber.getRight() - 7.0f, revChamber.getBottom() - 7.0f}, 2.4f);
-
-    g.setColour(tokens::text::muted);
-    g.setFont(tokens::typography::monoFont(8.0f, true));
-    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
-    g.drawText("DARK", static_cast<int>(revBox.getCentreX() - 32), static_cast<int>(revBox.getY() + 186), 64, 12, juce::Justification::centred);
-    drawIndustrialNameplate(g, juce::Rectangle<float>(revBox.getX() + 26.0f, revBox.getBottom() - 32.0f, revBox.getWidth() - 52.0f, 22.0f),
-                            "REV", revOn, "SHIMMER");
-
-    // Shimmer & Freeze (independent FDN, 14-shimmer / 14-freeze)
-    const auto box = juce::Rectangle<float>(736.0f, sy + 62.0f, 382.0f, 404.0f);
-    const bool own = *processor_.getAPVTS().getRawParameterValue(param::kShimmerOn) >= 0.5f, on = sec && own;
-    const bool frozen = *processor_.getAPVTS().getRawParameterValue(param::kShimmerFreeze) >= 0.5f;
-    drawStompboxChassis(g, box, juce::Colour{0xff2b2f35}, juce::Colour{0xff14161a}, 10.0f, false, true);
-    const auto win = box.reduced(22.0f, 0.0f).withHeight(52.0f).translated(0.0f, 22.0f);
-    drawInsetPanel(g, win, 4.0f, tokens::surface::bgBase, juce::Colour{0xffbc9cff}.withAlpha(on ? .95f : .45f), on);
-    g.setColour(juce::Colour{0xffbc9cff});
-    g.setFont(tokens::typography::displayFont(24.f, true, .05f));
-    g.drawText("SHIMMER", win.reduced(12.f, 0.f), juce::Justification::centredLeft);
-    g.setFont(tokens::typography::monoFont(11.f, true));
-    g.drawText(frozen && on ? "FROZEN" : pedal::stateText(sec, own), win.reduced(12.f, 0.f), juce::Justification::centredRight);
-    g.setColour(tokens::text::muted);
-    g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
-    g.drawText("PITCH INTERVAL", juce::Rectangle<float>(box.getX(), sy + 250.f, box.getWidth(), 14.f), juce::Justification::centred);
-    drawIndustrialNameplate(g, juce::Rectangle<float>(box.getX() + 46.0f, box.getBottom() - 32.0f, 110.0f, 20.0f), "ENGAGE", on);
-    drawIndustrialNameplate(g, juce::Rectangle<float>(box.getRight() - 156.0f, box.getBottom() - 32.0f, 110.0f, 20.0f), "FREEZE", frozen && on);
-}
-
-// ============================================================================
-// Main Paint
-// ============================================================================
-
 void BuzzRigEditor::paint(juce::Graphics& g) { g.fillAll(juce::Colour(0xff0d0f12)); }
 
 void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
@@ -3956,8 +3882,9 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
         switch (activeTab_) {
             case ActiveTab::Synth:     // the tab paints itself
             case ActiveTab::Amp:       // GlassAmpPage
-            case ActiveTab::Creative: break;
-            case ActiveTab::PreFx:  paintPreFxStage(g);  break;
+            case ActiveTab::Creative: // the tab paints itself
+            case ActiveTab::PostFx: break;
+            case ActiveTab::PreFx:  break; // the pedals paint themselves
             case ActiveTab::Pitch:  paintPitchStage(g);  break;
             case ActiveTab::Drive:  break; // the tab paints itself
             case ActiveTab::Mod:    break; // the tab paints itself
@@ -3965,7 +3892,6 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
             case ActiveTab::Ir:     break; // module cards paint themselves
             case ActiveTab::Nam:    break; // the tab paints itself
             case ActiveTab::Eq:     paintEqStage(g); break;
-            case ActiveTab::PostFx: paintPostFxStage(g); break;
         }
     }
 
@@ -3982,7 +3908,7 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
 // ============================================================================
 
 void BuzzRigEditor::resized() {
-    if (!kInput_ || !kGate_ || !kTranspose_ || !kOutput_ || ampKnobs_[0] == nullptr || !kRevHighCut_)
+    if (!kInput_ || !kGate_ || !kTranspose_ || !kOutput_ || ampKnobs_[0] == nullptr || kRevShimmer_ == nullptr)
         return;
 
     const float scale = static_cast<float>(getWidth()) / static_cast<float>(kBaseW);
@@ -4078,17 +4004,8 @@ void BuzzRigEditor::resized() {
 
     // SYNTH and CREATIVE: cards of the modules that are not connected yet
     synthTab_.setBounds(synthPage_.getLocalBounds());
-    glitchCard_.setBox({24, 24, 352, 480}); // 480: the full control sets (16-ui-creative) keep 44 px knobs
-    radioCard_.setBox({394, 24, 352, 480});
-    chordHoldCard_.setBox({394, 24, 352, 480}); // page 3 of POST-FX
-    crushCard_.setBox({24, 24, 352, 480}); // page 2 of CREATIVE, in the order of the sound
-    cloudCard_.setBox({394, 24, 352, 480});
-
     // 16-ui-tract: page buttons and the cards of the planned modules
-    for (auto* pages : {&ampPages_, &cabPages_, &creativePages_}) pages->layout(drivePage_.getLocalBounds());
-    namAmpCard_.setBox({24, 24, 420, 480});
-    piezoCard_.setBox({460, 24, 300, 480});
-    secondAmpCard_.setBox({776, 24, 340, 480});
+    for (auto* pages : {&cabPages_}) pages->layout(drivePage_.getLocalBounds());
     irSlotsCard_.setBox({24, 24, 740, 480});
     irBallCard_.setBox({24, 24, 1092, 480});
     alignCard_.setBox({780, 24, 336, 314});
@@ -4099,20 +4016,6 @@ void BuzzRigEditor::resized() {
     {
         preFxTab_.setBounds(preFxPage_.getLocalBounds());
         preFxSecBtn_.setBounds(20, 14, 220, 26);
-        tgStepsBox_.setBounds(460, 138, 180, 24);
-        tgRateBox_.setBounds(690, 138, 180, 24);
-        tgTriggerBox_.setBounds(920, 138, 180, 24);
-        tgSteps_.setBounds(460, 172, 640, 166);
-        placeKnob(*kTgAttack_,  478, 372, 64, 64);
-        placeKnob(*kTgRelease_, 584, 372, 64, 64);
-        placeKnob(*kTgSwing_,   690, 372, 64, 64);
-        placeKnob(*kTgMix_,     796, 372, 64, 64);
-        placeKnob(*kTgThresh_,  902, 372, 64, 64);
-        tgOnBtn_.setBounds(1016, 376, 74, 60);
-        for (juce::Component* c : std::initializer_list<juce::Component*>{&tgSteps_, &tgStepsBox_, &tgRateBox_, &tgTriggerBox_, &tgOnBtn_})
-            c->setVisible(tranceShown_);
-        for (auto* k : {kTgAttack_, kTgRelease_, kTgSwing_, kTgMix_, kTgThresh_})
-            PreFxTab::setShown({k->slider.get(), k->title.get(), k->value.get()}, tranceShown_);
     }
 
     // PITCH page: WOW + OCT
@@ -4311,64 +4214,6 @@ void BuzzRigEditor::resized() {
         placeKnob(*kNeveOut_,     950 - 40, 258, 80, 80, true, false);
     }
 
-    // 6. Post-FX Page: page switch, then page 1 (DLY + REV + SHIMMER) and page 2 (TREMOLO + REVERSE DELAY)
-    {
-        postFxPages_.layout(postFxPage_.getLocalBounds());
-
-        // TREMOLO
-        tremModeBox_.setBounds(66, 174, 170, 26);
-        tremShapeBox_.setBounds(256, 174, 170, 26);
-        tremSyncBtn_.setBounds(462, 169, 36, 36);
-        placeKnob(*kTremRate_,   96, 244, 70, 70);
-        placeKnob(*kTremDepth_, 256, 244, 70, 70);
-        placeKnob(*kTremPhase_, 416, 244, 70, 70);
-        tremNoteBox_.setBounds(81, 348, 100, 24);
-        tremOnBtn_.setBounds(254, 356, 74, 64);
-
-        // REVERSE DELAY
-        placeKnob(*kRdlTime_,    644, 184, 70, 70);
-        placeKnob(*kRdlFb_,      814, 184, 70, 70);
-        placeKnob(*kRdlMix_,     984, 184, 70, 70);
-        rdlSyncBtn_.setBounds(620, 309, 36, 36);
-        rdlNoteBox_.setBounds(682, 315, 100, 24);
-        placeKnob(*kRdlLowCut_,  906, 292, 70, 70);
-        placeKnob(*kRdlHighCut_, 1016, 292, 70, 70);
-        rdlOnBtn_.setBounds(812, 356, 74, 64);
-
-        // DLY
-        dlyPingPongBtn_.setBounds(354 + kDlyShift, 128, 36, 36);
-        dlySyncBtn_.setBounds(426 + kDlyShift, 128, 36, 36);
-        dlyNoteBox_.setBounds(398 + kDlyShift, 199, 66, 20); // inside the LCD, bottom-right
-        placeKnob(*kDlyMix_,   186 + kDlyShift, 134, 62, 62);
-        placeKnob(*kDlyFb_,    496 + kDlyShift, 134, 62, 62);
-        placeKnob(*kDlyTone_,  206 + kDlyShift, 240, 58, 58);
-        placeKnob(*kDlyTime_,  343 + kDlyShift, 240, 58, 58);
-        placeKnob(*kDlyDrive_, 480 + kDlyShift, 240, 58, 58);
-        placeKnob(*kDlyDuck_, 343 + kDlyShift, 347, 58, 58);
-        dlyOnBtn_.setBounds(206 + kDlyShift, 347, 64, 64);
-        dlyTapBtn_.setBounds(474 + kDlyShift, 347, 64, 64);
-
-        // REV
-        revModeBox_.setBounds(786 + kRevShift, 66, 108, 20); // top of the pedal (was over the SHIMMER title)
-        placeKnob(*kRevDuck_, 900 + kRevShift, 302, 56, 56);
-        placeKnob(*kRevMix_,     746 + kRevShift, 108, 60, 60);
-        placeKnob(*kRevDecay_,   874 + kRevShift, 108, 60, 60);
-        placeKnob(*kRevLowCut_,  746 + kRevShift, 198, 56, 56);
-        revDarkBtn_.setBounds(822 + kRevShift, 212, 36, 36);
-        placeKnob(*kRevHighCut_, 878 + kRevShift, 198, 56, 56);
-        placeKnob(*kRevShimmer_, 804 + kRevShift, 286, 72, 72);
-        revOnBtn_.setBounds(804 + kRevShift, 379, 74, 56);
-
-        // SHIMMER & FREEZE
-        placeKnob(*kShimDecay_, 762,  164, 56, 56);
-        placeKnob(*kShimDamp_,  854,  164, 56, 56);
-        placeKnob(*kShimDuck_,  946,  164, 56, 56);
-        placeKnob(*kShimMix_,   1036, 164, 56, 56);
-        shimmerPitchBox_.setBounds(821, 268, 212, 26);
-        shimmerOnBtn_.setBounds(800, 340, 74, 64);
-        shimmerFreezeBtn_.setBounds(980, 340, 74, 64);
-    }
-
     // ---- Zone 4: Floating Bottom Rig Quick-Switcher (4 Amp heads + 4 Cab O O switches) ----
     rigSwitcher_.setBounds(GlassAmpSelector::bounds());
 
@@ -4501,11 +4346,11 @@ void BuzzRigEditor::refreshLearnLayer() {
         if (top == nullptr || (top != component && !component->isParentOf(top))) continue;
         targets.push_back({learnLayer_.getLocalArea(&canvas_, area), id, learn.ccFor(id), id == armed});
     }
-    if (activeTab_ == ActiveTab::PreFx && canvas_.getComponentAt(canvas_.getLocalPoint(&tgSteps_, tgSteps_.getLocalBounds().getCentre()))
-                                              == &tgSteps_) // one target per shown step of the Trance Gate
-        for (int i = 0; i < tgSteps_.getSteps(); ++i) {
+    if (activeTab_ == ActiveTab::Creative && canvas_.getComponentAt(canvas_.getLocalPoint(tgSteps_, tgSteps_->getLocalBounds().getCentre()))
+                                                 == tgSteps_) // one target per shown step of the Trance Gate
+        for (int i = 0; i < tgSteps_->getSteps(); ++i) {
             const juce::String id = param::kTgStep[i];
-            const auto area = canvas_.getLocalArea(&tgSteps_, tgSteps_.cellBounds(i).getSmallestIntegerContainer());
+            const auto area = canvas_.getLocalArea(tgSteps_, tgSteps_->cellBounds(i).getSmallestIntegerContainer());
             targets.push_back({learnLayer_.getLocalArea(&canvas_, area), id, learn.ccFor(id), id == armed});
         }
     learnLayer_.setInterceptsMouseClicks(true, true);

@@ -182,7 +182,7 @@ void checkGeometry() {
         colour(p + "neon", amp.neon); colour(p + "text", amp.text); colour(p + "scale", amp.scale);
         if (at(p + "id").toString() != amp.id || at(p + "name").toString() != amp.name) bad.add(p + "name");
         if (at(p + "glyph").toString().removeCharacters(" ") != juce::String(amp.glyph).removeCharacters(" ")) bad.add(p + "glyph");
-        same("selector.slotX", GlassAmpSelector::bounds().getX() + GlassAmpSelector::slotArea(0).getX());
+        same("selector.slotX", GlassAmpSelector::bounds().getX() + 112 + GlassAmpSelector::slotArea(0).getX()); // R63: seven types, the row moved left
         same("selector.slotStep", GlassAmpSelector::slotArea(1).getX() - GlassAmpSelector::slotArea(0).getX());
     }
     same("amps.3.gradient.x0", kGradX0); same("amps.3.gradient.x1", kGradX1);

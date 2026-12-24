@@ -305,7 +305,7 @@ public:
 
     void show(bool sectionRuns, bool tranceOn, bool tranceShown) {
         const juce::String words = sectionRuns ? (tranceOn ? "ON" : "OFF") : (tranceOn ? "SAVED ON" : "OFF");
-        trance.setButtonText(tranceShown ? juce::String("BACK TO THE PEDALS") : "TRANCE GATE " + words + juce::String::fromUTF8(" \xc2\xb7 SHOW"));
+        trance.setButtonText(tranceShown ? juce::String("BACK TO THE PEDALS") : "TRANCE GATE " + words + juce::String::fromUTF8(" \xc2\xb7 OPEN CREATIVE"));
         for (juce::Component* c : std::initializer_list<juce::Component*>{&studio, &tight, &comp}) c->setVisible(!tranceShown);
         if (laid_ && sectionRuns == sectionRuns_) return;
         laid_ = true;

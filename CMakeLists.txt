@@ -865,6 +865,17 @@ target_link_libraries(buzzrig_amp_cab_choice_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# 16-ui-post: POST-FX and CREATIVE, one instrument at a time.
+add_executable(buzzrig_post_ui_test tests/buzzrig_post_ui_test.cpp)
+target_include_directories(buzzrig_post_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_post_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_post_ui_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Eight-tab editor, readouts, MIDI Learn and user presets, headless (v3 card 16-tabs).
 add_executable(buzzrig_integration_ui_test tests/buzzrig_integration_ui_test.cpp)
 target_include_directories(buzzrig_integration_ui_test PRIVATE

@@ -595,19 +595,19 @@ int main(int argc, char** argv) {
         };
         find(*editor);
         nav->onSelectTab(buzzrig::SignalChainNavBar::PostFx);
-        auto* mod = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageMod"));
+        auto* mod = dynamic_cast<juce::Button*>(byId(*editor, "postFx.reverseDelay")); // 16-ui-post
         bool found = mod != nullptr;
         for (auto* id : kIds) found = found && byId(*editor, id) != nullptr;
         check(found, "E1 one control per rdl parameter");
         if (found) {
             bool hidden = true;
-            for (auto* id : kIds) hidden = hidden && !shown(byId(*editor, id), editor.get());
-            check(hidden, "E2 hidden on page 1");
+            for (auto* id : kIds) hidden = hidden && (juce::String(id) == P::kRdlOn || !shown(byId(*editor, id), editor.get()));
+            check(hidden, "E2 hidden while another effect is open");
             mod->onClick();
             bool visible = true;
             for (auto* id : kIds) visible = visible && shown(byId(*editor, id), editor.get());
-            check(visible, "E3 page 2 shows all eight");
-            check(stateOf(p) == before, "E4 opening and paging leave the state byte-identical");
+            check(visible, "E3 Reverse Delay shows all eight");
+            check(stateOf(p) == before, "E4 opening and picking leave the state byte-identical");
             auto on = [&](const char* id) { return byId(*editor, id)->isEnabled(); };
             check(on(P::kRdlTime) && !on(P::kRdlNote), "E5 Free: TIME on, NOTE off");
             png("rdl-default");
@@ -623,7 +623,7 @@ int main(int argc, char** argv) {
             set(p, P::kRdlNote, 4.0f); rig.head.bpm = 137.3; rig.run(512);
             png("rdl-host");
             dynamic_cast<juce::Button*>(byId(*editor, P::kRdlOn))->setToggleState(false, juce::sendNotificationSync);
-            dynamic_cast<juce::ComboBox*>(byId(*editor, P::kRdlNote))->setSelectedId(3, juce::sendNotificationSync);
+            dynamic_cast<buzzrig::ModeSwitch*>(byId(*editor, P::kRdlNote))->choose(2);
             check(get(p, P::kRdlOn) < 0.5f && juce::roundToInt(get(p, P::kRdlNote)) == 2, "E7 controls write the parameters");
         }
         set(p, P::kTremOn, 0.0f);

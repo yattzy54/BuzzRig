@@ -163,35 +163,6 @@ inline EffectCard::Spec pedalChainCardSpec() {
     return spec;
 }
 
-// ---- AMP page 2 ----
-// 11-nam-amp: namAmpOn (off), slots A / B and the main model selector (name, author, AMP / AMP+CAB, source, Cab state).
-// Gain, tone, Master, Output and NORM are the existing Amp controls, not new ones.
-inline EffectCard::Spec namAmpCardSpec() {
-    return {"card.namAmp", "NAM AMP", "AMP",
-            {tract::text("model", {20, 118, 380, 130}, {"NO MODEL", "AUTHOR: --", "TYPE (AMP / AMP+CAB): --", "SOURCE: --",
-                                                         "CAB: --"}),
-             tract::button("select", "SELECT MODEL", {110, 260, 200, 28}),
-             {"slot", tract::Kind::Switch, "SLOT", {150, 314, 120, 24}, {"A", "B"}},
-             tract::caption("shared", "GAIN, TONE, OUTPUT, NORM: AMP CONTROLS", {20, 352, 380, 14}),
-             tract::footswitch("namAmpOn", {173, 374, 74, 60})}};
-}
-
-// 11-piezo: a path of its own with its own parameter. Its tone controls come from the measurement iteration.
-inline EffectCard::Spec piezoCardSpec() {
-    return {"card.piezo", "PIEZO", "INPUT",
-            {tract::caption("path", "A PATH OF ITS OWN", {20, 214, 260, 14}),
-             tract::caption("open", "TONE CONTROLS: NOT DECIDED", {20, 246, 260, 14}),
-             tract::footswitch("on", {113, 374, 74, 60})}};
-}
-
-// 21-dual-chain, amp side: Pan, Level, Mute, Solo of the second branch. Where its channel comes from is not decided.
-inline EffectCard::Spec secondAmpCardSpec() {
-    return {"card.secondAmp", "SECOND AMP", "BRANCH",
-            {tract::caption("open", "CHANNEL SOURCE: NOT DECIDED", {20, 118, 300, 14}),
-             tract::knob("level", "LEVEL", {56, 176, 80, 80}), tract::knob("pan", "PAN", {204, 176, 80, 80}),
-             tract::button("mute", "MUTE", {46, 300, 100, 28}), tract::button("solo", "SOLO", {194, 300, 100, 28})}};
-}
-
 // ---- CAB page 2 ----
 // 11-mir-ui: slots C-F, four strips on a grid of three cells. Ranges and defaults are those of the parameters (11-mir-dsp): the
 // attachments bring them. Connected by the editor; what the display says is in ui/IrSlots.h.

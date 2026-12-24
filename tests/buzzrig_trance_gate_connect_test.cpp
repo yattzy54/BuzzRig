@@ -890,15 +890,13 @@ int main(int argc, char** argv) {
             }
         };
         find(*editor);
-        nav->onSelectTab(buzzrig::SignalChainNavBar::PreFx);
-        // 16-ui-gate: the card is shown in place of the pedals on request
-        if (auto* show = dynamic_cast<juce::Button*>(byId(*editor, "toTrance")); show != nullptr && show->onClick) show->onClick();
+        nav->onSelectTab(buzzrig::SignalChainNavBar::Creative);
         bool found = true;
         for (const auto& id : ids())
             if (!id.startsWith("tgStep") || id == P::kTgSteps)
                 found = found && byId(*editor, id) != nullptr && shown(byId(*editor, id), editor.get());
         auto* steps = dynamic_cast<buzzrig::TranceGateSteps*>(byId(*editor, "tgStepEditor"));
-        check(found && steps != nullptr && shown(steps, editor.get()), "E1 one visible control per tg parameter and the step editor on PRE-FX");
+        check(found && steps != nullptr && shown(steps, editor.get()), "E1 one visible control per tg parameter and the step editor on CREATIVE");
         tick();
         check(stateOf(p) == before, "E2 opening the page leaves the state byte-identical");
         if (found && steps != nullptr) {
@@ -931,7 +929,7 @@ int main(int argc, char** argv) {
             nav->onSelectTab(buzzrig::SignalChainNavBar::Amp);
             check(gestures.begun == 6 && gestures.ended == 6, "E5 leaving the page during a drag ends the gesture");
             set(p, P::kTgStep[0], 0.3f);
-            nav->onSelectTab(buzzrig::SignalChainNavBar::PreFx);
+            nav->onSelectTab(buzzrig::SignalChainNavBar::Creative);
             check(std::abs(steps->getLevel(0) - 0.3f) < 1.0e-4f, "E6 the editor shows the parameter as soon as the page is shown");
 
             apply(p, TranceGate::Params{});
@@ -942,8 +940,8 @@ int main(int argc, char** argv) {
             check(steps->isActive() && steps->getPlayhead() == p.getTranceGateStep() && steps->getPlayhead() >= 0,
                   "E7 on: playhead from the processor", juce::String(steps->getPlayhead()));
             png("tg-on-playhead");
-            auto* box = dynamic_cast<juce::ComboBox*>(byId(*editor, P::kTgSteps));
-            box->setSelectedId(2, juce::sendNotificationSync);
+            auto* box = dynamic_cast<buzzrig::ModeSwitch*>(byId(*editor, P::kTgSteps));
+            box->choose(1);
             tick();
             check(get(p, P::kTgSteps) >= 0.5f && steps->getSteps() == 32, "E8 STEPS writes the parameter and shows 32");
             png("tg-32-steps");
@@ -977,7 +975,7 @@ int main(int argc, char** argv) {
             editor->setUiScale(100);
             nav->onSelectTab(buzzrig::SignalChainNavBar::Pitch);
             png("pitch-label");
-            nav->onSelectTab(buzzrig::SignalChainNavBar::PreFx);
+            nav->onSelectTab(buzzrig::SignalChainNavBar::Creative);
             gestures.begun = gestures.ended = 0;
             steps->mouseDown(event(1, 0.6f));
             for (auto* id : P::kTgStep) p.getAPVTS().getParameter(id)->removeListener(&gestures);
