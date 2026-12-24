@@ -22,7 +22,7 @@
 |---|---|---|
 | 🔄 [`05-amp-swap`](TASKS.md) | 1.0 R3 | замена модели NAM в AMP под звуком |
 | 🔄 [`16-ui-rig-safe`](TASKS.md) | 1.0 U1 | Защита копирования RIG A/B |
-| 🔄 [`16-ui-eq-look`](TASKS.md) | 1.0 U2 | Прежний вид эквалайзеров вместе с Pre-EQ |
+| 🔄 [`16-ui-eq-look`](TASKS.md) | 1.0 U2 | Прежний вид эквалайзеров и вкладка PRE-EQ |
 
 ## Можно брать по порядку волн (7)
 
@@ -86,7 +86,7 @@
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST и быстрый доступ | 16-ui-gate, 16-ui-drive |
-| ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD, Pre-EQ и Console EQ | 16-ui-eq-look, 10-eq-bypass, 16-ui-boost, 16-ui-nav |
+| ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD, PRE-EQ и EQ | 16-ui-eq-look, 10-eq-bypass, 16-ui-boost, 16-ui-nav |
 | ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch |
 | ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB и восстановление файлов | 16-ui-post, 16-ui-brand, 16-ui-nav |
 | ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
@@ -361,7 +361,7 @@
 - ✅ `16-ui-prototype` — Макеты PITCH, DRIVE и оболочки, U01–U03 на макете проходят, живым гитаристом не проверено ([отчёт](iterations/16-ui-prototype.md))
 - 🟡 `16-ui-decision` — Выбор компоновки владельцем
 - ✅ `16-ui-compact` — все вкладки одним экраном в прежнем каркасе, размеры для кода; живым гитаристом не проверено ([отчёт](iterations/16-ui-compact.md))
-- 🔄 `16-ui-eq-look` — Прежний вид эквалайзеров вместе с Pre-EQ (R59)
+- 🔄 `16-ui-eq-look` — Прежний вид эквалайзеров и вкладка PRE-EQ (R59, R61)
 - ⬜ `16-ui-tokens` — Цвет, типографика и геометрия
 - ⬜ `16-ui-pedal` — Общий корпус и приборы OCT
 - ⬜ `16-ui-states` — Причины bypass и доступность
@@ -373,7 +373,7 @@
 - ⬜ `16-ui-drive` — DRIVE: пять педалей на одном экране
 - ⬜ `16-ui-gate` — Гейты, Chug и PRE-FX
 - ⬜ `16-ui-boost` — Педаль BOOST и быстрый доступ
-- ⬜ `16-ui-mod-eq` — MOD, Pre-EQ и Console EQ
+- ⬜ `16-ui-mod-eq` — MOD, PRE-EQ и EQ
 - ⬜ `16-ui-post` — POST-FX и CREATIVE одним экраном
 - ⬜ `16-ui-amp-cab` — AMP, CAB и восстановление файлов
 - ⬜ `16-ui-synth-controls` — SYNTH и специальные контролы
