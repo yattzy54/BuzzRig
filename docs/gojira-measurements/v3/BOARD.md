@@ -14,15 +14,14 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 249** · ✅ 53 · 🟡 141 · 🔄 4 · ➡️ 0 · ⬜ 51 · ⛔ 0
+**Всего 249** · ✅ 54 · 🟡 141 · 🔄 3 · ➡️ 0 · ⬜ 51 · ⛔ 0
 
-## Сейчас в работе (4)
+## Сейчас в работе (3)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`11-amp-voices`](TASKS.md) | 1.0 R3 | четыре усилителя с разным характером |
 | 🔄 [`11-buzz-mzero`](TASKS.md) | 1.0 R3 | BUZZ под Mezzabarba MZero Overdrive |
-| 🔄 [`16-ui-prototype`](TASKS.md) | 1.0 U2 | Макеты PITCH, DRIVE и оболочки |
 | 🔄 [`24-simple`](TASKS.md) | 1.0 R4 | Простое управление и Advanced |
 
 ## Можно брать по порядку волн (6)
@@ -56,7 +55,7 @@
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
 | ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-simple, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics, 16-ui-verify |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
-| ⬜ [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | 16-ui-prototype! |
+| ⬜ [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
 ## Ждут зависимости или решения (34)
@@ -76,7 +75,7 @@
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`16-ui-preset-mark`](TASKS.md) | 1.0 U1 | Изменения пользовательского пресета | 16-ui-rig-safe |
-| ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия | 16-ui-prototype, 24-simple |
+| ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия | 24-simple |
 | ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens |
 | ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 16-ui-states |
@@ -339,7 +338,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 4/46 готово, 14 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 5/46 готово, 14 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -357,7 +356,7 @@
 - ✅ `16-ui-spec` — дизайн-система, стандарты и план внедрения ([отчёт](iterations/16-ui-spec.md))
 - ⬜ `16-ui-rig-safe` — Защита копирования RIG A/B
 - ⬜ `16-ui-preset-mark` — Изменения пользовательского пресета
-- 🔄 `16-ui-prototype` — Макеты PITCH, DRIVE и оболочки
+- ✅ `16-ui-prototype` — Макеты PITCH, DRIVE и оболочки, U01–U03 на макете проходят, живым гитаристом не проверено ([отчёт](iterations/16-ui-prototype.md))
 - ⬜ `16-ui-decision` — Выбор компоновки владельцем
 - ⬜ `16-ui-tokens` — Цвет, типографика и геометрия
 - ⬜ `16-ui-pedal` — Общий корпус и приборы OCT
