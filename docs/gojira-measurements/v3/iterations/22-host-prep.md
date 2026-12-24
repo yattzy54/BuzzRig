@@ -74,6 +74,10 @@ SHA-256 — первые 12 знаков. Подпись ad hoc, проверк�
 
 Предложение: пусть `install_plugins.sh` после установки пишет `git rev-parse HEAD` и SHA-256 бандлов в файл рядом с `build-install`. В самом бандле это потребует правки до подписи.
 
+## Обновление до `ce0e627`, 24.12.2026 06:49
+
+`25-flanger`, `25-air`, `25-freeze`, `25-cloud`, `26-crush`, `24-lead`, `11-cab-96k`, `05-nam-retire`. BuzzRig AU `9f06f21e7aec`, VST3 `02d83d7b7265`, Standalone `3cb5000844c9`; переподписан BuzzRig Grit AU. `check_bundles.py --auval`: все строки PASS, auval 11 из 11. `plugins.json`: у BuzzRig 381 параметр, двадцать с hint 16 и четыре `boost*` с hint 17 в конце. `check_upgrade.py` против `63d5688`: 57 PASS, 0 FAIL. Полный CTest 116 из 116. В чек-листах строки 0.34–0.42 и 0.9.
+
 ## Обновление до `63d5688`, 24.12.2026 01:49
 
 `11-mir-align6` и `11-ir-sphere`. BuzzRig AU `71a0c5caf6e3`, VST3 `0832161f6507`, Standalone `7764cd0f0421`. `check_bundles.py --auval`: все строки PASS, auval 11 из 11. `plugins.json`: у BuzzRig 357 параметров, четыре `irBall*` в конце. `check_upgrade.py` против `fdb2ac9`: 57 PASS, 0 FAIL. CTest 102 из 102; `fuzz_vintage` и `dsp_benchmark` на этом коммите не повторялись, машина была занята, их код не менялся. В чек-листах строки 0.28–0.33 и 0.8.
