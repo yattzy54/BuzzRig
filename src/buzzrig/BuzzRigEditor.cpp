@@ -136,7 +136,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     }
     learnBtn_.setComponentID("inputLearn");
     learnBtn_.setTitle("Learn input level");
-    learnBtn_.setTooltip("LEARN: play palm mutes and chords for 4 seconds, and INPUT is set so that your peaks reach the target. "
+    learnBtn_.setTitle("Calibrate the input level");
+    learnBtn_.setTooltip("CALIBRATE (not MIDI Learn): play palm mutes and chords for 4 seconds, and INPUT is set so that your peaks reach the target. "
                          "Click again to cancel");
     learnBtn_.onClick = [this] {
         if (processor_.isInputLearning()) processor_.cancelInputLearn();
@@ -1172,10 +1173,12 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     };
     canvas_.addChildComponent(learnLayer_);
     uiScaleBtn_.setComponentID("uiScale");
-    uiScaleBtn_.setTooltip("Window size. Click: 100, 150 or 200 %");
+    uiScaleBtn_.setTooltip("Window size: Fit for this screen, or 100 to 200 %. It changes no sound");
     uiScaleBtn_.onClick = [this] {
-        const int cur = processor_.getUiScalePercent();
-        setUiScale(cur == 100 ? 150 : cur == 150 ? 200 : 100);
+        uiScaleMenu().showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&uiScaleBtn_),
+                                    [safe = juce::Component::SafePointer<BuzzRigEditor>(this)](int choice) {
+                                        if (safe != nullptr) safe->chooseUiScale(choice);
+                                    });
     };
     canvas_.addAndMakeVisible(uiScaleBtn_);
 
@@ -4534,6 +4537,38 @@ void BuzzRigEditor::refreshAbUI() {
     rigAbLabel_.setText(text, juce::dontSendNotification);
     rigAbLabel_.setTooltip(ab.error);
     rigAbLabel_.setColour(juce::Label::textColourId, ab.error.isNotEmpty() && !ab.busy ? palette::kCrimson.brighter(0.4f) : palette::kTextMuted);
+}
+
+// 16-ui-settings: the sizes of the window. Ids: 1 = Fit, otherwise the percent.
+juce::PopupMenu BuzzRigEditor::uiScaleMenu() {
+    juce::PopupMenu menu;
+    menu.setLookAndFeel(&menuLook_);
+#ifdef JucePlugin_VersionString
+    menu.addSectionHeader(juce::String("BuzzRig ") + JucePlugin_VersionString);
+#endif
+    menu.addItem(1, "Fit to this screen");
+    menu.addSeparator();
+    for (const int pct : BuzzRigProcessor::kUiScales)
+        menu.addItem(pct, juce::String(pct) + " %", true, pct == processor_.getUiScalePercent());
+    return menu;
+}
+
+int BuzzRigEditor::fitScale(juce::Rectangle<int> screen) {
+    constexpr int kHostBar = 60; // the title of the plug-in window of a host
+    int best = BuzzRigProcessor::kUiScales.front();
+    for (const int pct : BuzzRigProcessor::kUiScales)
+        if (kBaseW * pct / 100 <= screen.getWidth() && kBaseH * pct / 100 <= screen.getHeight() - kHostBar) best = pct;
+    return best;
+}
+
+void BuzzRigEditor::chooseUiScale(int choice) {
+    if (choice == 0) return; // the menu was closed
+    if (choice != 1) {
+        setUiScale(choice);
+        return;
+    }
+    const auto& displays = juce::Desktop::getInstance().getDisplays();
+    if (const auto* display = displays.getDisplayForRect(getScreenBounds())) setUiScale(fitScale(display->userArea));
 }
 
 void BuzzRigEditor::setUiScale(int percent) {

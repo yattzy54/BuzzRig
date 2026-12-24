@@ -812,7 +812,14 @@ public:
     void cancelRelink();
     // Editor scale in percent (100 / 150 / 200), stored with the project.
     int getUiScalePercent() const noexcept { return uiScalePct_.load(std::memory_order_relaxed); }
-    void setUiScalePercent(int pct) noexcept { uiScalePct_.store(pct >= 175 ? 200 : pct >= 125 ? 150 : 100, std::memory_order_relaxed); }
+    static constexpr std::array<int, 6> kUiScales{100, 110, 125, 150, 175, 200};
+    // The nearest of kUiScales: a project may hold any number.
+    void setUiScalePercent(int pct) noexcept {
+        int best = kUiScales.front();
+        for (const int s : kUiScales)
+            if (std::abs(s - pct) < std::abs(best - pct)) best = s;
+        uiScalePct_.store(best, std::memory_order_relaxed);
+    }
 
     // ---- 23-autogain: LEARN, input trim calibration ----
     // Everything here belongs to the message thread. Nothing but startInputLearn() (the editor's button) starts a

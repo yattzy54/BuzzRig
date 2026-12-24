@@ -1768,6 +1768,47 @@ void tokenPairs(const juce::File& shots) {
         juce::PNGImageFormat().writeImageToStream(sheet, out);
     }
 }
+// 16-ui-settings: every size in the menu, Fit on small and large screens, what a project holds.
+void windowSizes() {
+    BuzzRigProcessor proc;
+    prepare(proc);
+    auto editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    juce::StringArray items, wrong;
+    const auto menu = editor->uiScaleMenu();
+    for (juce::PopupMenu::MenuItemIterator it(menu); it.next();)
+        if (it.getItem().itemID != 0) items.add(juce::String(it.getItem().itemID));
+    const auto values = [&proc] { std::vector<float> v; for (auto* p : proc.getParameters()) v.push_back(p->getValue()); return v; };
+    const auto before = values();
+    for (const int pct : BuzzRigProcessor::kUiScales) {
+        editor->chooseUiScale(pct);
+        if (editor->getWidth() != 1140 * pct / 100 || editor->getHeight() != 780 * pct / 100 || proc.getUiScalePercent() != pct)
+            wrong.add(juce::String(pct));
+    }
+    editor->chooseUiScale(0);
+    if (proc.getUiScalePercent() != 200) wrong.add("closing the menu changed the size");
+    check(items.joinIntoString(" ") == "1 100 110 125 150 175 200" && wrong.isEmpty() && values() == before,
+          "UI1 Fit and six sizes: the window takes each, no parameter moves", items.joinIntoString(" ") + " " + wrong.joinIntoString(", "));
+
+    const auto fit = [](int w, int h) { return BuzzRigEditor::fitScale({0, 0, w, h}); };
+    check(fit(1280, 775) == 100 && fit(1440, 875) == 100 && fit(1680, 1025) == 110 && fit(1920, 1055) == 125 && fit(2560, 1415) == 150
+              && fit(3840, 2135) == 200 && fit(800, 600) == 100,
+          "UI2 Fit takes the largest size that leaves room for the bar of the host, never under 100 %",
+          juce::String(fit(1280, 775)) + " " + juce::String(fit(1440, 875)) + " " + juce::String(fit(1680, 1025)) + " "
+              + juce::String(fit(1920, 1055)) + " " + juce::String(fit(2560, 1415)) + " " + juce::String(fit(3840, 2135)));
+
+    juce::StringArray read;
+    for (const int held : {100, 150, 200, 110, 175, 90, 500}) {
+        proc.setUiScalePercent(held);
+        juce::MemoryBlock state;
+        proc.getStateInformation(state);
+        BuzzRigProcessor other;
+        other.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        read.add(juce::String(other.getUiScalePercent()));
+    }
+    check(read.joinIntoString(" ") == "100 150 200 110 175 100 200", "UI3 a project keeps its size, an unknown one takes the nearest",
+          read.joinIntoString(" "));
+}
 void tokenUse() {
     namespace t = buzzrig::tokens;
     BuzzRigProcessor proc;
@@ -2037,6 +2078,7 @@ int main(int argc, char** argv) {
     const juce::ScopeGuard removeTemp { [&temp] { temp.deleteRecursively(); } };
 
     states(shots);
+    windowSizes();
     tokenPairs(shots);
     tokenUse();
 

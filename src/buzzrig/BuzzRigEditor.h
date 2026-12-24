@@ -50,6 +50,11 @@ public:
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
     bool keyPressed(const juce::KeyPress& key) override; // Escape closes the open panel
 
+    // 16-ui-settings: the menu of the window size, what one of its items does, and the size Fit takes on a screen.
+    juce::PopupMenu uiScaleMenu();
+    void chooseUiScale(int choice);
+    static int fitScale(juce::Rectangle<int> screen);
+
     // 05-pedal-ui: load a local file as the given kind (Pedal -> Pedal NAM slot, Amp/AmpCab -> Amp channel `slot`, IR -> Cab `slot`).
     // Called by the file chooser; a rejected file changes nothing and its reason is shown (Pedal: in the strip, others: status line).
     void loadLocalModelFile(ModelKind kind, int slot, const juce::File& file);
@@ -230,7 +235,7 @@ private:
     // ---- Zone 2: Global Control Bar ----
     KnobUnit* kInput_ = nullptr;
     // 23-autogain: LEARN (also cancels), its target and the progress / outcome panel
-    juce::TextButton learnBtn_{"LEARN"}, learnTargetBtn_;
+    juce::TextButton learnBtn_{"LEARN"}, learnTargetBtn_; // Calibrate: sets INPUT by ear of the plug-in
     InputLearnPanel learnPanel_;
     std::uint32_t learnSerial_ = 0;       // last outcome already taken from the processor
     int learnMessageTicks_ = 0;           // > 0: a finished message is on screen
