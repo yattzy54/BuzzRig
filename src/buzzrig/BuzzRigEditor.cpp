@@ -259,7 +259,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     // 16-ui-tract: module cards; PITCH and MOD have room on their only page
     modPage_.addAndMakeVisible(flangerCard_);
     modPage_.addAndMakeVisible(preEqCard_);
-    for (auto* card : {&namAmpCard_, &piezoCard_, &secondAmpCard_}) ampPages_.page(1).addAndMakeVisible(*card);
     eqPages_.page(1).addAndMakeVisible(palmEqCard_);
     for (auto* card : {&irSlotsCard_, &alignCard_, &secondCabCard_}) cabPages_.page(1).addAndMakeVisible(*card);
     cabPages_.page(2).addAndMakeVisible(irBallCard_);
@@ -373,10 +372,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         speakerStack_.onMicBChanged = [this, m = mics[1]](float pos, float dist) { micDrag_.set({{m[0], pos}, {m[1], dist}}); };
         speakerStack_.onMicReleased = [this] { micDrag_.end(); };
     }
-    speakerStack_.onAmpHeadClicked = [this] {
-        ampPages_.show(0); // the head is on page 1
-        switchTab(ActiveTab::Amp);
-    };
+    speakerStack_.onAmpHeadClicked = [this] { switchTab(ActiveTab::Amp); };
 
     auto setupCabSide = [&](int idx,
                             juce::TextButton& prevB, juce::TextButton& nextB,
@@ -697,6 +693,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         refreshRigLabels();
     };
     rigSwitcher_.onToggleLink = [this] { flipParam(param::kAmpCabLink); };
+    rigSwitcher_.onPlanned = [this](const juce::String& name) { showStatus(name + " IS PLANNED"); };
 
     // ---- Zone 5: Footer Utility Bar + Floating Tuner Overlay ----
     styleGhost(footerTunerBtn_, palette::kTextSecondary);
@@ -834,7 +831,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         k->slider->setComponentID(k->paramId);
 
     // 16-ui-tract: the canvas art belongs to page 1 of its tab
-    for (auto* pages : {&ampPages_, &cabPages_, &eqPages_})
+    for (auto* pages : {&cabPages_, &eqPages_})
         pages->onChange = [this](int) {
             refreshGlassAmp();
             refreshLearnLayer();
@@ -1814,7 +1811,6 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     if (tab == ActiveTab::Ir && cabPages_.getShownPage() == 0) cabPages_.show(1);
     eqPage_.setVisible(tab == ActiveTab::Eq);
     postFxPage_.setVisible(tab == ActiveTab::PostFx);
-    ampPages_.setButtonsVisible(tab == ActiveTab::Amp);
     cabPages_.setButtonsVisible(tab == ActiveTab::Ir, 1);
     eqPages_.setButtonsVisible(tab == ActiveTab::Eq);
     updateLiveDevice();
@@ -1956,7 +1952,7 @@ void BuzzRigEditor::refreshGlassAmp() {
     const int amp = static_cast<int>(std::lround(apvts.getRawParameterValue(param::kAmpChannel)->load()));
     const bool on = apvts.getRawParameterValue(param::kAmpSecOn)->load() >= 0.5f;
     glassAmp_.setAmp(amp);
-    glassAmp_.setVisible(activeTab_ == ActiveTab::Amp && ampPages_.getShownPage() == 0);
+    glassAmp_.setVisible(activeTab_ == ActiveTab::Amp);
     glassAmp_.setOn(on);
     speakerStack_.setAmp(amp, on); // the small head on CAB
 }
@@ -3956,12 +3952,9 @@ void BuzzRigEditor::resized() {
     // SYNTH and CREATIVE: cards of the modules that are not connected yet
     synthCard_.setBox({24, 24, 1092, 480}); // the span and height of the three CREATIVE cards
     // 16-ui-tract: page buttons and the cards of the planned modules
-    for (auto* pages : {&ampPages_, &cabPages_, &eqPages_}) pages->layout(drivePage_.getLocalBounds());
+    for (auto* pages : {&cabPages_, &eqPages_}) pages->layout(drivePage_.getLocalBounds());
     flangerCard_.setBox({24, kModCardY, 319, 396});
     preEqCard_.setBox({797, kModCardY, 319, 396});
-    namAmpCard_.setBox({24, 24, 420, 480});
-    piezoCard_.setBox({460, 24, 300, 480});
-    secondAmpCard_.setBox({776, 24, 340, 480});
     palmEqCard_.setBox({310, 24, 520, 480});
     irSlotsCard_.setBox({24, 24, 740, 480});
     irBallCard_.setBox({24, 24, 1092, 480});

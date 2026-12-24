@@ -183,35 +183,6 @@ inline EffectCard::Spec pedalChainCardSpec() {
     return spec;
 }
 
-// ---- AMP page 2 ----
-// 11-nam-amp: namAmpOn (off), slots A / B and the main model selector (name, author, AMP / AMP+CAB, source, Cab state).
-// Gain, tone, Master, Output and NORM are the existing Amp controls, not new ones.
-inline EffectCard::Spec namAmpCardSpec() {
-    return {"card.namAmp", "NAM AMP", "AMP",
-            {tract::text("model", {20, 118, 380, 130}, {"NO MODEL", "AUTHOR: --", "TYPE (AMP / AMP+CAB): --", "SOURCE: --",
-                                                         "CAB: --"}),
-             tract::button("select", "SELECT MODEL", {110, 260, 200, 28}),
-             {"slot", tract::Kind::Switch, "SLOT", {150, 314, 120, 24}, {"A", "B"}},
-             tract::caption("shared", "GAIN, TONE, OUTPUT, NORM: AMP CONTROLS", {20, 352, 380, 14}),
-             tract::footswitch("namAmpOn", {173, 374, 74, 60})}};
-}
-
-// 11-piezo: a path of its own with its own parameter. Its tone controls come from the measurement iteration.
-inline EffectCard::Spec piezoCardSpec() {
-    return {"card.piezo", "PIEZO", "INPUT",
-            {tract::caption("path", "A PATH OF ITS OWN", {20, 214, 260, 14}),
-             tract::caption("open", "TONE CONTROLS: NOT DECIDED", {20, 246, 260, 14}),
-             tract::footswitch("on", {113, 374, 74, 60})}};
-}
-
-// 21-dual-chain, amp side: Pan, Level, Mute, Solo of the second branch. Where its channel comes from is not decided.
-inline EffectCard::Spec secondAmpCardSpec() {
-    return {"card.secondAmp", "SECOND AMP", "BRANCH",
-            {tract::caption("open", "CHANNEL SOURCE: NOT DECIDED", {20, 118, 300, 14}),
-             tract::knob("level", "LEVEL", {56, 176, 80, 80}), tract::knob("pan", "PAN", {204, 176, 80, 80}),
-             tract::button("mute", "MUTE", {46, 300, 100, 28}), tract::button("solo", "SOLO", {194, 300, 100, 28})}};
-}
-
 // ---- EQ page 2: 12-palm-eq. Enable belongs to the wrapper; ranges are the limits of PalmEq::setParameters(), defaults
 // PalmEq::Parameters. Threshold, Width and Floor are internal values of the core. ----
 inline EffectCard::Spec palmEqCardSpec() {

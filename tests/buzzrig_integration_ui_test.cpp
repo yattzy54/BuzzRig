@@ -339,8 +339,7 @@ juce::String pageLayout(BuzzRigEditor& editor) {
 const char* const kDevices[] = {"postFx.chordHold", "postFx.tremolo", "postFx.delay", "postFx.reverseDelay", "postFx.reverb", "postFx.shimmer",
                                 "creative.tranceGate", "creative.glitch", "creative.bitcrusher", "creative.radio", "creative.cloud"};
 struct MorePages { int tab; const char* first; const char* second; };
-const MorePages kMorePages[] = {{Nav::Amp, "ampPageMain", "ampPageMore"},
-                                {Nav::Ir, "cabPageMore", "cabPageBall"}, {Nav::Eq, "eqPageMain", "eqPageMore"},
+const MorePages kMorePages[] = {{Nav::Ir, "cabPageMore", "cabPageBall"}, {Nav::Eq, "eqPageMain", "eqPageMore"},
                                }; // POST-FX and CREATIVE have one instrument each: buzzrig_post_ui_test (16-ui-post)
 // What a control of a card is and what it shows before anything is connected.
 juce::String signature(juce::Component* c) {
@@ -386,14 +385,6 @@ std::vector<TractCard> tractCards() {
     }
     pre.connected = true;
     cards.push_back(pre);
-    cards.push_back({Nav::Amp, "ampPageMore", "card.namAmp", {24, 24, 420, 480}, // 11-nam-amp
-                     {{"model", "readout"}, {"select", "button SELECT MODEL"}, {"slot", "switch A|B 0"},
-                      {"shared", "caption GAIN, TONE, OUTPUT, NORM: AMP CONTROLS"}, {"namAmpOn", "foot"}}});
-    cards.push_back({Nav::Amp, "ampPageMore", "card.piezo", {460, 24, 300, 480}, // 11-piezo
-                     {{"path", "caption A PATH OF ITS OWN"}, {"open", "caption TONE CONTROLS: NOT DECIDED"}, {"on", "foot"}}});
-    cards.push_back({Nav::Amp, "ampPageMore", "card.secondAmp", {776, 24, 340, 480}, // 21-dual-chain
-                     {{"open", "caption CHANNEL SOURCE: NOT DECIDED"}, {"level", "knob"}, {"pan", "knob"},
-                      {"mute", "button MUTE"}, {"solo", "button SOLO"}}});
     cards.push_back({Nav::Eq, "eqPageMore", "card.palmEq", {310, 24, 520, 480}, // 12-palm-eq, dsp/PalmEq.h
                      {{"freq", "knob 80..250 145 Hz"}, {"q", "knob 0.5..4 1"}, {"maxGr", "knob 0..12 3 dB"},
                       {"attack", "knob 1..50 5 ms"}, {"release", "knob 20..1000 100 ms"}, {"on", "foot"}}});
@@ -1212,7 +1203,7 @@ void presetMark(const juce::File& temp, const juce::File& shots) {
 
 struct TabView { int tab; const char* page; };
 const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::Nam, nullptr}, {Nav::PreFx, nullptr}, {Nav::Pitch, "pitchViewPedals"}, {Nav::Pitch, "pitchViewMulti"}, {Nav::Drive, nullptr},
-                             {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
+                             {Nav::Mod, nullptr}, {Nav::Amp, nullptr}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
                              {Nav::Cab, nullptr}, {Nav::Ir, "cabPageMore"}, {Nav::Ir, "cabPageBall"}, {Nav::PostFx, "postFx.chordHold"}, {Nav::PostFx, "postFx.tremolo"}, {Nav::PostFx, "postFx.delay"},
                              {Nav::PostFx, "postFx.reverseDelay"}, {Nav::PostFx, "postFx.reverb"}, {Nav::PostFx, "postFx.shimmer"},
                              {Nav::Creative, "creative.tranceGate"}, {Nav::Creative, "creative.glitch"}, {Nav::Creative, "creative.bitcrusher"}, {Nav::Creative, "creative.radio"}, {Nav::Creative, "creative.cloud"}};
@@ -1934,11 +1925,11 @@ void pages(const juce::File& temp) {
             };
             look(*editor);
         }
-        check(seen == 5 && wrong.isEmpty(), "PG3 the five planned modules stand on their pages, inactive", juce::String(seen) + "; " + wrong.joinIntoString("; "));
+        check(seen == 2 && wrong.isEmpty(), "PG3 the two planned modules stand on their pages, inactive", juce::String(seen) + "; " + wrong.joinIntoString("; "));
     }
 
     { // controls of a page that is not open go on working
-        go(*editor, {Nav::Amp, "ampPageMain"});
+        go(*editor, {Nav::Amp, nullptr});
         set(proc, P::kCompRatio, 8.0f); // the host
         proc.getMidiLearn().set(44, P::kDrtFilter);
         juce::AudioBuffer<float> buf(2, kBlock);
@@ -2463,11 +2454,8 @@ int main(int argc, char** argv) {
             if (page->isVisible() != (tab == Nav::Amp)) wrong.add(Nav::tabLabel(tab));
         }
         nav->onSelectTab(Nav::Amp);
-        button("ampPageMore");
-        if (page->isVisible()) wrong.add("page 2");
-        button("ampPageMain");
-        if (!page->isVisible()) wrong.add("back on page 1");
-        check(wrong.isEmpty(), "GA1 the amp picture is there on page 1 of AMP only", wrong.joinIntoString("; "));
+        if (!page->isVisible()) wrong.add("back on AMP");
+        check(wrong.isEmpty(), "GA1 the amp picture is there on AMP only", wrong.joinIntoString("; "));
 
         wrong.clear();
         for (const bool reopened : {false, true}) {
@@ -2651,7 +2639,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 10, "V1 ten modules, each shown in exactly one place; only FLANGER, PRE-EQ, the IR slots, ALIGN, the IR ball are connected",
+        check(wrong.isEmpty() && cards.size() == 7, "V1 seven modules, each shown in exactly one place; only FLANGER, PRE-EQ, the IR slots, ALIGN and the IR ball are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -2963,6 +2951,7 @@ int main(int argc, char** argv) {
                     const auto a = editor->getLocalArea(b, b->getLocalBounds());
                     // three buttons share the place of two: evenly on CAB (11-ir-sphere)
                     const auto place = tab == Nav::Ir ? juce::Rectangle<int>(juce::String(id) == "cabPageMore" ? 880 : 1004, 697, 118, 26)
+                                       : tab == Nav::Eq ? juce::Rectangle<int>(id == pg.first ? 880 : 1004, 697, 118, 26) // room for the amp row (R63)
                                                       : juce::Rectangle<int>(id == pg.first ? 756 : 942, 697, 180, 26);
                     if (a != place) buttons.add(juce::String(id) + " at " + a.toString());
                     if (selector != nullptr && a.intersects(editor->getLocalArea(selector, selector->getLocalBounds())))
@@ -3019,15 +3008,14 @@ int main(int argc, char** argv) {
         proc.performHousekeeping();
         check(stateOf(proc) == untouched || stateOf(proc) == before, "V9 nothing of this is saved in the project");
 
-        // the amp head on CAB leads to page 1 of AMP, where the head is
+        // the amp head on CAB leads to AMP, where the head is
         close();
-        open(Nav::Amp, "ampPageMore");
         nav->onSelectTab(Nav::Cab);
         if (auto* stack = firstOf<buzzrig::DualSpeakerStack>(*editor)) {
             if (stack->onAmpHeadClicked) stack->onAmpHeadClicked();
             auto* head = byId(*editor, "ampLoadFile");
             check(nav->getActiveTab() == Nav::Amp && head != nullptr && shownUnder(head, editor.get()),
-                  "V10 the amp head on CAB opens the amp channels, not page 2");
+                  "V10 the amp head on CAB opens the AMP tab");
         }
 
         if (shots != juce::File())
@@ -4355,8 +4343,8 @@ int main(int argc, char** argv) {
                     nav->onSelectTab(tab);
                     tick(*editor);
                     juce::StringArray pages;
-                    for (auto* id : {"pitchViewMulti", "pitchViewPedals", "drivePageMore", "ampPageMore", "cabPageBall", "cabPageMore", "eqPageMore",
-                                     "drivePageMain", "ampPageMain", "cabPageMain", "eqPageMain", "postFx.chordHold", "postFx.tremolo", "postFx.delay", "postFx.reverseDelay", "postFx.reverb", "postFx.shimmer", "creative.tranceGate", "creative.glitch", "creative.bitcrusher", "creative.radio", "creative.cloud"})
+                    for (auto* id : {"pitchViewMulti", "pitchViewPedals", "drivePageMore", "cabPageBall", "cabPageMore", "eqPageMore",
+                                     "drivePageMain", "cabPageMain", "eqPageMain", "postFx.chordHold", "postFx.tremolo", "postFx.delay", "postFx.reverseDelay", "postFx.reverb", "postFx.shimmer", "creative.tranceGate", "creative.glitch", "creative.bitcrusher", "creative.radio", "creative.cloud"})
                         if (auto* b = byId(*editor, id); b != nullptr && shownUnder(b, editor.get())) pages.add(id);
                     if (pages.isEmpty()) pages.add({});
                     for (const auto& page : pages) {
@@ -4426,7 +4414,8 @@ int main(int argc, char** argv) {
                 auto* b = dynamic_cast<juce::Button*>(c);
                 mute.add(c->getComponentID() + "/" + (b != nullptr ? b->getButtonText() : c->getTitle()));
             }
-            check(spotTexts.size() == Nav::kTabs + 3 + 3, "TT15a the tabs, the amp / cabinet strip and the speakers have a tip for each place", spotTexts.joinIntoString(" | "));
+            check(spotTexts.size() == Nav::kTabs + 3 + 3 + 3, // and the three planned types (16-ui-amp-cab)
+                   "TT15a the tabs, the amp / cabinet strip and the speakers have a tip for each place", spotTexts.joinIntoString(" | "));
             check(mute.isEmpty(), "TT15 so has every other button, list and knob, shown or not", juce::String(mute.size()) + " without: " + mute.joinIntoString(" "));
             editor->setUiScale(100);
             check(faults.isEmpty(), "TT2 every tip whole, inside the window and off its control at 100, 150 and 200 %", faults.joinIntoString("; ").substring(0, 900));
@@ -4489,7 +4478,7 @@ int main(int argc, char** argv) {
                 picture("section", Nav::Drive, nullptr, "secDrive");
                 picture("knob", Nav::PreFx, "", P::kCompMakeup);
                 picture("steps", Nav::Creative, "creative.tranceGate", "tgStepEditor");
-                picture("corner", Nav::Amp, "ampPageMain", "midiLearn");
+                picture("corner", Nav::Amp, "", "midiLearn");
                 picture("glitch", Nav::Creative, "creative.glitch", P::kGlitchChaos);
                 picture("eq", Nav::Eq, "eqPageMain", "eq65");
                 nav->onSelectTab(Nav::Cab);

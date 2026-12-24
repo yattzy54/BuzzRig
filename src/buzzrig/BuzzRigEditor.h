@@ -498,7 +498,6 @@ private:
     EffectCard preEqCard_{preEqCardSpec()}; // 25-air: ui/AirCard.h
     EffectCard flangerCard_{flangerCardSpec()}; // 25-flanger: ui/FlangerCard.h
 
-    EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};
     EffectCard palmEqCard_{palmEqCardSpec()};
     EffectCard irSlotsCard_{irSlotsCardSpec()}, alignCard_{alignCardSpec()}, secondCabCard_{secondCabCardSpec()};
     ParamDrag ballDrag_; // declared before the ball: closing the window under the hand ends the gesture through it
@@ -510,21 +509,17 @@ private:
         {{"drivePageMain", "OD / DIRT / GRIT / FUZZ", "DRIVE page 1: the four pedals and Pedal NAM"},
          {"drivePageMore", "SAW / NAM / CHAIN", "DRIVE page 2: SAW, the last pedal of the section. NAM capture and the pedal chain are planned and do nothing yet"}},
         2302};
-    PageSwitch ampPages_{ampPage_, canvas_,
-        {{"ampPageMain", "AMP HEAD", "AMP page 1: the amp and its NAM captures"},
-         {"ampPageMore", "NAM / PIEZO / 2ND AMP", "AMP page 2: NAM Amp, Piezo and a second amp. Planned, they do nothing yet"}},
-        2303};
     PageSwitch cabPages_{cabPage_, canvas_,
         {{"cabPageMain", "CAB A / B", "CAB page 1: cabinets A and B. Drop an IR file on the left or the right half to load it"},
          {"cabPageMore", "IR C-F / ALIGN", "CAB page 2: IR slots C to F and Align for all slots that play. A second cab is planned and does nothing yet"},
          {"cabPageBall", "IR BALL", "CAB page 3: the IR ball mixes all slots that play when you turn it"}},
         2304};
     PageSwitch eqPages_{eqPage_, canvas_,
-        {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, American EQ, British Console and British Vintage, and the place of the EQ"},
-         {"eqPageMore", "PALM EQ", "EQ page 2: Palm EQ. Planned, it does nothing yet"}},
+        {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, American EQ, British Console and British Vintage, and the place of the EQ", 118},
+         {"eqPageMore", "PALM EQ", "EQ page 2: Palm EQ. Planned, it does nothing yet", 118}},
         2305};
     juce::Component& driveMain_ = drivePage_; // the section button
-    juce::Component& ampMain_ = ampPages_.page(0);
+    juce::Component& ampMain_ = ampPage_; // one screen: the planned types stand in the row below
     juce::Component& cabMain_ = cabPages_.page(0);
     NamTab namPage_; // CAB pages 2 and 3 are the IR tab
     juce::TextButton namSecBtn_;
