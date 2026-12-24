@@ -68,14 +68,19 @@ public:
     // Saved states < v5 get ampOutput = −trim of their channel so old projects keep their loudness.
     static constexpr std::array<float, kNumChannels> kBuiltinTrimDb = {-1.55f, -10.00f, -8.85f, -8.85f};
 
-    // Sound of the built-in BUZZ (R39). legacy: as in projects saved before 11-buzz-mzero, sample for sample. mzero: after the
-    // Mezzabarba MZero Overdrive. One law for the whole engine; a NAM model in the slot does not depend on it.
+    // Sound of the built-in BUZZ and LEAD (R39). legacy: as in projects saved before 11-buzz-mzero / 11-amp-voices, sample
+    // for sample. mzero: BUZZ after the Mezzabarba MZero Overdrive. singing: LEAD with a long note and a forward midrange.
+    // One law per channel for the whole engine; a NAM model in the slot does not depend on it.
     enum class BuzzLaw { legacy, mzero };
+    enum class LeadLaw { legacy, singing };
     // What a new instance and a factory program get. Back to legacy: that law is off for them, saved projects keep theirs.
     static constexpr BuzzLaw kNewBuzzLaw = BuzzLaw::mzero;
+    static constexpr LeadLaw kNewLeadLaw = LeadLaw::singing;
     // Any thread. During playback the change is heard like a change of the channel: 15 ms fade-in.
     void setBuzzLaw(BuzzLaw law) noexcept { buzzLaw_.store(law, std::memory_order_relaxed); }
+    void setLeadLaw(LeadLaw law) noexcept { leadLaw_.store(law, std::memory_order_relaxed); }
     BuzzLaw getBuzzLaw() const noexcept { return buzzLaw_.load(std::memory_order_relaxed); }
+    LeadLaw getLeadLaw() const noexcept { return leadLaw_.load(std::memory_order_relaxed); }
 
     NamAmpEngine();
     ~NamAmpEngine();
@@ -349,8 +354,8 @@ private:
     using Biquad = BiquadOf<double>;
 
     // The built-in sounds: a legacy voice has the number of its channel, the new ones follow.
-    static constexpr int kVoiceBuzz = kNumChannels;
-    static constexpr int channelOfVoice(int voice) noexcept { return voice == kVoiceBuzz ? 3 : voice; }
+    static constexpr int kVoiceBuzz = kNumChannels, kVoiceLead = kNumChannels + 1;
+    static constexpr int channelOfVoice(int voice) noexcept { return voice == kVoiceBuzz ? 3 : voice == kVoiceLead ? 2 : voice; }
     static constexpr bool isDriveVoice(int voice) noexcept { return voice >= kNumChannels; }
     struct DriveVoice; // constants of a new voice
     static const DriveVoice* driveVoice(int voice) noexcept; // nullptr: a legacy voice
@@ -511,6 +516,7 @@ private:
     std::array<BuiltinTubeState, 2> tubeState_;
 
     std::atomic<BuzzLaw> buzzLaw_{kNewBuzzLaw};
+    std::atomic<LeadLaw> leadLaw_{kNewLeadLaw};
     int lastBuiltinVoice_ = -1; // of the previous block; -1: a NAM model or nothing played
     int lastAmpChannel_ = -1;
     std::array<int, 2> crossfadeSamplesRemaining_{}; // equal, unless one channel had to wait for its core

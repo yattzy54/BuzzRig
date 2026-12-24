@@ -1,0 +1,91 @@
+// buzzrig_amp_voices_test - v3 card 11-amp-voices: the four built-in amps have different characters that fit their names, and
+// the LEAD law with its state marker ampLeadLaw="singing". Exit 0 = all PASS. The bounds are those of
+// iterations/11-amp-voices.md, written before the change; the signals are synthetic, so no files of the owner are needed.
+#include "amp_law_common.h"
+
+int main() {
+    using namespace amplaw;
+    juce::ScopedJuceInitialiser_GUI juceInit;
+    const char* names[] = {"CLEAN", "RHYTHM", "LEAD", "BUZZ"};
+    const auto x = riff(48000.0);
+    const Laws fresh{};
+
+    // Any two of them, at the same Gain and any loudness: 3 dB in the tone, or 2 dB together with other distortion.
+    const auto apart = [&](int a, int b, float gain, const Laws& laws) {
+        const double tone = distance(thirds(amp(x, a, gain, laws)), thirds(amp(x, b, gain, laws)));
+        double squash = 0.0, colour = 0.0;
+        int n = 0, m = 0;
+        for (const double hz : {110.0, 440.0}) {
+            for (const double level : {-48.0, -36.0, -24.0}) {
+                const auto curve = [&](int c) { return toneLevel(c, gain, hz, level, laws) - toneLevel(c, gain, hz, -12.0, laws); };
+                squash += std::pow(curve(a) - curve(b), 2.0);
+                ++n;
+            }
+            for (const double level : {-36.0, -18.0})
+                for (int h = 2; h <= 7; ++h, ++m)
+                    colour += std::pow(std::max(harmonic(a, gain, hz, level, h, laws), -60.0) - std::max(harmonic(b, gain, hz, level, h, laws), -60.0), 2.0);
+        }
+        squash = std::sqrt(squash / n);
+        colour = std::sqrt(colour / m);
+        return std::pair(tone >= 3.0 || (tone >= 2.0 && (squash >= 3.0 || colour >= 6.0)),
+                         num(tone) + " dB tone, " + num(squash) + " compression, " + num(colour) + " harmonics");
+    };
+    for (const float gain : {3.0f, 5.0f, 8.0f})
+        for (int a = 0; a < 4; ++a)
+            for (int b = a + 1; b < 4; ++b) {
+                const auto [ok, text] = apart(a, b, gain, fresh);
+                check(ok, juce::String(names[a]) + " and " + names[b] + " at Gain " + num(gain, 0), text);
+            }
+    {
+        const auto [ok, text] = apart(LEAD, BUZZ, 5.0f, {Engine::BuzzLaw::legacy, Engine::LeadLaw::legacy});
+        check(!ok, "the bound tells the old LEAD and BUZZ apart from different amps", text);
+    }
+
+    // Roles, Gain 5.
+    std::array<Thirds, 4> t;
+    for (int c = 0; c < 4; ++c) t[static_cast<size_t>(c)] = thirds(amp(x, c, 5.0f, fresh));
+    const auto mid = [&](int c) { return share(t[static_cast<size_t>(c)], 490.0, 1650.0); };
+    const auto top = [&](int c) { return share(t[static_cast<size_t>(c)], 4900.0, 8200.0); };
+    check(mid(LEAD) >= std::max(mid(RHYTHM), mid(BUZZ)) + 1.0, "LEAD has the strongest midrange", num(mid(LEAD)) + " dB, RHYTHM " + num(mid(RHYTHM)) + ", BUZZ " + num(mid(BUZZ)));
+    check(top(LEAD) <= top(BUZZ) - 4.0, "LEAD has a smoother top than BUZZ", num(top(LEAD)) + " dB, BUZZ " + num(top(BUZZ)));
+    const auto squash = [&](int c) { return toneLevel(c, 5.0f, 82.5, -12.0, fresh) - toneLevel(c, 5.0f, 82.5, -48.0, fresh); };
+    check(squash(RHYTHM) >= std::max(squash(LEAD), squash(BUZZ)) + 6.0, "RHYTHM follows the hand more than LEAD and BUZZ",
+          num(squash(RHYTHM), 1) + " dB, LEAD " + num(squash(LEAD), 1) + ", BUZZ " + num(squash(BUZZ), 1));
+    for (const float gain : {3.0f, 5.0f}) {
+        double thd = 0.0;
+        for (int h = 2; h <= 9; ++h) thd += std::pow(10.0, harmonic(CLEAN, gain, 220.0, -24.0, h) / 10.0);
+        const double linear = toneLevel(CLEAN, gain, 220.0, -24.0) - toneLevel(CLEAN, gain, 220.0, -48.0);
+        check(10.0 * std::log10(thd) <= -26.0 && std::abs(linear - 24.0) <= 1.5, "CLEAN is clean at Gain " + num(gain, 0),
+              num(10.0 * std::log10(thd), 1) + " dB THD at -24 dBFS, 24 dB in give " + num(linear, 1));
+    }
+    // A dying note, 330 Hz: what is left of it after 1.5 s against 50 ms.
+    const auto note = [] {
+        Out y(96000);
+        for (size_t i = 0; i < y.size(); ++i) {
+            const double s = static_cast<double>(i) / 48000.0;
+            for (int k = 1; k <= 6; ++k) y[i] += static_cast<float>(0.1 * std::min(1.0, s / 0.002) * std::sin(2.0 * kPi * 330.0 * k * s + k) / k * std::exp(-s * (1.6 + 0.9 * k)));
+        }
+        return y;
+    }();
+    const auto held = [&](int c, float gain, const Laws& laws) {
+        const auto y = amp(note, c, gain, laws);
+        return rmsDb(y, 72000, 73440) - rmsDb(y, 2400, 3840);
+    };
+    check(held(LEAD, 5.0f, fresh) >= -1.0, "LEAD holds a note for 1.5 s", num(held(LEAD, 5.0f, fresh)) + " dB");
+    for (const float gain : {3.0f, 5.0f, 8.0f}) {
+        const double lead = held(LEAD, gain, fresh), was = held(LEAD, gain, {Engine::BuzzLaw::legacy, Engine::LeadLaw::legacy}), rhythm = held(RHYTHM, gain, fresh);
+        check(lead >= std::max(was, rhythm) - 0.1, "LEAD holds it no less than before and than RHYTHM, Gain " + num(gain, 0), num(lead) + " dB, before " + num(was) + ", RHYTHM " + num(rhythm));
+    }
+    // One loudness: the three driven amps on the riff.
+    std::array<double, 4> level{};
+    for (int c = 0; c < 4; ++c) level[static_cast<size_t>(c)] = rmsDb(amp(x, c, 5.0f, fresh), 0, x.size());
+    std::cout << "level: " << level[0] << " " << level[1] << " " << level[2] << " " << level[3] << "\n";
+
+    const Law law{"LEAD", LEAD, {Engine::BuzzLaw::mzero, Engine::LeadLaw::singing}, {Engine::BuzzLaw::mzero, Engine::LeadLaw::legacy}, "ampLeadLaw", "singing",
+                  {-1.803, 0.076, 6.227, 10.581, 10.616, 7.821, 11.190, 8.963, 1.799, 0.843, -0.096, -2.416, -1.769, -1.284, -2.754, -2.837, -4.632, -5.994, -7.792, -10.103, -16.635}, -21.555,
+                  {-1.870, -3.436, 0.082, 3.360, 3.656, 1.717, 6.613, 7.634, 5.364, 8.335, 6.734, 3.610, 1.126, 2.443, 0.952, -2.908, -3.966, -6.669, -8.827, -10.703, -13.249}, -24.828,
+                  {3, 6, 13}};
+    checkEngine(law);
+    checkState(law);
+    return finish();
+}

@@ -6,7 +6,7 @@
 int main() {
     using namespace amplaw;
     juce::ScopedJuceInitialiser_GUI juceInit;
-    const Laws fresh{Engine::BuzzLaw::mzero}, old{Engine::BuzzLaw::legacy};
+    const Laws fresh{Engine::BuzzLaw::mzero, Engine::LeadLaw::legacy}, old{Engine::BuzzLaw::legacy, Engine::LeadLaw::legacy};
 
     // The reference on the riff of amp_law_common.h, thirds 80 Hz .. 8 kHz without their mean.
     const Thirds mzero{1.25, -0.31, 3.50, 6.76, 6.21, 3.54, 7.06, 5.18, 0.80, 0.51, -1.00, -3.59, -0.19, -0.82, -1.97, -2.13, -2.84, -3.91, -4.91, -5.70, -7.45};

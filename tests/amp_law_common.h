@@ -1,4 +1,4 @@
-// For buzzrig_buzz_mzero_test and the tests of other amp laws: a fixed riff, figures of the built-in amps and the checks
+// Shared by buzzrig_buzz_mzero_test and buzzrig_amp_voices_test: a fixed riff, figures of the built-in amps and the checks
 // every new law has to pass (engine and state marker). No files of the owner, no host.
 #pragma once
 
@@ -53,6 +53,7 @@ inline double toDb(double v) { return 20.0 * std::log10(std::max(v, 1.0e-12)); }
 
 struct Laws {
     Engine::BuzzLaw buzz = Engine::BuzzLaw::mzero;
+    Engine::LeadLaw lead = Engine::kNewLeadLaw;
 };
 
 // ---- signals ---------------------------------------------------------------------------------------------------------
@@ -84,6 +85,7 @@ struct Amp {
     double sr;
     Amp(Laws laws, double rate = 48000.0, int maxBlock = 4096) : sr(rate) {
         e.setBuzzLaw(laws.buzz);
+        e.setLeadLaw(laws.lead);
         e.prepare(sr, maxBlock);
     }
     void play(Out& out, const Out& x, int channel, float gain, const std::vector<int>& blocks) {
@@ -345,7 +347,7 @@ inline void checkEngine(const Law& law) {
             Amp a(law.old, sr);
             const Out quiet(8192, 0.0f);
             Out out;
-            const auto laws = [&](const Laws& l) { a.e.setBuzzLaw(l.buzz); };
+            const auto laws = [&](const Laws& l) { a.e.setBuzzLaw(l.buzz); a.e.setLeadLaw(l.lead); };
             a.play(out, quiet, law.channel, gain, {512});
             laws(law.fresh);
             a.play(out, quiet, law.channel, gain, {512});
@@ -381,6 +383,7 @@ inline void checkEngine(const Law& law) {
             a.play(out, tone, byLaw ? law.channel : RHYTHM, 5.0f, {64});
             const auto at = out.size();
             a.e.setBuzzLaw(law.fresh.buzz);
+            a.e.setLeadLaw(law.fresh.lead);
             a.play(out, tone, law.channel, 5.0f, {64});
             fades = fades && peakOf({out.begin() + static_cast<std::ptrdiff_t>(at), out.begin() + static_cast<std::ptrdiff_t>(at) + 48}) <= 0.1 * peakOf(out, at + 9600);
             return std::pair(maxStep(out, at, at + 9600), maxStep(out, at + 9600, out.size()));

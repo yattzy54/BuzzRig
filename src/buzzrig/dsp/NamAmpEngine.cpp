@@ -152,7 +152,7 @@ void NamAmpEngine::BiquadOf<Sample>::setLPF(double sr, double freq, double q) {
 // New built-in voices (R39)
 // ============================================================================
 
-// Fitted to measurements, see iterations/11-buzz-mzero.md. Frequencies in Hz, gains in dB.
+// Fitted to measurements, see iterations/11-buzz-mzero.md and 11-amp-voices.md. Frequencies in Hz, gains in dB.
 struct NamAmpEngine::DriveVoice {
     struct Peak { double freq, q, gainDb; };
     double inputHpf, inputHpfQ; // before everything, in the tone stack
@@ -174,7 +174,13 @@ const NamAmpEngine::DriveVoice* NamAmpEngine::driveVoice(int voice) noexcept {
         {84.2, 5360, 21.7, 5560},
         53.4, 0.918, {{{71.6, 1.69, 1.33}, {467, 0.332, -9.81}, {4130, 0.546, -2.4}}},
         13700, 0.943, -4.9};
-    return voice == kVoiceBuzz ? &buzz : nullptr;
+    static constexpr DriveVoice lead{
+        20.4, 0.419, {931, 0.303, 17.58}, 4740,
+        {37.19, 14.59, 0.15}, {0.04, 0.12, 0.14}, {0.4, 0.46, 0.03},
+        {24, 13300, 20.8, 4510},
+        67, 0.43, {{{189, 1.2, -2.66}, {307, 0.642, -5.91}, {4210, 0.511, -5.29}}},
+        19400, 0.796, -6.35};
+    return voice == kVoiceBuzz ? &buzz : voice == kVoiceLead ? &lead : nullptr;
 }
 
 void NamAmpEngine::DriveStages::reset() noexcept {
@@ -1366,7 +1372,8 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
             justSwappedActive = true;
     }
 
-    const int voice = activeAmpChannel == 3 && getBuzzLaw() == BuzzLaw::mzero ? kVoiceBuzz : activeAmpChannel;
+    const int voice = activeAmpChannel == 3 && getBuzzLaw() == BuzzLaw::mzero ? kVoiceBuzz
+                    : activeAmpChannel == 2 && getLeadLaw() == LeadLaw::singing ? kVoiceLead : activeAmpChannel;
 
     // The 15 ms fade-in is for changes during playback. The first block after prepare() has nothing to change from,
     // even if its model was published after prepare().

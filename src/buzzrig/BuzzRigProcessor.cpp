@@ -673,9 +673,9 @@ ParamValues operator+(ParamValues a, const ParamValues& b) {
 const std::vector<FactoryProgram>& factoryPrograms() {
     using G = ProgramGroup;
     static const std::vector<FactoryProgram> programs{
-        {"Modern Rhythm (High-Gain)", G::Rhythm, 0.3f,
+        {"Modern Rhythm (High-Gain)", G::Rhythm, -1.1f,
          {{param::kOdOn, 1.0f}, {param::kOdDrive, 1.2f}, {param::kOdTone, 6.4f}, {param::kOdLevel, 7.8f},
-          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.2f}, {param::kAmpBass, 5.2f}, {param::kAmpMid, 5.5f},
+          {param::kAmpChannel, 3.0f}, {param::kAmpGain, 6.2f}, {param::kAmpBass, 5.2f}, {param::kAmpMid, 5.5f},
           {param::kAmpTreble, 6.2f}, {param::kAmpPresence, 6.0f}, {param::kAmpDepth, 5.6f}, {param::kAmpMaster, 5.5f},
           {param::kEqBand[1], -1.8f}, {param::kEqBand[4], 1.5f}, {param::kEqBand[6], 1.8f}}},
         {"Crunch Rhythm (Tight)", G::Rhythm, -1.0f,
@@ -689,14 +689,14 @@ const std::vector<FactoryProgram>& factoryPrograms() {
           {param::kAmpBright, 1.0f},
           {param::kDlyOn, 1.0f}, {param::kDlyTime, 440.0f}, {param::kDlyFb, 62.0f}, {param::kDlyMix, 24.0f},
           {param::kRevOn, 1.0f}, {param::kRevDecay, 7.8f}, {param::kRevMix, 44.0f}, {param::kRevShimmer, 52.0f}}},
-        {"Octave Dive (Bend +2 Oct)", G::Lead, -0.2f,
+        {"Octave Dive (Bend +2 Oct)", G::Lead, 0.3f,
          {{param::kWowOn, 1.0f}, {param::kWowMode, 0.0f},
           {param::kOdOn, 1.0f}, {param::kOdDrive, 1.5f}, {param::kOdLevel, 8.0f},
-          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.8f}, {param::kAmpMid, 6.0f}, {param::kAmpTreble, 6.2f}}},
-        {"Drop C Chug (-4 st + Doubler)", G::Breakdown, -0.6f,
+          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.8f}, {param::kAmpMid, 5.0f}, {param::kAmpTreble, 6.2f}}},
+        {"Drop C Chug (-4 st + Doubler)", G::Breakdown, -2.3f,
          {{param::kTranspose, -4.0f}, {param::kChug, 100.0f}, {param::kDoublerOn, 1.0f}, {param::kDoublerSprd, 13.4f},
           {param::kOdOn, 1.0f}, {param::kOdDrive, 1.0f}, {param::kOdTone, 6.8f}, {param::kOdLevel, 8.2f},
-          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.4f}, {param::kAmpBass, 4.8f}, {param::kAmpMid, 5.8f},
+          {param::kAmpChannel, 3.0f}, {param::kAmpGain, 6.4f}, {param::kAmpBass, 4.8f}, {param::kAmpMid, 5.8f},
           {param::kAmpTreble, 6.4f}, {param::kAmpPresence, 6.5f},
           {param::kEqBand[0], -2.5f}, {param::kEqBand[2], -2.0f}, {param::kEqBand[5], 2.2f}}},
         {"Octave Doom Wall (OCT Sub)", G::Breakdown, -0.7f,
@@ -704,12 +704,12 @@ const std::vector<FactoryProgram>& factoryPrograms() {
           {param::kDrtOn, 1.0f}, {param::kDrtDist, 5.8f}, {param::kDrtFilter, 6.0f}, {param::kDrtLevel, 6.2f},
           {param::kAmpChannel, 1.0f}, {param::kAmpGain, 6.2f}, {param::kAmpDepth, 6.8f},
           {param::kRevOn, 1.0f}, {param::kRevDecay, 6.0f}, {param::kRevMix, 22.0f}, {param::kRevShimmer, 15.0f}}},
-        {"Soaring Tape Lead (DLY/REV)", G::Lead, 0.5f,
+        {"Soaring Tape Lead (DLY/REV)", G::Lead, 0.2f,
          {{param::kOdOn, 1.0f}, {param::kOdDrive, 2.4f}, {param::kOdTone, 6.0f}, {param::kOdLevel, 7.6f},
-          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 7.4f}, {param::kAmpMid, 6.5f}, {param::kAmpTreble, 6.2f},
+          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 7.4f}, {param::kAmpMid, 5.0f}, {param::kAmpTreble, 6.2f},
           {param::kDlyOn, 1.0f}, {param::kDlyTime, 410.0f}, {param::kDlyFb, 58.0f}, {param::kDlyDrive, 5.5f}, {param::kDlyMix, 22.0f},
           {param::kRevOn, 1.0f}, {param::kRevDecay, 6.2f}, {param::kRevMix, 26.0f}, {param::kRevShimmer, 20.0f}}},
-        {"TONE3000 Neutral Rig (Noon EQ)", G::UserModel, 3.1f,
+        {"TONE3000 Neutral Rig (Noon EQ)", G::UserModel, 4.3f,
          {{param::kAmpChannel, 2.0f}, {param::kAmpGain, 5.0f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 5.0f},
           {param::kAmpTreble, 5.0f}, {param::kAmpPresence, 5.0f}, {param::kAmpDepth, 5.0f}, {param::kAmpMaster, 5.0f},
           {param::kAmpUseNam, 1.0f}}, true},
@@ -730,11 +730,11 @@ const std::vector<FactoryProgram>& factoryPrograms() {
           {param::kPreEqFreq[2], 2400.0f}, {param::kPreEqQ[2], 1.0f}, {param::kPreEqGain[2], 3.0f},
           {param::kAmpChannel, 3.0f}, {param::kAmpGain, 5.6f}, {param::kAmpBass, 5.4f}, {param::kAmpMid, 5.2f},
           {param::kAmpTreble, 5.8f}, {param::kAmpPresence, 5.8f}, {param::kAmpDepth, 5.8f}}},
-        {"Sub Drop Breakdown (SUB)", G::Breakdown, -0.2f,
+        {"Sub Drop Breakdown (SUB)", G::Breakdown, -1.7f,
          {{param::kTranspose, -5.0f}, {param::kChug, 85.0f}, {param::kSubLevel, 55.0f},
           {param::kDoublerOn, 1.0f}, {param::kDoublerSprd, 11.0f}, {param::kDoublerLayout, 1.0f},
           {param::kOdOn, 1.0f}, {param::kOdDrive, 0.8f}, {param::kOdTone, 6.6f}, {param::kOdLevel, 8.4f},
-          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.0f}, {param::kAmpBass, 4.6f}, {param::kAmpMid, 5.6f},
+          {param::kAmpChannel, 3.0f}, {param::kAmpGain, 6.0f}, {param::kAmpBass, 4.6f}, {param::kAmpMid, 5.6f},
           {param::kAmpTreble, 6.2f}, {param::kAmpPresence, 6.4f},
           {param::kEqPosition, 1.0f}, {param::kEqBand[2], -2.0f}, {param::kEqBand[6], 1.5f}}},
         {"Stutter Breakdown (Gate Pattern)", G::Breakdown, 1.2f,
@@ -744,11 +744,11 @@ const std::vector<FactoryProgram>& factoryPrograms() {
           {param::kAmpChannel, 3.0f}, {param::kAmpGain, 5.6f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 5.4f},
           {param::kAmpTreble, 6.0f}, {param::kAmpPresence, 6.0f}}
           + gatePattern({1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f})},
-        {"Smooth Lead (Comp + Hall)", G::Lead, 1.1f,
+        {"Smooth Lead (Comp + Hall)", G::Lead, 1.4f,
          {{param::kCompOn, 1.0f}, {param::kCompMode, 1.0f}, {param::kCompThresh, -34.0f}, {param::kCompRatio, 4.0f},
           {param::kCompAttack, 12.0f}, {param::kCompRelease, 180.0f}, {param::kCompMix, 80.0f}, {param::kCompMakeup, 4.0f},
           {param::kOdOn, 1.0f}, {param::kOdDrive, 3.2f}, {param::kOdTone, 5.0f}, {param::kOdLevel, 7.0f},
-          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.6f}, {param::kAmpBass, 5.4f}, {param::kAmpMid, 7.0f},
+          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 6.6f}, {param::kAmpBass, 5.4f}, {param::kAmpMid, 5.0f},
           {param::kAmpTreble, 5.2f}, {param::kAmpPresence, 5.2f},
           {param::kDlyOn, 1.0f}, {param::kDlyTime, 460.0f}, {param::kDlyFb, 36.0f}, {param::kDlyMix, 20.0f}, {param::kDlyDuck, 45.0f},
           {param::kRevOn, 1.0f}, {param::kRevMode, 2.0f}, {param::kRevDecay, 5.0f}, {param::kRevMix, 22.0f},
@@ -3563,7 +3563,8 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
             p->setValueNotifyingHost(normalised);
     cabEngine_.setCleanLaw(DualCabIR::CleanLaw::fit); // the cabinets belong to the program, also in an old project (11-cln-cab)
     cabEngine_.setLevelLaw(DualCabIR::LevelLaw::rate); // and their level (11-cab-96k)
-    ampEngine_.setBuzzLaw(NamAmpEngine::kNewBuzzLaw); // and so does the BUZZ amp (11-buzz-mzero)
+    ampEngine_.setBuzzLaw(NamAmpEngine::kNewBuzzLaw); // and so do the built-in amps (11-buzz-mzero, 11-amp-voices)
+    ampEngine_.setLeadLaw(NamAmpEngine::kNewLeadLaw);
     setProgramCab(0, program.cabA, program.userModels);
     setProgramCab(1, program.cabB, program.userModels);
     cabEngine_.applyLaws();
@@ -3616,8 +3617,10 @@ BuzzRigProcessor::ProgramStatus BuzzRigProcessor::getProgramStatus() {
     if (cabEngine_.getLevelLaw() != DualCabIR::LevelLaw::rate && DualCabIR::levelLawMatters(getSampleRate()))
         status.modified = true; // selected again, both cabinets play at another level
     const auto channel = std::find_if(program.values.begin(), program.values.end(), [](const auto& v) { return juce::String(v.first) == param::kAmpChannel; });
-    if (channel != program.values.end() && channel->second == 3.0f && ampEngine_.getBuzzLaw() != NamAmpEngine::kNewBuzzLaw)
-        status.modified = true; // the same for the BUZZ amp before 11-buzz-mzero
+    if (channel != program.values.end()
+        && ((channel->second == 3.0f && ampEngine_.getBuzzLaw() != NamAmpEngine::kNewBuzzLaw)
+            || (channel->second == 2.0f && ampEngine_.getLeadLaw() != NamAmpEngine::kNewLeadLaw)))
+        status.modified = true; // the same for the BUZZ and LEAD amps before R39
     return status;
 }
 
@@ -3890,6 +3893,8 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
         xml->setAttribute("cabLevelLaw", "rate"); // absent = the cabinets are louder above 48 kHz (11-cab-96k)
     if (ampEngine_.getBuzzLaw() == NamAmpEngine::BuzzLaw::mzero)
         xml->setAttribute("ampBuzzLaw", "mzero"); // absent = the BUZZ amp before 11-buzz-mzero
+    if (ampEngine_.getLeadLaw() == NamAmpEngine::LeadLaw::singing)
+        xml->setAttribute("ampLeadLaw", "singing"); // absent = the LEAD amp before 11-amp-voices
     if (const int program = currentProgram_.load(std::memory_order_relaxed); program >= 0)
         xml->setAttribute(kProgramAttribute, program); // absent = none: such states stay byte-identical to before
 
@@ -4208,7 +4213,9 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     cabEngine_.setLevelLaw(xmlState->getStringAttribute("cabLevelLaw") == "rate" ? DualCabIR::LevelLaw::rate : DualCabIR::LevelLaw::legacy);
     xmlState->removeAttribute("cabLevelLaw");
     ampEngine_.setBuzzLaw(xmlState->getStringAttribute("ampBuzzLaw") == "mzero" ? NamAmpEngine::BuzzLaw::mzero : NamAmpEngine::BuzzLaw::legacy);
+    ampEngine_.setLeadLaw(xmlState->getStringAttribute("ampLeadLaw") == "singing" ? NamAmpEngine::LeadLaw::singing : NamAmpEngine::LeadLaw::legacy);
     xmlState->removeAttribute("ampBuzzLaw");
+    xmlState->removeAttribute("ampLeadLaw");
     for (int i = 0; i < DualCabIR::kNumSlots; ++i)
         startCabPick(i);
     std::array<bool, DualCabIR::kNumSlots> named{};
@@ -4531,7 +4538,7 @@ bool BuzzRigProcessor::isRigLive(const juce::XmlElement& rig) {
             return false;
     }
     const auto live = createRigXml(false);
-    for (const char* law : {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw"})
+    for (const char* law : {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw", "ampLeadLaw"})
         if (rig.getStringAttribute(law) != live->getStringAttribute(law))
             return false;
     for (const char* slots : {"NAM_SLOTS", "PEDAL_NAM", "CAB_SLOTS"}) {

@@ -1022,6 +1022,17 @@ target_link_libraries(buzzrig_buzz_mzero_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Four different built-in amps and the LEAD law with its state marker, engine and processor (v3 11-amp-voices).
+add_executable(buzzrig_amp_voices_test tests/buzzrig_amp_voices_test.cpp)
+target_include_directories(buzzrig_amp_voices_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_amp_voices_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_amp_voices_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # Nothing old is played when a switched off section returns on silence, in the real processor (v3 07-od-stale).
 add_executable(buzzrig_stale_sections_test tests/buzzrig_stale_sections_test.cpp)
 target_include_directories(buzzrig_stale_sections_test PRIVATE

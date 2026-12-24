@@ -426,8 +426,9 @@ int main(int argc, char** argv) {
     }
 
     { // ---------------- mono rig, PRE: both hard-panned voices reach the amp
+        // CLEAN at Gain 0: the level of the voice is measured behind the amp, and LEAD and BUZZ of 11-amp-voices are 9 to 18 dB quieter there.
         const auto play = [](float voices, float detune, float mono) {
-            auto r = std::make_unique<Rig>(both(kFull, [=](BuzzRigProcessor& p) { set(p, P::kStereoIn, mono > 0 ? 0.0f : 1.0f); voicesOn(p, {8, 1, voices, detune, 100, 1, 0, 0}); set(p, P::kDlyOn, 0.0f); set(p, P::kRevOn, 0.0f); set(p, P::kAmpGain, 0.0f); }));
+            auto r = std::make_unique<Rig>(both(kFull, [=](BuzzRigProcessor& p) { set(p, P::kAmpChannel, 0.0f); set(p, P::kStereoIn, mono > 0 ? 0.0f : 1.0f); voicesOn(p, {8, 1, voices, detune, 100, 1, 0, 0}); set(p, P::kDlyOn, 0.0f); set(p, P::kRevOn, 0.0f); set(p, P::kAmpGain, 0.0f); }));
             r->input = Input::Tone;
             r->render(48000, 512);
             return r;
