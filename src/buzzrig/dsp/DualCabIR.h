@@ -276,7 +276,7 @@ private:
     static juce::String readIr(const juce::File& irFile, IrData& out);
     static bool readIr(juce::AudioFormatReader& reader, IrData& out);
     IrData builtinIr(int builtinPresetIndex);
-    juce::AudioBuffer<float> microphoneIr(const IrData& file, double sampleRate, LevelLaw levelLaw);
+    juce::AudioBuffer<float> microphoneIr(const IrData& file, double sampleRate, double trimDb);
     void publishLocked(CabUnit& cab, IrData&& data);
     std::unique_ptr<juce::dsp::Convolution> build(const IrData& ir, int blockSize);
     std::unique_ptr<juce::dsp::Convolution> convolve(const IrData& ir, double sampleRate, int blockSize);

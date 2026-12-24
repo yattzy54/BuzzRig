@@ -10,6 +10,8 @@
 //   * what the page calls playing is what is heard: the output equals the one with exactly these slots on (S);
 //   * a project whose file is gone names the file and says so, until another one is loaded or the slot is cleared (M);
 //   * opening the window changes no byte of the state and no sample (O);
+//   * with LINK on a click on an amp swaps Cab A for the cabinet of that amp, unless A holds a microphone or a file of the user, also
+//     one that is still read or is gone; with LINK off A always stays; Cab B is never touched (L, R101);
 //   * in all of these states, at 100, 150 and 200 %: everything inside the window, nothing on top of anything, texts whole (G).
 
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -19,6 +21,7 @@
 
 #include "buzzrig/BuzzRigEditor.h"
 #include "buzzrig/BuzzRigProcessor.h"
+#include "buzzrig/ui/GlassAmpSelector.h"
 
 #include <CoreFoundation/CoreFoundation.h>
 
@@ -569,6 +572,90 @@ int main(int argc, char** argv) {
         const juce::StringArray expected{"PLAYS / Mesa 4x12 V30 SM57 cap edge 2 cm off axis take 07", "SILENT: SOLO ON C / Room", "EMPTY / DROP WAV, AIFF OR FLAC / OR CLICK TO CHOOSE",
                                          "MUTED / Fender 1x12 U87", "NOW PLAYING: C", "NOT HEARD: MUTED", "NOT HEARD: SOLO ON C", "CAB IS OFF", "CAB SECTION IS OFF"};
         check(says == expected && longest == "SILENT: SOLO ON A B C D F / Greenback R121", "S2 a silent slot says what silences it, on both pages", says.joinIntoString(" | "));
+    }
+
+    { // ---- L: AMP/CAB LINK ----
+        const auto click = [](Rig& rig, int amp) {
+            auto* selector = firstOf<buzzrig::GlassAmpSelector>(*rig.editor);
+            const auto at = buzzrig::GlassAmpSelector::ampArea(amp).getCentre().toFloat();
+            selector->mouseDown(mouseAt(*selector, at, at));
+        };
+        const auto amps = [&](Rig& rig, const std::function<bool(int)>& right) {
+            bool ok = true;
+            const int b = rig.proc.getCabSlotInfo(1).builtinPreset;
+            for (int amp : {0, 1, 3, 2, 0}) {
+                click(rig, amp);
+                rig.wait();
+                ok = ok && juce::roundToInt(get(rig.proc, P::kAmpChannel)) == amp && right(amp) && rig.proc.getCabSlotInfo(1).builtinPreset == b;
+            }
+            return ok;
+        };
+        const auto holds = [](Rig& rig, int preset) { const auto i = rig.proc.getCabSlotInfo(0); return !i.isCustomIr && i.builtinPreset == preset; };
+        const auto holdsFile = [](Rig& rig, const juce::File& f) { const auto i = rig.proc.getCabSlotInfo(0); return i.isCustomIr && i.filePath == f.getFullPathName(); };
+        {
+            Rig rig;
+            rig.open();
+            check(get(rig.proc, P::kAmpCabLink) > 0.5f && amps(rig, [&](int amp) { return holds(rig, amp); }), "L1 the cabinets of the amps follow the amp");
+            bool kept = true;
+            for (int mic = DualCabIR::kNumComputedPresets; mic < DualCabIR::kNumBuiltinPresets; ++mic) {
+                rig.proc.selectCabPreset(0, mic);
+                kept = kept && amps(rig, [&](int) { return holds(rig, mic); });
+            }
+            check(kept, "L2 each of the six microphones stays");
+            rig.proc.selectCabPreset(0, 1);
+            check(amps(rig, [&](int amp) { return holds(rig, amp); }), "L3 a cabinet of an amp again: it follows again");
+            set(rig.proc, P::kAmpCabLink, 0.0f);
+            rig.proc.selectCabPreset(0, 1);
+            check(amps(rig, [&](int) { return holds(rig, 1); }), "L4 LINK off: nothing follows");
+        }
+        {
+            Rig rig;
+            rig.open();
+            const auto big = dir.getChildFile("Big.wav"); // its fingerprint takes a while to read
+            good[0].copyFileTo(big);
+            {
+                juce::FileOutputStream more(big);
+                const juce::MemoryBlock zeros(1 << 20, true);
+                for (int i = 0; i < 64; ++i) more.write(zeros.getData(), zeros.getSize());
+            }
+            rig.proc.loadCabIrFileAsync(0, big);
+            const bool before = rig.proc.isCabIrLoadPending(0) && !rig.proc.getCabSlotInfo(0).isCustomIr;
+            click(rig, 0);
+            const bool after = rig.proc.isCabIrLoadPending(0);
+            rig.wait();
+            check(before && after && holdsFile(rig, big), "L5 a file that is still read stays, and arrives", juce::String(static_cast<int>(before)) + juce::String(static_cast<int>(after)));
+            check(amps(rig, [&](int) { return holdsFile(rig, big); }), "L6 and stays once it is in");
+            const auto state = stateOf(rig.proc);
+            rig.proc.selectCabPreset(0, 1);
+            check(amps(rig, [&](int amp) { return holds(rig, amp); }), "L10 the amp BUZZ puts its own cabinet too, not the IR of before");
+            big.deleteFile();
+            Rig lost(&state);
+            lost.open();
+            const auto error = lost.proc.getCabSlotError(0);
+            check(error.isNotEmpty() && amps(lost, [&](int) { return lost.proc.getCabSlotError(0) == error && holds(lost, 2); }) && lost.proc.getMissingFiles().size() == 1,
+                  "L7 the link to a file that is gone stays", error);
+            lost.proc.copyAbSide(0); // A over the empty B
+            lost.wait();
+            const auto places = [&lost] {
+                juce::StringArray all;
+                for (const auto& m : lost.proc.getMissingFiles()) all.addArray(m.places);
+                return all.joinIntoString("+");
+            };
+            const auto two = places();
+            const bool stays = amps(lost, [&](int) { return lost.proc.getCabSlotError(0) == error; });
+            lost.proc.selectCabPreset(0, 1);
+            const auto one = places();
+            const bool follows = amps(lost, [&](int amp) { return holds(lost, amp); });
+            check(two == "RIG A CAB A+RIG B CAB A" && stays && one == "RIG B CAB A" && follows, "L8 with two sides only the file of the playing one counts",
+                  lost.proc.getAbStatus().error + "; " + two + ", " + one + ", " + juce::String(static_cast<int>(stays)) + juce::String(static_cast<int>(follows)));
+        }
+        {
+            Rig rig;
+            rig.open();
+            rig.proc.loadCabIrFileAsync(0, broken);
+            rig.wait();
+            check(rig.proc.getCabSlotError(0).isNotEmpty() && amps(rig, [&](int amp) { return holds(rig, amp); }), "L9 a file that could not be read is no choice: the cabinets follow");
+        }
     }
 
     { // ---- M: a project whose file is gone ----

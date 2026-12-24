@@ -148,6 +148,10 @@ double energyOf(const juce::AudioBuffer<float>& ir) {
     return sum;
 }
 
+// By ear a microphone is to be as loud as the mean of the computed cabinets (R102). Equal energy leaves the warm ones louder, more
+// so on CLEAN than on a driven amp: each trim is the middle between the amps, measured on seven DI (11-cab-mics).
+constexpr std::array<double, DualCabIR::kNumBuiltinPresets - DualCabIR::kNumComputedPresets> kMicrophoneTrimDb{-0.8, -0.3, -0.2, -1.4, -2.1, -2.4};
+
 double builtinTarget() { return 0.38 * std::pow(10.0, static_cast<double>(DualCabIR::kBuiltinLevelTrimDb) / 20.0); }
 
 // The microphone cabinets in the order of getBuiltinName(), as exported at 96 kHz: down from there the engine changes the response least.
@@ -540,19 +544,20 @@ DualCabIR::IrData DualCabIR::builtinIr(int builtinPresetIndex) {
     if (builtinPresetIndex >= kNumComputedPresets) {
         IrData file;
         if (const auto reader = microphoneFile(builtinPresetIndex - kNumComputedPresets); reader != nullptr && readIr(*reader, file))
-            return {microphoneIr(file, sampleRate_, level), sampleRate_, false, clean, level};
+            return {microphoneIr(file, sampleRate_, kMicrophoneTrimDb[static_cast<size_t>(builtinPresetIndex - kNumComputedPresets)]), sampleRate_, false, clean, level};
         builtinPresetIndex = kNumComputedPresets - 1;
     }
     return {synthesizeCabinetIR(builtinPresetIndex, sampleRate_, clean, level), sampleRate_, false, clean, level};
 }
 
-// Trimmed and brought to the rate like any other IR file, then as loud as synthesizeCabinetIR() makes the computed ones.
-juce::AudioBuffer<float> DualCabIR::microphoneIr(const IrData& file, double sampleRate, LevelLaw levelLaw) {
+// Trimmed and brought to the rate like any other IR file, then given the energy of the computed ones and the trim, both at
+// 48 kHz. At the other rates it is as loud as there.
+juce::AudioBuffer<float> DualCabIR::microphoneIr(const IrData& file, double sampleRate, double trimDb) {
     constexpr int kBlock = 1024;
     auto ir = readOut(convolve(file, sampleRate, kBlock), 1, kBlock);
-    double gain = builtinTarget() / std::sqrt(energyOf(ir));
-    if (levelLaw == LevelLaw::rate && levelLawMatters(sampleRate))
-        gain = std::sqrt(guitarBandPower(microphoneIr(file, 48000.0, levelLaw), 48000.0) / guitarBandPower(ir, sampleRate));
+    const double gain = juce::exactlyEqual(sampleRate, 48000.0)
+        ? builtinTarget() * std::pow(10.0, trimDb / 20.0) / std::sqrt(energyOf(ir))
+        : std::sqrt(guitarBandPower(microphoneIr(file, 48000.0, trimDb), 48000.0) / guitarBandPower(ir, sampleRate));
     ir.applyGain(static_cast<float>(gain));
     return ir;
 }

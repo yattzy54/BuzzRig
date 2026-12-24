@@ -2,10 +2,11 @@
 //   * all six load at 44.1 / 48 / 96 kHz, at 96 kHz they are the shipped files times one gain: no delay, no inversion;
 //   * at the other rates the response stays within 0.5 dB up to 5 kHz and 1 dB up to 8 kHz (the files the generator makes for
 //     each rate differ by up to 10 dB), the delay within half a sample of 48 kHz;
-//   * as loud as the four computed cabinets by their own rule: the energy up to 48 kHz, the guitar band above;
+//   * at 48 kHz each has the energy of the computed cabinets and its own trim (R102: as loud by ear, LUFS in the report), and it is as
+//     loud at every rate;
 //   * (A + B) / 2 against the mean power of A and B: two microphones lose no more than 0.5 dB, 2.5 dB in a third of an octave;
-//     with a computed cabinet the limits only keep what was found: -3.02 / -16.7 dB (around 6.5 kHz, the fronts are some 0.05 ms
-//     apart), after IrAlign -0.71 / -13.2 dB;
+//     with a computed cabinet the limits only keep what was found: -3.02 / -16.4 dB (around 6.5 kHz, the fronts are some 0.05 ms
+//     apart), after IrAlign -0.73 / -13.5 dB;
 //   * a change under a sine makes no step (<= 1.1 of the settled one), allocates nothing in process() and ends as a fresh instance;
 //   * the four computed cabinets are what they were (numbers of 7a1a89b; --hash prints hashes to compare two builds bit for bit);
 //   * the processor saves and restores them.
@@ -180,19 +181,20 @@ void rates(const Bank& bank) {
 }
 
 void levels(const Bank& bank) {
+    constexpr double kTrim[] = {-0.8, -0.3, -0.2, -1.4, -2.1, -2.4};
     const double target = dB(energy(bank.ir[1][1])); // presets 1..3 have the same energy, Clean 0.2 dB less
-    for (size_t r = 0; r < 3; ++r) {
-        double worst = 0.0;
-        std::string all;
-        for (int k = 0; k < kAll; ++k) {
-            const double band = guitarBand(bank.response[r][size_t(k)]);
-            if (k >= kOld)
-                worst = std::max(worst, kRates[r] <= 48000.0 ? std::abs(dB(energy(bank.ir[r][size_t(k)])) - target)
-                                                              : std::abs(band - guitarBand(bank.response[1][size_t(k)])));
-            all += " " + str(dB(energy(bank.ir[r][size_t(k)]))) + "/" + str(band - guitarBand(bank.response[1][2]));
-        }
-        check(worst <= 0.05, "L1 the level rule of the computed cabinets" + at(kRates[r]), str(worst) + " dB; energy / guitar band against Oversized:" + all);
+    double off = 0.0, drift = 0.0;
+    std::string all;
+    for (int m = 0; m < kAll - kOld; ++m) {
+        const auto k = size_t(kOld + m);
+        const double level = dB(energy(bank.ir[1][k])) - target;
+        off = std::max(off, std::abs(level - kTrim[m]));
+        all += " " + str(level);
+        for (size_t r : {size_t(0), size_t(2)})
+            drift = std::max(drift, std::abs(guitarBand(bank.response[r][k]) - guitarBand(bank.response[1][k])));
     }
+    check(off <= 0.01, "L1 48 kHz: energy against the computed cabinets is the trim of each", all + " dB");
+    check(drift <= 0.05, "L2 as loud at 44.1 and 96 kHz as at 48", str(drift) + " dB");
 }
 
 void monoSums(const Bank& bank) {

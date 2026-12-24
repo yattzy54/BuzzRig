@@ -782,8 +782,16 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     rigSwitcher_.onSelectAmp = [this](int ampIdx) {
         writeParam(param::kAmpChannel, static_cast<float>(ampIdx));
         const bool linked = *processor_.getAPVTS().getRawParameterValue(param::kAmpCabLink) >= 0.5f;
-        if (linked) {
-            processor_.selectCabPreset(0, ampIdx);
+        // R101: LINK swaps the cabinets of the amps only. A microphone or an IR of the user stays, also while its file is read or missing.
+        const auto cabA = processor_.getCabSlotInfo(0);
+        const auto lostInCabA = [this] {
+            const juce::String side = processor_.getAbStatus().active == 0 ? "RIG A " : "RIG B ";
+            const auto missing = processor_.getMissingFiles();
+            return std::any_of(missing.begin(), missing.end(), [&side](const auto& m) { return m.places.contains("CAB A") || m.places.contains(side + "CAB A"); });
+        };
+        const bool chosen = cabA.isCustomIr || cabA.builtinPreset >= DualCabIR::kNumComputedPresets || processor_.isCabIrLoadPending(0);
+        if (linked && !chosen && !lostInCabA()) {
+            processor_.loadBuiltinCab(0, ampIdx); // not selectCabPreset(): for BUZZ it would bring back the last IR, and that one stays
             cabABuiltinBox_.setSelectedId(ampIdx + 1, juce::dontSendNotification);
         }
         refreshRigLabels();
