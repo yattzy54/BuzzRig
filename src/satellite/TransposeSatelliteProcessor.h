@@ -4,7 +4,8 @@
 // (semitones, cents, mix, mode, bypass, quality). This is a NEW plugin (BzTr) on the shared core: PolyShift and its
 // parameter IDs are untouched.
 // PDC follows the quality (Live = Splice latency, HQ = PolyPitch Ultra). As in BuzzRig it is published from the
-// message thread (prepare, state restore, 20 Hz timer), never from the audio callback.
+// message thread (prepare, state restore, 20 Hz timer), never from the audio callback. While audio runs it is that of
+// the quality heard, so after a switch it moves once the incoming quality is prepared and faded in (09-switch).
 // Header-only; the target links polypitch_dsp and buzzrig_card_params.
 #pragma once
 
@@ -63,7 +64,11 @@ public:
     void processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) override { run(buffer, true); }
     juce::AudioProcessorParameter* getBypassParameter() const override { return apvts_.getParameter("bypass"); }
     // Message thread. Public for tools without a message loop.
-    void updateReportedLatency() { setLatencySamples(module_.latencySamples(raw("quality") >= 0.5f)); }
+    void updateReportedLatency() {
+        const int heard = module_.heardQuality();
+        const bool audioRuns = juce::Time::getMillisecondCounter() - lastBlockMs_.load(std::memory_order_relaxed) < 1000u;
+        setLatencySamples(module_.latencySamples(heard >= 0 && audioRuns ? heard != 0 : raw("quality") >= 0.5f));
+    }
 
     TransposeModule::Values values() const noexcept {
         TransposeModule::Values v;
@@ -146,6 +151,7 @@ private:
         auto v = values();
         v.bypass = v.bypass || forceBypass;
         float* io[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, in - 1))};
+        lastBlockMs_.store(juce::Time::getMillisecondCounter(), std::memory_order_relaxed);
         module_.process(io, std::min(in, 2), n, v);
         for (int c = in; c < out; ++c)
             buffer.copyFrom(c, 0, buffer, 0, 0, n);   // mono in -> stereo out
@@ -160,6 +166,7 @@ private:
     }
     juce::AudioProcessorValueTreeState apvts_;
     TransposeModule module_;
+    std::atomic<juce::uint32> lastBlockMs_{0};
 };
 
 } // namespace buzzrig::satellite
