@@ -80,7 +80,7 @@
 | ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия | 24-simple-remove |
 | ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens |
 | ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
-| ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 16-ui-states |
+| ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 16-ui-eq-look, 16-ui-states |
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav |
