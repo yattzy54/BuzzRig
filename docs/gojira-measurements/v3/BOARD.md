@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 318** · ✅ 71 · 🟡 168 · 🔄 6 · ➡️ 0 · ⬜ 73 · ⛔ 0
+**Всего 318** · ✅ 71 · 🟡 169 · 🔄 6 · ➡️ 0 · ⬜ 72 · ⛔ 0
 
 ## Сейчас в работе (6)
 
@@ -40,7 +40,7 @@
 | ⬜ [`11-cab-distance`](TASKS.md) | 1.0 R3 | Эффект близости каждого микрофона |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | ⬜ [`04-chug-idle`](TASKS.md) | 1.0 R4a | Стоимость октавного голоса при Sub Mix 0 % |
-| ⬜ [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
+| 🟡 [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
 | ⬜ [`21-amp-dynamics`](TASKS.md) | 1.5 E1 | Реакция усилителя на игру |
@@ -188,10 +188,10 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 8/24 готово, 7 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 8/24 готово, 8 частично</summary>
 
 - ✅ `04-chug-audit` — Аудит детектора, фильтров и проверки быстрых риффов ([отчёт](iterations/04-chug-audit.md))
-- ⬜ `04-chug-labels` — Быстрые palm mute в проверочной выборке
+- 🟡 `04-chug-labels` — Быстрые palm mute в проверочной выборке ([отчёт](iterations/04-chug-labels.md))
 - ⬜ `04-chug-chain` — Вес и атака после компрессора, Drive и AMP
 - ⬜ `04-chug-idle` — Стоимость октавного голоса при Sub Mix 0 %
 - ⬜ `04-chug-meter` — Индикация ослабления активного движка TIGHT
