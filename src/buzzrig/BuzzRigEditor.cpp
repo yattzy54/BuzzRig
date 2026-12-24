@@ -4222,7 +4222,7 @@ void BuzzRigEditor::resized() {
         eqFlatBtn_.setBounds(574, 129, 60, 24);
         preEqViewBtn_.setBounds(640, 129, 66, 24);
         preEqPane_.setBounds(eqLocal);
-        palmStrip_.setBounds(756, 690, 360, 34);
+        palmStrip_.setBounds(870, 690, 246, 34); // the place of 16-ui-amp-types, clear of its wider row of amps
         eqModeSel_.setBounds(708, 129, 330, 24);
         eqFlatBtn_.toFront(false);
         eqModeSel_.toFront(false);
