@@ -14,13 +14,12 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 318** · ✅ 71 · 🟡 175 · 🔄 9 · ➡️ 0 · ⬜ 62 · ⛔ 1
+**Всего 318** · ✅ 71 · 🟡 176 · 🔄 8 · ➡️ 0 · ⬜ 62 · ⛔ 1
 
-## Сейчас в работе (9)
+## Сейчас в работе (8)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`04-chug-idle`](TASKS.md) | 1.0 R4a | Стоимость октавного голоса при Sub Mix 0 % |
 | 🔄 [`06-fuzz-controls`](TASKS.md) | 1.0 R1 | FUZZ — динамика Vintage и ход ручек тембра |
 | 🔄 [`09-switch`](TASKS.md) | 1.0 R4b | Live ↔ HQ без провала и возврата исходного строя |
 | 🔄 [`09-poly-rt`](TASKS.md) | 1.0 R4b | Смена качества PolyShift без создания FFT в аудиопотоке |
@@ -30,7 +29,7 @@
 | 🔄 [`11-rhythm-rectifier`](TASKS.md) | 1.0 R3 | RHYTHM по MESA DUAL RECTIFIER 2025 |
 | 🔄 [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по 1973 Fender Twin Reverb |
 
-## Можно брать по порядку волн (12)
+## Можно брать по порядку волн (13)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -41,6 +40,7 @@
 | ⬜ [`11-cab-load`](TASKS.md) | 1.0 R3 | Нагрузка DYNAMICS до микширования |
 | ⬜ [`11-cab-distance`](TASKS.md) | 1.0 R3 | Эффект близости каждого микрофона |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
+| 🟡 [`04-chug-idle`](TASKS.md) | 1.0 R4a | Стоимость октавного голоса при Sub Mix 0 % |
 | 🟡 [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
@@ -193,12 +193,12 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 8/24 готово, 14 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 8/24 готово, 15 частично</summary>
 
 - ✅ `04-chug-audit` — Аудит детектора, фильтров и проверки быстрых риффов ([отчёт](iterations/04-chug-audit.md))
 - 🟡 `04-chug-labels` — Быстрые palm mute в проверочной выборке ([отчёт](iterations/04-chug-labels.md))
 - 🟡 `04-chug-chain` — Вес и атака после компрессора, Drive и AMP ([отчёт](iterations/04-chug-chain.md))
-- 🔄 `04-chug-idle` — Стоимость октавного голоса при Sub Mix 0 %
+- 🟡 `04-chug-idle` — Стоимость октавного голоса при Sub Mix 0 % ([отчёт](iterations/04-chug-idle.md))
 - 🟡 `04-chug-meter` — Индикация ослабления активного движка TIGHT ([отчёт](iterations/04-chug-meter.md))
 - ⛔ `04-chug-sub-out` — Убрать октавный голос и добавочную задержку CHUG ([отчёт](iterations/04-chug-sub-out.md))
 - 🟡 `04-chug-focus` — Low Cut и Focus для низких строев ([отчёт](iterations/04-chug-focus.md))
