@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 250** · ✅ 54 · 🟡 142 · 🔄 4 · ➡️ 0 · ⬜ 50 · ⛔ 0
+**Всего 251** · ✅ 54 · 🟡 142 · 🔄 4 · ➡️ 0 · ⬜ 51 · ⛔ 0
 
 ## Сейчас в работе (4)
 
@@ -59,7 +59,7 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (34)
+## Ждут зависимости или решения (35)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -83,15 +83,16 @@
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav |
-| ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE и компактный Pedal NAM | 16-ui-pitch, 16-ui-nav |
+| ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch |
+| ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Педаль Noise Gate и PRE-FX | 16-ui-drive, 16-ui-nav |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST и быстрый доступ | 16-ui-gate, 16-ui-drive |
 | ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD, Pre-EQ и Console EQ | 16-ui-boost, 16-ui-nav |
-| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | Страницы POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch |
+| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch |
 | ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB и восстановление файлов | 16-ui-post, 16-ui-brand, 16-ui-nav |
 | ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
-| ⬜ [`16-ui-chain`](TASKS.md) | 1.0 U5 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
-| ⬜ [`16-ui-verify`](TASKS.md) | 1.0 U5 | Регрессия дизайн-системы | 16-ui-chain, 16-ui-settings, 16-ui-rig-safe, 16-ui-preset-mark |
+| ⬜ [`16-ui-chain`](TASKS.md) | 1.5 U6 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
+| ⬜ [`16-ui-verify`](TASKS.md) | 1.0 U5 | Регрессия дизайн-системы | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls, 16-ui-brand, 16-ui-settings, 16-ui-rig-safe, 16-ui-preset-mark |
 | ⬜ [`16-ui-history`](TASKS.md) | 1.5 U6 | История Undo и Redo | 16-ui-rig-safe, 16-ui-preset-mark, 16-ui-nav |
 | ⬜ [`16-ui-actions`](TASKS.md) | 1.5 U6 | Действия отдельной педали | 16-ui-history |
 | ⬜ [`16-ui-locks`](TASKS.md) | 1.5 U6 | Блокировка настроек при выборе пресета | 16-ui-history, 24-bank |
@@ -339,7 +340,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 5/47 готово, 15 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 5/48 готово, 15 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -367,11 +368,12 @@
 - ⬜ `16-ui-settings` — Settings и масштаб окна
 - ⬜ `16-ui-brand` — Убрать лишний BuzzOuter
 - ⬜ `16-ui-pitch` — SUB + AIR и гармонии
-- ⬜ `16-ui-drive` — DRIVE и компактный Pedal NAM
+- ⬜ `16-ui-nam` — Вкладка NAM для NAM-педалей (R51)
+- ⬜ `16-ui-drive` — DRIVE: пять педалей на одном экране
 - ⬜ `16-ui-gate` — Педаль Noise Gate и PRE-FX
 - ⬜ `16-ui-boost` — Педаль BOOST и быстрый доступ
 - ⬜ `16-ui-mod-eq` — MOD, Pre-EQ и Console EQ
-- ⬜ `16-ui-post` — Страницы POST-FX и CREATIVE
+- ⬜ `16-ui-post` — POST-FX и CREATIVE одним экраном
 - ⬜ `16-ui-amp-cab` — AMP, CAB и восстановление файлов
 - ⬜ `16-ui-synth-controls` — SYNTH и специальные контролы
 - ⬜ `16-ui-chain` — Обзор фактической цепи
