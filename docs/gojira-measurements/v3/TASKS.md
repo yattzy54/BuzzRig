@@ -70,7 +70,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | 1.0 U3 · оболочка | `16-ui-nav` → `16-ui-settings` → `16-ui-brand` | — | Безопасные переходы, читаемый масштаб и подписи |
 | 1.0 U4 · вкладки | `16-ui-pitch` → `16-ui-nam` → `16-ui-drive` → `16-ui-gate` → `16-ui-boost` → `16-ui-mod-eq` → `16-ui-post` → `16-ui-amp-cab` → `16-ui-synth-controls` | — | Общие правила работают на всех страницах |
 | 1.0 U5 · приёмка интерфейса | `16-ui-verify` → `16-ui-accept` | — | Матрица одной ревизии и решение владельца |
-| 1.0 R1 · тракт | `10-eq-connect` → `12-eq-position` → `15-radio-int` → `21-sub-block` → `21-sub-oct` → `21-sag` → `21-presence-shape` → `07-drive-chain` | `18-di-labels` → `18-tracker-latency`, `24-rights` | SUB после Cab |
+| 1.0 R1 · тракт | `10-eq-connect` → `12-eq-position` → `15-radio-int` → `21-sub-block` → `21-sub-oct` → `21-sag` → `21-presence-shape` → `07-drive-chain` → `06-fuzz-controls` | `18-di-labels` → `18-tracker-latency`, `24-rights` | SUB после Cab |
 | 1.0 R2 · модули | `17-glitch-int` → `19-synth-int` → `20-multi-int` → `20-voice-edit` → `20-voice-time` → `25-flanger` → `25-air` → `25-freeze` → `25-cloud` → `26-crush` → `16-creative-live` → `13-fx-tails` → `14-shimmer-freeze` → `16-post-live` | — | Паритет с сателлитами, Synth и Multivoicer по умолчанию выключены; трекер принимается до `22-host-final` (R33) |
 | 1.0 R3 · кабинет | `11-cab-dynamics` → `11-cab-align` → `11-mir-dsp` → `11-mir-ui` → `11-mir-align6` → `11-ir-sphere` → `11-mir-level` → `11-cab-mics` → `11-cab-blends` → `11-cab-real-ab` → `11-nam-calibration` → `11-amp-double` → `11-cln-cab` → `11-cab-96k` → `11-amp-voices` → `11-buzz-mzero` → `11-lead-slo` → `11-rhythm-rectifier` → `11-clean-twin` → `05-pedal-swap` → `05-amp-swap` → `05-nam-pedal-chain` → `11-slot-click` → `24-relink` | — | Шесть IR, старые A/B, перенос файлов и моно проверены |
 | 1.0 R4 · продукт | `24-program-state` → `16-tooltips-fill` → `16-panel-fixes` → `16-gestures` → `24-lead` → `24-legacy-remove` → `24-bank` → `24-notices` → `24-names` → `16-amp-glass` | — | 30–40 программ, базовые ручки доступны сразу |
@@ -269,6 +269,18 @@ R1–R17 и R23–R28 приняты 22.12.2026. R29–R35 приняты 23.12.
 По R4 каждый эффект есть только в BuzzRig. DSP — отдельный заголовок с `prepare/reset/process` без зависимости от `BuzzRigProcessor` и свой тест ядра. Места в тракте ниже — значения по умолчанию, владелец может их сменить.
 
 ## Drive: режим «NAM capture»
+
+### 06-fuzz-controls · FUZZ — динамика Vintage и ход ручек тембра
+- Исполнитель: агент, слух и игра на гитаре — человек
+- Зависит: 07-drive-chain
+- Файлы: `src/buzzrig/dsp/FuzzVintage.h`, `tests/buzzrig_fuzz_vintage_test.cpp`, `src/buzzrig/BuzzRigEditor.cpp`, `src/buzzrig/ui/TipTexts.h`, тесты DRIVE. Правки процессора для индикации согласовать по очереди с `16-ui-drive`.
+- Контекст: [Аудит и методика измерений](iterations/06-fuzz-controls.md). При ослаблении DI на 20 дБ выход Vintage падает всего на 0,34 дБ. В Modern почти весь диапазон Bass сосредоточен у краёв. Часть этих свойств есть у Colossus. Цель доработки — дать гитаристу больше контроля и сохранить характер сильного перегруза.
+- Сделать: **P0.** Настроить входной каскад Vintage и зависимость усиления от Fuzz. При уменьшении Volume гитары и более мягкой атаке звук должен постепенно очищаться. Проверить влияние Tone гитары до клиппинга. Сохранить асимметрию, сустейн и насыщение при сильной атаке.
+- **P1.** В Vintage убрать подъём верхних гармоник при закрытии Treble. В Modern распределить действие Bass равномернее между четвертями хода. Сохранить центральные настройки, крайние значения Bass, характер Modern Treble и Vintage Bass.
+- **P2.** Показывать Bass и Treble как положение ручки 0–100 % с центром 50 %, обновить подсказки и сверить автоматизацию. Level оставить в дБ. Показывать пики после FUZZ перед следующей педалью, проверить видимость превышения 0 dBFS на компактной панели.
+- Не делать: менять порядок DRIVE (R99), добавлять гейт, автогромкость или лимитер для прохождения замеров. Сохранить ID, диапазоны параметров хоста и выходной Level ±18 дБ. Не менять одновременно другие педали.
+- Проверка: расширить `buzzrig_fuzz_vintage_test`, проверить ядро и `buzzrig_render` на одинаковых входах до и после. Снять кривые по методике аудита, отдельно показать расхождения с Colossus. Проверить плавность при автоматизации, переключения, bypass, задержку, тишину, хвосты, отсутствие выделений и save → load → save. Обновлять эталон Vintage только после разбора изменений.
+- Приёмка: выполнить численные критерии из [протокола](iterations/06-fuzz-controls.md). В REAPER AU и VST3 проверить FUZZ отдельно и между DIRT и SAW. На слух подтвердить переход от насыщения к чистому звуку, различимость положений Fuzz, плавный ход тембра и отсутствие обрыва затухания. До проверки в хосте и на слух оставить partial. После установки обновить [пункт 3.7](../../owner-review/host-fuzz.md).
 
 ### 07-nam-capture · режим «NAM capture» для Fuzz, OD, DRT и Grind
 - Исполнитель: агент

@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 283** · ✅ 68 · 🟡 161 · 🔄 5 · ➡️ 0 · ⬜ 49 · ⛔ 0
+**Всего 284** · ✅ 68 · 🟡 161 · 🔄 5 · ➡️ 0 · ⬜ 50 · ⛔ 0
 
 ## Сейчас в работе (5)
 
@@ -66,10 +66,11 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (27)
+## Ждут зависимости или решения (28)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
+| ⬜ [`06-fuzz-controls`](TASKS.md) | 1.0 R1 | FUZZ — динамика Vintage и ход ручек тембра | 07-drive-chain |
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
@@ -210,13 +211,14 @@
 </details>
 
 <details open>
-<summary><b>06 · Fuzz (Vintage / Modern)</b> — 0/5 готово, 5 частично</summary>
+<summary><b>06 · Fuzz (Vintage / Modern)</b> — 0/6 готово, 5 частично</summary>
 
 - 🟡 `06-vintage` — 59/65 критериев против Rabea X; осталось: 40–63 Гц в ограничении, слух, хост ([отчёт](iterations/06-vintage.md))
 - 🟡 `06-modern` — режим Modern, база для подгонок; осталось: слух, хост ([отчёт](iterations/06-modern.md))
 - 🟡 `06-modern-fit2` — 60/65 критериев, Vintage побитно прежний; осталось: слух, хост ([отчёт](iterations/06-modern-fit2.md))
 - 🟡 `06-modern-fit3` — переход на малом уровне точнее, 60/65; осталось — `06-modern-fit4`, слух, хост ([отчёт](iterations/06-modern-fit3.md))
 - 🟡 `06-modern-fit4` — 62 из 65, V8 и V5.a проходят, звук заменён везде (R25); осталось: V7.c 2,22, Treble 0 1,53, слух, хост ([отчёт](iterations/06-modern-fit4.md))
+- ⬜ `06-fuzz-controls` — динамика Vintage и ход ручек тембра ([аудит](iterations/06-fuzz-controls.md))
 </details>
 
 <details open>
