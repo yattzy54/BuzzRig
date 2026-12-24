@@ -1809,6 +1809,63 @@ void tokenUse() {
           unringed.joinIntoString(", "));
     parent.removeFromDesktop();
 }
+// 16-ui-states: what a module says is what the tract does.
+void states(const juce::File& shots) {
+    BuzzRigProcessor proc;
+    prepare(proc);
+    auto editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    auto* nav = firstOf<Nav>(*editor);
+    const char* const switches[] = {P::kWowOn, P::kOctOn, P::kOdOn, P::kDrtOn, P::kGrindOn, P::kFuzzOn, P::kPhsrOn, P::kChrOn,
+                                    P::kCompOn, P::kTgOn, P::kDlyOn, P::kRevOn, P::kShimmerOn, P::kShimmerFreeze, P::kTremOn, P::kRdlOn};
+    for (const auto* id : switches) set(proc, id, 1.0f);
+    const auto wrongAt = [&](bool held) {
+        juce::StringArray wrong;
+        tick(*editor);
+        for (const auto* id : switches) {
+            auto* b = dynamic_cast<juce::Button*>(byId(*editor, id));
+            if (b == nullptr) { wrong.add(juce::String(id) + " missing"); continue; }
+            const bool dark = static_cast<bool>(b->getProperties()["dark"]);
+            if (dark != held || b->getDescription().startsWith("SECTION OFF") != held || !b->getToggleState() || b->getTitle().isEmpty())
+                wrong.add(juce::String(id) + (dark ? " dark" : " lit") + " '" + b->getTitle() + "'");
+        }
+        return wrong.joinIntoString(", ");
+    };
+    const auto before = wrongAt(false);
+    for (const auto area : {BuzzRigProcessor::Area::PreFx, BuzzRigProcessor::Area::Pitch, BuzzRigProcessor::Area::Drive,
+                            BuzzRigProcessor::Area::Mod})
+        proc.setSectionOn(area, false);
+    set(proc, P::kPostFxSecOn, 0.0f);
+    const auto held = wrongAt(true);
+    if (shots != juce::File()) {
+        const std::pair<int, const char*> pages[] = {{Nav::Drive, "drive"}, {Nav::Mod, "mod"}, {Nav::PostFx, "postfx"}};
+        for (const auto& [tab, name] : pages) {
+            nav->onSelectTab(tab);
+            tick(*editor);
+            writePng(*editor, shots.getChildFile(juce::String("section-off-") + name + ".png"));
+        }
+    }
+    check(before.isEmpty() && held.isEmpty(), "ST1 sixteen footswitches: lit when their section runs; held, they keep the saved "
+          "position, go dark, say why, and have a name to be read", before + " / " + held);
+
+    juce::StringArray nameless;
+    std::vector<juce::Component*> controls;
+    for (const auto& v : pageViews()) {
+        set(proc, P::kEqMode, static_cast<float>(v.second));
+        go(*editor, v.first);
+        controls.clear();
+        collectControls(*editor, *editor, controls);
+        for (auto* c : controls)
+            if (dynamic_cast<juce::Slider*>(c) != nullptr && c->getTitle().isEmpty()) nameless.addIfNotAlreadyThere(c->getComponentID());
+    }
+    check(nameless.isEmpty(), "ST2 every knob has a name to be read", nameless.joinIntoString(", "));
+
+    auto* doubler = dynamic_cast<juce::Slider*>(byId(*editor, P::kDoublerSprd));
+    set(proc, P::kStereoIn, 1.0f);
+    tick(*editor);
+    check(doubler != nullptr && !doubler->isEnabled() && doubler->getDescription().startsWith("BYPASSED: "),
+          "ST3 the Doubler with a stereo input is BYPASSED and says why", doubler == nullptr ? juce::String("missing") : doubler->getDescription());
+}
 void pages(const juce::File& temp) {
     BuzzRigProcessor proc;
     prepare(proc);
@@ -1853,7 +1910,7 @@ void pages(const juce::File& temp) {
                     if (card == nullptr) { look(*child); continue; }
                     if (card->getState() != EffectCard::State::NotConnected || !shownUnder(card, editor.get())) continue;
                     ++seen;
-                    if (card->isEnabled() || card->stateText() != "NOT CONNECTED") wrong.add(card->getComponentID());
+                    if (card->isEnabled() || card->stateText() != "PLANNED") wrong.add(card->getComponentID());
                 }
             };
             look(*editor);
@@ -1979,6 +2036,7 @@ int main(int argc, char** argv) {
     temp.createDirectory();
     const juce::ScopeGuard removeTemp { [&temp] { temp.deleteRecursively(); } };
 
+    states(shots);
     tokenPairs(shots);
     tokenUse();
 
@@ -2344,13 +2402,14 @@ int main(int argc, char** argv) {
             // the shared switch of an old project or its automation
             set(proc, s.shared, 0.0f);
             tick(*editor);
-            const bool pairOff = !b->getToggleState() && b->getButtonText().startsWith(s.label) && b->getButtonText().endsWith("PAIR OFF")
+            // R96: the window draws no PAIR OFF; the button simply shows that the section does not run
+            const bool pairOff = !b->getToggleState() && b->getButtonText() == s.label
                               && !nav->isSectionEnabled(s.tab) && !nav->isSectionEnabled(s.siblingTab);
             if (argc > 1) writePng(*editor, shots.getChildFile(juce::String("pair-off-") + s.button + ".png"));
             b->setToggleState(true, juce::sendNotificationSync);
             tick(*editor);
             check(pairOff && b->getToggleState() && b->getButtonText() == s.label && nav->isSectionEnabled(s.tab) && !nav->isSectionEnabled(s.siblingTab),
-                  name + " shows PAIR OFF; a click turns on this section only");
+                  name + " held by the shared switch: unlit, no PAIR OFF; a click turns on this section only");
             click(*nav, nav->getSlotBounds(s.siblingTab).getCentre(), true);
             tick(*editor);
             check(nav->isSectionEnabled(s.tab) && nav->isSectionEnabled(s.siblingTab), name + " and the bar brings the other one back");
@@ -2825,7 +2884,7 @@ int main(int argc, char** argv) {
             const auto strip = proc.describeOversampling(BuzzRigProcessor::Area::Mod);
             proc.setSectionOn(BuzzRigProcessor::Area::Mod, false);
             tick(*editor);
-            check(faults.isEmpty() && off == "OFF" && on == "ON" && card->stateText() == "OFF" && strip == "MOD 1x",
+            check(faults.isEmpty() && off == "OFF" && on == "ON" && card->stateText() == "SECTION OFF" && strip == "MOD 1x",
                   "V11b FLANGER: five controls, five parameters, clear at 100, 150 and 200 %; ON only while the MOD section runs", faults.joinIntoString("; "));
             proc.setSectionOn(BuzzRigProcessor::Area::Mod, true);
             set(proc, P::kFlangerOn, 0.0f);
@@ -2860,7 +2919,7 @@ int main(int argc, char** argv) {
             set(proc, P::kSubLevel, 0.0f);
             tick(*editor);
             seen << " " << card->stateText();
-            check(target && moved2 == 1 && follows && seen == "OFF ON OFF OFF", "V15 SUB: one knob, its own parameter, learnable; ON above 0 % while PITCH runs", seen);
+            check(target && moved2 == 1 && follows && seen == "OFF ON SECTION OFF OFF", "V15 SUB: one knob, its own parameter, learnable; ON above 0 % while PITCH runs", seen);
         }
 
         { // 25-freeze: every control moves its own parameter, is a MIDI Learn target and follows automation; the card says what is held
@@ -2942,7 +3001,7 @@ int main(int argc, char** argv) {
             set(proc, P::kAirMix, 0.0f);
             tick(*editor);
             seen << " " << card->stateText();
-            check(target && moved2 == 1 && follows && seen == "OFF ON OFF OFF", "V17 AIR: one knob, its own parameter, learnable; ON above 0 % while PITCH runs", seen);
+            check(target && moved2 == 1 && follows && seen == "OFF ON SECTION OFF OFF", "V17 AIR: one knob, its own parameter, learnable; ON above 0 % while PITCH runs", seen);
             const auto scaled = scaleFaults(*editor, shots, "pitch-");
             check(scaled.isEmpty(), "V18 PITCH at 100, 150 and 200 %: nothing lies on anything", scaled.joinIntoString("; "));
         }
@@ -3500,7 +3559,7 @@ int main(int argc, char** argv) {
                 if (tab == Nav::Creative && other.intersects(box)) wrong.add(juce::String(id) + " overlaps " + other.toString());
             if (tab == Nav::Creative) boxes.push_back(box);
         }
-        check(wrong.isEmpty() && juce::String(EffectCard::kCaption) == "NOT CONNECTED YET",
+        check(wrong.isEmpty() && juce::String(EffectCard::kCaption) == "PLANNED",
               "C1 SYNTH and CREATIVE show their cards inside the stage; all four are connected", wrong.joinIntoString("; "));
 
         // C2 and C3 checked the cards here that were not connected; none is left. The planned ones: V5 and V6.

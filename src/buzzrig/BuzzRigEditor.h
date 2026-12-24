@@ -131,6 +131,8 @@ private:
     std::optional<bool> preEqOwnShown_; // the law the texts are written for
     juce::String sectionTip(BuzzRigProcessor::Area area) const;
     void refreshFlangerCard();
+    void showCard(EffectCard& card, bool sectionRuns, bool on);
+    void refreshHeldPedals();
     void refreshSubCard();
     void refreshAirCard();
     void refreshGlitchCard(); // state, steps; PITCH DROP is dim where it does nothing

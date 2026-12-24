@@ -17,6 +17,9 @@ inline constexpr int kFootY = 345;  // top of the footswitch button: every pedal
 inline constexpr int kFootW = 74, kFootH = 62;
 inline constexpr int kSteps = 8;
 
+// What a module says about itself: a section that holds it comes before its own switch.
+inline const char* stateText(bool sectionRuns, bool on) { return !sectionRuns ? "SECTION OFF" : on ? "ON" : "OFF"; }
+
 // Where the footswitch button of a pedal in `box` goes (its lamp stands to the right of the switch).
 inline juce::Rectangle<int> footswitch(juce::Rectangle<int> box) {
     return {box.getCentreX() - kFootW / 2, box.getY() + kFootY, kFootW, kFootH};

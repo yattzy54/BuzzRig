@@ -1207,6 +1207,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     driveSelBox_.setEnabled(processor_.getAPVTS().getRawParameterValue(param::kDriveLayout)->load() >= 0.5f);
     embedSliderBoxFonts(*this, tokens::typography::monoFont(tokens::typography::size::value));
     ringCombos(*this);
+    for (const auto& [component, id] : learnables_)
+        if (auto* prm = apvts.getParameter(id); prm != nullptr && component->getTitle().isEmpty()) component->setTitle(prm->getName(64));
+    refreshHeldPedals();
     for (auto* knob : irSlotsCard_.getChildren()) // three knobs side by side in a strip: "20000 Hz" needs a smaller type
         if (dynamic_cast<juce::Slider*>(knob) != nullptr)
             for (auto* part : knob->getChildren())
@@ -1347,10 +1350,7 @@ juce::String BuzzRigEditor::sectionTip(BuzzRigProcessor::Area area) const {
     const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "Bend, OCT, SUB, AIR"
                                : area == Area::Drive ? "Pedal NAM, Grit, OD, Dirt, Fuzz, Saw"
                                : processor_.hasPreEqOwnSwitch() ? "Phaser, Flanger, Chorus" : "Phaser, Flanger, Chorus, Pre-EQ";
-    const bool first = area == Area::PreFx || area == Area::Pitch;
-    return name + " section on / off: " + content + ". PAIR OFF: " + (first ? "PRE-FX and PITCH" : "DRIVE and MOD")
-           + " are switched off together, as older projects do (host parameter " + (first ? "Pitch Section" : "Pre-FX Section")
-           + "). A click then turns on only this one";
+    return name + " section on / off: " + content;
 }
 
 void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area,
@@ -1374,7 +1374,7 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
     auto refresh = [&btn, name, own, shared](float) { // the raw APVTS values may still be the old ones in this callback
         const bool pairOn = shared->getValue() >= 0.5f;
         btn.setToggleState(pairOn && own->getValue() >= 0.5f, juce::dontSendNotification);
-        btn.setButtonText(pairOn ? name : name + "  /  PAIR OFF");
+        btn.setButtonText(name);
     };
     btn.onClick = [this, &btn, area, refresh] {
         processor_.setSectionOn(area, btn.getToggleState());
@@ -1439,22 +1439,24 @@ void BuzzRigEditor::refreshPreEqCard() {
 void BuzzRigEditor::refreshFlangerCard() {
     const bool on = processor_.getAPVTS().getRawParameterValue(param::kFlangerOn)->load() >= 0.5f
                     && processor_.isSectionOn(BuzzRigProcessor::Area::Mod);
-    const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
-    if (flangerCard_.getState() != state) flangerCard_.setState(state);
+    showCard(flangerCard_, processor_.isSectionOn(BuzzRigProcessor::Area::Mod), on);
+}
+
+// A card that a section switch holds says so, whatever its own control says.
+void BuzzRigEditor::showCard(EffectCard& card, bool sectionRuns, bool on) {
+    const auto state = sectionRuns && on ? EffectCard::State::Working : EffectCard::State::Off;
+    const juce::String text = pedal::stateText(sectionRuns, on);
+    if (card.getState() != state || card.stateText() != text) card.setState(state, sectionRuns ? juce::String() : text);
 }
 
 void BuzzRigEditor::refreshSubCard() {
-    const bool on = processor_.getAPVTS().getRawParameterValue(param::kSubLevel)->load() > 0.0f
-                    && processor_.isSectionOn(BuzzRigProcessor::Area::Pitch);
-    const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
-    if (subCard_.getState() != state) subCard_.setState(state);
+    showCard(subCard_, processor_.isSectionOn(BuzzRigProcessor::Area::Pitch),
+             processor_.getAPVTS().getRawParameterValue(param::kSubLevel)->load() > 0.0f);
 }
 
 void BuzzRigEditor::refreshAirCard() {
-    const bool on = processor_.getAPVTS().getRawParameterValue(param::kAirMix)->load() > 0.0f
-                    && processor_.isSectionOn(BuzzRigProcessor::Area::Pitch);
-    const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
-    if (airCard_.getState() != state) airCard_.setState(state);
+    showCard(airCard_, processor_.isSectionOn(BuzzRigProcessor::Area::Pitch),
+             processor_.getAPVTS().getRawParameterValue(param::kAirMix)->load() > 0.0f);
 }
 
 void BuzzRigEditor::refreshGlitchCard() {
@@ -1499,8 +1501,7 @@ void BuzzRigEditor::refreshSynthCard() {
 
 void BuzzRigEditor::refreshChordHoldCard() {
     const auto p = processor_.readChordHoldParameters();
-    const auto state = p.on ? EffectCard::State::Working : EffectCard::State::Off;
-    if (chordHoldCard_.getState() != state) chordHoldCard_.setState(state);
+    showCard(chordHoldCard_, processor_.getAPVTS().getRawParameterValue(param::kPostFxSecOn)->load() >= 0.5f, p.on);
     if (auto* status = dynamic_cast<HoldStatus*>(chordHoldCard_.control("status")))
         status->setState(HoldStatus::stateOf(p.on, p.hold, processor_.isChordHeld()));
 }
@@ -2013,6 +2014,26 @@ void BuzzRigEditor::refreshBoostUI() {
                      raw(param::kBoostOn) >= 0.5f);
 }
 
+// 16-ui-states: a footswitch whose section is off keeps its saved position but its lamp is dark, and it says why.
+void BuzzRigEditor::refreshHeldPedals() {
+    using Area = BuzzRigProcessor::Area;
+    const auto runs = [this](Area a) { return processor_.isSectionOn(a); };
+    const bool pre = runs(Area::PreFx), pitch = runs(Area::Pitch), drive = runs(Area::Drive), mod = runs(Area::Mod);
+    const bool post = processor_.getAPVTS().getRawParameterValue(param::kPostFxSecOn)->load() >= 0.5f;
+    const struct { juce::Button& button; bool running; const char* section; } pedals[] = {
+        {wowOnBtn_, pitch, "PITCH"},    {octOnBtn_, pitch, "PITCH"},   {odOnBtn_, drive, "DRIVE"},     {drtOnBtn_, drive, "DRIVE"},
+        {grindOnBtn_, drive, "DRIVE"},  {fuzzOnBtn_, drive, "DRIVE"},  {phsrOnBtn_, mod, "MOD"},       {chrOnBtn_, mod, "MOD"},
+        {compOnBtn_, pre, "PRE-FX"},    {tgOnBtn_, pre, "PRE-FX"},     {dlyOnBtn_, post, "POST-FX"},   {revOnBtn_, post, "POST-FX"},
+        {shimmerOnBtn_, post, "POST-FX"}, {shimmerFreezeBtn_, post, "POST-FX"}, {tremOnBtn_, post, "POST-FX"}, {rdlOnBtn_, post, "POST-FX"}};
+    for (const auto& p : pedals) {
+        if (static_cast<bool>(p.button.getProperties()["dark"]) != p.running) continue;
+        p.button.getProperties().set("dark", !p.running);
+        p.button.setDescription(p.running ? juce::String()
+                                          : juce::String("SECTION OFF: ") + p.section + " is switched off. Its section button turns it on");
+        p.button.repaint();
+    }
+}
+
 // The rule of processBlock: a mono track runs in mono whatever INPUT MODE says, and one output has no right channel.
 void BuzzRigEditor::refreshDoublerUI() {
     const auto& apvts = processor_.getAPVTS();
@@ -2024,6 +2045,13 @@ void BuzzRigEditor::refreshDoublerUI() {
     kDoublerSpread_->slider->repaint();
     doublerBtn_.setEnabled(works);
     doublerBtn_.setAlpha(works ? 1.0f : 0.35f);
+    const juce::String why = works ? juce::String()
+                                   : juce::String(stereoIn ? "BYPASSED: the Doubler does not work with a stereo input"
+                                                           : "BYPASSED: the Doubler needs a stereo output");
+    if (why != doublerBtn_.getDescription()) {
+        doublerBtn_.setDescription(why);
+        kDoublerSpread_->slider->setDescription(why);
+    }
 }
 
 void BuzzRigEditor::showPostFxPage(int page) { postFxPages_.show(page); }
@@ -2381,6 +2409,7 @@ void BuzzRigEditor::timerCallback() {
     const auto& apvts = processor_.getAPVTS();
 
     refreshPreEqLaw();
+    refreshHeldPedals();
 
     // Update section bypass icons
     for (int i = 0; i < SignalChainNavBar::kTabs; ++i)
@@ -2491,11 +2520,6 @@ void BuzzRigEditor::timerCallback() {
             const char* ids[] = {param::kWowOn, param::kOctOn, param::kOct1, param::kOct2, param::kOctDry};
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
             values[std::size(ids)] = processor_.isSectionOn(BuzzRigProcessor::Area::Pitch) ? 1.0f : 0.0f;
-            // no false ON: the lamp of the footswitch is dark while the section holds the pedal, the saved switch is in words
-            if (const bool dark = values[std::size(ids)] < 0.5f; dark != static_cast<bool>(octOnBtn_.getProperties()["dark"])) {
-                octOnBtn_.getProperties().set("dark", dark);
-                octOnBtn_.repaint();
-            }
             break;
         }
         case ActiveTab::PreFx:
@@ -2582,6 +2606,7 @@ void BuzzRigEditor::timerCallback() {
             values[12] = read(param::kRdlOn);
             values[13] = read(param::kRdlSync);
             values[14] = reverseShownMs();
+            values[15] = read(param::kPostFxSecOn);
             break;
         case ActiveTab::Creative:
             refreshGlitchCard();
@@ -2956,7 +2981,8 @@ void BuzzRigEditor::paintPitchStage(juce::Graphics& g) { // PITCH: WOW + OCT
     const auto wowBox = juce::Rectangle<float>(185.0f + kWowShift, sy + 52.0f, 400.0f, 420.0f);
     const auto octBox = juce::Rectangle<int>(kOctX, kStageY + kOctY, kOctW, pedal::kHeight).toFloat();
     const auto& apvts = processor_.getAPVTS();
-    const bool wowOn = *apvts.getRawParameterValue(param::kWowOn) >= 0.5f;
+    const bool wowOn = *apvts.getRawParameterValue(param::kWowOn) >= 0.5f
+                       && processor_.isSectionOn(BuzzRigProcessor::Area::Pitch);
     const bool octOn = *apvts.getRawParameterValue(param::kOctOn) >= 0.5f;
 
     // WOW Expression Pedal
@@ -2979,7 +3005,7 @@ void BuzzRigEditor::paintPitchStage(juce::Graphics& g) { // PITCH: WOW + OCT
                          {*apvts.getRawParameterValue(param::kOct1) * 0.01f, *apvts.getRawParameterValue(param::kOct2) * 0.01f,
                           *apvts.getRawParameterValue(param::kOctDry) * 0.01f}, paint.ink, lit);
     pedal::nameWindow(g, {octBox.getX() + 17.0f, octBox.getY() + 278.0f, octBox.getWidth() - 34.0f, 58.0f}, "OCT",
-                      !section ? "SECTION OFF" : octOn ? "ON" : "OFF", paint.ink, lit);
+                      pedal::stateText(section, octOn), paint.ink, lit);
     if (!section) pedal::savedState(g, octBox.toNearestInt(), octOn);
     pedal::plate(g, octBox, "OCT", "SUB", lit);
 }
@@ -3017,7 +3043,7 @@ void BuzzRigEditor::paintModStage(juce::Graphics& g) {
         const bool on = *apvts.getRawParameterValue(i == 0 ? param::kPhsrOn : param::kChrOn) >= 0.5f;
         paintPedalCard(g, {static_cast<float>(kModCardX + i * (kModCardW + kModCardGap)), sy, static_cast<float>(kModCardW), 396.0f},
                        i + 2, i == 0 ? "PHSR" : "CHR", i == 0 ? "PHASER" : "CHORUS",
-                       i == 0 ? juce::Colour{0xff54dfed} : juce::Colour{0xffbc9cff}, on && sec, on ? "ON" : "OFF", 200.f, 88.f);
+                       i == 0 ? juce::Colour{0xff54dfed} : juce::Colour{0xffbc9cff}, on && sec, pedal::stateText(sec, on), 200.f, 88.f);
     }
 }
 
@@ -3046,6 +3072,7 @@ void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
         if (studio && sel != i) state = "STANDBY";
         else if (hm2) state = "SAW INSTEAD";
         if (!studio && i == 3) state = "STUDIO ONLY";
+        if (!sec) state = pedal::stateText(false, on);
         paintPedalCard(g, {static_cast<float>(kDriveCardX + i * (kDriveCardW + kDriveCardGap)), sy + kDriveCardY,
                            static_cast<float>(kDriveCardW), static_cast<float>(kDriveCardH)},
                        i, kNames[i], kSubs[i], inks[i], runs, state, 232.f, 56.f);
@@ -3509,7 +3536,8 @@ void BuzzRigEditor::paintEqStage(juce::Graphics& g) {
 void BuzzRigEditor::paintTremoloCard(juce::Graphics& g) {
     const float sy = static_cast<float>(kStageY);
     const auto box = juce::Rectangle<float>(24.0f, sy + 62.0f, 534.0f, 404.0f);
-    const bool on = *processor_.getAPVTS().getRawParameterValue(param::kTremOn) >= 0.5f;
+    const bool sec = *processor_.getAPVTS().getRawParameterValue(param::kPostFxSecOn) >= 0.5f;
+    const bool own = *processor_.getAPVTS().getRawParameterValue(param::kTremOn) >= 0.5f, on = sec && own;
     drawStompboxChassis(g, box, juce::Colour{0xff2b2f35}, juce::Colour{0xff14161a}, 10.0f, false, true);
     const auto win = box.reduced(22.0f, 0.0f).withHeight(52.0f).translated(0.0f, 22.0f);
     drawInsetPanel(g, win, 4.0f, tokens::surface::bgBase, tokens::accent::neonCyan.withAlpha(on ? .95f : .35f), on);
@@ -3517,7 +3545,7 @@ void BuzzRigEditor::paintTremoloCard(juce::Graphics& g) {
     g.setFont(tokens::typography::displayFont(24.f, true, .05f));
     g.drawText("TREMOLO", win.reduced(12.f, 0.f), juce::Justification::centredLeft);
     g.setFont(tokens::typography::monoFont(11.f, true));
-    g.drawText(on ? "ON" : "OFF", win.reduced(12.f, 0.f), juce::Justification::centredRight);
+    g.drawText(pedal::stateText(sec, own), win.reduced(12.f, 0.f), juce::Justification::centredRight);
     g.setColour(tokens::text::muted);
     g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
     auto label = [&](const char* text, int x, int y, int w) { g.drawText(text, x, kStageY + y, w, 12, juce::Justification::centred); };
@@ -3532,7 +3560,8 @@ void BuzzRigEditor::paintReverseCard(juce::Graphics& g) {
     const float sy = static_cast<float>(kStageY);
     const auto box = juce::Rectangle<float>(582.0f, sy + 62.0f, 534.0f, 404.0f);
     const auto& apvts = processor_.getAPVTS();
-    const bool on = *apvts.getRawParameterValue(param::kRdlOn) >= 0.5f;
+    const bool sec = *apvts.getRawParameterValue(param::kPostFxSecOn) >= 0.5f;
+    const bool own = *apvts.getRawParameterValue(param::kRdlOn) >= 0.5f, on = sec && own;
     const bool host = *apvts.getRawParameterValue(param::kRdlSync) >= 0.5f;
     drawStompboxChassis(g, box, juce::Colour{0xff2b2f35}, juce::Colour{0xff14161a}, 10.0f, false, true);
     const auto win = box.reduced(22.0f, 0.0f).withHeight(52.0f).translated(0.0f, 22.0f);
@@ -3545,7 +3574,7 @@ void BuzzRigEditor::paintReverseCard(juce::Graphics& g) {
     if (host && processor_.getReverseNoteMs() > ReverseDelay::kMaxTimeMs + 0.5f) time << " (MAX)";
     if (host && processor_.getReverseNoteMs() < ReverseDelay::kMinTimeMs - 0.5f) time << " (MIN)";
     g.setFont(tokens::typography::monoFont(11.f, true));
-    g.drawText(juce::String(on ? "ON" : "OFF") + "  |  " + time, win.reduced(12.f, 0.f), juce::Justification::centredRight);
+    g.drawText(juce::String(pedal::stateText(sec, own)) + "  |  " + time, win.reduced(12.f, 0.f), juce::Justification::centredRight);
     g.setColour(tokens::text::muted);
     g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
     auto label = [&](const char* text, int x, int y, int w) { g.drawText(text, x, kStageY + y, w, 12, juce::Justification::centred); };
@@ -3566,7 +3595,8 @@ void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
     const auto revBox = juce::Rectangle<float>(716.0f + kRevShift, sy + 62.0f, 248.0f, 404.0f);
 
     // Left wide Industrial Hive DELAY pedal
-    const bool dlyOn = *processor_.getAPVTS().getRawParameterValue(param::kDlyOn) >= 0.5f;
+    const bool sec = *processor_.getAPVTS().getRawParameterValue(param::kPostFxSecOn) >= 0.5f;
+    const bool dlyOn = sec && *processor_.getAPVTS().getRawParameterValue(param::kDlyOn) >= 0.5f;
     drawStompboxChassis(g, dlyBox, juce::Colour{0xff2c3037}, juce::Colour{0xff13151a}, 10.0f, false, true);
     g.setColour(tokens::text::muted);
     g.setFont(tokens::typography::monoFont(8.0f, true));
@@ -3603,7 +3633,7 @@ void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
     drawIndustrialNameplate(g, juce::Rectangle<float>(dlyBox.getRight() - 134.0f, dlyBox.getBottom() - 28.0f, 100.0f, 18.0f), "TAP TEMPO", true);
 
     // Right tall Industrial Hive REV pedal with backlit hex-mesh furnace chamber centered behind SHIMMER
-    const bool revOn = *processor_.getAPVTS().getRawParameterValue(param::kRevOn) >= 0.5f;
+    const bool revOn = sec && *processor_.getAPVTS().getRawParameterValue(param::kRevOn) >= 0.5f;
     drawStompboxChassis(g, revBox, juce::Colour{0xff282b32}, juce::Colour{0xff121418}, 10.0f, false, true);
     const auto revChamber = juce::Rectangle<float>(746.0f + kRevShift, sy + 266.0f, 188.0f, 114.0f);
     drawInsetPanel(g, revChamber, 6.0f, tokens::surface::bgBase, revOn ? tokens::accent::neonCyan.withAlpha(0.75f) : tokens::border::strong.withAlpha(0.55f), revOn);
@@ -3624,7 +3654,7 @@ void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
 
     // Shimmer & Freeze (independent FDN, 14-shimmer / 14-freeze)
     const auto box = juce::Rectangle<float>(736.0f, sy + 62.0f, 382.0f, 404.0f);
-    const bool on = *processor_.getAPVTS().getRawParameterValue(param::kShimmerOn) >= 0.5f;
+    const bool own = *processor_.getAPVTS().getRawParameterValue(param::kShimmerOn) >= 0.5f, on = sec && own;
     const bool frozen = *processor_.getAPVTS().getRawParameterValue(param::kShimmerFreeze) >= 0.5f;
     drawStompboxChassis(g, box, juce::Colour{0xff2b2f35}, juce::Colour{0xff14161a}, 10.0f, false, true);
     const auto win = box.reduced(22.0f, 0.0f).withHeight(52.0f).translated(0.0f, 22.0f);
@@ -3633,7 +3663,7 @@ void BuzzRigEditor::paintPostFxStage(juce::Graphics& g) {
     g.setFont(tokens::typography::displayFont(24.f, true, .05f));
     g.drawText("SHIMMER", win.reduced(12.f, 0.f), juce::Justification::centredLeft);
     g.setFont(tokens::typography::monoFont(11.f, true));
-    g.drawText(frozen && on ? "FROZEN" : on ? "ON" : "OFF", win.reduced(12.f, 0.f), juce::Justification::centredRight);
+    g.drawText(frozen && on ? "FROZEN" : pedal::stateText(sec, own), win.reduced(12.f, 0.f), juce::Justification::centredRight);
     g.setColour(tokens::text::muted);
     g.setFont(tokens::typography::displayFont(8.5f, true, tokens::typography::labelTracking));
     g.drawText("PITCH INTERVAL", juce::Rectangle<float>(box.getX(), sy + 250.f, box.getWidth(), 14.f), juce::Justification::centred);

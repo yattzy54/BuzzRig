@@ -140,7 +140,7 @@ public:
     static constexpr int kMargin = 12;      // room for the shadow around the box
     static constexpr int kContentTop = 112; // first free line for control titles, below the title window and the caption
     static constexpr int kPlateZone = 44;   // kept free at the bottom of the box
-    static constexpr const char* kCaption = "NOT CONNECTED YET";
+    static constexpr const char* kCaption = "PLANNED";
 
     explicit EffectCard(Spec spec) : spec_(std::move(spec)) {
         setComponentID(spec_.id);
@@ -152,7 +152,7 @@ public:
     const Spec& spec() const noexcept { return spec_; }
     State getState() const noexcept { return state_; }
     juce::String stateText() const {
-        return stateLabel_.isNotEmpty() ? stateLabel_ : state_ == State::Working ? "ON" : state_ == State::Off ? "OFF" : "NOT CONNECTED";
+        return stateLabel_.isNotEmpty() ? stateLabel_ : state_ == State::Working ? "ON" : state_ == State::Off ? "OFF" : "PLANNED";
     }
     // The card without its shadow margin, in the parent's coordinates.
     void setBox(juce::Rectangle<int> box) { setBounds(box.expanded(kMargin)); }
