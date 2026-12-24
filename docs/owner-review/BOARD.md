@@ -6,6 +6,7 @@
 
 ## Что изменилось
 
+- 24.12.2026 · Presence и Depth у RHYTHM работают как у Gojira — [слепая пара](21-presence-shape.md)
 - 24.12.2026 · Delay, Reverse Delay, Reverb и Shimmer дозвучивают после выключения — [Delay и Reverb](host-space.md), 13.2–13.4, и [Shimmer](host-shimmer.md), 13.1
 - 24.12.2026 · FREEZE у Shimmer можно нажать заранее, он ждёт первую ноту — [Shimmer](host-shimmer.md), 14.1
 - 24.12.2026 · Смена IR под звуком без щелчка — [IR](host-ir.md), 3.1
@@ -41,13 +42,14 @@
 - [ ] [18 программ · баланс громкости](24-presets.md)
 - [ ] [IR Ball · плавность переходов](11-ir-sphere.md)
 
-## Слепые сравнения · 10
+## Слепые сравнения · 11
 
 - [ ] [Chug · низ на глушении](00d-chug-research.md)
 - [ ] [Transpose HQ · повторный удар](09-hq-retouch.md)
 - [ ] [Transpose Live · двойная атака](09-live.md)
 - [ ] [Fuzz Modern · резкость](06-modern-fit4.md)
 - [ ] [Rhythm · открытость верха](11-rust.md)
+- [ ] [Rhythm · Presence и Depth](21-presence-shape.md)
 - [ ] [Перегруз · шум в паузах](11-amp-double.md)
 - [ ] [Clean · весь тракт](11-cln-cab.md)
 - [ ] [Усилители · BUZZ](11-amp-voices-BUZZ.md)
