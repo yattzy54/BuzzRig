@@ -90,6 +90,8 @@ public:
 
     // Audio thread, before process(). Applies only to the convolved sum.
     void setDynamics(float amount) noexcept { dynamicsAmount_ = amount; }
+    // Load of the speaker after the last process(), 0..1. It follows the input only (11-cab-load). Audio thread.
+    float dynamicsLoad() const noexcept { return dynamics_.speakerLoad(); }
 
     // 11-ir-sphere. Audio thread, before process(). On, every slot that sounds is multiplied by N times its share of the ball (the
     // shares add up to 1), on top of its Level: at focus 0 all are as loud as without the ball. The gains glide over

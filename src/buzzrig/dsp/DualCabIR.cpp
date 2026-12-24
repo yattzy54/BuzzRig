@@ -1187,7 +1187,7 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer,
 
 void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slots, bool cabSectionEnabled) {
     if (!cabSectionEnabled || !prepared_) {
-        if (dynamics_.active()) dynamics_.reset();
+        dynamics_.reset();
         return;
     }
 
@@ -1244,8 +1244,10 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slot
         anyRunning = anyRunning || cab.running;
     }
 
-    if (!anyRunning && !anyOn && !dryGain_.isSmoothing())
-        return; // passes through untouched
+    if (!anyRunning && !anyOn && !dryGain_.isSmoothing()) {
+        dynamics_.reset(); // no cabinet, no speaker
+        return;            // passes through untouched
+    }
 
     // Process in chunks <= prepared scratch size (zero allocations on audio thread)
     for (int offset = 0; offset < numSamples; offset += maxScratch) {
@@ -1258,6 +1260,12 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slot
         const float amount = numSounding > 0 ? dynamicsAmount_ : 0.0f;
         const bool colour = amount > 0.0f || dynamics_.active();
         if (!colour) mix(buffer, offset, dryGain_, numCh, count);
+        // The speaker hangs on the amp, not on the microphones: excited by the input, before it is overwritten below,
+        // also while every slot is muted (11-cab-load). The dry pass-through is never coloured.
+        if (dynamics_.active() || (anyOn && dynamicsAmount_ > 0.0f))
+            dynamics_.excite(buffer, offset, numCh, count);
+        else
+            dynamics_.resetLoad();
 
         for (int i = 0; i < kNumSlots; ++i) {
             auto& cab = cabs_[static_cast<size_t>(i)];
