@@ -317,6 +317,14 @@ inline constexpr const char* kRevHighCut   = "revHighCut";
 inline constexpr const char* kPedalNamOn   = "pedalNamOn";
 inline constexpr const char* kPedalNamIn   = "pedalNamIn";   // input calibration before the model, -24..+24 dB
 inline constexpr const char* kPedalNamOut  = "pedalNamOut";  // output trim after the model, -24..+24 dB
+// 05-nam-pedal-chain: four pedals in a row, by the number of the pedal. The first is the one above; the others are appended last.
+// The order in which they play is no parameter: BuzzRigProcessor::setPedalNamOrder().
+struct PedalNamIds { const char *on, *in, *out; };
+inline constexpr std::array<PedalNamIds, NamAmpEngine::kNumPedals> kPedalNam = {{
+    {kPedalNamOn, kPedalNamIn, kPedalNamOut},
+    {"pedalNam2On", "pedalNam2In", "pedalNam2Out"},
+    {"pedalNam3On", "pedalNam3In", "pedalNam3Out"},
+    {"pedalNam4On", "pedalNam4In", "pedalNam4Out"}}};
 
 // Output limiter (24-limiter): after the Output Gain, before the safety clipper. Off by default. Sample peak, not true peak.
 inline constexpr const char* kLimOn        = "limOn";
@@ -544,18 +552,36 @@ public:
                           bool applySideEffects = true);
     void clearNamSlot(int ampChannel);
     // Pedal NAM slot (05-pedal-nam). Independent of the four amp slots; a failed load keeps the previous model.
-    void loadPedalNamFileAsync(const juce::File& namFile,
+    // Four of them (05-nam-pedal-chain): `pedal` is the number 0..3 that also picks the parameters, param::kPedalNam[pedal], not the
+    // place in the chain. Without a number: the first one.
+    void loadPedalNamFileAsync(int pedal,
+                               const juce::File& namFile,
                                const juce::String& displayName = {},
                                int toneId = 0,
                                int modelId = 0,
                                std::function<void(const juce::String& error)> onDone = {},
                                bool applySideEffects = true);
-    void clearPedalNam();
-    NamSlotInfo getPedalNamInfo() const { return ampEngine_.getPedalInfo(); }
+    void loadPedalNamFileAsync(const juce::File& namFile,
+                               const juce::String& displayName = {},
+                               int toneId = 0,
+                               int modelId = 0,
+                               std::function<void(const juce::String& error)> onDone = {},
+                               bool applySideEffects = true) {
+        loadPedalNamFileAsync(0, namFile, displayName, toneId, modelId, std::move(onDone), applySideEffects);
+    }
+    void clearPedalNam(int pedal = 0);
+    NamSlotInfo getPedalNamInfo(int pedal = 0) const { return ampEngine_.getPedalInfo(pedal); }
+    // Any .nam is taken (R93). What to tell the user if the file says it is not a capture of a pedal; "" = nothing to say.
+    juce::String getPedalNamHint(int pedal) const;
+    // The numbers of the pedals from the first that plays to the last. Saved with the rig, not a parameter. Message thread; false:
+    // not an order, nothing changes. A pedal takes its model and its parameters along; under sound the change is a short fade.
+    NamAmpEngine::PedalOrder getPedalNamOrder() const noexcept { return ampEngine_.getPedalOrder(); }
+    bool setPedalNamOrder(const NamAmpEngine::PedalOrder& order);
+    bool movePedalNam(int from, int to); // places in the chain, 0..3; the pedals between them move up
     NamSlotInfo getNamSlotInfo(int ampChannel) const { return ampEngine_.getSlotInfo(ampChannel); }
     // A picked or restored model that is not in its slot yet (the info above may already name it).
     bool isNamLoadPending(int ampChannel) const { return ampEngine_.isLoadPending(ampChannel); }
-    bool isPedalNamLoadPending() const { return ampEngine_.isPedalLoadPending(); }
+    bool isPedalNamLoadPending(int pedal = 0) const { return ampEngine_.isPedalLoadPending(pedal); }
 
     void loadCabIrFileAsync(int cabIndex,
                             const juce::File& irFile,
@@ -566,7 +592,7 @@ public:
                             bool applySideEffects = true,
                             bool byProgram = false); // true: what it switches on is no movement of the user
     // Routed load (05-routing-ux): one entry for every captured-gear type. `slot` is the Amp channel 0..3 for Amp/AmpCab,
-    // the Cab 0..5 for IR and ignored for Pedal. A failed load changes nothing (no slot, parameter or channel switch).
+    // the Cab 0..5 for IR and ignored for Pedal, which is the first Pedal NAM. A failed load changes nothing (no slot, parameter or channel switch).
     // With `selectOnSuccess` a successful Amp/AmpCab load also makes its channel the active one (after the model is in).
     void loadModelRoutedAsync(ModelKind kind,
                               int slot,
@@ -920,12 +946,13 @@ private:
         FileFingerprint content;
         int builtin = -1;          // cabinets without a file
     };
-    using SlotContents = std::array<SlotContent, static_cast<size_t>(NamAmpEngine::kNumChannels) + 1 + DualCabIR::kNumSlots>; // amps, pedal, cabinets
+    using SlotContents = std::array<SlotContent, static_cast<size_t>(NamAmpEngine::kNumChannels + NamAmpEngine::kNumPedals + DualCabIR::kNumSlots)>; // amps, pedals, cabinets
     static void readSlotContents(const juce::XmlElement& rig, SlotContents& out); // slots the rig does not mention stay as they are in `out`
     struct PresetBase {
         juce::String name;
         std::vector<float> values; // normalised, in the order of getParameters()
         juce::StringArray laws;
+        NamAmpEngine::PedalOrder pedalOrder{};
         SlotContents slots;
     };
     std::shared_ptr<const PresetBase> makePresetBase(const juce::File& file, const juce::XmlElement& saved);
@@ -933,7 +960,7 @@ private:
     std::shared_ptr<const PresetBase> presetSlotsOf_;             // message thread: the preset presetSlotsModified_ belongs to
     bool presetSlotsModified_ = false;
 
-    // 24-relink. missing_: the elements of the state whose files were not there, by slot ("NAM2", "PEDAL", "CAB0"). One counts while
+    // 24-relink. missing_: the elements of the state whose files were not there, by slot ("NAM2", "PEDAL", "PEDAL2", "CAB0"). One counts while
     // its slot is empty (Amp, Pedal, Cab C..F) or plays a built-in cabinet; clearing the slot or choosing a built-in one drops it.
     std::unique_ptr<juce::XmlElement> missingElement(const juce::String& slot) const;
     void setMissing(const juce::String& slot, const juce::XmlElement* element); // null: none
@@ -1241,8 +1268,13 @@ private:
     // the feedback clipper. Fresh instances use the feedback law.
     std::atomic<OverdrivePedal::Law> odLaw_{OverdrivePedal::Law::feedback};
     std::atomic<int> ampUseNamOverride_{-1};
-    std::atomic<int> pedalNamOnOverride_{-1};
-    bool pedalWasOn_ = false; // audio thread: the pedal is fading out after being switched off
+    std::array<std::atomic<int>, NamAmpEngine::kNumPedals> pedalNamOnOverride_{-1, -1, -1, -1};
+    struct PedalNamRaw { std::atomic<float> *on = nullptr, *in = nullptr, *out = nullptr; };
+    std::array<PedalNamRaw, NamAmpEngine::kNumPedals> pedalNamRaw_{};
+    bool isPedalNamOn(size_t pedal) const noexcept { // its own switch, with a load that is not in the parameter yet
+        const int pending = pedalNamOnOverride_[pedal].load(std::memory_order_acquire);
+        return pending >= 0 ? pending != 0 : pedalNamRaw_[pedal].on->load(std::memory_order_relaxed) >= 0.5f;
+    }
     std::atomic<int> cabSecOnOverride_{-1};
     std::array<std::atomic<int>, DualCabIR::kNumSlots> cabOnOverride_{-1, -1, -1, -1, -1, -1};
     // 05-routing-ux

@@ -637,6 +637,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     boost(param::kBoostLevel, "Boost Volume", 12.0f, 0.1f, 3.0f, "dB");
     boost(param::kBoostGain, "Boost Gain", 5.0f, 0.1f, 1.5f, "");
     boost(param::kBoostDelay, "Boost Delay", 100.0f, 1.0f, 20.0f, "%");
+    // 05-nam-pedal-chain: pedals 2..4, off by default.
+    for (size_t k = 1; k < param::kPedalNam.size(); ++k) {
+        const auto& id = param::kPedalNam[k];
+        const auto name = "Pedal NAM " + juce::String(static_cast<int>(k) + 1);
+        p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{id.on, 18}, name + " On", false));
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(
+            juce::ParameterID{id.in, 18}, name + " Input", juce::NormalisableRange<float>(-24.0f, 24.0f, 0.1f), 0.0f));
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(
+            juce::ParameterID{id.out, 18}, name + " Output", juce::NormalisableRange<float>(-24.0f, 24.0f, 0.1f), 0.0f));
+    }
     return {p.begin(), p.end()};
 }
 
@@ -842,6 +852,10 @@ BuzzRigProcessor::BuzzRigProcessor(juce::File userSettingsFile)
                          .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       apvts_(*this, nullptr, "BUZZRIG_STATE", createParameterLayout()),
       userSettingsFile_(std::move(userSettingsFile)) {
+    for (size_t k = 0; k < pedalNamRaw_.size(); ++k) {
+        const auto& id = param::kPedalNam[k];
+        pedalNamRaw_[k] = {apvts_.getRawParameterValue(id.on), apvts_.getRawParameterValue(id.in), apvts_.getRawParameterValue(id.out)};
+    }
     // 05-amp-cab-global: a new instance starts with the user's value; setStateInformation replaces it with the project's.
     setAmpCabChoice(getAmpCabChoiceForNewProjects());
     // D1 (19.12.2026): housekeeping used to run only from the editor's timer, so with the window closed the
@@ -1170,14 +1184,14 @@ void BuzzRigProcessor::updateReportedLatency() {
                 want += info.resamplerLatencySamples;
         }
     }
-    // 05-pedal-nam: the pedal model's host<->model converter is in series in the Pre-FX section.
+    // 05-pedal-nam, 05-nam-pedal-chain: the converters of the pedal models are in series. The sum is rounded, not each of them.
     if (isSectionOn(Area::Drive)) {
-        const int pOvr = pedalNamOnOverride_.load(std::memory_order_acquire);
-        if ((pOvr >= 0) ? (pOvr != 0) : getBool(param::kPedalNamOn)) {
-            const auto info = ampEngine_.getPedalInfo();
-            if (info.hasModel)
-                want += info.resamplerLatencySamples;
-        }
+        double pedals = 0.0;
+        for (int k = 0; k < NamAmpEngine::kNumPedals; ++k)
+            if (isPedalNamOn(static_cast<size_t>(k)))
+                if (const auto info = ampEngine_.getPedalInfo(k); info.hasModel)
+                    pedals += info.resamplerLatency;
+        want += static_cast<int>(std::lround(pedals));
     }
     chainLatency_.store(want, std::memory_order_relaxed);
     if (!getBool(param::kMvBypass)) // 20-multi-int: the same at PRE and at POST
@@ -1348,7 +1362,6 @@ void BuzzRigProcessor::releaseResources() {
     chrPedal_.reset();
     preEqRunSamples_ = 0;
     ampEngine_.reset();
-    pedalWasOn_ = false;
     eqPreCab_.reset();
     eqEnd_.reset();
     glitch_.reset();
@@ -2242,16 +2255,13 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         chrPedal_.reset();
     }
     if (drivePair) {
-      {   // 05-pedal-nam: model pedal, in series before the Drive pedals; an off pedal does not touch the buffer
-        const int pOvr = pedalNamOnOverride_.load(std::memory_order_acquire);
-        const bool pedalOn = driveOwn && ((pOvr >= 0) ? (pOvr != 0) : getBool(param::kPedalNamOn));
-        if (pedalOn) {
-            ampEngine_.processPedal(buffer, getRaw(param::kPedalNamIn), getRaw(param::kPedalNamOut), false, stereoIn);
-            pedalWasOn_ = true;
-        } else if (pedalWasOn_) {
-            ampEngine_.processPedal(buffer, getRaw(param::kPedalNamIn), getRaw(param::kPedalNamOut), false, stereoIn, false); // fade the model out against the dry signal
-            pedalWasOn_ = ampEngine_.isPedalFading();
-        }
+      {   // 05-pedal-nam, 05-nam-pedal-chain: model pedals, in series before the Drive pedals; with none to be heard the buffer
+          // is not touched. Called for every block, the engine fades what is switched off.
+        std::array<NamAmpEngine::PedalParams, NamAmpEngine::kNumPedals> pedals;
+        for (size_t k = 0; k < pedals.size(); ++k)
+            pedals[k] = {pedalNamRaw_[k].in->load(std::memory_order_relaxed), pedalNamRaw_[k].out->load(std::memory_order_relaxed),
+                         driveOwn && isPedalNamOn(k)};
+        ampEngine_.processPedals(buffer, pedals, false, stereoIn);
       }
       const bool studioDrive = getBool(param::kDriveLayout);
       if (std::exchange(studioDriveWas_, studioDrive) != studioDrive) {
@@ -2957,7 +2967,8 @@ void BuzzRigProcessor::applyLoaderOverridesToParams() {
         ovr.compare_exchange_strong(v, -1, std::memory_order_acq_rel); // keep a newer load's value
     };
     apply(ampUseNamOverride_, param::kAmpUseNam);
-    apply(pedalNamOnOverride_, param::kPedalNamOn);
+    for (size_t k = 0; k < pedalNamOnOverride_.size(); ++k)
+        apply(pedalNamOnOverride_[k], param::kPedalNam[k].on);
     apply(cabSecOnOverride_, param::kCabSecOn);
     for (size_t i = 0; i < cabOnOverride_.size(); ++i)
         apply(cabOnOverride_[i], param::kCabSlots[i].on);
@@ -3102,22 +3113,61 @@ void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
     });
 }
 
-void BuzzRigProcessor::loadPedalNamFileAsync(const juce::File& namFile,
+namespace {
+juce::String pedalNamTitle(int pedal) { return pedal > 0 ? "Pedal NAM " + juce::String(pedal + 1) : juce::String("Pedal NAM"); }
+juce::String pedalSlotName(int pedal) { return pedal > 0 ? "PEDAL" + juce::String(pedal + 1) : juce::String("PEDAL"); } // in missing_
+int pedalOfSlotName(const juce::String& slot) { return slot == "PEDAL" ? 0 : slot.getLastCharacter() - '1'; }
+
+// Saved state: pedal 1 stays in PEDAL_NAM. PEDAL_CHAIN holds the rest and is written only if there is any: another order, or a file.
+constexpr const char* kPedalChain = "PEDAL_CHAIN";
+juce::String orderText(const NamAmpEngine::PedalOrder& order) { // the pedals as they play, 0 is the first one
+    juce::StringArray t;
+    for (int k : order) t.add(juce::String(k));
+    return t.joinIntoString(",");
+}
+NamAmpEngine::PedalOrder orderFrom(const juce::XmlElement* chain) { // anything but a full order: as numbered
+    NamAmpEngine::PedalOrder order{0, 1, 2, 3};
+    if (chain == nullptr) return order;
+    const auto read = juce::StringArray::fromTokens(chain->getStringAttribute("order"), ",", {});
+    auto left = order;
+    if (read.size() != static_cast<int>(order.size())) return order;
+    for (int i = 0; i < read.size(); ++i) {
+        const auto text = read[i].trim();
+        const auto it = std::find_if(left.begin(), left.end(), [&text](int k) { return k >= 0 && text == juce::String(k); });
+        if (it == left.end()) return {0, 1, 2, 3};
+        order[static_cast<size_t>(i)] = std::exchange(*it, -1);
+    }
+    return order;
+}
+// fn(pedal, element) for every pedal the rig names a file of.
+template <typename Rig, typename Fn>
+void forEachPedalElement(Rig& rig, Fn&& fn) {
+    if (auto* first = rig.getChildByName("PEDAL_NAM")) fn(0, *first);
+    if (auto* chain = rig.getChildByName(kPedalChain))
+        for (auto* e : chain->getChildIterator())
+            if (const int k = e->getIntAttribute("index", -1); k > 0 && k < NamAmpEngine::kNumPedals && e->getStringAttribute("filePath").isNotEmpty())
+                fn(k, *e);
+}
+} // namespace
+
+void BuzzRigProcessor::loadPedalNamFileAsync(int pedal,
+                                             const juce::File& namFile,
                                              const juce::String& displayName,
                                              int toneId,
                                              int modelId,
                                              std::function<void(const juce::String&)> onDone,
                                              bool applySideEffects) {
-    setStatusMessage("Loading Pedal NAM: " + (displayName.isNotEmpty() ? displayName : namFile.getFileName()) + "...");
-    const auto request = ampEngine_.requestPedal(namFile, displayName, toneId, modelId, /*announce*/ !applySideEffects);
+    const auto title = pedalNamTitle(pedal);
+    setStatusMessage("Loading " + title + ": " + (displayName.isNotEmpty() ? displayName : namFile.getFileName()) + "...");
+    const auto request = ampEngine_.requestPedal(pedal, namFile, displayName, toneId, modelId, /*announce*/ !applySideEffects);
     ++loadsInFlight_;
-    loaderPool_.addJob([this, guard = loaderGuard_, namFile, displayName, request, onDone, applySideEffects] {
+    loaderPool_.addJob([this, guard = loaderGuard_, pedal, title, namFile, displayName, request, onDone, applySideEffects] {
         rememberFingerprint(namFile);
         bool superseded = false;
         auto err = ampEngine_.completeRequest(request, &superseded);
         if (err.isEmpty() && !superseded && applySideEffects)
-            pedalNamOnOverride_.store(1, std::memory_order_release);
-        auto finish = [this, guard, displayName, namFile, err, superseded, onDone] {
+            pedalNamOnOverride_[static_cast<size_t>(pedal)].store(1, std::memory_order_release);
+        auto finish = [this, guard, title, displayName, namFile, err, superseded, onDone] {
             const std::lock_guard<std::recursive_mutex> alive(guard->mutex);
             if (!guard->alive) return;
             --loadsInFlight_;
@@ -3125,7 +3175,7 @@ void BuzzRigProcessor::loadPedalNamFileAsync(const juce::File& namFile,
             if (err.isEmpty()) {
                 applyLoaderOverridesToParams();
                 if (! superseded)
-                    setStatusMessage("Loaded Pedal NAM: " + (displayName.isNotEmpty() ? displayName : namFile.getFileNameWithoutExtension()));
+                    setStatusMessage("Loaded " + title + ": " + (displayName.isNotEmpty() ? displayName : namFile.getFileNameWithoutExtension()));
             } else {
                 setStatusMessage(err);
             }
@@ -3138,10 +3188,36 @@ void BuzzRigProcessor::loadPedalNamFileAsync(const juce::File& namFile,
     });
 }
 
-void BuzzRigProcessor::clearPedalNam() {
-    ampEngine_.clearPedalModel();
-    setMissing("PEDAL", nullptr);
-    setStatusMessage("Cleared Pedal NAM");
+void BuzzRigProcessor::clearPedalNam(int pedal) {
+    if (pedal < 0 || pedal >= NamAmpEngine::kNumPedals) return;
+    ampEngine_.clearPedalModel(pedal);
+    setMissing(pedalSlotName(pedal), nullptr);
+    setStatusMessage("Cleared " + pedalNamTitle(pedal));
+}
+
+bool BuzzRigProcessor::setPedalNamOrder(const NamAmpEngine::PedalOrder& order) {
+    if (order == ampEngine_.getPedalOrder()) return true;
+    if (!ampEngine_.setPedalOrder(order)) return false;
+    // No parameter: the host has to be told that the project has changed, and may put an undo point here.
+    updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+    return true;
+}
+
+bool BuzzRigProcessor::movePedalNam(int from, int to) {
+    auto order = ampEngine_.getPedalOrder();
+    const int last = NamAmpEngine::kNumPedals - 1;
+    if (from < 0 || from > last || to < 0 || to > last) return false;
+    const auto place = order.begin();
+    if (from < to) std::rotate(place + from, place + from + 1, place + to + 1);
+    else std::rotate(place + to, place + from, place + from + 1);
+    return setPedalNamOrder(order);
+}
+
+// R93: any .nam goes into a pedal. gear_type as the NAM format has it: amp, pedal, pedal_amp, amp_cab, amp_pedal_cab, preamp, studio.
+juce::String BuzzRigProcessor::getPedalNamHint(int pedal) const {
+    const auto info = ampEngine_.getPedalInfo(pedal);
+    if (!info.hasModel || info.fileGear.isEmpty() || info.fileGear.equalsIgnoreCase("pedal")) return {};
+    return "This file is marked as " + info.fileGear.replaceCharacters("_-", "  ").toUpperCase() + ", not as a pedal";
 }
 
 void BuzzRigProcessor::clearNamSlot(int ampChannel) {
@@ -3608,8 +3684,10 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     currentProgram_.store(index, std::memory_order_relaxed);
     midiLearn_.dropPendingValues(); // the preset wins over values not published yet: of a CC, of the pedal, of a loader
     midiWow_.store(-1.0f, std::memory_order_release);
-    for (auto* pending : {&ampUseNamOverride_, &pedalNamOnOverride_, &cabSecOnOverride_})
+    for (auto* pending : {&ampUseNamOverride_, &cabSecOnOverride_})
         pending->store(-1, std::memory_order_release);
+    for (auto& pending : pedalNamOnOverride_)
+        pending.store(-1, std::memory_order_release);
     for (auto& pending : cabOnOverride_)
         pending.store(-1, std::memory_order_release);
 
@@ -3766,7 +3844,9 @@ void forEachReference(juce::XmlElement& rig, Fn&& fn) {
         for (auto* e : nam->getChildIterator())
             if (const int ch = e->getIntAttribute("channel", -1); ch >= 0 && ch < NamAmpEngine::kNumChannels && e->getBoolAttribute("hasModel"))
                 fn(false, "NAM" + juce::String(ch), juce::String("AMP ") + kChannels[ch], *e);
-    if (auto* pedal = rig.getChildByName("PEDAL_NAM")) fn(false, juce::String("PEDAL"), juce::String("PEDAL"), *pedal);
+    forEachPedalElement(rig, [&fn](int k, juce::XmlElement& e) {
+        fn(false, pedalSlotName(k), k > 0 ? "PEDAL " + juce::String(k + 1) : juce::String("PEDAL"), e);
+    });
     if (auto* cab = rig.getChildByName("CAB_SLOTS"))
         for (auto* e : cab->getChildIterator())
             if (const int i = e->getIntAttribute("index", -1); i >= 0 && i < DualCabIR::kNumSlots && e->getBoolAttribute("isCustomIr"))
@@ -3913,7 +3993,7 @@ int BuzzRigProcessor::applyRelink(const RelinkSearch::Match& match) {
         const int tone = e.getIntAttribute("toneId"), model = e.getIntAttribute("modelId");
         // No side effects: the saved parameters already say how the rig sounds with this file.
         if (ir) loadCabIrFileAsync(slot.getLastCharacter() - '0', match.file, name, tone, model, {}, false);
-        else if (slot == "PEDAL") loadPedalNamFileAsync(match.file, name, tone, model, {}, false);
+        else if (slot.startsWith("PEDAL")) loadPedalNamFileAsync(pedalOfSlotName(slot), match.file, name, tone, model, {}, false);
         else loadNamFileAsync(slot.getLastCharacter() - '0', match.file, name, tone, model, e.getStringAttribute("gear", "amp"), {}, false);
     });
     {
@@ -3978,18 +4058,30 @@ void BuzzRigProcessor::writeRigExtras(juce::XmlElement& rig, bool withProject) {
         writeFingerprint(*slotEl);
     }
 
-    {   // 05-pedal-nam: separate element, so NAM_SLOTS (4 amp channels) and its migration are unchanged
-        const auto info = ampEngine_.getPedalInfo();
-        if (info.hasModel) {
-            auto* pe = xml->createNewChildElement("PEDAL_NAM");
-            pe->setAttribute("filePath", info.filePath);
-            pe->setAttribute("displayName", info.displayName);
-            pe->setAttribute("toneId", info.toneId);
-            pe->setAttribute("modelId", info.modelId);
-            writeFingerprint(*pe);
-        } else if (auto lost = missingElement("PEDAL"))
-            xml->addChildElement(lost.release());
-    }
+    // 05-pedal-nam: separate element, so NAM_SLOTS (4 amp channels) and its migration are unchanged. 05-nam-pedal-chain: the same
+    // for pedals 2..4 and the order, so that rigs without them are saved as before.
+    const auto pedalElement = [this](int k, const char* tag) -> std::unique_ptr<juce::XmlElement> {
+        const auto info = ampEngine_.getPedalInfo(k);
+        if (!info.hasModel) return missingElement(pedalSlotName(k));
+        auto pe = std::make_unique<juce::XmlElement>(tag);
+        if (k > 0) pe->setAttribute("index", k);
+        pe->setAttribute("filePath", info.filePath);
+        pe->setAttribute("displayName", info.displayName);
+        pe->setAttribute("toneId", info.toneId);
+        pe->setAttribute("modelId", info.modelId);
+        writeFingerprint(*pe);
+        return pe;
+    };
+    if (auto pe = pedalElement(0, "PEDAL_NAM"))
+        xml->addChildElement(pe.release());
+    const auto order = ampEngine_.getPedalOrder();
+    auto chain = std::make_unique<juce::XmlElement>(kPedalChain);
+    chain->setAttribute("order", orderText(order));
+    for (int k = 1; k < NamAmpEngine::kNumPedals; ++k)
+        if (auto pe = pedalElement(k, "SLOT"))
+            chain->addChildElement(pe.release());
+    if (chain->getNumChildElements() > 0 || order != orderFrom(nullptr))
+        xml->addChildElement(chain.release());
 
     {   // 05-routing-ux: remembered Amp+Cab answer and "Cab was switched off by an Amp+Cab load". Absent = Ask / false,
         // so states of users who never met the offer stay byte-identical to before.
@@ -4136,6 +4228,8 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kBoostOn, param::kBoostLevel, param::kBoostGain, param::kBoostDelay};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
+    for (size_t k = 1; k < param::kPedalNam.size(); ++k)
+        added.insert(added.end(), {param::kPedalNam[k].on, param::kPedalNam[k].in, param::kPedalNam[k].out});
     for (size_t i = 0; i < param::kCabSlots.size(); ++i) {
         const auto& id = param::kCabSlots[i];
         added.insert(added.end(), {id.mute, id.solo});
@@ -4243,22 +4337,27 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
         if (empty[static_cast<size_t>(ch)] && (ampEngine_.getSlotInfo(ch).hasModel || ampEngine_.isLoadPending(ch)))
             ampEngine_.clearNamModel(ch);
 
-    if (auto* pe = xmlState->getChildByName("PEDAL_NAM")) {
-        juce::File f(pe->getStringAttribute("filePath"));
-        if ((fromSide || !f.existsAsFile()) && sameModel(ampEngine_.getPedalInfo(), *pe))
+    std::array<bool, NamAmpEngine::kNumPedals> pedalNamed{};
+    forEachPedalElement(*xmlState, [&](int k, juce::XmlElement& pe) {
+        if (std::exchange(pedalNamed[static_cast<size_t>(k)], true)) return; // twice in a damaged state
+        const juce::File f(pe.getStringAttribute("filePath"));
+        if ((fromSide || !f.existsAsFile()) && sameModel(ampEngine_.getPedalInfo(k), pe))
             {} // it is in the slot
         else if (f.existsAsFile())
-            loadPedalNamFileAsync(f, pe->getStringAttribute("displayName"), pe->getIntAttribute("toneId", 0),
-                                  pe->getIntAttribute("modelId", 0), onLoaded, /*applySideEffects*/ false);
+            loadPedalNamFileAsync(k, f, pe.getStringAttribute("displayName"), pe.getIntAttribute("toneId", 0),
+                                  pe.getIntAttribute("modelId", 0), onLoaded, /*applySideEffects*/ false);
         else {
-            ampEngine_.clearPedalModel();
-            if (!lost("PEDAL", *pe))
-                onLoaded("Missing model: " + pe->getStringAttribute("displayName"));
+            ampEngine_.clearPedalModel(k);
+            if (!lost(pedalSlotName(k), pe))
+                onLoaded("Missing model: " + pe.getStringAttribute("displayName"));
         }
-        xmlState->removeChildElement(pe, true);
-    } else {
-        ampEngine_.clearPedalModel(); // a state without a pedal model must not keep the previous one
-    }
+    });
+    for (int k = 0; k < NamAmpEngine::kNumPedals; ++k)
+        if (!pedalNamed[static_cast<size_t>(k)])
+            ampEngine_.clearPedalModel(k); // a state without a pedal model must not keep the previous one
+    ampEngine_.setPedalOrder(orderFrom(xmlState->getChildByName(kPedalChain)));
+    xmlState->deleteAllChildElementsWithTagName("PEDAL_NAM");
+    xmlState->deleteAllChildElementsWithTagName(kPedalChain);
 
     AmpCabChoice restoredChoice = AmpCabChoice::Ask; // a state without ROUTING is Ask, never the value for new projects
     bool restoredAutoOff = false;
@@ -4366,7 +4465,8 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     // The restored ampUseNam / cabSecOn / cabA/BOn are authoritative: an explicit NAM/IR load that is still
     // waiting for housekeeping must not override them, neither in the audio path nor when it is published.
     ampUseNamOverride_.store(-1, std::memory_order_release);
-    pedalNamOnOverride_.store(-1, std::memory_order_release);
+    for (auto& pending : pedalNamOnOverride_)
+        pending.store(-1, std::memory_order_release);
     cabSecOnOverride_.store(-1, std::memory_order_release);
     for (auto& pending : cabOnOverride_)
         pending.store(-1, std::memory_order_release);
@@ -4427,8 +4527,11 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
             if (missing(*e)) return "Missing model: " + e->getStringAttribute("displayName");
             hasNam[static_cast<size_t>(ch)] = true;
         }
-    if (auto* pedal = xml->getChildByName("PEDAL_NAM"))
-        if (missing(*pedal)) return "Missing model: " + pedal->getStringAttribute("displayName");
+    juce::String missingPedal;
+    forEachPedalElement(*xml, [&](int, const juce::XmlElement& e) {
+        if (missingPedal.isEmpty() && missing(e)) missingPedal = "Missing model: " + e.getStringAttribute("displayName");
+    });
+    if (missingPedal.isNotEmpty()) return missingPedal;
     if (auto* cab = xml->getChildByName("CAB_SLOTS"))
         for (auto* e : cab->getChildIterator())
             if (e->getBoolAttribute("isCustomIr") && missing(*e))
@@ -4484,11 +4587,11 @@ void BuzzRigProcessor::readSlotContents(const juce::XmlElement& rig, SlotContent
         for (const auto* e : nam->getChildIterator())
             if (const int ch = e->getIntAttribute("channel", -1); ch >= 0 && ch < NamAmpEngine::kNumChannels)
                 out[static_cast<size_t>(ch)] = e->getBoolAttribute("hasModel") ? fileOf(*e) : SlotContent{};
-    if (const auto* pedal = rig.getChildByName("PEDAL_NAM")) out[NamAmpEngine::kNumChannels] = fileOf(*pedal);
+    forEachPedalElement(rig, [&](int k, const juce::XmlElement& e) { out[static_cast<size_t>(NamAmpEngine::kNumChannels + k)] = fileOf(e); });
     if (const auto* cab = rig.getChildByName("CAB_SLOTS"))
         for (const auto* e : cab->getChildIterator())
             if (const int i = e->getIntAttribute("index", -1); i >= 0 && i < DualCabIR::kNumSlots)
-                out[static_cast<size_t>(NamAmpEngine::kNumChannels + 1 + i)] =
+                out[static_cast<size_t>(NamAmpEngine::kNumChannels + NamAmpEngine::kNumPedals + i)] =
                     e->getBoolAttribute("isCustomIr") ? fileOf(*e) : SlotContent{{}, {}, e->getIntAttribute("builtinPreset", i == 0 ? 2 : 1)};
 }
 
@@ -4501,6 +4604,7 @@ std::shared_ptr<const BuzzRigProcessor::PresetBase> BuzzRigProcessor::makePreset
     juce::XmlElement live(apvts_.state.getType());
     writeRigExtras(live, false);
     for (const char* law : kLawAttributes) base->laws.add(live.getStringAttribute(law));
+    base->pedalOrder = ampEngine_.getPedalOrder();
     readSlotContents(live, base->slots);
     readSlotContents(saved, base->slots);
     return base;
@@ -4526,7 +4630,7 @@ BuzzRigProcessor::UserPresetStatus BuzzRigProcessor::getUserPresetStatus() {
         });
     }
     const auto& parameters = getParameters();
-    bool modified = presetSlotsModified_;
+    bool modified = presetSlotsModified_ || ampEngine_.getPedalOrder() != base->pedalOrder;
     for (int i = 0; i < parameters.size() && !modified; ++i) // as in getProgramStatus(): below one step of any knob, above rounding
         modified = std::abs(parameters[i]->getValue() - base->values[static_cast<size_t>(i)]) > 1.0e-5f;
     for (int i = 0; i < base->laws.size() && !modified; ++i)
@@ -4552,7 +4656,7 @@ std::vector<RigFile> filesOf(const juce::XmlElement& rig) {
     if (auto* nam = rig.getChildByName("NAM_SLOTS"))
         for (auto* e : nam->getChildIterator())
             if (e->getBoolAttribute("hasModel")) add(false, *e);
-    if (auto* pedal = rig.getChildByName("PEDAL_NAM")) add(false, *pedal);
+    forEachPedalElement(rig, [&add](int, const juce::XmlElement& e) { add(false, e); });
     if (auto* cab = rig.getChildByName("CAB_SLOTS"))
         for (auto* e : cab->getChildIterator())
             if (e->getBoolAttribute("isCustomIr")) add(true, *e);
@@ -4709,7 +4813,7 @@ bool BuzzRigProcessor::isRigLive(const juce::XmlElement& rig) {
     for (const char* law : kLawAttributes)
         if (rig.getStringAttribute(law) != live->getStringAttribute(law))
             return false;
-    for (const char* slots : {"NAM_SLOTS", "PEDAL_NAM", "CAB_SLOTS"}) {
+    for (const char* slots : {"NAM_SLOTS", "PEDAL_NAM", kPedalChain, "CAB_SLOTS"}) {
         auto plain = [slots](const juce::XmlElement& from) { // without the content: an older project does not know it
             auto* e = from.getChildByName(slots);
             auto copy = e != nullptr ? std::make_unique<juce::XmlElement>(*e) : nullptr;
@@ -4844,7 +4948,11 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
     switch (area) {
         case Area::Drive: {
             if (!isSectionOn(area)) return "SECTION OFF";
-            if (getBool(param::kPedalNamOn) && ampEngine_.getPedalInfo().hasModel) parts.add("PEDAL model rate");
+            for (int k = 0; k < NamAmpEngine::kNumPedals; ++k)
+                if (getBool(param::kPedalNam[static_cast<size_t>(k)].on) && ampEngine_.getPedalInfo(k).hasModel) {
+                    parts.add("PEDAL model rate");
+                    break;
+                }
             const bool studio = getBool(param::kDriveLayout);
             const int sel = static_cast<int>(std::lround(getRaw(param::kDriveSel)));
             const bool hm2 = studio && getBool(param::kHm2On);

@@ -2259,7 +2259,10 @@ int main(int argc, char** argv) {
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
                 if (!everywhere.contains(withId->paramID)) orphan.add(withId->paramID);
         // Sub Mix has no knob at 0 % on purpose (R10, 04-sub-remove); SV3 and SV4 check that it appears when used.
-        check(orphan == juce::StringArray{P::kChugAdvSubMix}, "T6b every parameter but the unused Sub Mix has a control",
+        // NAM pedals 2..4 (05-nam-pedal-chain) get theirs with the NAM tab: 16-ui-nam takes these lines out.
+        juce::StringArray without{P::kChugAdvSubMix};
+        for (size_t k = 1; k < P::kPedalNam.size(); ++k) without.addArray(juce::StringArray{P::kPedalNam[k].on, P::kPedalNam[k].in, P::kPedalNam[k].out});
+        check(orphan == without, "T6b every parameter but the unused Sub Mix and NAM pedals 2..4 has a control",
               orphan.joinIntoString(" "));
 
         set(proc, P::kKgOn, 1.0f);
@@ -4208,7 +4211,8 @@ int main(int argc, char** argv) {
                        "flanger_on;flanger_rate;flanger_depth;flanger_feedback;flanger_mix;airMix;"
                        "sfreeze_on;sfreeze_hold;sfreeze_level;sfreeze_attack;sfreeze_release;"
                        "cloud_on;cloud_density;cloud_size;cloud_spread;cloud_mix;"
-                       "crush_on;crush_bits;crush_rate;crush_mix;boostOn;boostLevel;boostGain;boostDelay;", "T10b new parameters only at the end", added);
+                       "crush_on;crush_bits;crush_rate;crush_mix;boostOn;boostLevel;boostGain;boostDelay;"
+                       "pedalNam2On;pedalNam2In;pedalNam2Out;pedalNam3On;pedalNam3In;pedalNam3Out;pedalNam4On;pedalNam4In;pedalNam4Out;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales

@@ -53,6 +53,11 @@ cmake --build build --target dsp_benchmark pitch_cli splice_cli                 
 ### Studio Gate (BuzzRig)
 Studio Gate has an independent detector (internal DI or External Key) and applies gain after the amp, aligned to PDC. Parameters: `kgOn`, `kgMode` (Gate / Expander 2:1 soft knee), `kgDetector` (Internal by default; an unconnected AU Key bus feeds silence). In the editor, the strip right of the preset arrows has the Studio Gate button, the Gate/Expander selector and a Key indicator (DETECTOR DI, NO KEY - DI, KEY SILENT, KEY IN, STUDIO OFF); clicking the indicator switches the detector. Tests: `cmake --build build --target buzzrig_key_host_test buzzrig_gate_ui_test`, then run `./build/buzzrig_key_host_test [44100|48000|96000]` and `./build/buzzrig_gate_ui_test`. Reports: `docs/gojira-measurements/v3/iterations/08-*.md`.
 
+### NAM pedals (BuzzRig)
+Four NAM slots in a row in front of the drive pedals: `pedalNamOn/In/Out` for the first, `pedalNam2..4On/In/Out` for the others. The order is saved with the project and is not a parameter. A slot takes any `.nam` file, also one that is marked as an amp. Every pedal that is on costs as much as a NAM amp.
+
+Load of the whole plugin with the standard WaveNet in the amp and in all four pedals, block 64, on the developer's Mac (p99 of the time of a block): mono, the default: 47 % at 48 kHz, 88 % at 96 kHz; stereo: 82 % at 48 kHz, 131 % at 96 kHz, which drops out. With one pedal: 26, 62, 39 and 78 %. In stereo at 96 kHz use fewer or lighter models.
+
 ## Chug Satellite (BuzzRig Chug)
 Standalone plugin with the same Chug Advanced DSP as BuzzRig (`chugAdv_engine = 1`): Chug, Low Cut, Focus Freq, Out Trim, Sub Mix, Tight/Wide, Bypass, PDC readout, preset JSON export/import. Plugin name `BuzzRig Chug`, codes `BzOt` / `BzCh`, formats VST3, AU, Standalone (CLAP is not wired yet; see the comment in `CMakeLists.txt`).
 

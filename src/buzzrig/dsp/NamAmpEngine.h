@@ -33,6 +33,7 @@ struct NamSlotInfo {
     juce::String displayName;
     juce::String filePath;
     juce::String gear; // "amp", "amp-cab", "pedal", etc.
+    juce::String fileGear; // metadata.gear_type of the file itself, "" while it is being read or if the file does not say
 };
 
 struct AmpChannelParams {
@@ -53,7 +54,7 @@ struct AmpChannelParams {
  * 4-Channel Amplifier Engine (0 = CLEAN, 1 = RUST, 2 = HOT, 3 = BUZZ)
  *
  * Each channel can run:
- *  - A real Neural Amp Modeler (.nam A1/A2) capture loaded from TONE3000 or disk
+ *  - A real Neural Amp Modeler (.nam A1/A2) capture loaded from disk
  *    with lock-free hot-swapping, automatic sample-rate conversion, and loudness calibration.
  *  - Or a built-in multi-stage tube amp model (Clean / Rust / Hot / Buzz) when no .nam is loaded.
  * Interactive Gain / Bass / Mid / Treble / Presence / Depth / Master / Bright controls
@@ -61,7 +62,7 @@ struct AmpChannelParams {
  */
 class NamAmpEngine {
 public:
-    static constexpr int kNumChannels = 4; // Clean, Rust, Hot, Buzz (BuzzÖuter T3K)
+    static constexpr int kNumChannels = 4; // Clean, Rust, Hot, Buzz (BuzzÖuter)
 
     // Built-in amp output trims (dB) applied after the tube stages since state v5 (19.12.2026): calibrate the built-in
     // channels to the reference amp at Amp Output 50 % (= 0 dB) on the SPEC-V2 §7 DI chains (Amp+Cab ΔLUFS ≈ 0, built-in cab

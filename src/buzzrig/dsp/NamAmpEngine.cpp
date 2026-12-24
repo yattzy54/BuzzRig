@@ -1133,6 +1133,9 @@ juce::String NamAmpEngine::buildModel(const NamRequest& request, double hostRate
         loaded->info.hasLoudness = dspL->HasLoudness();
         loaded->info.loudnessDb = dspL->HasLoudness() ? dspL->GetLoudness() : kTargetLoudnessDb;
         loaded->info.expectedSampleRate = loaded->expectedSampleRate;
+        if (const auto meta = file.find("metadata"); meta != file.end() && meta->is_object())
+            if (const auto type = meta->find("gear_type"); type != meta->end() && type->is_string())
+                loaded->info.fileGear = juce::String::fromUTF8(type->get<std::string>().c_str()).trim();
 
         if (loaded->info.hasLoudness) {
             const double deltaDb = std::clamp(kTargetLoudnessDb - loaded->info.loudnessDb, -24.0, 24.0);

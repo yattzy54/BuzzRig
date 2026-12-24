@@ -357,6 +357,18 @@ target_link_libraries(buzzrig_pedal_chain_test PRIVATE
     juce::juce_core
 )
 
+# The same four pedals in the real processor: parameters, state, files, sides, presets, latency.
+add_executable(buzzrig_pedal_chain_connect_test tests/buzzrig_pedal_chain_connect_test.cpp)
+target_include_directories(buzzrig_pedal_chain_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_pedal_chain_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>
+    BUZZRIG_NAM_MODELS="${CMAKE_CURRENT_SOURCE_DIR}/third_party/NeuralAmpModelerCore/example_models")
+target_link_libraries(buzzrig_pedal_chain_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # DRT Filter law regression test (v3 card 07-drt-filter): DSP only.
 add_executable(buzzrig_drt_filter_test
     tests/buzzrig_drt_filter_test.cpp
