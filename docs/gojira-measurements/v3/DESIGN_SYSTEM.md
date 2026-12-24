@@ -70,7 +70,7 @@
 
 **Каркас окна прежний, как в плагине (R52).** Шапка, полоса вкладок, выключатели секций, SIMPLE / ADVANCED, выбор усилителя и нижняя полоса остаются на своих местах. Из шапки уходят Studio Gate, CHUG (R54) и настройки BOOST. Noise Gate остаётся одной ручкой (R47). Каждая вкладка — один экран, без страниц, прокрутки и подвкладок (R53). Правила ниже применять внутри этих мест, размеры — в `16-ui-compact`.
 
-Порядок вкладок (R45, R51, R61): PRE-FX · PITCH · SYNTH · NAM · DRIVE · MOD · PRE-EQ · AMP · EQ · CAB · POST-FX · CREATIVE. TONE3000 остаётся до `24-t3k-remove`. Обзор цепи Chain отложен в 1.5.
+Порядок вкладок (R45, R51): PRE-FX · PITCH · SYNTH · NAM · DRIVE · MOD · AMP · EQ · CAB · POST-FX · CREATIVE. TONE3000 остаётся до `24-t3k-remove`. Обзор цепи Chain отложен в 1.5.
 
 - Первая строка управляет пресетом и сравнением. Вторая содержит постоянно нужные параметры. Input Learn назвать «Calibrate», режим назначения контроллера — «MIDI Learn». Отображать цель, ожидание, результат и отмену.
 - Подчёркивание показывает открытую вкладку. Отдельная кнопка питания подписана именем секции. На общем выключателе старой пары назвать обе секции.
@@ -130,7 +130,7 @@
 | SYNTH | Единая панель, видимый источник нот | Доступность MIDI и настроек голоса |
 | DRIVE | Legacy показывает GRIT → OD → DIRT. Studio выбирает GRIT, OD, DIRT, FUZZ или SAW. BOOST отдельной педалью, быстрый выключатель вверху (R50) | Порядок значений автоматизации, независимость BOOST. Gain в Amp, Volume до хвостов, отдельное Echo даже при POST-FX OFF |
 | NAM | Своя вкладка (R51): слот Pedal NAM с файлом, ON, Input, Output, Locate и Clear, неактивные NAM Capture и NAM Chain. Подпись «Before DRIVE · Bypass with DRIVE» | Место обработки, старые проекты. PLANNED для будущих Capture и Chain |
-| MOD / EQ | MOD: Phaser → Flanger → Chorus. PRE-EQ: своя вкладка в стиле Classic EQ (R61). EQ: Console EQ в прежнем виде (R59) с явным PRE-CAB / END | У Pre-EQ свой bypass (R55, `10-eq-bypass`), место перед Amp. В старых проектах связь с MOD сохраняется |
+| MOD / EQ | MOD: Phaser → Flanger → Chorus. EQ: Console EQ в прежнем виде (R59), Pre-EQ кнопкой в ряду моделей, в стиле Classic EQ (R61) с явным PRE-CAB / END | У Pre-EQ свой bypass (R55, `10-eq-bypass`), место перед Amp. В старых проектах связь с MOD сохраняется |
 | AMP / CAB | Glass Core, CLEAN / RHYTHM / BUZZ / LEAD. Link явно связывает AMP с CAB A. Обзор IR A–F, Align, IR Ball внутри IR loader (R57). Свои IR загружаются только там, у Cabinet A / B — встроенные кабинеты (R58) | Различать встроенный IR и пользовательский, отображать последствия смены AMP при Link |
 | POST-FX | Hold, Tremolo, Delay, Reverse, Reverb, Shimmer на одном экране (R53) | Порядок сигнала и доступ к Freeze, Sync, Tap и Duck |
 | CREATIVE | Glitch → Bitcrusher → Radio → Cloud на одном экране (R53) | Multivoicer доступен здесь до переноса на PITCH (R46). Не менять позицию его обработки |
