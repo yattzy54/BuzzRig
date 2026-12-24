@@ -87,7 +87,7 @@
 | ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch |
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
-| ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST и быстрый доступ | 16-ui-gate, 16-ui-drive |
+| ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
 | ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 10-eq-bypass, 16-ui-boost, 16-ui-nav |
 | ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch |
 | ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB, IR и восстановление файлов | 16-ui-amp-types, 16-ui-ir-loader, 16-ui-post, 16-ui-brand, 16-ui-nav |
@@ -377,7 +377,7 @@
 - ⬜ `16-ui-nam` — Вкладка NAM для NAM-педалей (R51)
 - ⬜ `16-ui-drive` — DRIVE: пять педалей на одном экране
 - ⬜ `16-ui-gate` — Гейты, Chug и PRE-FX
-- ⬜ `16-ui-boost` — Педаль BOOST и быстрый доступ
+- ⬜ `16-ui-boost` — Педаль BOOST, без кнопки в шапке (R69)
 - ⬜ `16-ui-mod-eq` — MOD и EQ с кнопкой PRE-EQ
 - ⬜ `16-ui-post` — POST-FX и CREATIVE одним экраном
 - ⬜ `16-ui-amp-cab` — AMP, CAB, IR и восстановление файлов
