@@ -1,0 +1,345 @@
+diff --git a/src/buzzrig/BuzzRigProcessor.cpp b/src/buzzrig/BuzzRigProcessor.cpp
+index 9927eb8..9823194 100644
+--- a/src/buzzrig/BuzzRigProcessor.cpp
++++ b/src/buzzrig/BuzzRigProcessor.cpp
+@@ -1197,7 +1197,9 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
+         keyGateWasOn_ = false;
+         keyConnected_ = false;
+     }
+-    transposeEngine_.prepare(sampleRate_, 2);
++    polypitch::SplicePitchEngine::Config transposeConfig;
++    transposeConfig.multiLag = true; // 09-live-splice, as in TransposeModule
++    transposeEngine_.prepare(sampleRate_, 2, transposeConfig);
+     transposeHqEngine_.prepare(sampleRate_, 2, polypitch::QualityMode::Ultra);
+     chugShaper_.prepare(sampleRate_);
+     chugAdvanced_.prepare(sampleRate_, ChugShaper::Topology::Advanced);
+diff --git a/src/buzzrig/dsp/TransposeModule.h b/src/buzzrig/dsp/TransposeModule.h
+index 029cecd..7712e91 100644
+--- a/src/buzzrig/dsp/TransposeModule.h
++++ b/src/buzzrig/dsp/TransposeModule.h
+@@ -41,7 +41,9 @@ public:
+ 
+     void prepare(double sampleRate, int maxBlock) {
+         maxBlock_ = std::max(64, maxBlock);
+-        live_.prepare(sampleRate, 2);
++        polypitch::SplicePitchEngine::Config liveConfig;
++        liveConfig.multiLag = true; // 09-live-splice: inexact intervals
++        live_.prepare(sampleRate, 2, liveConfig);
+         hq_.prepare(sampleRate, 2, polypitch::QualityMode::Ultra);
+         const int spliceWarmup = static_cast<int>(std::lround(0.008 * sampleRate));
+         const int hqWarmup = static_cast<int>(std::lround(0.09 * sampleRate));
+diff --git a/src/dsp/SplicePitchEngine.cpp b/src/dsp/SplicePitchEngine.cpp
+index c8ca6e5..3640574 100644
+--- a/src/dsp/SplicePitchEngine.cpp
++++ b/src/dsp/SplicePitchEngine.cpp
+@@ -9,6 +9,13 @@ namespace polypitch {
+ namespace {
+ constexpr int kLagBatch = 8;
+ constexpr double kPi = 3.14159265358979323846;
++// Multi-lag choice. Errors are squared cycles, weighted by the power share of each component.
++constexpr double kCommonLagError = 0.002; // no lag within maxJump does better than this = no common period
++constexpr double kAcceptError = 0.012;    // splice when the accumulated error after the jump is below this
++constexpr double kWaitMs = 6.0;           // down-shift: do not splice earlier, short jumps repeat too often
++constexpr double kMaxLagMs = 35.0;   // down-shift: splice at the latest at this lag (35 = no extra limit)
++constexpr double kLagWeight = 0.01;       // score penalty for long jumps
++constexpr double kSettleMs = 170.0;       // no multi-lag choice this long after an attack (spectrum window)
+ inline int msToSamples(double ms, double sr) { return std::max(1, static_cast<int>(std::lround(ms * 0.001 * sr))); }
+ 
+ inline float normalizedFull(double xy, double ea, double eb) noexcept {
+@@ -66,6 +73,18 @@ void SplicePitchEngine::prepare(double sampleRate, int numChannels, const Config
+     envMask_ = size / kEnvDecim - 1;
+     envRing_.assign(static_cast<size_t>(size / kEnvDecim), 0.0f);
+ 
++    specRe_.assign(kSpectrumSize, 0.0f);
++    specIm_.assign(kSpectrumSize, 0.0f);
++    specWindow_.resize(kSpectrumSize);
++    specCos_.resize(kSpectrumSize / 2);
++    specSin_.resize(kSpectrumSize / 2);
++    for (int k = 0; k < kSpectrumSize; ++k)
++        specWindow_[static_cast<size_t>(k)] = static_cast<float>(0.5 - 0.5 * std::cos(2.0 * kPi * k / kSpectrumSize));
++    for (int k = 0; k < kSpectrumSize / 2; ++k) {
++        specCos_[static_cast<size_t>(k)] = static_cast<float>(std::cos(2.0 * kPi * k / kSpectrumSize));
++        specSin_[static_cast<size_t>(k)] = static_cast<float>(-std::sin(2.0 * kPi * k / kSpectrumSize));
++    }
++
+     ratioSmooth_ = 1.0 - std::exp(-1.0 / (0.005 * sampleRate_));
+     aaBlendStep_ = 1.0f / static_cast<float>(msToSamples(4.0, sampleRate_));
+     auto tc = [this](double sec) { return static_cast<float>(1.0 - std::exp(-1.0 / (sec * sampleRate_))); };
+@@ -123,6 +142,9 @@ void SplicePitchEngine::reset() {
+     mixSnap_ = true;
+     mixRampPending_ = true;
+     mixRampPos_ = mixRampTotal_ = 0;
++    comps_ = {};
++    nComps_ = specCountdown_ = compsStable_ = 0;
++    incommensurate_ = false;
+ }
+ 
+ void SplicePitchEngine::setSemitones(float semitones) noexcept {
+@@ -227,6 +249,135 @@ void SplicePitchEngine::trackPeriod() noexcept {
+     periodConf_ = bc;
+ }
+ 
++void SplicePitchEngine::analyseComponents() noexcept {
++    // Hann-windowed spectrum of the last kSpectrumSize samples of the decimated mid signal (about 170 ms).
++    const int64_t endD = n_ / decim_;
++    for (int k = 0; k < kSpectrumSize; ++k) {
++        specRe_[static_cast<size_t>(k)] = specWindow_[static_cast<size_t>(k)]
++            * decRing_[static_cast<size_t>((endD - kSpectrumSize + 1 + k) & decMask_)];
++        specIm_[static_cast<size_t>(k)] = 0.0f;
++    }
++    for (int i = 1, j = 0; i < kSpectrumSize; ++i) {
++        int bit = kSpectrumSize >> 1;
++        for (; j & bit; bit >>= 1) j ^= bit;
++        j ^= bit;
++        if (i < j) std::swap(specRe_[static_cast<size_t>(i)], specRe_[static_cast<size_t>(j)]);
++    }
++    for (int len = 2; len <= kSpectrumSize; len <<= 1) {
++        const int half = len / 2, step = kSpectrumSize / len;
++        for (int i = 0; i < kSpectrumSize; i += len)
++            for (int k = 0; k < half; ++k) {
++                const float wr = specCos_[static_cast<size_t>(k * step)], wi = specSin_[static_cast<size_t>(k * step)];
++                const auto a = static_cast<size_t>(i + k), b = static_cast<size_t>(i + k + half);
++                const float vr = specRe_[b] * wr - specIm_[b] * wi, vi = specRe_[b] * wi + specIm_[b] * wr;
++                specRe_[b] = specRe_[a] - vr;
++                specIm_[b] = specIm_[a] - vi;
++                specRe_[a] += vr;
++                specIm_[a] += vi;
++            }
++    }
++
++    // Up to kMaxComponents strongest peaks between 35 and 1500 Hz, within 20 dB of the strongest.
++    const double decRate = sampleRate_ / decim_;
++    const int lo = std::max(2, static_cast<int>(35.0 * kSpectrumSize / decRate));
++    const int hi = static_cast<int>(1500.0 * kSpectrumSize / decRate);
++    for (int k = lo - 1; k <= hi + 1; ++k) {
++        const auto s = static_cast<size_t>(k);
++        specRe_[s] = specRe_[s] * specRe_[s] + specIm_[s] * specIm_[s]; // power
++    }
++    std::array<Component, kMaxComponents> found{};
++    int count = 0;
++    for (int k = lo; k <= hi; ++k) {
++        const float l = specRe_[static_cast<size_t>(k - 1)], c = specRe_[static_cast<size_t>(k)],
++                    r = specRe_[static_cast<size_t>(k + 1)];
++        if (c < l || c <= r || c < 1e-4f)
++            continue;
++        int at = count;
++        while (at > 0 && found[static_cast<size_t>(at - 1)].weight < c) --at;
++        if (at >= kMaxComponents)
++            continue;
++        for (int i = std::min(count, kMaxComponents - 1); i > at; --i)
++            found[static_cast<size_t>(i)] = found[static_cast<size_t>(i - 1)];
++        const double ll = std::log(l + 1e-30f), lc = std::log(c + 1e-30f), lr = std::log(r + 1e-30f);
++        const double d = 0.5 * (ll - lr) / std::min(ll - 2.0 * lc + lr, -1e-9);
++        found[static_cast<size_t>(at)] = {(k + d) / (static_cast<double>(kSpectrumSize) * decim_), c, 0.0};
++        count = std::min(count + 1, kMaxComponents);
++    }
++    while (count > 1 && found[static_cast<size_t>(count - 1)].weight < 0.01 * found[0].weight) --count;
++    double sum = 0.0;
++    for (int i = 0; i < count; ++i) sum += found[static_cast<size_t>(i)].weight;
++
++    int matched = 0;
++    for (int i = 0; i < count; ++i) {
++        auto& f = found[static_cast<size_t>(i)];
++        f.weight /= sum;
++        for (int j = 0; j < nComps_; ++j)
++            if (std::abs(f.cyc - comps_[static_cast<size_t>(j)].cyc) * sampleRate_ < 1.5) {
++                f.error = comps_[static_cast<size_t>(j)].error;
++                ++matched;
++                break;
++            }
++    }
++    compsStable_ = (count >= 2 && matched == count && count == nComps_) ? std::min(compsStable_ + 1, 8) : 0;
++    comps_ = found;
++    nComps_ = count;
++
++    incommensurate_ = false;
++    if (compsStable_ >= 2) {
++        double best = 1.0;
++        for (int J = minJump_; J <= maxJump_ && best > kCommonLagError; J += decim_ / 2) {
++            double e = 0.0;
++            for (int i = 0; i < count; ++i) {
++                const double x = comps_[static_cast<size_t>(i)].cyc * J;
++                const double d = x - std::nearbyint(x);
++                e += comps_[static_cast<size_t>(i)].weight * d * d;
++            }
++            best = std::min(best, e);
++        }
++        incommensurate_ = best > kCommonLagError;
++    }
++}
++
++bool SplicePitchEngine::multiLagActive() const noexcept {
++    return incommensurate_
++           && (lastOnsetPos_ < 0 || n_ - lastOnsetPos_ > static_cast<int64_t>(kSettleMs * 0.001 * sampleRate_));
++}
++
++double SplicePitchEngine::phaseCost(int J, int sign) const noexcept {
++    double cost = 0.0;
++    for (int i = 0; i < nComps_; ++i) {
++        const auto& c = comps_[static_cast<size_t>(i)];
++        const double x = sign * c.cyc * J;
++        const double e = c.error + (x - std::nearbyint(x));
++        cost += c.weight * e * e;
++    }
++    return cost;
++}
++
++int SplicePitchEngine::pickLag(int jLo, int jHi, int sign, double& cost) const noexcept {
++    int bestJ = jLo;
++    double best = 1e9;
++    cost = 1e9;
++    for (int J = jLo; J <= jHi; J += decim_ / 2) {
++        const double c = phaseCost(J, sign);
++        const double score = c + kLagWeight * J / maxJump_;
++        if (score < best) {
++            best = score;
++            cost = c;
++            bestJ = J;
++        }
++    }
++    return bestJ;
++}
++
++void SplicePitchEngine::addPhaseJump(double J, int sign) noexcept {
++    for (int i = 0; i < nComps_; ++i) {
++        auto& c = comps_[static_cast<size_t>(i)];
++        const double x = sign * c.cyc * J;
++        c.error = std::clamp(c.error + (x - std::nearbyint(x)), -0.5, 0.5);
++    }
++}
++
+ void SplicePitchEngine::searchJump(double curDelay, int jMin, int jMax, int dir, double& bestJ, float& bestCorr) const noexcept {
+     bestJ = jMin;
+     bestCorr = 0.0f;
+@@ -516,6 +667,10 @@ void SplicePitchEngine::process(const float* const* inputs, float* const* output
+         }
+         if (cfg_.onsetTracking)
+             detectOnset(monoIn);
++        if (cfg_.multiLag && --specCountdown_ <= 0) {
++            specCountdown_ = 4 * trackInterval_; // 20 ms
++            analyseComponents();
++        }
+         // Track input level for abrupt note-end detection
+         const float absIn = std::abs(monoIn);
+         inEnv_ += (absIn > inEnv_ ? envFastA_ : envFastR_) * (absIn - inEnv_);
+@@ -583,7 +738,9 @@ void SplicePitchEngine::process(const float* const* inputs, float* const* output
+             // jump straight to the new note instead of waiting for a whole-period correlation peak.
+             if (softOnsetPending_) {
+                 softOnsetPending_ = false;
+-                if (!decided && r < 1.0 - 1e-6) {
++                // Beating components drop the periodicity confidence like a legato change does: ignored while the
++                // spectrum holds still.
++                if (!decided && r < 1.0 - 1e-6 && !multiLagActive()) {
+                     const double since = static_cast<double>(n_ - softOnsetPos_);
+                     if (cur_.delay - since > static_cast<double>(softMinLag_)) {
+                         startSplice(since, 0.0f, minXfade_);
+@@ -593,6 +750,7 @@ void SplicePitchEngine::process(const float* const* inputs, float* const* output
+             }
+ 
+             if (!decided && abruptSilence) {
++                addPhaseJump(cur_.delay - dMin, +1);
+                 startSplice(dMin, 0.0f, minXfade_);
+                 decided = true;
+             }
+@@ -621,6 +779,7 @@ void SplicePitchEngine::process(const float* const* inputs, float* const* output
+                     // Down-shift: if input abruptly dropped to silence while the read head is still
+                     // trailing in a loud sustain, jump straight to dMin to avoid an echo fragment.
+                     if (r < 1.0 - 1e-6 && cur_.delay > dMin + minJump_ && inEnv_ < 0.001f && outEnv_ > 4.0f * inEnv_ + 0.002f) {
++                        addPhaseJump(cur_.delay - dMin, +1);
+                         startSplice(dMin, 0.0f, minXfade_);
+                     } else {
+                     // Down-shift (delay grows) or settling back to the minimum delay at unison
+@@ -633,7 +792,20 @@ void SplicePitchEngine::process(const float* const* inputs, float* const* output
+                     const bool forced = avail >= static_cast<double>(maxJump_) || decayJump;
+                     if (decayJump)
+                         jLo = std::min(jHi, std::max(jLo, static_cast<int>(cfg_.decayJumpFrac * avail)));
+-                    if (jHi >= jLo && jLo >= 1 && (avail >= minJump_ || std::abs(r - 1.0) <= 1e-6)) {
++                    if (multiLagActive()) {
++                        const bool due = forced || avail >= kMaxLagMs * 0.001 * sampleRate_;
++                        if (jHi >= jLo && jLo >= 1 && (due || avail >= kWaitMs * 0.001 * sampleRate_)) {
++                            double cost = 0.0;
++                            const int J = pickLag(jLo, jHi, +1, cost);
++                            if (cost <= kAcceptError || due) {
++                                const float corr = corrFull(p, p + J, corrWin_, 1);
++                                const double drift = std::max(1.0 - r, 1e-3);
++                                const int L = std::clamp(static_cast<int>(cfg_.xfadeFraction * J / drift), minXfade_, maxXfade_);
++                                startSplice(cur_.delay - J, corr, L);
++                                addPhaseJump(J, +1);
++                            }
++                        }
++                    } else if (jHi >= jLo && jLo >= 1 && (avail >= minJump_ || std::abs(r - 1.0) <= 1e-6)) {
+                         double J = jLo;
+                         float corr = 0.0f;
+                         searchJump(cur_.delay, jLo, jHi, -1, J, corr);
+@@ -697,7 +869,15 @@ void SplicePitchEngine::process(const float* const* inputs, float* const* output
+                             }
+                             double J = jLo;
+                             float corr = 0.0f;
+-                            searchJump(cur_.delay, jLo, jHi, +1, J, corr);
++                            if (multiLagActive() && !protect && jHi >= jLo) {
++                                double cost = 0.0;
++                                const int lag = pickLag(jLo, jHi, -1, cost);
++                                J = lag;
++                                corr = corrFull(p, p - lag, corrWin_, 1);
++                            } else {
++                                searchJump(cur_.delay, jLo, jHi, +1, J, corr);
++                            }
++                            addPhaseJump(J, -1);
+                             const double newDelay = std::min(cur_.delay + J, maxDelay);
+                             const double lCausal = (cur_.delay - 2.0) / drift; // old head must stay causal
+                             const int L = std::clamp(static_cast<int>(std::min(cfg_.xfadeFraction * J / drift, lCausal)), 1, maxXfade_);
+diff --git a/src/dsp/SplicePitchEngine.h b/src/dsp/SplicePitchEngine.h
+index 14bea47..890c352 100644
+--- a/src/dsp/SplicePitchEngine.h
++++ b/src/dsp/SplicePitchEngine.h
+@@ -57,6 +57,9 @@ public:
+         double upEnvRatio = 2.0;    // up-shift during a note end: never jump back into material > upEnvRatio * input level
+         double upEnvGate = 0.6;     // ... the guard is active while the input is below upEnvGate * recent peak
+         bool stereoSideFallback = false; // use side analysis when stereo mid nearly cancels
++        // Sustained intervals with no common period within maxJumpMs: choose among lags by the phases of the strong
++        // components, keeping their accumulated phase error near zero. Off for attacks, single notes and pure ratios.
++        bool multiLag = false;
+     };
+ 
+     void prepare(double sampleRate, int numChannels, const Config& cfg);
+@@ -111,6 +114,19 @@ private:
+     void searchJump(double curDelay, int jMin, int jMax, int dir, double& bestJ, float& bestCorr) const noexcept;
+     // Intermediate delay on the way back to unison when the head is out of phase with the dry signal.
+     bool findUnisonStep(double& via) const noexcept;
++    // Multi-lag choice (Config::multiLag)
++    static constexpr int kSpectrumSize = 2048, kMaxComponents = 4;
++    struct Component { double cyc = 0, weight = 0, error = 0; }; // cycles per input sample, share of power, cycles
++    void analyseComponents() noexcept;
++    bool multiLagActive() const noexcept;
++    double phaseCost(int J, int sign) const noexcept;
++    int pickLag(int jLo, int jHi, int sign, double& cost) const noexcept;
++    // Account for the phase jump of a splice: sign +1 = the head moves to newer material, -1 = to older.
++    void addPhaseJump(double J, int sign) noexcept;
++    std::vector<float> specRe_, specIm_, specWindow_, specCos_, specSin_;
++    std::array<Component, kMaxComponents> comps_{};
++    int nComps_ = 0, specCountdown_ = 0, compsStable_ = 0;
++    bool incommensurate_ = false;
+     void startSplice(double newDelay, float rho, int xfadeLen) noexcept;
+     void detectOnset(float mono) noexcept;
+ 
+diff --git a/tests/splice_cli.cpp b/tests/splice_cli.cpp
+index a4c0bcb..3b528fc 100644
+--- a/tests/splice_cli.cpp
++++ b/tests/splice_cli.cpp
+@@ -145,7 +145,7 @@ bool writeWavFloat32(const std::string& path, const WavData& wav) {
+ 
+ // Usage: splice_cli <in.wav> <out.wav> <semitones> [key=value ...]
+ //   dmin, jmin, jmax, win, xmax, xmin, xfrac (ms / fraction), accept, bias, onset=0|1,
+-//   mix=0..100, raw=1 (keep the reported latency, default trims it like pitch_cli), block=N
++//   multi=0|1 (Transpose sets 1), mix=0..100, raw=1 (keep the reported latency, default trims it like pitch_cli), block=N
+ int main(int argc, char** argv) {
+     if (argc < 4) {
+         std::printf("Usage: splice_cli <in.wav> <out.wav> <semitones> [dmin=1.2 jmin=2.5 jmax=25 win=7 xmax=12 xmin=1 xfrac=0.75 accept=0.92 bias=0.06 onset=1 mix=100 raw=0 block=256]\n");
+@@ -193,6 +193,7 @@ int main(int argc, char** argv) {
+     cfg.upEnvGate = get("upgate", cfg.upEnvGate);
+     cfg.decayPeakMs = get("dpeak", cfg.decayPeakMs);
+     cfg.decayJumpFrac = get("djump", cfg.decayJumpFrac);
++    cfg.multiLag = get("multi", 0) != 0;
+ 
+     polypitch::SplicePitchEngine eng;
+     eng.prepare(inWav.sampleRate, numCh, cfg);

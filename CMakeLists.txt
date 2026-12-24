@@ -535,6 +535,10 @@ target_link_libraries(buzzrig_midi_rt_test PRIVATE
 add_executable(splice_unison_test tests/splice_unison_test.cpp)
 target_link_libraries(splice_unison_test PRIVATE polypitch_dsp)
 
+# Live on inexact intervals: PDC, the exact pair, heap calls, block time (v3 card 09-live-splice).
+add_executable(transpose_live_splice_test tests/transpose_live_splice_test.cpp)
+target_link_libraries(transpose_live_splice_test PRIVATE polypitch_dsp)
+
 # Fast WOW pedal moves by parameter and CC in the real processBlock (v3 card 10-wow-fix).
 add_executable(buzzrig_wow_pedal_test tests/buzzrig_wow_pedal_test.cpp)
 target_include_directories(buzzrig_wow_pedal_test PRIVATE
