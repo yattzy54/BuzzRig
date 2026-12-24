@@ -14,42 +14,48 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 318** · ✅ 71 · 🟡 168 · 🔄 3 · ➡️ 0 · ⬜ 76 · ⛔ 0
+**Всего 318** · ✅ 71 · 🟡 176 · 🔄 9 · ➡️ 0 · ⬜ 62 · ⛔ 0
 
-## Сейчас в работе (3)
+## Сейчас в работе (9)
 
 | ID | Волна | Задача |
 |---|---|---|
+| 🔄 [`06-fuzz-controls`](TASKS.md) | 1.0 R1 | FUZZ — динамика Vintage и ход ручек тембра |
+| 🔄 [`09-switch`](TASKS.md) | 1.0 R4b | Live ↔ HQ без провала и возврата исходного строя |
+| 🔄 [`09-poly-rt`](TASKS.md) | 1.0 R4b | Смена качества PolyShift без создания FFT в аудиопотоке |
+| 🔄 [`09-m4-grid`](TASKS.md) | 1.0 R4b | Измерять строй и побочные линии на парах частот |
+| 🔄 [`09-hq-phase`](TASKS.md) | 1.0 R4b | Стабилизировать оценку частоты при смене FFT-бина |
+| 🔄 [`09-live-splice`](TASKS.md) | Резерв X5 | Снизить побочные линии Live на неточных интервалах |
 | 🔄 [`11-lead-slo`](TASKS.md) | 1.0 R3 | LEAD по Soldano SLO-100 |
 | 🔄 [`11-rhythm-rectifier`](TASKS.md) | 1.0 R3 | RHYTHM по MESA DUAL RECTIFIER 2025 |
 | 🔄 [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по 1973 Fender Twin Reverb |
 
-## Можно брать по порядку волн (17)
+## Можно брать по порядку волн (13)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия |
-| ⬜ [`06-fuzz-controls`](TASKS.md) | 1.0 R1 | FUZZ — динамика Vintage и ход ручек тембра |
 | ⬜ [`11-cab-phase`](TASKS.md) | 1.0 R3 | Фаза встроенных пар CAB в моно |
 | ⬜ [`11-nam-resample`](TASKS.md) | 1.0 R3 | NAM на 44,1 и 96 кГц без потери верха |
 | ⬜ [`11-cab-load`](TASKS.md) | 1.0 R3 | Нагрузка DYNAMICS до микширования |
 | ⬜ [`11-cab-distance`](TASKS.md) | 1.0 R3 | Эффект близости каждого микрофона |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
-| ⬜ [`04-chug-idle`](TASKS.md) | 1.0 R4a | Стоимость октавного голоса при Sub Mix 0 % |
-| ⬜ [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
-| ⬜ [`09-switch`](TASKS.md) | 1.0 R4b | Live ↔ HQ без провала и возврата исходного строя |
-| ⬜ [`09-poly-rt`](TASKS.md) | 1.0 R4b | Смена качества PolyShift без создания FFT в аудиопотоке |
-| ⬜ [`09-m4-grid`](TASKS.md) | 1.0 R4b | Измерять строй и побочные линии на парах частот |
+| 🟡 [`04-chug-idle`](TASKS.md) | 1.0 R4a | Стоимость октавного голоса при Sub Mix 0 % |
+| 🟡 [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
 | ⬜ [`21-amp-dynamics`](TASKS.md) | 1.5 E1 | Реакция усилителя на игру |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 
-## Резерв по запросу (1)
+## Резерв по запросу (5)
 
 | ID | Волна | Задача |
 |---|---|---|
+| 🟡 [`04-chug-focus`](TASKS.md) | Резерв X4 | Low Cut и Focus для низких строев |
+| 🟡 [`04-chug-recovery`](TASKS.md) | Резерв X4 | Независимое время возврата низа |
+| 🟡 [`04-chug-adaptive`](TASKS.md) | Резерв X4 | Возврат низа по интервалам между ударами |
+| 🟡 [`04-chug-detector`](TASKS.md) | Резерв X4 | Чувствительность атаки и избыток низа |
 | ⬜ [`11-piezo`](TASKS.md) | Резерв X2 | Piezo отдельным путём |
 
 ## Нужен человек (14)
@@ -71,24 +77,18 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (47)
+## Ждут зависимости или решения (41)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
-| ⬜ [`09-hq-phase`](TASKS.md) | 1.0 R4b | Стабилизировать оценку частоты при смене FFT-бина | 09-m4-grid |
 | ⬜ [`09-hq-track`](TASKS.md) | Резерв X5 | Сохранить фазу при сближении и разделении пиков | 09-hq-phase |
-| ⬜ [`09-live-splice`](TASKS.md) | Резерв X5 | Снизить побочные линии Live на неточных интервалах | 09-m4-grid |
 | ⬜ [`09-hq-low`](TASKS.md) | Резерв X5 | Разделить близкие низкие составляющие HQ | 09-hq-track |
 | ⬜ [`09-hq-onset`](TASKS.md) | Резерв X5 | Разделить короткую атаку и устойчивые гармоники HQ | 09-hq-retouch! |
 | ⬜ [`09-hq-envelope`](TASKS.md) | Резерв X5 | Проверить сохранение тембра гитары в HQ | 09-hq-phase |
-| ⬜ [`04-chug-chain`](TASKS.md) | 1.0 R4a | Вес и атака после компрессора, Drive и AMP | 04-chug-labels! |
-| ⬜ [`04-chug-meter`](TASKS.md) | 1.0 R4a | Индикация ослабления активного движка TIGHT | 16-ui-gate |
+| 🟡 [`04-chug-chain`](TASKS.md) | 1.0 R4a | Вес и атака после компрессора, Drive и AMP | 04-chug-labels! |
+| 🟡 [`04-chug-meter`](TASKS.md) | 1.0 R4a | Индикация ослабления активного движка TIGHT | 16-ui-gate |
 | ⬜ [`04-chug-sub-out`](TASKS.md) | Резерв X4 | Убрать октавный голос и добавочную задержку CHUG | 04-chug-idle! |
-| ⬜ [`04-chug-focus`](TASKS.md) | Резерв X4 | Low Cut и Focus для низких строев | 04-chug-chain |
-| ⬜ [`04-chug-recovery`](TASKS.md) | Резерв X4 | Независимое время возврата низа | 04-chug-chain |
-| ⬜ [`04-chug-adaptive`](TASKS.md) | Резерв X4 | Возврат низа по интервалам между ударами | 04-chug-recovery |
-| ⬜ [`04-chug-detector`](TASKS.md) | Резерв X4 | Чувствительность атаки и избыток низа | 04-chug-chain |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`24-legacy-remove`](TASKS.md) | 1.0 R4 | Убрать поддержку старых проектов | 16-ui-synth-controls |
@@ -188,18 +188,18 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 8/24 готово, 7 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 8/24 готово, 15 частично</summary>
 
 - ✅ `04-chug-audit` — Аудит детектора, фильтров и проверки быстрых риффов ([отчёт](iterations/04-chug-audit.md))
-- ⬜ `04-chug-labels` — Быстрые palm mute в проверочной выборке
-- ⬜ `04-chug-chain` — Вес и атака после компрессора, Drive и AMP
-- ⬜ `04-chug-idle` — Стоимость октавного голоса при Sub Mix 0 %
-- ⬜ `04-chug-meter` — Индикация ослабления активного движка TIGHT
-- ⬜ `04-chug-sub-out` — Убрать октавный голос и добавочную задержку CHUG
-- ⬜ `04-chug-focus` — Low Cut и Focus для низких строев
-- ⬜ `04-chug-recovery` — Независимое время возврата низа
-- ⬜ `04-chug-adaptive` — Возврат низа по интервалам между ударами
-- ⬜ `04-chug-detector` — Чувствительность атаки и избыток низа
+- 🟡 `04-chug-labels` — Быстрые palm mute в проверочной выборке ([отчёт](iterations/04-chug-labels.md))
+- 🟡 `04-chug-chain` — Вес и атака после компрессора, Drive и AMP ([отчёт](iterations/04-chug-chain.md))
+- 🟡 `04-chug-idle` — Стоимость октавного голоса при Sub Mix 0 % ([отчёт](iterations/04-chug-idle.md))
+- 🟡 `04-chug-meter` — Индикация ослабления активного движка TIGHT ([отчёт](iterations/04-chug-meter.md))
+- ⬜ `04-chug-sub-out` — Убрать октавный голос и добавочную задержку CHUG ([отчёт](iterations/04-chug-sub-out.md))
+- 🟡 `04-chug-focus` — Low Cut и Focus для низких строев ([отчёт](iterations/04-chug-focus.md))
+- 🟡 `04-chug-recovery` — Независимое время возврата низа ([отчёт](iterations/04-chug-recovery.md))
+- 🟡 `04-chug-adaptive` — Возврат низа по интервалам между ударами ([отчёт](iterations/04-chug-adaptive.md))
+- 🟡 `04-chug-detector` — Чувствительность атаки и избыток низа ([отчёт](iterations/04-chug-detector.md))
 - `04-tc09` · диагностика детектора Thall (без правок DSP)
   - ✅ `04-tc09-c` — ошибка +6…+12 dB только на нотах −30 dBFS ([отчёт](iterations/04-tc09-c.md))
   - ✅ `04-tc09-d` — сравнение признака HP 226/840 ([отчёт](iterations/04-tc09-d.md))
@@ -252,7 +252,7 @@
 - 🟡 `06-modern-fit2` — 60/65 критериев, Vintage побитно прежний; осталось: слух, хост ([отчёт](iterations/06-modern-fit2.md))
 - 🟡 `06-modern-fit3` — переход на малом уровне точнее, 60/65; осталось — `06-modern-fit4`, слух, хост ([отчёт](iterations/06-modern-fit3.md))
 - 🟡 `06-modern-fit4` — 62 из 65, V8 и V5.a проходят, звук заменён везде (R25); осталось: V7.c 2,22, Treble 0 1,53, слух, хост ([отчёт](iterations/06-modern-fit4.md))
-- ⬜ `06-fuzz-controls` — динамика Vintage и ход ручек тембра ([аудит](iterations/06-fuzz-controls.md))
+- 🔄 `06-fuzz-controls` — динамика Vintage и ход ручек тембра ([аудит](iterations/06-fuzz-controls.md))
 </details>
 
 <details open>
@@ -300,12 +300,12 @@
 - 🟡 `09-live` — Live ±2 разобран, тест эха A02 прошёл; остались хост и 13 слепых пар ([отчёт](iterations/09-live.md))
 - 🟡 `09-sat` — плагин `BuzzRig Transpose`: 76/76, паритет с BuzzRig 200/200; без `tonality`, хост и слух не проверены ([отчёт](iterations/09-transpose-satellite.md))
 - ✅ `09-audit` — Аудит точности и переходов Transpose ([отчёт](iterations/09-audit.md))
-- ⬜ `09-switch` — Live ↔ HQ без провала и возврата исходного строя
-- ⬜ `09-poly-rt` — Смена качества PolyShift без создания FFT в аудиопотоке
-- ⬜ `09-m4-grid` — Измерять строй и побочные линии на парах частот
-- ⬜ `09-hq-phase` — Стабилизировать оценку частоты при смене FFT-бина
+- 🔄 `09-switch` — Live ↔ HQ без провала и возврата исходного строя
+- 🔄 `09-poly-rt` — Смена качества PolyShift без создания FFT в аудиопотоке
+- 🔄 `09-m4-grid` — Измерять строй и побочные линии на парах частот
+- 🔄 `09-hq-phase` — Стабилизировать оценку частоты при смене FFT-бина
 - ⬜ `09-hq-track` — Сохранить фазу при сближении и разделении пиков
-- ⬜ `09-live-splice` — Снизить побочные линии Live на неточных интервалах
+- 🔄 `09-live-splice` — Снизить побочные линии Live на неточных интервалах
 - ⬜ `09-hq-low` — Разделить близкие низкие составляющие HQ
 - ⬜ `09-hq-onset` — Разделить короткую атаку и устойчивые гармоники HQ
 - ⬜ `09-hq-envelope` — Проверить сохранение тембра гитары в HQ

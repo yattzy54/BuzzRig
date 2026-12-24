@@ -1,0 +1,40 @@
+di,split,instrument,tuning,sha256,start_ms,end_ms,label,end_kind
+A01,A,GRT SOLO 1,unknown,73c4506cd9b2585521473174e7871b0bd228a6bfced3a88b8c3de8861ee4c801,5350,5504,open,next
+A01,A,GRT SOLO 1,unknown,73c4506cd9b2585521473174e7871b0bd228a6bfced3a88b8c3de8861ee4c801,5504,5676,open,next
+A01,A,GRT SOLO 1,unknown,73c4506cd9b2585521473174e7871b0bd228a6bfced3a88b8c3de8861ee4c801,5676,5810,uncertain,next
+A01,A,GRT SOLO 1,unknown,73c4506cd9b2585521473174e7871b0bd228a6bfced3a88b8c3de8861ee4c801,5810,5968,uncertain,next
+A01,A,GRT SOLO 1,unknown,73c4506cd9b2585521473174e7871b0bd228a6bfced3a88b8c3de8861ee4c801,5968,6142,open,next
+A01,A,GRT SOLO 1,unknown,73c4506cd9b2585521473174e7871b0bd228a6bfced3a88b8c3de8861ee4c801,6142,6310,open,cut
+A02,A,Rhythm Guitar 1 L · Dark Clouds,unknown,efedd7e1fd9c19c1f2a69c1ca74302193d10b450c81cc1af14adc17ef8d7261c,5222,5534,mute,next
+A02,A,Rhythm Guitar 1 L · Dark Clouds,unknown,efedd7e1fd9c19c1f2a69c1ca74302193d10b450c81cc1af14adc17ef8d7261c,5534,5830,mute,next
+A02,A,Rhythm Guitar 1 L · Dark Clouds,unknown,efedd7e1fd9c19c1f2a69c1ca74302193d10b450c81cc1af14adc17ef8d7261c,5830,6200,open,cut
+A02,A,Rhythm Guitar 1 L · Dark Clouds,unknown,efedd7e1fd9c19c1f2a69c1ca74302193d10b450c81cc1af14adc17ef8d7261c,37174,37284,uncertain,next
+A02,A,Rhythm Guitar 1 L · Dark Clouds,unknown,efedd7e1fd9c19c1f2a69c1ca74302193d10b450c81cc1af14adc17ef8d7261c,37284,37322,other,next
+A02,A,Rhythm Guitar 1 L · Dark Clouds,unknown,efedd7e1fd9c19c1f2a69c1ca74302193d10b450c81cc1af14adc17ef8d7261c,37322,37462,other,next
+A02,A,Rhythm Guitar 1 L · Dark Clouds,unknown,efedd7e1fd9c19c1f2a69c1ca74302193d10b450c81cc1af14adc17ef8d7261c,37462,37600,open,cut
+A02,A,Rhythm Guitar 1 L · Dark Clouds,unknown,efedd7e1fd9c19c1f2a69c1ca74302193d10b450c81cc1af14adc17ef8d7261c,39016,39114,uncertain,next
+A02,A,Rhythm Guitar 1 L · Dark Clouds,unknown,efedd7e1fd9c19c1f2a69c1ca74302193d10b450c81cc1af14adc17ef8d7261c,39114,39360,open,cut
+A03,A,Rhythm Guitar 2 L,unknown,a1c90128d9b6da832d68bb198f0359325ec40dc9f40c94cc22843479110d5e63,28772,28905,mute,next
+A03,A,Rhythm Guitar 2 L,unknown,a1c90128d9b6da832d68bb198f0359325ec40dc9f40c94cc22843479110d5e63,28905,29090,mute,cut
+A03,A,Rhythm Guitar 2 L,unknown,a1c90128d9b6da832d68bb198f0359325ec40dc9f40c94cc22843479110d5e63,32895,33005,mute,next
+A03,A,Rhythm Guitar 2 L,unknown,a1c90128d9b6da832d68bb198f0359325ec40dc9f40c94cc22843479110d5e63,33005,33210,mute,cut
+A04,A,YMH,unknown,18a4d1131bc31babfc405535d611fa3029f42bb300188f0e60d64fc23506ad77,8374,8908,open,next
+A04,A,YMH,unknown,18a4d1131bc31babfc405535d611fa3029f42bb300188f0e60d64fc23506ad77,8908,9450,open,next
+A04,A,YMH,unknown,18a4d1131bc31babfc405535d611fa3029f42bb300188f0e60d64fc23506ad77,9450,9850,open,cut
+A06,A,Rhythm Guitar 1 L · Burn It Down,unknown,2397a607d4e176488663d0160e6a37394a0f5fadf059e928b9229b85f71db87e,3226,3890,open,next
+A06,A,Rhythm Guitar 1 L · Burn It Down,unknown,2397a607d4e176488663d0160e6a37394a0f5fadf059e928b9229b85f71db87e,3890,4290,open,next
+A06,A,Rhythm Guitar 1 L · Burn It Down,unknown,2397a607d4e176488663d0160e6a37394a0f5fadf059e928b9229b85f71db87e,4290,4510,open,next
+A06,A,Rhythm Guitar 1 L · Burn It Down,unknown,2397a607d4e176488663d0160e6a37394a0f5fadf059e928b9229b85f71db87e,4510,4690,open,cut
+B01,B,GTR L RIFF AZ,unknown,ec0a8abe24f789754190f838cbea3fba8a9e6fa5f16aa80730f551480097188a,9646,9785,mute,next
+B01,B,GTR L RIFF AZ,unknown,ec0a8abe24f789754190f838cbea3fba8a9e6fa5f16aa80730f551480097188a,9785,9816,other,next
+B01,B,GTR L RIFF AZ,unknown,ec0a8abe24f789754190f838cbea3fba8a9e6fa5f16aa80730f551480097188a,9816,9960,other,next
+B01,B,GTR L RIFF AZ,unknown,ec0a8abe24f789754190f838cbea3fba8a9e6fa5f16aa80730f551480097188a,9960,10100,open,cut
+B01,B,GTR L RIFF AZ,unknown,ec0a8abe24f789754190f838cbea3fba8a9e6fa5f16aa80730f551480097188a,11696,12374,open,next
+B01,B,GTR L RIFF AZ,unknown,ec0a8abe24f789754190f838cbea3fba8a9e6fa5f16aa80730f551480097188a,12374,12500,mute,next
+B01,B,GTR L RIFF AZ,unknown,ec0a8abe24f789754190f838cbea3fba8a9e6fa5f16aa80730f551480097188a,12500,12538,other,next
+B01,B,GTR L RIFF AZ,unknown,ec0a8abe24f789754190f838cbea3fba8a9e6fa5f16aa80730f551480097188a,12538,12688,other,next
+B01,B,GTR L RIFF AZ,unknown,ec0a8abe24f789754190f838cbea3fba8a9e6fa5f16aa80730f551480097188a,12688,12800,open,cut
+B02,B,GTR ADD 1,unknown,d7de0ab123f793a51217e3f603b542e04171a9296961a5a2598f785886389e6b,6340,6988,open,next
+B02,B,GTR ADD 1,unknown,d7de0ab123f793a51217e3f603b542e04171a9296961a5a2598f785886389e6b,6988,7340,open,cut
+B02,B,GTR ADD 1,unknown,d7de0ab123f793a51217e3f603b542e04171a9296961a5a2598f785886389e6b,75058,75132,uncertain,next
+B02,B,GTR ADD 1,unknown,d7de0ab123f793a51217e3f603b542e04171a9296961a5a2598f785886389e6b,75132,75350,open,cut
