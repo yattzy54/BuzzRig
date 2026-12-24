@@ -35,8 +35,8 @@
 | ⬜ [`11-cab-blends`](TASKS.md) | 1.0 R3 | Заводские смеси микрофонов |
 | ⬜ [`11-nam-calibration`](TASKS.md) | 1.0 R3 | Калибровка существующего NAM-тракта |
 | ⬜ [`11-lead-slo`](TASKS.md) | 1.0 R3 | LEAD по Soldano SLO-100 |
-| ⬜ [`11-rhythm-mark`](TASKS.md) | 1.0 R3 | RHYTHM по Mesa/Boogie Mark IV |
-| ⬜ [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по Fender Twin |
+| ⬜ [`11-rhythm-rectifier`](TASKS.md) | 1.0 R3 | RHYTHM по MESA DUAL RECTIFIER 2025 |
+| ⬜ [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по 1973 Fender Twin Reverb |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
 | ⬜ [`21-amp-dynamics`](TASKS.md) | 1.5 E1 | Реакция усилителя на игру |
@@ -287,8 +287,8 @@
 - 🟡 `11-cab-96k` — встроенные кабинеты и свои IR в новых проектах выше 48 кГц как на 48 (на 96 кГц до 0,25 LU), старые побитно; осталось: хост, слух ([отчёт](iterations/11-cab-96k.md))
 - 🟡 `11-amp-voices` — Отзыв владельца и выбор образцов по R103. Осталось сравнение в REAPER после настройки ([отчёт](iterations/11-amp-voices.md))
 - ⬜ `11-lead-slo` — LEAD по Soldano SLO-100
-- ⬜ `11-rhythm-mark` — RHYTHM по Mesa/Boogie Mark IV
-- ⬜ `11-clean-twin` — CLEAN по Fender Twin
+- ⬜ `11-rhythm-rectifier` — RHYTHM по MESA DUAL RECTIFIER 2025
+- ⬜ `11-clean-twin` — CLEAN по 1973 Fender Twin Reverb
 - 🟡 `11-buzz-mzero` — BUZZ под MZero Overdrive в новых проектах, старые побитно; осталось: слух, хост, три допуска FAIL ([отчёт](iterations/11-buzz-mzero.md))
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
