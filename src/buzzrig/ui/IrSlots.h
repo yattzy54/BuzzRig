@@ -1,4 +1,4 @@
-// IrSlots — what the CAB page says about the IR slots A..F and how files get into them (11-mir-ui). Views and rules only: the
+// IrSlots — the rules of the IR slots A..F on the IR tab and how files get into them (11-mir-ui). Views and rules only: the
 // editor reads the processor, fills them and loads the files.
 #pragma once
 
@@ -39,109 +39,21 @@ inline juce::String irFileFault(const juce::StringArray& files) {
     return f.hasFileExtension("wav;aif;aiff;flac") && !f.isDirectory() ? juce::String() : "Not a WAV, AIFF or FLAC file: " + f.getFileName();
 }
 
-// The display of a slot: its letter, what it does, the file and, in red, what went wrong. An empty one is an invitation: a click
-// chooses a file. The button below does the same for the keyboard.
-class IrSlotDisplay : public juce::Component, public juce::SettableTooltipClient {
-public:
-    enum class Tone { Dark, Lit, Alarm };
-    struct Content {
-        juce::String state, name, problem;
-        juce::StringArray hint;
-        Tone tone = Tone::Dark;
-        bool invites = false;
-        bool operator==(const Content& o) const {
-            return state == o.state && name == o.name && problem == o.problem && hint == o.hint && tone == o.tone && invites == o.invites;
-        }
-    };
+// The red of a slot that refused a file, light enough for small text.
+inline juce::Colour irAlarm() { return juce::Colour{0xffff5c7a}; }
 
-    std::function<void()> onChoose;
+// A file name that fits `width`: the middle of a longer one is left out (its end tells the takes apart).
+inline juce::String irCutName(const juce::String& text, const juce::Font& font, int width) {
+    const auto fits = [&](const juce::String& t) { return juce::GlyphArrangement::getStringWidth(font, t) <= static_cast<float>(width); };
+    if (fits(text)) return text;
+    const juce::String dots = juce::String::fromUTF8("\xe2\x80\xa6");
+    int n = text.length() - 1;
+    const auto cut = [&] { return text.substring(0, n / 2) + dots + text.substring(text.length() - (n - n / 2)); };
+    while (n > 2 && !fits(cut())) --n;
+    return cut();
+}
 
-    explicit IrSlotDisplay(juce::String letter) : letter_(std::move(letter)) {}
-
-    const Content& content() const noexcept { return content_; }
-    void show(Content c) {
-        if (c == content_) return;
-        content_ = std::move(c);
-        setMouseCursor(content_.invites ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
-        setDescription(content_.state + ". " + content_.name + " " + content_.problem);
-        repaint();
-    }
-
-    void mouseUp(const juce::MouseEvent& e) override {
-        if (isEnabled() && content_.invites && e.mouseWasClicked() && !e.mods.isPopupMenu() && onChoose) onChoose();
-    }
-    void mouseEnter(const juce::MouseEvent&) override { repaint(); }
-    void mouseExit(const juce::MouseEvent&) override { repaint(); }
-
-    void paint(juce::Graphics& g) override {
-        const auto r = getLocalBounds().toFloat();
-        const bool lit = content_.tone == Tone::Lit;
-        const auto ink = lit ? tokens::accent::neonCyanBright : content_.tone == Tone::Alarm ? alarm() : tokens::text::secondary;
-        drawInsetPanel(g, r, 4.0f, tokens::surface::bgBase, lit ? tokens::accent::neonCyan : tokens::border::strong, false);
-        if (content_.invites) {
-            juce::Path frame, dashed;
-            frame.addRoundedRectangle(r.reduced(3.5f), 3.0f);
-            const float dashes[] = {4.0f, 4.0f};
-            juce::PathStrokeType(1.0f).createDashedStroke(dashed, frame, dashes, 2);
-            g.setColour(tokens::accent::neonCyan.withAlpha(isMouseOver() ? 0.9f : 0.45f));
-            g.fillPath(dashed);
-        }
-        auto area = getLocalBounds().reduced(8, 5);
-        auto head = area.removeFromTop(20);
-        g.setColour(lit ? ink : tokens::text::secondary);
-        g.setFont(tokens::typography::displayFont(21.0f, true));
-        g.drawText(letter_, head.removeFromLeft(16), juce::Justification::centredLeft);
-        drawLedJewel(g, {static_cast<float>(head.getRight()) - 4.0f, static_cast<float>(head.getCentreY())}, 3.2f, lit, tokens::accent::neonCyan);
-        g.setColour(ink);
-        g.setFont(tokens::typography::monoFont(10.0f, true));
-        g.drawText(content_.state, head.withTrimmedRight(13), juce::Justification::centredRight);
-
-        area.removeFromTop(3);
-        const auto line = [&](const juce::String& text, juce::Colour colour) {
-            g.setColour(colour);
-            g.drawText(text, area.removeFromTop(kLine), juce::Justification::centredLeft, false);
-        };
-        g.setFont(font());
-        const int rest = kLines - (content_.problem.isNotEmpty() ? 1 : 0) - content_.hint.size();
-        for (const auto& part : fold(content_.name, area.getWidth(), juce::jmin(2, rest))) line(part, tokens::text::primary);
-        if (content_.problem.isNotEmpty()) line(content_.problem, alarm());
-        for (const auto& h : content_.hint) line(h, content_.invites ? tokens::text::secondary : tokens::text::muted);
-    }
-
-    static juce::Colour alarm() { return juce::Colour{0xffff5c7a}; } // clipRed, light enough for small text
-    static juce::Font font() { return tokens::typography::monoFont(10.0f, false); }
-    static constexpr int kLine = 12, kLines = 4;
-
-    // A file name on at most `lines` lines: broken at a space if one is near, the middle of a longer one left out (its end tells the takes apart).
-    static juce::StringArray fold(juce::String text, int width, int lines) {
-        juce::StringArray out;
-        const auto fits = [width](const juce::String& t) { return juce::GlyphArrangement::getStringWidth(font(), t) <= static_cast<float>(width); };
-        const auto head = [&fits](const juce::String& t) { int n = t.length(); while (n > 1 && !fits(t.substring(0, n))) --n; return n; };
-        while (text.isNotEmpty() && out.size() < lines) {
-            if (fits(text)) { out.add(text); break; }
-            if (out.size() + 1 < lines) {
-                int n = head(text);
-                if (const int space = text.substring(0, n).lastIndexOfChar(' '); space > n / 2) n = space;
-                out.add(text.substring(0, n));
-                text = text.substring(n).trimStart();
-                continue;
-            }
-            const juce::String dots = juce::String::fromUTF8("\xe2\x80\xa6");
-            int n = text.length() - 1;
-            const auto cut = [&] { return text.substring(0, n / 2) + dots + text.substring(text.length() - (n - n / 2)); };
-            while (n > 2 && !fits(cut())) --n;
-            out.add(cut());
-            break;
-        }
-        return out;
-    }
-
-private:
-    const juce::String letter_;
-    Content content_;
-};
-
-// The CAB tab as a target for files from the Finder. A slot takes the file over its whole place; the place lights up first.
+// The IR tab as a target for files from the Finder. A slot takes the file over its whole place; the place lights up first.
 class IrDropArea : public juce::Component, public juce::FileDragAndDropTarget {
 public:
     struct Place { int page = 0; juce::Rectangle<int> area; };

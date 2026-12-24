@@ -73,6 +73,22 @@ public:
         setOpaque(c.isOpaque());
     }
     void setHome(const Position& p) { home_ = legal(p); } // where a double click goes: the defaults of the parameters
+    // 16-ui-amp-cab: the ball alone, without the list and the FOCUS bar: the tab shows the slots and the knob beside it.
+    void setPlain(bool plain) {
+        plain_ = plain;
+        resized();
+        repaint();
+    }
+    // The colours of the slots, as the rows beside the ball have them. Without them: from purple to cyan by depth.
+    void setInks(const std::array<juce::Colour, IrSphere::kSlots>& inks) {
+        inks_ = inks;
+        repaint();
+    }
+    void reset() { // the same as a double click: one gesture
+        if (!isEnabled()) return;
+        goHome();
+        endGesture();
+    }
 
     // Middle of a slot's point, in pixels of this component; z is its depth. Meaningful for a playing slot only.
     juce::Point<float> pointOf(int slot, double* z = nullptr) const {
@@ -88,6 +104,13 @@ public:
     void resized() override {
         back_ = front_ = {};
         auto area = getLocalBounds().toFloat().reduced(tokens::spacing::md);
+        if (plain_) {
+            radius_ = std::max(10.0f, std::min(area.getWidth(), area.getHeight()) * 0.5f - 18.0f);
+            centre_ = area.getCentre();
+            list_ = {static_cast<float>(getWidth()), 0.0f, 0.0f, 0.0f};
+            bar_ = focusText_ = {-1000.0f, -1000.0f, 0.0f, 0.0f};
+            return;
+        }
         list_ = area.removeFromRight(juce::jlimit(150.0f, 230.0f, area.getWidth() * 0.38f));
         area.removeFromRight(tokens::spacing::md);
         radius_ = std::max(10.0f, std::min(area.getWidth(), area.getHeight()) * 0.5f - 18.0f); // the glow and a point at the edge
@@ -106,7 +129,7 @@ public:
         paintLines(g, true);
         paintPoints(g, true);
         paintLabels(g);
-        paintList(g);
+        if (!plain_) paintList(g);
         if (hasKeyboardFocus(false)) {
             g.setColour(tokens::border::active.withAlpha(0.8f));
             g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.0f), tokens::radii::lg, 1.4f);
@@ -347,7 +370,7 @@ private:
             double z = 0;
             const auto c = pointOf(slot, &z);
             const float near01 = nearness(z), r = pointRadius(z), share = weights_[static_cast<size_t>(slot)];
-            const auto col = neon(near01);
+            const auto col = on_ && !inks_[static_cast<size_t>(slot)].isTransparent() ? inks_[static_cast<size_t>(slot)] : neon(near01);
             const auto disc = juce::Rectangle<float>(r * 2, r * 2).withCentre(c);
             if (on_) { // the glow is the sound: it grows with the percentage
                 const float glow = r * (1.5f + 1.3f * std::sqrt(share));
@@ -480,7 +503,8 @@ private:
     Still back_, front_;
     Slots slots_;
     Position position_, home_;
-    bool on_ = true;
+    bool on_ = true, plain_ = false;
+    std::array<juce::Colour, IrSphere::kSlots> inks_{};
     IrSphere::Places places_;
     IrSphere::Weights weights_{};
     std::array<int, IrSphere::kSlots> order_{}; // place of a slot among the playing ones, -1: does not play

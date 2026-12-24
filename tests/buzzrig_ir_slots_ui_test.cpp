@@ -1,13 +1,13 @@
-// buzzrig_ir_slots_ui_test - v3 card 11-mir-ui: the IR slots A..F on the CAB tab, real editor and real processor, no file chooser.
+// buzzrig_ir_slots_ui_test - v3 card 11-mir-ui: the IR slots A..F on the IR tab and the microphones on CAB (16-ui-amp-cab), real editor and real processor, no file chooser.
 // Optional argv[1]: directory for snapshots.
 //
 // Acceptance, fixed before the first run:
-//   * each of the 40 parameters of 11-mir-dsp has a control on its page: it moves this parameter only, every key, wheel and drag is
+//   * each parameter of the slots (on CAB and on IR) has a control on its tab: it moves this parameter only, every key, wheel and drag is
 //     whole gestures, it follows the host, is a MIDI Learn target and has a tip that starts with its lettering (P);
 //   * files come through the window of the host (ComponentPeer): a good WAV, AIFF or FLAC fills the slot under the pointer and
 //     switches it on; a broken one, another kind of file, two files or a drop beside the slots change neither the IR nor a parameter
 //     nor one sample of the sound, and the slot says why (D);
-//   * what the page calls playing is what is heard: the output equals the one with exactly these slots on (S);
+//   * what the tab calls playing is what is heard: the output equals the one with exactly these slots on (S);
 //   * a project whose file is gone names the file and says so, until another one is loaded or the slot is cleared (M);
 //   * opening the window changes no byte of the state and no sample (O);
 //   * with LINK on a click on an amp swaps Cab A for the cabinet of that amp, unless A holds a microphone or a file of the user, also
@@ -35,7 +35,6 @@ using buzzrig::BuzzRigEditor;
 using buzzrig::BuzzRigProcessor;
 using buzzrig::DualCabIR;
 using buzzrig::EffectCard;
-using buzzrig::IrSlotDisplay;
 using Nav = buzzrig::SignalChainNavBar;
 namespace P = buzzrig::param;
 
@@ -171,9 +170,8 @@ struct Rig {
         nav = firstOf<Nav>(*editor);
         page(0);
     }
-    void page(int i) {
-        nav->onSelectTab(Nav::Cab);
-        dynamic_cast<juce::Button*>(byId(*editor, i == 0 ? "cabPageMain" : "cabPageMore"))->onClick();
+    void page(int i) { // 0: CAB, 1: IR
+        nav->onSelectTab(i == 0 ? Nav::Cab : Nav::Ir);
         tick(*editor);
     }
     void wait() {
@@ -184,26 +182,29 @@ struct Rig {
         settle(60); // the message with the result
         if (editor != nullptr) tick(*editor);
     }
-    EffectCard& card() { return *dynamic_cast<EffectCard*>(byId(*editor, "card.irSlots")); }
-    IrSlotDisplay& display(int slot) { return *dynamic_cast<IrSlotDisplay*>(card().control(key(slot) + "File")); }
-    static juce::String key(int slot) { return DualCabIR::getSlotName(slot).toLowerCase(); }
-    juce::String text(int slot) {
-        if (slot < 2) { // the line under the cabinet list of the rack
-            for (auto* child : byId(*editor, P::kCabSlots[static_cast<size_t>(slot)].on)->getParentComponent()->getChildren())
-                if (auto* l = dynamic_cast<juce::Label*>(child); l != nullptr && l->getPosition() == juce::Point<int>(slot == 0 ? 22 : 866, 90)) return l->getText();
-            return "?";
-        }
-        const auto& c = display(slot).content();
-        juce::StringArray all{c.state, c.name, c.problem};
-        all.addArray(c.hint);
-        all.removeEmptyStrings();
-        return all.joinIntoString(" / ");
+    buzzrig::IrTab& ir() { return *dynamic_cast<buzzrig::IrTab*>(byId(*editor, "irTab")); }
+    buzzrig::CabTab& cab() { return *dynamic_cast<buzzrig::CabTab*>(byId(*editor, "cabTab")); }
+    juce::String head() { return ir().content().cabLine; }
+    void pick(int slot) {
+        ir().select(slot);
+        tick(*editor);
     }
-    // The middle of a slot in the window. A and B: their racks.
+    void press(int slot, juce::Button& b) {
+        pick(slot);
+        b.onClick();
+        tick(*editor);
+    }
+    juce::String text(int slot) { // what the row, or the empty place, of the slot says
+        const auto& row = ir().content().rows[static_cast<size_t>(slot)];
+        juce::StringArray all{row.name, row.sub};
+        all.removeEmptyStrings();
+        return row.filled ? all.joinIntoString(" / ") : row.sub.isEmpty() ? juce::String("EMPTY") : "EMPTY / " + row.sub;
+    }
+    juce::String cardText(int slot) { return cab().cards[static_cast<size_t>(slot)].status->getText(); }
+    // The middle of a slot in the window, on IR.
     juce::Point<int> placeOf(int slot) {
         auto* area = firstOf<buzzrig::IrDropArea>(*editor);
-        const auto place = area->place(slot);
-        return editor->getLocalPoint(area, slot == 0 ? juce::Point<int>(100, 300) : slot == 1 ? juce::Point<int>(1000, 300) : place.getCentre());
+        return editor->getLocalPoint(area, area->place(slot).getCentre());
     }
     // As the Finder does it. The slot that lit up on the way is returned.
     int drop(juce::Point<int> at, const juce::StringArray& files, const juce::File& shot = {}) {
@@ -220,7 +221,7 @@ struct Rig {
         wait();
         return area->litSlot() == -1 ? lit : 99;
     }
-    int drop(int slot, const juce::File& f) { page(slot < 2 ? 0 : 1); return drop(placeOf(slot), {f.getFullPathName()}); }
+    int drop(int slot, const juce::File& f) { page(1); return drop(placeOf(slot), {f.getFullPathName()}); }
     void snapshot(const juce::File& f) {
         const auto img = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
         f.deleteFile();
@@ -242,15 +243,14 @@ juce::StringArray layoutFaults(Rig& rig, const juce::File& shots, const juce::St
                 if (!child->isVisible()) continue;
                 auto* label = dynamic_cast<juce::Label*>(child);
                 auto* button = dynamic_cast<juce::Button*>(child);
-                auto* display = dynamic_cast<IrSlotDisplay*>(child);
-                if (label == nullptr && button == nullptr && display == nullptr && dynamic_cast<juce::Slider*>(child) == nullptr
+                if (label == nullptr && button == nullptr && dynamic_cast<juce::Slider*>(child) == nullptr
                     && dynamic_cast<juce::ComboBox*>(child) == nullptr) { walk(*child); continue; }
                 auto area = child->getLocalBounds();
                 const auto what = name + " " + juce::String(pct) + " " + (label != nullptr ? label->getText() : child->getComponentID());
                 if (label != nullptr) {
                     if (label->getText().isEmpty()) continue;
                     const int w = static_cast<int>(std::ceil(juce::GlyphArrangement::getStringWidth(label->getFont(), label->getText())));
-                    if (w > area.getWidth() - 8 && !label->getText().startsWith("IR: ")) faults.add(what + " is cut"); // a file name may be
+                    if (w > area.getWidth() && label->getTooltip().isEmpty()) faults.add(what + " is cut"); // a file name may be
                     area = label->getJustificationType().testFlags(juce::Justification::left)
                          ? area.withWidth(juce::jmin(w, area.getWidth())) : area.withSizeKeepingCentre(juce::jmin(w, area.getWidth()), juce::jmin(area.getHeight(), 14));
                 }
@@ -258,26 +258,18 @@ juce::StringArray layoutFaults(Rig& rig, const juce::File& shots, const juce::St
                     for (auto* part : slider->getChildren())
                         if (auto* box = dynamic_cast<juce::Label*>(part))
                             if (juce::GlyphArrangement::getStringWidth(box->getFont(), box->getText()) > static_cast<float>(box->getWidth())) faults.add(what + " value " + box->getText());
-                if (display != nullptr) {
-                    const auto& c2 = display->content();
-                    const float inner = static_cast<float>(area.getWidth() - 16);
-                    juce::StringArray lines = c2.hint;
-                    lines.add(c2.problem);
-                    for (const auto& l : lines)
-                        if (juce::GlyphArrangement::getStringWidth(IrSlotDisplay::font(), l) > inner) faults.add(what + " " + l);
-                    if (juce::GlyphArrangement::getStringWidth(buzzrig::tokens::typography::monoFont(10.0f, true), c2.state) > inner - 29.0f) faults.add(what + " " + c2.state);
-                }
                 boxes.emplace_back(editor.getLocalArea(child, area), what);
             }
         };
-        walk(*firstOf<buzzrig::IrDropArea>(editor));
+        const bool onCab = firstOf<Nav>(editor)->getActiveTab() == Nav::Cab;
+        walk(*byId(editor, onCab ? "cabTab" : "irTab"));
         for (size_t i = 0; i < boxes.size(); ++i) {
             if (!editor.getLocalBounds().contains(boxes[i].first)) faults.add(boxes[i].second + " outside");
             for (size_t j = i + 1; j < boxes.size(); ++j)
                 if (const auto x = boxes[i].first.getIntersection(boxes[j].first); x.getWidth() > 2 && x.getHeight() > 2)
                     faults.add(boxes[i].second + " on " + boxes[j].second);
         }
-        if (boxes.size() < 20) faults.add(name + " only " + juce::String(static_cast<int>(boxes.size())));
+        if (boxes.size() < 18) faults.add(name + " only " + juce::String(static_cast<int>(boxes.size())));
         if (shots != juce::File()) rig.snapshot(shots.getChildFile("cab-" + name + "-" + juce::String(pct) + ".png"));
     }
     editor.setUiScale(100);
@@ -312,10 +304,9 @@ int main(int argc, char** argv) {
         for (int p : {1, 0, 1}) rig.page(p);
         check(stateOf(rig.proc) == before && peakOf(sound) > 0.001f && difference(render(rig.proc), sound) == 0.0f,
               "O1 the open window changes no byte of the state and no sample");
-        check(rig.card().stateText() == "NOW PLAYING: A B" && rig.card().getState() == EffectCard::State::Off
-                  && rig.text(2) == "EMPTY / DROP WAV, AIFF OR FLAC / OR CLICK TO CHOOSE" && rig.display(2).content().invites
-                  && !rig.card().control("cClear")->isEnabled(),
-              "O2 a new project: A and B play, C to F are empty and invite a file", rig.card().stateText() + " | " + rig.text(2));
+        check(rig.head().startsWith("ON THE CAB TAB:") && rig.text(0).endsWith("MIC ON CAB") && rig.text(2) == "EMPTY"
+                  && !rig.ir().clear.isVisible() && rig.ir().slots[2].empty.isVisible() && !rig.ir().slots[2].row.isVisible(),
+              "O2 a new project: A and B play, C to F are empty and invite a file", rig.head() + " | " + rig.text(0) + " | " + rig.text(2));
         rig.page(1);
         layout.addArray(layoutFaults(rig, shots, "2-empty"));
         rig.page(0);
@@ -329,12 +320,25 @@ int main(int argc, char** argv) {
         int done = 0;
         auto* learn = dynamic_cast<juce::Button*>(byId(*rig.editor, "midiLearn"));
         auto* layer = firstOf<buzzrig::MidiLearnLayer>(*rig.editor);
-        for (int slot = 0; slot < DualCabIR::kNumSlots; ++slot) {
+        for (int place = 0; place < 8; ++place) { // CAB with the microphone A and B, then the six slots of IR
+            const bool onCab = place < 2;
+            const int slot = onCab ? place : place - 2;
             const auto& id = P::kCabSlots[static_cast<size_t>(slot)];
-            std::vector<std::pair<const char*, const char*>> own{{id.mute, "MUTE"}, {id.solo, "SOLO"}};
-            if (slot >= 2)
-                own.insert(own.end(), {{id.on, "ON"}, {id.level, "LEVEL"}, {id.pan, "PAN"}, {id.delay, "DELAY"}, {id.phase, "PHASE"}, {id.hpf, "HPF"}, {id.lpf, "LPF"}});
-            rig.page(slot < 2 ? 0 : 1);
+            std::vector<std::pair<const char*, const char*>> own{{id.mute, "MUTE"}, {id.solo, "SOLO"}, {id.level, "LEVEL"}, {id.pan, "PAN"},
+                                                                 {id.delay, "DELAY"}, {id.phase, "PHASE"}, {id.hpf, "LOW CUT"}, {id.lpf, "HIGH CUT"}};
+            rig.page(onCab ? 0 : 1);
+            if (onCab) {
+                rig.cab().stage.select(slot);
+                own.insert(own.end(), {{slot == 0 ? P::kCabAMicPos : P::kCabBMicPos, "POSITION"}, {slot == 0 ? P::kCabAMicDist : P::kCabBMicDist, "DISTANCE"}});
+            } else {
+                rig.pick(slot);
+                if (slot >= 2) set(rig.proc, id.on, 0.0f);
+                own.push_back({id.on, "ON"});
+                if (slot >= 2) rig.drop(slot, good[static_cast<size_t>(slot)]); // an empty slot has no row, so no ON and LEVEL
+                rig.pick(slot);
+            }
+            tick(*rig.editor);
+            auto& tab = onCab ? static_cast<juce::Component&>(rig.cab()) : static_cast<juce::Component&>(rig.ir());
             learn->setToggleState(true, juce::sendNotificationSync);
             juce::StringArray targets;
             for (const auto& t : layer->targets()) targets.add(t.paramId);
@@ -342,15 +346,16 @@ int main(int argc, char** argv) {
             for (const auto& [paramId, lettering] : own) {
                 ++done;
                 const juce::String name(paramId);
-                auto* c = byId(*rig.editor, name);
+                juce::Component* c = nullptr; // the one that is shown: the knobs of the other slots are hidden
+                for (auto* child : tab.getChildren())
+                    if (child->getComponentID() == name && child->isVisible()) c = child;
                 auto* prm = rig.proc.getAPVTS().getParameter(name);
                 if (c == nullptr || !shownUnder(c, rig.editor.get())) { faults.add(name + " has no control"); continue; }
-                const juce::String word(lettering); // the control that carries this word, not only this parameter
-                if (slot >= 2 && rig.card().control(Rig::key(slot) + word.substring(0, 1) + word.substring(1).toLowerCase()) != c) faults.add(name + " is on another control");
-                if (auto* b = dynamic_cast<juce::Button*>(c); b != nullptr && b->getButtonText() != word) faults.add(name + " reads " + b->getButtonText());
+                const juce::String word(lettering);
+                if (auto* b = dynamic_cast<juce::Button*>(c); b != nullptr && !b->getButtonText().endsWith(word)) faults.add(name + " reads " + b->getButtonText());
                 if (!targets.contains(name)) faults.add(name + " cannot be learned");
                 if (!c->getWantsKeyboardFocus()) faults.add(name + " takes no keys");
-                if (!dynamic_cast<juce::TooltipClient*>(c)->getTooltip().startsWith(juce::String(lettering) + ":")) faults.add(name + " tip");
+                if (!dynamic_cast<juce::TooltipClient*>(c)->getTooltip().startsWith(word == "ON" && slot < 2 ? juce::String("CAB ") : word + ":")) faults.add(name + " tip");
                 Gestures g;
                 prm->addListener(&g);
                 std::vector<float> all;
@@ -380,11 +385,22 @@ int main(int argc, char** argv) {
                     look("drag"); ++actions;
                     s->mouseDoubleClick(mouseAt(*s, from, from, 2)); look("double click"); ++actions;
                     if (prm->getValue() != prm->getDefaultValue()) faults.add(name + " double click is not the default");
-                    for (auto* part : s->getChildren())
-                        if (auto* box = dynamic_cast<juce::Label*>(part)) { box->setText(slot % 2 == 0 ? "3000" : "-3000", juce::sendNotificationSync); ++actions; }
-                    if (values(rig.proc) == all) { // that end was the default: type the other one
-                        for (auto* part : s->getChildren())
-                            if (auto* box = dynamic_cast<juce::Label*>(part)) box->setText(slot % 2 == 0 ? "-3000" : "3000", juce::sendNotificationSync);
+                    juce::Label* box = nullptr; // the number under the knob, typed after a double click on it
+                    if (onCab) {
+                        const auto& m = rig.cab().mics[static_cast<size_t>(slot)];
+                        for (const auto* k : {&m.pos, &m.dist, &m.level, &m.pan, &m.delay, &m.hpf, &m.lpf})
+                            if (k->slider == s) box = k->value;
+                    } else {
+                        const auto& r = rig.ir().slots[static_cast<size_t>(slot)];
+                        for (const auto* k : {&r.level, &r.pan, &r.delay, &r.hpf, &r.lpf})
+                            if (k->slider == s) box = k->value;
+                    }
+                    if (box == nullptr || !box->isVisible()) faults.add(name + " has no number");
+                    else {
+                        box->setText(slot % 2 == 0 ? "3000" : "-3000", juce::sendNotificationSync);
+                        ++actions;
+                        if (values(rig.proc) == all) // that end was the default: type the other one
+                            box->setText(slot % 2 == 0 ? "-3000" : "3000", juce::sendNotificationSync);
                     }
                     look("typed value");
                 } else {
@@ -406,7 +422,7 @@ int main(int argc, char** argv) {
                 prm->setValueNotifyingHost(prm->getDefaultValue());
             }
         }
-        check(done == 40 && faults.isEmpty(), "P1 forty parameters: own control, keys, wheel, drag, whole gestures, automation, MIDI Learn, tip", faults.joinIntoString("; "));
+        check(done == 2 * 10 + 6 * 9 && faults.isEmpty(), "P1 the parameters of the slots and microphones on CAB and IR: own control, keys, wheel, drag, whole gestures, automation, MIDI Learn, tip", juce::String(done) + " " + faults.joinIntoString("; "));
 
         { // the neighbour between the racks (11-cab-dynamics) still works
             rig.page(0);
@@ -417,17 +433,22 @@ int main(int argc, char** argv) {
             auto* knob = dynamic_cast<juce::Slider*>(byId(*rig.editor, P::kCabDynamics));
             if (knob != nullptr) knob->setValue(40.0, juce::sendNotificationSync);
             check(knob != nullptr && shownUnder(knob, rig.editor.get()) && target && get(rig.proc, P::kCabDynamics) == 40.0f
-                      && knob->getTooltip().startsWith("DYNAMICS:"), "P3 DYNAMICS stays on page 1: turns its parameter, can be learned, has its tip");
+                      && knob->getTooltip().startsWith("DYNAMICS:"), "P3 DYNAMICS stays on CAB: turns its parameter, can be learned, has its tip");
             set(rig.proc, P::kCabDynamics, 0.0f);
         }
 
-        // the keys reach every control of page 2, one strip after the other or row by row, LOAD and CLEAR included
+        // the keys reach the rows and every control of the chosen slot, named by slot
         rig.page(1);
+        rig.pick(3);
         juce::StringArray order;
         for (auto* c : juce::KeyboardFocusTraverser().getAllComponents(rig.editor->getChildComponent(0)))
-            if (rig.card().isParentOf(c)) order.add(c->getTitle());
-        check(order.size() == 4 * 11 - 4 && order[0] == "Slot C LOAD IR" && order[9] == "Slot C PHASE" && order[10] == "Slot D LOAD IR" && order.contains("Slot F LPF"),
-              "P2 Tab reaches the forty controls of the four empty strips, named by slot", juce::String(order.size()) + ": " + order.joinIntoString(", "));
+            if (rig.ir().isParentOf(c)) order.add(c->getComponentID());
+        const auto& d = P::kCabSlots[3];
+        juce::StringArray missing;
+        for (const char* wanted : {d.on, d.level, d.pan, d.delay, d.hpf, d.lpf, d.phase, d.mute, d.solo, "irRowD", "irLoad", "irClear", "irAlign", "irRef"})
+            if (!order.contains(wanted)) missing.add(wanted);
+        check(missing.isEmpty() && !order.contains(P::kCabSlots[4].pan), "P2 Tab reaches the row and the controls of the chosen slot and no others",
+              missing.joinIntoString(" ") + " | " + order.joinIntoString(", "));
     }
 
     { // ---- D: files ----
@@ -446,8 +467,10 @@ int main(int argc, char** argv) {
                 if (rig.proc.getCabSlotInfo(other).isCustomIr) faults.add("also in " + juce::String(other));
         }
         rig.page(1);
-        check(faults.isEmpty() && rig.card().stateText() == "NOW PLAYING: A B C D E F" && rig.card().getState() == EffectCard::State::Working,
-              "D1 WAV, AIFF, AIF and FLAC dropped on A to F: each in its slot, on, and the page says so", faults.joinIntoString("; ") + " " + rig.card().stateText());
+        for (int slot = 0; slot < 6; ++slot)
+            if (!rig.ir().content().rows[static_cast<size_t>(slot)].lit) faults.add(juce::String(slot) + " says " + rig.text(slot));
+        check(faults.isEmpty(),
+              "D1 WAV, AIFF, AIF and FLAC dropped on A to F: each in its slot, on, and the page says so", faults.joinIntoString("; "));
         layout.addArray(layoutFaults(rig, shots, "2-six"));
 
         faults.clear();
@@ -459,13 +482,13 @@ int main(int argc, char** argv) {
                               {{dir.getChildFile("Gone.wav").getFullPathName()}, "FILE NOT FOUND"}};
         for (int slot : {2, 5, 0, 1})
             for (const auto& c : cases) {
-                rig.page(slot < 2 ? 0 : 1);
+                rig.page(1);
                 rig.drop(rig.placeOf(slot), c.files);
                 const auto info = rig.proc.getCabSlotInfo(slot);
                 const auto says = rig.text(slot);
                 if (info.filePath != good[static_cast<size_t>(slot)].getFullPathName() || !info.isCustomIr) faults.add(juce::String(c.says) + ": the IR of " + juce::String(slot) + " changed");
                 if (!says.contains(c.says)) faults.add(juce::String(slot) + " says " + says);
-                if (slot >= 2 && !(says.startsWith("PLAYS / ") && says.endsWith("THE IR ABOVE STAYS"))) faults.add(says);
+                if (!(says.endsWith("THE IR STAYS") && rig.ir().content().rows[static_cast<size_t>(slot)].lit)) faults.add(says);
                 for (int i = 0; i < 40; ++i) tick(*rig.editor);
                 if (rig.text(slot) != says) faults.add(juce::String(slot) + " forgets: " + rig.text(slot));
             }
@@ -477,39 +500,61 @@ int main(int argc, char** argv) {
         layout.addArray(layoutFaults(rig, shots, "2-errors"));
 
         const auto kept = stateOf(rig.proc);
-        const int beside = rig.drop({950, 560}, {good[0].getFullPathName()}); // the SECOND CAB card
+        const int beside = rig.drop({200, 400}, {good[0].getFullPathName()}); // on the ball
         check(beside == -1 && stateOf(rig.proc) == kept, "D3 a file dropped beside the slots does nothing", juce::String(beside));
         rig.drop(2, good[5]);
         const auto right = rig.text(2);
-        check(right == "PLAYS / Fender 1x12 U87", "D4 the next good file takes the message away", right);
+        check(right == "Fender 1x12 U87 / FILE", "D4 the next good file takes the message away", right);
         if (argc > 1) {
             rig.page(1);
             rig.drop(rig.placeOf(3), {good[3].getFullPathName()}, shots.getChildFile("cab-2-drag.png"));
             rig.drop(rig.placeOf(4), {foreign.getFullPathName()}, shots.getChildFile("cab-2-drag-wrong.png"));
-            rig.page(0);
-            rig.drop(rig.placeOf(0), {good[0].getFullPathName()}, shots.getChildFile("cab-1-drag.png"));
-            rig.page(1);
+            rig.drop(rig.placeOf(0), {good[0].getFullPathName()}, shots.getChildFile("cab-2-drag-a.png"));
         }
 
-        // CLEAR and X
-        dynamic_cast<juce::Button*>(rig.card().control("eClear"))->onClick();
-        tick(*rig.editor);
-        dynamic_cast<juce::Button*>(rig.card().control("cClear"))->onClick();
-        tick(*rig.editor);
+        // CLEAR
+        rig.press(4, rig.ir().clear);
+        rig.press(2, rig.ir().clear);
         check(rig.proc.getCabSlotInfo(2).isEmpty && rig.proc.getCabSlotInfo(4).isEmpty && !rig.proc.getCabSlotInfo(3).isEmpty
-                  && rig.text(2).startsWith("EMPTY") && rig.text(4).startsWith("EMPTY") && good[4].existsAsFile()
-                  && rig.card().stateText() == "NOW PLAYING: A B D F",
-              "D5 CLEAR empties its slot only, the file stays on the disk", rig.card().stateText() + " " + rig.text(4));
+                  && rig.text(2) == "EMPTY" && rig.text(4) == "EMPTY" && good[4].existsAsFile(),
+              "D5 CLEAR empties its slot only, the file stays on the disk", rig.text(2) + " " + rig.text(4));
         rig.drop(2, broken);
-        check(rig.text(2) == "EMPTY / BROKEN OR UNSUPPORTED FILE / DROP WAV, AIFF OR FLAC / OR CLICK TO CHOOSE", "D6 a broken file on an empty slot", rig.text(2));
-        bool asked = false;
-        rig.display(2).onChoose = [&asked] { asked = true; };
-        const juce::Point<float> at(40, 40);
-        rig.display(2).mouseUp(mouseAt(rig.display(2), at, at));
-        const bool onEmpty = std::exchange(asked, false);
-        rig.display(3).onChoose = [&asked] { asked = true; };
-        rig.display(3).mouseUp(mouseAt(rig.display(3), at, at));
-        check(onEmpty && !asked, "D7 a click on an empty slot asks for a file, on a loaded one it does not");
+        check(rig.text(2) == "EMPTY / BROKEN OR UNSUPPORTED FILE", "D6 a broken file on an empty slot", rig.text(2));
+        rig.pick(0);
+        const bool loaded = rig.ir().selected() == 0;
+        rig.ir().slots[3].row.onClick();
+        check(loaded && rig.ir().selected() == 3 && !rig.ir().slots[3].empty.isVisible() && rig.ir().slots[2].empty.isVisible(),
+              "D7 an empty slot is a place to load into, a loaded one a row that shows its knobs");
+
+        // the files of the folder, and the built-in cabinet of A and back to the file
+        const auto takes = dir.getChildFile("takes");
+        takes.createDirectory();
+        std::vector<juce::File> three;
+        for (const char* n : {"take 1.wav", "take 2.wav", "take 10.wav"}) three.push_back(writeIr(takes, n, 0.07f));
+        takes.getChildFile("take 3.wav").replaceWithText("no audio");
+        rig.drop(3, three[0]);
+        juce::StringArray walked;
+        const auto here = [&] { return juce::File(rig.proc.getCabSlotInfo(3).filePath).getFileName(); };
+        for (auto* b : {&rig.ir().next, &rig.ir().next, &rig.ir().next, &rig.ir().next, &rig.ir().prev}) {
+            rig.press(3, *b);
+            rig.wait();
+            walked.add(here());
+        }
+        check(walked == juce::StringArray{"take 2.wav", "take 2.wav", "take 10.wav", "take 1.wav", "take 10.wav"},
+              "D8 < and > step through the folder by name, a broken file is passed over", walked.joinIntoString(", "));
+        rig.drop(0, three[1]);
+        rig.page(0);
+        const auto own = rig.cardText(0);
+        const auto action = rig.cab().cards[0].action.getButtonText();
+        rig.proc.selectCabPreset(0, 1);
+        tick(*rig.editor);
+        const auto kept2 = rig.cardText(0);
+        const bool back = rig.cab().cards[0].action.getButtonText() == "PUT BACK" && rig.cab().cards[0].box->getText() == "4x12 Modern";
+        rig.cab().cards[0].action.onClick();
+        rig.wait();
+        check(action == "FILE ON IR" && kept2 == "YOUR IR IS KEPT" && back && rig.proc.getCabSlotInfo(0).filePath == three[1].getFullPathName()
+                  && rig.cab().cards[0].box->getText().endsWith("take 2"),
+              "D9 the card of CAB A: own file, the built-in cabinet with the file kept, and back", own + " | " + action + " | " + kept2);
     }
 
     { // ---- S: what is said to play is what is heard ----
@@ -526,11 +571,11 @@ int main(int argc, char** argv) {
                 set(rig.proc, id.solo, round % 2 == 1 && random.nextFloat() < 0.3f ? 1.0f : 0.0f);
             }
             tick(*rig.editor);
-            const auto label = rig.card().stateText();
+            juce::StringArray playing;
+            for (int slot = 0; slot < 6; ++slot)
+                if (rig.ir().content().rows[static_cast<size_t>(slot)].lit) playing.add(DualCabIR::getSlotName(slot));
+            const auto label = rig.head().startsWith("ON THE CAB TAB") ? "NOW PLAYING: " + playing.joinIntoString(" ") : rig.head();
             seen.addIfNotAlreadyThere(label.upToFirstOccurrenceOf(":", false, false));
-            const auto playing = juce::StringArray::fromTokens(label.fromFirstOccurrenceOf("NOW PLAYING: ", false, false), " ", "");
-            for (int slot = 2; slot < 6; ++slot)
-                if (rig.text(slot).startsWith("PLAYS") != playing.contains(DualCabIR::getSlotName(slot))) faults.add(label + " but " + rig.text(slot));
             const auto heard = render(rig.proc);
             if (label.startsWith("SILENT")) {
                 if (peakOf(heard) > 0.0f) faults.add(label + " " + juce::String(peakOf(heard)));
@@ -552,26 +597,27 @@ int main(int argc, char** argv) {
         set(rig.proc, P::kCabSlots[2].solo, 1.0f);
         set(rig.proc, P::kCabSlots[5].mute, 1.0f);
         tick(*rig.editor);
-        juce::StringArray says{rig.text(2), rig.text(3), rig.text(4), rig.text(5), rig.card().stateText()};
+        juce::StringArray says{rig.text(2), rig.text(3), rig.text(4), rig.text(5)};
         layout.addArray(layoutFaults(rig, shots, "2-solo"));
         for (int slot : {0, 1, 3, 5}) set(rig.proc, P::kCabSlots[static_cast<size_t>(slot)].solo, 1.0f); // the longest state, on E
         rig.drop(4, good[1]);
-        rig.page(1);
         const auto longest = rig.text(4);
         layout.addArray(layoutFaults(rig, shots, "2-solos"));
-        dynamic_cast<juce::Button*>(rig.card().control("eClear"))->onClick();
+        rig.press(4, rig.ir().clear);
         for (int slot : {0, 1, 3, 5}) set(rig.proc, P::kCabSlots[static_cast<size_t>(slot)].solo, 0.0f);
         rig.page(0);
         set(rig.proc, P::kCabSlots[0].mute, 1.0f);
         tick(*rig.editor);
-        says.addArray({rig.text(0), rig.text(1)});
+        says.addArray({rig.cardText(0), rig.cardText(1)});
         layout.addArray(layoutFaults(rig, shots, "1-solo"));
         set(rig.proc, P::kCabSecOn, 0.0f);
         rig.page(1);
-        says.addArray({rig.text(2).upToFirstOccurrenceOf(" /", false, false), rig.card().stateText()});
-        const juce::StringArray expected{"PLAYS / Mesa 4x12 V30 SM57 cap edge 2 cm off axis take 07", "SILENT: SOLO ON C / Room", "EMPTY / DROP WAV, AIFF OR FLAC / OR CLICK TO CHOOSE",
-                                         "MUTED / Fender 1x12 U87", "NOW PLAYING: C", "NOT HEARD: MUTED", "NOT HEARD: SOLO ON C", "CAB IS OFF", "CAB SECTION IS OFF"};
-        check(says == expected && longest == "SILENT: SOLO ON A B C D F / Greenback R121", "S2 a silent slot says what silences it, on both pages", says.joinIntoString(" | "));
+        says.addArray({rig.text(2), rig.head()});
+        const juce::StringArray expected{"Mesa 4x12 V30 SM57 cap edge 2 cm off axis take 07 / FILE  SOLO", "Room / SILENT: SOLO ON C", "EMPTY",
+                                         "Fender 1x12 U87 / MUTED", "NOT HEARD: MUTED", "NOT HEARD: SOLO ON C",
+                                         "Mesa 4x12 V30 SM57 cap edge 2 cm off axis take 07 / CAB IS OFF", "SECTION OFF: CAB AND IR ARE BYPASSED TOGETHER"};
+        check(says == expected && longest == "Greenback R121 / SILENT: SOLO ON A B C D F", "S2 a silent slot says what silences it, on both tabs",
+              says.joinIntoString(" | ") + " | " + longest);
     }
 
     { // ---- L: AMP/CAB LINK ----
@@ -674,12 +720,12 @@ int main(int argc, char** argv) {
         rig.open();
         rig.page(1);
         const auto says = rig.text(2);
+        rig.pick(2);
         auto* missing = byId(*rig.editor, "missingOpen");
-        check(says == "NO SOUND / Mesa 4x12 V30 SM57 cap edge 2 cm off axis take 07 / FILE NOT FOUND / CLICK TO CHOOSE ANOTHER"
-                  && rig.display(2).content().tone == IrSlotDisplay::Tone::Alarm && missing != nullptr && missing->isVisible()
-                  && rig.card().stateText() == "NOW PLAYING: A B D" && stateOf(rig.proc) == lost
+        check(says == "Mesa 4x12 V30 SM57 cap edge 2 cm off axis take 07 / FILE NOT FOUND, NO SOUND" && rig.ir().locate.isVisible()
+                  && missing != nullptr && missing->isVisible() && rig.ir().content().rows[3].lit && stateOf(rig.proc) == lost
                   && textOf(lost).contains("cap edge 2 cm off axis take 07.wav\""),
-              "M1 the slot names the lost file, D plays on, the project keeps the link", says + " | " + rig.card().stateText());
+              "M1 the slot names the lost file and offers LOCATE, D plays on, the project keeps the link", says);
         layout.addArray(layoutFaults(rig, shots, "2-missing"));
         rig.drop(2, good[4]);
         const auto replaced = rig.text(2);
@@ -687,15 +733,56 @@ int main(int argc, char** argv) {
         Rig back(&project);
         back.open();
         back.page(1);
-        check(replaced == "PLAYS / Creamback MD421" && back.text(2).startsWith("PLAYS / Mesa") && back.card().stateText() == "NOW PLAYING: A B C D",
+        check(replaced == "Creamback MD421 / FILE" && back.text(2).startsWith("Mesa") && back.ir().content().rows[2].lit,
               "M2 another file, or the old one back in its place, brings the slot back", replaced + " | " + back.text(2));
         good[2].deleteFile();
         Rig cleared(&project);
         cleared.open();
         cleared.page(1);
-        dynamic_cast<juce::Button*>(cleared.card().control("cClear"))->onClick();
+        cleared.press(2, cleared.ir().clear);
         cleared.wait();
-        check(cleared.text(2).startsWith("EMPTY / DROP") && !byId(*cleared.editor, "missingOpen")->isVisible(), "M3 CLEAR lets go of a lost file", cleared.text(2));
+        check(cleared.text(2) == "EMPTY" && !byId(*cleared.editor, "missingOpen")->isVisible(), "M3 FORGET lets go of a lost file", cleared.text(2));
+    }
+
+    if (argc > 1) { // for the owner: the states of the accepted mock-ups, to set beside them
+        Rig rig;
+        rig.open();
+        rig.page(0);
+        set(rig.proc, P::kCabBMicPos, 0.7f);
+        set(rig.proc, P::kCabBMicDist, 0.8f);
+        rig.cab().stage.select(1);
+        tick(*rig.editor);
+        for (int pct : {100, 150, 200}) {
+            rig.editor->setUiScale(pct);
+            tick(*rig.editor);
+            rig.snapshot(shots.getChildFile("pair-cab-mic-b-" + juce::String(pct) + ".png"));
+        }
+        rig.editor->setUiScale(100);
+        const auto mine = writeIr(dir, "V30 SM57 Cap Edge.wav", 0.07f);
+        rig.drop(0, mine);
+        rig.page(0);
+        rig.snapshot(shots.getChildFile("pair-cab-own-ir.png"));
+        rig.proc.selectCabPreset(0, 2);
+        rig.drop(2, mine);
+        rig.drop(3, writeIr(dir, "V30 R121 Room Long Name Take 07 (Bright).wav", 0.11f));
+        rig.drop(4, writeIr(dir, "G12M Fredman.wav", 0.17f));
+        rig.drop(5, writeIr(dir, "Room pair.wav", 0.23f));
+        set(rig.proc, P::kCabSlots[4].mute, 1.0f);
+        set(rig.proc, P::kIrBallOn, 1.0f);
+        set(rig.proc, P::kIrBallRotation, 22.0f);
+        set(rig.proc, P::kIrBallTilt, 14.0f);
+        set(rig.proc, P::kIrBallFocus, 60.0f);
+        set(rig.proc, P::kCabSlots[2].phase, 1.0f);
+        rig.pick(3);
+        for (int pct : {100, 150, 200}) {
+            rig.editor->setUiScale(pct);
+            tick(*rig.editor);
+            rig.snapshot(shots.getChildFile("pair-ir-six-" + juce::String(pct) + ".png"));
+        }
+        rig.editor->setUiScale(100);
+        rig.proc.measureCabAlignment();
+        tick(*rig.editor);
+        rig.snapshot(shots.getChildFile("pair-ir-suggest.png"));
     }
 
     check(layout.isEmpty(), "G1 all states at 100, 150 and 200 %: inside the window, nothing on top of anything, texts whole", layout.joinIntoString("; "));

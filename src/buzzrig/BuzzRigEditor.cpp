@@ -217,12 +217,11 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addChildComponent(creativePage_);
     canvas_.addChildComponent(ampPage_);
     canvas_.addChildComponent(cabPage_);
+    canvas_.addChildComponent(irPage_);
     canvas_.addChildComponent(eqPage_);
     canvas_.addChildComponent(postFxPage_);
 
     // 16-ui-tract: module cards; PITCH and MOD have room on their only page
-    for (auto* card : {&irSlotsCard_, &alignCard_, &secondCabCard_}) cabPages_.page(1).addAndMakeVisible(*card);
-    cabPages_.page(2).addAndMakeVisible(irBallCard_);
     eqMain_.addAndMakeVisible(eqPositionRow_);
     connectSegments(eqPositionRow_.choice(), param::kEqPosition);
     eqPositionRow_.showPlace(apvts.getRawParameterValue(param::kDoublerLayout)->load() >= 0.5f);
@@ -309,95 +308,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         ampBrightBtn_.setLook(amp, on);
     };
 
-    // 4. CAB PAGE (DualSpeakerStack + Flanking Side Columns)
-    cabMain_.addAndMakeVisible(speakerStack_);
-    {
-        using Mic = std::array<juce::RangedAudioParameter*, 2>; // position, distance
-        const std::array<Mic, 2> mics{Mic{apvts.getParameter(param::kCabAMicPos), apvts.getParameter(param::kCabAMicDist)},
-                                      Mic{apvts.getParameter(param::kCabBMicPos), apvts.getParameter(param::kCabBMicDist)}};
-        speakerStack_.onMicGrabbed = [this, mics](int mic) { const auto& m = mics[static_cast<size_t>(mic)]; micDrag_.begin({m[0], m[1]}); };
-        speakerStack_.onMicAChanged = [this, m = mics[0]](float pos, float dist) { micDrag_.set({{m[0], pos}, {m[1], dist}}); };
-        speakerStack_.onMicBChanged = [this, m = mics[1]](float pos, float dist) { micDrag_.set({{m[0], pos}, {m[1], dist}}); };
-        speakerStack_.onMicReleased = [this] { micDrag_.end(); };
-    }
-    speakerStack_.onAmpHeadClicked = [this] { switchTab(ActiveTab::Amp); };
-
-    auto setupCabSide = [&](int idx,
-                            juce::TextButton& prevB, juce::TextButton& nextB,
-                            juce::ComboBox& builtinBox, juce::TextButton& onB, const char* onParam,
-                            juce::Label& statusLbl, juce::TextButton& clearIrB,
-                            juce::TextButton& phB, const char* phParam) {
-        prevB.getProperties().set("btnStyle", "ghost");
-        nextB.getProperties().set("btnStyle", "ghost");
-        prevB.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
-        nextB.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
-        cabMain_.addAndMakeVisible(prevB);
-        cabMain_.addAndMakeVisible(nextB);
-
-        builtinBox.addItem("Clean 2x12 Open", 1);
-        builtinBox.addItem("4x12 Modern", 2);
-        builtinBox.addItem("4x12 Oversized", 3);
-        builtinBox.addItem("Custom IR", 4);
-        builtinBox.addSeparator();
-        for (int i = DualCabIR::kNumComputedPresets; i < DualCabIR::kNumBuiltinPresets; ++i) // 11-cab-mics
-            builtinBox.addItem(DualCabIR::getBuiltinName(i).fromFirstOccurrenceOf("Built-in: ", false, false), i + 1);
-        builtinBox.setSelectedId(idx == 0 ? 3 : 2, juce::dontSendNotification);
-        builtinBox.onChange = [this, idx, &builtinBox] {
-            const int sel = builtinBox.getSelectedId() - 1;
-            if (sel >= 0) {
-                processor_.selectCabPreset(idx, sel);
-                refreshRigLabels();
-            }
-        };
-        cabMain_.addAndMakeVisible(builtinBox);
-
-        prevB.onClick = [&builtinBox] {
-            const int n = builtinBox.getNumItems();
-            const int cur = std::max(0, builtinBox.getSelectedId() - 1);
-            builtinBox.setSelectedId(((cur - 1 + n) % n) + 1, juce::sendNotification);
-        };
-        nextB.onClick = [&builtinBox] {
-            const int n = builtinBox.getNumItems();
-            const int cur = std::max(0, builtinBox.getSelectedId() - 1);
-            builtinBox.setSelectedId(((cur + 1) % n) + 1, juce::sendNotification);
-        };
-
-        setupToggle(cabMain_, onB, onParam, palette::kTextPrimary, "iconPower");
-        setupToggle(cabMain_, phB, phParam, palette::kTextPrimary, "phase");
-
-        statusLbl.setFont(tokens::typography::monoFont(9.5f, true));
-        statusLbl.setColour(juce::Label::textColourId, palette::kTextMuted);
-        cabMain_.addAndMakeVisible(statusLbl);
-
-        clearIrB.getProperties().set("btnStyle", "ghost");
-        clearIrB.setColour(juce::TextButton::textColourOffId, palette::kCrimson);
-        clearIrB.onClick = [this, idx] {
-            processor_.clearCustomCabIr(idx);
-            refreshRigLabels();
-        };
-        cabMain_.addChildComponent(clearIrB);
-    };
-
-    setupCabSide(0, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_, param::kCabAOn,
-                 cabAIrStatusLabel_, cabAClearIrBtn_, cabAPhaseBtn_, param::kCabAPhase);
-    kCabDynamics_ = &addKnob(cabMain_, param::kCabDynamics, "DYNAMICS", palette::kGold, false, "%", 1, false, false, "miniTrim");
-    kCabAPos_  = &addKnob(cabMain_, param::kCabAMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
-    kCabADist_ = &addKnob(cabMain_, param::kCabAMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
-    kCabALvl_  = &addKnob(cabMain_, param::kCabALevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
-    kCabAPan_  = &addKnob(cabMain_, param::kCabAPan,     "PAN",       palette::kTextPrimary, true,  "",    2, false, false, "miniTrim");
-    kCabADly_  = &addKnob(cabMain_, param::kCabADelay,   "DELAY",     palette::kTeal,        false, " ms", 2, false, false, "miniTrim");
-    kCabAHpf_  = &addKnob(cabMain_, param::kCabAHpf,     "HPF",       palette::kTeal,        false, " Hz", 0, false, false, "miniTrim");
-    kCabALpf_  = &addKnob(cabMain_, param::kCabALpf,     "LPF",       palette::kTeal,        false, " Hz", 0, false, false, "miniTrim");
-
-    setupCabSide(1, cabBPrevBtn_, cabBNextBtn_, cabBBuiltinBox_, cabBOnBtn_, param::kCabBOn,
-                 cabBIrStatusLabel_, cabBClearIrBtn_, cabBPhaseBtn_, param::kCabBPhase);
-    kCabBPos_  = &addKnob(cabMain_, param::kCabBMicPos,  "POSITION",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
-    kCabBDist_ = &addKnob(cabMain_, param::kCabBMicDist, "DISTANCE",  palette::kTextPrimary, false, "",    2, false, false, "miniTrim");
-    kCabBLvl_  = &addKnob(cabMain_, param::kCabBLevel,   "MIC LEVEL", palette::kTextPrimary, true,  " dB", 1, false, false, "miniTrim");
-    kCabBPan_  = &addKnob(cabMain_, param::kCabBPan,     "PAN",       palette::kTextPrimary, true,  "",    2, false, false, "miniTrim");
-    kCabBDly_  = &addKnob(cabMain_, param::kCabBDelay,   "DELAY",     palette::kAmber,       false, " ms", 2, false, false, "miniTrim");
-    kCabBHpf_  = &addKnob(cabMain_, param::kCabBHpf,     "HPF",       palette::kAmber,       false, " Hz", 0, false, false, "miniTrim");
-    kCabBLpf_  = &addKnob(cabMain_, param::kCabBLpf,     "LPF",       palette::kAmber,       false, " Hz", 0, false, false, "miniTrim");
+    // 4. CAB and IR (16-ui-amp-cab)
+    setupCabTab();
 
     // 5. EQ PAGE (Classic 9-Band / API 550B / SSL 4000 E/G / Neve 1073)
     eqClassicPane_.setInterceptsMouseClicks(false, true);
@@ -673,25 +585,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // ---- 16-tabs: DRIVE (Grind, Fuzz) ----
     setupDriveTab();
-    // ---- CAB page 2: Align (11-cab-align) ----
-    for (const auto& [control, run, tip] : {
-             std::tuple{"align", &BuzzRigProcessor::measureCabAlignment, "cabAlign"},
-             std::tuple{"apply", &BuzzRigProcessor::applyCabAlignment, "cabAlignApply"},
-             std::tuple{"levels", &BuzzRigProcessor::matchCabLevels, "cabLevels"},
-             std::tuple{"undo", &BuzzRigProcessor::undoCabAlignment, "cabAlignUndo"}})
-        if (auto* b = dynamic_cast<juce::TextButton*>(alignCard_.control(control))) {
-            b->setClickingTogglesState(false);
-            b->setTooltip(tips::forControl(tip));
-            b->onClick = [this, run = run] { (processor_.*run)(); refreshAlignCard(); showStatus(processor_.getLastStatusMessage()); };
-        }
-    if (auto* reference = dynamic_cast<EffectCard::Segments*>(alignCard_.control("reference"))) { // no parameter: what ALIGN looks at
-        reference->setTooltip(tips::forControl("cabAlignRef"));
-        reference->onChange = [this](int i) { processor_.setCabAlignReference(i - 1); refreshAlignCard(); };
-    }
-    if (auto* text = dynamic_cast<TextReadout*>(alignCard_.control("result"))) text->setColumns();
-    refreshAlignCard();
-    setupIrSlots();
-    setupIrBall();
+    setupIrTab();
 
     setupSectionButton(preFxPage_, preFxSecBtn_, BuzzRigProcessor::Area::PreFx, palette::kGold);
     setupSectionButton(pitchPage_, pitchSecBtn_, BuzzRigProcessor::Area::Pitch, palette::kGold);
@@ -707,14 +601,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setupModTab();
 
     setupPreFx();
-
-    // 16-ui-tract: the canvas art belongs to page 1 of its tab
-    for (auto* pages : {&cabPages_})
-        pages->onChange = [this](int) {
-            refreshGlassAmp();
-            refreshLearnLayer();
-            canvas_.repaint();
-        };
 
     setupCreativeTab();
     setupPostFxTab();
@@ -827,9 +713,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
              {&footerTapBtn_, "footerTap"}, {&footerBpmLabel_, "footerBpm"}, {&dlyTapBtn_, "dlyTap"}, {&eqFlatBtn_, "eqFlat"},
              {&ampLoadBtn_, "ampLoad"}, {&ampClearNamBtn_, "ampClearNam"},
              {&cabABuiltinBox_, "cabA"}, {&cabAPrevBtn_, "cabAPrevNext"}, {&cabANextBtn_, "cabAPrevNext"},
-             {&cabAClearIrBtn_, "cabAClearIr"},
-             {&cabBBuiltinBox_, "cabB"}, {&cabBPrevBtn_, "cabBPrevNext"}, {&cabBNextBtn_, "cabBPrevNext"},
-             {&cabBClearIrBtn_, "cabBClearIr"}})
+             {&cabBBuiltinBox_, "cabB"}, {&cabBPrevBtn_, "cabBPrevNext"}, {&cabBNextBtn_, "cabBPrevNext"}})
         tips::fill(*c, tips::forControl(id));
 
     switchTab(ActiveTab::Amp);
@@ -845,14 +729,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     for (const auto& [component, id] : learnables_)
         if (auto* prm = apvts.getParameter(id); prm != nullptr && component->getTitle().isEmpty()) component->setTitle(prm->getName(64));
     refreshHeldPedals();
-    for (auto* knob : irSlotsCard_.getChildren()) // three knobs side by side in a strip: "20000 Hz" needs a smaller type
-        if (dynamic_cast<juce::Slider*>(knob) != nullptr)
-            for (auto* part : knob->getChildren())
-                if (auto* box = dynamic_cast<juce::Label*>(part)) {
-                    box->setFont(tokens::typography::monoFont(11.5f));
-                    box->setBorderSize({0, 0, 0, 0});
-                    box->setWantsKeyboardFocus(false); // Return on the knob opens it
-                }
     startTimerHz(30);
 }
 
@@ -1263,7 +1139,7 @@ static juce::String alignRow(int slot, const BuzzRigProcessor::CabAlign& a) {
     return head + "  KEPT: THE IR IS DAMAGED";
 }
 
-void BuzzRigEditor::refreshAlignCard() {
+void BuzzRigEditor::refreshAlign() {
     using S = BuzzRigProcessor::CabAlign::State;
     const auto a = processor_.getCabAlignment();
     juce::StringArray lines, kept;
@@ -1290,11 +1166,9 @@ void BuzzRigEditor::refreshAlignCard() {
         case S::Idle:         lines = {"PRESS ALIGN TO COMPARE", "THE SLOTS THAT PLAY"}; break;
     }
     // 11-mir-level: the tool that was used last has the display
-    bool set = a.state == S::Applied;
     if (const auto v = processor_.getCabLevels(); v.state != S::Idle) {
         lines.clear();
         label = "READY";
-        set = v.state == S::Applied && !v.alreadySet;
         const auto db = [](float x) { const int t = juce::roundToInt(x * 10.0f); return ((t > 0 ? "+" : "") + juce::String(t / 10.0, 1)).paddedLeft(' ', 5); };
         for (int i = 0; i < DualCabIR::kNumSlots; ++i)
             if (const auto& s = v.slots[static_cast<size_t>(i)]; s.set)
@@ -1312,152 +1186,17 @@ void BuzzRigEditor::refreshAlignCard() {
             case S::Busy: case S::Suggested: case S::Outdated: case S::Idle: lines = {"STILL LOADING", "TRY AGAIN IN A MOMENT"}; break;
         }
     }
-    const auto state = set ? EffectCard::State::Working : EffectCard::State::Off;
-    if (alignCard_.getState() != state || alignCard_.stateText() != label) alignCard_.setState(state, label);
-    if (auto* text = dynamic_cast<TextReadout*>(alignCard_.control("result")); text != nullptr && text->lines() != lines)
-        text->setLines(lines);
-    if (auto* reference = dynamic_cast<EffectCard::Segments*>(alignCard_.control("reference"));
-        reference != nullptr && reference->getSelectedIndex() != processor_.getCabAlignReference() + 1)
-        reference->setSelectedIndex(processor_.getCabAlignReference() + 1);
+    irTab_.alignState = label;
+    irTab_.alignLines = lines;
+    if (irTab_.reference.getSelectedId() != processor_.getCabAlignReference() + 2)
+        irTab_.reference.setSelectedId(processor_.getCabAlignReference() + 2, juce::dontSendNotification);
     const bool free = !processor_.getAbStatus().busy;
     bool loading = false;
     for (int i = 0; i < DualCabIR::kNumSlots; ++i) loading = loading || processor_.isCabIrLoadPending(i);
-    for (const char* id : {"align", "levels"})
-        if (auto* b = alignCard_.control(id)) b->setEnabled(free && !loading);
-    if (auto* b = alignCard_.control("apply")) b->setEnabled(free && a.state == S::Suggested && !a.alreadySet);
-    if (auto* b = alignCard_.control("undo")) b->setEnabled(free && a.canUndo);
-}
-
-void BuzzRigEditor::setupIrSlots() {
-    cabPage_.shownPage = [this] { return cabPages_.getShownPage(); };
-    cabPage_.onDrop = [this](int slot, const juce::StringArray& files) { loadIrFiles(slot, files); };
-
-    const auto lamp = [](juce::Button& b, juce::Colour colour) {
-        b.getProperties().set("btnStyle", "lamp");
-        b.getProperties().set("accent", colour.toString());
-        b.setColour(juce::TextButton::textColourOnId, colour);
-    };
-    for (size_t i = 0; i < irRack_.size(); ++i) {
-        const auto& id = param::kCabSlots[i];
-        auto& rack = irRack_[i];
-        setupToggle(cabMain_, rack.mute, id.mute, kIrMuteColour);
-        setupToggle(cabMain_, rack.solo, id.solo, kIrSoloColour);
-        lamp(rack.mute, kIrMuteColour);
-        lamp(rack.solo, kIrSoloColour);
-        rack.load.setComponentID(i == 0 ? "cabALoadIr" : "cabBLoadIr");
-        rack.load.setTooltip(tips::forControl(rack.load.getComponentID()));
-        rack.load.setHasFocusOutline(true);
-        rack.load.onClick = [this, slot = static_cast<int>(i)] { launchLocalModelChooser(ModelKind::IR, slot); };
-        cabMain_.addAndMakeVisible(rack.load);
-    }
-
-    irSlotsCard_.setState(EffectCard::State::Off); // enabled from now on: the value boxes are set up once
-    int focus = 0;
-    for (int slot = DualCabIR::kNumCabs; slot < DualCabIR::kNumSlots; ++slot) {
-        const auto letter = DualCabIR::getSlotName(slot), key = letter.toLowerCase();
-        for (const auto& c : irSlotsCard_.spec().controls) // read aloud: the card says "IR SLOTS C - F" for all four
-            if (c.id.startsWith(key)) {
-                irSlotsCard_.control(c.id)->setTitle("Slot " + letter + " " + (c.label.isEmpty() ? "IR" : c.label));
-                irSlotsCard_.control(c.id)->setExplicitFocusOrder(++focus); // Tab goes down one strip, then to the next
-            }
-        const auto& id = param::kCabSlots[static_cast<size_t>(slot)];
-        for (const auto& [control, paramId] : {std::pair{"On", id.on}, std::pair{"Mute", id.mute}, std::pair{"Solo", id.solo},
-                                               std::pair{"Level", id.level}, std::pair{"Pan", id.pan}, std::pair{"Delay", id.delay},
-                                               std::pair{"Hpf", id.hpf}, std::pair{"Lpf", id.lpf}, std::pair{"Phase", id.phase}})
-            connectControl(irSlotsCard_, key + control, paramId);
-        if (auto* pan = dynamic_cast<juce::Slider*>(irSlotsCard_.control(key + "Pan"))) { // the parameter calls its centre "-0.00"
-            pan->textFromValueFunction = [](double v) {
-                const int hundredths = juce::roundToInt(v * 100.0);
-                return (hundredths > 0 ? "+" : "") + juce::String(hundredths / 100.0, 2);
-            };
-            pan->updateText();
-        }
-        const auto choose = [this, slot] { launchLocalModelChooser(ModelKind::IR, slot); };
-        if (auto* display = dynamic_cast<IrSlotDisplay*>(irSlotsCard_.control(key + "File"))) display->onChoose = choose;
-        const auto action = [this, &key](const char* control, const char* tip, std::function<void()> run) {
-            if (auto* b = dynamic_cast<juce::TextButton*>(irSlotsCard_.control(key + control))) {
-                b->setClickingTogglesState(false);
-                b->setTooltip(tips::forControl(tip));
-                b->onClick = std::move(run);
-            }
-        };
-        action("Load", "irLoad", choose);
-        action("Clear", "irClear", [this, slot] {
-            irNotes_[static_cast<size_t>(slot)] = {};
-            processor_.clearCustomCabIr(slot);
-            refreshRigLabels();
-        });
-        if (auto* b = dynamic_cast<juce::Button*>(irSlotsCard_.control(key + "Mute"))) lamp(*b, kIrMuteColour);
-        if (auto* b = dynamic_cast<juce::Button*>(irSlotsCard_.control(key + "Solo"))) lamp(*b, kIrSoloColour);
-    }
-}
-
-void BuzzRigEditor::setupIrBall() {
-    for (const auto& [control, id] : {std::pair{"on", param::kIrBallOn}, std::pair{"rotation", param::kIrBallRotation},
-                                      std::pair{"tilt", param::kIrBallTilt}, std::pair{"focus", param::kIrBallFocus}})
-        connectControl(irBallCard_, control, id);
-    if (auto* b = dynamic_cast<juce::TextButton*>(irBallCard_.control("toAlign"))) {
-        b->setClickingTogglesState(false);
-        b->setTooltip(tips::forControl("irBallToAlign"));
-        b->onClick = [this] { cabPages_.show(1); };
-    }
-    auto* ball = dynamic_cast<IrSphereView*>(irBallCard_.control("ball"));
-    if (ball == nullptr) return;
-    auto& apvts = processor_.getAPVTS();
-    const std::array<juce::RangedAudioParameter*, 3> prm{apvts.getParameter(param::kIrBallRotation), apvts.getParameter(param::kIrBallTilt),
-                                                         apvts.getParameter(param::kIrBallFocus)};
-    const auto home = [&prm](size_t i) { return static_cast<double>(prm[i]->convertFrom0to1(prm[i]->getDefaultValue())); };
-    ball->setHome({home(0), home(1), home(2) * 0.01});
-    ball->setTooltip(tips::forControl("irBall"));
-    ball->onGesture = [this](bool open) { if (!open) ballDrag_.end(); };
-    ball->onChange = [this, prm](const IrSphereView::Position& p) {
-        const std::array<double, 3> value{p.rotation, p.tilt, p.focus * 100.0};
-        for (size_t i = 0; i < prm.size(); ++i) {
-            const auto write = [&](float v) {
-                const float n = prm[i]->convertTo0to1(v);
-                if (juce::exactlyEqual(n, prm[i]->getValue())) return;
-                ballDrag_.join(prm[i]);
-                prm[i]->setValueNotifyingHost(n);
-            };
-            // Over the back of the ball the number jumps from 180 to -180. Both are the same place: written one after the other,
-            // recorded automation has a step there and no line through 0, which would turn the ball the wrong way round.
-            const float now = prm[i]->convertFrom0to1(prm[i]->getValue()), then = static_cast<float>(value[i]);
-            if (i < 2 && std::abs(then - now) > 180.0f) {
-                write(now > 0.0f ? 180.0f : -180.0f);
-                write(now > 0.0f ? -180.0f : 180.0f);
-            }
-            write(then);
-        }
-    };
-    refreshIrBall();
-}
-
-void BuzzRigEditor::refreshIrBall() {
-    auto* ball = dynamic_cast<IrSphereView*>(irBallCard_.control("ball"));
-    if (ball == nullptr) return;
-    const auto raw = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
-    const bool on = raw(param::kIrBallOn) >= 0.5f, cabOn = raw(param::kCabSecOn) >= 0.5f;
-    const auto plays = processor_.getPlayingCabSlots();
-    const auto count = std::count(plays.begin(), plays.end(), true);
-    IrSphereView::Slots slots;
-    for (size_t i = 0; i < slots.size(); ++i) {
-        const auto info = processor_.getCabSlotInfo(static_cast<int>(i));
-        if (!info.isEmpty) slots[i].name = info.displayName;
-        slots[i].plays = plays[i];
-    }
-    ball->setSlots(slots);
-    ball->setOn(on && cabOn);
-    if (!ball->isBeingChanged()) ball->setPosition({raw(param::kIrBallRotation), raw(param::kIrBallTilt), raw(param::kIrBallFocus) * 0.01});
-
-    const bool aligned = processor_.areCabSlotsAligned();
-    juce::StringArray lines{!cabOn ? "NO SOUND: THE CAB SECTION IS OFF" : on ? "ON: THE FRONT SLOT IS THE LOUDEST" : "OFF: SLOTS PLAY BY THEIR LEVEL"};
-    if (count == 0) lines.add("NO SLOT PLAYS: LOAD AN IR ON PAGE 2");
-    else if (count == 1) lines.add("ONE SLOT PLAYS: NOTHING TO MIX");
-    else if (aligned) lines.add("THE SLOTS ARE ALIGNED");
-    else lines.addArray({"PRESS ALIGN FIRST: NOT CHECKED YET.", "UNALIGNED IRS CANCEL EACH OTHER"});
-    if (auto* text = dynamic_cast<TextReadout*>(irBallCard_.control("hint")); text != nullptr && text->lines() != lines) text->setLines(lines);
-    const auto state = on && cabOn && count > 0 ? EffectCard::State::Working : EffectCard::State::Off;
-    if (irBallCard_.getState() != state) irBallCard_.setState(state);
+    irTab_.align.setEnabled(free && !loading);
+    irTab_.levels.setEnabled(free && !loading);
+    irTab_.apply.setEnabled(free && a.state == S::Suggested && !a.alreadySet);
+    irTab_.undo.setEnabled(free && a.canUndo);
 }
 
 void BuzzRigEditor::loadIrFiles(int slot, const juce::StringArray& files) {
@@ -1481,106 +1220,521 @@ juce::String BuzzRigEditor::irStamp(int slot) const {
 
 void BuzzRigEditor::refreshIrSlots() {
     const auto on = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load() >= 0.5f; };
+    const auto raw = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
     std::array<CabSlotInfo, DualCabIR::kNumSlots> info;
     std::array<IrSlotSwitches, DualCabIR::kNumSlots> switches;
-    juce::StringArray soloed, heard;
-    bool anyOn = false;
+    juce::StringArray soloed;
     for (size_t i = 0; i < info.size(); ++i) {
         const auto& id = param::kCabSlots[i];
         info[i] = processor_.getCabSlotInfo(static_cast<int>(i));
         auto& s = switches[i] = {on(id.on), on(id.mute), on(id.solo), !info[i].isEmpty};
-        anyOn = anyOn || (s.on && s.hasIr);
         if (s.on && s.hasIr && s.solo) soloed.add(DualCabIR::getSlotName(static_cast<int>(i)));
     }
     const bool cabOn = on(param::kCabSecOn);
     const auto sounds = irSlotSounds(switches, cabOn);
-    for (size_t i = 0; i < sounds.size(); ++i)
-        if (sounds[i] == IrSlotSound::Plays) heard.add(DualCabIR::getSlotName(static_cast<int>(i)));
+    const auto nameOf = [&info](size_t i) {
+        const auto& s = info[i];
+        if (s.displayName.isEmpty()) return juce::File::createFileWithoutCheckingPath(s.filePath).getFileName();
+        return s.displayName.startsWith("Built-in: ") ? s.displayName.fromFirstOccurrenceOf("Built-in: ", false, false) : s.displayName;
+    };
 
     // The speakers: dark while their cabinet is not heard. The switch of the whole section does not dim them, as before.
     const auto bright = [&](size_t i) { return sounds[i] == IrSlotSound::Plays || sounds[i] == IrSlotSound::CabOff; };
-    const auto raw = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
-    speakerStack_.setCabA(bright(0), raw(param::kCabAMicPos), raw(param::kCabAMicDist), info[0].displayName, info[0].builtinPreset, info[0].isCustomIr);
-    speakerStack_.setCabB(bright(1), raw(param::kCabBMicPos), raw(param::kCabBMicDist), info[1].displayName, info[1].builtinPreset, info[1].isCustomIr);
-    if (activeTab_ != ActiveTab::Cab && activeTab_ != ActiveTab::Ir) return; // A and B stand on CAB, C to F on IR
+    cabTab_.stage.setCabA(bright(0), raw(param::kCabAMicPos), raw(param::kCabAMicDist), info[0].displayName, info[0].builtinPreset, info[0].isCustomIr);
+    cabTab_.stage.setCabB(bright(1), raw(param::kCabBMicPos), raw(param::kCabBMicDist), info[1].displayName, info[1].builtinPreset, info[1].isCustomIr);
+    if (activeTab_ != ActiveTab::Cab && activeTab_ != ActiveTab::Ir) return;
 
     const juce::String soloText = "SOLO ON " + soloed.joinIntoString(" ");
     const auto shortFault = [](const juce::String& error) -> juce::String {
         return error.startsWith("One file") ? "ONE FILE AT A TIME" : error.startsWith("Not a WAV") ? "NOT WAV, AIFF OR FLAC"
              : error.startsWith("IR file does not exist") ? "FILE NOT FOUND" : "BROKEN OR UNSUPPORTED FILE";
     };
+    const auto wordOf = [&](size_t i) -> juce::String {
+        switch (sounds[i]) {
+            case IrSlotSound::Plays:     return "PLAYS";
+            case IrSlotSound::CabOff:    return "CAB IS OFF";
+            case IrSlotSound::Empty:     return "EMPTY";
+            case IrSlotSound::Off:       return "OFF";
+            case IrSlotSound::Muted:     return "MUTED";
+            case IrSlotSound::OtherSolo: return "SILENT: " + soloText;
+        }
+        return {};
+    };
+
+    refreshAlign();
+    // The ball: the slots that play and where it stands.
+    const bool ballOn = on(param::kIrBallOn);
+    const auto plays = processor_.getPlayingCabSlots();
+    IrSphereView::Slots points;
+    for (size_t i = 0; i < points.size(); ++i) {
+        if (!info[i].isEmpty) points[i].name = nameOf(i);
+        points[i].plays = plays[i];
+    }
+    auto& ball = irTab_.ball;
+    ball.setSlots(points);
+    ball.setOn(ballOn && cabOn);
+    if (!ball.isBeingChanged()) ball.setPosition({raw(param::kIrBallRotation), raw(param::kIrBallTilt), raw(param::kIrBallFocus) * 0.01});
+    const auto playing = std::count(plays.begin(), plays.end(), true);
+    juce::StringArray ballLines{!cabOn ? "NO SOUND: THE CAB SECTION IS OFF" : ballOn ? "ON: THE FRONT SLOT IS THE LOUDEST" : "OFF: SLOTS PLAY BY THEIR LEVEL"};
+    if (playing == 0) ballLines.add("NO SLOT PLAYS: LOAD AN IR");
+    else if (playing == 1) ballLines.add("ONE SLOT PLAYS: NOTHING TO MIX");
+    else if (processor_.areCabSlotsAligned()) ballLines.add("THE SLOTS ARE ALIGNED");
+    else ballLines.addArray({"PRESS ALIGN FIRST: NOT CHECKED YET.", "UNALIGNED IRS CANCEL EACH OTHER"});
+    irTab_.ballLines = ballLines;
+
+    const auto alignment = processor_.getCabAlignment();
+    using S = BuzzRigProcessor::CabAlign::State;
+    CabTab::Content cab;
+    IrTab::Content ir;
+    juce::StringArray heard, silent, cabNames;
     for (size_t i = 0; i < info.size(); ++i) {
         const int slot = static_cast<int>(i);
+        const bool pair = slot < DualCabIR::kNumCabs;
         const auto& s = info[i];
         const auto letter = DualCabIR::getSlotName(slot);
         const bool loading = processor_.isCabIrLoadPending(slot);
         auto& note = irNotes_[i];
         if (note.text.isNotEmpty() && note.stamp != irStamp(slot)) note = {};
         const auto error = note.text.isNotEmpty() ? note.text : processor_.getCabSlotError(slot);
+        const auto* missing = missingCab(slot);
+        const bool lost = pair ? missing != nullptr : s.isEmpty && s.error.isNotEmpty(); // the project names a file that did not load
+        const bool silenced = sounds[i] == IrSlotSound::Muted || sounds[i] == IrSlotSound::OtherSolo;
 
-        if (slot < DualCabIR::kNumCabs) { // the racks of page 1
-            auto& label = i == 0 ? cabAIrStatusLabel_ : cabBIrStatusLabel_;
-            juce::String text = s.isCustomIr ? "IR: " + s.displayName
-                              : juce::String(s.builtinPreset == 3 ? "BUZZ 4x12 / Load custom .wav IR" : "Built-in studio cabinet IR");
-            juce::String tip = s.isCustomIr ? "CAB " + letter + ": " + s.filePath : juce::String();
-            auto colour = s.isCustomIr ? palette::kBuzzYellow : s.builtinPreset == 3 ? palette::kTextSecondary : palette::kTextMuted;
-            if (error.isNotEmpty()) {
-                text = shortFault(error) + ". THE CAB ABOVE PLAYS";
-                tip = error;
-                colour = IrSlotDisplay::alarm();
-            } else if (loading) {
-                text = "READING THE FILE...";
-            } else if (sounds[i] == IrSlotSound::Muted || sounds[i] == IrSlotSound::OtherSolo) {
-                text = sounds[i] == IrSlotSound::Muted ? juce::String("NOT HEARD: MUTED") : "NOT HEARD: " + soloText;
-                colour = sounds[i] == IrSlotSound::Muted ? kIrMuteColour : kIrSoloColour;
-            }
-            label.setText(text, juce::dontSendNotification);
-            label.setTooltip(tip);
-            label.setColour(juce::Label::textColourId, colour);
-            (i == 0 ? cabAClearIrBtn_ : cabBClearIrBtn_).setVisible(s.isCustomIr);
+        auto& row = ir.rows[i];
+        row.filled = !s.isEmpty || lost || loading;
+        row.lit = sounds[i] == IrSlotSound::Plays;
+        row.name = row.filled ? nameOf(i) : juce::String();
+        juce::String suggestion;
+        for (const auto& line : irTab_.alignLines)
+            if (line.startsWith(letter + " ") && alignment.state != S::Idle) suggestion = line.substring(2).trim();
+        if (loading) row.sub = "READING THE FILE...";
+        else if (lost) row.sub = pair ? "FILE NOT FOUND, BUILT-IN PLAYS" : "FILE NOT FOUND, NO SOUND";
+        else if (error.isNotEmpty()) row.sub = shortFault(error) + (row.filled ? ". THE IR STAYS" : "");
+        else if (!row.filled) row.sub = {};
+        else if (!row.lit) row.sub = wordOf(i);
+        else if (suggestion.isNotEmpty())
+            row.sub = (alignment.state == S::Suggested && !alignment.alreadySet && !suggestion.contains("KEPT") && !suggestion.startsWith("REF") ? "NEW: " : "")
+                      + suggestion.replace("  ", " ");
+        else {
+            juce::StringArray parts{pair ? (s.isCustomIr ? "FILE, MIC ON CAB" : "MIC ON CAB") : "FILE"};
+            const auto& id = param::kCabSlots[i];
+            if (on(id.solo)) parts.add("SOLO");
+            if (on(id.phase)) parts.add(juce::String::fromUTF8("\xc3\x98"));
+            if (raw(id.delay) > 0.0f) parts.add(juce::String(raw(id.delay), 2) + " ms");
+            if (!pair && (raw(id.hpf) > 20.0f || raw(id.lpf) < 20000.0f)) parts.add("CUT");
+            row.sub = parts.joinIntoString("  ");
+        }
+        row.ink = error.isNotEmpty() && !loading ? irAlarm() : lost || silenced ? tokens::status::warning
+                : suggestion.isNotEmpty() && alignment.state == S::Suggested ? tokens::accent::neonCyan : tokens::text::secondary;
+        row.share = !row.filled ? juce::String() : ballOn && row.lit ? IrSphereView::percent(ball.weights()[i])
+                  : row.lit ? juce::String() : juce::String::fromUTF8("\xe2\x80\x94");
+
+        if (!pair) {
+            if (row.filled && !lost) (row.lit || sounds[i] == IrSlotSound::CabOff ? heard : silent).add(letter);
             continue;
         }
+        cab.lit[i] = bright(i);
+        cab.state[i] = lost ? juce::String() : sounds[i] == IrSlotSound::OtherSolo ? juce::String("SILENT") : wordOf(i);
+        cab.name[i] = (s.isCustomIr ? juce::String::fromUTF8("Custom IR \xc2\xb7 ") : juce::String()) + nameOf(i);
+        cabNames.add(letter + " " + (s.isCustomIr ? juce::String("custom IR") : nameOf(i))
+                     + (bright(i) ? juce::String() : ", " + (sounds[i] == IrSlotSound::OtherSolo ? juce::String("silent") : wordOf(i).toLowerCase())));
 
-        const auto key = letter.toLowerCase();
-        const bool lost = s.isEmpty && s.error.isNotEmpty(); // the project names a file that did not load
-        IrSlotDisplay::Content c;
-        c.tone = sounds[i] == IrSlotSound::Plays ? IrSlotDisplay::Tone::Lit : lost && !loading ? IrSlotDisplay::Tone::Alarm : IrSlotDisplay::Tone::Dark;
-        switch (sounds[i]) {
-            case IrSlotSound::Plays:     c.state = "PLAYS"; break;
-            case IrSlotSound::CabOff:    c.state = "CAB IS OFF"; break;
-            case IrSlotSound::Empty:     c.state = loading ? "LOADING" : lost ? "NO SOUND" : "EMPTY"; break;
-            case IrSlotSound::Off:       c.state = "OFF"; break;
-            case IrSlotSound::Muted:     c.state = "MUTED"; break;
-            case IrSlotSound::OtherSolo: c.state = "SILENT: " + soloText; break;
+        // The card: what a file of the user is doing here, or what LINK does with this cabinet.
+        const bool kept = !s.isCustomIr && s.lastCustomIrPath.isNotEmpty() && juce::File(s.lastCustomIrPath).existsAsFile();
+        juce::String text = s.isCustomIr ? juce::String::fromUTF8("\xe2\x80\xb9 \xe2\x80\xba PUTS BUILT-IN") : kept ? juce::String("YOUR IR IS KEPT")
+                          : slot == 1 ? juce::String("LINK DOES NOT CHANGE IT") : on(param::kAmpCabLink) ? juce::String("LINK ON: FOLLOWS THE AMP")
+                                                                                : juce::String("LINK OFF: STAYS AS SET");
+        juce::String action = lost ? "FIX ON IR" : s.isCustomIr ? "FILE ON IR" : kept ? "PUT BACK" : "";
+        juce::String tip = s.isCustomIr ? "CAB " + letter + ": " + s.filePath : juce::String();
+        auto colour = palette::kTextSecondary;
+        if (lost) {
+            text = "FILE NOT FOUND";
+            tip = error;
+            colour = tokens::status::warning;
+        } else if (error.isNotEmpty()) {
+            text = shortFault(error) + ". THE CAB ABOVE PLAYS";
+            tip = error;
+            colour = irAlarm();
+        } else if (loading) {
+            text = "READING THE FILE...";
+        } else if (silenced) {
+            text = sounds[i] == IrSlotSound::Muted ? juce::String("NOT HEARD: MUTED") : "NOT HEARD: " + soloText;
+            colour = sounds[i] == IrSlotSound::Muted ? kIrMuteColour : kIrSoloColour;
         }
-        if (!s.isEmpty || lost) c.name = s.displayName.isNotEmpty() ? s.displayName : juce::File::createFileWithoutCheckingPath(s.filePath).getFileName();
-        if (error.isNotEmpty() && !loading) c.problem = shortFault(error);
-        c.invites = s.isEmpty && !loading;
-        if (loading) c.hint = {"READING THE FILE..."};
-        else if (lost) c.hint = {"CLICK TO CHOOSE ANOTHER"};
-        else if (s.isEmpty) c.hint = {"DROP WAV, AIFF OR FLAC", "OR CLICK TO CHOOSE"};
-        else if (error.isNotEmpty()) c.hint = {"THE IR ABOVE STAYS"};
-        if (auto* display = dynamic_cast<IrSlotDisplay*>(irSlotsCard_.control(key + "File"))) {
-            display->show(c);
-            display->setTooltip("SLOT " + letter + ": " + (error.isNotEmpty() ? error
-                                : s.isEmpty ? juce::String("empty and silent. Drop a WAV, AIFF or FLAC file here, or click to choose one") : s.filePath));
-        }
-        irSlotsCard_.control(key + "Clear")->setEnabled(!s.isEmpty || error.isNotEmpty());
+        auto& label = i == 0 ? cabAIrStatusLabel_ : cabBIrStatusLabel_;
+        cabTab_.setAction(slot, action);
+        cabTab_.cards[i].action.setTooltip(tips::forControl(action == "PUT BACK" ? "irPutBack" : "cabGoIr"));
+        label.setText(text, juce::dontSendNotification);
+        label.setTooltip(tip.isNotEmpty() ? tip : text);
+        label.setColour(juce::Label::textColourId, colour);
+        showCabChoice(i == 0 ? cabABuiltinBox_ : cabBBuiltinBox_, s);
     }
 
-    refreshIrBall();
+    juce::StringArray others;
+    if (!heard.isEmpty()) others.add(heard.joinIntoString(" ") + (cabOn ? (heard.size() > 1 ? " PLAY" : " PLAYS") : " READY"));
+    if (!silent.isEmpty()) others.add(silent.joinIntoString(" ") + " SILENT");
+    cab.irLine = !cabOn ? juce::String("SECTION OFF: CAB AND IR ARE BYPASSED") : others.isEmpty() ? juce::String("IR C-F: EMPTY") : "IR " + others.joinIntoString(", ");
+    cab.ballLine = ballOn ? "IR BALL ON: IT MIXES A-F" : "IR BALL OFF";
+    cabTab_.show(cab);
 
-    const bool lit = std::any_of(sounds.begin() + DualCabIR::kNumCabs, sounds.end(), [](auto x) { return x == IrSlotSound::Plays; });
-    const auto state = lit ? EffectCard::State::Working : EffectCard::State::Off;
-    const juce::String label = !cabOn ? "CAB SECTION IS OFF" : !anyOn ? "ALL SLOTS OFF: THE AMP WITHOUT A CABINET"
-                             : heard.isEmpty() ? "SILENT: EVERY SLOT IS MUTED" : "NOW PLAYING: " + heard.joinIntoString(" ");
-    if (irSlotsCard_.getState() != state || irSlotsCard_.stateText() != label) irSlotsCard_.setState(state, label);
-    for (const auto& c : irSlotsCard_.spec().controls) { // an empty slot steps back behind its invitation
-        if (c.id.endsWith("File") || c.id.endsWith("Load") || c.id.endsWith("Clear")) continue;
-        const float alpha = info[static_cast<size_t>(2 + c.id[0] - 'c')].isEmpty ? 0.45f : 1.0f;
-        irSlotsCard_.control(c.id)->setAlpha(alpha);
-        if (auto* title = irSlotsCard_.caption(c.id)) title->setAlpha(alpha);
+    // What the whole mix does, when it is not what the rows suggest at a glance.
+    const bool anyOn = std::any_of(switches.begin(), switches.end(), [](const auto& x) { return x.on && x.hasIr; });
+    const bool anyHeard = std::any_of(sounds.begin(), sounds.end(), [](auto x) { return x == IrSlotSound::Plays; });
+    ir.sectionOff = !cabOn;
+    ir.cabLine = cabOn && !anyOn ? juce::String("ALL SLOTS OFF: THE AMP WITHOUT A CABINET")
+               : cabOn && !anyHeard ? juce::String("SILENT: EVERY SLOT IS MUTED")
+               : cabOn ? "ON THE CAB TAB:  " + cabNames.joinIntoString(juce::String::fromUTF8("  \xc2\xb7  "))
+                       : juce::String("SECTION OFF: CAB AND IR ARE BYPASSED TOGETHER");
+    ir.hint = ballLines[0];
+    // One line under the buttons: what ALIGN or MATCH LEVELS said last; while they said nothing and the ball mixes, what it needs.
+    const bool said = alignment.state != S::Idle || processor_.getCabLevels().state != S::Idle;
+    if (!said && ballOn) {
+        auto rest = ballLines;
+        rest.remove(0);
+        ir.status = rest.joinIntoString(" ");
+        ir.warn = playing > 1 && !processor_.areCabSlotsAligned();
+    } else {
+        ir.status = !said ? irTab_.alignLines.joinIntoString(" ")
+                  : (irTab_.alignState == "READY" ? juce::String() : irTab_.alignState + ": ")
+                        + (irTab_.alignLines.size() > 1 && irTab_.alignState == "READY" ? irTab_.alignLines.joinIntoString(" ")
+                                                                                          : irTab_.alignLines[irTab_.alignLines.size() - 1]);
     }
+
+    const int chosen = irTab_.selected();
+    const auto& s = info[static_cast<size_t>(chosen)];
+    const auto& row = ir.rows[static_cast<size_t>(chosen)];
+    const bool pair = chosen < DualCabIR::kNumCabs, lost = missingCab(chosen) != nullptr;
+    ir.file = row.filled ? row.name : juce::String("EMPTY SLOT");
+    irTab_.load.setButtonText(s.isCustomIr ? "REPLACE" : "LOAD IR");
+    irTab_.clear.setVisible(s.isCustomIr || lost || (!pair && (row.filled || irNotes_[static_cast<size_t>(chosen)].text.isNotEmpty())));
+    irTab_.clear.setButtonText(lost ? "FORGET" : "CLEAR");
+    irTab_.locate.setVisible(lost);
+    irTab_.mic.setVisible(pair);
+    irTab_.putBack.setVisible(pair && !s.isCustomIr && s.lastCustomIrPath.isNotEmpty() && juce::File(s.lastCustomIrPath).existsAsFile());
+    irTab_.prev.setVisible(s.isCustomIr);
+    irTab_.next.setVisible(s.isCustomIr);
+    irTab_.layoutFile();
+    irTab_.show(ir);
+    std::array<IrDropArea::Place, DualCabIR::kNumSlots> places;
+    for (int i = 0; i < DualCabIR::kNumSlots; ++i) places[static_cast<size_t>(i)] = {0, irTab_.place(i)};
+    irPage_.setPlaces(places);
+}
+
+// The fourth entry of the list is the built-in BuzzOuter cabinet or the last IR of the user.
+void BuzzRigEditor::showCabChoice(juce::ComboBox& box, const CabSlotInfo& info) {
+    const int id = (info.isCustomIr ? 3 : info.builtinPreset) + 1;
+    const juce::String fourth = info.isCustomIr ? juce::String::fromUTF8("Custom IR \xc2\xb7 ") + info.displayName
+                              : info.builtinPreset != 3 && info.lastCustomIrPath.isNotEmpty() ? juce::String("Custom IR")
+                                                                                             : juce::String("BUZZ 4x12");
+    if (box.getItemText(box.indexOfItemId(4)) == fourth && box.getSelectedId() == id) return;
+    box.changeItemText(4, fourth);
+    box.setSelectedId(0, juce::dontSendNotification);
+    box.setSelectedId(id, juce::dontSendNotification);
+}
+
+// 16-ui-amp-cab: the CAB tab.
+void BuzzRigEditor::setupCabTab() {
+    auto& apvts = processor_.getAPVTS();
+    cabPage_.addAndMakeVisible(cabTab_);
+    cabTab_.setComponentID("cabTab");
+    auto& stage = cabTab_.stage;
+    using Mic = std::array<juce::RangedAudioParameter*, 2>; // position, distance
+    const std::array<Mic, 2> mics{Mic{apvts.getParameter(param::kCabAMicPos), apvts.getParameter(param::kCabAMicDist)},
+                                  Mic{apvts.getParameter(param::kCabBMicPos), apvts.getParameter(param::kCabBMicDist)}};
+    stage.onMicGrabbed = [this, mics](int mic) { const auto& m = mics[static_cast<size_t>(mic)]; micDrag_.begin({m[0], m[1]}); };
+    stage.onMicAChanged = [this, m = mics[0]](float pos, float dist) { micDrag_.set({{m[0], pos}, {m[1], dist}}); };
+    stage.onMicBChanged = [this, m = mics[1]](float pos, float dist) { micDrag_.set({{m[0], pos}, {m[1], dist}}); };
+    stage.onMicReleased = [this] { micDrag_.end(); };
+    stage.onAmpHeadClicked = [this] { switchTab(ActiveTab::Amp); };
+    stage.onSelected = [this](int mic) {
+        cabTab_.selectMic(mic);
+        irTab_.select(mic);
+        refreshLearnLayer();
+    };
+    cabTab_.openIr.setTooltip(tips::forControl("openIr"));
+    cabTab_.openIr.onClick = [this] { switchTab(ActiveTab::Ir); };
+
+    const auto knob = [this](const char* id, const char* name, const char* unit, int decimals, bool bipolar = false) -> TabKnob {
+        auto& k = addKnob(cabTab_, id, name, palette::kCyan, bipolar, unit, decimals, false, true);
+        k.slider->setComponentID(id);
+        return {k.slider.get(), k.title.get(), k.value.get()};
+    };
+    const auto pan = [this, &knob](const char* id) {
+        const auto k = knob(id, "PAN", "", 2, true);
+        knobs_.back()->customFormat = panText;
+        return k;
+    };
+
+    struct Side {
+        juce::TextButton &prev, &next, &on, &phase;
+        juce::ComboBox& box;
+        juce::Label& status;
+        const char *onId, *phaseId, *pos, *dist, *level, *pan, *delay, *hpf, *lpf;
+    };
+    const std::array<Side, 2> sides{
+        Side{cabAPrevBtn_, cabANextBtn_, cabAOnBtn_, cabAPhaseBtn_, cabABuiltinBox_, cabAIrStatusLabel_, param::kCabAOn, param::kCabAPhase,
+             param::kCabAMicPos, param::kCabAMicDist, param::kCabALevel, param::kCabAPan, param::kCabADelay, param::kCabAHpf, param::kCabALpf},
+        Side{cabBPrevBtn_, cabBNextBtn_, cabBOnBtn_, cabBPhaseBtn_, cabBBuiltinBox_, cabBIrStatusLabel_, param::kCabBOn, param::kCabBPhase,
+             param::kCabBMicPos, param::kCabBMicDist, param::kCabBLevel, param::kCabBPan, param::kCabBDelay, param::kCabBHpf, param::kCabBLpf}};
+    for (int idx = 0; idx < 2; ++idx) {
+        const auto& side = sides[static_cast<size_t>(idx)];
+        auto& card = cabTab_.cards[static_cast<size_t>(idx)];
+        for (auto* b : {&side.prev, &side.next}) {
+            b->getProperties().set("btnStyle", "ghost");
+            b->setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
+            cabTab_.addAndMakeVisible(b);
+        }
+        auto& box = side.box;
+        box.addItem("Clean 2x12 Open", 1);
+        box.addItem("4x12 Modern", 2);
+        box.addItem("4x12 Oversized", 3);
+        box.addItem("BUZZ 4x12", 4); // or "Custom IR": showCabChoice()
+        box.addSeparator();
+        for (int i = DualCabIR::kNumComputedPresets; i < DualCabIR::kNumBuiltinPresets; ++i) // 11-cab-mics
+            box.addItem(DualCabIR::getBuiltinName(i).fromFirstOccurrenceOf("Built-in: ", false, false), i + 1);
+        box.setSelectedId(idx == 0 ? 3 : 2, juce::dontSendNotification);
+        box.onChange = [this, idx, &box] {
+            const int sel = box.getSelectedId() - 1;
+            if (sel >= 0) {
+                processor_.selectCabPreset(idx, sel);
+                refreshRigLabels();
+            }
+        };
+        cabTab_.addAndMakeVisible(box);
+        const auto step = [&box](int by) {
+            const int n = box.getNumItems(), cur = std::max(0, box.getSelectedId() - 1);
+            box.setSelectedId((cur + by + n) % n + 1, juce::sendNotification);
+        };
+        side.prev.onClick = [step] { step(-1); };
+        side.next.onClick = [step] { step(1); };
+
+        setupToggle(cabTab_, side.on, side.onId, palette::kTextPrimary, "iconPower");
+        side.status.setFont(tokens::typography::monoFont(10.5f, true));
+        side.status.setColour(juce::Label::textColourId, palette::kTextSecondary);
+        side.status.setBorderSize({0, 0, 0, 0});
+        side.status.setMinimumHorizontalScale(0.8f);
+        cabTab_.addAndMakeVisible(side.status);
+
+        card.box = &box;
+        card.prev = &side.prev;
+        card.next = &side.next;
+        card.power = &side.on;
+        card.status = &side.status;
+        card.pick.setTooltip(tips::forControl("cabPick"));
+        card.action.setTooltip(tips::forControl("cabGoIr"));
+        card.action.onClick = [this, idx, &card] {
+            if (card.action.getButtonText() == "PUT BACK") {
+                processor_.selectCabPreset(idx, 3);
+                refreshRigLabels();
+            } else {
+                irTab_.select(idx);
+                switchTab(ActiveTab::Ir);
+            }
+        };
+
+        auto& m = cabTab_.mics[static_cast<size_t>(idx)];
+        m.pos = knob(side.pos, "POSITION", "", 2);
+        m.dist = knob(side.dist, "DISTANCE", "", 2);
+        m.level = knob(side.level, "LEVEL", " dB", 1, true);
+        m.pan = pan(side.pan);
+        m.delay = knob(side.delay, "DELAY", " ms", 2);
+        m.hpf = knob(side.hpf, "LOW CUT", " Hz", 0);
+        m.lpf = knob(side.lpf, "HIGH CUT", " Hz", 0);
+        const auto& id = param::kCabSlots[static_cast<size_t>(idx)];
+        side.phase.setButtonText(juce::String::fromUTF8("\xc3\x98 PHASE"));
+        cabMute_[static_cast<size_t>(idx)].setButtonText("MUTE");
+        cabSolo_[static_cast<size_t>(idx)].setButtonText("SOLO");
+        setupLamp(cabTab_, side.phase, side.phaseId, tokens::accent::neonCyan);
+        setupLamp(cabTab_, cabMute_[static_cast<size_t>(idx)], id.mute, kIrMuteColour);
+        setupLamp(cabTab_, cabSolo_[static_cast<size_t>(idx)], id.solo, kIrSoloColour);
+        side.on.setComponentID(side.onId);
+        side.phase.setComponentID(side.phaseId);
+        cabMute_[static_cast<size_t>(idx)].setComponentID(id.mute);
+        cabSolo_[static_cast<size_t>(idx)].setComponentID(id.solo);
+        m.phase = &side.phase;
+        m.mute = &cabMute_[static_cast<size_t>(idx)];
+        m.solo = &cabSolo_[static_cast<size_t>(idx)];
+    }
+    cabTab_.dynamics = knob(param::kCabDynamics, "DYNAMICS", "%", 1);
+    cabTab_.selectMic(0);
+}
+
+void BuzzRigEditor::setupLamp(juce::Component& parent, juce::TextButton& b, const char* paramId, juce::Colour colour) {
+    setupToggle(parent, b, paramId, colour);
+    b.getProperties().set("btnStyle", "lamp");
+    b.setColour(juce::TextButton::textColourOnId, colour);
+    b.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
+}
+
+juce::String BuzzRigEditor::panText(float v) { // the parameter calls its centre "-0.00"
+    const int hundredths = juce::roundToInt(v * 100.0f);
+    return (hundredths > 0 ? "+" : "") + juce::String(hundredths / 100.0, 2);
+}
+
+// 16-ui-amp-cab: the IR tab, the slots A..F, the ball and the alignment.
+void BuzzRigEditor::setupIrTab() {
+    auto& apvts = processor_.getAPVTS();
+    irPage_.addAndMakeVisible(irTab_);
+    irTab_.setComponentID("irTab");
+    irPage_.shownPage = [] { return 0; };
+    irPage_.onDrop = [this](int slot, const juce::StringArray& files) { loadIrFiles(slot, files); };
+    irTab_.onSelected = [this](int slot) {
+        if (slot < DualCabIR::kNumCabs) cabTab_.stage.select(slot);
+        refreshIrSlots();
+        refreshLearnLayer();
+    };
+    for (const auto& [b, tip] : {std::pair{&irTab_.openCab, "openCab"}, std::pair{&irTab_.ballHome, "irBallHome"}, std::pair{&irTab_.prev, "irStep"},
+                                 std::pair{&irTab_.next, "irStep"}, std::pair{&irTab_.load, "irLoad"}, std::pair{&irTab_.clear, "irClear"},
+                                 std::pair{&irTab_.mic, "irMic"}, std::pair{&irTab_.putBack, "irPutBack"}, std::pair{&irTab_.locate, "irLocate"},
+                                 std::pair{&irTab_.align, "cabAlign"}, std::pair{&irTab_.apply, "cabAlignApply"}, std::pair{&irTab_.levels, "cabLevels"},
+                                 std::pair{&irTab_.undo, "cabAlignUndo"}})
+        b->setTooltip(tips::forControl(tip));
+    irTab_.openCab.onClick = [this] { switchTab(ActiveTab::Cab); };
+    irTab_.ballHome.onClick = [this] { irTab_.ball.reset(); };
+    irTab_.load.onClick = [this] { launchLocalModelChooser(ModelKind::IR, irTab_.selected()); };
+    irTab_.clear.onClick = [this] {
+        const int slot = irTab_.selected();
+        irNotes_[static_cast<size_t>(slot)] = {};
+        processor_.clearCustomCabIr(slot);
+        refreshRigLabels();
+    };
+    irTab_.mic.onClick = [this] {
+        cabTab_.stage.select(irTab_.selected());
+        switchTab(ActiveTab::Cab);
+    };
+    irTab_.putBack.onClick = [this] {
+        processor_.selectCabPreset(irTab_.selected(), 3);
+        refreshRigLabels();
+    };
+    irTab_.locate.onClick = [this] {
+        if (const auto* missing = missingCab(irTab_.selected())) launchRelinkChooser(missing);
+    };
+    irTab_.prev.onClick = [this] { stepIrFile(irTab_.selected(), -1); };
+    irTab_.next.onClick = [this] { stepIrFile(irTab_.selected(), 1); };
+    for (const auto& [b, run] : {std::pair{&irTab_.align, &BuzzRigProcessor::measureCabAlignment},
+                                 std::pair{&irTab_.apply, &BuzzRigProcessor::applyCabAlignment},
+                                 std::pair{&irTab_.levels, &BuzzRigProcessor::matchCabLevels},
+                                 std::pair{&irTab_.undo, &BuzzRigProcessor::undoCabAlignment}})
+        b->onClick = [this, run = run] {
+            (processor_.*run)();
+            refreshIrSlots();
+            showStatus(processor_.getLastStatusMessage());
+        };
+    irTab_.reference.setTooltip(tips::forControl("cabAlignRef")); // no parameter: what ALIGN looks at
+    irTab_.reference.onChange = [this] {
+        processor_.setCabAlignReference(irTab_.reference.getSelectedId() - 2);
+        refreshIrSlots();
+    };
+
+    const auto knob = [this](const char* id, const char* name, const char* unit, int decimals, std::unique_ptr<RigSlider> slider = nullptr) -> TabKnob {
+        auto& k = addKnob(irTab_, id, name, palette::kCyan, false, unit, decimals, false, true, {}, std::move(slider));
+        k.slider->setComponentID(id);
+        return {k.slider.get(), k.title.get(), k.value.get()};
+    };
+    for (int slot = 0; slot < DualCabIR::kNumSlots; ++slot) {
+        const auto& id = param::kCabSlots[static_cast<size_t>(slot)];
+        auto& s = irTab_.slots[static_cast<size_t>(slot)];
+        auto& b = irSwitches_[static_cast<size_t>(slot)];
+        b.on.setButtonText("ON");
+        b.phase.setButtonText(juce::String::fromUTF8("\xc3\x98 PHASE"));
+        b.mute.setButtonText("MUTE");
+        b.solo.setButtonText("SOLO");
+        setupLamp(irTab_, b.on, id.on, tokens::accent::neonCyan);
+        s.level = knob(id.level, "LEVEL", " dB", 1, std::make_unique<SlotFader>());
+        s.level.slider->setSliderStyle(juce::Slider::LinearHorizontal);
+        knobs_.back()->customFormat = [](float v) { return (v > 0.05f ? "+" : "") + juce::String(v, 1) + " dB"; };
+        s.pan = knob(id.pan, "PAN", "", 2);
+        knobs_.back()->customFormat = panText;
+        s.delay = knob(id.delay, "DELAY", " ms", 2);
+        s.hpf = knob(id.hpf, "LOW CUT", " Hz", 0);
+        s.lpf = knob(id.lpf, "HIGH CUT", " Hz", 0);
+        setupLamp(irTab_, b.phase, id.phase, tokens::accent::neonCyan);
+        setupLamp(irTab_, b.mute, id.mute, kIrMuteColour);
+        setupLamp(irTab_, b.solo, id.solo, kIrSoloColour);
+        b.on.setComponentID(id.on);
+        b.phase.setComponentID(id.phase);
+        b.mute.setComponentID(id.mute);
+        b.solo.setComponentID(id.solo);
+        s.on = &b.on;
+        s.phase = &b.phase;
+        s.mute = &b.mute;
+        s.solo = &b.solo;
+        s.row.setTooltip(tips::forControl("irRow"));
+        s.empty.setTooltip(tips::forControl("irLoad"));
+        s.empty.onClick = [this, slot] {
+            irTab_.select(slot);
+            launchLocalModelChooser(ModelKind::IR, slot);
+        };
+    }
+
+    irBallOnBtn_.setButtonText("ON");
+    setupLamp(irTab_, irBallOnBtn_, param::kIrBallOn, tokens::accent::neonCyan);
+    irBallOnBtn_.setComponentID(param::kIrBallOn);
+    irTab_.ballOn = &irBallOnBtn_;
+    irTab_.focus = knob(param::kIrBallFocus, "FOCUS", "%", 1);
+    irTab_.rotation = knob(param::kIrBallRotation, "ROTATION", "", 1, std::make_unique<NumberDial>());
+    irTab_.tilt = knob(param::kIrBallTilt, "TILT", "", 1, std::make_unique<NumberDial>());
+    for (const auto* k : {&irTab_.rotation, &irTab_.tilt}) { // the dial draws its number, the tab its title
+        k->title->setVisible(false);
+        k->value->setVisible(false);
+    }
+
+    auto& ball = irTab_.ball;
+    const std::array<juce::RangedAudioParameter*, 3> prm{apvts.getParameter(param::kIrBallRotation), apvts.getParameter(param::kIrBallTilt),
+                                                         apvts.getParameter(param::kIrBallFocus)};
+    const auto home = [&prm](size_t i) { return static_cast<double>(prm[i]->convertFrom0to1(prm[i]->getDefaultValue())); };
+    ball.setHome({home(0), home(1), home(2) * 0.01});
+    ball.setTooltip(tips::forControl("irBall"));
+    ball.onGesture = [this](bool open) { if (!open) ballDrag_.end(); };
+    ball.onChange = [this, prm](const IrSphereView::Position& p) {
+        const std::array<double, 3> value{p.rotation, p.tilt, p.focus * 100.0};
+        for (size_t i = 0; i < prm.size(); ++i) {
+            const auto write = [&](float v) {
+                const float n = prm[i]->convertTo0to1(v);
+                if (juce::exactlyEqual(n, prm[i]->getValue())) return;
+                ballDrag_.join(prm[i]);
+                prm[i]->setValueNotifyingHost(n);
+            };
+            // Over the back of the ball the number jumps from 180 to -180. Both are the same place: written one after the other,
+            // recorded automation has a step there and no line through 0, which would turn the ball the wrong way round.
+            const float now = prm[i]->convertFrom0to1(prm[i]->getValue()), then = static_cast<float>(value[i]);
+            if (i < 2 && std::abs(then - now) > 180.0f) {
+                write(now > 0.0f ? 180.0f : -180.0f);
+                write(now > 0.0f ? -180.0f : 180.0f);
+            }
+            write(then);
+        }
+    };
+}
+
+// The file of a slot that the project names and that is not there, on the side that plays.
+const MissingFile* BuzzRigEditor::missingCab(int slot) {
+    if (const auto revision = processor_.getMissingFilesRevision(); revision != cabMissingRevision_ || !cabMissingRead_) {
+        cabMissingRevision_ = revision;
+        cabMissingRead_ = true;
+        cabMissing_ = processor_.getMissingFiles();
+    }
+    const juce::String place = "CAB " + DualCabIR::getSlotName(slot),
+                       side = (processor_.getAbStatus().active == 0 ? "RIG A " : "RIG B ") + place;
+    for (const auto& m : cabMissing_)
+        if (m.places.contains(place) || m.places.contains(side)) return &m;
+    return nullptr;
+}
+
+// The next or the previous IR file in the folder of the file in the slot. One that does not load is passed over by the next step.
+void BuzzRigEditor::stepIrFile(int slot, int by) {
+    const auto info = processor_.getCabSlotInfo(slot);
+    if (!info.isCustomIr || info.filePath.isEmpty()) return;
+    const juce::File current(info.filePath);
+    auto files = current.getParentDirectory().findChildFiles(juce::File::findFiles | juce::File::ignoreHiddenFiles, false, kIrFilePattern);
+    std::sort(files.begin(), files.end(), [](const juce::File& a, const juce::File& b) { return a.getFileName().compareNatural(b.getFileName()) < 0; });
+    auto& asked = irAsked_[static_cast<size_t>(slot)];
+    const bool stuck = processor_.isCabIrLoadPending(slot) || processor_.getCabSlotError(slot).isNotEmpty()
+                       || irNotes_[static_cast<size_t>(slot)].text.isNotEmpty();
+    const int at = files.indexOf(stuck && files.contains(asked) ? asked : current);
+    if (at < 0 || files.size() < 2) return;
+    asked = files[(at + by + files.size()) % files.size()];
+    loadIrFiles(slot, {asked.getFullPathName()});
 }
 
 // 16-ui-drive: every pedal of DRIVE on its own body, in the order they play.
@@ -1695,13 +1849,11 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     modPage_.setVisible(tab == ActiveTab::Mod);
     creativePage_.setVisible(tab == ActiveTab::Creative);
     ampPage_.setVisible(tab == ActiveTab::Amp);
-    // CAB is the first page of the cabinet's set, IR the other two: one set, two tabs (R67)
-    cabPage_.setVisible(tab == ActiveTab::Cab || tab == ActiveTab::Ir);
-    if (tab == ActiveTab::Cab) cabPages_.show(0);
-    if (tab == ActiveTab::Ir && cabPages_.getShownPage() == 0) cabPages_.show(1);
+    // CAB and IR: two tabs of one section (R67)
+    cabPage_.setVisible(tab == ActiveTab::Cab);
+    irPage_.setVisible(tab == ActiveTab::Ir);
     eqPage_.setVisible(tab == ActiveTab::Eq);
     postFxPage_.setVisible(tab == ActiveTab::PostFx);
-    cabPages_.setButtonsVisible(tab == ActiveTab::Ir, 1);
     updateLiveDevice();
     if (tab == ActiveTab::PostFx) refreshPostFxTab();
     if (tab == ActiveTab::Creative) refreshCreativeTab();
@@ -1847,7 +1999,7 @@ void BuzzRigEditor::refreshGlassAmp() {
     glassAmp_.setAmp(amp);
     glassAmp_.setVisible(activeTab_ == ActiveTab::Amp);
     glassAmp_.setOn(on);
-    speakerStack_.setAmp(amp, on); // the small head on CAB
+    cabTab_.stage.setAmp(amp, on); // the small head on CAB
 }
 
 void BuzzRigEditor::refreshRigLabels() {
@@ -2655,8 +2807,7 @@ void BuzzRigEditor::timerCallback() {
             return; // refreshPedalNamUI() runs on every tick
         case ActiveTab::Ir:
         case ActiveTab::Cab:
-            refreshAlignCard();
-            return;
+            return; // refreshIrSlots() runs on every tick
         case ActiveTab::Synth:
             refreshSynthTab();
             return;
@@ -3559,25 +3710,6 @@ void BuzzRigEditor::refreshTranceGateUI() {
     }
 }
 
-void BuzzRigEditor::paintCabStage(juce::Graphics& g) {
-    const float sy = static_cast<float>(kStageY);
-    const auto leftRack  = juce::Rectangle<float>(12.0f, sy + 10.0f, 270.0f, 504.0f);
-    const auto rightRack = juce::Rectangle<float>(856.0f, sy + 10.0f, 272.0f, 504.0f);
-
-    for (const auto& r : {leftRack, rightRack}) {
-        drawIndustrialChassis(g, r, juce::Colour{0xff1e2127}, juce::Colour{0xff111317}, 8.0f, 0.06f, false);
-        drawSocketScrew(g, {r.getX() + 10.0f, r.getY() + 10.0f}, 3.2f);
-        drawSocketScrew(g, {r.getRight() - 10.0f, r.getY() + 10.0f}, 3.2f);
-        drawSocketScrew(g, {r.getX() + 10.0f, r.getBottom() - 10.0f}, 3.2f);
-        drawSocketScrew(g, {r.getRight() - 10.0f, r.getBottom() - 10.0f}, 3.2f);
-
-        // Engraved horizontal section dividers
-        g.setColour(tokens::border::subtle);
-        g.drawHorizontalLine(static_cast<int>(sy + 114.0f), r.getX() + 12.0f, r.getRight() - 12.0f);
-        g.drawHorizontalLine(static_cast<int>(sy + 340.0f), r.getX() + 12.0f, r.getRight() - 12.0f);
-    }
-}
-
 void BuzzRigEditor::paintEqClassicFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox) {
     drawIndustrialChassis(g, eqBox, tokens::surface::metalBrushed, tokens::surface::bgPanel, 8.0f);
 
@@ -3888,7 +4020,7 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
             case ActiveTab::Pitch:  paintPitchStage(g);  break;
             case ActiveTab::Drive:  break; // the tab paints itself
             case ActiveTab::Mod:    break; // the tab paints itself
-            case ActiveTab::Cab:    paintCabStage(g); break;
+            case ActiveTab::Cab:    break; // CabTab paints itself
             case ActiveTab::Ir:     break; // module cards paint themselves
             case ActiveTab::Nam:    break; // the tab paints itself
             case ActiveTab::Eq:     paintEqStage(g); break;
@@ -3999,17 +4131,14 @@ void BuzzRigEditor::resized() {
     creativePage_.setBounds(stageBounds);
     ampPage_.setBounds(stageBounds);
     cabPage_.setBounds(stageBounds);
+    irPage_.setBounds(stageBounds);
+    cabTab_.setBounds(cabPage_.getLocalBounds());
+    irTab_.setBounds(irPage_.getLocalBounds());
     eqPage_.setBounds(stageBounds);
     postFxPage_.setBounds(stageBounds);
 
     // SYNTH and CREATIVE: cards of the modules that are not connected yet
     synthTab_.setBounds(synthPage_.getLocalBounds());
-    // 16-ui-tract: page buttons and the cards of the planned modules
-    for (auto* pages : {&cabPages_}) pages->layout(drivePage_.getLocalBounds());
-    irSlotsCard_.setBox({24, 24, 740, 480});
-    irBallCard_.setBox({24, 24, 1092, 480});
-    alignCard_.setBox({780, 24, 336, 314});
-    secondCabCard_.setBox({780, 346, 336, 158});
     eqPositionRow_.setBounds(356, 498, 520, 22); // beside the Doubler list
 
     // PRE-FX page: section switch and, on request, the Trance Gate card {440, 52, 680, 420}; the pedals are in PreFxTab
@@ -4060,58 +4189,6 @@ void BuzzRigEditor::resized() {
 
         for (int i = 0; i < glass::kKnobs; ++i) ampKnobs_[static_cast<size_t>(i)]->setBounds(GlassKnob::boundsInPage(i));
         ampBrightBtn_.setBounds(GlassBrightSwitch::boundsInPage()); // the page of the tab starts where the picture does
-    }
-
-    // 4. Cab Page (DualSpeakerStack + Left/Right Side Columns)
-    {
-        speakerStack_.setBounds(344, 14, 452, 412);
-        placeKnob(*kCabDynamics_, 544, 446, 52, 52);
-
-        auto layoutSide = [&](int x,
-                              juce::TextButton& prevB, juce::TextButton& nextB,
-                              juce::ComboBox& box, juce::TextButton& onB,
-                              juce::Label& statusLbl, juce::TextButton& clearIrB,
-                              KnobUnit* pos, KnobUnit* dist, KnobUnit* lvl, KnobUnit* pan,
-                              KnobUnit* dly, KnobUnit* hpf, KnobUnit* lpf,
-                              juce::TextButton& phB) {
-            prevB.setBounds(x, 22, 26, 22);
-            nextB.setBounds(x + 30, 22, 26, 22);
-
-            box.setBounds(x, 52, 214, 34);
-            onB.setBounds(x + 218, 52, 34, 34);
-
-            statusLbl.setBounds(x, 90, 220, 20);
-            clearIrB.setBounds(x + 224, 90, 28, 20);
-
-            placeKnob(*pos,  x + 28,  132, 66, 66);
-            placeKnob(*dist, x + 158, 132, 66, 66);
-            placeKnob(*lvl,  x + 28,  248, 66, 66);
-            placeKnob(*pan,  x + 158, 248, 66, 66);
-
-            placeKnob(*dly, x + 10,  362, 52, 52);
-            placeKnob(*hpf, x + 100, 362, 52, 52);
-            placeKnob(*lpf, x + 190, 362, 52, 52);
-
-            phB.setBounds(x + 56, 452, 140, 30);
-        };
-        for (size_t i = 0; i < irRack_.size(); ++i) { // 11-mir-ui: in the free places of the racks
-            const int x = i == 0 ? 22 : 866;
-            irRack_[i].load.setBounds(x + 172, 22, 80, 22);
-            irRack_[i].mute.setBounds(x, 452, 52, 30);
-            irRack_[i].solo.setBounds(x + 200, 452, 52, 30);
-        }
-        // A file may be dropped on the whole half of page 1 and on the whole strip of page 2.
-        std::array<IrDropArea::Place, DualCabIR::kNumSlots> places{{{0, {12, 10, 558, 506}}, {0, {570, 10, 558, 506}}}};
-        for (int i = DualCabIR::kNumCabs; i < DualCabIR::kNumSlots; ++i)
-            places[static_cast<size_t>(i)] = {1, {24 + kIrStripWidth * (i - DualCabIR::kNumCabs), 116, kIrStripWidth, 350}};
-        cabPage_.setPlaces(places);
-
-        layoutSide(22, cabAPrevBtn_, cabANextBtn_, cabABuiltinBox_, cabAOnBtn_,
-                   cabAIrStatusLabel_, cabAClearIrBtn_,
-                   kCabAPos_, kCabADist_, kCabALvl_, kCabAPan_, kCabADly_, kCabAHpf_, kCabALpf_, cabAPhaseBtn_);
-        layoutSide(866, cabBPrevBtn_, cabBNextBtn_, cabBBuiltinBox_, cabBOnBtn_,
-                   cabBIrStatusLabel_, cabBClearIrBtn_,
-                   kCabBPos_, kCabBDist_, kCabBLvl_, kCabBPan_, kCabBDly_, kCabBHpf_, kCabBLpf_, cabBPhaseBtn_);
     }
 
     // 5. EQ Page (Classic 9-Band / API 550B / SSL 4000 E/G)

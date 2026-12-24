@@ -61,12 +61,12 @@ public:
         g.setGradientFill({juce::Colours::black.withAlpha(0.95f), 298.0f, 659.0f, juce::Colours::transparentBlack, 298.0f, 674.0f, false});
         g.fillEllipse(20.0f, 646.0f, 556.0f, 26.0f);
         if (a == b) {
-            draw(g, "cab_" + boxName(a) + "_jpg", art, outline(a));
+            draw(g, "cab" + boxName(a) + "_jpg", art, outline(a));
         } else {
             for (int side = 0; side < 2; ++side) {
                 juce::Graphics::ScopedSaveState state(g);
                 g.reduceClipRegion(side == 0 ? juce::Rectangle<int>(20, 296, 278, 368) : juce::Rectangle<int>(298, 296, 278, 368));
-                draw(g, "cab_" + boxName(side == 0 ? a : b) + "_pair_jpg", art, outline(side == 0 ? a : b));
+                draw(g, "cab" + boxName(side == 0 ? a : b) + "pair_jpg", art, outline(side == 0 ? a : b));
             }
         }
         // The light of the head on the lid (R83)
@@ -263,13 +263,13 @@ private:
             for (const auto& [step, weight] : {std::pair{low, 1.0f - share}, std::pair{low + 1, share}})
                 if (weight > 0.01f) {
                     g.setOpacity(weight);
-                    g.drawImage(picture("shadow_" + micName(i) + "_" + juce::String(step) + "_png"), {at.x - 60.0f, at.y - 30.0f, 180.0f, 240.0f});
+                    g.drawImage(picture("shadow" + micName(i) + juce::String(step) + "_png"), {at.x - 60.0f, at.y - 30.0f, 180.0f, 240.0f});
                 }
         }
         juce::Graphics::ScopedSaveState state(g);
         g.reduceClipRegion(18, 440, 570, 228);
         g.setOpacity(s.on ? 1.0f : 0.38f);
-        g.drawImage(picture("mic_" + micName(i) + "_png"), {at.x - 40.0f * k, at.y + kDrop * s.dist, 120.0f * k, 200.0f * k});
+        g.drawImage(picture("mic" + micName(i) + "_png"), {at.x - 40.0f * k, at.y + kDrop * s.dist, 120.0f * k, 200.0f * k});
     }
     static juce::Colour inkOf(int i) { return juce::Colour{i == 0 ? 0xff8FB8FFu : 0xffFF9D8Au}; }
     void marks(juce::Graphics& g, int i, bool chosen) const {
@@ -325,9 +325,9 @@ private:
         g.drawRoundedRectangle(box, 4.0f, 1.0f);
         g.setFont(tokens::typography::monoFont(13.0f, true));
         g.setColour(s.on ? tokens::text::primary : tokens::text::secondary);
-        g.drawText((s.own ? juce::String::fromUTF8("Custom IR \xc2\xb7 ") : juce::String()) + s.name.fromFirstOccurrenceOf("Built-in: ", false, false) .trim()
-                       .ifEmptyUse(s.name),
-                   box.reduced(6.0f, 2.0f).withHeight(17.0f), juce::Justification::centred, true);
+        const auto name = s.name.startsWith("Built-in: ") ? s.name.fromFirstOccurrenceOf("Built-in: ", false, false) : s.name;
+        g.drawText((s.own ? juce::String::fromUTF8("Custom IR \xc2\xb7 ") : juce::String()) + name, box.reduced(6.0f, 2.0f).withHeight(17.0f),
+                   juce::Justification::centred, true);
         g.setColour(tokens::text::secondary);
         g.drawText(s.on ? "POSITION " + juce::String(s.pos, 2) + "  DISTANCE " + juce::String(s.dist, 2) : juce::String("OFF"),
                    box.reduced(6.0f, 2.0f).withTrimmedTop(17.0f), juce::Justification::centred);

@@ -20,6 +20,8 @@
 #include "ui/GlassAmpSelector.h"
 #include "ui/HardwareWidgets.h"
 #include "ui/IrSlots.h"
+#include "ui/tabs/CabTab.h"
+#include "ui/tabs/IrTab.h"
 #include "ui/IntegrationWidgets.h"
 #include "ui/NoticesPanel.h"
 #include "ui/MissingFilesPanel.h"
@@ -167,11 +169,16 @@ private:
     void setupSynthTab();
     void refreshSynthTab();
     std::unique_ptr<juce::ParameterAttachment> synthPowerAttachment_; // the inverse of synth_bypass
-    void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
-    void setupIrBall();
-    void refreshIrBall(); // 11-ir-sphere: the ball follows the parameters and the slots; what is missing for a good mix
-    void setupIrSlots();
+    // 16-ui-amp-cab: the tabs CAB and IR (ui/tabs/CabTab.h, IrTab.h)
+    void setupCabTab();
+    void setupIrTab();
+    void setupLamp(juce::Component& parent, juce::TextButton& button, const char* paramId, juce::Colour colour);
+    static juce::String panText(float v);
+    void refreshAlign(); // 11-cab-align: the suggestion or why there is none, which buttons work
     void refreshIrSlots(); // 11-mir-ui: which of the slots A..F are heard, what is in them, what went wrong
+    void showCabChoice(juce::ComboBox& box, const CabSlotInfo& info);
+    const MissingFile* missingCab(int slot);
+    void stepIrFile(int slot, int by);
     void setMidiLearnActive(bool on);
     void refreshLearnLayer();
     void refreshStatusStrip();
@@ -313,7 +320,8 @@ private:
     juce::Component modPage_;
     stage::StageTab creativePage_{"creative"};
     juce::Component ampPage_;
-    IrDropArea cabPage_; // takes files for the IR slots of both pages
+    juce::Component cabPage_;
+    IrDropArea irPage_; // takes files for the IR slots
     juce::Component eqPage_;
     stage::StageTab postFxPage_{"postFx"};
 
@@ -410,30 +418,21 @@ private:
     AmpCabChoice lastShownAmpCabChoice_ = AmpCabChoice::Ask;
     void launchLocalModelChooser(ModelKind kind, int slot);
 
-    // Cab Page controls (DualSpeakerStack + Left/Right Side Columns)
-    DualSpeakerStack speakerStack_;
+    // CAB and IR (16-ui-amp-cab). The controls stand before the tabs that hold them by pointer.
+    juce::TextButton cabAPrevBtn_{"<"}, cabANextBtn_{">"}, cabBPrevBtn_{"<"}, cabBNextBtn_{">"};
+    juce::ComboBox cabABuiltinBox_, cabBBuiltinBox_;
+    juce::TextButton cabAOnBtn_, cabAPhaseBtn_, cabBOnBtn_, cabBPhaseBtn_;
+    juce::Label cabAIrStatusLabel_, cabBIrStatusLabel_;
+    std::array<juce::TextButton, DualCabIR::kNumCabs> cabMute_, cabSolo_;
+    struct IrSwitches { juce::TextButton on, phase, mute, solo; };
+    std::array<IrSwitches, DualCabIR::kNumSlots> irSwitches_;
+    juce::TextButton irBallOnBtn_;
+    std::array<juce::File, DualCabIR::kNumSlots> irAsked_; // the file a step through a folder asked for last
+    std::vector<MissingFile> cabMissing_;
+    std::uint32_t cabMissingRevision_ = 0;
+    bool cabMissingRead_ = false;
 
-    juce::TextButton cabAPrevBtn_{"<"}, cabANextBtn_{">"};
-    juce::ComboBox cabABuiltinBox_;
-    juce::TextButton cabAOnBtn_, cabAPhaseBtn_;
-    juce::Label cabAIrStatusLabel_;
-    juce::TextButton cabAClearIrBtn_{"X"};
-    KnobUnit* kCabDynamics_ = nullptr;
-    KnobUnit *kCabAPos_ = nullptr, *kCabADist_ = nullptr, *kCabALvl_ = nullptr, *kCabAPan_ = nullptr;
-    KnobUnit *kCabADly_ = nullptr, *kCabAHpf_ = nullptr, *kCabALpf_ = nullptr;
-
-    juce::TextButton cabBPrevBtn_{"<"}, cabBNextBtn_{">"};
-    juce::ComboBox cabBBuiltinBox_;
-    juce::TextButton cabBOnBtn_, cabBPhaseBtn_;
-    juce::Label cabBIrStatusLabel_;
-    juce::TextButton cabBClearIrBtn_{"X"};
-    KnobUnit *kCabBPos_ = nullptr, *kCabBDist_ = nullptr, *kCabBLvl_ = nullptr, *kCabBPan_ = nullptr;
-    KnobUnit *kCabBDly_ = nullptr, *kCabBHpf_ = nullptr, *kCabBLpf_ = nullptr;
-
-    // 11-mir-ui: what the racks of A and B got beside their old controls, and why a slot refused a file before the loader saw it.
-    // Such a note is shown until anything about the slot changes.
-    struct IrRackButtons { juce::TextButton load{"LOAD IR"}, mute{"MUTE"}, solo{"SOLO"}; };
-    std::array<IrRackButtons, DualCabIR::kNumCabs> irRack_;
+    // 11-mir-ui: why a slot refused a file before the loader saw it. Shown until anything about the slot changes.
     struct IrNote { juce::String text, stamp; };
     std::array<IrNote, DualCabIR::kNumSlots> irNotes_;
     juce::String irStamp(int slot) const;
@@ -497,9 +496,9 @@ private:
 
     // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN, the IR slots and the EQ position planned, not connected
 
-    EffectCard irSlotsCard_{irSlotsCardSpec()}, alignCard_{alignCardSpec()}, secondCabCard_{secondCabCardSpec()};
     ParamDrag ballDrag_; // declared before the ball: closing the window under the hand ends the gesture through it
-    EffectCard irBallCard_{irBallCardSpec()};
+    CabTab cabTab_;
+    IrTab irTab_;
     EqPositionRow eqPositionRow_; // 12-eq-position
 
     // Pages (window state only). Page 1 of DRIVE, AMP, CAB and EQ holds the working controls.
@@ -507,15 +506,9 @@ private:
         {{"drivePageMain", "OD / DIRT / GRIT / FUZZ", "DRIVE page 1: the four pedals and Pedal NAM"},
          {"drivePageMore", "SAW / NAM / CHAIN", "DRIVE page 2: SAW, the last pedal of the section. NAM capture and the pedal chain are planned and do nothing yet"}},
         2302};
-    PageSwitch cabPages_{cabPage_, canvas_,
-        {{"cabPageMain", "CAB A / B", "CAB page 1: cabinets A and B. Drop an IR file on the left or the right half to load it"},
-         {"cabPageMore", "IR C-F / ALIGN", "CAB page 2: IR slots C to F and Align for all slots that play. A second cab is planned and does nothing yet"},
-         {"cabPageBall", "IR BALL", "CAB page 3: the IR ball mixes all slots that play when you turn it"}},
-        2304};
     juce::Component& driveMain_ = drivePage_; // the section button
     juce::Component& ampMain_ = ampPage_; // one screen: the planned types stand in the row below
-    juce::Component& cabMain_ = cabPages_.page(0);
-    NamTab namPage_; // CAB pages 2 and 3 are the IR tab
+    NamTab namPage_;
     juce::TextButton namSecBtn_;
     juce::Component& eqMain_ = eqPage_;
 
