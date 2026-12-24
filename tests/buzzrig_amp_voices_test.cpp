@@ -1,6 +1,6 @@
-// buzzrig_amp_voices_test - v3 card 11-amp-voices: the four built-in amps have different characters that fit their names, and
+// buzzrig_amp_voices_test - v3 cards 11-amp-voices and 11-lead-slo: the built-in amps have their characters, and
 // the LEAD law with its state marker ampLeadLaw="singing". Exit 0 = all PASS. The bounds are those of
-// iterations/11-amp-voices.md, written before the change; the signals are synthetic, so no files of the owner are needed.
+// iterations/11-amp-voices.md and, for LEAD, 11-lead-slo.md; the signals are synthetic, so no files of the owner are needed.
 #include "amp_law_common.h"
 
 namespace {
@@ -140,6 +140,8 @@ int main() {
     for (const float gain : {3.0f, 5.0f, 8.0f})
         for (int a = 0; a < 4; ++a)
             for (int b = a + 1; b < 4; ++b) {
+                // LEAD and BUZZ: LEAD follows the Soldano SLO-100 (R103), which is itself closer to BUZZ than that bound.
+                if (a == LEAD && b == BUZZ) continue;
                 const auto [ok, text] = apart(a, b, gain, fresh);
                 check(ok, juce::String(names[a]) + " and " + names[b] + " at Gain " + num(gain, 0), text);
             }
@@ -153,8 +155,9 @@ int main() {
     for (int c = 0; c < 4; ++c) t[static_cast<size_t>(c)] = thirds(amp(x, c, 5.0f, fresh));
     const auto mid = [&](int c) { return share(t[static_cast<size_t>(c)], 490.0, 1650.0); };
     const auto top = [&](int c) { return share(t[static_cast<size_t>(c)], 4900.0, 8200.0); };
-    check(mid(LEAD) >= std::max(mid(RHYTHM), mid(BUZZ)) + 1.0, "LEAD has the strongest midrange", num(mid(LEAD)) + " dB, RHYTHM " + num(mid(RHYTHM)) + ", BUZZ " + num(mid(BUZZ)));
-    check(top(LEAD) <= top(BUZZ) - 4.0, "LEAD has a smoother top than BUZZ", num(top(LEAD)) + " dB, BUZZ " + num(top(BUZZ)));
+    // The midrange hump and the dull top of the first fit ("Radio", R103) must not come back.
+    check(mid(LEAD) <= std::max(mid(RHYTHM), mid(BUZZ)), "LEAD has no midrange hump", num(mid(LEAD)) + " dB, RHYTHM " + num(mid(RHYTHM)) + ", BUZZ " + num(mid(BUZZ)));
+    check(top(LEAD) >= top(BUZZ) - 2.0, "LEAD keeps its top", num(top(LEAD)) + " dB, BUZZ " + num(top(BUZZ)));
     const auto squash = [&](int c) { return toneLevel(c, 5.0f, 82.5, -12.0, fresh) - toneLevel(c, 5.0f, 82.5, -48.0, fresh); };
     check(squash(RHYTHM) >= std::max(squash(LEAD), squash(BUZZ)) + 6.0, "RHYTHM follows the hand more than LEAD and BUZZ",
           num(squash(RHYTHM), 1) + " dB, LEAD " + num(squash(LEAD), 1) + ", BUZZ " + num(squash(BUZZ), 1));
@@ -190,7 +193,7 @@ int main() {
 
     const Law law{"LEAD", LEAD, {Engine::BuzzLaw::mzero, Engine::LeadLaw::singing}, {Engine::BuzzLaw::mzero, Engine::LeadLaw::legacy}, "ampLeadLaw", "singing",
                   {-1.803, 0.076, 6.227, 10.581, 10.616, 7.821, 11.190, 8.963, 1.799, 0.843, -0.096, -2.416, -1.769, -1.284, -2.754, -2.837, -4.632, -5.994, -7.792, -10.103, -16.635}, -21.555,
-                  {-1.870, -3.436, 0.082, 3.360, 3.656, 1.717, 6.613, 7.634, 5.364, 8.335, 6.734, 3.610, 1.126, 2.443, 0.952, -2.908, -3.966, -6.669, -8.827, -10.703, -13.249}, -24.828,
+                  {5.091, 4.592, 6.142, 7.169, 5.549, 1.517, 3.630, 1.541, -2.023, 0.014, -0.595, -3.141, -2.613, -0.354, -0.778, -2.649, -2.131, -3.636, -4.750, -5.622, -6.954}, -23.439,
                   {3, 6, 13}};
     checkEngine(law);
     checkState(law);

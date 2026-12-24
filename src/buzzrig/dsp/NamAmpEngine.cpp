@@ -152,7 +152,7 @@ void NamAmpEngine::BiquadOf<Sample>::setLPF(double sr, double freq, double q) {
 // New built-in voices (R39)
 // ============================================================================
 
-// Fitted to measurements, see iterations/11-buzz-mzero.md and 11-amp-voices.md. Frequencies in Hz, gains in dB.
+// Fitted to measurements, see iterations/11-buzz-mzero.md (BUZZ) and 11-lead-slo.md (LEAD). Frequencies in Hz, gains in dB.
 struct NamAmpEngine::DriveVoice {
     struct Peak { double freq, q, gainDb; };
     double inputHpf, inputHpfQ; // before everything, in the tone stack
@@ -175,11 +175,11 @@ const NamAmpEngine::DriveVoice* NamAmpEngine::driveVoice(int voice) noexcept {
         53.4, 0.918, {{{71.6, 1.69, 1.33}, {467, 0.332, -9.81}, {4130, 0.546, -2.4}}},
         13700, 0.943, -4.9};
     static constexpr DriveVoice lead{
-        20.4, 0.419, {931, 0.303, 17.58}, 4740,
-        {37.19, 14.59, 0.15}, {0.04, 0.12, 0.14}, {0.4, 0.46, 0.03},
-        {24, 13300, 20.8, 4510},
-        67, 0.43, {{{189, 1.2, -2.66}, {307, 0.642, -5.91}, {4210, 0.511, -5.29}}},
-        19400, 0.796, -6.35};
+        33, 0.419, {933, 0.252, 17.56}, 6920,
+        {24.41, 20.93, 3.51}, {0.06, -0.27, 0.29}, {0.17, 0.19, 0.15},
+        {41.9, 3490, 14.9, 17500},
+        28.1, 1.18, {{{99.5, 1.29, 6.59}, {458, 0.481, -9.82}, {6000, 0.492, -0.75}}},
+        17200, 0.88, -8.25};
     return voice == kVoiceBuzz ? &buzz : voice == kVoiceLead ? &lead : nullptr;
 }
 
