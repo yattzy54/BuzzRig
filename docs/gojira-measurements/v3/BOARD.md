@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 270** · ✅ 67 · 🟡 149 · 🔄 8 · ➡️ 0 · ⬜ 46 · ⛔ 0
+**Всего 270** · ✅ 67 · 🟡 150 · 🔄 7 · ➡️ 0 · ⬜ 46 · ⛔ 0
 
-## Сейчас в работе (8)
+## Сейчас в работе (7)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -27,9 +27,8 @@
 | 🔄 [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия |
 | 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
 | 🔄 [`20-voice-time`](TASKS.md) | 1.0 R2 | Расстройка и задержка каждого голоса Multivoicer |
-| 🔄 [`24-t3k-remove`](TASKS.md) | 1.0 U1 | убрать TONE3000, оставить локальную загрузку NAM |
 
-## Можно брать по порядку волн (6)
+## Можно брать по порядку волн (8)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -37,7 +36,9 @@
 | ⬜ [`21-nfb`](TASKS.md) | 1.0 R1 | сравнение усилителя на разных уровнях |
 | ⬜ [`11-cab-mics`](TASKS.md) | 1.0 R3 | шесть микрофонов на слоты A и B |
 | ⬜ [`11-slot-click`](TASKS.md) | 1.0 R3 | Скачок при смене IR под нагрузкой |
+| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
+| ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
 | ⬜ [`25-swell`](TASKS.md) | 1.5 E2 | Auto Swell |
 
 ## Резерв по запросу (1)
@@ -58,27 +59,25 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics, 16-ui-verify |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-bank, 18-tracker!, 22-host-sats, 22-listen, 11-cab-mics, 16-ui-verify |
 | ⬜ [`24-mvp`](TASKS.md) | MVP M6 | Приёмка кандидата MVP владельцем | 22-host-prep!, 22-host-sats!, 22-listen!, 16-ui-look!, 16-output!, 00b-v4!, 22-loopback! |
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (30)
+## Ждут зависимости или решения (28)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
-| ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей | 24-t3k-remove |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
-| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-t3k-remove |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens |
 | ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
-| ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 24-t3k-remove, 16-ui-states |
+| ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия | 16-ui-states |
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav, 20-voice-edit, 20-voice-time |
@@ -484,7 +483,7 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 2/16 готово, 11 частично</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 2/16 готово, 12 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
@@ -500,7 +499,7 @@
 - ⬜ `24-bank` — Заводская библиотека 1.0
 - 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решение R20 ([отчёт](iterations/24-rights.md))
 - 🟡 `24-notices` — тексты вложены во все 32 бандла и открываются кнопкой LICENSES; осталось: живое окно в хосте ([отчёт](iterations/24-notices.md))
-- 🔄 `24-t3k-remove` — убрать TONE3000, оставить локальную загрузку NAM, включая A2
+- 🟡 `24-t3k-remove` — TONE3000 и сеть убраны, NAM и IR только с диска, старые проекты побитно; осталось: хост ([отчёт](iterations/24-t3k-remove.md))
 - 🟡 `24-names` — названия заменены в интерфейсе, параметрах, программах, кабинетах и у сателлита Grit, старые проекты побитно прежние; осталось: хост ([отчёт](iterations/24-names.md))
 
 </details>
