@@ -46,7 +46,7 @@
 - [ ] [18 программ · баланс громкости](24-presets.md)
 - [ ] [IR Ball · плавность переходов](11-ir-sphere.md)
 
-## Слепые сравнения · 11
+## Слепые сравнения · 12
 
 - [ ] [Chug · низ на глушении](00d-chug-research.md)
 - [ ] [Transpose HQ · повторный удар](09-hq-retouch.md)
@@ -54,6 +54,7 @@
 - [ ] [Fuzz Modern · резкость](06-modern-fit4.md)
 - [ ] [Rhythm · открытость верха](11-rust.md)
 - [ ] [Rhythm · Presence и Depth](21-presence-shape.md)
+- [ ] [Кабинет · пары микрофонов](11-cab-blends.md)
 - [ ] [Перегруз · шум в паузах](11-amp-double.md)
 - [ ] [Clean · весь тракт](11-cln-cab.md)
 - [ ] [Усилители · BUZZ](11-amp-voices-BUZZ.md)
