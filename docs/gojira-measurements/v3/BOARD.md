@@ -14,19 +14,14 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 222** · ✅ 52 · 🟡 135 · 🔄 7 · ➡️ 0 · ⬜ 28 · ⛔ 0
+**Всего 222** · ✅ 52 · 🟡 140 · 🔄 2 · ➡️ 0 · ⬜ 28 · ⛔ 0
 
-## Сейчас в работе (7)
+## Сейчас в работе (2)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`11-amp-voices`](TASKS.md) | 1.0 R3 | четыре усилителя с разным характером |
 | 🔄 [`11-buzz-mzero`](TASKS.md) | 1.0 R3 | BUZZ под Mezzabarba MZero Overdrive |
-| 🔄 [`24-lead`](TASKS.md) | 1.0 R4 | Кнопка BOOST для соло |
-| 🔄 [`25-air`](TASKS.md) | 1.0 R2 | Air Mix |
-| 🔄 [`25-flanger`](TASKS.md) | 1.0 R2 | Flanger в MOD |
-| 🔄 [`25-cloud`](TASKS.md) | 1.0 R2 | Гранулярное облако |
-| 🔄 [`25-freeze`](TASKS.md) | 1.0 R2 | Спектральный Freeze |
 
 ## Можно брать по порядку волн (7)
 
@@ -74,7 +69,7 @@
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
-| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-lead, 11-amp-voices, 11-buzz-mzero |
+| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 11-amp-voices, 11-buzz-mzero |
 | ⬜ [`24-t3k-remove`](TASKS.md) | 1.0 R4 | убрать TONE3000, оставить локальную загрузку NAM | 24-bank |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 
@@ -417,7 +412,7 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 1/15 готово, 9 частично</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 1/15 готово, 10 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
@@ -428,7 +423,7 @@
 - ⬜ `24-mvp` — Приёмка кандидата MVP владельцем
 - 🟡 `24-relink` — ссылки на пропавшие NAM и IR не теряются при сохранении; список, поиск по папке и содержимому, обе стороны A/B; осталось: хост ([отчёт](iterations/24-relink.md))
 - ⬜ `24-simple` — Простое управление и Advanced
-- 🔄 `24-lead` — кнопка BOOST: временно добавить громкость, гейн и Delay для соло (R38)
+- 🟡 `24-lead` — BOOST: громкость, гейн и эхо для соло одной кнопкой, по умолчанию выключен, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-lead.md))
 - ⬜ `24-bank` — Заводская библиотека 1.0
 - 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решение R20 ([отчёт](iterations/24-rights.md))
 - 🟡 `24-notices` — тексты вложены во все 32 бандла и открываются кнопкой LICENSES; осталось: живое окно в хосте ([отчёт](iterations/24-notices.md))
@@ -438,14 +433,14 @@
 </details>
 
 <details open>
-<summary><b>25 · Расширения 1.5</b> — 0/6 готово</summary>
+<summary><b>25 · Расширения 1.5</b> — 0/6 готово, 4 частично</summary>
 
 - ⬜ `25-split` — Low/High Split для Dual Amp
-- 🔄 `25-air` — Air Mix: ядро готово, хвост 43,9 мс принят (R37); осталось: подключение на PITCH рядом с SUB, CPU, хост, слух ([отчёт](iterations/25-air.md))
+- 🟡 `25-air` — Air Mix рядом с SUB, щелчок при включении исправлен, по умолчанию 0 %; осталось: хост, слух ([отчёт](iterations/25-air.md))
 - ⬜ `25-swell` — Auto Swell: ядро есть, FAIL на легато не исправлен (S4, H1–H3); осталось: разметка ударов и легато, правка, подключение, хост, слух ([отчёт](iterations/25-swell.md))
-- 🔄 `25-flanger` — Flanger в MOD: ядро готово, 901 проверка; осталось: подключение, хост, слух ([отчёт](iterations/25-flanger.md))
-- 🔄 `25-cloud` — Гранулярное облако: ядро готово, 591 проверка; осталось: место в тракте, подключение, CPU, хост, слух ([отчёт](iterations/25-cloud.md))
-- 🔄 `25-freeze` — Freeze: ядро готово, оба прежних сбоя исправлены; осталось: подключение, CPU на свободной машине, хост, слух ([отчёт](iterations/25-freeze.md))
+- 🟡 `25-flanger` — Flanger в MOD между Phaser и Chorus, по умолчанию выключен; осталось: хост, слух ([отчёт](iterations/25-flanger.md))
+- 🟡 `25-cloud` — Grain Cloud на CREATIVE после Radio; осталось: порядок Cloud и Radio, хост, слух ([отчёт](iterations/25-cloud.md))
+- 🟡 `25-freeze` — CHORD HOLD после Cab, страница 3 POST-FX; осталось: хост, педаль, слух ([отчёт](iterations/25-freeze.md))
 
 </details>
 
@@ -453,7 +448,7 @@
 <summary><b>26 · Прототипы 2.0</b> — 0/3 готово, 3 частично</summary>
 
 - 🟡 `26-shift` — Прототип Frequency Shifter ([отчёт](iterations/26-shift.md))
-- 🟡 `26-crush` — ядро Bits/Rate/Mix готово, Radio такого звука не даёт; осталось: слух, решение о подключении, CPU ([отчёт](iterations/26-crush.md))
+- 🟡 `26-crush` — Bitcrusher на CREATIVE между Glitch и Radio, по умолчанию выключен; осталось: хост, слух, нужен ли в 1.0 ([отчёт](iterations/26-crush.md))
 - 🟡 `26-formant` — Прототип формантного фильтра ([отчёт](iterations/26-formant.md))
 
 </details>
