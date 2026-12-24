@@ -23,6 +23,7 @@ set(BUZZRIG_TIMEOUT_buzzrig_boost_connect_test 600)       # 124 s
 set(BUZZRIG_TIMEOUT_buzzrig_crush_connect_test 200)
 set(BUZZRIG_TIMEOUT_buzzrig_doubler_layout_test 600)      # 109 s
 set(BUZZRIG_TIMEOUT_buzzrig_eq_position_test 400)         # 36 s
+set(BUZZRIG_TIMEOUT_buzzrig_fx_tails_test 400)            # 50 s
 set(BUZZRIG_TIMEOUT_buzzrig_glitch_connect_test 400)      # 45 s
 set(BUZZRIG_TIMEOUT_buzzrig_glitch_connect_test_di 600)
 set(BUZZRIG_TIMEOUT_buzzrig_integration_ui_test 700)   # 133 s, longer while the mouse is used

@@ -7,6 +7,8 @@
 #include <numbers>
 #include <vector>
 
+#include "TailLaw.h"
+
 namespace buzzrig {
 
 // Reverse Delay core (23-reverse-delay-core). No JUCE, latency 0 (the reverse
@@ -44,7 +46,8 @@ namespace buzzrig {
 // OFF / RESET. The ring is never zeroed: positions count from the last clear
 // and anything recorded before it reads as silence (O(1) clear). on=false
 // fades over 15 ms (input to the line included), then clears. Re-enabling
-// before the fade has finished keeps the content.
+// before the fade has finished keeps the content. With TailLaw::ring (13-fx-tails) only the input fades, the heads go on
+// reading until 2N + 50 ms have been silent, and then it clears.
 class ReverseDelay {
 public:
     static constexpr float kMinTimeMs = 100.0f, kMaxTimeMs = 2000.0f;
@@ -76,17 +79,27 @@ public:
     void reset() noexcept {
         clearState();
         firstBlock_ = true;
+        ringOut_ = on_ = false;
     }
+
+    // What OFF does to the tail, see TailLaw.h. isRinging(): switched off, and the tail still sounds. Audio thread, both.
+    void setTailLaw(TailLaw law) noexcept { tailLaw_ = law; }
+    bool isRinging() const noexcept { return ringOut_ && dirty_ && !on_; }
 
     // In place; right may be null (mono). Any block length.
     void process(float* left, float* right, int n, const Params& p) noexcept {
         if (left == nullptr || n <= 0 || ring_[0].empty()) return;
         const Targets t = targets(p, sampleRate_);
+        on_ = p.on;
+        if (p.on) {
+            ringOut_ = tailLaw_ == TailLaw::ring;
+            tailSamples_ = quiet_ = 0;
+        }
         if (firstBlock_) {
             firstBlock_ = false;
             enable_ = p.on ? 1.0f : 0.0f;
         }
-        if (!p.on && enable_ <= 0.0f) {
+        if (!p.on && enable_ <= 0.0f && !(ringOut_ && dirty_)) {
             if (dirty_) clearState();
             return; // exact dry
         }
@@ -101,6 +114,9 @@ public:
         }
         const float enableTarget = p.on ? 1.0f : 0.0f;
         float* const io[2] = {left, right};
+        const std::int64_t freeSamples = static_cast<std::int64_t>(tail::kFreeSeconds * sampleRate_);
+        const std::int64_t margin = static_cast<std::int64_t>(0.050 * sampleRate_);
+        const float releaseGain = ringOut_ && !p.on ? tail::releaseGain(2.0 * static_cast<double>(hop_) / sampleRate_) : 1.0f;
 
         for (int i = 0; i < n; ++i) {
             if (enable_ != enableTarget) {
@@ -108,10 +124,16 @@ public:
                 enable_ = std::abs(d) <= enableStep_ ? enableTarget
                                                      : enable_ + (d > 0.0f ? enableStep_ : -enableStep_);
             }
-            if (!p.on && enable_ <= 0.0f) { // fade finished inside this block
+            const bool closed = !p.on && enable_ <= 0.0f;
+            // Fade finished inside this block, or the tail has: two heads read every sample within 2N.
+            if (closed && (!ringOut_ || (t.wet <= 0.0f && wet_ <= 0.0f) || quiet_ > 4 * std::max({half, hop_, nextHop_}) + margin)) {
                 clearState();
                 return;
             }
+            if (closed && tailSamples_ < freeSamples) ++tailSamples_;
+            const float releaseTarget = closed && tailSamples_ >= freeSamples ? 1.0f : 0.0f;
+            if (release_ != releaseTarget)
+                release_ = std::clamp(release_ + (releaseTarget > 0.0f ? enableStep_ : -enableStep_), 0.0f, 1.0f);
             slide(g_, t.g); slide(wet_, t.wet); slide(dry_, t.dry);
             slide(lp_, t.lp); slide(hp_, t.hp);
 
@@ -128,7 +150,9 @@ public:
             const std::int64_t readCur = curStart_ - 1 - q;
             const std::int64_t readPrev = prevStart_ - 1 - (pos_ - prevStart_);
 
-            const float wetGain = wet_ * enable_;
+            const float wetGain = ringOut_ ? wet_ : wet_ * enable_;
+            const float g = release_ > 0.0f ? g_ * (1.0f + release_ * (releaseGain - 1.0f)) : g_;
+            float level = 0.0f;
             const float dryGain = 1.0f + (dry_ - 1.0f) * enable_;
             const std::size_t w = static_cast<std::size_t>(pos_ & mask_);
             const float hpScale = 0.5f * (1.0f + hp_);
@@ -150,13 +174,15 @@ public:
                 const float y = flush(hpScale * (lpZ_[c] - hpX_[c]) + hp_ * hpY_[c]);
                 hpX_[c] = lpZ_[c];
                 hpY_[c] = y;
+                level += std::abs(y);
 
                 const float clean = std::isfinite(in) ? std::clamp(in, -16.0f, 16.0f) : 0.0f;
-                ring_[c][w] = flush(clean * send + softLimit(g_ * y));
+                ring_[c][w] = flush(clean * send + softLimit(g * y));
 
                 if (wetGain != 0.0f || dryGain != 1.0f)
                     io[c][i] = dryIn * dryGain + y * wetGain;
             }
+            if (closed) quiet_ = level < tail::kSilence ? quiet_ + 1 : 0;
             ++pos_;
         }
     }
@@ -219,6 +245,8 @@ private:
         pos_ = 0;
         dirty_ = false;
         enable_ = 0.0f;
+        tailSamples_ = quiet_ = 0;
+        release_ = 0.0f;
         for (int c = 0; c < 2; ++c) lpZ_[c] = hpX_[c] = hpY_[c] = 0.0f;
     }
 
@@ -240,6 +268,10 @@ private:
     float enable_ = 0.0f, g_ = 0.0f, wet_ = 0.0f, dry_ = 1.0f, lp_ = 1.0f, hp_ = 1.0f;
     float lpZ_[2] = {}, hpX_[2] = {}, hpY_[2] = {};
     bool dirty_ = false, firstBlock_ = true;
+    TailLaw tailLaw_ = TailLaw::cut;
+    bool ringOut_ = false, on_ = false;        // the law of the last block that was on; on in the last block
+    std::int64_t tailSamples_ = 0, quiet_ = 0; // since the input has closed; of them, the last ones without a sound
+    float release_ = 0.0f;                     // 0..1: how much of the extra release is in
 };
 
 } // namespace buzzrig

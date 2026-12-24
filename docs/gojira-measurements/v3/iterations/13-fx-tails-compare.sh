@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Usage: 13-fx-tails-compare.sh BUILD_DIR WORK_DIR [BASE_COMMIT]
+# Usage: 13-fx-tails-compare.sh BUILD_DIR WORK_DIR [BASE_COMMIT [bench]]
 # Takes the four cores of the base commit from Git, renames their namespace and compares them with this tree.
 # BUILD_DIR: configured with Ninja, target buzzrig_shimmer_freeze_test built (its flags and libraries are used).
 set -e
@@ -22,4 +22,4 @@ done
 link=$(ninja -t commands $t | tail -1)
 link=${link/CMakeFiles\/$t.dir\/tests\/$t.cpp.o/$work/13-fx-tails-compare.cpp.o $work/BuzzRigEffects.cpp.o $work/ReverbEngine.cpp.o}
 eval "${link/-o $t/-o $work/fx-compare}"
-"$work/fx-compare"
+"$work/fx-compare" $4

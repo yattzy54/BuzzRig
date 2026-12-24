@@ -1,5 +1,6 @@
 // 13-fx-tails-compare: Delay, Reverse Delay, Reverb and Shimmer of this tree against those of the base commit, bit for bit, in the
 // law every old project keeps (nothing set). Random knobs, moves, switching and FREEZE; built and run by 13-fx-tails-compare.sh.
+// With "bench": CPU of the base, of both laws, of a tail and after it.
 // FREEZE is pressed only while the Shimmer sounds: an empty one behaves differently on purpose (14-shimmer-freeze).
 #include "base/BuzzRigEffects.h"
 #include "base/ReverbEngine.h"
@@ -8,6 +9,8 @@
 #include "buzzrig/dsp/ReverbEngine.h"
 #include "buzzrig/dsp/ReverseDelay.h"
 
+#include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <iostream>
 #include <random>
@@ -136,7 +139,72 @@ void compare(const char* name, bool shimmer) {
     g_bad += bad + (cases - sounding);
 }
 
-int main() {
+// Percent of one core at 48 kHz, block 64: the median of 1 s stretches; and the longest single block.
+struct Load { double percent = 0.0, worstUs = 0.0; };
+template <typename Driver>
+Load load(Driver& d, const Knobs& k, double seconds, bool playing) {
+    constexpr int kBlock = 64;
+    std::vector<double> parts;
+    Load r;
+    Buf b(2, kBlock);
+    long long pos = 0;
+    for (int second = 0; second < static_cast<int>(seconds); ++second) {
+        double sum = 0.0;
+        for (int i = 0; i < 750; ++i, pos += kBlock) {
+            for (int s = 0; s < kBlock; ++s) {
+                const float v = playing ? 0.2f * std::sin(0.03f * static_cast<float>((pos + s) % 200000)) : 0.0f;
+                b.setSample(0, s, v);
+                b.setSample(1, s, -0.5f * v);
+            }
+            const auto t0 = std::chrono::steady_clock::now();
+            d.process(b, k);
+            const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count();
+            sum += us;
+            r.worstUs = std::max(r.worstUs, us);
+        }
+        parts.push_back(sum / 1.0e6 * 100.0);
+    }
+    std::sort(parts.begin(), parts.end());
+    r.percent = parts[parts.size() / 2];
+    return r;
+}
+template <typename Base, typename Now>
+void bench(const char* name, Knobs k) {
+    const juce::ScopedNoDenormals noDenormals;
+    auto base = std::make_unique<Base>();
+    auto cut = std::make_unique<Now>(), ring = std::make_unique<Now>();
+    base->prepare(48000.0);
+    cut->prepare(48000.0);
+    ring->prepare(48000.0);
+    ring->core.setTailLaw(buzzrig::TailLaw::ring);
+    double on[3] = {1.0e9, 1.0e9, 1.0e9}; // the best of three rounds in turn
+    for (int round = 0; round < 3; ++round) {
+        on[0] = std::min(on[0], load(*base, k, 5, true).percent);
+        on[1] = std::min(on[1], load(*cut, k, 5, true).percent);
+        on[2] = std::min(on[2], load(*ring, k, 5, true).percent);
+    }
+    k.on = false;
+    const auto baseOff = load(*base, k, 5, true);
+    const auto tail = load(*ring, k, 5, true);
+    const bool rang = ring->core.isRinging();
+    const auto rest = load(*ring, k, 35, true);
+    const bool over = !ring->core.isRinging();
+    const auto idle = load(*ring, k, 5, true);
+    std::printf("%-14s on: base %.3f, old law %.3f, new law %.3f %% | tail %.3f %% (%s) | after it %.4f %% (%s), base off %.4f %% | longest block: OFF in the base %.0f us, end of the tail %.0f us\n",
+                name, on[0], on[1], on[2], tail.percent, rang ? "rings" : "over", idle.percent, over ? "over" : "RINGS", baseOff.percent, baseOff.worstUs, rest.worstUs);
+}
+
+int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "bench") {
+        Knobs k;
+        k.b = 1.0f; k.a = 0.5f; k.duck = 0.3f;
+        bench<DelayDriver<buzzbase::TapeDelayPedal>, DelayDriver<buzzrig::TapeDelayPedal>>("Delay", k);
+        bench<ReverseDriver<buzzbase::ReverseDelay>, ReverseDriver<buzzrig::ReverseDelay>>("Reverse Delay", k);
+        k.a = 1.0f;
+        bench<ReverbDriver<buzzbase::FdnShimmerReverb>, ReverbDriver<buzzrig::FdnShimmerReverb>>("Reverb Legacy", k);
+        bench<ShimmerDriver<buzzbase::FdnShimmerReverb>, ShimmerDriver<buzzrig::FdnShimmerReverb>>("Shimmer", k);
+        return 0;
+    }
     compare<DelayDriver<buzzbase::TapeDelayPedal>, DelayDriver<buzzrig::TapeDelayPedal>>("Delay", false);
     compare<ReverseDriver<buzzbase::ReverseDelay>, ReverseDriver<buzzrig::ReverseDelay>>("Reverse Delay", false);
     compare<ReverbDriver<buzzbase::FdnShimmerReverb>, ReverbDriver<buzzrig::FdnShimmerReverb>>("Reverb, four modes", false);

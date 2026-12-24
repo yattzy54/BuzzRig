@@ -2,6 +2,7 @@
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
+#include "TailLaw.h"
 #include "WetDucker.h"
 
 #include <array>
@@ -747,11 +748,15 @@ public:
                  float mix,
                  bool pingPong,
                  float duck = 0.0f);
+    // What OFF does to the tail, see TailLaw.h. isRinging(): switched off, and the tail still sounds. Audio thread, both.
+    void setTailLaw(TailLaw law) noexcept { tailLaw_ = law; }
+    bool isRinging() const noexcept { return ring_ && wasEnabled_ && !on_; }
     // The tape wobble from here on in step with that of `other`: the echoes of the two then add up without beating (24-lead).
     void followWobble(const TapeDelayPedal& other) noexcept { wowPhase_ = other.wowPhase_; }
 
 private:
     void clearLines() noexcept;
+    void forget() noexcept; // empty, and not run again until ON
 
     WetDucker ducker_;
     double sampleRate_ = 48000.0;
@@ -768,6 +773,10 @@ private:
     float enableGain_ = 0.0f;
     float enableStep_ = 1.0f / 480.0f; // 10 ms linear bypass ramp
     bool firstBlock_ = true;
+    TailLaw tailLaw_ = TailLaw::cut;
+    bool ring_ = false, on_ = false;  // the law of the last block that was on; on in the last block
+    int tailSamples_ = 0, quiet_ = 0; // since the input has closed; of them, the last ones without a sound
+    float release_ = 0.0f;            // 0..1: how much of the extra release is in
     // Automation smoothing (20.12.2026): time target, feedback, drive and mix ramp linearly across the block
     // from the previous block's values (no per-block steps -> no zipper); snapped on reset/re-enable.
     float prevTargetSamples_ = 0.0f;

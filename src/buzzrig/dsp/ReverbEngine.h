@@ -2,6 +2,7 @@
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
+#include "TailLaw.h"
 #include "WetDucker.h"
 
 #include <array>
@@ -35,6 +36,9 @@ public:
                  float duck = 0.0f,
                  float pitchRatio = 2.0f,
                  bool freeze = false);
+    // What OFF does to the tail, see TailLaw.h. isRinging(): switched off, and the tail still sounds. Audio thread, both.
+    void setTailLaw(TailLaw law) noexcept { tailLaw_ = law; }
+    bool isRinging() const noexcept { return ring_ && wasEnabled_ && !on_; }
 
 private:
     // Coefficients and state in double: in float the low cut adds roundoff noise that grows with the sample rate
@@ -151,6 +155,7 @@ private:
     };
 
     void clearAudioState();
+    void endTail();
     enum class FreezeStage { released, waiting, gathering, held };
     bool freezeMayHold() noexcept;
     float networkPeak() const noexcept;
@@ -199,6 +204,7 @@ private:
     float smoothPitchRatio_ = 2.0f;
     FreezeStage freezeStage_ = FreezeStage::released;
     int freezeGatherLeft_ = 0;
+    float freezeFloor_ = 0.0f; // peak in the lines below which there is nothing to hold
     float freezeAmount_ = 0.0f;
     float freezeStep_ = 0.0f;
     float freezePowerCoef_ = 0.0f;
@@ -226,6 +232,13 @@ private:
     bool firstBlock_ = true;
     float enableGain_ = 0.0f;
     float enableStep_ = 0.002f;
+
+    // The tail after OFF (TailLaw.h)
+    TailLaw tailLaw_ = TailLaw::cut;
+    bool ring_ = false, on_ = false;  // the law of the last block that was on; on in the last block
+    int tailSamples_ = 0, quiet_ = 0; // since the input has closed; of them, the last ones without a sound
+    float release_ = 0.0f;            // 0..1: how much of the extra release is in
+    std::array<float, kNumLines> releaseLineGain_{};
 
     // Parameter smoothing state (15 ms one-pole)
     float smoothCoef_ = 0.0f;

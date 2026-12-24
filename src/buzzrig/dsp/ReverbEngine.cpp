@@ -16,6 +16,8 @@ constexpr double kShimWetHpHz = 200.0;
 // FREEZE on an empty Shimmer: what counts as empty (peak in the delay lines, -80 dBFS) and as a note (input, -40 dBFS).
 constexpr float kFreezeEmpty = 1.0e-4f;
 constexpr float kFreezeOnset = 1.0e-2f;
+// The tail after OFF is over when it has been silent for this long: more than a pass through predelay, lines and pitch grains.
+constexpr double kTailQuietSeconds = 0.5;
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kTwoPi = 6.28318530717958647692;
 constexpr float kPredelayMs = 21.27f; // + shortest FDN line (29.73 ms) = 51.0 ms total onset
@@ -217,6 +219,7 @@ void FdnShimmerReverb::configureMode(Mode mode) noexcept {
     for (int i = 0; i < kNumLines; ++i) {
         delayBaseSamples_[i] = static_cast<float>(sampleRate_ * kDelayMs[i] * 0.001 * profile.lineScale);
         delayMaxLen_[i] = static_cast<int>(std::ceil(delayBaseSamples_[i])) + modPad;
+        releaseLineGain_[i] = tail::releaseGain(static_cast<double>(delayBaseSamples_[i]) / sampleRate_);
     }
     fbParamsValid_ = false;
 }
@@ -232,7 +235,7 @@ float FdnShimmerReverb::networkPeak() const noexcept {
 // Called for every sample with FREEZE pressed until the tail is held. True: hold it from here on.
 bool FdnShimmerReverb::freezeMayHold() noexcept {
     if (freezeStage_ == FreezeStage::released) { // just pressed
-        if (freezeAmount_ > 0.0f || networkPeak() >= kFreezeEmpty) {
+        if (freezeAmount_ > 0.0f || networkPeak() >= freezeFloor_) {
             freezeStage_ = FreezeStage::held;
             return true;
         }
@@ -256,6 +259,8 @@ bool FdnShimmerReverb::freezeMayHold() noexcept {
 void FdnShimmerReverb::clearAudioState() {
     freezeStage_ = FreezeStage::released;
     freezeGatherLeft_ = 0;
+    tailSamples_ = quiet_ = 0;
+    release_ = 0.0f;
     freezeAmount_ = 0.0f;
     freezeWetPower_ = freezeReferencePower_ = 0.0f;
     freezeHoldSamples_ = 0;
@@ -295,11 +300,18 @@ void FdnShimmerReverb::clearAudioState() {
     paramsInitialized_ = false;
 }
 
+void FdnShimmerReverb::endTail() {
+    clearAudioState();
+    wasEnabled_ = false;
+    modeGain_ = 1.0f;
+}
+
 void FdnShimmerReverb::reset() {
     clearAudioState();
     wasEnabled_ = false;
     enableGain_ = 0.0f;
     firstBlock_ = true;
+    ring_ = on_ = false;
     modeGain_ = 1.0f;
 }
 
@@ -413,12 +425,23 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
     if (!prepared_)
         return;
 
+    const bool ringing = ring_ && wasEnabled_ && !enabled; // the tail after OFF, or on the way to it
+    // On again while it rings: FREEZE takes a tail that is still as loud as a note, otherwise it waits for one.
+    freezeFloor_ = ring_ && enabled && !on_ ? kFreezeOnset : kFreezeEmpty;
+    on_ = enabled;
+
     // Fade only wet before changing the delay geometry; the dry and bypass laws stay independent.
-    if (mode != mode_ && (firstBlock_ || !wasEnabled_ || modeGain_ <= 0.0f || enableGain_ <= 0.0f)) {
+    if (mode != mode_ && (firstBlock_ || !wasEnabled_ || modeGain_ <= 0.0f || (enableGain_ <= 0.0f && !ringing))) {
         const bool active = wasEnabled_ && enableGain_ > 0.0f;
         configureMode(mode);
         clearAudioState();
         modeGain_ = active ? 0.0f : 1.0f;
+        if (ringing && !active)
+            endTail(); // another room has no tail yet
+    }
+    if (enabled) {
+        ring_ = tailLaw_ == TailLaw::ring;
+        tailSamples_ = quiet_ = 0;
     }
     const float modeTarget = mode == mode_ ? 1.0f : 0.0f;
 
@@ -430,7 +453,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             return;
     }
 
-    if (!enabled && enableGain_ <= 0.0f) {
+    if (!enabled && enableGain_ <= 0.0f && !(ring_ && wasEnabled_)) {
         if (wasEnabled_) {
             clearAudioState();
             wasEnabled_ = false;
@@ -449,7 +472,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
     }
 
     const bool separateShimmer = mode_ == Mode::Shimmer;
-    const bool freezeTarget = separateShimmer && freeze;
+    const bool freezeTarget = separateShimmer && freeze && !ringing; // a tail has to end: OFF lets go of it
     const float targetRatio = std::clamp(pitchRatio, 0.5f, 4.0f);
     const float targetMix = std::clamp(mix, 0.0f, 1.0f);
     const float targetShim = mode_ == Mode::Legacy ? std::clamp(shimmerAmt, 0.0f, 1.0f) : 0.0f;
@@ -488,6 +511,8 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
     float* right = (numChannels > 1) ? buffer.getWritePointer(1) : nullptr;
 
     const float enableTarget = enabled ? 1.0f : 0.0f;
+    const int freeSamples = static_cast<int>(tail::kFreeSeconds * sampleRate_);
+    const int quietSamples = static_cast<int>(kTailQuietSeconds * sampleRate_);
 
     // Constant input injection gain scaled for 8-channel energy balance
     constexpr float kInGain = 0.35355339f; // 1 / sqrt(8)
@@ -558,6 +583,16 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
         const float oneMinusSamp = 1.0f - smoothCoef_;
 
         for (int n = offset; n < blockEnd; ++n) {
+            const bool closed = ringing && enableGain_ <= 0.0f;
+            if (closed && (quiet_ > quietSamples || (targetMix <= 0.0f && smoothMix_ < tail::kSilence))) {
+                endTail(); // the rest of the block is dry already
+                return;
+            }
+            if (closed && tailSamples_ < freeSamples)
+                ++tailSamples_;
+            const float releaseTarget = closed && tailSamples_ >= freeSamples ? 1.0f : 0.0f;
+            if (release_ != releaseTarget)
+                release_ = std::clamp(release_ + (releaseTarget > 0.0f ? enableStep_ : -enableStep_), 0.0f, 1.0f);
             const float stepN = static_cast<float>(n + 1);
             smoothMix_ = smoothCoef_ * smoothMix_ + oneMinusSamp * (prevTargetMix_ + dMix * stepN);
             smoothShimmer_ = smoothCoef_ * smoothShimmer_ + oneMinusSamp * (prevTargetShim_ + dShim * stepN);
@@ -601,7 +636,11 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             const float inR = right ? right[n] : inL;
 
             // Mono sum (L + R) * 0.5 -> L == -R produces exact digital silence (0.0f)
-            const float monoIn = (inL + inR) * 0.5f;
+            // Behind OFF with TailLaw::ring the input closes: exactly 0 then, whatever comes in (not 0 * NaN).
+            const bool open = !ring_ || enableGain_ >= 1.0f;
+            const float sendL = open ? inL : enableGain_ > 0.0f ? inL * enableGain_ : 0.0f;
+            const float sendR = open ? inR : enableGain_ > 0.0f ? inR * enableGain_ : 0.0f;
+            const float monoIn = (sendL + sendR) * 0.5f;
 
             // Predelay (~51 ms)
             const int pdBufSize = predelayLen_ + 1;
@@ -611,7 +650,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             const float delayedIn = predelayBuf_[pdRead];
             float filteredSide = 0.0f;
             if (separateShimmer) {
-                predelaySide_[predelayWrite_] = (inL - inR) * 0.5f * liveAmount;
+                predelaySide_[predelayWrite_] = (sendL - sendR) * 0.5f * liveAmount;
                 filteredSide = static_cast<float>(sideLPF_.process(sideHPF_.process(static_cast<double>(predelaySide_[pdRead])))) * kInGain;
             }
             float earlyL = 0.0f, earlyR = 0.0f;
@@ -711,6 +750,8 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
                 float fb = static_cast<float>(dampHP_[i].process(static_cast<double>(dampLP_[i].process(mixed[i])))) * lineGain_[i];
                 if (freezeAmount_ > 0.0f)
                     fb = liveAmount * fb + freezeAmount_ * mixed[i];
+                if (release_ > 0.0f)
+                    fb *= 1.0f + release_ * (releaseLineGain_[i] - 1.0f);
                 const float inSign = (i & 1) ? -1.0f : 1.0f;
                 delayBufs_[i][writePos_[i]] = filteredIn * inSign * liveAmount + fb + shimSig;
                 if (separateShimmer)
@@ -763,6 +804,14 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             // Shimmer low end: wet - shim * LP200(wet) = first-order HPF 200 Hz at shim = 1.
             wetL -= shim * shimWetLPL_.process(wetL);
             wetR -= shim * shimWetLPR_.process(wetR);
+            if (closed) {
+                const float level = std::abs(wetL) + std::abs(wetR);
+                if (!std::isfinite(level)) { // broken by a NaN while it was on: nothing to ring out
+                    endTail();
+                    return;
+                }
+                quiet_ = level < tail::kSilence ? quiet_ + 1 : 0;
+            }
             // Shimmer wet law: the reference Shimmer at revMix 35 % (shimmer_mid_A01..A06, real guitar) is
             // 5-6.5 dB below (mix/0.75) x its own impulse response at 100 %, uniformly in time and over 63 Hz..1 kHz
             // (the reference is linear there). Squared law (mix/0.75)^2 fits that single point (-13.2 vs
@@ -774,6 +823,13 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
             const float wetG = wetMix * (1.0f - shim * (1.0f - wetMix))
                              * ducker_.process(inL, inR, duck) * modeGain_;
 
+            if (ring_ && enableGain_ < 1.0f) { // the dry sound moves between Mix and unity, the wet sound stays as it is
+                const float dry = enableGain_ > 0.0f ? 1.0f + enableGain_ * (dryMix - 1.0f) : 1.0f;
+                left[n] = dry * inL + wetG * wetL;
+                if (right)
+                    right[n] = dry * inR + wetG * wetR;
+                continue;
+            }
             const float procL = dryMix * inL + wetG * wetL;
             const float procR = dryMix * inR + wetG * wetR;
 
@@ -789,7 +845,7 @@ void FdnShimmerReverb::process(juce::AudioBuffer<float>& buffer,
     prevTargetLowCut_ = targetLowCut;
     prevTargetHighCut_ = targetHighCut;
 
-    if (!enabled && enableGain_ <= 0.0f) {
+    if (!enabled && enableGain_ <= 0.0f && !ring_) {
         clearAudioState();
         wasEnabled_ = false;
     }

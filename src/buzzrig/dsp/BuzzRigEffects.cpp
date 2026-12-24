@@ -2526,8 +2526,19 @@ void TapeDelayPedal::clearLines() noexcept {
     }
 }
 
+void TapeDelayPedal::forget() noexcept {
+    clearLines();
+    timeInitialised_ = false;
+    wasEnabled_ = false;
+    tailSamples_ = quiet_ = 0;
+    release_ = 0.0f;
+}
+
 void TapeDelayPedal::reset() {
     clearLines();
+    ring_ = on_ = false;
+    tailSamples_ = quiet_ = 0;
+    release_ = 0.0f;
     writePos_ = 0;
     wowPhase_ = 0.0f;
     smoothedTimeSamples_ = static_cast<float>(sampleRate_ * 0.38);
@@ -2547,6 +2558,11 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
                              float mix,
                              bool pingPong,
                              float duck) {
+    on_ = enabled;
+    if (enabled) {
+        ring_ = tailLaw_ == TailLaw::ring;
+        tailSamples_ = quiet_ = 0;
+    }
     if (firstBlock_) {
         firstBlock_ = false;
         wasEnabled_ = enabled;
@@ -2554,12 +2570,9 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
         if (!enabled)
             return;
     }
-    if (!enabled && enableGain_ <= 0.0f) {
-        if (wasEnabled_) {
-            clearLines();
-            timeInitialised_ = false;
-            wasEnabled_ = false;
-        }
+    if (!enabled && enableGain_ <= 0.0f && !(ring_ && wasEnabled_)) {
+        if (wasEnabled_)
+            forget();
         return;
     }
     if (enabled && !wasEnabled_) {
@@ -2626,10 +2639,21 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
 
     float* pL = buffer.getWritePointer(0);
     float* pR = (numCh >= 2) ? buffer.getWritePointer(1) : nullptr;
+    // The tail after OFF (TailLaw::ring). Every sound in the lines is read once within the longer of the two times.
+    const bool ringing = ring_ && !enabled;
+    const bool unheard = mTarget <= 0.0f && mFrom <= 0.0f;
+    const int freeSamples = static_cast<int>(tail::kFreeSeconds * sampleRate_);
+    const int quietSamples = static_cast<int>(std::max(static_cast<double>(targetSamples), smoothedTimeSamples_) + 0.050 * sampleRate_);
+    const float releaseGain = ringing ? tail::releaseGain((pingPong ? 2.0 : 1.0) * smoothedTimeSamples_ / sampleRate_) : 1.0f;
     auto& lineA = delayLine_[0];
     auto& lineB = delayLine_[1];
 
     for (int i = 0; i < numSamples; ++i) {
+        const bool closed = ringing && enableGain_ <= 0.0f;
+        if (closed && (unheard || quiet_ > quietSamples)) {
+            forget(); // the rest of the block is dry already
+            return;
+        }
         if (toneGlide && (i & 31) == 0) {
             const int e = std::min(numSamples, i + 32);
             setTone(e == numSamples ? t : toneFrom + (t - toneFrom) * (static_cast<float>(e) / static_cast<float>(numSamples)));
@@ -2637,7 +2661,13 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
         }
         const float k = static_cast<float>(i + 1);
         const float tgtNow = (i + 1 == numSamples) ? targetSamples : timeFrom + timeStep * k;
-        const float g = (i + 1 == numSamples) ? gTarget : gFrom + gStep * k;
+        const float gSet = (i + 1 == numSamples) ? gTarget : gFrom + gStep * k;
+        if (closed && tailSamples_ < freeSamples)
+            ++tailSamples_;
+        const float releaseTarget = closed && tailSamples_ >= freeSamples ? 1.0f : 0.0f;
+        if (release_ != releaseTarget)
+            release_ = std::clamp(release_ + (releaseTarget > 0.0f ? enableStep_ : -enableStep_), 0.0f, 1.0f);
+        const float g = release_ > 0.0f ? gSet * (1.0f + release_ * (releaseGain - 1.0f)) : gSet;
         const float m = (i + 1 == numSamples) ? mTarget : mFrom + mStep * k;
         const float drive = (i + 1 == numSamples) ? driveTarget : driveFrom + driveStep * k;
         const float wetMix = std::min(1.0f, m / 0.75f);          // reference: wet full from Mix 75 %
@@ -2660,17 +2690,28 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
 
         const float inL = pL[i];
         const float inR = pR != nullptr ? pR[i] : inL;
-        const float wetGain = wetMix * ducker_.process(inL, inR, duck);
+        const float wetGain = wetMix * ducker_.process(inL, inR, duck); // by what is played, after OFF too: a tail gives way
         const auto w = static_cast<size_t>(writePos_);
+        // Exactly 0 behind a closed input, whatever comes in (not 0 * NaN).
+        const float sendL = !ring_ || enableGain_ >= 1.0f ? inL : closed ? 0.0f : inL * enableGain_;
+        const float sendR = !ring_ || enableGain_ >= 1.0f ? inR : closed ? 0.0f : inR * enableGain_;
+        if (closed) {
+            const float level = std::abs(tapA) + std::abs(tapB);
+            if (!std::isfinite(level)) { // broken by a NaN while it was on: nothing to ring out
+                forget();
+                return;
+            }
+            quiet_ = level < tail::kSilence ? quiet_ + 1 : 0;
+        }
 
         if (pingPong) {
             // A: mono sum + loop -> Tone -> tape; B: copy of A's output, i.e. R = L delayed by T
-            const float x = 0.5f * (inL + inR) + g * tapB;
+            const float x = 0.5f * (sendL + sendR) + g * tapB;
             lineA[w] = ceilAmp * std::tanh(invCeil * toneFilter(0, x));
             lineB[w] = tapA;
         } else {
-            lineA[w] = ceilAmp * std::tanh(invCeil * toneFilter(0, inL + g * tapA));
-            lineB[w] = ceilAmp * std::tanh(invCeil * toneFilter(1, inR + g * tapB));
+            lineA[w] = ceilAmp * std::tanh(invCeil * toneFilter(0, sendL + g * tapA));
+            lineB[w] = ceilAmp * std::tanh(invCeil * toneFilter(1, sendR + g * tapB));
         }
         writePos_ = (writePos_ + 1) & mask_;
 
@@ -2679,7 +2720,12 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
         else if (enableGain_ > enableTarget)
             enableGain_ = std::max(enableTarget, enableGain_ - enableStep_);
 
-        if (pR != nullptr) {
+        if (ring_ && enableGain_ < 1.0f) { // the dry sound moves between Mix and unity, the wet sound stays as it is
+            const float dry = enableGain_ > 0.0f ? 1.0f + enableGain_ * (dryGain - 1.0f) : 1.0f;
+            pL[i] = inL * dry + (pR == nullptr && pingPong ? 0.5f * (tapA + tapB) : tapA) * wetGain;
+            if (pR != nullptr)
+                pR[i] = inR * dry + tapB * wetGain;
+        } else if (pR != nullptr) {
             const float procL = inL * dryGain + tapA * wetGain;
             const float procR = inR * dryGain + tapB * wetGain;
             pL[i] = (enableGain_ >= 1.0f) ? procL : (inL + enableGain_ * (procL - inL));
@@ -2690,11 +2736,8 @@ void TapeDelayPedal::process(juce::AudioBuffer<float>& buffer,
         }
     }
 
-    if (!enabled && enableGain_ <= 0.0f) {
-        clearLines();
-        timeInitialised_ = false;
-        wasEnabled_ = false;
-    }
+    if (!enabled && enableGain_ <= 0.0f && !ring_)
+        forget();
 }
 
 // ============================================================================

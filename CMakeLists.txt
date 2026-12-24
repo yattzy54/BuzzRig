@@ -822,6 +822,16 @@ target_link_libraries(buzzrig_postfx_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# The tail after OFF (v3 card 13-fx-tails): the cores of Delay, Reverse Delay, Reverb and Shimmer, no processor.
+add_executable(buzzrig_fx_tails_test tests/buzzrig_fx_tails_test.cpp
+    src/buzzrig/dsp/BuzzRigEffects.cpp src/buzzrig/dsp/ReverbEngine.cpp)
+target_include_directories(buzzrig_fx_tails_test PRIVATE src)
+target_compile_definitions(buzzrig_fx_tails_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(buzzrig_fx_tails_test PRIVATE
+    juce::juce_audio_basics
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # FREEZE pressed before there is anything to hold (v3 card 14-shimmer-freeze): core and real processor.
 add_executable(buzzrig_shimmer_freeze_test tests/buzzrig_shimmer_freeze_test.cpp)
 target_include_directories(buzzrig_shimmer_freeze_test PRIVATE
