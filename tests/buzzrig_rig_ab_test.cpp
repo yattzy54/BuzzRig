@@ -539,6 +539,31 @@ int main(int argc, char** argv) {
         select(p, 1);
         check(std::abs(get(p, P::kAmpGain) - 1.0f) < 0.01f, "K2 A > B stores what plays, later turns of A do not follow");
 
+        { // 16-ui-rig-safe: a plan is good for the rigs it was made for
+            load(p, onA);
+            settle(p);
+            const auto stale = p.planAbCopy(0);
+            select(p, 1);
+            const auto swapped = stateOf(p);
+            const bool late = p.copyAbSide(stale), kept = stateOf(p) == swapped && p.getAbStatus().error.isEmpty();
+            select(p, 0);
+            const bool again = p.copyAbSide(stale); // the same two sides are back, but the rig has been loaded anew
+            p.selectAbSide(1);
+            const auto during = p.planAbCopy(0);
+            const bool busy = p.getAbStatus().busy && !p.copyAbSide(during);
+            settle(p);
+            const bool arrived = p.getAbStatus().active == 1 && p.getAbStatus().error.isEmpty() && stateOf(p) == swapped;
+            const auto fresh = p.planAbCopy(1);
+            const bool copied = fresh.replaces && p.copyAbSide(fresh);
+            settle(p);
+            const auto both = xmlOf(p);
+            check(stale.replaces && !late && kept && !again && busy && arrived && copied
+                      && both->getChildByName("AB_SIDES")->getFirstChildElement()->getChildByName("NAM_SLOTS")->isEquivalentTo(both->getChildByName("NAM_SLOTS"), true),
+                  "K2a a copy agreed for other rigs, or during a switch, is refused; a fresh one goes through");
+            BuzzRigProcessor single;
+            check(!single.planAbCopy(0).replaces && !single.planAbCopy(1).replaces, "K2b nothing to lose while one side is empty");
+        }
+
         load(p, onA);
         settle(p);
         const auto file = g_temp.getChildFile("side.buzzpreset");

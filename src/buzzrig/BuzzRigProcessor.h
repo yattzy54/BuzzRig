@@ -749,6 +749,19 @@ public:
     AbStatus getAbStatus() const;
     void selectAbSide(int side);   // an empty side starts as a copy of the playing one
     void copyAbSide(int fromSide); // onto the other side; copying an empty side is refused
+    // 16-ui-rig-safe: a copy over a side that is in use is asked for first. The plan says what it would do and comes back with the
+    // answer: if another rig has been put in place on either side meanwhile, nothing is copied and the result is false.
+    struct AbCopy {
+        int from = 0, active = 0;
+        bool replaces = false; // both sides are in use: a rig would be lost
+        std::uint32_t rig = 0, sides = 0;
+        bool operator==(const AbCopy&) const = default;
+    };
+    AbCopy planAbCopy(int fromSide) const;
+    bool isAbCopyCurrent(const AbCopy& plan) const { return !getAbStatus().busy && plan == planAbCopy(plan.from); }
+    bool copyAbSide(const AbCopy& plan);
+    struct AbSide { juce::String amp, program; }; // the amp it plays, the factory program it came from (empty: none)
+    AbSide describeAbSide(int side) const;
     // ---- 24-relink: files of either side that are not where the project says (message thread) ----
     // The rig plays without them and keeps the references, also through save and open. One entry per file, however often it is used.
     // startRelink() searches in the background. Files with the saved content are put in at once; `unsure` has those only the name

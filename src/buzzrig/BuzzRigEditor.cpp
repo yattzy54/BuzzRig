@@ -1152,9 +1152,18 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     }
     for (auto [button, id, side] : {std::tuple{&rigCopyAbBtn_, "rigCopyAB", 0}, std::tuple{&rigCopyBaBtn_, "rigCopyBA", 1}}) {
         button->setComponentID(id);
-        button->setTooltip("Copy rig " + juce::String(side == 0 ? "A to B" : "B to A") + ": knobs, NAM and IR. This overwrites rig " + (side == 0 ? "B" : "A"));
-        button->onClick = [this, side = side] { processor_.copyAbSide(side); refreshAbUI(); };
+        button->setTooltip("Copy rig " + juce::String(side == 0 ? "A to B" : "B to A") + ": knobs, NAM and IR. Asks first if rig " + (side == 0 ? "B" : "A") + " is in use");
+        button->onClick = [this, side = side] { copyRig(side); };
     }
+    rigCopyPanel_.onCancel = [this] { showOverlay(Overlay::None); };
+    rigCopyPanel_.onCopy = [this] {
+        if (!rigCopyPanel_.isVisible()) return; // the question has been taken back
+        const auto plan = rigCopyPlan_;
+        showOverlay(Overlay::None);
+        if (!processor_.copyAbSide(plan)) showStatus(processor_.getLastStatusMessage());
+        refreshAbUI();
+    };
+    canvas_.addChildComponent(rigCopyPanel_);
     for (auto* b : {&rigABtn_, &rigBBtn_, &rigCopyAbBtn_, &rigCopyBaBtn_}) {
         b->setHasFocusOutline(true);
         canvas_.addAndMakeVisible(b);
@@ -1983,7 +1992,7 @@ bool BuzzRigEditor::showOverlay(Overlay which) {
     if (which != Overlay::MissingFiles && missingPanel_.isVisible()) missingPanel_.onStop(); // a search ends with its list
     const struct { Overlay id; juce::Component& panel; juce::Button* key; } panels[] = {
         {Overlay::ChugAdv, chugAdvPanel_, &chugAdvOpenBtn_}, {Overlay::StudioGate, gatePanel_, &gateAdvOpenBtn_},
-        {Overlay::Boost, boostPanel_, &boostSetBtn_},
+        {Overlay::Boost, boostPanel_, &boostSetBtn_}, {Overlay::RigCopy, rigCopyPanel_, nullptr},
         {Overlay::Tuner, tunerOverlay_, &footerTunerBtn_}, {Overlay::MissingFiles, missingPanel_, nullptr}};
     for (const auto& p : panels) {
         const bool open = p.id == which;
@@ -3862,6 +3871,7 @@ void BuzzRigEditor::resized() {
     rigCopyAbBtn_.setBounds(612, 130, 44, 19);
     rigCopyBaBtn_.setBounds(658, 130, 44, 19);
     rigAbLabel_.setBounds(706, 130, 152, 19);
+    rigCopyPanel_.setBounds(504, kStageY + 8, RigCopyPanel::kWidth, RigCopyPanel::kHeight); // below its buttons
 
     // Studio Gate strip to the right of the preset arrows (x = 570..856, y = 62..84)
     kgOnBtn_.setBounds(566, 62, 82, 22);
@@ -4951,8 +4961,31 @@ void BuzzRigEditor::refreshInputLearnUI() {
     learnPanel_.setVisible(false);
 }
 
+void BuzzRigEditor::copyRig(int fromSide) {
+    const bool open = rigCopyPanel_.isVisible() && rigCopyPlan_.from == fromSide; // a second click takes the question back
+    showOverlay(Overlay::None);
+    if (open) return;
+    rigCopyPlan_ = processor_.planAbCopy(fromSide);
+    if (rigCopyPlan_.replaces && !processor_.getAbStatus().busy) {
+        const auto side = [this](int i) {
+            const auto s = processor_.describeAbSide(i);
+            return RigCopyPanel::Side{i == 0 ? "RIG A" : "RIG B", s.amp, s.program};
+        };
+        rigCopyPanel_.ask(side(fromSide), side(1 - fromSide));
+        showOverlay(Overlay::RigCopy);
+        rigCopyPanel_.takeFocus();
+        return;
+    }
+    processor_.copyAbSide(fromSide);
+    refreshAbUI();
+}
+
 void BuzzRigEditor::refreshAbUI() {
     const auto ab = processor_.getAbStatus();
+    if (rigCopyPanel_.isVisible() && !processor_.isAbCopyCurrent(rigCopyPlan_)) { // the question is about rigs that are gone
+        showOverlay(Overlay::None);
+        showStatus("The rigs have changed since: nothing was copied");
+    }
     const bool emptyA = ab.otherEmpty && ab.active == 1, emptyB = ab.otherEmpty && ab.active == 0;
     auto show = [](juce::TextButton& b, bool active, bool empty, const juce::String& name) {
         b.setToggleState(active, juce::dontSendNotification);

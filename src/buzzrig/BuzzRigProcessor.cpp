@@ -4468,6 +4468,35 @@ void BuzzRigProcessor::copyAbSide(int fromSide) {
     updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
 }
 
+BuzzRigProcessor::AbCopy BuzzRigProcessor::planAbCopy(int fromSide) const {
+    const auto now = getAbStatus();
+    return {fromSide == 1 ? 1 : 0, now.active, !now.otherEmpty, rigEpoch_.load(), abEpoch_.load()};
+}
+
+bool BuzzRigProcessor::copyAbSide(const AbCopy& plan) {
+    if (!isAbCopyCurrent(plan)) {
+        setStatusMessage("The rigs have changed since: nothing was copied");
+        return false;
+    }
+    copyAbSide(plan.from);
+    return true;
+}
+
+BuzzRigProcessor::AbSide BuzzRigProcessor::describeAbSide(int side) const {
+    float channel = getRaw(param::kAmpChannel);
+    int program = currentProgram_.load(std::memory_order_relaxed);
+    {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        if (side != abActive_) {
+            if (abOther_ == nullptr) return {};
+            program = programOf(*abOther_);
+            if (const auto* e = abOther_->getChildByAttribute("id", param::kAmpChannel)) channel = static_cast<float>(e->getDoubleAttribute("value"));
+        }
+    }
+    const auto* prm = apvts_.getParameter(param::kAmpChannel);
+    return {prm->getText(prm->convertTo0to1(channel), 32), program >= 0 ? getFactoryPresetNames()[program] : juce::String()};
+}
+
 void BuzzRigProcessor::startAb(int side, bool copy) {
     if (!juce::MessageManager::existsAndIsCurrentThread())
         return;

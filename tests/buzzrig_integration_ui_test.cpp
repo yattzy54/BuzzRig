@@ -868,6 +868,147 @@ void boostWindow(const juce::File& shots) {
         check(targets.contains(P::kBoostLevel) && targets.contains(P::kBoostGain) && targets.contains(P::kBoostDelay), "BO8 and the three knobs can be learned", targets.joinIntoString(" "));
     }
 }
+// ---------------- 16-ui-rig-safe: A > B and B > A over a side that is in use ----------------
+void rigCopySafe(const juce::File& shots) {
+    BuzzRigProcessor proc;
+    prepare(proc);
+    auto editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    const auto key = [&](const char* id) { return dynamic_cast<juce::Button*>(byId(*editor, id)); };
+    const auto click = [&](const char* id) { if (auto* b = key(id)) b->onClick(); tick(*editor); };
+    const auto asked = [&] { auto* p = byId(*editor, "rigCopyPanel"); return p != nullptr && p->isVisible(); };
+    const auto settle = [&] { for (int i = 0; i < 100 && (proc.getAbStatus().busy || i < 2); ++i) { juce::Thread::sleep(20); tick(*editor); } };
+    juce::Thread::sleep(260); // no audio for a while: exchanged without waiting for a fade
+    const auto programB = [&] { // of the stored side
+        const auto m = stateOf(proc);
+        const auto xml = juce::AudioProcessor::getXmlFromBinary(m.getData(), static_cast<int>(m.getSize()));
+        const auto* ab = xml->getChildByName("AB_SIDES");
+        return ab != nullptr ? ab->getFirstChildElement()->getIntAttribute("program", -1) : -2;
+    };
+
+    proc.setCurrentProgram(2);
+    tick(*editor);
+    click("rigCopyAB");
+    check(!asked() && !proc.getAbStatus().otherEmpty && programB() == 2, "RS1 A > B with an empty B: copied at once, no question");
+
+    proc.setCurrentProgram(9);
+    tick(*editor);
+    const auto before = stateOf(proc);
+    juce::StringArray lost;
+    for (const char* id : {"rigCopyAB", "rigCopyBA"}) {
+        click(id);
+        settle();
+        if (stateOf(proc) != before) lost.add(juce::String(id) + " replaced the side without a word");
+        else if (!asked()) lost.add(juce::String(id) + " does not ask");
+        proc.setStateInformation(before.getData(), static_cast<int>(before.getSize()));
+        editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+        tick(*editor);
+    }
+    check(lost.isEmpty(), "RS2 a copy over a side that is in use asks first and changes nothing yet", lost.joinIntoString("; "));
+
+    auto* panel = byId(*editor, "rigCopyPanel");
+    if (panel == nullptr) return;
+    const auto rigOf = [](const juce::XmlElement& rig) { // parameters, laws and slots, without the child that holds the other side
+        juce::XmlElement copy(rig);
+        copy.deleteAllChildElementsWithTagName("AB_SIDES");
+        copy.removeAttribute("uiScale");
+        return copy.toString();
+    };
+    const auto sides = [&] { // what plays, what is stored
+        const auto m = stateOf(proc);
+        const auto xml = juce::AudioProcessor::getXmlFromBinary(m.getData(), static_cast<int>(m.getSize()));
+        const auto* ab = xml->getChildByName("AB_SIDES");
+        return std::pair{rigOf(*xml), ab != nullptr ? rigOf(*ab->getFirstChildElement()) : juce::String()};
+    };
+    const auto reset = [&] { proc.setStateInformation(before.getData(), static_cast<int>(before.getSize())); tick(*editor); };
+
+    juce::StringArray wrong;
+    for (const char* id : {"rigCopyAB", "rigCopyBA"}) {
+        const std::pair<const char*, std::function<void()>> ways[] = {
+            {"CANCEL", [&] { click("rigCopyCancel"); }}, {"a second click", [&, id] { click(id); }},
+            {"Escape", [&] { if (!pressKey(*key("rigCopyConfirm"), juce::KeyPress(juce::KeyPress::escapeKey))) wrong.add("Escape goes to the host"); }},
+            {"another panel", [&] { key("chugAdv")->setToggleState(true, juce::sendNotificationSync); }}};
+        for (const auto& [way, refuse] : ways) {
+            click(id);
+            const bool open = asked();
+            refuse();
+            settle();
+            if (!open || asked() || stateOf(proc) != before) wrong.add(juce::String(id) + " " + way);
+            editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+        }
+    }
+    check(wrong.isEmpty(), "RS3 CANCEL, a second click, Escape and another panel: the question goes, both rigs stay byte for byte", wrong.joinIntoString("; "));
+
+    const auto was = sides();
+    click("rigCopyAB");
+    click("rigCopyConfirm");
+    settle();
+    const auto ab = sides();
+    const bool toB = !asked() && programB() == 9 && ab.first == was.first && proc.getAbStatus().active == 0 && proc.getAbStatus().error.isEmpty();
+    reset();
+    click("rigCopyBA");
+    click("rigCopyConfirm");
+    settle();
+    const auto ba = sides();
+    check(toB && !asked() && ba.second == was.second && proc.getProgramStatus().index == 2 && !proc.getProgramStatus().modified && proc.getAbStatus().active == 0,
+          "RS4 the agreed copy goes through in both directions, its source stays", juce::String(static_cast<int>(toB)) + " program " + juce::String(proc.getProgramStatus().index));
+
+    // The rigs change while the question is open: with the refresh of the window in between, and right before the click.
+    wrong.clear();
+    BuzzRigProcessor blank;
+    const auto empty = stateOf(blank);
+    const std::pair<const char*, std::function<void()>> changes[] = {
+        {"the other side selected", [&] { proc.selectAbSide(1); for (int i = 0; i < 100 && proc.getAbStatus().busy; ++i) { juce::Thread::sleep(20); proc.performHousekeeping(); } }},
+        {"a switch under way", [&] { proc.selectAbSide(1); }},
+        {"a program", [&] { proc.setCurrentProgram(12); }},
+        {"the same project again", [&] { proc.setStateInformation(before.getData(), static_cast<int>(before.getSize())); }},
+        {"a project with an empty side", [&] { proc.setStateInformation(empty.getData(), static_cast<int>(empty.getSize())); }}};
+    for (const char* id : {"rigCopyAB", "rigCopyBA"})
+        for (const auto& [name, change] : changes)
+            for (const bool refreshed : {false, true}) {
+                reset();
+                click(id);
+                auto* yes = key("rigCopyConfirm");
+                if (!asked()) wrong.add(juce::String(id) + " no question");
+                change();
+                if (refreshed) {
+                    tick(*editor);
+                    if (asked()) wrong.add(juce::String(id) + ", " + name + ": the question stays");
+                }
+                const bool switching = proc.getAbStatus().busy;
+                const auto held = sides();
+                yes->onClick(); // also when it has gone: the click was on its way
+                const auto after = sides();
+                if (asked() || (!switching && held != after)) wrong.add(juce::String(id) + ", " + name + (refreshed ? ", refreshed" : "") + ": copied all the same");
+                settle();
+                if (switching) { // the switch ends as without the click: the two rigs have changed places
+                    const auto end = sides();
+                    if (proc.getAbStatus().active != 1 || end != std::pair{was.second, was.first}) wrong.add(juce::String(id) + ", " + name + ": the switch did not end as asked");
+                }
+            }
+    check(wrong.isEmpty(), "RS5 a rig changed while the question was open: the late answer copies nothing", wrong.joinIntoString("; "));
+
+    reset();
+    wrong.clear();
+    for (const int pct : {100, 150, 200}) {
+        editor->setUiScale(pct);
+        for (int tab = 0; tab < Nav::kTabs; ++tab) {
+            firstOf<Nav>(*editor)->onSelectTab(tab);
+            click("rigCopyAB");
+            for (const char* id : {"rigCopyCancel", "rigCopyConfirm"}) {
+                auto* b = key(id);
+                if (editor->getComponentAt(editor->getLocalArea(b, b->getLocalBounds()).getCentre()) != b || !panel->getLocalBounds().contains(b->getBounds()))
+                    wrong.add(juce::String(id) + " " + Nav::tabLabel(tab) + " " + juce::String(pct));
+                if (juce::GlyphArrangement::getStringWidth(b->getLookAndFeel().getTextButtonFont(*dynamic_cast<juce::TextButton*>(b), b->getHeight()), b->getButtonText()) > static_cast<float>(b->getWidth() - 8)) wrong.add("cut " + b->getButtonText());
+            }
+            if (shots != juce::File() && (tab == Nav::Amp || (tab == Nav::Eq && pct == 100))) writePng(*editor, shots.getChildFile("rig-copy-" + juce::String(tab) + "-" + juce::String(pct) + ".png"));
+            click("rigCopyAB");
+        }
+    }
+    editor->setUiScale(100);
+    check(wrong.isEmpty() && stateOf(proc) == before, "RS6 both answers can be read and clicked on every tab at 100, 150 and 200 %", wrong.joinIntoString("; "));
+}
+
 struct TabView { int tab; const char* page; };
 const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::PreFx, nullptr}, {Nav::Pitch, nullptr}, {Nav::Drive, "drivePageMain"}, {Nav::Drive, "drivePageMore"},
                              {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
@@ -1681,6 +1822,14 @@ int main(int argc, char** argv) {
         dir.createDirectory();
         simpleView(dir);
         dir.deleteRecursively();
+        std::cout << g_pass << " PASS, " << g_fail << " FAIL" << std::endl;
+        return g_fail == 0 ? 0 : 1;
+    }
+    if (argc > 1 && juce::String(argv[1]) == "--rig-copy") { // so is this one; argv[2]: directory for PNG snapshots
+        const juce::ScopedJuceInitialiser_GUI init;
+        const auto dir = argc > 2 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]) : juce::File();
+        if (argc > 2) dir.createDirectory();
+        rigCopySafe(dir);
         std::cout << g_pass << " PASS, " << g_fail << " FAIL" << std::endl;
         return g_fail == 0 ? 0 : 1;
     }
@@ -4282,6 +4431,7 @@ int main(int argc, char** argv) {
             tick(*editor);
             check(proc.getAbStatus().active == 0 && get(proc, P::kAmpGain) > 2.5f, "AB4 back on A with its own knobs");
             b[3]->onClick();
+            dynamic_cast<juce::Button*>(byId(*editor, "rigCopyConfirm"))->onClick(); // 16-ui-rig-safe: A is in use
             tick(*editor);
             check(proc.getAbStatus().active == 0 && std::abs(get(proc, P::kAmpGain) - 2.0f) < 0.01f, "AB5 B > A brings B onto the playing side");
             // a file that is gone: the reason stands next to the buttons
@@ -4460,7 +4610,7 @@ int main(int argc, char** argv) {
                     checkShown(pct, panel);
                     press(panel);
                 }
-                for (auto* overlay : {static_cast<juce::Component*>(firstOf<buzzrig::TunerOverlay>(*editor)), byId(*editor, "missingPanel")}) {
+                for (auto* overlay : {static_cast<juce::Component*>(firstOf<buzzrig::TunerOverlay>(*editor)), byId(*editor, "missingPanel"), byId(*editor, "rigCopyPanel")}) {
                     overlay->setVisible(true);
                     checkShown(pct, "overlay");
                     overlay->setVisible(false);
@@ -4869,6 +5019,7 @@ int main(int argc, char** argv) {
 
     // ---------------- 16-panel-fixes ----------------
     overlayPanels(shots);
+    rigCopySafe(shots);
     doublerAccess();
 
     // ---------------- 16-gestures ----------------

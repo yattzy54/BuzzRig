@@ -27,6 +27,7 @@
 #include "ui/SpectralFreezeCard.h"
 #include "ui/TipTexts.h"
 #include "ui/TipWindow.h"
+#include "ui/RigCopyPanel.h"
 #include "ui/Tone3000BrowserPanel.h"
 #include "ui/TranceGateSteps.h"
 
@@ -165,7 +166,7 @@ private:
     void switchTab(ActiveTab tab);
     // 16-panel-fixes: the panels over the window. At most one is open; every way to open or close one leads here, and another
     // tab leaves it open. True: a panel was closed.
-    enum class Overlay { None, ChugAdv, StudioGate, Boost, Tuner, MissingFiles, Notices };
+    enum class Overlay { None, ChugAdv, StudioGate, Boost, RigCopy, Tuner, MissingFiles, Notices };
     bool showOverlay(Overlay which);
     void refreshBoostUI(); // 24-lead: what the three amounts come to now
     void refreshDoublerUI(); // free where it is heard
@@ -292,6 +293,10 @@ private:
     juce::TextButton rigABtn_{"RIG A"}, rigBBtn_{"RIG B"}, rigCopyAbBtn_{"A > B"}, rigCopyBaBtn_{"B > A"};
     juce::Label rigAbLabel_;
     void refreshAbUI();
+    // 16-ui-rig-safe: a copy over a rig in use is asked for first
+    RigCopyPanel rigCopyPanel_;
+    BuzzRigProcessor::AbCopy rigCopyPlan_;
+    void copyRig(int fromSide);
 
     // Studio Gate strip (08-gate-ui): kgOn pill, kgMode selector, Key / detector status (click toggles kgDetector)
     juce::TextButton kgOnBtn_{"STUDIO GATE"};

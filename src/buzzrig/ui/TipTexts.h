@@ -338,6 +338,8 @@ inline constexpr Tip kControls[] = {
     {"boostClose", "Closes the BOOST settings. BOOST stays on or off as it is"},
     {"gateAdvClose", "Closes the STUDIO GATE settings. The gate keeps working as it is set"},
     {"chugAdvClose", "Closes the CHUG settings. The sound does not change"},
+    {"rigCopyCancel", "CANCEL: closes the question. Both rigs stay as they are"},
+    {"rigCopyConfirm", "REPLACE: copies the knobs, NAM and IR over that rig. INPUT, both gates, OUTPUT, LIMIT and BOOST are shared by A and B"},
     {"tunerClose", "Closes the tuner. MUTE stays as it is"},
     {"tabPreFx", "PRE-FX on / off: bypasses the Compressor and the Trance Gate. Click the small dot on the PRE-FX tab, or right-click the tab"},
     {"tabPitch", "PITCH on / off: bypasses BEND, OCT, SUB and AIR. Click the small dot on the PITCH tab, or right-click the tab"},
