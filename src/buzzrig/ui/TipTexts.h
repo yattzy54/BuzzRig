@@ -347,6 +347,8 @@ inline constexpr Tip kControls[] = {
     {"preEqOwn", "PRE-EQ on / off: three bands in front of the Amp. It does not depend on MOD on / off. A band at 0 dB changes nothing"},
     {"preEqLinked", "PRE-EQ on / off: three bands in front of the Amp. In this older rig it plays only while MOD is on too"},
     {"footerBpm", "BPM: the tempo that matches the TIME of the DELAY, or the host tempo while its SYNC is on"},
+    {"tabNam", "NAM: opens the pedal model that runs before DRIVE and goes off with it"},
+    {"tabIr", "IR: opens the slots for your own impulse responses, their alignment and the IR ball"},
     {"tabSynth", "SYNTH: opens the page of the guitar synth, which follows your single notes or plays the MIDI notes of the host"},
     {"tabCreative", "CREATIVE: opens the pages with Glitch, Radio, the Multivoicer, which adds harmony voices to single notes, Bitcrusher and Grain Cloud"},
     {"cabA", "CAB A: chooses the cabinet. The six 4x12 Closed differ only in the microphone. BuzzOuter Custom IR: your last IR, or a built-in one"},

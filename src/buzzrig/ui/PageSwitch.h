@@ -65,9 +65,9 @@ public:
         }
     }
 
-    // The buttons belong to one tab: shown while it is.
-    void setButtonsVisible(bool visible) {
-        for (auto& b : buttons_) b->setVisible(visible);
+    // The buttons belong to one tab: shown while it is. `from`: the first page that tab offers.
+    void setButtonsVisible(bool visible, int from = 0) {
+        for (int i = 0; i < getNumPages(); ++i) buttons_[static_cast<size_t>(i)]->setVisible(visible && i >= from);
     }
 
     void show(int page) {

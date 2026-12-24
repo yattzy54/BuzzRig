@@ -272,7 +272,7 @@ int main(int argc, char** argv) {
     auto* nav = firstOf<buzzrig::SignalChainNavBar>(*editor);
     check(nav != nullptr, "editor has the signal chain bar");
     if (!nav) return 1;
-    nav->onSelectTab(buzzrig::SignalChainNavBar::Drive); // the Pedal NAM strip is here
+    nav->onSelectTab(buzzrig::SignalChainNavBar::Nam); // the Pedal NAM strip is here (16-ui-nav)
     settle(120);
 
     std::cout << "== U. Pedal NAM strip on the Pre-FX page\n";
@@ -387,7 +387,7 @@ int main(int argc, char** argv) {
         check(a == b, "S1 opening and closing the editor does not change the saved state");
     }
 
-    if (argc > 1) { nav->onSelectTab(buzzrig::SignalChainNavBar::Drive); settle(150); writePng(*editor, argv[1]); }
+    if (argc > 1) { nav->onSelectTab(buzzrig::SignalChainNavBar::Nam); settle(150); writePng(*editor, argv[1]); }
     if (argc > 2) { nav->onSelectTab(buzzrig::SignalChainNavBar::Amp); settle(150); writePng(*editor, argv[2]); }
     editor.reset();
     compactPedal(argc > 3 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]).getParentDirectory() : juce::File());

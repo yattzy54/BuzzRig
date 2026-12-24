@@ -59,7 +59,8 @@ const char* sectionParamOfTab(int tab) {
     switch (tab) {
         case Nav::Amp:    return param::kAmpSecOn;
         case Nav::Eq:     return param::kEqSecOn;
-        case Nav::Cab:    return param::kCabSecOn;
+        case Nav::Cab:
+        case Nav::Ir:     return param::kCabSecOn; // one switch for both
         case Nav::PostFx: return param::kPostFxSecOn;
         default:          return nullptr;
     }
@@ -211,19 +212,19 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addAndMakeVisible(presetBox_);
 
     // Studio Gate strip (08-gate-ui). Parameters are bound through APVTS, so host automation and editor stay in sync.
-    setupToggle(canvas_, kgOnBtn_, param::kKgOn, palette::kCyan);
+    setupToggle(preFxPage_, kgOnBtn_, param::kKgOn, palette::kCyan);
     kgOnBtn_.setTooltip("STUDIO GATE on / off: listens to the clean guitar and mutes the sound after the Amp. While it is on, the GATE knob does nothing");
     if (auto* modeP = dynamic_cast<juce::AudioParameterChoice*>(processor_.getAPVTS().getParameter(param::kKgMode)))
         kgModeBox_.addItemList(modeP->choices, 1);
     registerLearnable(kgModeBox_, param::kKgMode);
     kgModeBox_.setTooltip("GATE MODE: Gate shuts down to RANGE when you stop. Expander turns quiet playing down gradually, 2 : 1");
-    canvas_.addAndMakeVisible(kgModeBox_);
+    preFxPage_.addAndMakeVisible(kgModeBox_);
     comboAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
         processor_.getAPVTS(), param::kKgMode, kgModeBox_));
     keyStatus_.setTooltip("What opens the gate: your guitar (DI) or the Key input of the plug-in. Click to switch. KEY SILENT: nothing plays "
                           "on the Key input, the gate stays shut. NO KEY: the host sends no Key input, the guitar is used");
     keyStatus_.onClick = [this] { flipParam(param::kKgDetector); };
-    canvas_.addAndMakeVisible(keyStatus_);
+    preFxPage_.addAndMakeVisible(keyStatus_);
 
     // In the order of the list, which is not that of the program numbers.
     auto stepPreset = [this](int by) {
@@ -263,6 +264,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     // ---- Zone 3: Stage Pages ----
     canvas_.addChildComponent(synthPage_);
     canvas_.addChildComponent(drivePage_);
+    canvas_.addChildComponent(namPage_);
     canvas_.addChildComponent(preFxPage_);
     canvas_.addChildComponent(pitchPage_);
     canvas_.addChildComponent(modPage_);
@@ -336,18 +338,18 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setupToggle(modPage_, chrOnBtn_, param::kChrOn, palette::kCyan, "footswitch");
 
     // Pedal NAM strip (05-pedal-nam parameters, 05-pedal-ui controls)
-    setupToggle(driveMain_, pedalNamOnBtn_, param::kPedalNamOn, palette::kAmber);
+    setupToggle(namPage_, pedalNamOnBtn_, param::kPedalNamOn, palette::kAmber);
     pedalNamOnBtn_.setComponentID("pedalNamOn");
     pedalNamLabel_.setComponentID("pedalNamStatus");
     pedalNamLabel_.setFont(tokens::typography::monoFont(11.0f, true));
     pedalNamLabel_.setMinimumHorizontalScale(1.0f);
-    driveMain_.addAndMakeVisible(pedalNamLabel_);
+    namPage_.addAndMakeVisible(pedalNamLabel_);
     auto stylePedalAction = [&](juce::TextButton& b, const char* id, juce::Colour col) {
         b.setComponentID(id);
         b.setColour(juce::TextButton::textColourOffId, col);
         b.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
         b.getProperties().set("btnStyle", "ghost");
-        driveMain_.addAndMakeVisible(b);
+        namPage_.addAndMakeVisible(b);
     };
     stylePedalAction(pedalNamLoadBtn_,  "pedalNamLoad",  palette::kTextPrimary);
     stylePedalAction(pedalNamClearBtn_, "pedalNamClear", palette::kTextMuted);
@@ -357,8 +359,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         pedalLoadError_.clear();
         refreshPedalNamUI();
     };
-    kPedalIn_  = &addKnob(driveMain_, param::kPedalNamIn,  "IN",  palette::kAmber, true, " dB", 1, false, true, "apiStepped");
-    kPedalOut_ = &addKnob(driveMain_, param::kPedalNamOut, "OUT", palette::kAmber, true, " dB", 1, false, true, "apiStepped");
+    kPedalIn_  = &addKnob(namPage_, param::kPedalNamIn,  "IN",  palette::kAmber, true, " dB", 1, false, true, "apiStepped");
+    kPedalOut_ = &addKnob(namPage_, param::kPedalNamOut, "OUT", palette::kAmber, true, " dB", 1, false, true, "apiStepped");
     kPedalIn_->slider->setComponentID("pedalNamIn");
     kPedalOut_->slider->setComponentID("pedalNamOut");
 
@@ -1091,7 +1093,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     gateAdvOpenBtn_.onClick = [this] {
         showOverlay(gateAdvOpenBtn_.getToggleState() ? Overlay::StudioGate : Overlay::None);
     };
-    canvas_.addAndMakeVisible(gateAdvOpenBtn_);
+    preFxPage_.addAndMakeVisible(gateAdvOpenBtn_);
     canvas_.addChildComponent(gatePanel_);
     kGateThresh_  = &addKnob(gatePanel_, param::kKgThresh,  "THRESHOLD", palette::kCyan, false, " dB", 1, false, true, "apiStepped");
     kGateRelease_ = &addKnob(gatePanel_, param::kKgRelease, "RELEASE",   palette::kCyan, false, " ms", 0, false, true, "apiStepped");
@@ -1145,6 +1147,13 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         b->setHasFocusOutline(true);
         canvas_.addAndMakeVisible(b);
     }
+    presetKindLabel_.setComponentID("presetKind");
+    presetKindLabel_.setFont(tokens::typography::monoFont(tokens::typography::size::status));
+    presetKindLabel_.setColour(juce::Label::textColourId, tokens::text::secondary);
+    presetKindLabel_.setJustificationType(juce::Justification::centred);
+    presetKindLabel_.setMinimumHorizontalScale(0.8f);
+    presetKindLabel_.setInterceptsMouseClicks(false, false);
+    canvas_.addAndMakeVisible(presetKindLabel_);
     rigAbLabel_.setComponentID("rigAbInfo");
     rigAbLabel_.setFont(tokens::typography::monoFont(10.5f));
     rigAbLabel_.setMinimumHorizontalScale(0.8f);
@@ -1835,7 +1844,7 @@ void BuzzRigEditor::refreshIrSlots() {
     const auto raw = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
     speakerStack_.setCabA(bright(0), raw(param::kCabAMicPos), raw(param::kCabAMicDist), info[0].displayName, info[0].builtinPreset, info[0].isCustomIr);
     speakerStack_.setCabB(bright(1), raw(param::kCabBMicPos), raw(param::kCabBMicDist), info[1].displayName, info[1].builtinPreset, info[1].isCustomIr);
-    if (activeTab_ != ActiveTab::Cab) return;
+    if (activeTab_ != ActiveTab::Cab && activeTab_ != ActiveTab::Ir) return; // A and B stand on CAB, C to F on IR
 
     const juce::String soloText = "SOLO ON " + soloed.joinIntoString(" ");
     const auto shortFault = [](const juce::String& error) -> juce::String {
@@ -1959,6 +1968,7 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     activeTab_ = tab;
     synthPage_.setVisible(tab == ActiveTab::Synth);
     drivePage_.setVisible(tab == ActiveTab::Drive);
+    namPage_.setVisible(tab == ActiveTab::Nam);
     preFxPage_.setVisible(tab == ActiveTab::PreFx);
     if (tab != ActiveTab::PreFx)
         tgSteps_.endGestures(); // hiding the page does not tell the component
@@ -1968,12 +1978,15 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     modPage_.setVisible(tab == ActiveTab::Mod);
     creativePage_.setVisible(tab == ActiveTab::Creative);
     ampPage_.setVisible(tab == ActiveTab::Amp);
-    cabPage_.setVisible(tab == ActiveTab::Cab);
+    // CAB is the first page of the cabinet's set, IR the other two: one set, two tabs (R67)
+    cabPage_.setVisible(tab == ActiveTab::Cab || tab == ActiveTab::Ir);
+    if (tab == ActiveTab::Cab) cabPages_.show(0);
+    if (tab == ActiveTab::Ir && cabPages_.getShownPage() == 0) cabPages_.show(1);
     eqPage_.setVisible(tab == ActiveTab::Eq);
     postFxPage_.setVisible(tab == ActiveTab::PostFx);
     drivePages_.setButtonsVisible(tab == ActiveTab::Drive);
     ampPages_.setButtonsVisible(tab == ActiveTab::Amp);
-    cabPages_.setButtonsVisible(tab == ActiveTab::Cab);
+    cabPages_.setButtonsVisible(tab == ActiveTab::Ir, 1);
     eqPages_.setButtonsVisible(tab == ActiveTab::Eq);
     creativePages_.setButtonsVisible(tab == ActiveTab::Creative);
     postFxPages_.setButtonsVisible(tab == ActiveTab::PostFx);
@@ -2005,7 +2018,14 @@ bool BuzzRigEditor::showOverlay(Overlay which) {
 }
 
 bool BuzzRigEditor::keyPressed(const juce::KeyPress& key) {
-    return key.isKeyCode(juce::KeyPress::escapeKey) && showOverlay(Overlay::None); // nothing open: the host gets the key
+    if (!key.isKeyCode(juce::KeyPress::escapeKey)) return false;
+    juce::Button* opener = nullptr;
+    for (auto* b : {&chugAdvOpenBtn_, &gateAdvOpenBtn_, &boostSetBtn_, &footerTunerBtn_})
+        if (b->getToggleState()) opener = b;
+    if (rigCopyPanel_.isVisible()) opener = rigCopyPlan_.from == 0 ? &rigCopyAbBtn_ : &rigCopyBaBtn_;
+    if (!showOverlay(Overlay::None)) return false; // nothing open: the host gets the key
+    if (opener != nullptr && opener->isShowing()) opener->grabKeyboardFocus();
+    return true;
 }
 
 // The sums as processBlock makes them.
@@ -2240,7 +2260,7 @@ void BuzzRigEditor::refreshPedalNamUI() {
     if (info.hasModel != lastPedalHasModel_ || on != lastPedalOn_) {
         lastPedalHasModel_ = info.hasModel;
         lastPedalOn_ = on;
-        canvas_.repaint(drivePage_.getBounds());
+        canvas_.repaint(namPage_.getBounds());
     }
 }
 
@@ -2621,6 +2641,9 @@ void BuzzRigEditor::timerCallback() {
             refreshMultivoicerCard();
             refreshCrushCard();
             return;
+        case ActiveTab::Nam:
+            return;
+        case ActiveTab::Ir:
         case ActiveTab::Cab:
             refreshAlignCard();
             return;
@@ -3053,6 +3076,20 @@ void BuzzRigEditor::paintModStage(juce::Graphics& g) {
     }
 }
 
+// The Pedal NAM has its own tab (R51): it runs before DRIVE and goes off with it.
+void BuzzRigEditor::paintNamStage(juce::Graphics& g) {
+    const float sy = static_cast<float>(kStageY);
+    g.setColour(tokens::text::secondary);
+    g.setFont(tokens::typography::monoFont(tokens::typography::size::value));
+    g.drawText("BEFORE DRIVE  -  BYPASSED WITH DRIVE", juce::Rectangle<float>(24.f, sy + 12.f, 1092.f, 20.f),
+               juce::Justification::centredLeft);
+    const auto strip = juce::Rectangle<float>(kDriveCardX, sy + kDriveCardY + kDriveCardH + 8.0f,
+                                              4.0f * kDriveCardW + 3.0f * kDriveCardGap, 48.0f);
+    const bool on = processor_.getAPVTS().getRawParameterValue(param::kPedalNamOn)->load() >= 0.5f
+                    && processor_.getPedalNamInfo().hasModel;
+    drawInsetPanel(g, strip, 5.0f, tokens::surface::bgPanel, palette::kAmber.withAlpha(on ? 0.6f : 0.28f), false);
+}
+
 void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
     const auto& apvts = processor_.getAPVTS();
     auto read = [&](const char* id) { return apvts.getRawParameterValue(id)->load(); };
@@ -3075,11 +3112,6 @@ void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
                        i, kNames[i], kSubs[i], inks[i], sec && on, pedal::stateText(sec, on), 232.f, 56.f);
     }
 
-    // Pedal NAM strip backing (controls are child components of the page)
-    const auto strip = juce::Rectangle<float>(kDriveCardX, sy + kDriveCardY + kDriveCardH + 8.0f,
-                                              4.0f * kDriveCardW + 3.0f * kDriveCardGap, 48.0f);
-    const bool on = read(param::kPedalNamOn) >= 0.5f && processor_.getPedalNamInfo().hasModel;
-    drawInsetPanel(g, strip, 5.0f, tokens::surface::bgPanel, palette::kAmber.withAlpha(on ? 0.6f : 0.28f), false);
 }
 
 // Meter and overload LED of the compressor. Repaints only its own strip, and only when what it shows changes.
@@ -3713,7 +3745,9 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
             case ActiveTab::Pitch:  paintPitchStage(g);  break;
             case ActiveTab::Drive:  if (drivePages_.getShownPage() == 0) paintDriveStage(g); break;
             case ActiveTab::Mod:    paintModStage(g);    break;
-            case ActiveTab::Cab:    if (cabPages_.getShownPage() == 0) paintCabStage(g); break;
+            case ActiveTab::Cab:    paintCabStage(g); break;
+            case ActiveTab::Ir:     break; // module cards paint themselves
+            case ActiveTab::Nam:    paintNamStage(g); break;
             case ActiveTab::Eq:     if (eqPages_.getShownPage() == 0) paintEqStage(g); break;
             case ActiveTab::PostFx: paintPostFxStage(g); break;
         }
@@ -3777,19 +3811,19 @@ void BuzzRigEditor::resized() {
     outMeterRect_ = juce::Rectangle<float>(static_cast<float>(W - 26), 68.0f, 8.0f, 74.0f);
 
     placeKnob(*kInput_, 50, 76, 54, 54);
-    learnTargetBtn_.setBounds(29, 59, 27, 14); // left and right of the INPUT title
-    learnBtn_.setBounds(92, 59, 33, 14);
+    learnTargetBtn_.setBounds(27, 54, 29, 22); // left and right of the INPUT title
+    learnBtn_.setBounds(92, 54, 36, 22);
     learnPanel_.setBounds(18, kStageY + 2, 360, 48);
     placeKnob(*kGate_, 146, 76, 54, 54);
-    gateToggleBtn_.setBounds(196, 59, 24, 14);
+    gateToggleBtn_.setBounds(196, 54, 26, 22);
     placeKnob(*kTranspose_, 236, 76, 54, 54);
-    pitchHqBtn_.setBounds(295, 59, 26, 16);
+    pitchHqBtn_.setBounds(295, 54, 26, 22);
     placeKnob(*kChug_, 324, 76, 54, 54);
     inputModeSwitch_.setBounds(398, 70, 82, 66);
-    chugAdvOpenBtn_.setBounds(380, 58, 26, 14);
-    uiScaleBtn_.setBounds(59, 40, 58, 13);
+    chugAdvOpenBtn_.setBounds(380, 54, 30, 22);
+    uiScaleBtn_.setBounds(20, 30, 74, 24);
     uiScaleBtn_.toFront(false);
-    noticesBtn_.setBounds(121, 40, 58, 13);
+    noticesBtn_.setBounds(98, 30, 78, 24);
     noticesBtn_.toFront(false);
     missingBtn_.setBounds(W - 142, 40, 124, 13); // right of the last tab
     missingBtn_.toFront(false);
@@ -3806,7 +3840,7 @@ void BuzzRigEditor::resized() {
     // Studio Gate overlay: same place as the Chug overlay.
     {
         const int pw = 760, ph = 230;
-        gatePanel_.setBounds((W - pw) / 2, kStageY + 24, pw, ph);
+        gatePanel_.setBounds((W - pw) / 2, kStageY + 46, pw, ph);
         gateAdvBypassBtn_.setBounds(pw - 160, 18, 90, 28);
         gateAdvCloseBtn_.setBounds(pw - 54, 18, 40, 28);
         KnobUnit* knobs[5] = { kGateThresh_, kGateRelease_, kGateHold_, kGateRange_, kGateHpf_ };
@@ -3828,28 +3862,29 @@ void BuzzRigEditor::resized() {
     }
 
     // Center preset cluster (x = 504..856)
-    presetPrevBtn_.setBounds(504, 62, 26, 22);
-    presetNextBtn_.setBounds(534, 62, 26, 22);
-    presetBox_.setBounds(504, 88, 260, 38);
-    presetSaveBtn_.setBounds(768, 95, 42, 24);
-    presetLoadBtn_.setBounds(814, 95, 42, 24);
-    rigABtn_.setBounds(504, 130, 48, 19);
-    rigBBtn_.setBounds(554, 130, 48, 19);
-    rigCopyAbBtn_.setBounds(612, 130, 44, 19);
-    rigCopyBaBtn_.setBounds(658, 130, 44, 19);
-    rigAbLabel_.setBounds(706, 130, 152, 19);
+    presetPrevBtn_.setBounds(504, 59, 42, 26);
+    presetNextBtn_.setBounds(550, 59, 42, 26);
+    presetKindLabel_.setBounds(596, 59, 132, 26);
+    rigAbLabel_.setBounds(596, 59, 132, 26); // "Switching..." or what went wrong, in place of the kind
+    presetSaveBtn_.setBounds(732, 59, 60, 26);
+    presetLoadBtn_.setBounds(796, 59, 60, 26);
+    presetBox_.setBounds(504, 89, 352, 26);
+    rigABtn_.setBounds(504, 126, 112, 26);
+    rigBBtn_.setBounds(616, 126, 112, 26);
+    rigCopyAbBtn_.setBounds(732, 126, 124, 26); // one button in one place: from the side that plays
+    rigCopyBaBtn_.setBounds(732, 126, 124, 26);
     rigCopyPanel_.setBounds(504, kStageY + 8, RigCopyPanel::kWidth, RigCopyPanel::kHeight); // below its buttons
 
-    // Studio Gate strip to the right of the preset arrows (x = 570..856, y = 62..84)
-    kgOnBtn_.setBounds(566, 62, 82, 22);
-    kgModeBox_.setBounds(652, 62, 88, 22);
-    keyStatus_.setBounds(742, 62, 86, 22);
-    gateAdvOpenBtn_.setBounds(830, 64, 26, 18);
+    // Studio Gate strip on PRE-FX, right of the section button (R52: it has left the header; 16-ui-gate makes it a pedal)
+    kgOnBtn_.setBounds(560, 14, 100, 26);
+    kgModeBox_.setBounds(666, 14, 100, 26);
+    keyStatus_.setBounds(772, 14, 110, 26);
+    gateAdvOpenBtn_.setBounds(888, 14, 40, 26);
 
     // Doubler + Output
     placeKnob(*kDoublerSpread_, 887, 76, 54, 54);
-    doublerBtn_.setBounds(938, 59, 24, 14);
-    limOnBtn_.setBounds(976, 59, 46, 14);
+    doublerBtn_.setBounds(938, 54, 26, 22);
+    limOnBtn_.setBounds(976, 54, 46, 22);
     placeKnob(*kLimCeiling_, 981, 76, 36, 36, true, false);
     limMeter_.setBounds(973, 131, 52, 17);
     placeKnob(*kOutput_, W - 102, 76, 54, 54);
@@ -3859,6 +3894,7 @@ void BuzzRigEditor::resized() {
     stageRect_ = stageBounds.toFloat();
     synthPage_.setBounds(stageBounds);
     drivePage_.setBounds(stageBounds);
+    namPage_.setBounds(stageBounds);
     preFxPage_.setBounds(stageBounds);
     pitchPage_.setBounds(stageBounds);
     modPage_.setBounds(stageBounds);
@@ -4374,8 +4410,8 @@ void BuzzRigEditor::refreshStatusStrip() {
 
     using Area = BuzzRigProcessor::Area;
     static constexpr Area kAreas[SignalChainNavBar::kTabs] = { // order = SignalChainNavBar::Tab
-        Area::None, Area::PreFx, Area::Pitch, Area::Drive, Area::Mod, Area::Amp,
-        Area::Eq, Area::Cab, Area::PostFx, Area::Creative};
+        Area::PreFx, Area::Pitch, Area::None, Area::Drive, Area::Drive, Area::Mod,
+        Area::Amp,   Area::Eq,    Area::Cab,  Area::Cab,   Area::PostFx, Area::Creative}; // by SignalChainNavBar::Tab
     juce::String input = "DI " + db(processor_.getInputLevelDb());
     input << "  KEY " << (processor_.isKeyBusConnected() ? db(juce::Decibels::gainToDecibels(keyPeakHold_, -100.0f)) : juce::String("--"));
     statusStrip_.setCells({percent(processor_.getCpuLoad()) + " pk " + percent(cpuPeakHold_), latency,
@@ -4485,10 +4521,14 @@ void BuzzRigEditor::refreshAbUI() {
     };
     show(rigABtn_, ab.active == 0, emptyA, "A");
     show(rigBBtn_, ab.active == 1, emptyB, "B");
+    rigABtn_.setButtonText(emptyA ? juce::String::fromUTF8("RIG A \xc2\xb7 EMPTY") : juce::String("RIG A"));
+    rigBBtn_.setButtonText(emptyB ? juce::String::fromUTF8("RIG B \xc2\xb7 EMPTY") : juce::String("RIG B"));
     rigCopyAbBtn_.setEnabled(!ab.busy && !emptyA);
     rigCopyBaBtn_.setEnabled(!ab.busy && !emptyB);
-    const auto text = ab.busy ? juce::String("Switching...") : ab.error.isNotEmpty() ? ab.error
-                    : emptyB ? juce::String("B is empty") : emptyA ? juce::String("A is empty") : juce::String();
+    rigCopyAbBtn_.setVisible(ab.active == 0);
+    rigCopyBaBtn_.setVisible(ab.active == 1);
+    const auto text = ab.busy ? juce::String("Switching...") : ab.error;
+    presetKindLabel_.setVisible(text.isEmpty());
     if (rigAbLabel_.getText() == text)
         return;
     rigAbLabel_.setText(text, juce::dontSendNotification);
@@ -4509,6 +4549,14 @@ void BuzzRigEditor::setUiScale(int percent) {
 void BuzzRigEditor::refreshProgramUI() {
     if (processor_.getAbStatus().busy) // the name belongs to a side: when it has arrived
         return;
+    {
+        const auto user = processor_.getUserPresetStatus();
+        const auto program = processor_.getProgramStatus();
+        const bool own = user.name.isNotEmpty(), changed = own ? user.modified : program.index >= 0 && program.modified;
+        juce::String kind = own ? "USER PRESET" : program.index >= 0 ? "FACTORY" : "";
+        if (changed) kind << juce::String::fromUTF8(" \xc2\xb7 CHANGED");
+        presetKindLabel_.setText(kind, juce::dontSendNotification);
+    }
     if (const auto preset = processor_.getUserPresetStatus(); preset.name.isNotEmpty()) { // 16-ui-preset-mark
         const auto text = (preset.modified ? "* " : "") + (BuzzRigProcessor::kUserPresetPrefix + preset.name);
         if (presetBox_.getText() != text)

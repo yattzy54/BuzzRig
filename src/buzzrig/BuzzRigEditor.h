@@ -104,6 +104,7 @@ private:
 
     void paintCanvas(juce::Graphics& g);
     void paintDriveStage(juce::Graphics& g);
+    void paintNamStage(juce::Graphics& g);
     void paintPreFxStage(juce::Graphics& g);
     void updateCompMeter();
     void paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
@@ -264,9 +265,10 @@ private:
     juce::TextButton presetPrevBtn_{"<"};
     juce::TextButton presetNextBtn_{">"};
     juce::ComboBox presetBox_;
+    juce::Label presetKindLabel_; // FACTORY or USER PRESET, and CHANGED
 
     // 24-rig-ab: the two sides of the whole rig, below the preset
-    juce::TextButton rigABtn_{"RIG A"}, rigBBtn_{"RIG B"}, rigCopyAbBtn_{"A > B"}, rigCopyBaBtn_{"B > A"};
+    juce::TextButton rigABtn_{"RIG A"}, rigBBtn_{"RIG B"}, rigCopyAbBtn_{"COPY TO B"}, rigCopyBaBtn_{"COPY TO A"};
     juce::Label rigAbLabel_;
     void refreshAbUI();
     // 16-ui-rig-safe: a copy over a rig in use is asked for first
@@ -513,6 +515,7 @@ private:
     juce::Component& driveMain_ = drivePages_.page(0);
     juce::Component& ampMain_ = ampPages_.page(0);
     juce::Component& cabMain_ = cabPages_.page(0);
+    juce::Component namPage_; // the Pedal NAM; CAB pages 2 and 3 are the IR tab
     juce::Component& eqMain_ = eqPages_.page(0);
 
     // POST-FX pages and the Tremolo card (23-tremolo)
