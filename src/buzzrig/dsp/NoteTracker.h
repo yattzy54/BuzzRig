@@ -29,9 +29,12 @@
 //
 // Limits: monophonic only. A root+fifth power chord reports the root; other chords give no note
 // or an arbitrary one (possibly below the lowest chord note). Fundamental range
-// minHz..maxHz; the first NoteOn after a pick is not earlier than minAttackMs; re-picking the same
-// note is re-triggered only if the new attack stands out from the last 24 ms in level (attackRatio)
-// or in pick noise (pickRatio); legato-like soft re-picks keep the voice.
+// minHz..maxHz; the first NoteOn after a pick is not earlier than minAttackMs and attackPeriods periods.
+//
+// Re-picks of a sounding note. A pick stands out from the last 24 ms in level (attackRatio) or in pick
+// noise (pickRatio). A soft one has only a small burst above 2 kHz (softPickRatio): it counts if the
+// waveform also stops repeating with the old period (softPickDip), so finger noise over a ringing string
+// does not re-trigger. A re-pick near the sounding pitch is the same note (sameNote).
 //
 // Audio thread: process() and reset() do not allocate, lock or do I/O. The callback must obey
 // the same rules. Not thread safe: one thread at a time.
@@ -53,13 +56,20 @@ public:
         float closeThreshold = 0.0025f;   // -52 dBFS
         float onConfidence = 0.87f;       // needed to start or change a note
         float holdConfidence = 0.70f;     // needed to keep a note
-        float minAttackMs = 40.0f;        // time after a pick before a note may start
+        float minAttackMs = 28.0f;        // time after a pick before a note may start
+        float attackPeriods = 2.0f;       // ... and at least this many periods of the note
         float releaseHoldMs = 40.0f;      // unreliable estimate tolerated this long
         float harmonicConfirmMs = 56.0f;  // octave/twelfth jump without a pick
         float dyadFloor = 0.01f;          // power-chord rule (partials 1+5+7 below this share); 0 = off
         int dyadPeriods = 3;              // longest analysis of that rule
         float attackRatio = 1.4f;         // pick: peak rise over the previous 24 ms
         float pickRatio = 2.5f;           // pick: same for the first difference (pick transient); 0 = off
+        float softPickRatio = 1.3f;       // soft re-pick: same for the band above 2 kHz; 0 = off
+        float softPickDip = 0.93f;        // ... and the old period must stop fitting: NSDF dips below this
+        float sameNote = 0.5f;            // re-pick within this many semitones of the sounding pitch is the same note
+        float sameConfidence = 0.77f;     // ... and needs only this confidence
+        float restartRatio = 4.0f;        // the pick was only a touch of the string if a stroke this much louder
+        float restartAfterMs = 16.0f;     // ... follows, not sooner than this: the attack counts from the stroke
     };
 
     enum class EventType { NoteOn, NoteOff, Pitch };
@@ -96,10 +106,12 @@ public:
         minLag_ = std::max(2, static_cast<int>(decSr_ / cfg_.maxHz));
         minWindow_ = static_cast<int>(decSr_ * 0.008);
         hop_ = std::max(16, static_cast<int>(std::lround(sr_ * 0.004)));
+        edgeLag_ = std::clamp(static_cast<int>(std::lround(sr_ / 48000.0)), 1, 4);
         hpR_ = static_cast<float>(std::exp(-2.0 * kPi * 25.0 / sr_));
         const double lpHz = std::min(2000.0, sr_ * 0.2);
         lp_[0].setLowPass(sr_, lpHz, 0.541196);
         lp_[1].setLowPass(sr_, lpHz, 1.306563);
+        noise_.setHighPass(sr_, std::min(2000.0, sr_ * 0.2), 0.7071);
         reset();
     }
 
@@ -108,7 +120,14 @@ public:
         dec_.fill(0.0f);
         peaks_.fill(0.0f);
         edges_.fill(0.0f);
+        noises_.fill(0.0f);
+        past_.fill(0.0f);
         hopEdge_ = refEdge_ = 0.0f;
+        hopNoise_ = refNoise_ = 0.0f;
+        noise_.clear();
+        soft_ = false;
+        dip_ = 1.0f;
+        steadyMidi_ = 0.0f;
         lp_[0].clear();
         lp_[1].clear();
         hpX_ = hpY_ = 0.0f;
@@ -135,16 +154,18 @@ public:
             float x = mono[i];
             if (!(std::abs(x) < 64.0f)) // NaN / Inf / garbage must not poison the filters
                 x = 0.0f;
-            const float prevY = hpY_;
             const float y = x - hpX_ + hpR_ * hpY_;
             hpX_ = x;
             hpY_ = y;
             const float mag = std::abs(y);
             hopPeak_ = std::max(hopPeak_, mag);
-            const float edge = std::abs(y - prevY);
+            const float edge = std::abs(y - past_[static_cast<size_t>(time_ & 3)]); // over 1/48000 s at any rate
+            past_[static_cast<size_t>((time_ + edgeLag_) & 3)] = y;
             hopEdge_ = std::max(hopEdge_, edge);
+            const float noise = std::abs(noise_.tick(y));
+            hopNoise_ = std::max(hopNoise_, noise);
             if (hopAttackAt_ < 0
-                && (mag > std::max(cfg_.attackRatio * refPeak_, cfg_.openThreshold) || isPickEdge(edge)))
+                && (mag > std::max(cfg_.attackRatio * refPeak_, cfg_.openThreshold) || isPickEdge(edge) || isSoftPick(noise)))
                 hopAttackAt_ = time_;
 
             const float f = lp_[1].tick(lp_[0].tick(y));
@@ -177,6 +198,15 @@ private:
             const double a0 = 1.0 + al;
             b0 = static_cast<float>((1.0 - c) * 0.5 / a0);
             b1 = 2.0f * b0;
+            b2 = b0;
+            a1 = static_cast<float>(-2.0 * c / a0);
+            a2 = static_cast<float>((1.0 - al) / a0);
+        }
+        void setHighPass(double sr, double hz, double q) noexcept {
+            const double w = 2.0 * kPi * hz / sr, c = std::cos(w), al = std::sin(w) / (2.0 * q);
+            const double a0 = 1.0 + al;
+            b0 = static_cast<float>((1.0 + c) * 0.5 / a0);
+            b1 = -2.0f * b0;
             b2 = b0;
             a1 = static_cast<float>(-2.0 * c / a0);
             a2 = static_cast<float>((1.0 - al) / a0);
@@ -357,6 +387,8 @@ private:
         candMidi_ = 0.0f;
     }
 
+    float soundingMidi() const noexcept { return 69.0f + 12.0f * std::log2(std::max(1.0f, state_.frequencyHz) / cfg_.a4Hz); }
+
     void accumulate(float midi) noexcept {
         candCount_ = (candCount_ > 0 && std::abs(midi - candMidi_) < 0.6f) ? candCount_ + 1 : 1;
         candMidi_ = midi;
@@ -402,11 +434,18 @@ private:
 
     template <typename Callback>
     void start(int offset, const Estimate& est, bool legato, Callback& onEvent) noexcept {
+        // A pick bends the string sharp: with a guitar tuned off A440 the same note may round to its
+        // neighbour. A re-pick near the pitch that sounded is numbered by that settled pitch.
+        const bool same = !legato && state_.active && std::abs(est.midi - soundingMidi()) < cfg_.sameNote;
+        if (!same)
+            steadyMidi_ = est.midi;
+        const bool keep = same && std::abs(steadyMidi_ - static_cast<float>(state_.midiNote)) < 0.55f;
+        const int number = keep ? state_.midiNote : static_cast<int>(std::lround(steadyMidi_));
         release(offset, onEvent);
         state_.active = true;
-        state_.midiNote = static_cast<int>(std::lround(est.midi));
+        state_.midiNote = number;
         voiceDyad_ = est.dyad;
-        pending_ = false;
+        pending_ = soft_ = false;
         lastGood_ = time_;
         clearCandidate();
         emit(EventType::NoteOn, offset, est, legato, onEvent);
@@ -416,15 +455,25 @@ private:
         return cfg_.pickRatio > 0.0f && edge > std::max(cfg_.pickRatio * refEdge_, 0.5f * cfg_.openThreshold);
     }
 
+    bool isSoftPick(float noise) const noexcept {
+        return cfg_.softPickRatio > 0.0f && noise > std::max(cfg_.softPickRatio * refNoise_, 0.05f * cfg_.openThreshold);
+    }
+
     template <typename Callback>
     void analyseHop(int offset, Callback& onEvent) noexcept {
         // Level and attack on the unfiltered-band peaks.
         const float peak = hopPeak_;
         const bool picked = peak > cfg_.attackRatio * refPeak_
             || (isPickEdge(hopEdge_) && peak > 0.3f * refPeak_);
-        if (peak > cfg_.openThreshold && picked && time_ - attackTime_ > samples(50.0f)) {
+        // A soft pick only re-triggers a sounding voice, and only if the waveform breaks (see below).
+        const bool softPicked = !picked && state_.active && !pending_ && isSoftPick(hopNoise_) && peak > 0.3f * refPeak_;
+        const bool free = time_ - attackTime_ > samples(50.0f);
+        const bool restarted = pending_ && !free && time_ - attackTime_ > samples(cfg_.restartAfterMs) && peak > cfg_.restartRatio * refPeak_;
+        if (peak > cfg_.openThreshold && (restarted || (picked && (free || soft_)) || (softPicked && free && !soft_))) {
             attackTime_ = hopAttackAt_ >= 0 ? hopAttackAt_ : time_;
-            pending_ = true;
+            pending_ = picked || restarted;
+            soft_ = softPicked;
+            dip_ = 1.0f;
             clearCandidate();
         }
         for (int k = kPeakHops - 1; k > 0; --k)
@@ -439,20 +488,40 @@ private:
         edges_[0] = hopEdge_;
         refEdge_ = *std::max_element(edges_.begin(), edges_.end());
         hopEdge_ = 0.0f;
+        for (int k = kPeakHops - 1; k > 0; --k)
+            noises_[static_cast<size_t>(k)] = noises_[static_cast<size_t>(k - 1)];
+        noises_[0] = hopNoise_;
+        refNoise_ = *std::max_element(noises_.begin(), noises_.end());
+        hopNoise_ = 0.0f;
 
         if (refPeak_ < (state_.active ? cfg_.closeThreshold : cfg_.openThreshold)) {
             release(offset, onEvent);
-            pending_ = false;
+            pending_ = soft_ = false;
             state_.confidence = 0.0f;
             clearCandidate();
             return;
         }
 
         Estimate est = analyse();
-        const bool settled = time_ - attackTime_ >= samples(cfg_.minAttackMs);
+        const int64_t age = time_ - attackTime_;
+        const bool settled = est.hz > 0.0f && age >= samples(cfg_.minAttackMs)
+            && age >= static_cast<int64_t>(cfg_.attackPeriods * sr_ / est.hz);
+        if (soft_) {
+            if (!state_.active || age > samples(50.0f)) {
+                soft_ = false;
+            } else {
+                const int lag = std::min(kFullSize / 2 - 1, static_cast<int>(std::lround(sr_ / static_cast<double>(state_.frequencyHz))));
+                dip_ = std::min(dip_, nsdf(full_, fullPos_, lag, std::max(lag, minWindow_ * factor_), std::max(1, factor_ / 2)));
+                if (dip_ < cfg_.softPickDip) {
+                    soft_ = false;
+                    pending_ = true;
+                }
+            }
+        }
 
         if (!state_.active || pending_) {
-            if (settled && est.confidence >= cfg_.onConfidence) {
+            const bool same = state_.active && std::abs(est.midi - soundingMidi()) < cfg_.sameNote;
+            if (settled && est.confidence >= (same ? cfg_.sameConfidence : cfg_.onConfidence)) {
                 accumulate(est.midi);
                 // A voice that faded out must not come back an octave away without a pick.
                 const bool doubtful = !pending_ && releasedNote_ >= 0
@@ -477,6 +546,7 @@ private:
         if (est.confidence >= cfg_.holdConfidence && std::abs(delta) <= 0.7f) {
             clearCandidate();
             lastGood_ = time_;
+            steadyMidi_ += 0.1f * (est.midi - steadyMidi_); // about 40 ms
             emit(EventType::Pitch, offset, est, false, onEvent);
             return;
         }
@@ -502,11 +572,17 @@ private:
     int factor_ = 4, minLag_ = 8, maxLag_ = 268, minWindow_ = 96, hop_ = 192;
     float hpR_ = 0.997f, hpX_ = 0.0f, hpY_ = 0.0f;
     std::array<Biquad, 2> lp_{};
+    std::array<float, 4> past_{};
+    int edgeLag_ = 1;
     std::array<float, kFullSize> full_{};
     std::array<float, kDecSize> dec_{};
     std::array<float, kMaxLag + 2> curve_{};
-    std::array<float, kPeakHops> peaks_{}, edges_{};
-    float hopEdge_ = 0.0f, refEdge_ = 0.0f;
+    std::array<float, kPeakHops> peaks_{}, edges_{}, noises_{};
+    float hopEdge_ = 0.0f, refEdge_ = 0.0f, hopNoise_ = 0.0f, refNoise_ = 0.0f;
+    Biquad noise_{};
+    float steadyMidi_ = 0.0f; // smoothed pitch of the voice
+    float dip_ = 1.0f;     // lowest fit of the old period since a soft pick
+    bool soft_ = false;    // soft pick waiting for that dip
     int fullPos_ = 0, decPos_ = 0, decCount_ = 0, hopCount_ = 0;
     float hopPeak_ = 0.0f, refPeak_ = 0.0f;
     int64_t time_ = 0, hopAttackAt_ = -1, attackTime_ = 0, lastGood_ = 0;

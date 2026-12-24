@@ -1,5 +1,8 @@
 // Stage 18: NoteTracker against the existing ChromaticTuner, on synthetic notes and local DI.
 // Usage: buzzrig_note_tracker_eval [di.wav ...]
+//        buzzrig_note_tracker_eval --labels labels.tsv [--only 1,2,4] a.wav b.wav ...
+//          Hand-checked labels (18-di-labels): wav number k is excerpt k. New notes, repeats and slurs apart.
+//          NT_LIST=1 prints every note. File names are never printed.
 // DI has no hand labels: the reference is an offline, centred 80 ms YIN (pseudo-labels).
 #include "buzzrig/dsp/BuzzRigEffects.h"
 #include "buzzrig/dsp/NoteTracker.h"
@@ -10,6 +13,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <string>
 
 using buzzrig::NoteTracker;
 using buzzrig::ChromaticTuner;
@@ -23,6 +27,19 @@ struct Track {
     std::vector<std::pair<double, int>> ons; // time, note
 };
 
+static void tune(NoteTracker::Config& cfg) {
+    auto env = [](const char* n, float& v) { if (const char* e = std::getenv(n)) v = float(std::atof(e)); };
+    env("NT_SOFT", cfg.softPickRatio);
+    env("NT_DIP", cfg.softPickDip);
+    env("NT_MIN", cfg.minAttackMs);
+    env("NT_PERIODS", cfg.attackPeriods);
+    env("NT_SAME", cfg.sameNote);
+    env("NT_SCONF", cfg.sameConfidence);
+    env("NT_RESTART", cfg.restartRatio);
+    env("NT_AFTER", cfg.restartAfterMs);
+    env("NT_CONF", cfg.onConfidence);
+}
+
 static Track runTracker(const std::vector<float>& x, double sr) {
     auto t = std::make_unique<NoteTracker>();
     NoteTracker::Config cfg;
@@ -30,6 +47,7 @@ static Track runTracker(const std::vector<float>& x, double sr) {
     if (const char* v = std::getenv("NT_PER")) cfg.dyadPeriods = std::atoi(v);
     if (const char* v = std::getenv("NT_ATT")) cfg.attackRatio = float(std::atof(v));
     if (const char* v = std::getenv("NT_PICK")) cfg.pickRatio = float(std::atof(v));
+    tune(cfg);
     t->prepare(sr, cfg);
     Track out;
     const int step = static_cast<int>(std::lround(kStep * sr));
@@ -290,7 +308,161 @@ static void cpu() {
     }
 }
 
+// ---- Hand-checked labels ----
+struct Label { std::string source, type; double start = 0, end = 0; int midi = 0; };
+struct Onsets {
+    int n = 0, missed = 0;
+    std::vector<double> ms;
+    void add(const Onsets& o) { n += o.n; missed += o.missed; ms.insert(ms.end(), o.ms.begin(), o.ms.end()); }
+    // Quantile over ALL notes: a missed one counts as infinitely late (-1 = the quantile is a miss).
+    double all(double p) const {
+        auto v = ms; std::sort(v.begin(), v.end());
+        const size_t k = size_t(std::max(1.0, std::ceil(p * n))) - 1;
+        return k < v.size() ? v[k] : -1.0;
+    }
+    double caught(double p) const {
+        if (ms.empty()) return -1;
+        auto v = ms; std::sort(v.begin(), v.end());
+        return v[size_t(std::max(1.0, std::ceil(p * v.size()))) - 1];
+    }
+    int within(double limit) const { return int(std::count_if(ms.begin(), ms.end(), [&](double v) { return v <= limit; })); }
+};
+struct LabelScore {
+    Onsets type[4]; // new, repeat, legato, unsure
+    int ons = 0, extraSame = 0, extraOctave = 0, extraOther = 0;
+    Stats frames, low, loose; // loose: every frame against the label, no reference pitch
+    double seconds = 0;
+    void add(const LabelScore& o) {
+        for (int i = 0; i < 4; ++i) type[i].add(o.type[i]);
+        ons += o.ons; extraSame += o.extraSame; extraOctave += o.extraOctave; extraOther += o.extraOther;
+        frames.add(o.frames); loose.add(o.loose); low.add(o.low); seconds += o.seconds;
+    }
+    void print(const char* name) const {
+        static const char* kNames[] = { "new", "repeat", "legato", "unsure" };
+        std::printf("%s (%.1f s)\n", name, seconds);
+        Onsets picks = type[0];
+        picks.add(type[1]);
+        auto row = [](const char* what, const Onsets& o) {
+            if (o.n > 0)
+                std::printf("  %-10s n %3d missed %3d within60 %3d | p50/p95 of all %6.1f/%6.1f | of caught %6.1f/%6.1f ms\n",
+                            what, o.n, o.missed, o.within(60.0), o.all(0.5), o.all(0.95), o.caught(0.5), o.caught(0.95));
+        };
+        for (int i = 0; i < 4; ++i) row(kNames[i], type[i]);
+        row("new+repeat", picks);
+        std::printf("  NoteOn %d, unlabelled: same pitch %d, octave/twelfth %d, other %d\n", ons, extraSame, extraOctave, extraOther);
+        auto f = [](const char* what, const Stats& s) {
+            const double n = s.frames ? s.frames / 100.0 : 1.0;
+            std::printf("  %-10s n %5lld within35c %6.2f%% silent %5.2f%% octave %5.2f%% other %5.2f%%\n",
+                        what, s.frames, s.good / n, s.silent / n, s.octave / n, s.other / n);
+        };
+        f("frames", frames);
+        f("A1+B1", low);
+        f("raw label", loose); // +-70 cents
+    }
+};
+
+static LabelScore labelled(const juce::File& file, const std::vector<Label>& notes, int number) {
+    LabelScore out;
+    juce::WavAudioFormat wav;
+    std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(file.createInputStream().release(), true));
+    if (reader == nullptr || notes.empty()) { std::printf("excerpt %d: cannot read\n", number); return out; }
+    const double sr = reader->sampleRate;
+    const double t0 = std::max(0.0, notes.front().start - 1.0); // 1 s of the recording before the first label
+    const auto from = juce::int64(t0 * sr);
+    const int count = int(std::min<juce::int64>(juce::int64((notes.back().end - t0 + 0.3) * sr), reader->lengthInSamples - from));
+    juce::AudioBuffer<float> buf(int(reader->numChannels), count);
+    reader->read(&buf, 0, count, from, true, true);
+    const std::vector<float> x(buf.getReadPointer(0), buf.getReadPointer(0) + count);
+    const auto tr = runTracker(x, sr);
+    const bool list = std::getenv("NT_LIST") != nullptr;
+    out.seconds = notes.back().end - notes.front().start;
+
+    // Each label takes the first unused NoteOn of its pitch between itself (-10 ms) and the next label.
+    std::vector<char> used(tr.ons.size(), 0);
+    for (size_t i = 0; i < notes.size(); ++i) {
+        const auto& l = notes[i];
+        const int k = l.type == "new" ? 0 : l.type == "repeat" ? 1 : l.type == "legato" ? 2 : 3;
+        const double a = l.start - t0;
+        double stop = l.end - t0;
+        if (i + 1 < notes.size()) stop = std::min(stop + 0.03, notes[i + 1].start - t0); // a slurred-in tail
+        double ms = -1;
+        for (size_t e = 0; e < tr.ons.size(); ++e)
+            if (!used[e] && tr.ons[e].first >= a - 0.01 && tr.ons[e].first < stop && tr.ons[e].second == l.midi) {
+                used[e] = 1;
+                ms = (tr.ons[e].first - a) * 1000.0;
+                break;
+            }
+        ++out.type[k].n;
+        if (ms > -900 && ms != -1) out.type[k].ms.push_back(ms); else ++out.type[k].missed;
+        if (list) std::printf("    %d %8.3f %3d %-7s %s%.1f\n", number, l.start, l.midi, l.type.c_str(), ms == -1 ? "MISSED " : "", ms);
+
+        // Frames from 60 ms after the label. The label gives the octave, offline YIN the exact pitch.
+        for (double t = a + 0.06; t < l.end - t0 - 0.01; t += kStep) {
+            const size_t f = size_t(t / kStep);
+            const double mid = f * kStep;
+            if (f < tr.midi.size()) // 70 cents scaled to the 35 of Stats::frame
+                out.loose.frame(tr.midi[f] < 0 ? -1.0
+                                : std::abs(tr.midi[f] - l.midi) <= 0.7 ? double(l.midi) : tr.midi[f], l.midi);
+            double ref = 0;
+            bool steady = true;
+            for (double d : { -0.02, 0.02, 0.0 }) {
+                const double y = reference(x, sr, long((mid + d) * sr));
+                ref = y < 0 ? -1 : y + 12.0 * std::round((l.midi - y) / 12.0);
+                if (ref < 0 || std::abs(ref - l.midi) > 0.7) { steady = false; break; }
+            }
+            if (!steady || f >= tr.midi.size()) continue;
+            out.frames.frame(tr.midi[f], ref);
+            if (l.midi == 33 || l.midi == 35) out.low.frame(tr.midi[f], ref);
+        }
+    }
+    for (size_t e = 0; e < tr.ons.size(); ++e) {
+        const double t = tr.ons[e].first + t0;
+        if (t < notes.front().start || t >= notes.back().end) continue;
+        ++out.ons;
+        if (used[e]) continue;
+        // Compared with the label at this time and, just after a change, with the one before.
+        double d = 1000;
+        for (const auto& l : notes)
+            if (t >= l.start && t < l.end + 0.04 && std::abs(tr.ons[e].second - l.midi) < d)
+                d = std::abs(tr.ons[e].second - l.midi);
+        const bool octave = d == 12 || d == 19 || d == 24;
+        ++(d == 0 ? out.extraSame : octave ? out.extraOctave : out.extraOther);
+        if (list) std::printf("    %d %8.3f %3d EXTRA (%s)\n", number, t, tr.ons[e].second, d == 0 ? "same" : octave ? "octave" : "other");
+    }
+    return out;
+}
+
+static int runLabels(int argc, char** argv) {
+    juce::StringArray lines;
+    juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]).readLines(lines);
+    std::vector<Label> all;
+    for (int i = 1; i < lines.size(); ++i) {
+        const auto c = juce::StringArray::fromTokens(lines[i], "\t", "");
+        if (c.size() >= 6 && c[5].trim() == "1")
+            all.push_back({ c[0].toStdString(), c[4].toStdString(), c[1].getDoubleValue(), c[2].getDoubleValue(), c[3].getIntValue() });
+    }
+    int first = 3;
+    juce::StringArray only;
+    if (argc > 4 && juce::String(argv[3]) == "--only") { only = juce::StringArray::fromTokens(argv[4], ",", ""); first = 5; }
+    LabelScore total;
+    for (int i = first; i < argc; ++i) {
+        const int number = i - first + 1;
+        if (!only.isEmpty() && !only.contains(juce::String(number))) continue;
+        const auto file = juce::File::getCurrentWorkingDirectory().getChildFile(argv[i]);
+        std::vector<Label> notes;
+        for (const auto& l : all)
+            if (file.getFileName() == juce::String(l.source)) notes.push_back(l);
+        const auto s = labelled(file, notes, number);
+        s.print(("excerpt " + std::to_string(number)).c_str());
+        total.add(s);
+    }
+    total.print("TOTAL");
+    return 0;
+}
+
 int main(int argc, char** argv) {
+    if (argc > 3 && juce::String(argv[1]) == "--labels")
+        return runLabels(argc, argv);
     cpu();
     synthetic();
     Stats a, b, lowA, lowB;

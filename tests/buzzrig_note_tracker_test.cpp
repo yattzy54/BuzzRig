@@ -265,6 +265,90 @@ int main() {
             CHECK(ons == 8, "re-picks %s midi %d: %d NoteOn of 8", timbre.name, midi, ons);
         }
 
+    // 5d. Soft up-strokes over a string that keeps ringing (18-tracker-latency): no level jump, only a new
+    // phase and a little pick noise. Every one re-triggers. Such noise without a new
+    // stroke does not. Louder noise is a pick by the older pickRatio rule.
+    for (double sr : { 44100.0, 48000.0, 96000.0 })
+        for (int midi : { 33, 35, 42, 52 }) {
+            const double f = hz(midi), step = 0.17;
+            const double c = std::exp(-2 * kPi * 6000.0 / sr);
+            const int picks = 12;
+            for (bool stroke : { true, false }) {
+                std::vector<float> x(static_cast<size_t>((0.1 + picks * step + 0.4) * sr), 0.0f);
+                std::mt19937 rng(11);
+                std::uniform_real_distribution<double> white(-1.0, 1.0);
+                double n1 = 0, n2 = 0; // noise around 6 kHz, the same at every rate
+                for (size_t i = 0; i < x.size(); ++i) {
+                    const double t = static_cast<double>(i) / sr - 0.1;
+                    if (t < 0 || t > picks * step) continue;
+                    const int k = std::min(picks - 1, static_cast<int>(t / step));
+                    const double age = t - k * step;
+                    const double level = 0.2 * (k % 2 == 0 ? std::exp(-age / 0.4) : 0.62 * std::exp(-age / 0.4));
+                    // Phase of the new stroke, reached within 3 ms; without strokes the phase just runs on.
+                    const double turn = stroke ? 0.37 * (k - 1 + std::min(1.0, age / 0.003)) : 0.0;
+                    const double decay = stroke ? level : 0.2 * std::exp(-t / 1.5);
+                    double v = 0;
+                    for (int h = 1; h <= 8; ++h) v += std::sin(2 * kPi * h * (f * t + turn)) / h;
+                    n1 += (1 - c) * (white(rng) * std::sqrt(sr / 48000.0) - n1);
+                    n2 += (1 - c) * (n1 - n2);
+                    v *= std::min(1.0, (picks * step - t) / 0.005); // the end is not a click
+                    x[i] = static_cast<float>(decay * v * 0.5 + (age < 0.004 ? (stroke ? 0.07 : 0.045) * decay * (n1 - n2) : 0.0));
+                }
+                NoteTracker local;
+                local.prepare(sr);
+                int ons = 0, wrong = 0;
+                double worst = 0;
+                const auto events = run(local, x, 256);
+                checkPairs(events, true, "soft re-picks");
+                for (const auto& v : events)
+                    if (v.e.type == Type::NoteOn) {
+                        ++ons;
+                        wrong += v.e.midiNote != midi;
+                        const double t = v.at / sr - 0.1;
+                        worst = std::max(worst, t - std::floor(t / step) * step);
+                    }
+                CHECK(ons == (stroke ? picks : 1) && wrong == 0, "soft re-picks %s midi %d %.0f Hz: %d NoteOn of %d, wrong %d",
+                      stroke ? "strokes" : "noise only", midi, sr, ons, stroke ? picks : 1, wrong);
+                CHECK(worst <= 0.055, "soft re-picks midi %d %.0f Hz: worst %.1f ms", midi, sr, worst * 1000.0);
+            }
+        }
+
+    // 5e. The pick touches the string 30 ms before the stroke: the age counts from the stroke, the note is right.
+    {
+        std::vector<float> x = render({ { 0.1, 0.6, 52 }, { 0.6, 1.1, 57 } }, kTimbres[0], 48000.0, 1.4);
+        std::mt19937 rng(5);
+        std::uniform_real_distribution<float> white(-0.15f, 0.15f);
+        for (size_t i = 0; i < 1440; ++i) // the touch mutes the old note
+            x[static_cast<size_t>(0.57 * 48000) + i] = i < 200 ? white(rng) : 0.01f * white(rng);
+        tracker->reset();
+        int ons = 0;
+        for (const auto& v : run(*tracker, x, 512))
+            if (v.e.type == Type::NoteOn && ++ons == 2) {
+                CHECK(v.e.midiNote == 57, "touch before the stroke: note %d", v.e.midiNote);
+                CHECK(std::abs((v.at - v.e.onsetAge) / 48000.0 - 0.6) < 0.005, "touch before the stroke: attack at %.4f",
+                      (v.at - v.e.onsetAge) / 48000.0);
+            }
+        CHECK(ons == 2, "touch before the stroke: %d NoteOn", ons);
+    }
+
+    // 5f. A guitar 40 cents sharp, each pick starts another 30 cents sharp: one note number.
+    {
+        std::vector<float> x(static_cast<size_t>(2.2 * 48000), 0.0f);
+        double phase = 0;
+        for (size_t i = 4800; i < x.size() - 9600; ++i) {
+            const double age = std::fmod(static_cast<double>(i - 4800) / 48000.0, 0.25);
+            phase += hz(42.4 + 0.3 * std::exp(-age / 0.03)) / 48000.0;
+            double v = 0;
+            for (int h = 1; h <= 8; ++h) v += std::sin(2 * kPi * h * phase) / h;
+            x[i] = static_cast<float>(0.15 * std::exp(-age / 0.1) * v);
+        }
+        tracker->reset();
+        int ons = 0, wrong = 0;
+        for (const auto& v : run(*tracker, x, 512))
+            if (v.e.type == Type::NoteOn && ++ons > 1) wrong += v.e.midiNote != 42; // the first one has no history
+        CHECK(ons >= 7 && wrong == 0, "sharp attack: %d NoteOn, %d of them another note", ons, wrong);
+    }
+
     // 6. Block-size invariance, including random lengths and one huge block.
     {
         const auto x = render(scenarios[2].notes, kTimbres[1], 48000.0, scenarios[2].seconds);
