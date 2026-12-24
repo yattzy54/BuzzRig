@@ -221,7 +221,7 @@ private:
         std::unique_ptr<juce::dsp::Convolution> active, fading;
         std::atomic<juce::dsp::Convolution*> incoming{nullptr};
         std::array<std::atomic<juce::dsp::Convolution*>, 2> retired{};
-        juce::LinearSmoothedValue<float> fade; // gain of `fading`, 1 -> 0
+        juce::LinearSmoothedValue<float> fade; // output gain of `fading`, 1 -> 0; the input of `active` gets 1 - fade
         std::atomic<bool> hasIr{false};        // set after `incoming`; the slot counts as off without it
 
         // Audio thread. A slot fades in at its input (then neither its delay nor its IR can start with a step) and

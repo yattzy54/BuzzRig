@@ -7,7 +7,7 @@
 //     other; saved and opened again: the same bytes of state and the same output bit for bit, 44.1/48/96 kHz (S);
 //   * a missing or broken file: that slot is silent, the others play as with it switched off, bit for bit; the reason, the link and the
 //     entry in MISSING FILES are there, and the file is taken again when it is back (M);
-//   * pick, clear, On, Mute, Solo under a 110 Hz sine: largest sample step <= 1.1 x the largest one of the steady renders before and
+//   * pick, clear, On, Mute, Solo at 12 points of a 110 Hz sine: largest sample step <= 1.1 x the largest one of the steady renders before and
 //     after; no operator new or delete in processBlock; afterwards within 1e-6 of an instance that always was like that (C);
 //   * a slot that is off or muted runs no convolution once it has rung out (C);
 //   * sides A/B, an older session over a playing instance, a factory program: nothing of C..F is left where it does not belong (R).
@@ -452,22 +452,26 @@ void changes(const juce::MemoryBlock& state) {
             };
             const auto from = steady(false), to = steady(true);
             const double limit = std::max(maxStep(from, 48000, from.size()), maxStep(to, 48000, to.size()));
-            BuzzRigProcessor p;
-            load(p, state);
-            if (c.before) c.before(p);
-            settle(p);
-            Player player(p, 48000.0, block, sine);
-            player.run(24000 + 37 * block);
-            c.act(p);
-            player.runUntilLoaded();
-            if (player.pos < 96000) player.run(static_cast<int>(96000 - player.pos));
-            const auto step = maxStep(player.out, 24000, player.out.size()) / limit;
-            if (step > worst) { worst = step; where = c.name; }
-            player.out.resize(to.size());
-            worstRest = std::max(worstRest, maxDiff(player.out, to, 2 * 84000));
+            // The new sound starts with the block after act(), and the size of a step depends on the sine there: the file is in before
+            // that block, however long it took to load, and the block starts at 12 points of half a period (the other half is its mirror).
+            for (int point = 0; point < 12; ++point) {
+                BuzzRigProcessor p;
+                load(p, state);
+                if (c.before) c.before(p);
+                settle(p);
+                Player player(p, 48000.0, block, sine);
+                const int at = 26368 + juce::roundToInt(point * 48000.0 / 110.0 / 24.0);
+                player.run(at);
+                c.act(p);
+                if (!pump(p, [&] { return !cabPending(p); })) check(false, "C0 the file is in", c.name);
+                player.run(point == 0 ? 96000 - at : 14400);
+                const auto step = maxStep(player.out, 24000, player.out.size()) / limit;
+                if (step > worst) { worst = step; where = juce::String(c.name) + ", point " + juce::String(point); }
+                if (point == 0) worstRest = std::max(worstRest, maxDiff(player.out, to, 2 * 84000));
+            }
         }
         const auto tag = ", block " + juce::String(block);
-        check(worst <= 1.1, "C1 nine changes under a sine: no click" + tag, juce::String(worst, 4) + " " + where);
+        check(worst <= 1.1, "C1 nine changes at 12 points of a sine: no click" + tag, juce::String(worst, 4) + " " + where);
         check(worstRest <= 1.0e-6, "C2 and then as an instance that always was like that" + tag, juce::String(worstRest, 9));
     }
     {   // many picks, in every slot, while it plays

@@ -967,16 +967,25 @@ void DualCabIR::runSlot(int index, const CabChannelParams& p, const juce::AudioB
     takeIncoming(cab);
     runs_.store(runs_.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
     const bool fading = cab.fading != nullptr;
-    if (fading)
+    if (fading) {
+        // The old convolution fades out at its output, the new one fades in at its input: it has no history, and an input that
+        // starts in the middle of a wave would put a step into its output (11-slot-click).
+        auto fade = cab.fade; // the same ramp again below, for the old one
         for (int c = 0; c < 2; ++c)
             fadeScratch_.copyFrom(c, 0, dst, c, 0, count);
+        float* in[2] = {dst.getWritePointer(0), dst.getWritePointer(1)};
+        for (int i = 0; i < count; ++i) {
+            const float g = 1.0f - fade.getNextValue();
+            in[0][i] *= g;
+            in[1][i] *= g;
+        }
+    }
 
     juce::dsp::AudioBlock<float> block(dst.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
     juce::dsp::ProcessContextReplacing<float> ctx(block);
     cab.active->process(ctx);
 
     if (fading) {
-        // The linear crossfade of juce::dsp::Convolution's own IR change, over both engines' outputs.
         juce::dsp::AudioBlock<float> old(fadeScratch_.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
         juce::dsp::ProcessContextReplacing<float> oldCtx(old);
         cab.fading->process(oldCtx);
@@ -985,7 +994,7 @@ void DualCabIR::runSlot(int index, const CabChannelParams& p, const juce::AudioB
         for (int i = 0; i < count; ++i) {
             const float g = cab.fade.getNextValue();
             for (int c = 0; c < 2; ++c)
-                out[c][i] = out[c][i] * (1.0f - g) + prev[c][i] * g;
+                out[c][i] += prev[c][i] * g;
         }
         if (!cab.fade.isSmoothing())
             retireFading(cab);
