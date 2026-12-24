@@ -14,15 +14,16 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 259** · ✅ 58 · 🟡 144 · 🔄 5 · ➡️ 0 · ⬜ 52 · ⛔ 0
+**Всего 259** · ✅ 59 · 🟡 143 · 🔄 6 · ➡️ 0 · ⬜ 51 · ⛔ 0
 
-## Сейчас в работе (5)
+## Сейчас в работе (6)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🔄 [`05-amp-swap`](TASKS.md) | 1.0 R3 | замена модели NAM в AMP под звуком |
+| 🔄 [`16-ui-creative`](TASKS.md) | 1.0 U2 | Проработать вкладку CREATIVE |
 | 🔄 [`16-ui-rig-safe`](TASKS.md) | 1.0 U1 | Защита копирования RIG A/B |
-| 🔄 [`16-ui-nam-slots`](TASKS.md) | 1.0 U2 | Четыре NAM-педали на вкладке NAM |
+| 🔄 [`16-ui-card-look`](TASKS.md) | 1.0 U2 | Прежняя отделка педалей |
 | 🔄 [`16-ui-ir-loader`](TASKS.md) | 1.0 U2 | Вкладки CAB и IR: прежний кабинет с микрофонами, простой IR loader |
 | 🔄 [`16-ui-amp-types`](TASKS.md) | 1.0 U2 | Семь типов усилителей в одном ряду |
 
@@ -47,7 +48,7 @@
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
-| ⬜ [`16-ui-look`](TASKS.md) | MVP M1 | просмотр каркаса | можно сейчас |
+| ⬜ [`16-ui-look`](TASKS.md) | MVP M1 | просмотр каркаса | 16-ui-creative |
 | ⬜ [`22-host-sats`](TASKS.md) | MVP M6 | сателлиты и вкладки BuzzRig в живом REAPER | можно сейчас |
 | ⬜ [`22-listen`](TASKS.md) | MVP M6 | прослушивание накопленных изменений BuzzRig | можно сейчас |
 | ⬜ [`18-di-labels`](TASKS.md) | 1.0 R1 | разметка нот на DI | можно сейчас |
@@ -60,7 +61,7 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (36)
+## Ждут зависимости или решения (35)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -77,7 +78,6 @@
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`16-ui-preset-mark`](TASKS.md) | 1.0 U1 | Изменения пользовательского пресета | 16-ui-rig-safe |
 | ⬜ [`24-simple-remove`](TASKS.md) | 1.0 U1 | Убрать режим SIMPLE / ADVANCED | 10-eq-bypass |
-| ⬜ [`16-ui-card-look`](TASKS.md) | 1.0 U2 | Прежняя отделка педалей | 16-ui-nam-slots |
 | ⬜ [`16-ui-tokens`](TASKS.md) | 1.0 U2 | Цвет, типографика и геометрия | 24-simple-remove |
 | ⬜ [`16-ui-pedal`](TASKS.md) | 1.0 U2 | Общий корпус и приборы OCT | 16-ui-tokens, 16-ui-card-look |
 | ⬜ [`16-ui-states`](TASKS.md) | 1.0 U2 | Причины bypass и доступность | 16-ui-pedal |
@@ -85,12 +85,12 @@
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav |
-| ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch, 16-ui-nam-slots, 05-nam-pedal-chain |
+| ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch, 05-nam-pedal-chain |
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav, 16-ui-card-look |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
 | ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 10-eq-bypass, 16-ui-boost, 16-ui-nav |
-| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch, 16-ui-card-look |
+| ⬜ [`16-ui-post`](TASKS.md) | 1.0 U4 | POST-FX и CREATIVE | 16-ui-mod-eq, 16-ui-pitch, 16-ui-card-look, 16-ui-creative |
 | ⬜ [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB, IR и восстановление файлов | 16-ui-amp-types, 16-ui-ir-loader, 16-ui-post, 16-ui-brand, 16-ui-nav |
 | ⬜ [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы | 16-ui-amp-cab, 16-ui-nav |
 | ⬜ [`16-ui-chain`](TASKS.md) | 1.5 U6 | Обзор фактической цепи | 16-ui-post, 16-ui-boost, 16-ui-gate, 16-ui-mod-eq, 16-ui-amp-cab, 16-ui-synth-controls |
@@ -343,7 +343,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 8/54 готово, 15 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 9/54 готово, 14 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -366,8 +366,9 @@
 - ✅ `16-ui-compact` — все вкладки одним экраном в прежнем каркасе, размеры для кода; живым гитаристом не проверено ([отчёт](iterations/16-ui-compact.md))
 - ✅ `16-ui-eq-look` — макеты: прежние эквалайзеры, кнопка PRE-EQ в ряду моделей, новый блок пресетов и RIG A/B, без SIMPLE и TONE3000; ответа владельца ещё нет ([отчёт](iterations/16-ui-eq-look.md))
 - ✅ `16-ui-switches` — макеты трёх видов переключателя, владелец выбрал рычажок; в JUCE не проверено ([отчёт](iterations/16-ui-switches.md))
-- 🔄 `16-ui-nam-slots` — Четыре NAM-педали на вкладке NAM (R71)
-- ⬜ `16-ui-card-look` — Прежняя отделка педалей (R72, R73)
+- ✅ `16-ui-nam-slots` — макет: четыре NAM-педали в прежней отделке, принят владельцем без полоски с рисунком ([отчёт](iterations/16-ui-nam-slots.md))
+- 🔄 `16-ui-card-look` — Прежняя отделка педалей (R72–R74)
+- 🔄 `16-ui-creative` — Проработать вкладку CREATIVE (R75)
 - 🔄 `16-ui-ir-loader` — Вкладки CAB и IR: прежний кабинет с микрофонами, простой IR loader (R62, R66, R67)
 - 🔄 `16-ui-amp-types` — Семь типов усилителей в одном ряду (R63)
 - ⬜ `16-ui-tokens` — Цвет, типографика и геометрия
