@@ -14,13 +14,12 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 274** · ✅ 68 · 🟡 161 · 🔄 5 · ➡️ 0 · ⬜ 40 · ⛔ 0
+**Всего 274** · ✅ 68 · 🟡 162 · 🔄 4 · ➡️ 0 · ⬜ 40 · ⛔ 0
 
-## Сейчас в работе (5)
+## Сейчас в работе (4)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`07-drive-chain`](TASKS.md) | 1.0 R1 | Пять педалей DRIVE одной цепочкой |
 | 🔄 [`16-post-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов POST-FX |
 | 🔄 [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты |
 | 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
@@ -74,7 +73,7 @@
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings |
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav, 20-voice-edit, 20-voice-time |
 | ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch |
-| ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav, 07-drive-chain |
+| ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
 | ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 16-ui-boost, 16-ui-nav |
@@ -211,7 +210,7 @@
 </details>
 
 <details open>
-<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/13 готово, 10 частично</summary>
+<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/13 готово, 11 частично</summary>
 
 - ✅ `07-s4` — сверка АЧХ S4 OD/DRT с Gojira X ([отчёт](iterations/07-s4.md))
 - 🟡 `07-drt-filter` — закон ручки Filter DRT; осталось: слух, хост ([отчёт](iterations/07-drt-filter.md))
@@ -223,7 +222,7 @@
 - 🟡 `07-od-small-signal` — мягкое насыщение OD; осталось: H2 на 1 кГц, 2 точки на 44,1/96 кГц, слух, хост ([отчёт](iterations/07-od-small-signal.md))
 - 🟡 `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
 - 🟡 `07-studio-drive` — выбор OD/DRT/Grind/Fuzz с кроссфейдом 15 мс, 34/34; осталось: слух, хост ([отчёт](iterations/07-studio-drive.md))
-- 🔄 `07-drive-chain` — Пять педалей DRIVE одной цепочкой, любые вместе (R99)
+- 🟡 `07-drive-chain` — Пять педалей DRIVE одной цепочкой, любые вместе (R99); осталось: слух, хост ([отчёт](iterations/07-drive-chain.md))
 - 🟡 `07-sat` — плагин `BuzzRig Grind`: 57/57; хост и слух не проверены ([отчёт](iterations/07-grind-satellite.md))
 - ⬜ `07-nam-capture` — режим «NAM capture» для Fuzz, OD, DRT и Grind
 </details>
