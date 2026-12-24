@@ -248,6 +248,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     // 16-ui-tract: module cards; PITCH and MOD have room on their only page
     pitchPage_.addAndMakeVisible(subCard_);
     modPage_.addAndMakeVisible(flangerCard_);
+    pitchPage_.addAndMakeVisible(airCard_);
     modPage_.addAndMakeVisible(preEqCard_);
     for (auto* card : {&hm2Card_, &namCaptureCard_, &pedalChainCard_}) drivePages_.page(1).addAndMakeVisible(*card);
     for (auto* card : {&namAmpCard_, &piezoCard_, &secondAmpCard_}) ampPages_.page(1).addAndMakeVisible(*card);
@@ -918,6 +919,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     for (const char* id : {"osc_wave", "cutoff", "resonance", "env_mod", "attack", "decay", "sustain", "release", "mode", "mix", "bypass", "slope", "source"})
         connectControl(synthCard_, id, (juce::String(param::kSynthPrefix) + id).toRawUTF8());
     refreshSynthCard();
+    // ---- PITCH: AIR (25-air) ----
+    connectControl(airCard_, "airMix", param::kAirMix);
+    refreshAirCard();
 
     // ---- CREATIVE: Glitch (17-glitch-int), Radio (15-radio-int) ----
     for (const auto& [control, id] : {std::pair{"mode", param::kGlitchMode}, std::pair{"rate", param::kGlitchRate}, std::pair{"grain_len", param::kGlitchGrain},
@@ -1313,7 +1317,7 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
                                        juce::Colour accent) {
     using Area = BuzzRigProcessor::Area;
     const juce::String name = area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
-    const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "Bend, OCT, SUB"
+    const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "Bend, OCT, SUB, AIR"
                                : area == Area::Drive ? "Pedal NAM, Grit, OD, Dirt, Fuzz, Saw" : "Phaser, Flanger, Chorus, Pre-EQ";
     const bool first = area == Area::PreFx || area == Area::Pitch;
     const auto ids = BuzzRigProcessor::sectionIds(area);
@@ -1397,6 +1401,13 @@ void BuzzRigEditor::refreshSubCard() {
                     && processor_.isSectionOn(BuzzRigProcessor::Area::Pitch);
     const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
     if (subCard_.getState() != state) subCard_.setState(state);
+}
+
+void BuzzRigEditor::refreshAirCard() {
+    const bool on = processor_.getAPVTS().getRawParameterValue(param::kAirMix)->load() > 0.0f
+                    && processor_.isSectionOn(BuzzRigProcessor::Area::Pitch);
+    const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
+    if (airCard_.getState() != state) airCard_.setState(state);
 }
 
 void BuzzRigEditor::refreshGlitchCard() {
@@ -2371,6 +2382,7 @@ void BuzzRigEditor::timerCallback() {
         }
         case ActiveTab::Pitch: {
             refreshSubCard();
+            refreshAirCard();
             const char* ids[] = {param::kWowOn, param::kOctOn, param::kOct1, param::kOct2, param::kOctDry};
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
             values[std::size(ids)] = processor_.isSectionOn(BuzzRigProcessor::Area::Pitch) ? 1.0f : 0.0f;
@@ -3745,6 +3757,7 @@ void BuzzRigEditor::resized() {
     for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_}) pages->layout(drivePage_.getLocalBounds());
     subCard_.setBox({928, 78, 188, 368});
     flangerCard_.setBox({24, kModCardY, 319, 396});
+    airCard_.setBox({24, 78, AirCard::kBoxW, AirCard::kBoxH}); // 25-air: left of BEND, nothing else moves
     preEqCard_.setBox({797, kModCardY, 319, 396});
     hm2Card_.setBox({24, 24, 300, 480});
     namCaptureCard_.setBox({340, 24, 368, 480});

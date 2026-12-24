@@ -696,6 +696,17 @@ target_link_libraries(buzzrig_sub_connect_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Air Mix in the real processor (v3 25-air).
+add_executable(buzzrig_air_connect_test tests/buzzrig_air_connect_test.cpp)
+target_include_directories(buzzrig_air_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_air_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_air_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # HM-2 as a mode of the Studio Drive in the real processor (v3 21-hm2).
 add_executable(buzzrig_hm2_connect_test tests/buzzrig_hm2_connect_test.cpp)
 target_include_directories(buzzrig_hm2_connect_test PRIVATE
@@ -1052,6 +1063,17 @@ target_link_libraries(buzzrig_nam_library_test PRIVATE
 # AIR MIX core (v3 25-air): the voice is the Splice engine of polypitch_dsp.
 add_executable(buzzrig_air_block_test tests/buzzrig_air_block_test.cpp)
 target_link_libraries(buzzrig_air_block_test PRIVATE polypitch_dsp)
+
+# AIR MIX as BuzzRig uses it: parameter, stage and card (v3 25-air).
+add_executable(buzzrig_air_stage_test tests/buzzrig_air_stage_test.cpp)
+target_include_directories(buzzrig_air_stage_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_air_stage_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_air_stage_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
 
 # Spectral Freeze core (v3 25-freeze). RealFFT.h uses Accelerate on macOS; no host or JUCE dependencies.
 add_executable(buzzrig_spectral_freeze_test tests/buzzrig_spectral_freeze_test.cpp)

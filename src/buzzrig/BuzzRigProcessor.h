@@ -26,6 +26,7 @@
 #include "dsp/SplicePitchEngine.h"
 #include "dsp/SubBlock.h"
 #include "dsp/SynthStage.h"
+#include "dsp/AirStage.h"
 #include "dsp/TranceGate.h"
 #include "dsp/Tremolo.h"
 #include "MidiLearn.h"
@@ -332,6 +333,7 @@ inline constexpr const char* kHm2Level     = "hm2Level";
 
 // SUB (21-sub-block): octave down below 125 Hz, taken after Gate and Transpose, added after the Cab. Section PITCH. 0 % = off.
 inline constexpr const char* kSubLevel     = "subLevel";     // 0..100 %
+inline constexpr const char* kAirMix       = "airMix";       // 25-air: 0..100 %, card/modules/AirDesc.h
 
 // EQ position (12-eq-position, R1): 0 = Pre-Cab (default, the only place of older builds), 1 = End: behind the time effects, before the
 // Doubler in its Studio position.
@@ -1010,6 +1012,7 @@ private:
     SubBlock sub_;                // 21-sub-block: capture() after Transpose, mix() after the Cab
     SynthStage synth_;            // 19-synth-int: capture() on the DI, process() between Chug and the compressor
     std::atomic<bool> resetSynth_{false};
+    AirStage air_;                // 25-air: the same two points as sub_
     std::vector<float> subGate_;  // gain of the running gate, one value per sample of the block; sized as the core's buffer
     StereoDoubler doubler_;       // Legacy position: after Cab, before Delay/Reverb
     StereoDoubler doublerEnd_;    // Studio position (12-doubler): after Delay/Reverb; the layout switch crossfades the two (10 ms each)

@@ -371,13 +371,15 @@ int main(int argc, char** argv) {
         const std::pair<const char*, Setup> rigs[] = {
             {"SUB", [](BuzzRigProcessor& p) { set(p, P::kSubLevel, 80.0f); }},
             {"Studio Gate and SUB", [](BuzzRigProcessor& p) { set(p, P::kSubLevel, 80.0f); set(p, P::kKgOn, 1.0f); set(p, P::kKgThresh, -24.0f); }},
+            {"AIR", [](BuzzRigProcessor& p) { set(p, P::kAirMix, 80.0f); }},
+            {"Studio Gate and AIR", [](BuzzRigProcessor& p) { set(p, P::kAirMix, 80.0f); set(p, P::kKgOn, 1.0f); set(p, P::kKgThresh, -24.0f); }},
             {"Tremolo, host sync", [](BuzzRigProcessor& p) { set(p, P::kPostFxSecOn, 1.0f); set(p, P::kTremOn, 1.0f); set(p, P::kTremSync, 1.0f); set(p, P::kTremDepth, 90.0f); }},
             {"Glitch", [](BuzzRigProcessor& p) { set(p, P::kGlitchBypass, 0.0f); set(p, P::kGlitchChaos, 60.0f); }},
             {"Trance Gate", [](BuzzRigProcessor& p) { set(p, P::kTgOn, 1.0f); for (int k = 1; k < 32; k += 2) set(p, P::kTgStep[k], 0.0f); }},
             {"WOW, OCT, Chug Advanced, Transpose HQ, SUB", [](BuzzRigProcessor& p) { for (auto* id : {P::kWowOn, P::kOctOn, P::kChugAdvEngine, P::kPitchHq}) set(p, id, 1.0f); set(p, P::kSubLevel, 80.0f); }}};
         for (const auto& [name, own] : rigs) {
-            // The SUB cannot wait for a main path that is earlier than its own voice; OCT makes that path late enough also without PRE.
-            const bool sub = juce::String(name).contains("SUB");
+            // SUB and AIR cannot wait for a main path that is earlier than their own voice; OCT makes that path late enough also without PRE.
+            const bool sub = juce::String(name).contains("SUB") || juce::String(name).contains("AIR");
             const Setup setup = both(own, [sub](BuzzRigProcessor& p) { if (sub) set(p, P::kOctOn, 1.0f); });
             Rig off(setup), on(both(setup, [&](BuzzRigProcessor& p) { voicesOn(p, {8, 1, 3, 15, 0, 0, 1, place}); }));
             for (auto* r : {&off, &on}) { r->head.t = song(120.0); r->render(120000, 512); }

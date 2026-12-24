@@ -325,7 +325,7 @@ juce::String pageLayout(BuzzRigEditor& editor) {
         learn->setToggleState(true, juce::sendNotificationSync);
         for (const auto& t : layer->targets()) {
             const auto a = editor.getLocalArea(layer, t.area);
-            if (t.paramId.startsWith("preEq") || t.paramId.startsWith("flanger_") || t.paramId.startsWith("hm2") || t.paramId == "subLevel" || t.paramId == "eqPosition"
+            if (t.paramId.startsWith("preEq") || t.paramId.startsWith("flanger_") || t.paramId.startsWith("hm2") || t.paramId == "subLevel" || t.paramId == "airMix" || t.paramId == "eqPosition"
                 || (t.paramId.startsWith("cab") && (t.paramId.endsWith("Mute") || t.paramId.endsWith("Solo")))) continue; // on cards added by 16-ui-tract, connected later
             if (a.getCentreY() > 154 && a.getCentreY() < 678) out.add("learn " + t.paramId + " " + a.toString());
         }
@@ -367,6 +367,7 @@ struct TractCard {
 std::vector<TractCard> tractCards() {
     std::vector<TractCard> cards;
     cards.push_back({Nav::Pitch, nullptr, "card.sub", {928, 78, 188, 368}, {{"sub", "knob 0..100 0 %"}}, true}); // 21-sub-block, R17
+    cards.push_back({Nav::Pitch, nullptr, "card.air", {24, 78, 188, 368}, {{"airMix", "knob 0..100 0 %"}}, true}); // 25-air
     TractCard pre{Nav::Mod, nullptr, "card.preEq", {797, 52, 319, 396}, {{"preEqOn", "button PRE-EQ ON"}}}; // 10-eq-connect
     cards.push_back({Nav::Mod, nullptr, "card.flanger", {24, 52, 319, 396}, // 25-flanger
                      {{"on", "button FLANGER ON"}, {"rate", "knob 0.05..5 0.3 Hz"}, {"depth", "knob 0..100 60 %"},
@@ -1263,7 +1264,7 @@ int main(int argc, char** argv) {
             {Nav::PreFx, {"secPreFx", P::kCompOn, P::kCompMode, P::kCompThresh, P::kCompRatio, P::kCompAttack,
                           P::kCompRelease, P::kCompMix, P::kCompMakeup, "tgStepEditor", P::kTgOn, P::kTgSteps, P::kTgRate,
                           P::kTgTrigger, P::kTgAttack, P::kTgRelease, P::kTgSwing, P::kTgMix, P::kTgThresh}},
-            {Nav::Pitch, {"secPitch", P::kWowPedal, P::kWowMode, P::kWowMix, P::kWowOn, P::kOct1, P::kOct2, P::kOctDry, P::kOctOn, P::kSubLevel}},
+            {Nav::Pitch, {"secPitch", P::kWowPedal, P::kWowMode, P::kWowMix, P::kWowOn, P::kOct1, P::kOct2, P::kOctDry, P::kOctOn, P::kSubLevel, P::kAirMix}},
             {Nav::Drive, {"secDrive", P::kOdOn, P::kOdDrive, P::kDrtOn, P::kDrtDist, P::kGrindOn, P::kFuzzOn, "pedalNamOn", "pedalNamIn"}},
             {Nav::Mod, {"secMod", P::kPhsrOn, P::kPhsrRate, P::kPhsrDepth, P::kPhsrFb, P::kPhsrMix,
                         P::kFlangerOn, P::kFlangerRate, P::kFlangerDepth, P::kFlangerFeedback, P::kFlangerMix,
@@ -1670,7 +1671,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 14, "V1 fourteen modules, each shown in exactly one place; only SUB, FLANGER, PRE-EQ, HM-2, the IR slots, ALIGN and the IR ball are connected",
+        check(wrong.isEmpty() && cards.size() == 15, "V1 fifteen modules, each shown in exactly one place; only SUB, AIR, FLANGER, PRE-EQ, HM-2, the IR slots, ALIGN and the IR ball are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -1924,6 +1925,39 @@ int main(int argc, char** argv) {
             tick(*editor);
             seen << " " << card->stateText();
             check(target && moved2 == 1 && follows && seen == "OFF ON OFF OFF", "V15 SUB: one knob, its own parameter, learnable; ON above 0 % while PITCH runs", seen);
+        }
+
+        { // AIR (25-air): one knob, one parameter; lit above 0 % while PITCH runs
+            close();
+            open(Nav::Pitch, nullptr);
+            tick(*editor);
+            auto* card = dynamic_cast<EffectCard*>(byId(*editor, "card.air"));
+            auto* knob = dynamic_cast<juce::Slider*>(card->control("airMix"));
+            learn->setToggleState(true, juce::sendNotificationSync);
+            bool target = false;
+            for (const auto& t : layer->targets()) target = target || t.paramId == P::kAirMix;
+            learn->setToggleState(false, juce::sendNotificationSync);
+            juce::String seen = card->stateText();
+            const auto was = parameterValues(proc);
+            knob->setValue(40.0, juce::sendNotificationSync);
+            const auto now = parameterValues(proc);
+            int moved2 = 0;
+            for (size_t i = 0; i < now.size(); ++i) moved2 += now[i] != was[i];
+            tick(*editor);
+            seen << " " << card->stateText();
+            if (shots != juce::File()) writePng(*editor, shots.getChildFile("air-on.png"));
+            proc.setSectionOn(BuzzRigProcessor::Area::Pitch, false);
+            tick(*editor);
+            seen << " " << card->stateText();
+            proc.setSectionOn(BuzzRigProcessor::Area::Pitch, true);
+            set(proc, P::kAirMix, 70.0f);
+            const bool follows = knob->getValue() == 70.0;
+            set(proc, P::kAirMix, 0.0f);
+            tick(*editor);
+            seen << " " << card->stateText();
+            check(target && moved2 == 1 && follows && seen == "OFF ON OFF OFF", "V17 AIR: one knob, its own parameter, learnable; ON above 0 % while PITCH runs", seen);
+            const auto scaled = scaleFaults(*editor, shots, "pitch-");
+            check(scaled.isEmpty(), "V18 PITCH at 100, 150 and 200 %: nothing lies on anything", scaled.joinIntoString("; "));
         }
 
         { // HM-2 (21-hm2): its controls, and that a switched-on but silent pedal says why, on both pages of DRIVE
@@ -3044,7 +3078,7 @@ int main(int argc, char** argv) {
                        "mv_key;mv_scale;mv_voices;mv_detune;mv_mix;mv_mode;mv_humanize;mv_bypass;mv_position;"
                        "synth_osc_wave;synth_cutoff;synth_resonance;synth_env_mod;synth_attack;synth_decay;synth_sustain;"
                        "synth_release;synth_mode;synth_mix;synth_bypass;synth_slope;synth_source;irBallOn;irBallRotation;irBallTilt;irBallFocus;"
-                       "flanger_on;flanger_rate;flanger_depth;flanger_feedback;flanger_mix;", "T10b new parameters only at the end", added);
+                       "flanger_on;flanger_rate;flanger_depth;flanger_feedback;flanger_mix;airMix;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales

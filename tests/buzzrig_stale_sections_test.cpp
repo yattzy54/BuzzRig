@@ -87,6 +87,7 @@ std::vector<Case> cases() {
     c.push_back({"WOW", {{P::kWowPedal, 60.0f}}, P::kWowOn, 1, 0, {sPitch, pitch}});
     c.push_back({"OCT", {}, P::kOctOn, 1, 0, {sPitch, pitch}});
     c.push_back({"SUB", {}, P::kSubLevel, 100, 0, {sPitch, pitch}});
+    c.push_back({"AIR", {}, P::kAirMix, 100, 0, {sPitch, pitch}});
     c.push_back({"Compressor VCA", {{P::kCompThresh, -40.0f}, {P::kCompMix, 100.0f}}, P::kCompOn, 1, 0, {sPre, pitch}});
     c.push_back({"Compressor Opt", {{P::kCompMode, 1.0f}, {P::kCompThresh, -40.0f}, {P::kCompMix, 100.0f}}, P::kCompOn, 1, 0, {sPre, pitch}});
     Settings tg{{P::kTgTrigger, 1.0f}, {P::kTgMix, 100.0f}};

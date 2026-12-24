@@ -4,6 +4,7 @@
 #include "card/GlitchCard.h"
 #include "card/ModuleParams.h"
 #include "card/StateMigration.h"
+#include "card/modules/AirDesc.h"
 #include "card/modules/RadioDesc.h"
 
 #include <algorithm>
@@ -590,6 +591,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     {
         std::string error;
         const bool ok = FlangerStage::append(p, 16, error);
+        jassert(ok && error.empty());
+        juce::ignoreUnused(ok);
+    }
+    // 25-air: 0 % = off.
+    {
+        std::string error;
+        const bool ok = card::appendModuleParams(p, card::airModuleDesc(), card::airRegisterOptions(card::kAirPrefix, 16), error);
         jassert(ok && error.empty());
         juce::ignoreUnused(ok);
     }
@@ -1190,7 +1198,8 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     ++missingRevision_; // it takes an IR of C..F that has come back
     multivoicer_.prepare(sampleRate_, maxBlockSize_);
     sub_.prepare(sampleRate_, maxBlockSize_);
-    subGate_.assign(static_cast<std::size_t>(sub_.maxCaptureSamples()), 1.0f);
+    air_.prepare(sampleRate_, maxBlockSize_);
+    subGate_.assign(static_cast<std::size_t>(std::max(sub_.maxCaptureSamples(), air_.maxCaptureSamples())), 1.0f);
     doubler_.prepare(sampleRate_);
     doublerEnd_.prepare(sampleRate_);
     tremolo_.prepare(sampleRate_);
@@ -1281,6 +1290,7 @@ void BuzzRigProcessor::releaseResources() {
     cabEngine_.reset();
     multivoicer_.reset();
     sub_.reset();
+    air_.reset();
     doubler_.reset();
     doublerEnd_.reset();
     tremolo_.reset();
@@ -1857,7 +1867,9 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     if (rampSnap_ && subOn)
         sub_.reset(); // first block after prepare: on at once, as the other effects
     const bool subRuns = subOn || sub_.isRunning();
-    float* subGate = subRuns && static_cast<std::size_t>(numSamples) <= subGate_.size() ? subGate_.data() : nullptr;
+    // 25-air: beside SUB. It asks for the gate gains by itself, SUB may be off.
+    const bool airRuns = air_.begin(getRaw(param::kAirMix), isSectionOn(Area::Pitch), rampSnap_);
+    float* subGate = (subRuns || airRuns) && static_cast<std::size_t>(numSamples) <= subGate_.size() ? subGate_.data() : nullptr;
 
     // 3. Noise gate. Studio Gate (kgOn) replaces the Legacy gate: its detector listens to this DI tap or to the
     //    External Key, and its gain is applied after the Amp (step 7) so that it follows the PDC delay.
@@ -1951,12 +1963,16 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         }
     }
 
-    // 4a. SUB, first half: the signal as it leaves Transpose. Its octave is held back to meet the main path at the Cab output.
-    if (subRuns) {
+    // 4a. SUB and AIR, first half: the signal as it leaves Transpose. Their octaves are held back to meet the main path at the Cab output.
+    if (subRuns || airRuns) {
         const int transposeLatency = pitchHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples();
-        sub_.setAlignment(tremLatency - transposeLatency, transposeLatency);
+        const int mainLatency = tremLatency - transposeLatency; // without a Multivoicer at POST: it stands behind the mix
         const float* in[2] = {buffer.getReadPointer(0), buffer.getReadPointer(std::min(1, procCh - 1))};
-        sub_.capture(in, procCh, numSamples, subGate);
+        if (subRuns) {
+            sub_.setAlignment(mainLatency, transposeLatency);
+            sub_.capture(in, procCh, numSamples, subGate);
+        }
+        air_.capture(in, procCh, numSamples, mainLatency, transposeLatency, subGate);
     }
 
     // 4b. Global CHUG Tightener & Dynamic Palm-Mute Shaper (zero-latency, works at any transpose incl. 0 st)
@@ -2237,10 +2253,11 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         cabEngine_.process(buffer, off, off, true);
     }
 
-    // 9b. SUB, second half: added past the Amp and the Cab, also with their sections off; Doubler and Post-FX act on it.
-    if (subRuns) {
+    // 9b. SUB and AIR, second half: added past the Amp and the Cab, also with their sections off; Doubler and Post-FX act on them.
+    if (subRuns || airRuns) {
         float* out[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
-        sub_.mix(out, procCh, numSamples);
+        if (subRuns) sub_.mix(out, procCh, numSamples);
+        air_.mix(out, procCh, numSamples);
     }
 
     // 10. Global Stereo Doubler
@@ -2395,6 +2412,7 @@ void BuzzRigProcessor::forgetAudio() noexcept {
     synth_.reset();
     sub_.setParameters({}); // it fades in again after the mute
     sub_.reset();
+    air_.forget();
     if (hqBlend_ < 1.0f) transposeStage_.forget(transposeEngine_); // a crossfade resets the one it starts
     if (hqBlend_ > 0.0f) transposeHqStage_.forget(transposeHqEngine_);
     chugShaper_.reset();
@@ -3784,7 +3802,8 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kMvKey, param::kMvScale, param::kMvVoices, param::kMvDetune, param::kMvMix, param::kMvMode,
                            param::kMvHumanize, param::kMvBypass, param::kMvPosition,
                            param::kIrBallOn, param::kIrBallRotation, param::kIrBallTilt, param::kIrBallFocus,
-                           param::kFlangerOn, param::kFlangerRate, param::kFlangerDepth, param::kFlangerFeedback, param::kFlangerMix};
+                           param::kFlangerOn, param::kFlangerRate, param::kFlangerDepth, param::kFlangerFeedback, param::kFlangerMix,
+                           param::kAirMix};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (size_t i = 0; i < param::kCabSlots.size(); ++i) {
@@ -4398,7 +4417,8 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             break;
         case Area::Pitch:
             if (!isSectionOn(area)) return "SECTION OFF";
-            if (getBool(param::kWowOn) || getBool(param::kOctOn) || getRaw(param::kSubLevel) > 0.0f) parts.add("PITCH 1x");
+            if (getBool(param::kWowOn) || getBool(param::kOctOn) || getRaw(param::kSubLevel) > 0.0f
+                || getRaw(param::kAirMix) > 0.0f) parts.add("PITCH 1x");
             break;
         case Area::Mod:
             if (!isSectionOn(area)) return "SECTION OFF";

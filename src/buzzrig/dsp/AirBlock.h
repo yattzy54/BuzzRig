@@ -40,6 +40,7 @@ public:
     static constexpr double kCutoffHz = 400.0;  // low cut of the added octave
     static constexpr float kMaxGain = 0.5f;      // -6 dB: the octave stays behind the main sound
     static constexpr double kFadeMs = 15.0;      // on/off
+    static constexpr double kSettleMs = 10.0;    // switched on: this long after the ramp of the input the octave starts to fade in
     static constexpr double kSmoothMs = 10.0;    // MIX, one-pole
     static constexpr double kRealignMs = 10.0;   // crossfade to a new alignment
     static constexpr double kMaxAlignMs = 500.0; // limit of mainLatency + gateLatency
@@ -58,6 +59,7 @@ public:
         a2_ = (1.0 - std::numbers::sqrt2 * g + g * g) * norm;
         fadeLen_ = samples(sr, kFadeMs);
         realignLen_ = samples(sr, kRealignMs);
+        settleLen_ = samples(sr, kSettleMs);
         idleLen_ = samples(sr, kIdleMs);
         maxAlign_ = samples(sr, kMaxAlignMs);
         smooth_ = static_cast<float>(1.0 - std::exp(-1.0 / (sr * 0.001 * kSmoothMs)));
@@ -103,7 +105,12 @@ public:
             running_ = true;
             // Switched on by the user (not right after reset()): the voice gets its input faded in. It would start in the
             // middle of a wave, and the high-pass lets that step through, later than the on/off fade by the alignment.
-            rampPos_ = fade_ > 0.0f ? fadeLen_ : 0;
+            // After a mute, Transpose first gives exact silence for its latency and then the same kind of step: the ramp starts
+            // there. The voice then needs one jump of its read head to get out of the ramp, and that one does not match
+            // well: the on/off fade waits until it has passed.
+            const bool started = fade_ > 0.0f;
+            rampPos_ = started ? fadeLen_ : -gateLatency_;
+            settle_ = started ? 0 : gateLatency_ + fadeLen_ + settleLen_;
             gain_ = targetGain_;
             tap_ = oldTap_ = wantedTap();
             realignPos_ = realignLen_;
@@ -120,7 +127,7 @@ public:
                 for (int c = 0; c < numCh; ++c) s += in[c][pos + i];
                 s *= scale;
                 x[i] = std::isfinite(s) ? std::clamp(s, -kInputLimit, kInputLimit) : 0.0f;
-                if (rampPos_ < fadeLen_) x[i] *= static_cast<float>(rampPos_++) / static_cast<float>(fadeLen_);
+                if (rampPos_ < fadeLen_) x[i] *= static_cast<float>(std::max(0, rampPos_++)) / static_cast<float>(fadeLen_);
             }
             runVoice(x, y, m);
             for (int i = 0; i < m; ++i) {
@@ -140,7 +147,8 @@ public:
         if (len <= 0) return;
         const float fadeStep = 1.0f / static_cast<float>(fadeLen_);
         for (int i = 0; i < len; ++i) {
-            fade_ = enabled_ ? std::min(1.0f, fade_ + fadeStep) : std::max(0.0f, fade_ - fadeStep);
+            const bool waits = enabled_ && write_ + i - tap_.air < settle_;
+            if (! waits) fade_ = enabled_ ? std::min(1.0f, fade_ + fadeStep) : std::max(0.0f, fade_ - fadeStep);
             if (! enabled_ && fade_ <= 0.0f) { // faded out: drop the old audio, the rest of the block stays as it is
                 stopVoice();
                 return;
@@ -252,7 +260,7 @@ private:
     std::vector<float> line_, gate_;
     std::int64_t mask_ = 0, write_ = 0; // write_ = samples since the voice was started
     int maxCapture_ = 0, maxAlign_ = 0, idleLen_ = 1, zeroRun_ = 0;
-    int fadeLen_ = 1, rampPos_ = 0, realignLen_ = 1, realignPos_ = 1;
+    int fadeLen_ = 1, rampPos_ = 0, settleLen_ = 1, settle_ = 0, realignLen_ = 1, realignPos_ = 1;
     int blockLen_ = 0;
     int mainLatency_ = 0, gateLatency_ = 0;
     Tap tap_, oldTap_;
