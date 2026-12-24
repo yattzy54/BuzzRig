@@ -92,6 +92,7 @@ public:
 private:
     struct Peak {
         int bin = 0;            // integer bin index
+        int measBin = 0;        // bin the trajectory's phase is measured at (held, may differ from `bin`)
         float exactBin = 0.0f;  // parabolic fractional bin
         float omega = 0.0f;     // instantaneous angular frequency (rad/sample)
         float mag = 0.0f;       // linked magnitude
@@ -100,7 +101,7 @@ private:
         int roiHi = 0;          // region of influence upper bound (inclusive)
         float synthPhase = 0.0f;// accumulated synthesis phase for dominant channel
         float prevOmegaShifted = 0.0f;
-        float analysisPhase = 0.0f; // phase of the dominant channel at `bin` in this frame
+        float analysisPhase = 0.0f; // phase of the dominant channel at `measBin` in this frame
     };
 
     struct BiquadHPF {
@@ -309,6 +310,12 @@ private:
     std::vector<double> onsetCentroid_;
     bool reassignValid_ = false;
     float peakOnsetOffset(const Peak& pk) const noexcept;
+
+    // Held phase measurement bin (09-hq-phase). The state lives in the Peak history of the instance, so reset(),
+    // silence (no peak) and an attack drop it. Range in FFT bins: a peak or its held bin farther than this has
+    // moved. The stationary criteria of the report hold for 0.85 .. 1.0 only.
+    static constexpr float kAnchorRange = 0.9f;
+    static constexpr float kAnchorWeakRatio = 0.3f; // held bin magnitude against the current maximum
 
     // Phase is only ever read at peak bins (a few hundred of thousands), so it is computed on demand.
     static float binPhase(const std::vector<float>& re, const std::vector<float>& im, int bin) noexcept {
