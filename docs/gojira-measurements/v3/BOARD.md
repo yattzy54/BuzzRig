@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 318** · ✅ 71 · 🟡 171 · 🔄 6 · ➡️ 0 · ⬜ 70 · ⛔ 0
+**Всего 318** · ✅ 71 · 🟡 172 · 🔄 6 · ➡️ 0 · ⬜ 69 · ⛔ 0
 
 ## Сейчас в работе (6)
 
@@ -86,8 +86,8 @@
 | ⬜ [`04-chug-meter`](TASKS.md) | 1.0 R4a | Индикация ослабления активного движка TIGHT | 16-ui-gate |
 | ⬜ [`04-chug-sub-out`](TASKS.md) | Резерв X4 | Убрать октавный голос и добавочную задержку CHUG | 04-chug-idle! |
 | 🟡 [`04-chug-focus`](TASKS.md) | Резерв X4 | Low Cut и Focus для низких строев | после решения R18 |
-| ⬜ [`04-chug-recovery`](TASKS.md) | Резерв X4 | Независимое время возврата низа | после решения R18 |
-| ⬜ [`04-chug-adaptive`](TASKS.md) | Резерв X4 | Возврат низа по интервалам между ударами | 04-chug-recovery |
+| 🟡 [`04-chug-recovery`](TASKS.md) | Резерв X4 | Независимое время возврата низа | после решения R18 |
+| ⬜ [`04-chug-adaptive`](TASKS.md) | Резерв X4 | Возврат низа по интервалам между ударами | после решения R18 |
 | ⬜ [`04-chug-detector`](TASKS.md) | Резерв X4 | Чувствительность атаки и избыток низа | после решения R18 |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
@@ -188,7 +188,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 8/24 готово, 10 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 8/24 готово, 11 частично</summary>
 
 - ✅ `04-chug-audit` — Аудит детектора, фильтров и проверки быстрых риффов ([отчёт](iterations/04-chug-audit.md))
 - 🟡 `04-chug-labels` — Быстрые palm mute в проверочной выборке ([отчёт](iterations/04-chug-labels.md))
@@ -197,7 +197,7 @@
 - ⬜ `04-chug-meter` — Индикация ослабления активного движка TIGHT
 - ⬜ `04-chug-sub-out` — Убрать октавный голос и добавочную задержку CHUG
 - 🟡 `04-chug-focus` — Low Cut и Focus для низких строев ([отчёт](iterations/04-chug-focus.md))
-- ⬜ `04-chug-recovery` — Независимое время возврата низа
+- 🟡 `04-chug-recovery` — Независимое время возврата низа ([отчёт](iterations/04-chug-recovery.md))
 - ⬜ `04-chug-adaptive` — Возврат низа по интервалам между ударами
 - ⬜ `04-chug-detector` — Чувствительность атаки и избыток низа
 - `04-tc09` · диагностика детектора Thall (без правок DSP)
