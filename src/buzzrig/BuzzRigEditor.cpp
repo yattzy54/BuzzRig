@@ -280,7 +280,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     modPage_.addAndMakeVisible(flangerCard_);
     pitchPage_.addAndMakeVisible(airCard_);
     modPage_.addAndMakeVisible(preEqCard_);
-    for (auto* card : {&hm2Card_, &namCaptureCard_, &pedalChainCard_}) drivePages_.page(1).addAndMakeVisible(*card);
     for (auto* card : {&namAmpCard_, &piezoCard_, &secondAmpCard_}) ampPages_.page(1).addAndMakeVisible(*card);
     eqPages_.page(1).addAndMakeVisible(palmEqCard_);
     for (auto* card : {&irSlotsCard_, &alignCard_, &secondCabCard_}) cabPages_.page(1).addAndMakeVisible(*card);
@@ -316,15 +315,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     octOnBtn_.getProperties().set("ledPos", "right");
 
     // 2. PRE-FX PAGE (OD, DRT, PHSR, CHR)
-    kOdDrive_ = &addKnob(driveMain_, param::kOdDrive, "DRIVE", palette::kEmerald, false, "", 1, false, true, "apiStepped");
-    kOdLevel_ = &addKnob(driveMain_, param::kOdLevel, "LEVEL", palette::kEmerald, false, "", 1, false, true, "apiStepped");
-    kOdTone_  = &addKnob(driveMain_, param::kOdTone,  "TONE",  palette::kEmerald, false, "", 1, false, true, "apiStepped");
-    setupToggle(driveMain_, odOnBtn_, param::kOdOn, palette::kEmerald, "footswitch");
-
-    kDrtDist_   = &addKnob(driveMain_, param::kDrtDist,   "DIST",   palette::kCrimson, false, "", 1, false, true, "hexGain");
-    kDrtLevel_  = &addKnob(driveMain_, param::kDrtLevel,  "VOL",    palette::kCrimson, false, "", 1, false, true, "hexGain");
-    kDrtFilter_ = &addKnob(driveMain_, param::kDrtFilter, "FILTER", palette::kCrimson, false, "", 1, false, true, "hexGain");
-    setupToggle(driveMain_, drtOnBtn_, param::kDrtOn, palette::kCrimson, "footswitch");
 
     kPhsrRate_  = &addKnob(modPage_, param::kPhsrRate,  "RATE",     palette::kTeal, false, " Hz", 2, false, true, "apiStepped");
     kPhsrDepth_ = &addKnob(modPage_, param::kPhsrDepth, "DEPTH",    palette::kTeal, false, "",    1, false, true, "apiStepped");
@@ -846,29 +836,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     syncChugAdvUI();
 
     // ---- 16-tabs: DRIVE (Grind, Fuzz) ----
-    setupSectionButton(driveMain_, driveSecBtn_, BuzzRigProcessor::Area::Drive, palette::kEmerald);
-    setupToggle(driveMain_, grindOnBtn_, param::kGrindOn, palette::kAmber, "footswitch");
-    setupToggle(driveMain_, grindSatBtn_, param::kGrindSat, palette::kAmber);
-    bindCombo(driveMain_, grindModeBox_, param::kGrindMode);
-    kGrindBoost_ = &addKnob(driveMain_, param::kGrindBoost, "BOOST", palette::kAmber, false, "%", 0, false, true, "apiStepped");
-    kGrindTrim_  = &addKnob(driveMain_, param::kGrindTrim,  "TRIM",  palette::kAmber, true, " dB", 1, false, true, "apiStepped");
-    setupToggle(driveMain_, fuzzOnBtn_, param::kFuzzOn, palette::kViolet, "footswitch");
-    bindCombo(driveMain_, fuzzModeBox_, param::kFuzzMode);
-    kFuzzAmount_ = &addKnob(driveMain_, param::kFuzzAmount, "FUZZ",   palette::kViolet, false, "%",   0, false, true, "hexGain");
-    kFuzzLevel_  = &addKnob(driveMain_, param::kFuzzLevel,  "LEVEL",  palette::kViolet, true,  " dB", 1, false, true, "hexGain");
-    kFuzzBass_   = &addKnob(driveMain_, param::kFuzzBass,   "BASS",   palette::kViolet, true,  " dB", 1, false, true, "hexGain");
-    kFuzzTreble_ = &addKnob(driveMain_, param::kFuzzTreble, "TREBLE", palette::kViolet, true,  " dB", 1, false, true, "hexGain");
-
-    // ---- DRIVE page 2: HM-2 (21-hm2) ----
-    for (const auto& [control, id] : {std::pair{"hm2On", param::kHm2On}, std::pair{"drive", param::kHm2Drive}, std::pair{"level", param::kHm2Level},
-                                      std::pair{"bass", param::kHm2Bass}, std::pair{"treble", param::kHm2Treble}})
-        connectControl(hm2Card_, control, id);
-    if (auto* b = dynamic_cast<juce::TextButton*>(hm2Card_.control("hm2On"))) {
-        b->getProperties().set("ledPos", "top");
-        b->setTooltip("SAW on / off: the last pedal of DRIVE, after FUZZ. It sounds together with the pedals of page 1 that are on");
-    }
-    refreshHm2Card();
-
+    setupDriveTab();
     // ---- CAB page 2: Align (11-cab-align) ----
     for (const auto& [control, run, tip] : {
              std::tuple{"align", &BuzzRigProcessor::measureCabAlignment, "cabAlign"},
@@ -990,7 +958,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // ---- POST-FX pages (PageSwitch) and Tremolo (23-tremolo) ----
     // 16-ui-tract: the canvas art belongs to page 1 of its tab
-    for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_, &creativePages_})
+    for (auto* pages : {&ampPages_, &cabPages_, &eqPages_, &creativePages_})
         pages->onChange = [this](int) {
             refreshGlassAmp();
             refreshLearnLayer();
@@ -1903,16 +1871,77 @@ void BuzzRigEditor::refreshIrSlots() {
     }
 }
 
-void BuzzRigEditor::refreshHm2Card() {
-    const auto& apvts = processor_.getAPVTS();
-    auto read = [&](const char* id) { return apvts.getRawParameterValue(id)->load(); };
-    const bool on = read(param::kHm2On) >= 0.5f, section = processor_.isSectionOn(BuzzRigProcessor::Area::Drive);
-    const juce::StringArray lines = on && !section ? juce::StringArray{"NO SOUND: DRIVE SECTION IS OFF", "SWITCH IT ON ON PAGE 1"}
-                                                   : juce::StringArray{"LAST PEDAL OF DRIVE", "GRIT > OD > DIRT > FUZZ > SAW"};
-    if (auto* text = dynamic_cast<TextReadout*>(hm2Card_.control("status")); text != nullptr && text->lines() != lines)
-        text->setLines(lines);
-    const auto state = on && section ? EffectCard::State::Working : EffectCard::State::Off;
-    if (hm2Card_.getState() != state) hm2Card_.setState(state);
+// 16-ui-drive: every pedal of DRIVE on its own body, in the order they play.
+void BuzzRigEditor::setupDriveTab() {
+    const auto knob = [this](int pedal, const char* id, const char* name, juce::Point<int> at, int size, bool bipolar = false,
+                             const char* unit = "", int decimals = 1) -> KnobUnit& {
+        auto& body = drivePage_.body(pedal);
+        auto& k = addKnob(body, id, name, palette::kEmerald, bipolar, unit, decimals, false, true, "apiStepped");
+        body.adopt(*k.slider, *k.title, *k.value, at, size);
+        return k;
+    };
+    const auto foot = [this](int pedal, juce::TextButton& button, const char* id) {
+        setupToggle(drivePage_.body(pedal), button, id, palette::kEmerald, "footswitch");
+        drivePage_.body(pedal).adopt(button);
+    };
+
+    kGrindBoost_ = &knob(DriveTab::Grit, param::kGrindBoost, "BOOST", {53, 39}, 56, false, "%", 0);
+    kGrindTrim_  = &knob(DriveTab::Grit, param::kGrindTrim, "TRIM", {133, 39}, 56, true, " dB");
+    connectMode(grindModeSwitch_, param::kGrindMode);
+    drivePage_.body(DriveTab::Grit).addAndMakeVisible(grindModeSwitch_);
+    drivePage_.body(DriveTab::Grit).adopt(grindModeSwitch_, 134, grindModeSwitch_.idealSize());
+    grindSatBtn_.setComponentID(param::kGrindSat);
+    drivePage_.body(DriveTab::Grit).addAndMakeVisible(grindSatBtn_);
+    drivePage_.body(DriveTab::Grit).adopt(grindSatBtn_, 204, {112, 26});
+    btnAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processor_.getAPVTS(), param::kGrindSat, grindSatBtn_));
+    registerLearnable(grindSatBtn_, param::kGrindSat);
+    foot(DriveTab::Grit, grindOnBtn_, param::kGrindOn);
+
+    kOdDrive_ = &knob(DriveTab::Od, param::kOdDrive, "DRIVE", {43, 39}, 56);
+    kOdLevel_ = &knob(DriveTab::Od, param::kOdLevel, "LEVEL", {119, 39}, 56);
+    kOdTone_  = &knob(DriveTab::Od, param::kOdTone, "TONE", {81, 143}, 72);
+    foot(DriveTab::Od, odOnBtn_, param::kOdOn);
+
+    kDrtDist_   = &knob(DriveTab::Dirt, param::kDrtDist, "DIST", {43, 39}, 56);
+    kDrtLevel_  = &knob(DriveTab::Dirt, param::kDrtLevel, "VOL", {119, 39}, 56);
+    kDrtFilter_ = &knob(DriveTab::Dirt, param::kDrtFilter, "FILTER", {81, 143}, 72);
+    foot(DriveTab::Dirt, drtOnBtn_, param::kDrtOn);
+
+    kFuzzAmount_ = &knob(DriveTab::Fuzz, param::kFuzzAmount, "FUZZ", {50, 39}, 52, false, "%", 0);
+    kFuzzLevel_  = &knob(DriveTab::Fuzz, param::kFuzzLevel, "LEVEL", {132, 39}, 52, true, " dB");
+    kFuzzBass_   = &knob(DriveTab::Fuzz, param::kFuzzBass, "BASS", {50, 130}, 52, true, " dB");
+    kFuzzTreble_ = &knob(DriveTab::Fuzz, param::kFuzzTreble, "TREBLE", {132, 130}, 52, true, " dB");
+    connectMode(fuzzModeSwitch_, param::kFuzzMode);
+    drivePage_.body(DriveTab::Fuzz).addAndMakeVisible(fuzzModeSwitch_);
+    drivePage_.body(DriveTab::Fuzz).adopt(fuzzModeSwitch_, 210, fuzzModeSwitch_.idealSize());
+    foot(DriveTab::Fuzz, fuzzOnBtn_, param::kFuzzOn);
+
+    knob(DriveTab::Saw, param::kHm2Drive, "DRIVE", {50, 39}, 60, false, "%", 0);
+    knob(DriveTab::Saw, param::kHm2Level, "LEVEL", {132, 39}, 60, false, "%", 0);
+    knob(DriveTab::Saw, param::kHm2Bass, "BASS", {50, 149}, 60, false, "%", 0);
+    knob(DriveTab::Saw, param::kHm2Treble, "TREBLE", {132, 149}, 60, false, "%", 0);
+    foot(DriveTab::Saw, hm2OnBtn_, param::kHm2On);
+    for (int p = 0; p < DriveTab::kPedals; ++p) drivePage_.body(p).resized(); // the bodies have had their size before their controls
+    setupSectionButton(driveMain_, driveSecBtn_, BuzzRigProcessor::Area::Drive, palette::kEmerald);
+}
+
+// A mode switch of a pedal and its parameter.
+void BuzzRigEditor::connectMode(ModeSwitch& control, const char* paramId) {
+    auto* prm = processor_.getAPVTS().getParameter(paramId);
+    jassert(prm != nullptr && prm->getNumSteps() == control.items().size());
+    auto attachment = std::make_unique<juce::ParameterAttachment>(*prm, [&control](float v) { control.setSelectedIndex(juce::roundToInt(v)); });
+    control.onChange = [a = attachment.get()](int index) { a->setValueAsCompleteGesture(static_cast<float>(index)); };
+    attachment->sendInitialUpdate();
+    modeAttachments_.push_back(std::move(attachment));
+    control.setComponentID(paramId);
+    registerLearnable(control, paramId);
+}
+
+void BuzzRigEditor::refreshDriveTab() {
+    const bool section = processor_.isSectionOn(BuzzRigProcessor::Area::Drive);
+    constexpr const char* kOns[DriveTab::kPedals] = {param::kGrindOn, param::kOdOn, param::kDrtOn, param::kFuzzOn, param::kHm2On};
+    for (int p = 0; p < DriveTab::kPedals; ++p)
+        drivePage_.body(p).show(processor_.getAPVTS().getRawParameterValue(kOns[p])->load() >= 0.5f, section);
 }
 
 void BuzzRigEditor::writeParam(const char* id, float value) {
@@ -1962,7 +1991,6 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     if (tab == ActiveTab::Ir && cabPages_.getShownPage() == 0) cabPages_.show(1);
     eqPage_.setVisible(tab == ActiveTab::Eq);
     postFxPage_.setVisible(tab == ActiveTab::PostFx);
-    drivePages_.setButtonsVisible(tab == ActiveTab::Drive);
     ampPages_.setButtonsVisible(tab == ActiveTab::Amp);
     cabPages_.setButtonsVisible(tab == ActiveTab::Ir, 1);
     eqPages_.setButtonsVisible(tab == ActiveTab::Eq);
@@ -2028,7 +2056,7 @@ void BuzzRigEditor::refreshHeldPedals() {
     const bool post = processor_.getAPVTS().getRawParameterValue(param::kPostFxSecOn)->load() >= 0.5f;
     const struct { juce::Button& button; bool running; const char* section; } pedals[] = {
         {wowOnBtn_, pitch, "PITCH"},    {octOnBtn_, pitch, "PITCH"},   {odOnBtn_, drive, "DRIVE"},     {drtOnBtn_, drive, "DRIVE"},
-        {grindOnBtn_, drive, "DRIVE"},  {fuzzOnBtn_, drive, "DRIVE"},
+        {grindOnBtn_, drive, "DRIVE"},  {fuzzOnBtn_, drive, "DRIVE"},  {hm2OnBtn_, drive, "DRIVE"},
         {pedalNamOnBtn_[0], drive, "DRIVE"}, {pedalNamOnBtn_[1], drive, "DRIVE"}, {pedalNamOnBtn_[2], drive, "DRIVE"},
         {pedalNamOnBtn_[3], drive, "DRIVE"},  {phsrOnBtn_, mod, "MOD"},       {chrOnBtn_, mod, "MOD"},
         {compOnBtn_, pre, "PRE-FX"},    {tgOnBtn_, pre, "PRE-FX"},     {dlyOnBtn_, post, "POST-FX"},   {revOnBtn_, post, "POST-FX"},
@@ -2457,6 +2485,7 @@ void BuzzRigEditor::timerCallback() {
 
     if (processor_.isAmpCabOfferPending() && ampCabOfferDialog_ == nullptr)
         showAmpCabOffer();
+    refreshDriveTab();
     refreshPedalNamUI(); // pedalNamOn may be automated by the host
     if (processor_.getAmpCabChoice() != lastShownAmpCabChoice_)
         refreshAmpCabChoiceUI(); // "Always ..." in the offer dialog, or a restored state
@@ -2578,7 +2607,6 @@ void BuzzRigEditor::timerCallback() {
     std::array<float, 24> values {};
     switch (activeTab_) {
         case ActiveTab::Drive: {
-            refreshHm2Card();
             const char* ids[] = {param::kOdOn, param::kDrtOn, param::kGrindOn, param::kFuzzOn, param::kPedalNamOn, param::kHm2On};
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
             values[std::size(ids)] = processor_.isSectionOn(BuzzRigProcessor::Area::Drive) ? 1.0f : 0.0f;
@@ -3118,30 +3146,6 @@ void BuzzRigEditor::paintModStage(juce::Graphics& g) {
                        i + 2, i == 0 ? "PHSR" : "CHR", i == 0 ? "PHASER" : "CHORUS",
                        i == 0 ? juce::Colour{0xff54dfed} : juce::Colour{0xffbc9cff}, on && sec, pedal::stateText(sec, on), 200.f, 88.f);
     }
-}
-
-void BuzzRigEditor::paintDriveStage(juce::Graphics& g) {
-    const auto& apvts = processor_.getAPVTS();
-    auto read = [&](const char* id) { return apvts.getRawParameterValue(id)->load(); };
-    const bool sec = processor_.isSectionOn(BuzzRigProcessor::Area::Drive);
-    const float sy = static_cast<float>(kStageY);
-
-    g.setColour(tokens::text::secondary);
-    g.setFont(tokens::typography::monoFont(10.f, true));
-    g.drawText("SERIES ORDER: GRIT > OD > DIRT > FUZZ > SAW (PAGE 2)",
-               juce::Rectangle<float>(440.f, sy + 12.f, 470.f, 26.f), juce::Justification::centred);
-
-    static constexpr const char* kNames[4] = {"OD", "DIRT", "GRIT", "FUZZ"};
-    static constexpr const char* kSubs[4] = {"OVERDRIVE", "DISTORTION", "BOOST", "VINTAGE / MODERN"};
-    static constexpr const char* kOns[4] = {param::kOdOn, param::kDrtOn, param::kGrindOn, param::kFuzzOn};
-    const juce::Colour inks[4] = {tokens::accent::neonCyan, tokens::chassis::dirt.ink, tokens::chassis::grit.ink, tokens::chassis::fuzz.ink};
-    for (int i = 0; i < 4; ++i) {
-        const bool on = read(kOns[i]) >= 0.5f;
-        paintPedalCard(g, {static_cast<float>(kDriveCardX + i * (kDriveCardW + kDriveCardGap)), sy + kDriveCardY,
-                           static_cast<float>(kDriveCardW), static_cast<float>(kDriveCardH)},
-                       i, kNames[i], kSubs[i], inks[i], sec && on, pedal::stateText(sec, on), 232.f, 56.f);
-    }
-
 }
 
 // Meter and overload LED of the compressor. Repaints only its own strip, and only when what it shows changes.
@@ -3766,7 +3770,7 @@ void BuzzRigEditor::paintCanvas(juce::Graphics& g) {
             case ActiveTab::Creative: break;
             case ActiveTab::PreFx:  paintPreFxStage(g);  break;
             case ActiveTab::Pitch:  paintPitchStage(g);  break;
-            case ActiveTab::Drive:  if (drivePages_.getShownPage() == 0) paintDriveStage(g); break;
+            case ActiveTab::Drive:  break; // the tab paints itself
             case ActiveTab::Mod:    paintModStage(g);    break;
             case ActiveTab::Cab:    paintCabStage(g); break;
             case ActiveTab::Ir:     break; // module cards paint themselves
@@ -3934,14 +3938,11 @@ void BuzzRigEditor::resized() {
     cloudCard_.setBox({394, 24, 352, 480});
 
     // 16-ui-tract: page buttons and the cards of the planned modules
-    for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_, &creativePages_}) pages->layout(drivePage_.getLocalBounds());
+    for (auto* pages : {&ampPages_, &cabPages_, &eqPages_, &creativePages_}) pages->layout(drivePage_.getLocalBounds());
     subCard_.setBox({928, 78, 188, 368});
     flangerCard_.setBox({24, kModCardY, 319, 396});
     airCard_.setBox({24, 78, AirCard::kBoxW, AirCard::kBoxH}); // 25-air: left of BEND, nothing else moves
     preEqCard_.setBox({797, kModCardY, 319, 396});
-    hm2Card_.setBox({24, 24, 300, 480});
-    namCaptureCard_.setBox({340, 24, 368, 480});
-    pedalChainCard_.setBox({724, 24, 392, 480});
     namAmpCard_.setBox({24, 24, 420, 480});
     piezoCard_.setBox({460, 24, 300, 480});
     secondAmpCard_.setBox({776, 24, 340, 480});
@@ -4007,36 +4008,7 @@ void BuzzRigEditor::resized() {
         modCard(kModCardX + kModCardW + kModCardGap, kChrRate_, kChrDepth_, kChrFb_, kChrMix_, chrOnBtn_);
     }
 
-    // DRIVE page: OD, DRT, GRIND, FUZZ and the Pedal NAM strip
-    {
-        const int x0 = kDriveCardX, y0 = kDriveCardY;
-        auto px = [&](int i) { return x0 + i * (kDriveCardW + kDriveCardGap); };
-        driveSecBtn_.setBounds(908, 12, 190, 26);
-
-        placeKnob(*kOdDrive_, px(0) + 36,  y0 + 44,  56, 56);
-        placeKnob(*kOdLevel_, px(0) + 160, y0 + 44,  56, 56);
-        placeKnob(*kOdTone_,  px(0) + 98,  y0 + 130, 56, 56);
-
-        placeKnob(*kDrtDist_,   px(1) + 36,  y0 + 44,  56, 56);
-        placeKnob(*kDrtLevel_,  px(1) + 160, y0 + 44,  56, 56);
-        placeKnob(*kDrtFilter_, px(1) + 98,  y0 + 130, 56, 56);
-
-        placeKnob(*kGrindBoost_, px(2) + 36,  y0 + 44, 56, 56);
-        placeKnob(*kGrindTrim_,  px(2) + 160, y0 + 44, 56, 56);
-        grindModeBox_.setBounds(px(2) + 46, y0 + 134, 160, 24);
-        grindSatBtn_.setBounds(px(2) + 66, y0 + 172, 120, 24);
-
-        placeKnob(*kFuzzAmount_, px(3) + 36,  y0 + 44,  56, 56);
-        placeKnob(*kFuzzLevel_,  px(3) + 160, y0 + 44,  56, 56);
-        placeKnob(*kFuzzBass_,   px(3) + 36,  y0 + 134, 56, 56); // titles below the FUZZ / LEVEL readouts
-        placeKnob(*kFuzzTreble_, px(3) + 160, y0 + 134, 56, 56);
-        fuzzModeBox_.setBounds(px(3) + 66, y0 + 209, 120, 21);
-
-        juce::TextButton* switches[4] = {&odOnBtn_, &drtOnBtn_, &grindOnBtn_, &fuzzOnBtn_};
-        for (int i = 0; i < 4; ++i)
-            switches[i]->setBounds(px(i) + (kDriveCardW - 74) / 2, y0 + 296, 74, 60);
-
-    }
+    driveSecBtn_.setBounds(908, 14, 208, 26);
 
     // 3. Amp page (picture, NAM bar, 8 knobs)
     glassAmp_.setBounds(GlassAmpPage::bounds());

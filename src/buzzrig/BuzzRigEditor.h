@@ -9,7 +9,9 @@
 #include "ui/ChugAdvPanel.h"
 #include "ui/EffectCard.h"
 #include "ui/Pedal.h"
+#include "ui/ModeSwitch.h"
 #include "ui/tabs/NamTab.h"
+#include "ui/tabs/DriveTab.h"
 #include "ui/GlassAmp.h"
 #include "ui/GlassAmpSelector.h"
 #include "ui/HardwareWidgets.h"
@@ -109,7 +111,6 @@ private:
     };
 
     void paintCanvas(juce::Graphics& g);
-    void paintDriveStage(juce::Graphics& g);
     void paintPreFxStage(juce::Graphics& g);
     void updateCompMeter();
     void paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
@@ -154,7 +155,6 @@ private:
     void refreshIrBall(); // 11-ir-sphere: the ball follows the parameters and the slots; what is missing for a good mix
     void setupIrSlots();
     void refreshIrSlots(); // 11-mir-ui: which of the slots A..F are heard, what is in them, what went wrong
-    void refreshHm2Card(); // state and the two lines that say what HM-2 replaces or why it is silent
     void setMidiLearnActive(bool on);
     void refreshLearnLayer();
     void refreshStatusStrip();
@@ -304,7 +304,7 @@ private:
 
     // ---- Zone 3: Stage Containers ----
     juce::Component synthPage_;
-    juce::Component drivePage_;
+    DriveTab drivePage_;
     juce::Component preFxPage_; // Compressor and Trance Gate
     juce::Component pitchPage_;
     juce::Component modPage_;
@@ -327,7 +327,12 @@ private:
     KnobUnit* kOct2_ = nullptr;
 
     // DRIVE Page controls (OD, DRT, GRIND, FUZZ) and MOD (PHSR, CHR)
-    juce::ComboBox grindModeBox_, fuzzModeBox_;
+    // 16-ui-drive: the mode switches of GRIT and FUZZ, the footswitch of SAW
+    ModeSwitch grindModeSwitch_{"grindMode", {"PRE-EQ", "GRIT", "TIGHT MID"}}, fuzzModeSwitch_{"fuzzMode", {"VINTAGE", "MODERN"}};
+    std::vector<std::unique_ptr<juce::ParameterAttachment>> modeAttachments_;
+    void connectMode(ModeSwitch& control, const char* paramId);
+    void setupDriveTab();
+    void refreshDriveTab();
     juce::TextButton preFxSecBtn_, pitchSecBtn_, driveSecBtn_, modSecBtn_; // 24-sections
 
     // PRE-FX: compressor card (10-comp-connect)
@@ -344,7 +349,8 @@ private:
     juce::TextButton tgOnBtn_;
     KnobUnit *kTgAttack_ = nullptr, *kTgRelease_ = nullptr, *kTgSwing_ = nullptr, *kTgMix_ = nullptr, *kTgThresh_ = nullptr;
 
-    juce::TextButton grindOnBtn_, grindSatBtn_{"SATURATION"}, fuzzOnBtn_;
+    juce::TextButton grindOnBtn_, fuzzOnBtn_, hm2OnBtn_;
+    LampButton grindSatBtn_{"SATURATE"};
     KnobUnit *kGrindBoost_ = nullptr, *kGrindTrim_ = nullptr;
     KnobUnit *kFuzzAmount_ = nullptr, *kFuzzBass_ = nullptr, *kFuzzTreble_ = nullptr, *kFuzzLevel_ = nullptr;
     juce::TextButton odOnBtn_;
@@ -492,7 +498,7 @@ private:
     // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN, the IR slots and the EQ position planned, not connected
     EffectCard subCard_{subCardSpec()}, airCard_{AirCard::spec()}, preEqCard_{preEqCardSpec()}; // 25-air: ui/AirCard.h
     EffectCard flangerCard_{flangerCardSpec()}; // 25-flanger: ui/FlangerCard.h
-    EffectCard hm2Card_{hm2CardSpec()}, namCaptureCard_{namCaptureCardSpec()}, pedalChainCard_{pedalChainCardSpec()};
+
     EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};
     EffectCard palmEqCard_{palmEqCardSpec()};
     EffectCard irSlotsCard_{irSlotsCardSpec()}, alignCard_{alignCardSpec()}, secondCabCard_{secondCabCardSpec()};
@@ -522,7 +528,7 @@ private:
         {{"creativePageMain", "GLITCH / RADIO / MULTIVOICER", "CREATIVE page 1: Glitch, Radio and the Multivoicer", 216},
          {"creativePageMore", "BITCRUSHER / CLOUD", "CREATIVE page 2: Bitcrusher, in front of Radio in the signal path, and Grain Cloud, behind Radio", 144}},
         2306};
-    juce::Component& driveMain_ = drivePages_.page(0);
+    juce::Component& driveMain_ = drivePage_; // the section button
     juce::Component& ampMain_ = ampPages_.page(0);
     juce::Component& cabMain_ = cabPages_.page(0);
     NamTab namPage_; // CAB pages 2 and 3 are the IR tab

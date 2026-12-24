@@ -335,7 +335,7 @@ juce::String pageLayout(BuzzRigEditor& editor) {
 }
 // 16-ui-tract: the second pages beside the one of POST-FX (16-ui-shell).
 struct MorePages { int tab; const char* first; const char* second; };
-const MorePages kMorePages[] = {{Nav::Drive, "drivePageMain", "drivePageMore"}, {Nav::Amp, "ampPageMain", "ampPageMore"},
+const MorePages kMorePages[] = {{Nav::Amp, "ampPageMain", "ampPageMore"},
                                 {Nav::Ir, "cabPageMore", "cabPageBall"}, {Nav::Eq, "eqPageMain", "eqPageMore"},
                                 {Nav::Creative, "creativePageMain", "creativePageMore"}}; // 25-cloud
 // What a control of a card is and what it shows before anything is connected.
@@ -386,27 +386,6 @@ std::vector<TractCard> tractCards() {
     }
     pre.connected = true;
     cards.push_back(pre);
-    cards.push_back({Nav::Drive, "drivePageMore", "card.hm2", {24, 24, 300, 480}, // 21-hm2
-                     {{"status", "readout"}, {"hm2On", "foot"}, {"drive", "knob 0..100 50 %"}, {"level", "knob 0..100 50 %"},
-                      {"bass", "knob 0..100 50 %"}, {"treble", "knob 0..100 50 %"}}, true});
-    TractCard capture{Nav::Drive, "drivePageMore", "card.namCapture", {340, 24, 368, 480}, {}}; // 07-nam-capture
-    for (const auto& [pedal, caption] : {std::pair{"od", "OD"}, {"drt", "DIRT"}, {"grind", "GRIT"}, {"fuzz", "FUZZ"}}) {
-        const juce::String id(pedal);
-        capture.controls.insert(capture.controls.end(),
-            {{id + "Name", juce::String("caption ") + caption}, {id + "Mode", "switch DSP|NAM 0"}, {id + "Model", "readout"},
-             {id + "Load", "button LOAD"}, {id + "Clear", "button CLEAR"}, {id + "In", "knob"}, {id + "Out", "knob"}});
-    }
-    cards.push_back(capture);
-    TractCard chain{Nav::Drive, "drivePageMore", "card.pedalChain", {724, 24, 392, 480}, // 05-nam-pedal-chain
-                    {{"slotOne", "caption SLOT 1: PEDAL NAM ON PAGE 1"}}};
-    for (int i = 2; i <= 4; ++i) {
-        const juce::String id = "slot" + juce::String(i);
-        chain.controls.insert(chain.controls.end(),
-            {{id + "Name", "caption SLOT " + juce::String(i)}, {id + "On", "button ON"}, {id + "Model", "readout"},
-             {id + "Select", "button SELECT"}, {id + "Clear", "button CLEAR"}, {id + "In", "knob"}, {id + "Out", "knob"},
-             {id + "Left", "button <"}, {id + "Right", "button >"}});
-    }
-    cards.push_back(chain);
     cards.push_back({Nav::Amp, "ampPageMore", "card.namAmp", {24, 24, 420, 480}, // 11-nam-amp
                      {{"model", "readout"}, {"select", "button SELECT MODEL"}, {"slot", "switch A|B 0"},
                       {"shared", "caption GAIN, TONE, OUTPUT, NORM: AMP CONTROLS"}, {"namAmpOn", "foot"}}});
@@ -1273,7 +1252,7 @@ void presetMark(const juce::File& temp, const juce::File& shots) {
 }
 
 struct TabView { int tab; const char* page; };
-const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::Nam, nullptr}, {Nav::PreFx, nullptr}, {Nav::Pitch, nullptr}, {Nav::Drive, "drivePageMain"}, {Nav::Drive, "drivePageMore"},
+const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::Nam, nullptr}, {Nav::PreFx, nullptr}, {Nav::Pitch, nullptr}, {Nav::Drive, nullptr},
                              {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
                              {Nav::Cab, nullptr}, {Nav::Ir, "cabPageMore"}, {Nav::Ir, "cabPageBall"}, {Nav::PostFx, "postFxPageTime"}, {Nav::PostFx, "postFxPageMod"},
                              {Nav::PostFx, "postFxPageHold"}, {Nav::Creative, "creativePageMain"}, {Nav::Creative, "creativePageMore"}};
@@ -1986,7 +1965,7 @@ void pages(const juce::File& temp) {
             };
             look(*editor);
         }
-        check(seen == 7 && wrong.isEmpty(), "PG3 the seven planned modules stand on their pages, inactive", juce::String(seen) + "; " + wrong.joinIntoString("; "));
+        check(seen == 5 && wrong.isEmpty(), "PG3 the five planned modules stand on their pages, inactive", juce::String(seen) + "; " + wrong.joinIntoString("; "));
     }
 
     { // controls of a page that is not open go on working
@@ -2620,7 +2599,7 @@ int main(int argc, char** argv) {
         const Page pages[] = {
             {"prefx", Nav::PreFx, nullptr, 0.0f, 112, 4902883186545088961LL}, // 16-ui-nav: the Studio Gate strip stands here (R52)
             {"pitch", Nav::Pitch, nullptr, 0.0f, 35, -2649933241336747040LL}, // 16-ui-pedal: OCT on the compact body (R73, R87)
-            {"drive", Nav::Drive, nullptr, 0.0f, 96, 1502081578200402739LL}, // 16-ui-nav: the Pedal NAM has its own tab (R51)
+            {"drive", Nav::Drive, nullptr, 0.0f, 116, -5173566781609826039LL}, // 16-ui-drive: five compact pedals, SAW among them
             {"mod", Nav::Mod, nullptr, 0.0f, 57, 3204438262519946742LL},
             {"amp", Nav::Amp, P::kAmpChannel, 0.0f, 40, 7366611146785690944LL},
             {"amp-buzz", Nav::Amp, P::kAmpChannel, 3.0f, 37, -794206847305785951LL}, // 16-ui-brand: the caption names the BUZZ engine
@@ -2705,7 +2684,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 18, "V1 eighteen modules, each shown in exactly one place; only SUB, AIR, FLANGER, PRE-EQ, HM-2, the IR slots, ALIGN, the IR ball, CHORD HOLD, GRAIN CLOUD and BITCRUSHER are connected",
+        check(wrong.isEmpty() && cards.size() == 15, "V1 fifteen modules, each shown in exactly one place; only SUB, AIR, FLANGER, PRE-EQ, the IR slots, ALIGN, the IR ball, CHORD HOLD, GRAIN CLOUD and BITCRUSHER are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -3090,67 +3069,28 @@ int main(int argc, char** argv) {
             check(scaled.isEmpty(), "V18 PITCH at 100, 150 and 200 %: nothing lies on anything", scaled.joinIntoString("; "));
         }
 
-        { // HM-2 (21-hm2): its controls, and that a switched-on but silent pedal says why, on both pages of DRIVE
+        { // 16-ui-drive: SAW is a pedal like the others on the one screen of DRIVE
             close();
-            open(Nav::Drive, "drivePageMore");
+            open(Nav::Drive, nullptr);
             tick(*editor);
-            auto* card = dynamic_cast<EffectCard*>(byId(*editor, "card.hm2"));
             learn->setToggleState(true, juce::sendNotificationSync);
             juce::StringArray targets, faults;
             for (const auto& t : layer->targets()) targets.add(t.paramId);
             learn->setToggleState(false, juce::sendNotificationSync);
-            const std::pair<const char*, const char*> own[] = {{"hm2On", P::kHm2On}, {"drive", P::kHm2Drive}, {"bass", P::kHm2Bass},
-                                                               {"treble", P::kHm2Treble}, {"level", P::kHm2Level}};
-            for (const auto& [control, id] : own) {
-                auto* prm = proc.getAPVTS().getParameter(id);
-                const auto was = parameterValues(proc);
-                auto* k = card->control(control);
+            for (const char* id : {P::kGrindOn, P::kOdOn, P::kDrtOn, P::kFuzzOn, P::kHm2On, P::kHm2Drive, P::kHm2Level, P::kHm2Bass,
+                                   P::kHm2Treble, P::kGrindMode, P::kGrindSat, P::kFuzzMode}) {
+                auto* k = byId(*editor, id);
+                if (k == nullptr || !shownUnder(k, editor.get())) faults.add(juce::String(id) + " not on the screen");
                 if (!targets.contains(id)) faults.add(juce::String(id) + " cannot be learned");
-                if (auto* slider = dynamic_cast<juce::Slider*>(k)) slider->setValue(80.0, juce::sendNotificationSync);
-                else if (auto* button2 = dynamic_cast<juce::Button*>(k)) button2->setToggleState(true, juce::sendNotificationSync);
-                const auto now = parameterValues(proc);
-                for (int i = 0; i < static_cast<int>(now.size()); ++i)
-                    if ((now[static_cast<size_t>(i)] != was[static_cast<size_t>(i)]) != (proc.getParameters()[i] == prm)) faults.add(juce::String(id) + " moves " + juce::String(i));
-                prm->setValueNotifyingHost(0.25f);
-                if (auto* slider = dynamic_cast<juce::Slider*>(k); slider && std::abs(slider->getValue() - 25.0) > 0.051) faults.add(juce::String(id) + " does not follow");
             }
-            check(faults.isEmpty(), "V12 HM-2: five controls, five parameters, all learnable", faults.joinIntoString("; "));
-
-            auto* status = dynamic_cast<buzzrig::TextReadout*>(card->control("status"));
-            juce::StringArray seen;
-            auto look2 = [&](float on, float section, const char* shot) {
-                set(proc, P::kHm2On, on);
-                set(proc, P::kSecDriveOn, section);
-                tick(*editor);
-                seen.add(card->stateText() + ": " + status->lines().joinIntoString(" / "));
-                for (const auto& line : status->lines())
-                    if (juce::GlyphArrangement::getStringWidth(buzzrig::tokens::typography::monoFont(11.0f, true), line) > static_cast<float>(status->getWidth() - 12)) seen.add("cut " + line);
-                if (shots != juce::File()) writePng(*editor, shots.getChildFile(juce::String("hm2-") + shot + ".png"));
-            };
-            look2(1.0f, 1.0f, "on");
-            look2(1.0f, 0.0f, "section-off");
-            look2(0.0f, 1.0f, "off");
-            check(seen.joinIntoString("|") == "ON: LAST PEDAL OF DRIVE / GRIT > OD > DIRT > FUZZ > SAW|OFF: NO SOUND: DRIVE SECTION IS OFF / SWITCH IT ON ON PAGE 1|"
-                                              "OFF: LAST PEDAL OF DRIVE / GRIT > OD > DIRT > FUZZ > SAW",
-                  "V13 HM-2 says where it stands, or why it is silent; lit only while it sounds", seen.joinIntoString("|"));
-            open(Nav::Drive, "drivePageMain");
-            set(proc, P::kGrindOn, 1.0f);
-            tick(*editor);
-            const auto without = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
-            set(proc, P::kHm2On, 1.0f);
-            tick(*editor);
-            const auto with = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
-            if (shots != juce::File()) writePng(*editor, shots.getChildFile("hm2-page1.png"));
-            int changed = 0;
-            for (int y = 160; y < 672; ++y)
-                for (int x = 0; x < 1140; ++x)
-                    if (without.getPixelAt(x, y) != with.getPixelAt(x, y)) ++changed;
-            check(changed == 0, "V14 the pedals of page 1 do not mind HM-2: they go on sounding", juce::String(changed));
-            for (const char* id : {P::kGrindOn, P::kSecDriveOn, P::kHm2On, P::kHm2Drive, P::kHm2Bass, P::kHm2Treble, P::kHm2Level}) {
-                auto* prm = proc.getAPVTS().getParameter(id);
-                prm->setValueNotifyingHost(prm->getDefaultValue());
-            }
-            tick(*editor);
+            std::vector<int> along;
+            for (const char* id : {P::kGrindOn, P::kOdOn, P::kDrtOn, P::kFuzzOn, P::kHm2On})
+                if (auto* foot = byId(*editor, id)) along.push_back(editor->getLocalArea(foot, foot->getLocalBounds()).getX() * 10000
+                                                                   + editor->getLocalArea(foot, foot->getLocalBounds()).getY());
+            const bool inOrder = along.size() == 5 && std::is_sorted(along.begin(), along.end())
+                                 && std::all_of(along.begin(), along.end(), [&](int v) { return v % 10000 == along.front() % 10000; });
+            check(faults.isEmpty() && inOrder, "V12 the five pedals of DRIVE on one screen, GRIT OD DIRT FUZZ SAW, footswitches on one line, all learnable",
+                  faults.joinIntoString("; "));
         }
 
         // page buttons: one place on every tab with pages, only on their tab, labels whole, off the amp selector
@@ -4202,7 +4142,7 @@ int main(int argc, char** argv) {
             for (auto& id : shown)
                 if (id.contains("Page")) { withPages.addIfNotAlreadyThere(Nav::tabLabel(tab)); }
         }
-        check(withPages.joinIntoString(" ") == "DRIVE AMP EQ IR POST-FX CREATIVE", "P1 the tabs with a second page, and no other",
+        check(withPages.joinIntoString(" ") == "AMP EQ IR POST-FX CREATIVE", "P1 the tabs with a second page, and no other",
               withPages.joinIntoString(" "));
         nav->onSelectTab(Nav::PostFx);
         auto* first = button("postFxPageTime");
@@ -4308,7 +4248,7 @@ int main(int argc, char** argv) {
         juce::Rectangle<int> fuzzValue, bassTitle;
         auto* fuzz = byId(*editor, P::kFuzzOn);
         for (const auto& [area, name] : boxes) {
-            if (fuzz != nullptr && area.getCentreX() > boxOf(fuzz).getX() - 126) {
+            if (fuzz != nullptr && std::abs(area.getCentreX() - boxOf(fuzz).getCentreX()) < 91) { // inside the body of FUZZ
                 if (name == "BASS") bassTitle = area;
                 if (name.endsWith("%")) fuzzValue = area;
             }
@@ -5071,7 +5011,7 @@ int main(int argc, char** argv) {
                     }
                     editor->setUiScale(100);
                 };
-                picture("section", Nav::Drive, "drivePageMain", "secDrive");
+                picture("section", Nav::Drive, nullptr, "secDrive");
                 picture("knob", Nav::PreFx, "", P::kCompMakeup);
                 picture("steps", Nav::PreFx, "", "tgStepEditor");
                 picture("corner", Nav::Amp, "ampPageMain", "midiLearn");

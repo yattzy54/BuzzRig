@@ -92,6 +92,7 @@ inline constexpr Tip kParams[] = {
     {"pedalNam4On", "NAM pedal 4 on / off. It needs a .nam model to be loaded, and goes off with DRIVE"},
     {"pedalNam4In", "INPUT of NAM pedal 4: level going into its model. Turn right to hit it harder"},
     {"pedalNam4Out", "OUTPUT of NAM pedal 4: level coming out of its model, into the next pedal"},
+    {"hm2On", "SAW on / off: the last pedal of DRIVE, after FUZZ. It sounds together with the other pedals that are on"},
     {"hm2Drive", "DRIVE: amount of distortion. Turn right for more gain and sustain"},
     {"hm2Level", "LEVEL: output level of SAW. 50 % is the centre; turn right to make it louder"},
     {"hm2Bass", "BASS: low end of SAW. Turn right for a fatter bottom; 50 % is flat"},
