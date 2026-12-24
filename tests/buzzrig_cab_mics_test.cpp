@@ -7,7 +7,10 @@
 //   * (A + B) / 2 at equal level against the mean power of A and B: see monoSums() (11-cab-phase);
 //   * a change under a sine makes no step (<= 1.1 of the settled one), allocates nothing in process() and ends as a fresh instance;
 //   * the four computed cabinets keep their energy, peak and place (--hash prints hashes to compare two builds bit for bit);
-//   * the processor saves and restores them.
+//   * the processor saves and restores them;
+//   * Distance (11-cab-distance) is the proximity effect of the microphone of the IR: within 0.1 dB of the first-order law of its
+//     pattern (below) from 50 Hz to 1 kHz, nothing above 5 kHz, nothing at all for the Variable-D one and for a file of the user
+//     (which at Position 0.25 is left as it is), the old law for the computed cabinets; a sweep over A and B makes no step.
 // Exit code 0 = all PASS.
 
 #include "BuzzRigProcessor.h"
@@ -381,6 +384,124 @@ Vec render(BuzzRigProcessor& p) {
     return out;
 }
 
+// The response of slot A from its input to its output, filters and all. file: instead of a built-in preset.
+Vec through(int preset, double rate, float dist, float pos = 0.25f, int slot = 0, const juce::File& file = {}) {
+    DualCabIR cab;
+    if (file == juce::File()) cab.loadBuiltinIR(slot, preset);
+    else if (cab.loadCustomIR(slot, file).isNotEmpty()) return {};
+    cab.prepare(rate, 512);
+    DualCabIR::SlotParams slots;
+    for (auto& p : slots) p.enabled = false;
+    auto& p = slots[size_t(slot)];
+    p.enabled = true;
+    p.micDist = dist;
+    p.micPos = pos;
+    Vec out;
+    for (int n = 0; n < 32; ++n) {
+        juce::AudioBuffer<float> x(2, 512);
+        x.clear();
+        if (n == 0) { x.setSample(0, 0, 1.0f); x.setSample(1, 0, 1.0f); }
+        cab.process(x, slots, true);
+        out.insert(out.end(), x.getReadPointer(0), x.getReadPointer(0) + 512);
+    }
+    return out;
+}
+double gainAt(const Vec& h, double rate, double hz) {
+    const auto step = std::polar(1.0, -kTau * hz / rate);
+    std::complex<double> sum = 0.0;
+    for (size_t i = h.size(); i-- > 0;) sum = sum * step + double(h[i]);
+    return dB(std::norm(sum));
+}
+
+constexpr double kLow[] = {50, 63, 80, 100, 125, 160, 200, 315, 500, 700, 1000};
+constexpr double kTop[] = {5000, 6500, 8000, 10000};
+constexpr float kDistances[] = {0.0f, 0.25f, 0.5f, 0.75f, 1.0f};
+constexpr float kAsMade = 2.0f / 29.0f; // Distance 0..1 is 1..30 cm, the IRs were made at 3 cm
+
+void distance(double rate) {
+    // Pressure share of the pattern of each: SM57, e906, MD421, RE20 (Variable-D: no effect), U87 cardioid, ribbon.
+    constexpr double kPressure[] = {0.5, 0.37, 0.5, -1.0, 0.5, 0.0};
+    const auto corner = [](double d, double pressure) { return (1.0 - pressure) * 343.0 / (kTau * std::hypot(d, 0.13)); };
+    for (int m = 0; m < kAll - kOld; ++m) {
+        const Vec made = through(kOld + m, rate, kAsMade);
+        double error = 0.0, top = 0.0;
+        std::string at100;
+        for (float x : kDistances) {
+            const Vec h = through(kOld + m, rate, x);
+            for (double f : kLow) {
+                double want = 0.0;
+                if (kPressure[m] >= 0.0) {
+                    const double near = corner(0.01 + 0.29 * x, kPressure[m]), ref = corner(0.03, kPressure[m]);
+                    want = dB((f * f + near * near) / (f * f + ref * ref));
+                }
+                const double got = gainAt(h, rate, f) - gainAt(made, rate, f);
+                error = std::max(error, std::abs(got - want));
+                if (f == 100) at100 += " " + str(got);
+            }
+            for (double f : kTop) top = std::max(top, std::abs(gainAt(h, rate, f) - gainAt(made, rate, f)));
+        }
+        std::cout << "INFO  " << kFiles[m] << at(rate) << ", 100 Hz against 3 cm at 1 / 8 / 16 / 23 / 30 cm, dB:" << at100 << "\n";
+        check(error <= 0.1 && top <= 0.1, std::string("D1 ") + kFiles[m] + ": the proximity law of its pattern, no change on top" + at(rate),
+              "low " + str(error) + ", top " + str(top) + " dB");
+    }
+
+    // The computed cabinets, Distance 1 against 0: the law before 11-cab-distance (this check passes on be72ca7 too).
+    double off = 0.0;
+    for (int k = 0; k < kOld; ++k) {
+        const Vec near = through(k, rate, 0.0f), far = through(k, rate, 1.0f);
+        off = std::max({off, std::abs(gainAt(far, rate, 63) - gainAt(near, rate, 63) + 9.9), std::abs(gainAt(far, rate, 8000) - gainAt(near, rate, 8000) - 3.45)});
+    }
+    check(off <= 0.15, "D2 computed cabinets: Distance still -10 dB of low shelf and +3.5 dB of top" + at(rate), str(off) + " dB");
+
+    const juce::File file(juce::String(CAB_MICS_DIR) + "/SM57-96000.wav");
+    const Vec plain = through(0, rate, 0.0f, 0.25f, 2, file); // slot C takes an IR as it is
+    double differ = 0.0;
+    for (float x : kDistances) {
+        const Vec h = through(0, rate, x, 0.25f, 0, file);
+        for (size_t i = 0; i < h.size(); ++i) differ = std::max(differ, std::abs(double(h[i]) - double(plain[i])));
+    }
+    check(!plain.empty() && energy(plain) > 0.0 && differ <= 1.0e-6, "D3 an own IR in A at Position 0.25: as in C, whatever the Distance" + at(rate), str(differ));
+}
+
+// Distance of A and B over its whole range and back, under a sine, a new value with every block.
+void sweep(double rate, int block) {
+    double worst = 0.0, rest = 0.0;
+    int heap = 0;
+    for (int k = 0; k < kAll; ++k) {
+        Player p(k, rate, block), still(k, rate, block);
+        p.cab.loadBuiltinIR(1, k);
+        still.cab.loadBuiltinIR(1, k);
+        p.b.enabled = still.b.enabled = true;
+        const int warm = static_cast<int>(rate) / 4 / block, blocks = static_cast<int>(rate) / block;
+        double settled = 0.0;
+        for (float x : {0.0f, 1.0f}) { // the largest step of a held Distance, at both ends
+            Player held(k, rate, block);
+            held.cab.loadBuiltinIR(1, k);
+            held.b.enabled = true;
+            held.a.micDist = held.b.micDist = x;
+            held.run(warm * block * 2);
+            settled = std::max(settled, maxStep(held.out, size_t(warm * block)));
+        }
+        p.run(warm * block);
+        for (int n = 0; n < blocks; ++n) {
+            const float x = std::abs(1.0f - 2.0f * float(n) / float(blocks - 1)); // 1 -> 0 -> 1
+            p.a.micDist = x;
+            p.b.micDist = 1.0f - x;
+            p.run(block);
+        }
+        p.a.micDist = still.a.micDist;
+        p.b.micDist = still.b.micDist;
+        p.run(warm * block);
+        still.run(static_cast<int>(p.out.size()));
+        worst = std::max(worst, maxStep(p.out, size_t(warm * block)) / settled);
+        for (size_t i = p.out.size() - 1000; i < p.out.size(); ++i) rest = std::max(rest, std::abs(double(p.out[i]) - double(still.out[i])));
+        heap += p.heap;
+    }
+    const auto tag = at(rate) + ", block " + std::to_string(block);
+    check(worst <= 1.1, "D4 Distance of A and B swept over its range: no step" + tag, str(worst));
+    check(rest <= 1.0e-6 && heap == 0, "D5 and back as before, without new / delete" + tag, str(rest) + ", " + std::to_string(heap));
+}
+
 void processor() {
     bool kept = true, sounds = true, stable = true;
     Vec last;
@@ -457,6 +578,10 @@ int main(int argc, char** argv) {
     changes(96000.0, 512, false);
     changes(44100.0, 512, false);
     computed(bank);
+    for (double rate : kRates) distance(rate);
+    sweep(48000.0, 64);
+    sweep(48000.0, 512);
+    sweep(96000.0, 512);
     processor();
     std::cout << g_pass << " passed, " << g_fail << " failed\n";
     return g_fail == 0 ? 0 : 1;

@@ -59,7 +59,8 @@ struct CabChannelParams {
  * Uses JUCE partitioned FFT Convolution. A convolution the audio thread runs is never loaded again: every pick
  * builds a new one on the calling thread, which process() takes over with a 50 ms crossfade (see CabUnit).
  * With built-in studio-voiced guitar cabinet IRs + custom .wav IR loading from
- * disk + BuzzRig style Mic Position / Distance / Phase / Delay / EQ controls.
+ * disk + BuzzRig style Mic Position / Distance / Phase / Delay / EQ controls. Distance is the proximity effect of the
+ * microphone of the IR (11-cab-distance); a file of the user is left as it is by it.
  */
 class DualCabIR {
 public:
@@ -171,6 +172,11 @@ public:
 
     CabSlotInfo getSlotInfo(int cabIndex) const;
     static juce::String getBuiltinName(int builtinPresetIndex);
+    // For a module that only measures what the knobs of a slot do (MATCH LEVELS): Position / Distance of `slot` act as on
+    // `otherSlot` of `other`, whatever IR this one holds. Until the next IR of the slot; reset() makes it snap.
+    void voiceAs(int slot, const DualCabIR& other, int otherSlot) noexcept {
+        cabs_[static_cast<size_t>(slot)].voicing.store(other.cabs_[static_cast<size_t>(otherSlot)].voicing.load());
+    }
     static juce::String getSlotName(int cabIndex); // "A".."F"
 
     // On / Off, Mute, Solo and an IR arriving in an empty slot fade over kSwitchFadeSeconds. A slot that has faded
@@ -198,6 +204,7 @@ private:
         void setLowShelf(double sr, double freq, double q, double gainDb);
         void setHighShelf(double sr, double freq, double q, double gainDb);
         void setPeak(double sr, double freq, double q, double gainDb);
+        void setShelf1(double sr, double zeroHz, double poleHz); // (s + zero) / (s + pole): gain 1 at the top
 
         inline Sample process(Sample x) noexcept {
             const Sample y = b0 * x + z1;
@@ -216,7 +223,18 @@ private:
         bool fromFile = false; // files are trimmed and normalised by JUCE, the built-in IRs already are
         CleanLaw cleanLaw = CleanLaw::fit; // of a built-in IR
         LevelLaw levelLaw = LevelLaw::rate;
+        int voicing = kComputed; // what Position / Distance do with it: one of these, or the microphone 0..5
     };
+
+    static constexpr int kComputed = -1, kOwnFile = -2;
+    // Distance law of a slot as process() runs it, glided from one IR to the next (11-cab-distance).
+    struct MicLaw {
+        float generic = 1.0f;  // the law of the computed cabinets: low and high shelf that follow Distance
+        float own = 0.0f;      // a file of the user: nothing at Position 0.25, whatever the Distance
+        float strength = 0.0f; // proximity effect of the microphone, 0 (Variable-D) .. 1 (plain gradient)
+        float pressure = 0.5f; // share of pressure in its pattern: 0.5 cardioid, 0 figure of eight
+    };
+    static MicLaw micLawOf(int voicing) noexcept;
 
     struct CabUnit {
         // A loader publishes into `incoming` (a newer pick replaces an untaken one). process() takes it, crossfades
@@ -235,7 +253,8 @@ private:
         int flushLeft = 0;
         juce::LinearSmoothedValue<float> inGain, outGain;
 
-        std::array<Biquad, 2> hpf, lpf, micAxisShelf, micConeDip, micProxShelf;
+        std::array<Biquad, 2> hpf, lpf, micAxisShelf, micConeDip, micProxShelf, micNear;
+        std::atomic<int> voicing{kComputed}; // of the IR published last
         std::array<std::vector<float>, 2> delayLine;
         int delayWritePos = 0;
         int delayMask = 2047;
@@ -247,6 +266,7 @@ private:
         float lastLpfHz = 0.0f;
         float lastMicPos = 0.0f;
         float lastMicDist = 0.0f;
+        MicLaw lastLaw;
 
         // Filter / mic-EQ glide (anti-zipper): HPF/LPF in log2(Hz), Position/Distance linear,
         // one-pole ~15 ms, coefficients recomputed every kFilterUpdateInterval samples while gliding.
@@ -255,6 +275,7 @@ private:
         float curLog2Lpf = 0.0f;
         float curMicPos = 0.0f;
         float curMicDist = 0.0f;
+        MicLaw curLaw;
 
         // Per-sample parameter smoothing state
         float smoothedGainL = 1.0f;
@@ -300,7 +321,7 @@ private:
     void loadActiveLocked(CabUnit& cab);
 
     static juce::AudioBuffer<float> synthesizeCabinetIR(int presetIndex, double sampleRate, CleanLaw cleanLaw, LevelLaw levelLaw);
-    void updateCabFilters(CabUnit& cab, float hpfHz, float lpfHz, float pos, float dist);
+    void updateCabFilters(CabUnit& cab, float hpfHz, float lpfHz, float pos, float dist, const MicLaw& law);
 
     static constexpr int kFilterUpdateInterval = 32;
     static constexpr double kSwitchFadeSeconds = 0.02;

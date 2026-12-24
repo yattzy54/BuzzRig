@@ -3623,6 +3623,7 @@ void BuzzRigProcessor::matchCabLevels() {
     std::array<double, DualCabIR::kNumSlots> loud{};
     for (size_t i = 0; i < plays.size(); ++i) {
         if (!plays[i]) continue;
+        if (i < DualCabIR::kNumCabs) probe.voiceAs(0, cabEngine_, static_cast<int>(i)); // Distance depends on its IR
         const auto tone = through(i < DualCabIR::kNumCabs ? 0 : 2, knobs[i]);
         loud[i] = cabloudness::loudnessDb(cabloudness::powerSpectrum(irs.ir[i], order), [&](size_t k) { return tone[k] / std::max(wide[k], 1.0e-30); }, guitar, irs.rate);
         if (!std::isfinite(loud[i])) return finish(S::Unsure); // silent or damaged
