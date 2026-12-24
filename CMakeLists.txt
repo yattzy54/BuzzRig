@@ -1381,4 +1381,9 @@ target_link_libraries(buzzrig_grain_cloud_connect_test PRIVATE
     juce::juce_recommended_warning_flags)
 
 # CTest: registers every test target above (keep this last).
+# 16-creative-live: the data of the live screens and the cores with its probe. No JUCE.
+add_executable(buzzrig_live_screen_test tests/buzzrig_live_screen_test.cpp)
+target_include_directories(buzzrig_live_screen_test PRIVATE src)
+target_link_libraries(buzzrig_live_screen_test PRIVATE juce::juce_recommended_config_flags)
+
 include(cmake/Tests.cmake)

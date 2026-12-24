@@ -34,6 +34,7 @@
 #include <cstdint>
 
 #include "buzzrig/dsp/HostTransport.h"
+#include "buzzrig/dsp/LiveProbe.h"
 
 namespace buzzrig {
 
@@ -94,6 +95,13 @@ public:
     // In place. `right` and `key` may be null. `key` may alias `left`. Any block length.
     void process(float* left, float* right, const float* key, int n, const Params& p,
                  const HostTransport& t) noexcept {
+        process(left, right, key, n, p, t, NoProbe{});
+    }
+
+    // As above; `probe` may read the gain and the place in the pattern (16-creative-live). The sound is the same.
+    template <class ProbeType>
+    void process(float* left, float* right, const float* key, int n, const Params& p, const HostTransport& t,
+                 ProbeType&& probe) noexcept {
         if (left == nullptr || n <= 0) return;
 
         const int steps = p.steps == 32 ? 32 : 16;
@@ -137,6 +145,7 @@ public:
 
             float target = 1.0f;
             int64_t index = 0;
+            double stepPpq = 0.0; // for the screen
             shown = -1;
             if (trigger == Host || triggered_) {
                 double ppq;
@@ -151,6 +160,7 @@ public:
                     ppq = (trigger == Input ? input_ : free_).next();
                 }
                 const double x = ppq + kEps;
+                stepPpq = x;
                 const double pair = std::floor(x / (2.0 * step));
                 index = 2 * static_cast<int64_t>(pair) + (x - pair * 2.0 * step >= oddAt ? 1 : 0);
                 shown = static_cast<int>(((index % steps) + steps) % steps);
@@ -172,6 +182,14 @@ public:
 
             if (amount_ < amountTarget) amount_ = std::min(amountTarget, amount_ + amountStep_);
             else if (amount_ > amountTarget) amount_ = std::max(amountTarget, amount_ - amountStep_);
+
+            probe(i, [&](auto& s) noexcept {
+                s.gain = amount_ > 0.0f && gain_ != 1.0f ? (amount_ >= 1.0f ? gain_ : 1.0f + amount_ * (gain_ - 1.0f)) : 1.0f;
+                if (! p.on || shown < 0) return;
+                const double within = stepPpq - std::floor(stepPpq / (2.0 * step)) * 2.0 * step;
+                const double share = (index & 1) != 0 ? (within - oddAt) / (2.0 * step - oddAt) : within / oddAt;
+                s.stepPos = static_cast<float>(shown + std::clamp(share, 0.0, 0.999999));
+            });
 
             if (amount_ > 0.0f && gain_ != 1.0f) {
                 const float g = amount_ >= 1.0f ? gain_ : 1.0f + amount_ * (gain_ - 1.0f);

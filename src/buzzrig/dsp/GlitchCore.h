@@ -23,6 +23,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "buzzrig/dsp/LiveProbe.h"
+
 namespace buzzrig {
 
 class GlitchCore {
@@ -122,6 +124,13 @@ public:
 
     // In place. `right` may be null (mono). Any block length.
     void process(float* left, float* right, int numSamples, const Params& p, const Transport& t) noexcept {
+        process(left, right, numSamples, p, t, NoProbe{});
+    }
+
+    // As above; `probe` may read what is being replayed (16-creative-live). The sound is the same.
+    template <class ProbeType>
+    void process(float* left, float* right, int numSamples, const Params& p, const Transport& t,
+                 ProbeType&& probe) noexcept {
         if (size_ == 0 || left == nullptr || numSamples <= 0) return;
         float* io[2] = {left, right};
         const int channels = right != nullptr ? 2 : 1;
@@ -234,6 +243,18 @@ public:
                 for (int c = 0; c < channels; ++c) wet[c] += residual_[c] * k;
                 --residualLeft_;
             }
+            probe(i, [&](auto& s) noexcept {
+                const bool sliced = action_ == Action::Repeat || action_ == Action::Reverse;
+                const bool live = ! aligned_ || (sliced && loopLen_ == 0); // nothing captured to repeat
+                s.step = step_;
+                s.action = static_cast<int32_t>(live ? Action::Live : action_);
+                s.back = static_cast<int32_t>(now_ - cur_.base - static_cast<int64_t>(std::floor(cur_.offset())));
+                s.length = static_cast<int32_t>(loopLen_);
+                s.captureBack = captureValid_ ? static_cast<int32_t>(now_ - captureStart_) : -1;
+                s.captureLength = captureValid_ ? static_cast<int32_t>(captureLen_) : 0;
+                s.dir = cur_.dir;
+                s.ratio = static_cast<float>(cur_.ratio());
+            });
             const double ratio = cur_.ratio();
             cur_.advance();
             if (g < 1.0f) { old_.advance(); ++fadePos_; }

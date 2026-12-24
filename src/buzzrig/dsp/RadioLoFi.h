@@ -110,6 +110,28 @@ public:
     bool highCutLimited() const noexcept { return highLimited_; }
     int latencySamples() const noexcept { return 0; }
 
+    // For the screen (16-creative-live), from the knobs alone. Not for the audio thread.
+    // The static curve of the saturation with its level make-up (without the DC blocker).
+    static double saturationCurve(Mode mode, float drivePercent, double x) noexcept {
+        const double d = std::clamp(finite(drivePercent, 38.0f), 0.0f, 100.0f) * 0.01;
+        const double blend = std::min(1.0, d * 10.0);
+        if (blend <= 0.0) return x;
+        const double pre = std::pow(10.0, 30.0 * d / 20.0);
+        return x + blend * (compensation(mode, pre) * shape(mode, pre * x) - x);
+    }
+    // Magnitude of low cut and high cut together at `hz`, the corners limited as setParameters() limits them.
+    static double bandMagnitude(double hz, float lowCutHz, float highCutHz, double sampleRate) noexcept {
+        const double sr = std::clamp(sampleRate, 8000.0, 384000.0);
+        const double low = std::min<double>(std::clamp(finite(lowCutHz, 420.0f), 80.0f, 1500.0f), 0.2 * sr);
+        double high = std::max<double>(std::clamp(finite(highCutHz, 2800.0f), 1000.0f, 8000.0f),
+                                       static_cast<double>(kMinHighOverLow) * low);
+        high = std::min(high, 0.45 * sr);
+        const double w = std::tan(std::numbers::pi * std::clamp(hz, 0.0, 0.4999 * sr) / sr);
+        const double hp = std::pow(w / std::tan(std::numbers::pi * low / sr), 3.0);
+        const double lp = std::pow(w / std::tan(std::numbers::pi * high / sr), 3.0);
+        return hp / std::sqrt(1.0 + hp * hp) / std::sqrt(1.0 + lp * lp);
+    }
+
     // In place. right == nullptr processes one channel (dual-mono input, mono output).
     void process(float* left, float* right, int numSamples) noexcept {
         const bool stereo = right != nullptr;

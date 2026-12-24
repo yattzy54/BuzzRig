@@ -79,6 +79,24 @@ public:
     // After the input stops the output is exactly zero from this time on.
     static constexpr double tailSeconds() noexcept { return kMaxDelaySeconds + kMaxSizeSeconds + 0.001; }
 
+    // One sounding grain, for the screen (16-creative-live). It plays the input of `delay` samples ago under a Hann window
+    // of `length` samples, of which `elapsed` have been played; panL / panR are its gains.
+    struct View {
+        std::int32_t delay = 0, elapsed = 0, length = 0;
+        float panL = 1.0f, panR = 1.0f;
+    };
+
+    // Audio thread. The grains after the last process(); returns how many.
+    int views(std::array<View, kMaxGrains>& out) const noexcept {
+        int n = 0;
+        for (const auto& g : grains_) {
+            if (g.left <= 0) continue;
+            const auto elapsed = static_cast<std::int32_t>(std::llround(g.pos / g.step));
+            out[static_cast<std::size_t>(n++)] = {static_cast<std::int32_t>(g.delay), elapsed, elapsed + g.left, g.pan[0], g.pan[1]};
+        }
+        return n;
+    }
+
     // Diagnostics (audio thread / tests).
     int activeGrains() const noexcept { return active_; }
     std::uint64_t droppedGrains() const noexcept { return dropped_; }
