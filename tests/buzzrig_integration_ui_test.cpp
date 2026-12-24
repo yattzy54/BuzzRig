@@ -1009,6 +1009,262 @@ void rigCopySafe(const juce::File& shots) {
     check(wrong.isEmpty() && stateOf(proc) == before, "RS6 both answers can be read and clicked on every tab at 100, 150 and 200 %", wrong.joinIntoString("; "));
 }
 
+// ---------------- 16-ui-preset-mark: the name of a preset file, and * once the rig is no longer what the file holds ----------------
+void presetMark(const juce::File& temp, const juce::File& shots) {
+    BuzzRigProcessor proc;
+    prepare(proc);
+    juce::Thread::sleep(260); // no audio from here on: sides are exchanged without waiting for a fade
+    auto editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    const auto settle = [&] {
+        for (int i = 0; i < 300; ++i) {
+            bool busy = proc.getAbStatus().busy || proc.isPedalNamLoadPending();
+            for (int k = 0; k < 4; ++k) busy = busy || proc.isNamLoadPending(k);
+            for (int k = 0; k < 6; ++k) busy = busy || proc.isCabIrLoadPending(k);
+            if (!busy && i > 3) return;
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.01, false);
+            tick(*editor);
+        }
+    };
+    const auto box = [&]() -> juce::ComboBox& {
+        std::vector<juce::Component*> all;
+        collectAll(*editor, all);
+        for (auto* c : all) if (auto* b = dynamic_cast<juce::ComboBox*>(c); b != nullptr && b->getTextWhenNothingSelected() == "NO PROGRAM") return *b;
+        std::abort();
+    };
+    const auto text = [&] { settle(); tick(*editor); return box().getText(); };
+    const auto click = [&](const char* id) { dynamic_cast<juce::Button*>(byId(*editor, id))->onClick(); settle(); };
+    const auto dir = temp.getChildFile("preset-mark");
+    dir.createDirectory();
+    const auto ir = [&](const char* name, float level) {
+        const auto file = dir.getChildFile(name);
+        juce::AudioBuffer<float> data(1, 64);
+        data.clear();
+        data.setSample(0, 0, level);
+        data.setSample(0, 9, 0.3f);
+        juce::WavAudioFormat wav;
+        std::unique_ptr<juce::AudioFormatWriter> writer(wav.createWriterFor(new juce::FileOutputStream(file), 48000.0, 1, 24, {}, 0));
+        writer->writeFromAudioSampleBuffer(data, 0, 64);
+        return file;
+    };
+    juce::StringArray wrong;
+    const auto expect = [&](const juce::String& what, const juce::String& want) { if (const auto got = text(); got != want) wrong.add(what + ": \"" + got + "\""); };
+    const auto report = [&](const juce::String& name) { check(wrong.isEmpty(), name, wrong.joinIntoString("; ").substring(0, 900)); wrong.clear(); };
+
+    const auto file = dir.getChildFile("My Rig.buzzpreset");
+    proc.setCurrentProgram(9);
+    set(proc, P::kAmpGain, 4.0f);
+    editor->saveUserPresetFile(file);
+    expect("saved", "USER: My Rig");
+    set(proc, P::kAmpGain, 7.0f);
+    expect("a knob turned after SAVE", "* USER: My Rig");
+    editor->loadUserPresetFile(file);
+    expect("loaded", "USER: My Rig");
+    set(proc, P::kAmpGain, 7.0f);
+    expect("a knob turned", "* USER: My Rig");
+    set(proc, P::kAmpGain, 4.0f);
+    expect("turned back", "USER: My Rig");
+    set(proc, P::kOutputGain, -3.0f); // shared by A and B, but in the file
+    expect("OUTPUT", "* USER: My Rig");
+    set(proc, P::kOutputGain, 0.0f);
+    expect("OUTPUT back", "USER: My Rig");
+    report("PM1 a turned knob marks the preset, turned back it is the preset again");
+
+    // the cabinets
+    proc.loadBuiltinCab(1, 0);
+    expect("another built-in cabinet", "* USER: My Rig");
+    editor->loadUserPresetFile(file);
+    const int cabB = proc.getCabSlotInfo(1).builtinPreset;
+    proc.loadBuiltinCab(1, (cabB + 1) % 3);
+    proc.loadBuiltinCab(1, cabB);
+    expect("the first one again", "USER: My Rig");
+    const auto one = ir("one.wav", 0.8f), two = ir("two.wav", 0.5f), same = dir.getChildFile("copy of one.wav");
+    one.copyFileTo(same);
+    proc.loadCabIrFileAsync(0, one, {}, 0, 0, {}, false);
+    settle();
+    const auto withIr = dir.getChildFile("With IR.buzzpreset");
+    editor->saveUserPresetFile(withIr);
+    expect("saved with an IR", "USER: With IR");
+    editor->loadUserPresetFile(withIr);
+    tick(*editor);
+    if (box().getText() != "USER: With IR") wrong.add("while the IR is being read: " + box().getText());
+    expect("its IR is in", "USER: With IR");
+    proc.loadCabIrFileAsync(0, two, {}, 0, 0, {}, false);
+    expect("another IR", "* USER: With IR");
+    proc.loadCabIrFileAsync(0, one, {}, 0, 0, {}, false);
+    expect("the first IR again", "USER: With IR");
+    proc.loadCabIrFileAsync(0, same, {}, 0, 0, {}, false);
+    expect("a copy of it under another name", "USER: With IR");
+    proc.loadCabIrFileAsync(2, two, {}, 0, 0, {}, false);
+    expect("an IR in slot C", "* USER: With IR");
+    proc.clearCustomCabIr(2);
+    expect("slot C empty again", "USER: With IR");
+    editor->loadUserPresetFile(withIr);
+    proc.loadCabIrFileAsync(0, two, {}, 0, 0, {}, false); // picked before the preset has read its own
+    expect("an IR picked while the preset was loading", "* USER: With IR");
+    report("PM2 cabinets and IRs count by content");
+
+    // the name of the file is there without the file it needs
+    editor->loadUserPresetFile(withIr);
+    settle();
+    const auto lostPreset = dir.getChildFile("Lost.buzzpreset");
+    lostPreset.replaceWithText(withIr.loadFileAsString().replace("one.wav\"", "gone.wav\" missing=\"1\""));
+    editor->loadUserPresetFile(lostPreset);
+    expect("saved while its IR was missing", "USER: Lost");
+    report("PM3 a preset that opens without its IR is not marked for that");
+
+    // an old file: no laws, no Pre-EQ, no SHA-256
+    {
+        auto xml = juce::XmlDocument::parse(withIr);
+        for (const char* law : {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw", "ampLeadLaw", "program"}) xml->removeAttribute(law);
+        for (auto* e = xml->getFirstChildElement(); e != nullptr;) {
+            auto* next = e->getNextElement();
+            if (e->getStringAttribute("id").startsWith("preEq") || e->getStringAttribute("id").startsWith("flanger")) xml->removeChildElement(e, true);
+            e = next;
+        }
+        for (auto* e : xml->getChildByName("CAB_SLOTS")->getChildIterator()) { e->removeAttribute("sha256"); e->removeAttribute("fileSize"); }
+        const auto old = dir.getChildFile("Old.buzzpreset");
+        xml->writeTo(old);
+        editor->loadUserPresetFile(old);
+        expect("an old file", "USER: Old");
+        set(proc, P::kPreEqOn, 1.0f);
+        expect("an old file, changed", "* USER: Old");
+        report("PM4 a file of an older build");
+    }
+
+    // what is no change
+    editor->loadUserPresetFile(file);
+    for (int tab = 0; tab < Nav::kTabs; ++tab) { firstOf<Nav>(*editor)->onSelectTab(tab); expect(Nav::tabLabel(tab), "USER: My Rig"); }
+    firstOf<Nav>(*editor)->onSelectTab(Nav::Amp);
+    editor->setSimpleView(true);
+    expect("SIMPLE", "USER: My Rig");
+    editor->setSimpleView(false);
+    for (const int pct : {150, 200, 100}) { editor->setUiScale(pct); expect(juce::String(pct) + " %", "USER: My Rig"); }
+    proc.getMidiLearn().set(40, P::kAmpBass);
+    dynamic_cast<juce::Button*>(byId(*editor, "chugAdv"))->setToggleState(true, juce::sendNotificationSync);
+    expect("a panel and a learned CC", "USER: My Rig");
+    editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+    editor.reset();
+    editor = std::make_unique<BuzzRigEditor>(proc);
+    editor->setVisible(true);
+    expect("the window closed and opened", "USER: My Rig");
+    report("PM5 tabs, SIMPLE / ADVANCED, scale, panels, MIDI Learn and another window change nothing");
+
+    // saving
+    set(proc, P::kAmpGain, 8.0f);
+    const auto held = file.loadFileAsString();
+    editor->saveUserPresetFile(file.getChildFile("inside a file.buzzpreset")); // cannot be written
+    expect("a failed SAVE", "* USER: My Rig");
+    editor->loadUserPresetFile(dir.getChildFile("none.buzzpreset"));
+    expect("a failed LOAD", "* USER: My Rig");
+    if (file.loadFileAsString() != held) wrong.add("the file has changed");
+    const auto second = dir.getChildFile("Second.buzzpreset");
+    editor->saveUserPresetFile(second);
+    expect("SAVE under another name", "USER: Second");
+    set(proc, P::kAmpGain, 4.0f);
+    expect("the value of the first file", "* USER: Second");
+    report("PM6 a failed SAVE or LOAD keeps the mark and the name, a good SAVE is the new base");
+
+    // the two sides
+    editor->loadUserPresetFile(file);
+    expect("A", "USER: My Rig");
+    click("rigB"); // empty: starts as a copy
+    expect("B, a copy of A", "USER: My Rig");
+    set(proc, P::kAmpGain, 9.0f);
+    expect("B changed", "* USER: My Rig");
+    click("rigA");
+    expect("A is untouched", "USER: My Rig");
+    click("rigB");
+    expect("B is still changed", "* USER: My Rig");
+    editor->loadUserPresetFile(withIr);
+    expect("another file on B", "USER: With IR");
+    click("rigA");
+    expect("A keeps its own", "USER: My Rig");
+    click("rigB");
+    expect("B with its IR", "USER: With IR");
+    click("rigCopyBA");
+    if (shots != juce::File()) writePng(*editor, shots.getChildFile("rig-copy-user.png"));
+    click("rigCopyConfirm");
+    click("rigA");
+    expect("B copied onto A", "USER: With IR");
+    proc.setCurrentProgram(9);
+    expect("a program on A", "Saw Rhythm");
+    click("rigB");
+    expect("the file on B", "USER: With IR");
+    click("rigCopyAB");
+    click("rigCopyConfirm");
+    expect("A copied onto the playing B", "Saw Rhythm");
+    report("PM7 each side has its own name and mark, a copy takes them along");
+
+    { // sides with equal knobs that differ in a law only
+        auto xml = juce::XmlDocument::parse(file);
+        xml->removeAttribute("cabLevelLaw");
+        xml->removeAttribute("ampLeadLaw");
+        const auto legacy = dir.getChildFile("Legacy.buzzpreset");
+        xml->writeTo(legacy);
+        editor->loadUserPresetFile(file); // on B
+        click("rigA");
+        editor->loadUserPresetFile(legacy);
+        expect("A by the old laws", "USER: Legacy");
+        click("rigB");
+        expect("B by the new ones", "USER: My Rig");
+        BuzzRigProcessor nameless;
+        nameless.loadUserPreset(legacy);
+        const auto other = stateOf(nameless);
+        proc.setStateInformation(other.getData(), static_cast<int>(other.getSize())); // the same knobs from a project: no file
+        click("rigB");
+        editor->loadUserPresetFile(file);
+        expect("a file on B", "USER: My Rig");
+        click("rigA");
+        const auto a = text();
+        if (a.contains("USER")) wrong.add("A of the project: " + a);
+        click("rigB");
+        click("rigCopyAB");
+        click("rigCopyConfirm");
+        const auto copied = text();
+        if (copied != a) wrong.add("A copied onto B: " + copied + " instead of " + a);
+        report("PM8 sides that differ in a law only keep their names apart");
+    }
+
+    // Factory, User and none
+    const auto twin = dir.getChildFile("Saw Rhythm.buzzpreset");
+    proc.setCurrentProgram(9);
+    expect("a program", "Saw Rhythm");
+    editor->saveUserPresetFile(twin);
+    expect("a file of the same name", "USER: Saw Rhythm");
+    const auto tipOf = [&] { return box().getTooltip(); };
+    if (!tipOf().startsWith("PRESET FILE")) wrong.add("tip " + tipOf());
+    if (shots != juce::File()) for (const int pct : {100, 150, 200}) {
+        editor->setUiScale(pct);
+        set(proc, P::kAmpGain, 5.0f);
+        tick(*editor);
+        writePng(*editor, shots.getChildFile("preset-mark-" + juce::String(pct) + ".png"));
+        editor->setUiScale(100);
+        editor->loadUserPresetFile(twin);
+        settle();
+    }
+    proc.setCurrentProgram(9);
+    expect("the program again", "Saw Rhythm");
+    if (!tipOf().startsWith("PROGRAM")) wrong.add("tip " + tipOf());
+    editor->loadUserPresetFile(twin);
+    BuzzRigProcessor blank;
+    const auto empty = stateOf(blank);
+    proc.setStateInformation(empty.getData(), static_cast<int>(empty.getSize()));
+    expect("a project without a name", "");
+    report("PM9 a program, a file of the same name and a project without a name are told apart");
+
+    { // looking changes nothing in the project
+        editor->loadUserPresetFile(file);
+        settle();
+        const auto before = stateOf(proc);
+        for (int i = 0; i < 20; ++i) tick(*editor);
+        BuzzRigProcessor headless;
+        headless.loadUserPreset(file);
+        check(stateOf(proc) == before && !juce::String::fromUTF8(static_cast<const char*>(before.getData()), static_cast<int>(before.getSize())).contains("My Rig")
+                  && headless.getUserPresetStatus().name == "My Rig" && !headless.getUserPresetStatus().modified, "PM10 the project is not touched and does not hold the name");
+    }
+}
+
 struct TabView { int tab; const char* page; };
 const TabView kAllViews[] = {{Nav::Synth, nullptr}, {Nav::PreFx, nullptr}, {Nav::Pitch, nullptr}, {Nav::Drive, "drivePageMain"}, {Nav::Drive, "drivePageMore"},
                              {Nav::Mod, nullptr}, {Nav::Amp, "ampPageMain"}, {Nav::Amp, "ampPageMore"}, {Nav::Eq, "eqPageMain"}, {Nav::Eq, "eqPageMore"},
@@ -1822,6 +2078,16 @@ int main(int argc, char** argv) {
         dir.createDirectory();
         simpleView(dir);
         dir.deleteRecursively();
+        std::cout << g_pass << " PASS, " << g_fail << " FAIL" << std::endl;
+        return g_fail == 0 ? 0 : 1;
+    }
+    if (argc > 1 && juce::String(argv[1]) == "--preset-mark") {
+        const juce::ScopedJuceInitialiser_GUI init;
+        const auto work = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig-mark-" + juce::Uuid().toString());
+        const auto dir = argc > 2 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]) : juce::File();
+        if (argc > 2) dir.createDirectory();
+        presetMark(work, dir);
+        work.deleteRecursively();
         std::cout << g_pass << " PASS, " << g_fail << " FAIL" << std::endl;
         return g_fail == 0 ? 0 : 1;
     }
@@ -4969,7 +5235,7 @@ int main(int argc, char** argv) {
                     const auto blank = stateOf(old);
                     other.setCurrentProgram(12);
                     editor->loadUserPresetFile(file);
-                    const bool fileName = shows("rig");
+                    const bool fileName = shows("USER: rig"); // 16-ui-preset-mark
                     proc.setStateInformation(changed.getData(), static_cast<int>(changed.getSize()));
                     const bool reopened = shows("* " + names[3]) && stateOf(proc) == changed;
                     proc.setStateInformation(blank.getData(), static_cast<int>(blank.getSize()));
@@ -5020,6 +5286,7 @@ int main(int argc, char** argv) {
     // ---------------- 16-panel-fixes ----------------
     overlayPanels(shots);
     rigCopySafe(shots);
+    presetMark(temp, shots);
     doublerAccess();
 
     // ---------------- 16-gestures ----------------

@@ -760,7 +760,7 @@ public:
     AbCopy planAbCopy(int fromSide) const;
     bool isAbCopyCurrent(const AbCopy& plan) const { return !getAbStatus().busy && plan == planAbCopy(plan.from); }
     bool copyAbSide(const AbCopy& plan);
-    struct AbSide { juce::String amp, program; }; // the amp it plays, the factory program it came from (empty: none)
+    struct AbSide { juce::String amp, program; }; // the amp it plays, the preset file or factory program it came from (empty: none)
     AbSide describeAbSide(int side) const;
     // ---- 24-relink: files of either side that are not where the project says (message thread) ----
     // The rig plays without them and keeps the references, also through save and open. One entry per file, however often it is used.
@@ -825,6 +825,15 @@ public:
         std::uint32_t rig = 0;  // another number: another rig was put in place of the playing one
     };
     ProgramStatus getProgramStatus();
+    // 16-ui-preset-mark: the preset file the playing side was last loaded from or saved to with success. `modified` is found by
+    // comparing with what was loaded or saved: every parameter of the file, the laws of the state and the content of the NAM and IR
+    // slots. Kept per side as long as the plug-in lives, not in the project. Message thread.
+    struct UserPresetStatus {
+        juce::String name;      // empty: the side did not come from a preset file
+        bool modified = false;
+    };
+    UserPresetStatus getUserPresetStatus();
+    static constexpr const char* kUserPresetPrefix = "USER: "; // how such a name is shown: a file may be called like a factory program
 
 private:
     float getRaw(const char* paramId) const noexcept;
@@ -893,6 +902,26 @@ private:
     void completeRigXml(juce::XmlElement& rig) const; // adds parameters an older build did not know, migrates to kStateVersion
     // fromSide: keeps kAbSharedParams and the Amp+Cab answer, loads only files that are not in their slot yet, empties the others.
     void restoreRig(juce::XmlElement& rig, bool fromSide);
+    void writeRigExtras(juce::XmlElement& rig, bool withProject); // what createRigXml() adds to the parameters: laws, slots, routing
+
+    // 16-ui-preset-mark
+    struct SlotContent {
+        juce::String path;         // of the file; empty: none
+        FileFingerprint content;
+        int builtin = -1;          // cabinets without a file
+    };
+    using SlotContents = std::array<SlotContent, static_cast<size_t>(NamAmpEngine::kNumChannels) + 1 + DualCabIR::kNumSlots>; // amps, pedal, cabinets
+    static void readSlotContents(const juce::XmlElement& rig, SlotContents& out); // slots the rig does not mention stay as they are in `out`
+    struct PresetBase {
+        juce::String name;
+        std::vector<float> values; // normalised, in the order of getParameters()
+        juce::StringArray laws;
+        SlotContents slots;
+    };
+    std::shared_ptr<const PresetBase> makePresetBase(const juce::File& file, const juce::XmlElement& saved);
+    std::array<std::shared_ptr<const PresetBase>, 2> presetBase_; // by side; under abMutex_
+    std::shared_ptr<const PresetBase> presetSlotsOf_;             // message thread: the preset presetSlotsModified_ belongs to
+    bool presetSlotsModified_ = false;
 
     // 24-relink. missing_: the elements of the state whose files were not there, by slot ("NAM2", "PEDAL", "CAB0"). One counts while
     // its slot is empty (Amp, Pedal, Cab C..F) or plays a built-in cabinet; clearing the slot or choosing a built-in one drops it.

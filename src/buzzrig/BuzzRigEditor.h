@@ -154,9 +154,8 @@ private:
     void refreshStatusStrip();
     void refreshMissingFilesUI(); // 24-relink: the button is there while a file of either side is missing
     void launchRelinkChooser(const MissingFile* only); // null: a folder for all
-    void refreshProgramUI(); // 24-program-state: name of the program, "* " in front once something was changed
+    void refreshProgramUI(); // 24-program-state: name of the program or of the preset file, "* " in front once something was changed
     void launchPresetChooser(bool save);
-    void showPresetFileName(const juce::File& file);
 
     mutable EmbeddedFontLook menuLook_; // menus and the dialog: the colours of JUCE, as before
     Canvas canvas_{*this};
@@ -287,7 +286,6 @@ private:
     juce::TextButton presetPrevBtn_{"<"};
     juce::TextButton presetNextBtn_{">"};
     juce::ComboBox presetBox_;
-    std::optional<std::uint32_t> presetFileRig_; // the box shows the name of a preset file as long as this rig plays
 
     // 24-rig-ab: the two sides of the whole rig, below the preset
     juce::TextButton rigABtn_{"RIG A"}, rigBBtn_{"RIG B"}, rigCopyAbBtn_{"A > B"}, rigCopyBaBtn_{"B > A"};

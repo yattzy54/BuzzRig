@@ -3549,6 +3549,10 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     ++programWrites_; // the audio thread plays silence until the last value is in
     ++learnEpoch_; // 23-autogain: a preset discards a running LEARN
     ++rigEpoch_;
+    {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        presetBase_[static_cast<size_t>(abActive_)].reset();
+    }
     currentProgram_.store(index, std::memory_order_relaxed);
     midiLearn_.dropPendingValues(); // the preset wins over values not published yet: of a CC, of the pedal, of a loader
     midiWow_.store(-1.0f, std::memory_order_release);
@@ -3879,6 +3883,12 @@ int BuzzRigProcessor::applyRelink(const RelinkSearch::Match& match) {
 std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProject) {
     auto state = apvts_.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    writeRigExtras(*xml, withProject);
+    return xml;
+}
+
+void BuzzRigProcessor::writeRigExtras(juce::XmlElement& rig, bool withProject) {
+    auto* const xml = &rig;
     xml->setAttribute("t3kStateVersion", kStateVersion);
     if (!drtLegacyFilter_.load(std::memory_order_relaxed))
         xml->setAttribute("drtFilterLaw", "rc");   // absent = pre-07 DRT filter (see drtLegacyFilter_)
@@ -3982,8 +3992,6 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
         if (info.isEmpty) slotEl->setAttribute(kMissingAttribute, true); // broken, or gone while it was being read
         else if (info.isCustomIr) writeFingerprint(*slotEl);
     }
-
-    return xml;
 }
 
 void BuzzRigProcessor::getStateInformation(juce::MemoryBlock& destData) {
@@ -4032,6 +4040,7 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
         const std::lock_guard<std::mutex> lock(abMutex_);
         abOther_ = std::move(other);
         abActive_ = active;
+        presetBase_ = {};
     }
     ++abEpoch_;
     restoreRig(*xmlState, false);
@@ -4327,6 +4336,11 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
 juce::String BuzzRigProcessor::saveUserPreset(const juce::File& file) {
     const auto xml = createRigXml(false); // the playing side
     if (!xml->writeTo(file)) return "Could not write " + file.getFileName();
+    auto base = makePresetBase(file, *xml);
+    {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        presetBase_[static_cast<size_t>(abActive_)] = std::move(base);
+    }
     setStatusMessage("Preset saved: " + file.getFileNameWithoutExtension());
     return {};
 }
@@ -4374,10 +4388,12 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
     // 24-rig-ab: a preset goes into the playing side, the other one stays.
     std::unique_ptr<juce::XmlElement> other;
     int active = 0;
+    std::array<std::shared_ptr<const PresetBase>, 2> bases;
     {
         const std::lock_guard<std::mutex> lock(abMutex_);
         if (abOther_ != nullptr) other = std::make_unique<juce::XmlElement>(*abOther_);
         active = abActive_;
+        bases = presetBase_;
     }
     xml->deleteAllChildElementsWithTagName("AB_SIDES");
     xml->deleteAllChildElementsWithTagName("MIDI_LEARN");
@@ -4388,14 +4404,78 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
     midiLearn_.takeMapChanged();
     setUiScalePercent(scale);
     setInputLearnTarget(learnTarget);
+    bases[static_cast<size_t>(active)] = makePresetBase(file, *xml);
     {
         const std::lock_guard<std::mutex> lock(abMutex_);
         abOther_ = std::move(other);
         abActive_ = active;
+        presetBase_ = std::move(bases);
     }
     updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
     setStatusMessage("Preset loaded: " + file.getFileNameWithoutExtension());
     return {};
+}
+
+// 16-ui-preset-mark
+namespace {
+// The laws a rig may carry: two rigs with equal knobs and different laws do not sound the same.
+constexpr const char* kLawAttributes[] = {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw", "ampLeadLaw"};
+} // namespace
+
+void BuzzRigProcessor::readSlotContents(const juce::XmlElement& rig, SlotContents& out) {
+    const auto fileOf = [](const juce::XmlElement& e) { return SlotContent{e.getStringAttribute("filePath"), fingerprintOf(e)}; };
+    if (const auto* nam = rig.getChildByName("NAM_SLOTS"))
+        for (const auto* e : nam->getChildIterator())
+            if (const int ch = e->getIntAttribute("channel", -1); ch >= 0 && ch < NamAmpEngine::kNumChannels)
+                out[static_cast<size_t>(ch)] = e->getBoolAttribute("hasModel") ? fileOf(*e) : SlotContent{};
+    if (const auto* pedal = rig.getChildByName("PEDAL_NAM")) out[NamAmpEngine::kNumChannels] = fileOf(*pedal);
+    if (const auto* cab = rig.getChildByName("CAB_SLOTS"))
+        for (const auto* e : cab->getChildIterator())
+            if (const int i = e->getIntAttribute("index", -1); i >= 0 && i < DualCabIR::kNumSlots)
+                out[static_cast<size_t>(NamAmpEngine::kNumChannels + 1 + i)] =
+                    e->getBoolAttribute("isCustomIr") ? fileOf(*e) : SlotContent{{}, {}, e->getIntAttribute("builtinPreset", i == 0 ? 2 : 1)};
+}
+
+// Called when the parameters are in and the slots are not: files are still being read, so what they will hold is taken from the preset.
+std::shared_ptr<const BuzzRigProcessor::PresetBase> BuzzRigProcessor::makePresetBase(const juce::File& file, const juce::XmlElement& saved) {
+    auto base = std::make_shared<PresetBase>();
+    base->name = file.getFileNameWithoutExtension();
+    if (base->name.isEmpty()) base->name = file.getFileName();
+    for (const auto* p : getParameters()) base->values.push_back(p->getValue());
+    juce::XmlElement live(apvts_.state.getType());
+    writeRigExtras(live, false);
+    for (const char* law : kLawAttributes) base->laws.add(live.getStringAttribute(law));
+    readSlotContents(live, base->slots);
+    readSlotContents(saved, base->slots);
+    return base;
+}
+
+BuzzRigProcessor::UserPresetStatus BuzzRigProcessor::getUserPresetStatus() {
+    std::shared_ptr<const PresetBase> base;
+    {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        base = presetBase_[static_cast<size_t>(abActive_)];
+    }
+    if (base == nullptr) return {};
+    if (std::exchange(presetSlotsOf_, base) != base) presetSlotsModified_ = false;
+    juce::XmlElement live(apvts_.state.getType());
+    writeRigExtras(live, false);
+    bool loading = loadsInFlight_.load() > 0; // a slot still names what it held before
+    for (int i = 0; i < DualCabIR::kNumSlots; ++i) loading = loading || cabEngine_.isLoadPending(i);
+    if (!loading) {
+        SlotContents now;
+        readSlotContents(live, now);
+        presetSlotsModified_ = !std::equal(now.begin(), now.end(), base->slots.begin(), [](const SlotContent& a, const SlotContent& b) {
+            return a.builtin == b.builtin && (a.path == b.path || (a.content.known() && a.content == b.content)); // the same file elsewhere
+        });
+    }
+    const auto& parameters = getParameters();
+    bool modified = presetSlotsModified_;
+    for (int i = 0; i < parameters.size() && !modified; ++i) // as in getProgramStatus(): below one step of any knob, above rounding
+        modified = std::abs(parameters[i]->getValue() - base->values[static_cast<size_t>(i)]) > 1.0e-5f;
+    for (int i = 0; i < base->laws.size() && !modified; ++i)
+        modified = live.getStringAttribute(kLawAttributes[i]) != base->laws[i];
+    return {base->name, modified};
 }
 
 // ============================================================================
@@ -4462,6 +4542,7 @@ void BuzzRigProcessor::copyAbSide(int fromSide) {
     {
         const std::lock_guard<std::mutex> lock(abMutex_);
         abOther_ = std::move(rig);
+        presetBase_[static_cast<size_t>(1 - abActive_)] = presetBase_[static_cast<size_t>(abActive_)];
     }
     abError_.clear();
     setStatusMessage("Rig " + abName(fromSide) + " copied to " + abName(1 - fromSide));
@@ -4485,8 +4566,10 @@ bool BuzzRigProcessor::copyAbSide(const AbCopy& plan) {
 BuzzRigProcessor::AbSide BuzzRigProcessor::describeAbSide(int side) const {
     float channel = getRaw(param::kAmpChannel);
     int program = currentProgram_.load(std::memory_order_relaxed);
+    std::shared_ptr<const PresetBase> preset;
     {
         const std::lock_guard<std::mutex> lock(abMutex_);
+        preset = presetBase_[static_cast<size_t>(side == 1 ? 1 : 0)];
         if (side != abActive_) {
             if (abOther_ == nullptr) return {};
             program = programOf(*abOther_);
@@ -4494,7 +4577,7 @@ BuzzRigProcessor::AbSide BuzzRigProcessor::describeAbSide(int side) const {
         }
     }
     const auto* prm = apvts_.getParameter(param::kAmpChannel);
-    return {prm->getText(prm->convertTo0to1(channel), 32), program >= 0 ? getFactoryPresetNames()[program] : juce::String()};
+    return {prm->getText(prm->convertTo0to1(channel), 32), preset != nullptr ? kUserPresetPrefix + preset->name : program >= 0 ? getFactoryPresetNames()[program] : juce::String()};
 }
 
 void BuzzRigProcessor::startAb(int side, bool copy) {
@@ -4567,7 +4650,7 @@ bool BuzzRigProcessor::isRigLive(const juce::XmlElement& rig) {
             return false;
     }
     const auto live = createRigXml(false);
-    for (const char* law : {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw", "ampLeadLaw"})
+    for (const char* law : kLawAttributes)
         if (rig.getStringAttribute(law) != live->getStringAttribute(law))
             return false;
     for (const char* slots : {"NAM_SLOTS", "PEDAL_NAM", "CAB_SLOTS"}) {
@@ -4620,6 +4703,8 @@ void BuzzRigProcessor::advanceAb() {
                 completeRigXml(*leaving);
                 const std::lock_guard<std::mutex> lock(abMutex_);
                 abOther_ = std::move(leaving);
+                if (abTarget_ == nullptr) // an empty side starts as a copy
+                    presetBase_[static_cast<size_t>(abWanted_)] = presetBase_[static_cast<size_t>(abActive_)];
                 abActive_ = abWanted_;
             }
             if (abTarget_ != nullptr) // the same sound may have come from another program
@@ -4670,6 +4755,10 @@ void BuzzRigProcessor::advanceAb() {
     const auto error = abError_;
     const int wanted = abWanted_;
     const bool again = !abCopy_ && wanted != getAbStatus().active;
+    if (abCopy_ && error.isEmpty()) {
+        const std::lock_guard<std::mutex> lock(abMutex_);
+        presetBase_[static_cast<size_t>(wanted)] = presetBase_[static_cast<size_t>(1 - wanted)];
+    }
     finishAb(error);
     if (error.isEmpty())
         setStatusMessage(abCopy_ ? "Rig " + abName(1 - wanted) + " copied to " + abName(wanted) : "Rig " + abName(getAbStatus().active));

@@ -5017,10 +5017,19 @@ void BuzzRigEditor::setUiScale(int percent) {
 }
 
 void BuzzRigEditor::refreshProgramUI() {
-    const auto status = processor_.getProgramStatus();
-    if (presetFileRig_ == status.rig)
+    if (processor_.getAbStatus().busy) // the name belongs to a side: when it has arrived
         return;
-    presetFileRig_.reset();
+    if (const auto preset = processor_.getUserPresetStatus(); preset.name.isNotEmpty()) { // 16-ui-preset-mark
+        const auto text = (preset.modified ? "* " : "") + (BuzzRigProcessor::kUserPresetPrefix + preset.name);
+        if (presetBox_.getText() != text)
+            presetBox_.setText(text, juce::dontSendNotification);
+        const juce::String tip = preset.modified ? "PRESET FILE: * means changed since it was loaded or saved. LOAD brings it back, SAVE keeps the change"
+                                                 : "PRESET FILE: the rig is what the file holds, with INPUT, both gates, OUTPUT and LIMIT";
+        if (presetBox_.getTooltip() != tip)
+            presetBox_.setTooltip(tip);
+        return;
+    }
+    const auto status = processor_.getProgramStatus();
     if (!status.modified) { // also "none": id 0
         if (presetBox_.getSelectedId() != status.index + 1 || (status.index < 0 && presetBox_.getText().isNotEmpty()))
             presetBox_.setSelectedId(status.index + 1, juce::dontSendNotification);
@@ -5065,15 +5074,10 @@ void BuzzRigEditor::launchRelinkChooser(const MissingFile* only) {
     });
 }
 
-void BuzzRigEditor::showPresetFileName(const juce::File& file) {
-    presetFileRig_ = processor_.getProgramStatus().rig;
-    presetBox_.setText(file.getFileNameWithoutExtension(), juce::dontSendNotification);
-}
-
 void BuzzRigEditor::saveUserPresetFile(const juce::File& file) {
     const auto error = processor_.saveUserPreset(file);
     if (error.isNotEmpty()) showStatus(error);
-    else showPresetFileName(file);
+    refreshProgramUI();
 }
 
 void BuzzRigEditor::loadUserPresetFile(const juce::File& file) {
@@ -5083,7 +5087,7 @@ void BuzzRigEditor::loadUserPresetFile(const juce::File& file) {
         return;
     }
     refreshRigLabels();
-    showPresetFileName(file);
+    refreshProgramUI();
 }
 
 void BuzzRigEditor::launchPresetChooser(bool save) {
