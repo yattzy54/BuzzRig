@@ -62,6 +62,7 @@ struct Case {
     std::string onId; float on = 1.0f, off = 0.0f;
     std::vector<Way> ways;     // besides its own switch
     bool ownSwitch = true;     // false: only the section switches it (Amp, EQ, Cab)
+    bool old = false;          // a project from before 10-eq-bypass: the Pre-EQ goes off with MOD
 };
 
 std::vector<Case> cases() {
@@ -83,7 +84,8 @@ std::vector<Case> cases() {
     c.push_back({"Phaser", {{P::kPhsrFb, 8.0f}}, P::kPhsrOn, 1, 0, {mod, pre}});
     c.push_back({"Flanger", {{P::kFlangerFeedback, 100.0f}, {P::kFlangerMix, 100.0f}}, P::kFlangerOn, 1, 0, {mod, pre}});
     c.push_back({"Chorus", {{P::kChrFb, 6.0f}}, P::kChrOn, 1, 0, {mod, pre}});
-    c.push_back({"Pre-EQ", {{P::kPreEqGain[0], 12.0f}, {P::kPreEqQ[0], 8.0f}, {P::kPreEqGain[1], 12.0f}}, P::kPreEqOn, 1, 0, {mod, pre}});
+    c.push_back({"Pre-EQ", {{P::kPreEqGain[0], 12.0f}, {P::kPreEqQ[0], 8.0f}, {P::kPreEqGain[1], 12.0f}}, P::kPreEqOn, 1, 0, {}});
+    c.push_back({"Pre-EQ, old project", c.back().knobs, P::kPreEqOn, 1, 0, {mod, pre}, true, true});
     c.push_back({"WOW", {{P::kWowPedal, 60.0f}}, P::kWowOn, 1, 0, {sPitch, pitch}});
     c.push_back({"OCT", {}, P::kOctOn, 1, 0, {sPitch, pitch}});
     c.push_back({"SUB", {}, P::kSubLevel, 100, 0, {sPitch, pitch}});
@@ -157,6 +159,14 @@ struct Rig {
         if (prm == nullptr) { check(false, "parameter " + id); return; }
         prm->setValueNotifyingHost(prm->convertTo0to1(v));
     }
+    void makeOld() {
+        juce::MemoryBlock m;
+        p.getStateInformation(m);
+        auto xml = juce::AudioProcessor::getXmlFromBinary(m.getData(), static_cast<int>(m.getSize()));
+        xml->removeAttribute("preEqLaw");
+        juce::AudioProcessor::copyXmlToBinary(*xml, m);
+        p.setStateInformation(m.getData(), static_cast<int>(m.getSize()));
+    }
     void start() {
         p.setRateAndBufferSizeDetails(sr, block);
         p.prepareToPlay(sr, block);
@@ -196,6 +206,7 @@ struct Result { double back = 0.0; std::vector<float> played; };
 Result once(const Case& c, const Way& w, double sr, int block, double pause, bool withEffect = true, bool withNote = true) {
     Rig r(sr, block, c.knobs);
     r.set(c.onId, withEffect ? c.on : c.off);
+    if (c.old) r.makeOld();
     r.start();
     withNote ? r.run(0.7, note) : r.run(0.7, silence);
     Result res;

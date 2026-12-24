@@ -1,10 +1,12 @@
 // buzzrig_pre_eq_connect_test — v3 card 10-eq-connect: the PreEq core inside the real BuzzRigProcessor, headless.
 //
 // Acceptance bounds, fixed before the first run:
-//   * off (other values set), flat, and MOD section off: bit-identical to a rig without it;
+//   * off (other values set) and flat: bit-identical to a rig without it;
+//   * 10-eq-bypass, R55: a new project follows its own button only, the switches of MOD and of the pair change nothing of it;
+//     a state without preEqLaw="own" keeps the link: off with MOD, by either switch, bit-identical to a rig without it;
 //   * on: output = core(output of the same rig without it), bit for bit, also with Phaser and Chorus on, i.e. it is the last
 //     stage of the section; the values of each block are used, so automation is included;
-//   * switching (its button, the MOD switch) and moving a band: largest sample step <= 1.25 x the larger steady one;
+//   * switching (its button, in an old project the MOD switch) and moving a band: largest sample step <= 1.25 x the larger steady one;
 //   * nothing old is heard after a pause; latency unchanged; no operator new in processBlock.
 // The place before the Amp is checked by iterations/10-eq-connect/check.py.
 
@@ -14,6 +16,7 @@
 #include "buzzrig/BuzzRigProcessor.h"
 #include "buzzrig/dsp/PreEq.h"
 
+#include <CoreFoundation/CoreFoundation.h>
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -60,7 +63,28 @@ juce::MemoryBlock stateOf(BuzzRigProcessor& p) {
     p.getStateInformation(m);
     return m;
 }
-
+std::unique_ptr<juce::XmlElement> xmlOf(BuzzRigProcessor& p) {
+    const auto m = stateOf(p);
+    return juce::AudioProcessor::getXmlFromBinary(m.getData(), static_cast<int>(m.getSize()));
+}
+constexpr const char* kLaw = "preEqLaw"; // absent = before 10-eq-bypass
+juce::String lawOf(BuzzRigProcessor& p) { return xmlOf(p)->getStringAttribute(kLaw); }
+void makeOld(BuzzRigProcessor& p) { // the same rig, saved by an older build
+    auto xml = xmlOf(p);
+    xml->removeAttribute(kLaw);
+    juce::MemoryBlock m;
+    juce::AudioProcessor::copyXmlToBinary(*xml, m);
+    p.setStateInformation(m.getData(), static_cast<int>(m.getSize()));
+}
+bool settle(BuzzRigProcessor& p) { // a change of side, without audio
+    const auto t0 = juce::Time::getMillisecondCounter();
+    while (p.getAbStatus().busy) {
+        if (juce::Time::getMillisecondCounter() - t0 > 20000u) return false;
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.005, true);
+        p.performHousekeeping();
+    }
+    return true;
+}
 
 constexpr const char* kIds[] = {P::kPreEqOn, "preEq1Freq", "preEq1Q", "preEq1Gain", "preEq2Freq", "preEq2Q", "preEq2Gain",
                                 "preEq3Freq", "preEq3Q", "preEq3Gain"};
@@ -83,7 +107,7 @@ struct Rig {
     std::vector<PreEq::Parameters> used;
     std::function<float(long long, int)> in;
 
-    Rig(double rate = 48000.0, int block = 512, bool mono = false) : sr(rate) {
+    Rig(double rate = 48000.0, int block = 512, bool mono = false, bool old = false) : sr(rate) {
         if (mono) {
             auto layout = p.getBusesLayout();
             layout.getChannelSet(true, 0) = juce::AudioChannelSet::mono();
@@ -98,6 +122,7 @@ struct Rig {
             const double t = static_cast<double>(i % 9000) / rate;
             return static_cast<float>(0.15 * std::exp(-t * 5.0) * (std::sin((c ? 770.0 : 740.0) * t) + 0.5 * std::sin(5600.0 * t) + 0.3 * std::sin(33000.0 * t)));
         };
+        if (old) makeOld(p);
         p.setRateAndBufferSizeDetails(sr, block);
         p.prepareToPlay(sr, block);
     }
@@ -176,10 +201,11 @@ int main() {
         struct Case { double sr; int prepared, block; bool mono; };
         for (const auto& cs : {Case{48000, 512, 512, false}, Case{48000, 64, 64, false}, Case{44100, 512, 0, false}, Case{96000, 4096, 4096, false},
                                Case{48000, 256, 0, true}, Case{48000, 1, 1, false}})
-            for (const bool pedals : {false, true}) {
+            for (const int variant : {0, 1, 2, 3}) {
+                const bool pedals = (variant & 1) != 0, old = variant >= 2;
                 std::unique_ptr<Rig> r[7]; // none, off, flat, on, own section off, pair off, pair off without the EQ
                 for (auto& x : r) {
-                    x = std::make_unique<Rig>(cs.sr, cs.prepared, cs.mono);
+                    x = std::make_unique<Rig>(cs.sr, cs.prepared, cs.mono, old);
                     if (pedals) for (auto* id : {P::kGrindOn, P::kOdOn, P::kDrtOn, P::kPhsrOn, P::kChrOn}) set(x->p, id, 1.0f);
                 }
                 for (int i : {1, 3, 4, 5}) bands(r[i]->p, kLoud);
@@ -188,15 +214,16 @@ int main() {
                 set(r[4]->p, P::kSecModOn, 0.0f);
                 set(r[5]->p, P::kPreFxSecOn, 0.0f);
                 set(r[6]->p, P::kPreFxSecOn, 0.0f);
-                Rig modOff(cs.sr, cs.prepared, cs.mono);
+                Rig modOff(cs.sr, cs.prepared, cs.mono, old);
                 if (pedals) for (auto* id : {P::kGrindOn, P::kOdOn, P::kDrtOn}) set(modOff.p, id, 1.0f);
                 for (auto& x : r) x->render(cs.block == 1 ? 6000 : 24000, cs.block);
                 modOff.render(cs.block == 1 ? 6000 : 24000, cs.block);
                 const auto name = juce::String(cs.sr / 1000.0) + " kHz block " + (cs.block ? juce::String(cs.block) : juce::String("uneven"))
-                                + (cs.mono ? " mono" : "") + (pedals ? ", all pedals" : "");
+                                + (cs.mono ? " mono" : "") + (pedals ? ", all pedals" : "") + (old ? ", old project" : "");
                 check(same(*r[0], *r[1]) && same(*r[0], *r[2]), "C1 off and flat are bit-identical, " + name);
                 check(equalsCore(*r[3], *r[0]) && !same(*r[3], *r[0]), "C2 on: the core after the Chorus, bit for bit, " + name);
-                check(same(*r[4], modOff) && same(*r[5], *r[6]), "C3 MOD off, by either switch: not heard, " + name);
+                if (old) check(same(*r[4], modOff) && same(*r[5], *r[6]), "C3 MOD off, by either switch: not heard, " + name);
+                else check(equalsCore(*r[4], modOff) && equalsCore(*r[5], *r[6]) && !same(*r[4], modOff), "C3 MOD off, by either switch: the core goes on, bit for bit, " + name);
                 check(r[3]->p.getLatencySamples() == r[0]->p.getLatencySamples(), "C4 latency unchanged, " + name);
             }
     }
@@ -217,7 +244,7 @@ int main() {
         for (const auto& s : switches) {
             double worst = 0.0;
             for (int phase = 0; phase < 12; ++phase) {
-                Rig r(48000.0, 64);
+                Rig r(48000.0, 64, false, s.id == P::kSecModOn);
                 r.in = [](long long i, int) { return 0.2f * static_cast<float>(std::sin(2.0 * 3.141592653589793 * 197.0 * static_cast<double>(i) / 48000.0)); };
                 bands(r.p, {{{197.0f, 1.0f, 10.0f}, {1500.0f, 1.0f, 0.0f}, {4500.0f, 1.0f, 0.0f}}});
                 set(r.p, P::kPreEqOn, 1.0f);
@@ -234,8 +261,18 @@ int main() {
             }
             check(worst <= 1.25, juce::String("S1 no click: ") + s.name, "step " + juce::String(worst, 3) + " x steady");
         }
+        { // the switches of MOD and of the pair under a sounding Pre-EQ of a new project
+            Rig still, moved;
+            for (Rig* r : {&still, &moved}) { bands(r->p, kLoud); set(r->p, P::kPreEqOn, 1.0f); }
+            for (int b = 0; b < 400; ++b) {
+                set(moved.p, P::kSecModOn, b % 34 < 17 ? 1.0f : 0.0f);
+                set(moved.p, P::kPreFxSecOn, b % 58 < 29 ? 1.0f : 0.0f);
+                for (Rig* r : {&still, &moved}) r->run(b % 7 == 0 ? 700 : 128);
+            }
+            check(same(still, moved), "S4 MOD and the pair automated: not one sample of the Pre-EQ changes");
+        }
         for (auto* id : {P::kPreEqOn, P::kSecModOn, P::kPreFxSecOn}) {
-            Rig r;
+            Rig r(48000.0, 512, false, id != P::kPreEqOn);
             bands(r.p, {{{45.0f, 8.0f, 12.0f}, {60.0f, 8.0f, 12.0f}, {80.0f, 8.0f, 12.0f}}}); // the longest ringing there is
             set(r.p, P::kPreEqOn, 1.0f);
             r.render(24000 - 64, 512);
@@ -294,8 +331,89 @@ int main() {
         check(off, "Z3 every factory preset decides about the Pre-EQ itself, the first nine turn it off");
     }
 
-    { // ---------------- real time
-        Rig r;
+    { // ---------------- 10-eq-bypass: which law a rig has
+        const auto file = juce::File::createTempFile(".buzzpreset"), oldFile = juce::File::createTempFile(".buzzpreset");
+        BuzzRigProcessor fresh, old;
+        for (auto* p : {&fresh, &old}) { bands(*p, kLoud); set(*p, P::kPreEqOn, 1.0f); set(*p, P::kSecModOn, 0.0f); }
+        makeOld(old);
+        const auto saved = stateOf(old), savedNew = stateOf(fresh);
+        check(lawOf(fresh) == "own" && lawOf(old).isEmpty(), "L1 a new project is marked, an old one stays unmarked when saved", lawOf(fresh) + " / " + lawOf(old));
+        BuzzRigProcessor again;
+        again.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
+        const bool oldSame = stateOf(again) == saved;
+        again.setStateInformation(savedNew.getData(), static_cast<int>(savedNew.getSize()));
+        check(oldSame && stateOf(again) == savedNew, "L2 save, load, save: both kinds byte for byte, one after the other");
+
+        const bool files = fresh.saveUserPreset(file).isEmpty() && old.saveUserPreset(oldFile).isEmpty();
+        BuzzRigProcessor p;
+        const bool l1 = p.loadUserPreset(oldFile).isEmpty();
+        const auto a = lawOf(p);
+        const bool l2 = p.loadUserPreset(file).isEmpty();
+        const auto b = lawOf(p);
+        check(files && l1 && l2 && a.isEmpty() && b == "own", "L3 a preset file brings its law");
+        const bool clean = !p.getUserPresetStatus().modified;
+        makeOld(p);
+        check(clean && lawOf(p).isEmpty(), "L4 a preset as loaded is not marked as changed");
+
+        bool sides = true; // A old, B new, equal knobs
+        p.loadUserPreset(oldFile);
+        p.selectAbSide(1);
+        sides = settle(p) && lawOf(p).isEmpty(); // an empty side starts as a copy
+        p.loadUserPreset(file);
+        sides = sides && lawOf(p) == "own";
+        const auto both = stateOf(p);
+        p.selectAbSide(0);
+        sides = sides && settle(p) && lawOf(p).isEmpty() && p.getUserPresetStatus().name == oldFile.getFileNameWithoutExtension() && !p.getUserPresetStatus().modified;
+        p.selectAbSide(1);
+        sides = sides && settle(p) && lawOf(p) == "own" && !p.getUserPresetStatus().modified;
+        BuzzRigProcessor q;
+        q.setStateInformation(both.getData(), static_cast<int>(both.getSize()));
+        q.selectAbSide(0);
+        sides = sides && settle(q) && lawOf(q).isEmpty();
+        q.selectAbSide(1);
+        sides = sides && settle(q) && lawOf(q) == "own";
+        check(sides, "L5 each side has its own law, through switching, saving and opening");
+        q.selectAbSide(0);
+        const bool there = settle(q);
+        const auto plan = q.planAbCopy(0);
+        const bool copied = there && q.copyAbSide(plan) && settle(q);
+        q.selectAbSide(1);
+        check(copied && settle(q) && lawOf(q).isEmpty(), "L6 a copy takes the law along");
+
+        bool programs = true, starred = false;
+        for (int i = 0; i < old.getNumPrograms(); ++i) {
+            makeOld(old);
+            old.setCurrentProgram(i);
+            programs = programs && lawOf(old) == "own" && get(old, P::kSecModOn) >= 0.5f && get(old, P::kPreFxSecOn) >= 0.5f;
+            starred = starred || old.getProgramStatus().modified;
+        }
+        check(programs && !starred, "L7 every factory program has the new law and both switches of MOD on, none is marked as changed");
+        for (int i = 0; i < 2; ++i) { // program 10, "Low Tight Rhythm (Pre-EQ)", from an old project; MOD off
+            Rig with(48000.0, 512, false, true), without(48000.0, 512, false, true), linked(48000.0, 512, false, true);
+            for (Rig* r : {&with, &without, &linked}) {
+                r->p.setCurrentProgram(10);
+                if (r == &linked) makeOld(r->p);
+                set(r->p, i ? P::kPreFxSecOn : P::kSecModOn, 0.0f);
+                r->p.performHousekeeping();
+            }
+            set(without.p, P::kPreEqOn, 0.0f);
+            for (Rig* r : {&with, &without, &linked}) { r->render(48000, 512); r->out[0].erase(r->out[0].begin(), r->out[0].begin() + 24000); }
+            double diff = 0.0;
+            for (size_t k = 0; k < with.out[0].size(); ++k) diff = std::max(diff, static_cast<double>(std::abs(with.out[0][k] - without.out[0][k])));
+            check(diff > 1.0e-2 && linked.out[0] == without.out[0], juce::String("L8 program 10, ") + (i ? "the pair" : "MOD") + " off: its Pre-EQ is heard, saved as an old project it is not", juce::String(diff, 4));
+        }
+        for (const bool legacy : {false, true}) { // AMP OFF
+            Rig on(48000.0, 512, false, legacy), off(48000.0, 512, false, legacy);
+            for (Rig* r : {&on, &off}) { set(r->p, P::kAmpSecOn, 0.0f); bands(r->p, kLoud); }
+            set(on.p, P::kPreEqOn, 1.0f);
+            for (Rig* r : {&on, &off}) r->render(12000, 512);
+            check(equalsCore(on, off) && !same(on, off), juce::String("L9 AMP off: the Pre-EQ goes on") + (legacy ? ", old project" : ""));
+        }
+        for (const auto& f : {file, oldFile}) f.deleteFile();
+    }
+
+    for (const bool old : {false, true}) { // ---------------- real time
+        Rig r(48000.0, 512, false, old);
         r.render(4800, 512);
         g_allocs = 0;
         for (int b = 0; b < 400; ++b) {
@@ -307,8 +425,8 @@ int main() {
         }
         bool finite = true;
         for (float v : r.out[0]) finite = finite && std::isfinite(v) && std::abs(v) <= 1.0f;
-        check(g_allocs.load() == 0, "R1 no operator new in processBlock", juce::String(g_allocs.load()));
-        check(finite, "R2 output finite");
+        check(g_allocs.load() == 0, juce::String("R1 no operator new in processBlock") + (old ? ", old project" : ""), juce::String(g_allocs.load()));
+        check(finite, juce::String("R2 output finite") + (old ? ", old project" : ""));
     }
 
     std::cout << g_pass << " PASS, " << g_fail << " FAIL\n";

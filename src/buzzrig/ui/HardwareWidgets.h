@@ -72,6 +72,8 @@ public:
         }
     }
 
+    void setPreEqInMod(bool linked) { preEqInMod_ = linked; } // 10-eq-bypass: only the tip of MOD depends on it
+
     void setT3KConnected(bool connected) {
         if (t3kConnected_ != connected) {
             t3kConnected_ = connected;
@@ -85,7 +87,7 @@ public:
             case PreFx:    return tips::forControl("tabPreFx");
             case Pitch:    return tips::forControl("tabPitch");
             case Drive:    return tips::forControl("tabDrive");
-            case Mod:      return tips::forControl("tabMod");
+            case Mod:      return tips::forControl(preEqInMod_ ? "tabModLinked" : "tabMod");
             case Amp:      return tips::forParam("ampSecOn");
             case Eq:       return tips::forParam("eqSecOn");
             case Cab:      return tips::forParam("cabSecOn");
@@ -335,6 +337,7 @@ private:
     int hoveredSlot_ = -1;
     std::array<bool, kSectionTabs> secEnabled_{{true, true, true, true, true, true, true, true, true, true}};
     bool t3kConnected_ = false;
+    bool preEqInMod_ = false;
 };
 
 // ============================================================================

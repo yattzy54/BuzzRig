@@ -994,8 +994,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     for (int i = 0; i < PreEq::kBands; ++i)
         for (const char* id : {param::kPreEqFreq[i], param::kPreEqQ[i], param::kPreEqGain[i]})
             connectControl(preEqCard_, id, id);
-    if (auto* b = dynamic_cast<juce::TextButton*>(preEqCard_.control(param::kPreEqOn)))
-        b->setTooltip("PRE-EQ on / off: three bands in front of the Amp. A band at 0 dB changes nothing");
+    refreshPreEqLaw();
     refreshPreEqCard();
 
     // ---- PRE-FX: input compressor (10-comp-connect) ----
@@ -1368,12 +1367,22 @@ void BuzzRigEditor::setupToggle(juce::Component& parent, juce::TextButton& btn,
     registerLearnable(btn, paramId);
 }
 
+juce::String BuzzRigEditor::sectionTip(BuzzRigProcessor::Area area) const {
+    using Area = BuzzRigProcessor::Area;
+    const juce::String name = area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
+    const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "Bend, OCT, SUB, AIR"
+                               : area == Area::Drive ? "Pedal NAM, Grit, OD, Dirt, Fuzz, Saw"
+                               : processor_.hasPreEqOwnSwitch() ? "Phaser, Flanger, Chorus" : "Phaser, Flanger, Chorus, Pre-EQ";
+    const bool first = area == Area::PreFx || area == Area::Pitch;
+    return name + " section on / off: " + content + ". PAIR OFF: " + (first ? "PRE-FX and PITCH" : "DRIVE and MOD")
+           + " are switched off together, as older projects do (host parameter " + (first ? "Pitch Section" : "Pre-FX Section")
+           + "). A click then turns on only this one";
+}
+
 void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area,
                                        juce::Colour accent) {
     using Area = BuzzRigProcessor::Area;
     const juce::String name = area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
-    const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "Bend, OCT, SUB, AIR"
-                               : area == Area::Drive ? "Pedal NAM, Grit, OD, Dirt, Fuzz, Saw" : "Phaser, Flanger, Chorus, Pre-EQ";
     const bool first = area == Area::PreFx || area == Area::Pitch;
     const auto ids = BuzzRigProcessor::sectionIds(area);
     btn.setClickingTogglesState(true);
@@ -1382,9 +1391,7 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
     btn.getProperties().set("accent", accent.toString());
     btn.setHasFocusOutline(true);
     btn.setComponentID(first ? (area == Area::PreFx ? "secPreFx" : "secPitch") : (area == Area::Drive ? "secDrive" : "secMod"));
-    btn.setTooltip(name + " section on / off: " + content + ". PAIR OFF: " + (first ? "PRE-FX and PITCH" : "DRIVE and MOD")
-                   + " are switched off together, as older projects do (host parameter " + (first ? "Pitch Section" : "Pre-FX Section")
-                   + "). A click then turns on only this one");
+    btn.setTooltip(sectionTip(area));
     parent.addAndMakeVisible(btn);
     registerLearnable(btn, ids.own);
 
@@ -1437,11 +1444,22 @@ void BuzzRigEditor::connectSegments(EffectCard::Segments& control, const char* p
     registerLearnable(control, paramId);
 }
 
+// 10-eq-bypass: what the texts say about MOD and the Pre-EQ follows the law of the rig that plays.
+void BuzzRigEditor::refreshPreEqLaw() {
+    const bool own = processor_.hasPreEqOwnSwitch();
+    if (std::exchange(preEqOwnShown_, own) == own) return;
+    if (auto* b = dynamic_cast<juce::TextButton*>(preEqCard_.control(param::kPreEqOn)))
+        b->setTooltip(tips::forControl(own ? "preEqOwn" : "preEqLinked"));
+    modSecBtn_.setTooltip(sectionTip(BuzzRigProcessor::Area::Mod));
+    navBar_.setPreEqInMod(!own);
+}
+
 void BuzzRigEditor::refreshPreEqCard() {
-    const bool on = processor_.getAPVTS().getRawParameterValue(param::kPreEqOn)->load() >= 0.5f
-                    && processor_.isSectionOn(BuzzRigProcessor::Area::Mod);
+    const bool on = processor_.isPreEqOn();
+    const bool muted = !on && processor_.getAPVTS().getRawParameterValue(param::kPreEqOn)->load() >= 0.5f; // an old rig, MOD is off
     const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
-    if (preEqCard_.getState() != state) preEqCard_.setState(state);
+    const juce::String text = on ? "ON" : muted ? "MOD OFF" : "OFF";
+    if (preEqCard_.getState() != state || preEqCard_.stateText() != text) preEqCard_.setState(state, muted ? text : juce::String());
 }
 
 void BuzzRigEditor::refreshFlangerCard() {
@@ -2394,6 +2412,8 @@ void BuzzRigEditor::timerCallback() {
     tunerReading_ = processor_.getTunerReading();
 
     const auto& apvts = processor_.getAPVTS();
+
+    refreshPreEqLaw();
 
     // Update section bypass icons
     for (int i = 0; i < SignalChainNavBar::kSectionTabs; ++i)

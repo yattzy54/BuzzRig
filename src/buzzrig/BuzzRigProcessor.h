@@ -93,8 +93,8 @@ inline constexpr const char* kEqSecOn      = "eqSecOn";
 inline constexpr const char* kCabSecOn     = "cabSecOn";
 inline constexpr const char* kPostFxSecOn  = "postFxSecOn";
 // 24-sections: pitchSecOn covers PRE-FX (Compressor, Trance Gate) and PITCH (WOW, OCT); preFxSecOn covers DRIVE (Pedal NAM and
-// the drive pedals) and MOD (Phaser, Chorus, Pre-EQ). Both keep working for old projects and their automation. Each of the four
-// sections also has its own switch, on by default, and runs while both are on.
+// the drive pedals) and MOD (Phaser, Flanger, Chorus; in old rigs Pre-EQ too, see hasPreEqOwnSwitch()). Both keep working for old
+// projects and their automation. Each of the four sections also has its own switch, on by default, and runs while both are on.
 inline constexpr const char* kSecPreFxOn   = "secPreFxOn";
 inline constexpr const char* kSecPitchOn   = "secPitchOn";
 inline constexpr const char* kSecDriveOn   = "secDriveOn";
@@ -728,6 +728,10 @@ public:
     struct SectionIds { const char* own; const char* shared; const char* siblingOwn; };
     static SectionIds sectionIds(Area area) noexcept;
     bool isSectionOn(Area area) const noexcept;
+    // 10-eq-bypass: the Pre-EQ follows preEqOn only. false: a rig saved before that, where it also goes off with MOD (own switch or
+    // that of the pair). Not a host parameter: root attribute "preEqLaw"="own" of the state, absent = false. New rigs and programs: true.
+    bool hasPreEqOwnSwitch() const noexcept { return preEqOwnSwitch_.load(std::memory_order_relaxed); }
+    bool isPreEqOn() const noexcept { return getBool(param::kPreEqOn) && (hasPreEqOwnSwitch() || isSectionOn(Area::Mod)); }
     // Message thread. Switches this section only: if the shared switch is off, turning one section on leaves the other off.
     void setSectionOn(Area area, bool on);
     // User presets: the whole rig (parameters and NAM/IR references) in one XML file. MIDI Learn and the window
@@ -1073,6 +1077,7 @@ private:
     bool wasSilenced_ = false, studioDriveWas_ = false;
     void forgetAudio() noexcept;
     PreEq preEq_;                 // 10-eq-connect
+    std::atomic<bool> preEqOwnSwitch_{true};
     int preEqRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processPreEq(juce::AudioBuffer<float>& buffer, bool on) noexcept;
     juce::AudioBuffer<float> sectionDry_;

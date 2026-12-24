@@ -2842,11 +2842,56 @@ int main(int argc, char** argv) {
             tick(*editor);
             const juce::String on = card->stateText();
             if (shots != juce::File()) writePng(*editor, shots.getChildFile("pre-eq-on.png"));
-            proc.setSectionOn(BuzzRigProcessor::Area::Mod, false);
-            tick(*editor);
-            check(faults.isEmpty() && off == "OFF" && on == "ON" && card->stateText() == "OFF",
-                  "V11 PRE-EQ: ten controls, ten parameters; ON only while the MOD section runs", faults.joinIntoString("; "));
-            proc.setSectionOn(BuzzRigProcessor::Area::Mod, true);
+            check(faults.isEmpty() && off == "OFF" && on == "ON", "V11 PRE-EQ: ten controls, ten parameters; ON by its own button", faults.joinIntoString("; "));
+            { // 10-eq-bypass: card, tips and status line of a new rig, of an old one and back
+                juce::StringArray bad;
+                BuzzRigProcessor rig; // of its own: it opens projects
+                prepare(rig);
+                auto window = std::make_unique<BuzzRigEditor>(rig);
+                window->setVisible(true);
+                firstOf<Nav>(*window)->onSelectTab(Nav::Mod);
+                auto* own = dynamic_cast<EffectCard*>(byId(*window, "card.preEq"));
+                set(rig, P::kPreEqOn, 1.0f);
+                auto* section = dynamic_cast<juce::SettableTooltipClient*>(byId(*window, "secMod"));
+                auto* button2 = dynamic_cast<juce::SettableTooltipClient*>(own->control(P::kPreEqOn));
+                const auto expect = [&](const char* when, const char* shown, const char* status, const char* tip, bool linked) {
+                    tick(*window);
+                    if (own->stateText() != shown) bad.add(juce::String(when) + ": card " + own->stateText());
+                    if (rig.describeOversampling(BuzzRigProcessor::Area::Mod) != status) bad.add(juce::String(when) + ": " + rig.describeOversampling(BuzzRigProcessor::Area::Mod));
+                    if (button2->getTooltip() != buzzrig::tips::forControl(tip)) bad.add(juce::String(when) + ": tip of the button");
+                    if (section->getTooltip().contains("Pre-EQ") != linked) bad.add(juce::String(when) + ": tip of the section");
+                };
+                const auto reopen = [&](bool legacy) {
+                    const auto m = stateOf(rig);
+                    auto xml = juce::AudioProcessor::getXmlFromBinary(m.getData(), static_cast<int>(m.getSize()));
+                    if (legacy) xml->removeAttribute("preEqLaw"); else xml->setAttribute("preEqLaw", "own");
+                    juce::MemoryBlock changed;
+                    juce::AudioProcessor::copyXmlToBinary(*xml, changed);
+                    rig.setStateInformation(changed.getData(), static_cast<int>(changed.getSize()));
+                };
+                expect("new, MOD on", "ON", "MOD 1x", "preEqOwn", false);
+                rig.setSectionOn(BuzzRigProcessor::Area::Mod, false);
+                expect("new, MOD off", "ON", "PRE-EQ 1x", "preEqOwn", false);
+                if (shots != juce::File()) writePng(*window, shots.getChildFile("pre-eq-mod-off.png"));
+                reopen(true);
+                expect("old, MOD off", "MOD OFF", "SECTION OFF", "preEqLinked", true);
+                if (shots != juce::File())
+                    for (const int pct : {200, 150, 100}) {
+                        window->setUiScale(pct);
+                        tick(*window);
+                        writePng(*window, shots.getChildFile("pre-eq-old-mod-off-" + juce::String(pct) + ".png"));
+                    }
+                rig.setSectionOn(BuzzRigProcessor::Area::Mod, true);
+                expect("old, MOD on", "ON", "MOD 1x", "preEqLinked", true);
+                set(rig, P::kPreFxSecOn, 0.0f);
+                expect("old, pair off", "MOD OFF", "SECTION OFF", "preEqLinked", true);
+                set(rig, P::kPreEqOn, 0.0f);
+                expect("old, all off", "OFF", "SECTION OFF", "preEqLinked", true);
+                reopen(false);
+                expect("new again, all off", "OFF", "SECTION OFF", "preEqOwn", false);
+                set(rig, P::kPreFxSecOn, 1.0f);
+                check(bad.isEmpty(), "V11c PRE-EQ: MOD off leaves it on in a new rig, an old one says MOD OFF; the tips name the law", bad.joinIntoString("; "));
+            }
             for (auto* prm : proc.getParameters())
                 if (auto* own = dynamic_cast<juce::RangedAudioParameter*>(prm); own && own->paramID.startsWith("preEq")) own->setValueNotifyingHost(own->getDefaultValue());
             tick(*editor);

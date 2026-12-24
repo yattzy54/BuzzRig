@@ -133,6 +133,9 @@ private:
     void connectControl(EffectCard& card, const juce::String& controlId, const char* paramId);
     void connectSegments(EffectCard::Segments& control, const char* paramId);
     void refreshPreEqCard();
+    void refreshPreEqLaw();
+    std::optional<bool> preEqOwnShown_; // the law the texts are written for
+    juce::String sectionTip(BuzzRigProcessor::Area area) const;
     void refreshFlangerCard();
     void refreshSubCard();
     void refreshAirCard();

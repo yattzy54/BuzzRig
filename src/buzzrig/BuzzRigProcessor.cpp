@@ -2170,7 +2170,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     }
 
     // 6. Pre-FX Stompboxes: OD -> DRT -> PHSR -> Flanger -> CHR -> Pre-EQ
-    // 24-sections: preFxSecOn off skips the whole block, as ever. The own switches of DRIVE and MOD switch the pedals off.
+    // 24-sections: preFxSecOn off skips all the pedals, as ever. The own switches of DRIVE and MOD switch the pedals off.
     const bool driveOwn = getBool(param::kSecDriveOn), modOwn = getBool(param::kSecModOn);
     const bool drivePair = getBool(param::kPreFxSecOn);
     if (rampSnap_ || !drivePair) {
@@ -2259,10 +2259,14 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                               getRaw(param::kChrMix) * 0.1f);
         });
 
-        processPreEq(buffer, modOwn && getBool(param::kPreEqOn)); // 10-eq-connect: last before the Amp; it fades by itself
-    } else {
-        preEqRunSamples_ = 0;
     }
+    // 10-eq-connect: last before the Amp; it fades by itself. 10-eq-bypass: by its own switch only, an old rig keeps the link to MOD.
+    if (preEqOwnSwitch_.load(std::memory_order_relaxed))
+        processPreEq(buffer, getBool(param::kPreEqOn));
+    else if (drivePair)
+        processPreEq(buffer, modOwn && getBool(param::kPreEqOn));
+    else
+        preEqRunSamples_ = 0;
 
     const bool boostOn = getBool(param::kBoostOn); // 24-lead
 
@@ -3569,6 +3573,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     cabEngine_.setLevelLaw(DualCabIR::LevelLaw::rate); // and their level (11-cab-96k)
     ampEngine_.setBuzzLaw(NamAmpEngine::kNewBuzzLaw); // and so do the built-in amps (11-buzz-mzero, 11-amp-voices)
     ampEngine_.setLeadLaw(NamAmpEngine::kNewLeadLaw);
+    preEqOwnSwitch_.store(true, std::memory_order_relaxed); // 10-eq-bypass
     setProgramCab(0, program.cabA, program.userModels);
     setProgramCab(1, program.cabB, program.userModels);
     cabEngine_.applyLaws();
@@ -3905,6 +3910,8 @@ void BuzzRigProcessor::writeRigExtras(juce::XmlElement& rig, bool withProject) {
         xml->setAttribute("ampBuzzLaw", "mzero"); // absent = the BUZZ amp before 11-buzz-mzero
     if (ampEngine_.getLeadLaw() == NamAmpEngine::LeadLaw::singing)
         xml->setAttribute("ampLeadLaw", "singing"); // absent = the LEAD amp before 11-amp-voices
+    if (hasPreEqOwnSwitch())
+        xml->setAttribute("preEqLaw", "own"); // absent = the Pre-EQ goes off with MOD, as before 10-eq-bypass
     if (const int program = currentProgram_.load(std::memory_order_relaxed); program >= 0)
         xml->setAttribute(kProgramAttribute, program); // absent = none: such states stay byte-identical to before
 
@@ -4225,6 +4232,8 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     ampEngine_.setLeadLaw(xmlState->getStringAttribute("ampLeadLaw") == "singing" ? NamAmpEngine::LeadLaw::singing : NamAmpEngine::LeadLaw::legacy);
     xmlState->removeAttribute("ampBuzzLaw");
     xmlState->removeAttribute("ampLeadLaw");
+    preEqOwnSwitch_.store(xmlState->getStringAttribute("preEqLaw") == "own", std::memory_order_relaxed);
+    xmlState->removeAttribute("preEqLaw");
     for (int i = 0; i < DualCabIR::kNumSlots; ++i)
         startCabPick(i);
     std::array<bool, DualCabIR::kNumSlots> named{};
@@ -4419,7 +4428,7 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
 // 16-ui-preset-mark
 namespace {
 // The laws a rig may carry: two rigs with equal knobs and different laws do not sound the same.
-constexpr const char* kLawAttributes[] = {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw", "ampLeadLaw"};
+constexpr const char* kLawAttributes[] = {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw", "ampLeadLaw", "preEqLaw"};
 } // namespace
 
 void BuzzRigProcessor::readSlotContents(const juce::XmlElement& rig, SlotContents& out) {
@@ -4812,7 +4821,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
                 || getRaw(param::kAirMix) > 0.0f) parts.add("PITCH 1x");
             break;
         case Area::Mod:
-            if (!isSectionOn(area)) return "SECTION OFF";
+            if (!isSectionOn(area)) return isPreEqOn() ? "PRE-EQ 1x" : "SECTION OFF";
             if (getBool(param::kPhsrOn) || getBool(param::kFlangerOn) || getBool(param::kChrOn) || getBool(param::kPreEqOn)) parts.add("MOD 1x");
             break;
         case Area::Amp: {

@@ -93,7 +93,9 @@ def run(renderer, core, folder, rate, block, connected):
     if connected:
         settings = dict(zip(IDS, params(7)))
         check(render(raw, preEqOn=0, **settings) == dry, "disabled")
-        check(render(raw, preFxSecOn=0, preEqOn=1, **settings) == render(raw, preFxSecOn=0), "section")
+        # 10-eq-bypass (R55): a new project keeps the Pre-EQ when MOD or the pair is off; it was silent before
+        for off in ("preFxSecOn", "secModOn"):
+            check(render(raw, preEqOn=1, **{off: 0}, **settings) == render(raw, preEqOn=1, **settings), f"{off} off")
         pedals = dict(odOn=1, drtOn=1, phsrOn=1, chrOn=1, chrRate=4, chrMix=9, chrDepth=9)
         check(render(raw, preEqOn=1, **pedals) == render(raw, **pedals), "flat with pedals")
         result = render(raw, preEqOn=1, chrOn=1, chrRate=4, chrMix=9, chrDepth=9, **amp, **settings)
