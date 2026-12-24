@@ -584,6 +584,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
             juce::AudioParameterFloatAttributes().withLabel("deg").withStringFromValueFunction([](float v, int) { return juce::String(v, 1); })));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{param::kIrBallFocus, 15}, "IR Ball Focus",
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 50.0f, juce::AudioParameterFloatAttributes().withLabel("%")));
+
+    // The five effects of R42 share version hint 16 and are installed together: 25-flanger, 25-air, 25-freeze, 25-cloud, 26-crush.
+    // All are off by default: older sessions and new instances sound as before.
+    {
+        std::string error;
+        const bool ok = FlangerStage::append(p, 16, error);
+        jassert(ok && error.empty());
+        juce::ignoreUnused(ok);
+    }
     return {p.begin(), p.end()};
 }
 
@@ -1166,6 +1175,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     odPedal_.prepare(sampleRate_);
     drtPedal_.prepare(sampleRate_);
     phsrPedal_.prepare(sampleRate_);
+    flanger_.prepare(sampleRate_);
     chrPedal_.prepare(sampleRate_);
     preEqRunSamples_ = 0;
     ampEngine_.prepare(sampleRate_, maxBlockSize_);
@@ -1257,6 +1267,7 @@ void BuzzRigProcessor::releaseResources() {
     odPedal_.reset();
     drtPedal_.reset();
     phsrPedal_.reset();
+    flanger_.reset();
     chrPedal_.reset();
     preEqRunSamples_ = 0;
     ampEngine_.reset();
@@ -2076,7 +2087,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         multivoicer_.process(MultivoicerStage::Position::Pre, io, procCh, numSamples, ahead, !stereoIn);
     }
 
-    // 6. Pre-FX Stompboxes: OD -> DRT -> PHSR -> CHR -> Pre-EQ
+    // 6. Pre-FX Stompboxes: OD -> DRT -> PHSR -> Flanger -> CHR -> Pre-EQ
     // 24-sections: preFxSecOn off skips the whole block, as ever. The own switches of DRIVE and MOD switch the pedals off.
     const bool driveOwn = getBool(param::kSecDriveOn), modOwn = getBool(param::kSecModOn);
     const bool drivePair = getBool(param::kPreFxSecOn);
@@ -2091,6 +2102,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         odPedal_.reset();
         drtPedal_.reset();
         phsrPedal_.reset();
+        flanger_.forget();
         chrPedal_.reset();
     }
     if (drivePair) {
@@ -2150,6 +2162,13 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                                getRaw(param::kPhsrDepth) * 0.1f,
                                getRaw(param::kPhsrFb) * 0.085f,
                                getRaw(param::kPhsrMix) * 0.1f);
+
+            // 25-flanger. It fades its own switch; behind the fade of the section it must be silent at once.
+            if (enabled)
+                flanger_.process(io.getWritePointer(0), io.getNumChannels() > 1 ? io.getWritePointer(1) : nullptr, io.getNumSamples(),
+                                 FlangerStage::snapshot([this](const char* id) { return getRaw(id); }));
+            else
+                flanger_.forget();
 
             chrPedal_.process(io, enabled && getBool(param::kChrOn),
                               getRaw(param::kChrRate),
@@ -2397,6 +2416,7 @@ void BuzzRigProcessor::forgetAudio() noexcept {
     for (auto& l : sdAccDelay_) l.fill(0.0f);
     for (auto& l : sdDryDelay_) l.fill(0.0f);
     phsrPedal_.reset();
+    flanger_.reset();
     chrPedal_.reset();
     eqPreCab_.reset();
     eqEnd_.reset();
@@ -3763,7 +3783,8 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kGlitchSmooth, param::kGlitchSeed, param::kCabDynamics,
                            param::kMvKey, param::kMvScale, param::kMvVoices, param::kMvDetune, param::kMvMix, param::kMvMode,
                            param::kMvHumanize, param::kMvBypass, param::kMvPosition,
-                           param::kIrBallOn, param::kIrBallRotation, param::kIrBallTilt, param::kIrBallFocus};
+                           param::kIrBallOn, param::kIrBallRotation, param::kIrBallTilt, param::kIrBallFocus,
+                           param::kFlangerOn, param::kFlangerRate, param::kFlangerDepth, param::kFlangerFeedback, param::kFlangerMix};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (size_t i = 0; i < param::kCabSlots.size(); ++i) {
@@ -4381,7 +4402,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
             break;
         case Area::Mod:
             if (!isSectionOn(area)) return "SECTION OFF";
-            if (getBool(param::kPhsrOn) || getBool(param::kChrOn) || getBool(param::kPreEqOn)) parts.add("MOD 1x");
+            if (getBool(param::kPhsrOn) || getBool(param::kFlangerOn) || getBool(param::kChrOn) || getBool(param::kPreEqOn)) parts.add("MOD 1x");
             break;
         case Area::Amp: {
             if (!getBool(param::kAmpSecOn)) return "SECTION OFF";

@@ -1195,5 +1195,19 @@ target_compile_definitions(buzzrig_synth_int_test PRIVATE $<TARGET_PROPERTY:Buzz
 target_link_libraries(buzzrig_synth_int_test PRIVATE BuzzRig BuzzRigNotices juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# 25-flanger: description, stage with the level guard and card, without the processor.
+add_executable(buzzrig_flanger_stage_test tests/buzzrig_flanger_stage_test.cpp)
+target_include_directories(buzzrig_flanger_stage_test PRIVATE $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_flanger_stage_test PRIVATE $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_flanger_stage_test PRIVATE BuzzRig BuzzRigNotices juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+# 25-flanger: the Flanger inside the real processor.
+add_executable(buzzrig_flanger_connect_test tests/buzzrig_flanger_connect_test.cpp)
+target_include_directories(buzzrig_flanger_connect_test PRIVATE $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_flanger_connect_test PRIVATE $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_flanger_connect_test PRIVATE BuzzRig BuzzRigNotices juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # CTest: registers every test target above (keep this last).
 include(cmake/Tests.cmake)

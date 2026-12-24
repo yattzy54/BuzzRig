@@ -81,6 +81,7 @@ std::vector<Case> cases() {
     c.push_back({"Fuzz, Studio", sel(3), P::kFuzzOn, 1, 0, {drive, pre}});
     c.push_back({"HM-2, Studio", studio, P::kHm2On, 1, 0, {drive, pre}});
     c.push_back({"Phaser", {{P::kPhsrFb, 8.0f}}, P::kPhsrOn, 1, 0, {mod, pre}});
+    c.push_back({"Flanger", {{P::kFlangerFeedback, 100.0f}, {P::kFlangerMix, 100.0f}}, P::kFlangerOn, 1, 0, {mod, pre}});
     c.push_back({"Chorus", {{P::kChrFb, 6.0f}}, P::kChrOn, 1, 0, {mod, pre}});
     c.push_back({"Pre-EQ", {{P::kPreEqGain[0], 12.0f}, {P::kPreEqQ[0], 8.0f}, {P::kPreEqGain[1], 12.0f}}, P::kPreEqOn, 1, 0, {mod, pre}});
     c.push_back({"WOW", {{P::kWowPedal, 60.0f}}, P::kWowOn, 1, 0, {sPitch, pitch}});

@@ -244,13 +244,14 @@ void parameters(const juce::MemoryBlock& state) {
     const auto& all = p.getParameters();
     bool good = all.size() > 4;
     int highest = 0;
-    for (int i = 0; i < all.size(); ++i) {
+    const int first = p.getAPVTS().getParameter(kFour[0])->getParameterIndex(); // later tasks stand behind them
+    for (int i = 0; i < std::min(first + 4, all.size()); ++i) {
         const auto* prm = dynamic_cast<juce::RangedAudioParameter*>(all[i]);
-        const int last = i - (all.size() - 4);
+        const int last = i - first;
         if (last < 0) highest = std::max(highest, prm->getVersionHint());
         else good = good && prm->getParameterID() == kFour[static_cast<size_t>(last)] && prm->getVersionHint() == 15;
     }
-    check(good && highest < 15, "P1 the four parameters at the very end, hint 15 behind lower ones", juce::String(highest));
+    check(good && highest < 15, "P1 the four parameters in one run, hint 15 behind lower ones", juce::String(highest));
     check(get(p, P::kIrBallOn) < 0.5f && get(p, P::kIrBallRotation) == 0.0f && get(p, P::kIrBallTilt) == 0.0f && get(p, P::kIrBallFocus) == 50.0f, "P2 off, 0, 0, 50 % by default");
     const auto plain = render(state);
     const auto turned = render(with(state, {{P::kIrBallRotation, 77.0f}, {P::kIrBallTilt, -120.0f}, {P::kIrBallFocus, 100.0f}}));

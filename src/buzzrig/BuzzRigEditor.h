@@ -18,6 +18,7 @@
 #include "ui/CreativeCards.h"
 #include "ui/SynthCard.h"
 #include "ui/TractCards.h"
+#include "ui/FlangerCard.h"
 #include "ui/PageSwitch.h"
 #include "ui/TipTexts.h"
 #include "ui/TipWindow.h"
@@ -121,6 +122,7 @@ private:
     void connectControl(EffectCard& card, const juce::String& controlId, const char* paramId);
     void connectSegments(EffectCard::Segments& control, const char* paramId);
     void refreshPreEqCard();
+    void refreshFlangerCard();
     void refreshSubCard();
     void refreshGlitchCard(); // state, steps; PITCH DROP is dim where it does nothing
     void refreshMultivoicerCard(); // state, the interval of each voice and the note it sings now
@@ -458,6 +460,7 @@ private:
 
     // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN, the IR slots and the EQ position planned, not connected
     EffectCard subCard_{subCardSpec()}, preEqCard_{preEqCardSpec()};
+    EffectCard flangerCard_{flangerCardSpec()}; // 25-flanger: ui/FlangerCard.h
     EffectCard hm2Card_{hm2CardSpec()}, namCaptureCard_{namCaptureCardSpec()}, pedalChainCard_{pedalChainCardSpec()};
     EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};
     EffectCard palmEqCard_{palmEqCardSpec()};

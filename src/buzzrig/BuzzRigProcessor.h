@@ -6,6 +6,7 @@
 #include "dsp/BuzzRigEffects.h"
 #include "dsp/InputComp.h"
 #include "dsp/ChugShaper.h"
+#include "dsp/FlangerStage.h"
 #include "dsp/FuzzVintage.h"
 #include "dsp/GlitchCore.h"
 #include "dsp/GrindPedal.h"
@@ -386,6 +387,14 @@ inline constexpr const char* kIrBallOn       = "irBallOn";
 inline constexpr const char* kIrBallRotation = "irBallRotation"; // -180..180 degrees, both ends are the same place
 inline constexpr const char* kIrBallTilt     = "irBallTilt";     // -180..180 degrees
 inline constexpr const char* kIrBallFocus    = "irBallFocus";    // 0..100 %
+
+// Flanger (25-flanger): the module card (src/card/modules/FlangerDesc.h) with the prefix "flanger_". MOD, between Phaser and
+// Chorus (R26). Off by default.
+inline constexpr const char* kFlangerOn       = "flanger_on";
+inline constexpr const char* kFlangerRate     = "flanger_rate";
+inline constexpr const char* kFlangerDepth    = "flanger_depth";
+inline constexpr const char* kFlangerFeedback = "flanger_feedback";
+inline constexpr const char* kFlangerMix      = "flanger_mix";
 
 // Cab slots A..F (11-mir-dsp), one row per slot. Only A and B have Mic Position / Distance.
 template <typename T>
@@ -962,6 +971,7 @@ private:
     OverdrivePedal odPedal_;
     DistortionPedal drtPedal_;
     PhaserPedal phsrPedal_;
+    FlangerStage flanger_;        // 25-flanger
     ChorusPedal chrPedal_;
     NamAmpEngine ampEngine_;
     // 12-eq-position: one set of the four models for each place. Only the selected set runs. A change runs the other set unheard

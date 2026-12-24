@@ -247,6 +247,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // 16-ui-tract: module cards; PITCH and MOD have room on their only page
     pitchPage_.addAndMakeVisible(subCard_);
+    modPage_.addAndMakeVisible(flangerCard_);
     modPage_.addAndMakeVisible(preEqCard_);
     for (auto* card : {&hm2Card_, &namCaptureCard_, &pedalChainCard_}) drivePages_.page(1).addAndMakeVisible(*card);
     for (auto* card : {&namAmpCard_, &piezoCard_, &secondAmpCard_}) ampPages_.page(1).addAndMakeVisible(*card);
@@ -934,6 +935,12 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         connectControl(multivoicerCard_, id, (juce::String(param::kMvPrefix) + id).toRawUTF8());
     refreshMultivoicerCard();
 
+    // ---- MOD: Flanger (25-flanger) ----
+    for (const auto& [control, id] : {std::pair{"on", param::kFlangerOn}, std::pair{"rate", param::kFlangerRate}, std::pair{"depth", param::kFlangerDepth},
+                                      std::pair{"feedback", param::kFlangerFeedback}, std::pair{"mix", param::kFlangerMix}})
+        connectControl(flangerCard_, control, id);
+    refreshFlangerCard();
+
     // ---- MOD: Pre-EQ (10-eq-connect) ----
     connectControl(preEqCard_, param::kPreEqOn, param::kPreEqOn);
     for (int i = 0; i < PreEq::kBands; ++i)
@@ -1307,7 +1314,7 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
     using Area = BuzzRigProcessor::Area;
     const juce::String name = area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
     const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "Bend, OCT, SUB"
-                               : area == Area::Drive ? "Pedal NAM, Grit, OD, Dirt, Fuzz, Saw" : "Phaser, Chorus, Pre-EQ";
+                               : area == Area::Drive ? "Pedal NAM, Grit, OD, Dirt, Fuzz, Saw" : "Phaser, Flanger, Chorus, Pre-EQ";
     const bool first = area == Area::PreFx || area == Area::Pitch;
     const auto ids = BuzzRigProcessor::sectionIds(area);
     btn.setClickingTogglesState(true);
@@ -1376,6 +1383,13 @@ void BuzzRigEditor::refreshPreEqCard() {
                     && processor_.isSectionOn(BuzzRigProcessor::Area::Mod);
     const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
     if (preEqCard_.getState() != state) preEqCard_.setState(state);
+}
+
+void BuzzRigEditor::refreshFlangerCard() {
+    const bool on = processor_.getAPVTS().getRawParameterValue(param::kFlangerOn)->load() >= 0.5f
+                    && processor_.isSectionOn(BuzzRigProcessor::Area::Mod);
+    const auto state = on ? EffectCard::State::Working : EffectCard::State::Off;
+    if (flangerCard_.getState() != state) flangerCard_.setState(state);
 }
 
 void BuzzRigEditor::refreshSubCard() {
@@ -2370,6 +2384,7 @@ void BuzzRigEditor::timerCallback() {
             values[4] = read(param::kTgTrigger);
             break;
         case ActiveTab::Mod:
+            refreshFlangerCard();
             refreshPreEqCard();
             values[0] = read(param::kPhsrOn);
             values[1] = read(param::kChrOn);
@@ -3729,6 +3744,7 @@ void BuzzRigEditor::resized() {
     // 16-ui-tract: page buttons and the cards of the planned modules
     for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_}) pages->layout(drivePage_.getLocalBounds());
     subCard_.setBox({928, 78, 188, 368});
+    flangerCard_.setBox({24, kModCardY, 319, 396});
     preEqCard_.setBox({797, kModCardY, 319, 396});
     hm2Card_.setBox({24, 24, 300, 480});
     namCaptureCard_.setBox({340, 24, 368, 480});

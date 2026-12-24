@@ -325,7 +325,7 @@ juce::String pageLayout(BuzzRigEditor& editor) {
         learn->setToggleState(true, juce::sendNotificationSync);
         for (const auto& t : layer->targets()) {
             const auto a = editor.getLocalArea(layer, t.area);
-            if (t.paramId.startsWith("preEq") || t.paramId.startsWith("hm2") || t.paramId == "subLevel" || t.paramId == "eqPosition"
+            if (t.paramId.startsWith("preEq") || t.paramId.startsWith("flanger_") || t.paramId.startsWith("hm2") || t.paramId == "subLevel" || t.paramId == "eqPosition"
                 || (t.paramId.startsWith("cab") && (t.paramId.endsWith("Mute") || t.paramId.endsWith("Solo")))) continue; // on cards added by 16-ui-tract, connected later
             if (a.getCentreY() > 154 && a.getCentreY() < 678) out.add("learn " + t.paramId + " " + a.toString());
         }
@@ -368,6 +368,9 @@ std::vector<TractCard> tractCards() {
     std::vector<TractCard> cards;
     cards.push_back({Nav::Pitch, nullptr, "card.sub", {928, 78, 188, 368}, {{"sub", "knob 0..100 0 %"}}, true}); // 21-sub-block, R17
     TractCard pre{Nav::Mod, nullptr, "card.preEq", {797, 52, 319, 396}, {{"preEqOn", "button PRE-EQ ON"}}}; // 10-eq-connect
+    cards.push_back({Nav::Mod, nullptr, "card.flanger", {24, 52, 319, 396}, // 25-flanger
+                     {{"on", "button FLANGER ON"}, {"rate", "knob 0.05..5 0.3 Hz"}, {"depth", "knob 0..100 60 %"},
+                      {"feedback", "knob 0..100 40 %"}, {"mix", "knob 0..100 70 %"}}, true});
     const char* centre[] = {"200", "1500", "4500"};
     for (int i = 0; i < 3; ++i) {
         const juce::String n(i + 1);
@@ -1263,6 +1266,7 @@ int main(int argc, char** argv) {
             {Nav::Pitch, {"secPitch", P::kWowPedal, P::kWowMode, P::kWowMix, P::kWowOn, P::kOct1, P::kOct2, P::kOctDry, P::kOctOn, P::kSubLevel}},
             {Nav::Drive, {"secDrive", P::kOdOn, P::kOdDrive, P::kDrtOn, P::kDrtDist, P::kGrindOn, P::kFuzzOn, "pedalNamOn", "pedalNamIn"}},
             {Nav::Mod, {"secMod", P::kPhsrOn, P::kPhsrRate, P::kPhsrDepth, P::kPhsrFb, P::kPhsrMix,
+                        P::kFlangerOn, P::kFlangerRate, P::kFlangerDepth, P::kFlangerFeedback, P::kFlangerMix,
                         P::kChrOn, P::kChrRate, P::kChrDepth, P::kChrFb, P::kChrMix, P::kPreEqOn, P::kPreEqFreq[0], P::kPreEqQ[1], P::kPreEqGain[2]}},
             {Nav::Amp, {P::kAmpGain, P::kAmpOutput, "ampLoadFile"}},
             {Nav::Eq, {P::kEqMode, P::kDoublerLayout}},
@@ -1666,7 +1670,7 @@ int main(int argc, char** argv) {
             const auto box = card->getBox();
             if (box != c.box) wrong.add(c.id + " box " + box.toString());
         }
-        check(wrong.isEmpty() && cards.size() == 13, "V1 thirteen modules, each shown in exactly one place; only SUB, PRE-EQ, HM-2, the IR slots, ALIGN and the IR ball are connected",
+        check(wrong.isEmpty() && cards.size() == 14, "V1 fourteen modules, each shown in exactly one place; only SUB, FLANGER, PRE-EQ, HM-2, the IR slots, ALIGN and the IR ball are connected",
               wrong.joinIntoString("; "));
 
         juce::StringArray data, layout;
@@ -1848,6 +1852,46 @@ int main(int argc, char** argv) {
             proc.setSectionOn(BuzzRigProcessor::Area::Mod, true);
             for (auto* prm : proc.getParameters())
                 if (auto* own = dynamic_cast<juce::RangedAudioParameter*>(prm); own && own->paramID.startsWith("preEq")) own->setValueNotifyingHost(own->getDefaultValue());
+            tick(*editor);
+        }
+
+        { // 25-flanger: every control moves its own parameter, is a MIDI Learn target and follows automation
+            close();
+            open(Nav::Mod, nullptr);
+            tick(*editor);
+            auto* card = dynamic_cast<EffectCard*>(byId(*editor, "card.flanger"));
+            learn->setToggleState(true, juce::sendNotificationSync);
+            juce::StringArray targets, faults;
+            for (const auto& t : layer->targets()) targets.add(t.paramId);
+            learn->setToggleState(false, juce::sendNotificationSync);
+            const juce::String off = card->stateText();
+            for (const auto& p : buzzrig::card::flangerModuleDesc().params) {
+                const auto id = "flanger_" + juce::String(p.id);
+                auto* own = proc.getAPVTS().getParameter(id);
+                auto* k = card->control(p.id);
+                if (k == nullptr || own == nullptr || !targets.contains(id)) { faults.add(id + " missing"); continue; }
+                const auto was = parameterValues(proc);
+                if (auto* slider = dynamic_cast<juce::Slider*>(k)) slider->setValue(slider->proportionOfLengthToValue(0.8), juce::sendNotificationSync);
+                else if (auto* button2 = dynamic_cast<juce::Button*>(k)) button2->setToggleState(true, juce::sendNotificationSync);
+                const auto now = parameterValues(proc);
+                for (int i = 0; i < static_cast<int>(now.size()); ++i)
+                    if ((now[static_cast<size_t>(i)] != was[static_cast<size_t>(i)]) != (proc.getParameters()[i] == own)) faults.add(id + " moves " + juce::String(i));
+                own->setValueNotifyingHost(0.25f);
+                if (auto* slider = dynamic_cast<juce::Slider*>(k); slider && std::abs(slider->getValue() - own->convertFrom0to1(own->getValue())) > 1.0e-3)
+                    faults.add(id + " does not follow");
+                own->setValueNotifyingHost(own->getDefaultValue());
+            }
+            set(proc, P::kFlangerOn, 1.0f);
+            tick(*editor);
+            const juce::String on = card->stateText();
+            faults.addArray(scaleFaults(*editor, shots, "flanger-on-"));
+            const auto strip = proc.describeOversampling(BuzzRigProcessor::Area::Mod);
+            proc.setSectionOn(BuzzRigProcessor::Area::Mod, false);
+            tick(*editor);
+            check(faults.isEmpty() && off == "OFF" && on == "ON" && card->stateText() == "OFF" && strip == "MOD 1x",
+                  "V11b FLANGER: five controls, five parameters, clear at 100, 150 and 200 %; ON only while the MOD section runs", faults.joinIntoString("; "));
+            proc.setSectionOn(BuzzRigProcessor::Area::Mod, true);
+            set(proc, P::kFlangerOn, 0.0f);
             tick(*editor);
         }
 
@@ -2999,7 +3043,8 @@ int main(int argc, char** argv) {
                        "cabFOn;cabFLevel;cabFPan;cabFDelay;cabFPhase;cabFHpf;cabFLpf;cabFMute;cabFSolo;"
                        "mv_key;mv_scale;mv_voices;mv_detune;mv_mix;mv_mode;mv_humanize;mv_bypass;mv_position;"
                        "synth_osc_wave;synth_cutoff;synth_resonance;synth_env_mod;synth_attack;synth_decay;synth_sustain;"
-                       "synth_release;synth_mode;synth_mix;synth_bypass;synth_slope;synth_source;irBallOn;irBallRotation;irBallTilt;irBallFocus;", "T10b new parameters only at the end", added);
+                       "synth_release;synth_mode;synth_mix;synth_bypass;synth_slope;synth_source;irBallOn;irBallRotation;irBallTilt;irBallFocus;"
+                       "flanger_on;flanger_rate;flanger_depth;flanger_feedback;flanger_mix;", "T10b new parameters only at the end", added);
 
         if (argc > 1)
             for (int pct : {150, 200}) { // the tabs this card changed, at the other scales
