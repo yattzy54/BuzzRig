@@ -1,10 +1,10 @@
-# 16-creative-live · Данные для живых экранов CREATIVE (шаг 1)
+# 16-creative-live · Данные для живых экранов CREATIVE
 
 24.12.2026. База `b0bf315`, ветка `v3-16-creative-live`. Решения R76, R80, R90.
 
-**Итог шага 1.** Готовы общий механизм `LiveScreen` и отводы пяти ядер. В процессор они ещё не подключены, поэтому в плагине ничего не изменилось. Звук ядер побитно прежний.
+**Итог.** Общий механизм `LiveScreen` и отводы пяти приборов подключены в процессор. Звук и задержка BuzzRig не изменились. Экраны ещё не нарисованы: редактор этих данных не читает.
 
-Изменённые файлы: `LiveScreen.h`, `LiveProbe.h` (новые), `TranceGate.h`, `GlitchCore.h`, `GrainCloud.h`, `RadioLoFi.h`, `tests/buzzrig_live_screen_test.cpp`, цель теста в `CMakeLists.txt` (блок перед `include(cmake/Tests.cmake)`).
+Изменённые файлы (шаг 1): `LiveScreen.h`, `LiveProbe.h` (новые), `TranceGate.h`, `GlitchCore.h`, `GrainCloud.h`, `RadioLoFi.h`, `tests/buzzrig_live_screen_test.cpp`, цель теста в `CMakeLists.txt` (блок перед `include(cmake/Tests.cmake)`).
 
 ## Экран → данные → где берутся
 
@@ -51,10 +51,10 @@
 
 ## Методы чтения (для сессии, которая рисует экраны)
 
-Методы процессора появятся на шаге 2; это сам `LiveScreen`.
+Процессор отдаёт сам `LiveScreen`.
 
 ```cpp
-LiveScreen& live = processor.liveScreen();                 // шаг 2
+LiveScreen& live = processor.liveScreen();
 live.select(LiveScreen::Device::glitch);                    // открыли прибор
 live.select(LiveScreen::Device::none);                      // другая вкладка, окно скрыто, деструктор редактора
 const auto now = juce::Time::getMillisecondCounter();       // те же часы, что у процессора
@@ -67,26 +67,26 @@ const bool moving = live.fresh(now);                        // false: тольк
 - `sampleEnd` начинается с нуля после `select()` и `invalidate()`: если он уменьшился, историю очистить. Пропуск в `sequence` — разрыв, не склеивать.
 - `flags`: `kEffectOn`, `kSectionOff`, `kStereo`. Выключенный Glitch и Radio кадров не шлют — это тоже «без движения».
 
-## План шага 2 (`BuzzRigProcessor`, после сообщения «процессор свободен»)
+## Шаг 2: подключение в `BuzzRigProcessor`
 
-1. `.h`: `#include "dsp/LiveScreen.h"`, поле `LiveScreen live_;`, метод `LiveScreen& liveScreen() noexcept`. Параметры и состояние не добавляются.
-2. Начало `processBlock`: один `const auto liveNow = juce::Time::getMillisecondCounter()`.
-3. Задержка после прибора: `total` = `chainLatency_` + Multivoicer, если включён. Trance Gate: `total - gateLatency`. Остальные четыре: `total - tremLatency`.
-4. Отводы, образец — `Fx::process` в тесте:
+База `30f7a42` (main без TONE3000), коммит шага 1 перенесён на неё: `a7ff40a`.
 
-| Где (строки `b0bf315`) | Что добавить |
+- `liveScreen()`; отводы у Trance Gate, Glitch, Bitcrusher, Radio и Grain Cloud. Параметры и состояние не добавлялись.
+- `invalidate()`: `prepareToPlay`, `releaseResources`, `setStateInformation`, `setCurrentProgram`, mute тюнера и смена программы (`forgetAudio`), плюс новые `reset()` и `processBlockBypassed()`. Оба новых метода только помечают экран и передают звук базовому классу JUCE.
+- Задержка после прибора: `chainLatency_` + Multivoicer, если включён, минус то, что перед прибором. Trance Gate стоит перед обоими местами Multivoicer, остальные четыре — между PRE и POST.
+- Заодно исправлено: блок теста шага 1 в `CMakeLists.txt` стоял после комментария «keep this last».
+
+### Что должен вызывать редактор (пункт 7 плана не делался)
+
+| Когда | Вызов |
 |---|---|
-| `processTranceGate`, :1773–1793 | `begin(tranceGate)` до `forEachPart`; в лямбде `live_.probe(pos)`; `end()` после. Флаг `kSectionOff`, если выключен PRE-FX |
-| `processGlitch`, :1554–1571 | то же с `Device::glitch`; `kEffectOn` = `on` |
-| `crush_.process`, :2453 | `begin(bitcrusher)` / `end()` вокруг вызова |
-| `processRadio`, :1621 | `begin(radio)` / `end()` вокруг `radio_.process` |
-| `cloud_.process`, :2460 | `begin(grainCloud)`; `grains(cloud_.core())`; `end()` |
+| открыли прибор на CREATIVE; вернулись на вкладку; показали окно | `processor.liveScreen().select(LiveScreen::Device::…)` |
+| другая вкладка, окно скрыто или свёрнуто, деструктор редактора | `select(LiveScreen::Device::none)` |
+| таймер 30–60 Гц | `read(juce::Time::getMillisecondCounter(), …)`, затем `fresh(now)` |
 
-5. `live_.invalidate()` в `prepareToPlay`, `releaseResources`, `reset`, `setStateInformation`, `setCurrentProgram`, `processBlockBypassed`, `forgetAudio`.
-6. Тесты шага 2: BuzzRig с открытым и закрытым прибором побитно равен себе и базе, 0 выделений в `processBlock`, задержка прежняя, остановка, bypass, загрузка проекта, CPU всей цепочки.
-7. Редактор (чужая очередь): `select()` при смене прибора и вкладки, `select(none)` при скрытии окна и в деструкторе.
+`select()` отменяет всё снятое, поэтому вызывать его только при смене прибора, не на каждом тике. Читатель один: два редактора одного процессора читать кольцо не должны (JUCE и так держит один).
 
-## Проверки
+## Проверки шага 1
 
 Критерии записаны до первого запуска: `.claude/orchestrator/16-creative-live/criteria.md`.
 
@@ -138,8 +138,45 @@ DI `DI_A01.wav` (SHA-256 `73c4506cd9b25855…`), 48 кГц, `--tail-sec 2`, вс
 
 Без съёма разницы с базой нет (в пределах разброса). Открытый прибор добавляет не больше 0,011 % реального времени; открыт всегда один. Первые два числовых столбца и остальные сняты разными программами с разными настройками приборов (Radio, Bitcrusher, Cloud), сравнивать их между собой нельзя. Нагрузка чтения и рисования на потоке интерфейса не измерялась, CPU всей цепочки — на шаге 2.
 
+## Проверки шага 2
+
+Критерии записаны до первого запуска в `criteria.md`. База — `buzzrig_render` и программа замера из `30f7a42`.
+
+| Проверка | Результат |
+|---|---|
+| Процессор: приборы открываются по очереди под звуком, против закрытого; 44,1/48/96 кГц, блоки 64/512/неравные, моно и стерео | побитно равны, 2 539 350 отсчётов; все пять приборов давали кадры |
+| `buzzrig_render`, база → кандидат, все пять включены, блоки 64/512/4096, DI `73c4506cd9b25855…` | побитно (`c84c99df184d…`) |
+| Задержка | открытый = закрытый; с Multivoicer 569 отсчётов у базы и кандидата |
+| Выделения памяти в `processBlock` с открытым прибором | 0 |
+| `dueMs`: без Multivoicer, PRE, POST (задержка 511), пять приборов | отклонение 0 мс |
+| reset, prepareToPlay, releaseResources, загрузка проекта, bypass, mute тюнера, программа | старый кадр не выдаётся, `fresh()` = false, затем съём идёт снова (после программы проверено только первое) |
+| Блок в `processBlockBypassed` | равен входу |
+| Остановка обработки | `fresh()` = false через 250 мс |
+| Флаги: включён, выключен, PRE-FX выключен; Glitch и Radio выключены — кадров нет | прошли |
+| Состояние проекта | не зависит от открытого прибора |
+
+`buzzrig_live_screen_connect_test`: 100 проверок, 0 падений с первого запуска.
+
+`ctest -R`, **13 из 13 прошли**: `live_screen`, `live_screen_connect`, `smoke`, `rig_ab` (и `_di`), `presets`, `trance_gate_connect`, `glitch_connect` (и `_di`), `radio_connect` (и `_di`), `crush_connect`, `grain_cloud_connect`. **Полный CTest: за ведущим.** ASan и TSan на шаге 2 не повторялись: кольцо и его потоки не менялись.
+
+### CPU всей цепочки
+
+`processBlock`, 48 кГц стерео, пять приборов включены, лучший из 7 прогонов по 10 с, `quiet.sh measure`, load average 4,6–6,6. `% реального времени`. Программа: `16-creative-live-cpu.cpp` (временная цель, в `CMakeLists.txt` не остаётся).
+
+| | блок 64 | блок 512 |
+|---|---|---|
+| база `30f7a42` | 3,777 | 2,429 |
+| кандидат, всё закрыто | 3,721 | 2,408 |
+| открыт Trance Gate | 3,767 | 2,410 |
+| Glitch | 3,737 | 2,419 |
+| Bitcrusher | 3,753 | 2,425 |
+| Radio | 3,740 | 2,412 |
+| Grain Cloud | 3,773 | 2,403 |
+
+Без экрана прироста нет. Открытый прибор: не больше +0,05 % реального времени на блоке 64 и +0,02 % на 512, это на уровне разброса замера.
+
 ## Остаток
 
-- Шаг 2: подключение в процессор.
+- Редактор: вызовы из таблицы выше и сами экраны.
 - Экраны POST-FX — отдельным продолжением после `13-fx-tails`.
-- **НЕ ПРОВЕРЕНО:** хост, слух, вид экранов, опережение в REAPER, нагрузка чтения и рисования в интерфейсе.
+- **НЕ ПРОВЕРЕНО:** REAPER и установленные AU/VST3, слух, опережение экрана (в том числе anticipative FX), bypass хоста в REAPER (вызывает ли он `processBlockBypassed`), нагрузка чтения и рисования в интерфейсе, два окна одного экземпляра.

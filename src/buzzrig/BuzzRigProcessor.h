@@ -12,6 +12,7 @@
 #include "dsp/FuzzVintage.h"
 #include "dsp/GlitchCore.h"
 #include "dsp/GrainCloudStage.h" // also the parameter IDs cloud_*
+#include "dsp/LiveScreen.h"
 #include "dsp/GrindPedal.h"
 #include "dsp/Hm2Drive.h"
 #include "dsp/InputCalibrator.h"
@@ -503,6 +504,13 @@ public:
     void releaseResources() override;
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    // 16-creative-live: both only mark the screens as stale and leave the sound to the base class.
+    void processBlockBypassed(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    using juce::AudioProcessor::processBlockBypassed;
+    void reset() override;
+    // The live screens of CREATIVE: the editor opens one device and reads its frames (dsp/LiveScreen.h). Not a
+    // parameter and not part of the state.
+    LiveScreen& liveScreen() noexcept { return live_; }
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -1088,6 +1096,9 @@ private:
     RadioLoFi radio_;             // 15-radio-int
     int radioRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processRadio(juce::AudioBuffer<float>& buffer, int channels, int numSamples) noexcept;
+    LiveScreen live_;             // 16-creative-live
+    int liveBehindGate_ = 0;      // audio thread: latency behind the Trance Gate and behind the four after POST-FX
+    int liveBehind_ = 0;
     GrainCloudStage cloud_;       // 25-cloud: behind Radio
     static constexpr int kStudioPedals = 5;
     std::array<float, kStudioPedals> sdMix_ {};

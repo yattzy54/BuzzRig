@@ -1189,6 +1189,7 @@ void BuzzRigProcessor::updateReportedLatency() {
 }
 
 void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
+    live_.invalidate();
     sampleRate_ = std::max(8000.0, sampleRate);
     maxBlockSize_ = std::max(64, samplesPerBlock);
 
@@ -1309,7 +1310,17 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     updateReportedLatency();
 }
 
+void BuzzRigProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
+    live_.invalidate();
+    juce::AudioProcessor::processBlockBypassed(buffer, midiMessages);
+}
+
+void BuzzRigProcessor::reset() {
+    live_.invalidate();
+}
+
 void BuzzRigProcessor::releaseResources() {
+    live_.invalidate();
     synth_.reset();
     gate_.reset();
     keyGate_.reset();
@@ -1576,10 +1587,20 @@ void BuzzRigProcessor::processGlitch(juce::AudioBuffer<float>& buffer, int chann
     const auto gp = readGlitchParameters();
     float* l = buffer.getWritePointer(0);
     float* r = channels > 1 ? buffer.getWritePointer(1) : nullptr;
+    const bool watched = live_.begin(LiveScreen::Device::glitch, l, r, numSamples, sampleRate_,
+                                     lastBlockMs_.load(std::memory_order_relaxed), liveBehind_,
+                                     on ? LiveScreen::kEffectOn : 0u);
     glitchTransport_.forEachPart(transport, latency, numSamples, [&](const HostTransport& t, int pos, int n) {
-        glitch_.process(l + pos, r != nullptr ? r + pos : nullptr, n, gp,
-                        {t.playing, t.hasPpq, t.ppq, t.hasBpm, t.bpm, t.looping, t.loopStart, t.loopEnd});
+        float* const pl = l + pos;
+        float* const pr = r != nullptr ? r + pos : nullptr;
+        const GlitchCore::Transport gt{t.playing, t.hasPpq, t.ppq, t.hasBpm, t.bpm, t.looping, t.loopStart, t.loopEnd};
+        if (watched)
+            glitch_.process(pl, pr, n, gp, gt, live_.probe(pos));
+        else
+            glitch_.process(pl, pr, n, gp, gt);
     });
+    if (watched)
+        live_.end(l, r);
 }
 
 GrainCloudStage::Params BuzzRigProcessor::readCloudParameters() const noexcept {
@@ -1629,7 +1650,14 @@ void BuzzRigProcessor::processRadio(juce::AudioBuffer<float>& buffer, int channe
     radio_.setParameters(rp);
     radioRunSamples_ = on ? static_cast<int>(0.02 * sampleRate_) // longer than the fade of the core
                           : radioRunSamples_ - numSamples;
-    radio_.process(buffer.getWritePointer(0), channels > 1 ? buffer.getWritePointer(1) : nullptr, numSamples);
+    float* const l = buffer.getWritePointer(0);
+    float* const r = channels > 1 ? buffer.getWritePointer(1) : nullptr;
+    const bool watched = live_.begin(LiveScreen::Device::radio, l, r, numSamples, sampleRate_,
+                                     lastBlockMs_.load(std::memory_order_relaxed), liveBehind_,
+                                     on ? LiveScreen::kEffectOn : 0u);
+    radio_.process(l, r, numSamples);
+    if (watched)
+        live_.end(l, r);
 }
 
 // 12-eq-position. Read once per block for both places.
@@ -1798,9 +1826,21 @@ void BuzzRigProcessor::processTranceGate(juce::AudioBuffer<float>& buffer, int c
 
     float* l = buffer.getWritePointer(0);
     float* r = channels > 1 ? buffer.getWritePointer(1) : nullptr;
+    // 16-creative-live: lastBlockMs_ is the time of this block, taken by processChug() before.
+    const bool watched = live_.wants(LiveScreen::Device::tranceGate)
+                         && live_.begin(LiveScreen::Device::tranceGate, l, r, numSamples, sampleRate_,
+                                        lastBlockMs_.load(std::memory_order_relaxed), liveBehindGate_,
+                                        (on ? LiveScreen::kEffectOn : 0u) | (isSectionOn(Area::PreFx) ? 0u : LiveScreen::kSectionOff));
     gateTransport_.forEachPart(transport, latencySamples, numSamples, [&](const HostTransport& t, int pos, int n) {
-        tranceGate_.process(l + pos, r != nullptr ? r + pos : nullptr, nullptr, n, p, t);
+        float* const pl = l + pos;
+        float* const pr = r != nullptr ? r + pos : nullptr;
+        if (watched)
+            tranceGate_.process(pl, pr, nullptr, n, p, t, live_.probe(pos));
+        else
+            tranceGate_.process(pl, pr, nullptr, n, p, t);
     });
+    if (watched)
+        live_.end(l, r);
 }
 
 // 16-tabs: CPU readout. Two monotonic clock reads and two relaxed atomics per block.
@@ -1899,6 +1939,10 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     const auto mvParams = readMultivoicerParameters();
     const int mvAhead = !mvParams.bypass && mvParams.position == MultivoicerStage::Position::Pre ? multivoicer_.latencySamples() : 0;
     const int tremLatency = chainLatency_.load(std::memory_order_relaxed) + mvAhead; // after the Tremolo only a Multivoicer at POST is latent
+    // 16-creative-live: what the screens wait for, the reported latency less what is in front of the device.
+    const int liveTotal = chainLatency_.load(std::memory_order_relaxed) + (mvParams.bypass ? 0 : multivoicer_.latencySamples());
+    liveBehindGate_ = liveTotal - gateLatency;
+    liveBehind_ = liveTotal - tremLatency;
 
     // 2. Feed Live Chromatic Tuner directly from clean DI input
     tuner_.pushSamples(buffer.getReadPointer(0), numSamples);
@@ -2470,14 +2514,36 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     processGlitch(buffer, procCh, numSamples, transport, tremLatency);
 
     // 11a2. Bitcrusher (26-crush): in front of Radio, so that Radio can filter what it adds and its noise is not crushed. No latency.
-    crush_.process(buffer.getWritePointer(0), procCh > 1 ? buffer.getWritePointer(1) : nullptr, numSamples, readCrushParameters());
+    {
+        float* const l = buffer.getWritePointer(0);
+        float* const r = procCh > 1 ? buffer.getWritePointer(1) : nullptr;
+        const auto p = readCrushParameters();
+        const bool watched = live_.begin(LiveScreen::Device::bitcrusher, l, r, numSamples, sampleRate_,
+                                         lastBlockMs_.load(std::memory_order_relaxed), liveBehind_,
+                                         p.on ? LiveScreen::kEffectOn : 0u);
+        crush_.process(l, r, numSamples, p);
+        if (watched)
+            live_.end(l, r);
+    }
 
     // 11a3. Radio (15-radio-int): tab CREATIVE, so POST-FX does not switch it. No latency, no tail.
     processRadio(buffer, procCh, numSamples);
 
     // 11a4. Grain Cloud (25-cloud): behind Radio, whose MONO would take the width of the grains away (provisional, the owner has not
     // chosen the order). No latency. Called while off too: it then finishes its fade and leaves the buffer alone.
-    cloud_.process(buffer.getWritePointer(0), procCh > 1 ? buffer.getWritePointer(1) : nullptr, numSamples, readCloudParameters());
+    {
+        float* const l = buffer.getWritePointer(0);
+        float* const r = procCh > 1 ? buffer.getWritePointer(1) : nullptr;
+        const auto p = readCloudParameters();
+        const bool watched = live_.begin(LiveScreen::Device::grainCloud, l, r, numSamples, sampleRate_,
+                                         lastBlockMs_.load(std::memory_order_relaxed), liveBehind_,
+                                         p.on ? LiveScreen::kEffectOn : 0u);
+        cloud_.process(l, r, numSamples, p);
+        if (watched) {
+            live_.grains(cloud_.core());
+            live_.end(l, r);
+        }
+    }
 
     // 11a5. Multivoicer, place POST (20-multi-int).
     {
@@ -2527,6 +2593,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 // The gates hold no audio and stay as they are: a closed one must not let the hum through again. Rhythm goes on too (tempo
 // history, Trance Gate pattern).
 void BuzzRigProcessor::forgetAudio() noexcept {
+    live_.invalidate();
     multivoicer_.reset();
     synth_.reset();
     sub_.setParameters({}); // it fades in again after the mute
@@ -3530,6 +3597,7 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     if (index < 0 || index >= getNumPrograms())
         return;
     const auto& program = factoryPrograms()[static_cast<size_t>(index)];
+    live_.invalidate();
     ++programWrites_; // the audio thread plays silence until the last value is in
     ++learnEpoch_; // 23-autogain: a preset discards a running LEARN
     ++rigEpoch_;
@@ -3995,6 +4063,7 @@ void BuzzRigProcessor::setStateInformation(const void* data, int sizeInBytes) {
     if (!xmlState || !xmlState->hasTagName(apvts_.state.getType()))
         return;
 
+    live_.invalidate();
     ++learnEpoch_; // 23-autogain: a restored state discards a running LEARN
     setInputLearnTarget(xmlState->getIntAttribute("inputLearnTarget", -12));
     xmlState->removeAttribute("inputLearnTarget");
