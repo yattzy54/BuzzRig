@@ -14,26 +14,23 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 284** · ✅ 68 · 🟡 162 · 🔄 4 · ➡️ 0 · ⬜ 50 · ⛔ 0
+**Всего 284** · ✅ 68 · 🟡 165 · 🔄 3 · ➡️ 0 · ⬜ 48 · ⛔ 0
 
-## Сейчас в работе (4)
+## Сейчас в работе (3)
 
 | ID | Волна | Задача |
 |---|---|---|
+| 🔄 [`11-nam-calibration`](TASKS.md) | 1.0 R3 | Калибровка существующего NAM-тракта |
+| 🔄 [`11-cab-blends`](TASKS.md) | 1.0 R3 | Заводские смеси микрофонов |
 | 🔄 [`16-post-live`](TASKS.md) | 1.0 R2 | Данные для живых экранов POST-FX |
-| 🔄 [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты |
-| 🔄 [`20-voice-edit`](TASKS.md) | 1.0 R2 | Свои настройки каждого голоса Multivoicer |
-| 🔄 [`20-voice-time`](TASKS.md) | 1.0 R2 | Расстройка и задержка каждого голоса Multivoicer |
 
-## Можно брать по порядку волн (12)
+## Можно брать по порядку волн (10)
 
 | ID | Волна | Задача |
 |---|---|---|
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия |
 | ⬜ [`06-fuzz-controls`](TASKS.md) | 1.0 R1 | FUZZ — динамика Vintage и ход ручек тембра |
-| ⬜ [`11-cab-blends`](TASKS.md) | 1.0 R3 | Заводские смеси микрофонов |
-| ⬜ [`11-nam-calibration`](TASKS.md) | 1.0 R3 | Калибровка существующего NAM-тракта |
 | ⬜ [`11-lead-slo`](TASKS.md) | 1.0 R3 | LEAD по Soldano SLO-100 |
 | ⬜ [`11-rhythm-rectifier`](TASKS.md) | 1.0 R3 | RHYTHM по MESA DUAL RECTIFIER 2025 |
 | ⬜ [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по 1973 Fender Twin Reverb |
@@ -73,7 +70,7 @@
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
-| ⬜ [`24-legacy-remove`](TASKS.md) | 1.0 R4 | Убрать поддержку старых проектов | 20-voice-edit, 20-voice-time, 16-ui-synth-controls |
+| ⬜ [`24-legacy-remove`](TASKS.md) | 1.0 R4 | Убрать поддержку старых проектов | 16-ui-synth-controls |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`22-tone-benchmark`](TASKS.md) | 1.0 R5 | Десять сценариев готового звука | 24-bank, 22-host-final |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
@@ -81,7 +78,7 @@
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`16-ui-settings`](TASKS.md) | 1.0 U3 | Settings и масштаб окна | 16-ui-nav |
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings |
-| ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav, 20-voice-edit, 20-voice-time |
+| ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav |
 | ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch |
 | ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
@@ -297,9 +294,9 @@
 - 🟡 `11-cab-dynamics` — DYNAMICS после суммы IR, при 0 % побитно; осталось: хост, слух ([отчёт](iterations/11-cab-dynamics.md))
 - 🟡 `11-cab-mics` — шесть микрофонов в списках CAB A и B, лицензия указана (R95); осталось: слух, хост ([отчёт](iterations/11-cab-mics.md))
 - ⬜ `11-cab-capture` — Собственные или заказные снятые IR
-- ⬜ `11-nam-calibration` — Калибровка существующего NAM-тракта
+- 🔄 `11-nam-calibration` — Калибровка существующего NAM-тракта
 - ⬜ `11-cab-real-ab` — Расчётные и физически снятые IR
-- ⬜ `11-cab-blends` — Заводские смеси микрофонов
+- 🔄 `11-cab-blends` — Заводские смеси микрофонов
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
 - 🟡 `11-conv-race` — гонка при загрузке IR во время игры; осталось: хост, слух ([отчёт](iterations/11-conv-race.md))
 - 🟡 `11-cab-double` — шум фильтров −138 дБ и ниже, встроенные IR побитно прежние; осталось: хост, слух ([отчёт](iterations/11-cab-double.md))
@@ -428,10 +425,10 @@
 </details>
 
 <details>
-<summary><b>18 · Анализ нот</b> — 0/3 готово, 2 частично</summary>
+<summary><b>18 · Анализ нот</b> — 0/3 готово, 3 частично</summary>
 
 - 🟡 `18-tracker` — `NoteTracker`: синтетика M8 PASS; на DI p95 начала 228 мс, нет ручной разметки ([отчёт](iterations/18-tracker.md))
-- 🔄 `18-tracker-latency` — p95 начала ноты ≤60 мс
+- 🟡 `18-tracker-latency` — ноты определяются раньше, есть E1 и F1; цель p95 ≤ 60 мс не достигнута; осталось: разметка, слух, хост ([отчёт](iterations/18-tracker-latency.md))
 - 🟡 `18-di-labels` — 159 нот на 8 отрывках, черновик принят владельцем разом; осталось: проверить по одной ноты отложенного отрывка
 </details>
 
@@ -445,13 +442,13 @@
 </details>
 
 <details>
-<summary><b>20 · Multivoicer / Harmonizer</b> — 0/5 готово, 3 частично</summary>
+<summary><b>20 · Multivoicer / Harmonizer</b> — 0/5 готово, 5 частично</summary>
 
 - 🟡 `20-voices` — сателлит `BuzzRig Multivoicer`, M8 ≤0,066 цента, 84/84; слух, DI и хост открыты ([отчёт](iterations/20-sat.md))
 - 🟡 `20-release` — освобождение голосов проверено офлайн; хост открыт ([отчёт](iterations/20-sat.md))
 - 🟡 `20-multi-int` — Multivoicer на CREATIVE, место PRE или POST, паритет с сателлитом побитно, по умолчанию выключен; осталось: хост, слух ([отчёт](iterations/20-multi-int.md))
-- 🔄 `20-voice-edit` — Свои настройки каждого голоса Multivoicer (R85)
-- 🔄 `20-voice-time` — Расстройка и задержка каждого голоса Multivoicer (R89)
+- 🟡 `20-voice-edit` — Свои настройки каждого голоса Multivoicer (R85)
+- 🟡 `20-voice-time` — Расстройка и задержка каждого голоса Multivoicer (R89)
 </details>
 
 <details>
