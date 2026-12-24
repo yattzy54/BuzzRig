@@ -18,7 +18,7 @@ public:
 
     static constexpr int kPlanned = 3;
     static constexpr std::array<const char*, kPlanned> kPlannedName{"NAM AMP", "PIEZO", "SECOND AMP"};
-    static juce::Rectangle<int> plannedArea(int i) { return {48 + 76 * (glass::kAmps + i), 6, 68, 46}; }
+    static juce::Rectangle<int> plannedArea(int i) { return {48 + 76 * (glass::kAmps + i), 6, 68, 43}; }
 
     GlassAmpSelector() {
         setMouseCursor(juce::MouseCursor::PointingHandCursor);

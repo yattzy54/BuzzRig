@@ -367,6 +367,11 @@ int main(int argc, char** argv) {
         for (int i = 0; i < glass::kAmps; ++i)
             if (GlassAmpSelector::slotArea(i).getX() == x) order.add(glass::kAmp[static_cast<size_t>(i)].name);
     check(order.joinIntoString(" ") == "CLEAN RHYTHM BUZZ LEAD", "the amps from left to right (R39)", order.joinIntoString(" "));
+    juce::String low; // 16-ui-verify: the dashed cell of a planned type ran into the name written under it
+    for (int i = 0; i < GlassAmpSelector::kPlanned; ++i)
+        if (GlassAmpSelector::plannedArea(i).getBottom() > 49) // the drawn box of a cabinet is 29..49, the name stands under it
+            low << i << ":" << GlassAmpSelector::plannedArea(i).getBottom() << " ";
+    check(low.isEmpty(), "a planned cell ends where the cabinets end, clear of the names", low);
     bench.selector.mouseMove(mouseAt(bench.selector, GlassAmpSelector::ampArea(2).getCentre()));
     check(bench.selector.tipArea().contains(GlassAmpSelector::slotArea(0)) && bench.selector.tipArea().contains(GlassAmpSelector::slotArea(2))
           && bench.selector.tipArea().contains(GlassAmpSelector::slotArea(3)), "the tip keeps clear of all four places");

@@ -1309,6 +1309,29 @@ void gestures(const juce::File& temp) {
             if (log.whole(id.toRawUTF8()) == 0) never.add(id);
         check(walk.expected.size() > 230 && never.isEmpty(), "GE2 every parameter with a control was moved by at least one whole gesture",
               juce::String(walk.expected.size()) + " parameters, without: " + never.joinIntoString(" "));
+        { // 16-ui-verify: no parameter of the host is lost: a knob MIDI Learn knows, or a named reason
+            auto shown = walk.expected;
+            log.host(P::kTgSteps, 1.0f); // 32 steps: tgStep17..32
+            log.host(P::kMvMode, 1.0f);  // Chordal: the interval of a voice is in semitones
+            for (const auto& view : kAllViews) {
+                walk.go(view);
+                auto* learn = dynamic_cast<juce::Button*>(byId(*editor, "midiLearn"));
+                learn->setToggleState(true, juce::sendNotificationSync);
+                for (const auto& t : firstOf<MidiLearnLayer>(*editor)->targets()) shown.addIfNotAlreadyThere(t.paramId);
+                learn->setToggleState(false, juce::sendNotificationSync);
+            }
+            log.host(P::kTgSteps, 0.0f);
+            log.host(P::kMvMode, 0.0f);
+            // The keys of the two sections are on their tabs without a MIDI Learn target; mv_voices counts nothing
+            // since each voice has its own switch (20-voice-edit) and stays for the automation of hosts.
+            const juce::StringArray reasons{"pitchSecOn", "preFxSecOn", "mv_voices"};
+            juce::StringArray lost;
+            for (auto* prm : proc.getParameters())
+                if (auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
+                    if (p->isAutomatable() && !shown.contains(p->paramID) && !reasons.contains(p->paramID)) lost.add(p->paramID);
+            check(lost.isEmpty(), "GE2b every automatable parameter has a control or a named reason",
+                  juce::String(proc.getParameters().size()) + " parameters, without: " + lost.joinIntoString(" "));
+        }
 
         // ---- one action, one gesture of each parameter it moves
         juce::StringArray wrong;
