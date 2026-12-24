@@ -220,6 +220,7 @@ target_sources(BuzzRig PRIVATE
     src/buzzrig/ui/Pedal.h
     src/buzzrig/ui/tabs/NamTab.h
     src/buzzrig/ui/tabs/DriveTab.h
+    src/buzzrig/ui/tabs/MultivoicerPanel.h
     src/buzzrig/ui/ModeSwitch.h
     src/buzzrig/ui/BuzzOuterBranding.h
     src/buzzrig/ui/HardwareWidgets.h

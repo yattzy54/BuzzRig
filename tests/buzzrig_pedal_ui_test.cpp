@@ -16,6 +16,7 @@
 #include "buzzrig/ui/ModeSwitch.h"
 #include "buzzrig/ui/Pedal.h"
 #include "buzzrig/ui/tabs/NamTab.h"
+#include "buzzrig/ui/tabs/MultivoicerPanel.h"
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <objc/message.h>
@@ -344,6 +345,92 @@ void namTab(const juce::File& dir, const juce::File& shots) {
           "N8 the overload words come after half a second, stay while the load crosses the line, go after three; never without a NAM pedal "
           "or on a light load");
 }
+// 16-ui-pitch: the two views of PITCH and the large device of the Multivoicer.
+void pitchTab(const juce::File& shots) {
+    using buzzrig::MultivoicerPanel;
+    BuzzRigProcessor proc;
+    proc.setRateAndBufferSizeDetails(48000.0, 512);
+    proc.prepareToPlay(48000.0, 512);
+    auto editor = std::make_unique<buzzrig::BuzzRigEditor>(proc);
+    editor->setSize(1140, 780);
+    firstOf<buzzrig::SignalChainNavBar>(*editor)->onSelectTab(buzzrig::SignalChainNavBar::Pitch);
+    settle(150);
+    auto* panel = firstOf<MultivoicerPanel>(*editor);
+    const auto button = [&editor](const char* id) { return byId<juce::Button>(*editor, id); };
+    check(panel != nullptr && !panel->isVisible() && button("pitchViewPedals")->getToggleState(), "PT1 PITCH opens on its pedals");
+    if (panel == nullptr) return;
+
+    struct Count : juce::AudioProcessorListener {
+        int values = 0, begun = 0, ended = 0;
+        void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override { ++values; }
+        void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails&) override {}
+        void audioProcessorParameterChangeGestureBegin(juce::AudioProcessor*, int) override { ++begun; }
+        void audioProcessorParameterChangeGestureEnd(juce::AudioProcessor*, int) override { ++ended; }
+    } heard;
+    proc.addListener(&heard);
+    button("pitchViewMulti")->onClick();
+    panel->showTime(true);
+    panel->showTime(false);
+    button("pitchViewPedals")->onClick();
+    button("pitchViewMulti")->onClick();
+    settle(100);
+    check(panel->isVisible() && heard.values == 0, "PT2 opening a view or a screen writes no parameter", juce::String(heard.values));
+
+    auto* on = button("mv_bypass");
+    on->onClick();
+    settle(100);
+    check(getParam(proc, "mv_bypass") < 0.5f && on->getToggleState() && button("mvPower")->getToggleState() && heard.begun == 1 && heard.ended == 1,
+          "PT3 the footswitch and the key of the row switch the Multivoicer on, one gesture");
+
+    const auto dot = [&](const char* id) { return byId<MultivoicerPanel::Dot>(*editor, id); };
+    auto* one = dot("mvDot1");
+    const auto pan = getParam(proc, "mv_v1_pan"), level = getParam(proc, "mv_v1_level");
+    heard = {};
+    one->panel.beginDrag(0);
+    one->panel.drag(0, {29, 30});
+    one->panel.endDrag();
+    check(getParam(proc, "mv_v1_pan") > pan + 15.0f && getParam(proc, "mv_v1_level") < level - 3.0f && heard.begun == 2 && heard.ended == 2,
+          "PT4 a circle dragged right and down: more right and quieter, one gesture of PAN and one of LEVEL",
+          juce::String(getParam(proc, "mv_v1_pan")) + " " + juce::String(getParam(proc, "mv_v1_level")) + " " + juce::String(heard.begun));
+    panel->showTime(true);
+    dot("mvDot2")->keyPressed(juce::KeyPress(juce::KeyPress::rightKey));
+    dot("mvDot2")->keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+    check(getParam(proc, "mv_v2_detune") > 0.5f && getParam(proc, "mv_v2_delay") > 0.5f,
+          "PT5 on DETUNE / DELAY the arrows of a circle move those two");
+    panel->showTime(false);
+    const auto mix = getParam(proc, "mv_mix");
+    dot("mvDotDI")->keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+    check(getParam(proc, "mv_mix") < mix, "PT6 the guitar up on the screen: less MIX");
+
+    button("mvMidi")->onClick();
+    settle(100);
+    const bool midi = getParam(proc, "mv_mode") > 1.5f;
+    button("mvMidi")->onClick();
+    settle(100);
+    panel->harmony.choose(1);
+    settle(100);
+    const bool chordal = panel->bars[0][MultivoicerPanel::Semitones].isVisible() && !panel->bars[0][MultivoicerPanel::Degree].isVisible();
+    button("mvMidi")->onClick();
+    button("mvMidi")->onClick();
+    settle(100);
+    check(midi && chordal && juce::roundToInt(getParam(proc, "mv_mode")) == 1 && !panel->key.isEnabled(),
+          "PT7 MIDI and back returns to the harmony of the lever; CHORDAL shows semitones and leaves KEY alone");
+    button("mv_v4_on")->setToggleState(true, juce::sendNotificationSync);
+    settle(100);
+    check(getParam(proc, "mv_v4_on") >= 0.5f && dot("mvDot4")->isVisible(), "PT8 a voice switched on gets its circle");
+    proc.removeListener(&heard);
+    if (shots != juce::File()) writePng(*editor, shots.getChildFile("multivoicer.png").getFullPathName().toRawUTF8());
+
+    button("pitchViewPedals")->onClick();
+    setParam(proc, P::kSubLevel, 0.0f);
+    setParam(proc, P::kAirMix, 40.0f);
+    auto* sub = byId<juce::Slider>(*editor, P::kSubLevel);
+    auto* air = byId<juce::Slider>(*editor, P::kAirMix);
+    sub->setValue(60.0, juce::sendNotificationSync);
+    check(sub != nullptr && air != nullptr && sub->getParentComponent() == air->getParentComponent()
+              && getParam(proc, P::kSubLevel) > 59.0f && std::abs(getParam(proc, P::kAirMix) - 40.0f) < 0.1f,
+          "PT9 SUB and AIR stand on one body, each its own parameter");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -495,6 +582,7 @@ int main(int argc, char** argv) {
     editor.reset();
     compactPedal(argc > 3 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]).getParentDirectory() : juce::File());
     modeSwitch();
+    pitchTab(argc > 3 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]).getParentDirectory() : juce::File());
     namTab(dir, argc > 3 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]).getParentDirectory() : juce::File());
     if (argc > 3) modeSheet(juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]));
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";

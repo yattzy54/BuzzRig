@@ -33,6 +33,7 @@ inline constexpr Tip kParams[] = {
     {"wowPedal", "BEND PEDAL: how far the treadle is pressed. Drag up or down; 0 % keeps the pitch, 100 % reaches the mode interval"},
     {"wowMix", "MIX: balance of the guitar and the pitched sound. Turn right for a stronger BEND effect"},
     {"octOn", "OCT on / off: adds voices one and two octaves below the guitar. OCT 1, OCT 2 and DIRECT LEVEL set their levels"},
+    {"subLevel", "SUB: a clean octave below your guitar, added after the CAB without distortion. 0 % switches this layer off"},
     {"airMix", "AIR: a clean octave above your guitar, added after the CAB without distortion. The gate closes it too. 0 % = off"},
     {"octDry", "DIRECT LEVEL: level of the original guitar inside OCT. Turn right to hear more of it next to the lower octaves"},
     {"oct1", "OCT 1: level of the voice one octave below the guitar. Turn right to bring it forward; 0 % turns this voice off"},
@@ -375,7 +376,23 @@ juce::String find(const Tip (&table)[N], juce::StringRef id) {
         if (id == juce::StringRef(t.id)) return t.text;
     return {};
 }
-inline juce::String forParam(juce::StringRef id) { return find(kParams, id); }
+// The settings of the four Multivoicer voices say the same for each voice: written once.
+inline juce::String forVoice(const juce::String& id) {
+    if (!id.startsWith("mv_v") || id.substring(5, 6) != "_") return {};
+    const auto voice = "Voice " + id.substring(4, 5), field = id.substring(6);
+    if (field == "on") return voice + " on / off";
+    if (field == "degree") return voice + ": its interval in steps of the scale, in DIATONIC";
+    if (field == "semitones") return voice + ": its interval in semitones, in CHORDAL";
+    if (field == "level") return voice + ": how loud it is. Right-click for MIDI Learn";
+    if (field == "pan") return voice + ": left or right. It has no effect where the signal is mono";
+    if (field == "detune") return voice + ": its own detune in cents, beside DETUNE ALL";
+    if (field == "delay") return voice + ": how much later than the guitar it comes, up to 50 ms";
+    return {};
+}
+inline juce::String forParam(juce::StringRef id) {
+    const juce::String found = find(kParams, id);
+    return found.isNotEmpty() ? found : forVoice(juce::String(id.text));
+}
 inline juce::String forControl(juce::StringRef id) {
     const auto text = find(kControls, id);
     jassert(text.isNotEmpty());

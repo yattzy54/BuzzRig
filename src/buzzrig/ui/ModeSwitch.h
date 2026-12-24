@@ -38,7 +38,9 @@ public:
 
     std::function<void(int)> onChange; // user input only
 
-    ModeSwitch(const juce::String& name, const juce::StringArray& items) : items_(items) {
+    ModeSwitch(const juce::String& name, const juce::StringArray& items) : ModeSwitch(name, items, styleFor(items.size())) {}
+    // `style` against the rule of R68 only where the owner asked for it.
+    ModeSwitch(const juce::String& name, const juce::StringArray& items, Style style) : items_(items), style_(style) {
         setTitle(name);
         setComponentID(name);
         setWantsKeyboardFocus(true);
@@ -46,7 +48,7 @@ public:
     }
 
     static Style styleFor(int count) { return count <= 3 ? Style::Lever : count <= 6 ? Style::Lamps : Style::Window; }
-    Style style() const { return styleFor(items_.size()); }
+    Style style() const { return style_; }
     const juce::StringArray& items() const noexcept { return items_; }
     int getSelectedIndex() const noexcept { return selected_; }
     juce::String currentText() const { return items_[selected_]; }
@@ -171,6 +173,7 @@ private:
     }
 
     const juce::StringArray items_;
+    const Style style_;
     int selected_ = 0;
 };
 

@@ -12,6 +12,7 @@
 #include "ui/ModeSwitch.h"
 #include "ui/tabs/NamTab.h"
 #include "ui/tabs/DriveTab.h"
+#include "ui/tabs/MultivoicerPanel.h"
 #include "ui/GlassAmp.h"
 #include "ui/GlassAmpSelector.h"
 #include "ui/HardwareWidgets.h"
@@ -141,8 +142,15 @@ private:
     void refreshFlangerCard();
     void showCard(EffectCard& card, bool sectionRuns, bool on);
     void refreshHeldPedals();
-    void refreshSubCard();
-    void refreshAirCard();
+    // 16-ui-pitch: PITCH has two views, its pedals and the Multivoicer (R84); the row above them switches both and opens one
+    juce::Component pitchPedals_;
+    MultivoicerPanel multivoicer_;
+    juce::TextButton pitchPedalsView_{juce::String::fromUTF8("BEND \xc2\xb7 OCT \xc2\xb7 SUB + AIR")}, pitchMultiView_{"MULTIVOICER"}, mvPower_{"ON"};
+    std::vector<std::unique_ptr<juce::ParameterAttachment>> mvAttachments_;
+    KnobUnit *kSub_ = nullptr, *kAir_ = nullptr;
+    int pitchView_ = 0, mvHarmony_ = 0, mvLastNote_ = -1; // view and the harmony that MIDI returns to: of this window only
+    void setupMultivoicer();
+    void showPitchView(int view);
     void refreshGlitchCard(); // state, steps; PITCH DROP is dim where it does nothing
     void refreshMultivoicerCard(); // state, the interval of each voice and the note it sings now
     void refreshSynthCard(); // state, envelope, the notes that sound
@@ -489,14 +497,12 @@ private:
     EffectCard glitchCard_{glitchCardSpec()}; // 16-ui-creative: ui/CreativeCards.h
     std::array<std::int64_t, 4> glitchShown_{-1, -1, -1, -1}; // mode, seed, chaos, step on show
     EffectCard radioCard_{radioCardSpec()};
-    std::array<int, 14> voicesShown_{}; // on, interval and note of the four voices, mode, 1 = shown once
     EffectCard chordHoldCard_{spectralFreezeCardSpec()}; // 25-freeze: ui/SpectralFreezeCard.h
     EffectCard crushCard_{bitcrusherCardSpec()}; // 26-crush: ui/BitcrusherCard.h, page 2 of CREATIVE
-    EffectCard multivoicerCard_{multivoicerCardSpec()};
     EffectCard cloudCard_{grainCloudCardSpec()}; // 25-cloud: ui/GrainCloudCard.h, page 2 of CREATIVE
 
     // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN, the IR slots and the EQ position planned, not connected
-    EffectCard subCard_{subCardSpec()}, airCard_{AirCard::spec()}, preEqCard_{preEqCardSpec()}; // 25-air: ui/AirCard.h
+    EffectCard preEqCard_{preEqCardSpec()}; // 25-air: ui/AirCard.h
     EffectCard flangerCard_{flangerCardSpec()}; // 25-flanger: ui/FlangerCard.h
 
     EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};

@@ -11,8 +11,9 @@ constexpr int kBaseW = BuzzRigEditor::kBaseWidth;
 constexpr int kBaseH = BuzzRigEditor::kBaseHeight;
 constexpr int kDriveCardX = 42, kDriveCardW = 252, kDriveCardGap = 16, kDriveCardY = 52, kDriveCardH = 396;
 constexpr int kDlyShift = -136, kRevShift = -252; // POST-FX: room for the Shimmer & Freeze card
-constexpr int kWowShift = 47;                     // PITCH: BEND
-constexpr int kOctX = 685, kOctY = 52, kOctW = 200; // OCT, on the page: the compact body of 16-ui-pedal
+constexpr int kWowShift = -161;                   // PITCH: BEND stands at x 24
+constexpr int kOctX = 440, kOctY = 52, kOctW = 340; // OCT
+constexpr int kSubAirX = 796, kSubAirW = 320;      // SUB + AIR
 constexpr int kModCardX = 359, kModCardW = 204, kModCardGap = 14, kModCardY = 52; // MOD: centred pair
 constexpr int kTopNavH = 56;
 constexpr int kGlobalBarH = 98; // y = 56..154
@@ -257,9 +258,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     canvas_.addChildComponent(postFxPage_);
 
     // 16-ui-tract: module cards; PITCH and MOD have room on their only page
-    pitchPage_.addAndMakeVisible(subCard_);
     modPage_.addAndMakeVisible(flangerCard_);
-    pitchPage_.addAndMakeVisible(airCard_);
     modPage_.addAndMakeVisible(preEqCard_);
     for (auto* card : {&namAmpCard_, &piezoCard_, &secondAmpCard_}) ampPages_.page(1).addAndMakeVisible(*card);
     eqPages_.page(1).addAndMakeVisible(palmEqCard_);
@@ -270,29 +269,29 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     eqPositionRow_.showPlace(apvts.getRawParameterValue(param::kDoublerLayout)->load() >= 0.5f);
 
     synthPage_.addAndMakeVisible(synthCard_);
-    for (auto* card : {&glitchCard_, &radioCard_, &multivoicerCard_})
+    for (auto* card : {&glitchCard_, &radioCard_})
         creativePages_.page(0).addAndMakeVisible(*card);
     creativePages_.page(1).addAndMakeVisible(cloudCard_);
     creativePages_.page(1).addAndMakeVisible(crushCard_);
 
     // 1. PITCH PAGE (WOW + OCT)
-    pitchPage_.addAndMakeVisible(wowTreadle_);
+    pitchPedals_.addAndMakeVisible(wowTreadle_);
     {
         auto* pedal = apvts.getParameter(param::kWowPedal);
         wowTreadle_.onDragStart = [this, pedal] { wowDrag_.begin({pedal}); };
         wowTreadle_.onValueChanged = [this, pedal](float v01) { wowDrag_.set({{pedal, v01}}); };
         wowTreadle_.onDragEnd = [this] { wowDrag_.end(); };
     }
-    pitchPage_.addAndMakeVisible(wowModeSel_);
+    pitchPedals_.addAndMakeVisible(wowModeSel_);
     wowModeSel_.onModeSelected = [this](int modeIdx) { writeParam(param::kWowMode, static_cast<float>(modeIdx)); };
-    kWowMix_ = &addKnob(pitchPage_, param::kWowMix, "MIX", palette::kGold, false, "%", 0, false, true, "hexBezel");
-    setupToggle(pitchPage_, wowOnBtn_, param::kWowOn, palette::kGold, "footswitch");
+    kWowMix_ = &addKnob(pitchPedals_, param::kWowMix, "MIX", palette::kGold, false, "%", 0, false, true, "hexBezel");
+    setupToggle(pitchPedals_, wowOnBtn_, param::kWowOn, palette::kGold, "footswitch");
     wowOnBtn_.getProperties().set("ledPos", "top");
 
-    kOct1_   = &addKnob(pitchPage_, param::kOct1,   "OCT 1",        palette::kAmber,       false, "%", 0, false, true, "apiStepped");
-    kOct2_   = &addKnob(pitchPage_, param::kOct2,   "OCT 2",        palette::kAmber,       false, "%", 0, false, true, "apiStepped");
-    kOctDry_ = &addKnob(pitchPage_, param::kOctDry, "DIRECT LEVEL", palette::kTextPrimary, false, "%", 0, false, true, "apiStepped");
-    setupToggle(pitchPage_, octOnBtn_, param::kOctOn, palette::kAmber, "footswitch");
+    kOct1_   = &addKnob(pitchPedals_, param::kOct1,   "OCT 1",        palette::kAmber,       false, "%", 0, false, true, "apiStepped");
+    kOct2_   = &addKnob(pitchPedals_, param::kOct2,   "OCT 2",        palette::kAmber,       false, "%", 0, false, true, "apiStepped");
+    kOctDry_ = &addKnob(pitchPedals_, param::kOctDry, "DIRECT LEVEL", palette::kTextPrimary, false, "%", 0, false, true, "apiStepped");
+    setupToggle(pitchPedals_, octOnBtn_, param::kOctOn, palette::kAmber, "footswitch");
     octOnBtn_.getProperties().set("ledPos", "right");
 
     // 2. PRE-FX PAGE (OD, DRT, PHSR, CHR)
@@ -843,18 +842,12 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     setupSectionButton(modPage_, modSecBtn_, BuzzRigProcessor::Area::Mod, palette::kTeal);
 
     // ---- PITCH: SUB (21-sub-block) ----
-    connectControl(subCard_, "sub", param::kSubLevel);
-    if (auto* knob = dynamic_cast<juce::Slider*>(subCard_.control("sub")))
-        knob->setTooltip("SUB: a clean octave below your guitar, added after the CAB without distortion. The gate closes it too. 0 % = off");
-    refreshSubCard();
-
     // SYNTH (19-synth-int)
     for (const char* id : {"osc_wave", "cutoff", "resonance", "env_mod", "attack", "decay", "sustain", "release", "mode", "mix", "bypass", "slope", "source"})
         connectControl(synthCard_, id, (juce::String(param::kSynthPrefix) + id).toRawUTF8());
     refreshSynthCard();
-    // ---- PITCH: AIR (25-air) ----
-    connectControl(airCard_, "airMix", param::kAirMix);
-    refreshAirCard();
+    kSub_ = &addKnob(pitchPedals_, param::kSubLevel, "SUB", palette::kEmerald, false, " %", 0, false, true, "apiStepped");
+    kAir_ = &addKnob(pitchPedals_, param::kAirMix, "AIR", palette::kEmerald, false, " %", 0, false, true, "apiStepped");
 
     // ---- CREATIVE: Glitch (17-glitch-int), Radio (15-radio-int) ----
     for (const auto& [control, id] : {std::pair{"mode", param::kGlitchMode}, std::pair{"rate", param::kGlitchRate}, std::pair{"grain_len", param::kGlitchGrain},
@@ -872,9 +865,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
                                       std::pair{"noise", param::kRadioNoise}, std::pair{"mono", param::kRadioMono}, std::pair{"bypass", param::kRadioBypass}})
         connectControl(radioCard_, control, id);
     refreshRadioCard();
-    for (const char* id : {"key", "scale", "v1_on", "v2_on", "v3_on", "v4_on", "detune", "mix", "mode", "humanize", "bypass", "position"}) // 20-multi-int
-        connectControl(multivoicerCard_, id, (juce::String(param::kMvPrefix) + id).toRawUTF8());
-    refreshMultivoicerCard();
+    setupMultivoicer();
 
     // ---- MOD: Flanger (25-flanger) ----
     for (const auto& [control, id] : {std::pair{"on", param::kFlangerOn}, std::pair{"rate", param::kFlangerRate}, std::pair{"depth", param::kFlangerDepth},
@@ -1389,16 +1380,6 @@ void BuzzRigEditor::showCard(EffectCard& card, bool sectionRuns, bool on) {
     if (card.getState() != state || card.stateText() != text) card.setState(state, sectionRuns ? juce::String() : text);
 }
 
-void BuzzRigEditor::refreshSubCard() {
-    showCard(subCard_, processor_.isSectionOn(BuzzRigProcessor::Area::Pitch),
-             processor_.getAPVTS().getRawParameterValue(param::kSubLevel)->load() > 0.0f);
-}
-
-void BuzzRigEditor::refreshAirCard() {
-    showCard(airCard_, processor_.isSectionOn(BuzzRigProcessor::Area::Pitch),
-             processor_.getAPVTS().getRawParameterValue(param::kAirMix)->load() > 0.0f);
-}
-
 void BuzzRigEditor::refreshGlitchCard() {
     const auto p = processor_.readGlitchParameters();
     const auto state = p.bypass ? EffectCard::State::Off : EffectCard::State::Working;
@@ -1470,38 +1451,115 @@ void BuzzRigEditor::refreshRadioCard() {
         title->setColour(juce::Label::textColourId, limited ? tokens::status::clipRed : tokens::text::secondary);
 }
 
+// 16-ui-pitch: the large device of the Multivoicer and the row that leads to it.
+void BuzzRigEditor::setupMultivoicer() {
+    auto& apvts = processor_.getAPVTS();
+    pitchPage_.addAndMakeVisible(pitchPedals_);
+    pitchPage_.addChildComponent(multivoicer_);
+    pitchPedals_.setInterceptsMouseClicks(false, true);
+    const auto id = [](const juce::String& name) { return juce::String(param::kMvPrefix) + name; };
+    const auto button = [this, &apvts](juce::Button& b, const juce::String& paramId) {
+        b.setComponentID(paramId);
+        btnAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(apvts, paramId, b));
+        registerLearnable(b, paramId);
+    };
+    static constexpr const char* kFields[MultivoicerPanel::kBars] = {"degree", "semitones", "level", "pan", "detune", "delay"};
+    for (int k = 0; k < MultivoicerPanel::kVoices; ++k) {
+        const auto i = static_cast<size_t>(k);
+        const auto voice = "v" + juce::String(k + 1) + "_";
+        button(multivoicer_.head[i], id(voice + "on"));
+        for (int f = 0; f < MultivoicerPanel::kBars; ++f) {
+            auto& bar = multivoicer_.bars[i][static_cast<size_t>(f)];
+            const auto paramId = id(voice + kFields[f]);
+            auto* prm = apvts.getParameter(paramId);
+            jassert(prm != nullptr);
+            bar.setComponentID(paramId);
+            cardSliderAttachments_.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, paramId, bar));
+            bar.textFromValueFunction = [f](double v) { return MultivoicerPanel::words(static_cast<MultivoicerPanel::Field>(f), v); };
+            bar.setDoubleClickReturnValue(true, prm->convertFrom0to1(prm->getDefaultValue()));
+            bar.onContextMenu = [this, &bar, paramId] { showParamMenu(paramId, bar, bar.getScreenBounds(), nullptr); };
+            registerLearnable(bar, paramId);
+        }
+    }
+    connectMode(multivoicer_.key, param::kMvKey);
+    connectMode(multivoicer_.scale, param::kMvScale);
+    connectMode(multivoicer_.humanize, param::kMvHumanize);
+    connectMode(multivoicer_.place, param::kMvPosition);
+    for (const auto& [which, paramId, name, unit] : {std::tuple{0, param::kMvMix, "MIX", " %"}, std::tuple{1, param::kMvDetune, "DETUNE ALL", " ct"}}) {
+        auto& knob = addKnob(multivoicer_, paramId, name, palette::kEmerald, false, unit, 0, false, true, "apiStepped");
+        multivoicer_.adopt(which, *knob.slider, *knob.title, *knob.value);
+    }
+    multivoicer_.onUseNote = [this](int keyIndex) { writeParam(param::kMvKey, static_cast<float>(keyIndex)); };
+
+    // one parameter, several faces: the harmony lever and the MIDI footswitch share the mode, two switches show "not bypassed"
+    const auto attach = [this, &apvts](const char* paramId, std::function<void(float)> shown) {
+        mvAttachments_.push_back(std::make_unique<juce::ParameterAttachment>(*apvts.getParameter(paramId), std::move(shown)));
+        mvAttachments_.back()->sendInitialUpdate();
+        return mvAttachments_.back().get();
+    };
+    auto* mode = attach(param::kMvMode, [this](float v) {
+        const int m = juce::roundToInt(v);
+        if (m < 2) mvHarmony_ = m;
+        multivoicer_.harmony.setSelectedIndex(mvHarmony_);
+        multivoicer_.midiFoot.setToggleState(m == 2, juce::dontSendNotification);
+    });
+    multivoicer_.harmony.setComponentID(param::kMvMode); // the lever is the control of the mode; MIDI is its footswitch
+    multivoicer_.harmony.onChange = [mode](int i) { mode->setValueAsCompleteGesture(static_cast<float>(i)); };
+    multivoicer_.midiFoot.onClick = [this, mode] {
+        const bool midi = !multivoicer_.midiFoot.getToggleState();
+        mode->setValueAsCompleteGesture(static_cast<float>(midi ? 2 : mvHarmony_));
+    };
+    registerLearnable(multivoicer_.midiFoot, param::kMvMode);
+    for (auto* b : {&multivoicer_.onFoot, &mvPower_}) {
+        auto* bypass = attach(param::kMvBypass, [b](float v) { b->setToggleState(v < 0.5f, juce::dontSendNotification); });
+        b->onClick = [b, bypass] { bypass->setValueAsCompleteGesture(b->getToggleState() ? 1.0f : 0.0f); };
+        b->setHasFocusOutline(true);
+    }
+    multivoicer_.onFoot.setComponentID(param::kMvBypass);
+    registerLearnable(multivoicer_.onFoot, param::kMvBypass);
+    mvPower_.setComponentID("mvPower");
+    mvPower_.setTooltip("Multivoicer on / off, without opening it. It has its own switch: PITCH does not switch it");
+    pitchPage_.addAndMakeVisible(mvPower_);
+    for (auto [b, name, view] : {std::tuple{&pitchPedalsView_, "pitchViewPedals", 0}, std::tuple{&pitchMultiView_, "pitchViewMulti", 1}}) {
+        b->setComponentID(name);
+        b->setHasFocusOutline(true);
+        b->onClick = [this, view = view] { showPitchView(view); };
+        pitchPage_.addAndMakeVisible(b);
+    }
+    multivoicer_.harmony.setTooltip("DIATONIC: voices follow the key and scale. CHORDAL: each voice is a fixed number of semitones away");
+    multivoicer_.useNote.setTooltip("Sets KEY to the last note you played");
+    multivoicer_.viewLevel.setTooltip("The screen shows how loud each voice is and where it sits. It switches nothing");
+    multivoicer_.viewTime.setTooltip("The screen shows the detune and delay of each voice. It switches nothing");
+    pitchPedalsView_.setTooltip("Shows the pedals of PITCH. It switches nothing");
+    pitchMultiView_.setTooltip("Shows the Multivoicer. It switches nothing");
+    showPitchView(0);
+}
+
+void BuzzRigEditor::showPitchView(int view) {
+    pitchView_ = view;
+    pitchPedals_.setVisible(view == 0);
+    multivoicer_.setVisible(view == 1);
+    pitchPedalsView_.setToggleState(view == 0, juce::dontSendNotification);
+    pitchMultiView_.setToggleState(view == 1, juce::dontSendNotification);
+    refreshLearnLayer();
+    canvas_.repaint();
+}
+
 void BuzzRigEditor::refreshMultivoicerCard() {
     const auto p = processor_.readMultivoicerParameters();
-    const auto state = p.bypass ? EffectCard::State::Off : EffectCard::State::Working;
-    if (multivoicerCard_.getState() != state) multivoicerCard_.setState(state);
-
-    auto* lanes = dynamic_cast<VoiceLanes*>(multivoicerCard_.control("lanes"));
     const auto notes = processor_.getMultivoicerNotes();
-    std::array<int, 14> shown{};
-    for (size_t k = 0; k < p.voice.size(); ++k) {
-        shown[k] = p.voice[k].on;
-        shown[4 + k] = p.mode == multivoice::Mode::Chordal ? p.voice[k].semitones : p.voice[k].degree;
-        shown[8 + k] = notes.voice[k];
-    }
-    shown[12] = static_cast<int>(p.mode);
-    shown[13] = 1;
-    if (lanes == nullptr || shown == voicesShown_) return;
-    voicesShown_ = shown;
-    const auto interval = [&](size_t k) -> juce::String {
-        const int step = shown[4 + k];
-        const juce::String sign = step < 0 ? "-" : "+";
-        if (p.mode == multivoice::Mode::Midi) return "KEY"; // the voices that are on share the held keys
-        if (step == 0) return "UNISON";
-        if (p.mode == multivoice::Mode::Chordal) return sign + juce::String(std::abs(step)) + " ST";
-        static constexpr const char* names[] = {"2ND", "3RD", "4TH", "5TH", "6TH", "7TH", "12 ST"};
-        return sign + names[std::clamp(std::abs(step), 1, 7) - 1];
-    };
-    std::array<VoiceLanes::Voice, VoiceLanes::kVoices> voices;
-    for (size_t k = 0; k < voices.size(); ++k) {
-        const int note = notes.voice[k];
-        voices[k] = {interval(k), note < 0 ? juce::String("--") : juce::MidiMessage::getMidiNoteName(note, true, true, 4), p.voice[k].on};
-    }
-    lanes->setVoices(std::move(voices));
+    MultivoicerPanel::Sound s;
+    s.on = !p.bypass;
+    s.mode = static_cast<int>(p.mode);
+    const auto read = [this](const char* id) { return processor_.getAPVTS().getRawParameterValue(id)->load(); };
+    s.mono = read(param::kMvPosition) < 0.5f && !(read(param::kStereoIn) >= 0.5f && processor_.getMainBusNumInputChannels() >= 2);
+    s.played = s.on ? notes.played : -1;
+    if (s.played >= 0) mvLastNote_ = s.played;
+    s.last = mvLastNote_;
+    for (size_t k = 0; k < s.notes.size(); ++k) s.notes[k] = s.on ? notes.voice[k] : -1;
+    for (int note = 0; note < 128; ++note) s.held += processor_.isMultivoicerKeyHeld(note) ? 1 : 0;
+    multivoicer_.show(s);
+    mvPower_.setButtonText(s.on ? "ON" : "OFF");
 }
 
 // One slot of the suggestion, in columns: letter, match, DELAY, PHASE.
@@ -2613,9 +2671,8 @@ void BuzzRigEditor::timerCallback() {
             break;
         }
         case ActiveTab::Pitch: {
-            refreshSubCard();
-            refreshAirCard();
-            const char* ids[] = {param::kWowOn, param::kOctOn, param::kOct1, param::kOct2, param::kOctDry};
+            refreshMultivoicerCard();
+            const char* ids[] = {param::kWowOn, param::kOctOn, param::kOct1, param::kOct2, param::kOctDry, param::kSubLevel, param::kAirMix, param::kMvPosition};
             for (size_t i = 0; i < std::size(ids); ++i) values[i] = read(ids[i]);
             values[std::size(ids)] = processor_.isSectionOn(BuzzRigProcessor::Area::Pitch) ? 1.0f : 0.0f;
             break;
@@ -2710,7 +2767,6 @@ void BuzzRigEditor::timerCallback() {
             refreshGlitchCard();
             refreshCloudCard();
             refreshRadioCard();
-            refreshMultivoicerCard();
             refreshCrushCard();
             return;
         case ActiveTab::Nam:
@@ -3079,6 +3135,17 @@ void BuzzRigEditor::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds
 
 void BuzzRigEditor::paintPitchStage(juce::Graphics& g) { // PITCH: WOW + OCT
     const float sy = static_cast<float>(kStageY);
+    // the row: the section and its pedals, the Multivoicer with its own switch
+    for (const auto& frame : {juce::Rectangle<float>(24.0f, sy + 4.0f, 472.0f, 38.0f), juce::Rectangle<float>(506.0f, sy + 4.0f, 610.0f, 38.0f)})
+        drawInsetPanel(g, frame, 6.0f, tokens::surface::bgBase, tokens::border::subtle, false);
+    g.setColour(tokens::text::primary);
+    g.setFont(tokens::typography::displayFont(tokens::typography::size::caption));
+    g.drawText("PITCH SECTION", juce::Rectangle<float>(34.0f, sy + 12.0f, 92.0f, 22.0f), juce::Justification::centredLeft);
+    const bool post = processor_.getAPVTS().getRawParameterValue(param::kMvPosition)->load() >= 0.5f;
+    g.drawText(juce::String::fromUTF8("OWN SWITCH \xc2\xb7 PLACE: ") + (post ? "AFTER GRAIN CLOUD" : "AFTER OCT, BEFORE NAM"),
+               juce::Rectangle<float>(516.0f, sy + 12.0f, 290.0f, 22.0f), juce::Justification::centredLeft);
+    if (pitchView_ != 0) return;
+
     const auto wowBox = juce::Rectangle<float>(185.0f + kWowShift, sy + 52.0f, 400.0f, 420.0f);
     const auto octBox = juce::Rectangle<int>(kOctX, kStageY + kOctY, kOctW, pedal::kHeight).toFloat();
     const auto& apvts = processor_.getAPVTS();
@@ -3109,6 +3176,23 @@ void BuzzRigEditor::paintPitchStage(juce::Graphics& g) { // PITCH: WOW + OCT
                       pedal::stateText(section, octOn), paint.ink, lit);
     if (!section) pedal::savedState(g, octBox.toNearestInt(), octOn);
     pedal::plate(g, octBox, "OCT", "SUB", lit);
+
+    // SUB + AIR: two layers on one body, mixed in after the cabinet; each is off at 0 % and it has no footswitch (R17)
+    const auto subAir = juce::Rectangle<int>(kSubAirX, kStageY + kOctY, kSubAirW, pedal::kHeight).toFloat();
+    const float sub = *apvts.getRawParameterValue(param::kSubLevel) * 0.01f, air = *apvts.getRawParameterValue(param::kAirMix) * 0.01f;
+    const bool any = sub > 0.0f || air > 0.0f, layers = section && any;
+    pedal::body(g, subAir, tokens::chassis::graphite);
+    pedal::nameWindow(g, {subAir.getX() + 17.0f, subAir.getY() + 17.0f, subAir.getWidth() - 34.0f, 58.0f}, "SUB + AIR",
+                      pedal::stateText(section, any), tokens::accent::neonCyan, layers);
+    for (const auto& [value, x] : {std::pair{sub, subAir.getX() + 40.0f}, std::pair{air, subAir.getRight() - 58.0f}})
+        pedal::settingSteps(g, {x, subAir.getY() + 130.0f, 18.0f, 150.0f}, value, tokens::accent::neonCyan, section);
+    g.setColour(tokens::text::primary);
+    g.setFont(tokens::typography::displayFont(16.0f));
+    g.drawText("MIX AFTER CAB", subAir.withY(subAir.getY() + 354.0f).withHeight(18.0f), juce::Justification::centred);
+    g.setColour(tokens::text::secondary);
+    g.setFont(tokens::typography::monoFont(tokens::typography::size::status));
+    g.drawText("0% = LAYER OFF", subAir.withY(subAir.getY() + 376.0f).withHeight(16.0f), juce::Justification::centred);
+    pedal::plate(g, subAir, "SUB + AIR", "PITCH", layers);
 }
 
 void BuzzRigEditor::paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
@@ -3924,16 +4008,13 @@ void BuzzRigEditor::resized() {
     synthCard_.setBox({24, 24, 1092, 480}); // the span and height of the three CREATIVE cards
     glitchCard_.setBox({24, 24, 352, 480}); // 480: the full control sets (16-ui-creative) keep 44 px knobs
     radioCard_.setBox({394, 24, 352, 480});
-    multivoicerCard_.setBox({764, 24, 352, 480});
     chordHoldCard_.setBox({394, 24, 352, 480}); // page 3 of POST-FX
     crushCard_.setBox({24, 24, 352, 480}); // page 2 of CREATIVE, in the order of the sound
     cloudCard_.setBox({394, 24, 352, 480});
 
     // 16-ui-tract: page buttons and the cards of the planned modules
     for (auto* pages : {&ampPages_, &cabPages_, &eqPages_, &creativePages_}) pages->layout(drivePage_.getLocalBounds());
-    subCard_.setBox({928, 78, 188, 368});
     flangerCard_.setBox({24, kModCardY, 319, 396});
-    airCard_.setBox({24, 78, AirCard::kBoxW, AirCard::kBoxH}); // 25-air: left of BEND, nothing else moves
     preEqCard_.setBox({797, kModCardY, 319, 396});
     namAmpCard_.setBox({24, 24, 420, 480});
     piezoCard_.setBox({460, 24, 300, 480});
@@ -3971,17 +4052,25 @@ void BuzzRigEditor::resized() {
 
     // PITCH page: WOW + OCT
     {
-        pitchSecBtn_.setBounds(185 + kWowShift, 14, 190, 26);
-
         wowTreadle_.setBounds(212 + kWowShift, 78, 174, 368);
         placeKnob(*kWowMix_, 454 + kWowShift, 96, 70, 70);
         wowModeSel_.setBounds(418 + kWowShift, 188, 146, 126);
         wowOnBtn_.setBounds(458 + kWowShift, 362, 64, 64);
 
         const juce::Rectangle<int> oct(kOctX, kOctY, kOctW, pedal::kHeight);
-        placeKnob(*kOct1_,   oct.getX() + 30,  oct.getY() + 37,  54, 54);
-        placeKnob(*kOct2_,   oct.getX() + 116, oct.getY() + 37,  54, 54);
-        placeKnob(*kOctDry_, oct.getX() + 73,  oct.getY() + 129, 54, 54);
+        const int middle = oct.getCentreX();
+        placeKnob(*kOct1_,   middle - 70, oct.getY() + 37,  54, 54);
+        placeKnob(*kOct2_,   middle + 16, oct.getY() + 37,  54, 54);
+        placeKnob(*kOctDry_, middle - 27, oct.getY() + 129, 54, 54);
+        const int subAir = kSubAirX + kSubAirW / 2 - 41;
+        placeKnob(*kSub_, subAir, kOctY + 101, 82, 82);
+        placeKnob(*kAir_, subAir, kOctY + 225, 82, 82);
+        pitchPedals_.setBounds(pitchPage_.getLocalBounds());
+        multivoicer_.setBounds(56, 52, MultivoicerPanel::kWidth, MultivoicerPanel::kHeight);
+        pitchSecBtn_.setBounds(128, 9, 96, 28);
+        pitchPedalsView_.setBounds(228, 9, 262, 28);
+        mvPower_.setBounds(812, 9, 96, 28);
+        pitchMultiView_.setBounds(914, 9, 196, 28);
         octOnBtn_.setBounds(pedal::footswitch(oct));
     }
 
