@@ -1253,5 +1253,27 @@ target_compile_definitions(buzzrig_flanger_connect_test PRIVATE $<TARGET_PROPERT
 target_link_libraries(buzzrig_flanger_connect_test PRIVATE BuzzRig BuzzRigNotices juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# Grain Cloud as BuzzRig runs it: stage, parameters, card (v3 25-cloud).
+add_executable(buzzrig_grain_cloud_stage_test tests/buzzrig_grain_cloud_stage_test.cpp)
+target_include_directories(buzzrig_grain_cloud_stage_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_grain_cloud_stage_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_grain_cloud_stage_test PRIVATE
+    BuzzRig BuzzRigNotices
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+# Grain Cloud in the real processor (v3 25-cloud).
+add_executable(buzzrig_grain_cloud_connect_test tests/buzzrig_grain_cloud_connect_test.cpp)
+target_include_directories(buzzrig_grain_cloud_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_grain_cloud_connect_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_grain_cloud_connect_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # CTest: registers every test target above (keep this last).
 include(cmake/Tests.cmake)

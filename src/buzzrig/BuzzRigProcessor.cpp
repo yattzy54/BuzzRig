@@ -5,6 +5,7 @@
 #include "card/ModuleParams.h"
 #include "card/StateMigration.h"
 #include "card/modules/AirDesc.h"
+#include "card/modules/GrainCloudDesc.h"
 #include "card/modules/RadioDesc.h"
 #include "card/modules/SpectralFreezeDesc.h"
 
@@ -609,6 +610,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
         jassert(ok && error.empty());
         juce::ignoreUnused(ok);
     }
+    // 25-cloud: Grain Cloud.
+    {
+        std::string error;
+        const bool ok = card::appendModuleParams(p, card::grainCloudModuleDesc(), card::grainCloudRegisterOptions(param::kCloudPrefix, 16), error);
+        jassert(ok && error.empty());
+        juce::ignoreUnused(ok);
+    }
     return {p.begin(), p.end()};
 }
 
@@ -877,6 +885,8 @@ double BuzzRigProcessor::getTailLengthSeconds() const {
         tail += kBaseTail;
     if (!getBool(param::kGlitchBypass))
         tail += glitch_.tailSeconds(); // it repeats what it has recorded
+    if (getBool(param::kCloudOn))
+        tail += GrainCloudStage::tailSeconds();
     return std::max(kBaseTail, tail) + SpectralFreezeStage::tailSeconds(hold); // Delay and Reverb ring on after it
 }
 
@@ -1203,6 +1213,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     glitch_.prepare(sampleRate_);
     glitchRunSamples_ = 0;
     chordHold_.prepare(sampleRate_);
+    cloud_.prepare(sampleRate_);
     radio_.prepare(sampleRate_);
     radioRunSamples_ = 0;
     eqFadeLength_ = std::max(1, static_cast<int>(std::lround(0.010 * sampleRate_)));
@@ -1298,6 +1309,7 @@ void BuzzRigProcessor::releaseResources() {
     glitch_.reset();
     glitchRunSamples_ = 0;
     chordHold_.reset();
+    cloud_.reset();
     radio_.reset();
     radioRunSamples_ = 0;
     cabEngine_.reset();
@@ -1532,6 +1544,10 @@ void BuzzRigProcessor::processGlitch(juce::AudioBuffer<float>& buffer, int chann
         glitch_.process(l + pos, r != nullptr ? r + pos : nullptr, n, gp,
                         {t.playing, t.hasPpq, t.ppq, t.hasBpm, t.bpm, t.looping, t.loopStart, t.loopEnd});
     });
+}
+
+GrainCloudStage::Params BuzzRigProcessor::readCloudParameters() const noexcept {
+    return GrainCloudStage::read([this](const char* id) { return getRaw(id); });
 }
 
 // 15-radio-int. Float parameters have a step of 1, but their skewed mapping leaves the raw value a few ULP off the whole number
@@ -2305,6 +2321,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         reverbPedal_.reset();
         shimmerPedal_.reset();
         chordHold_.reset(); // a program, a project or the other side of the rig: the old chord must not go on
+        cloud_.reset();     // nor its last 1.3 s in new grains
     }
     // 10a. CHORD HOLD (25-freeze, R26): latency 0; off = buffer untouched, it only records.
     chordHold_.process(buffer.getArrayOfWritePointers(), procCh, numSamples, readChordHoldParameters(), transport.playing);
@@ -2387,6 +2404,10 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     // 11a2. Radio (15-radio-int): tab CREATIVE, so POST-FX does not switch it. No latency, no tail.
     processRadio(buffer, procCh, numSamples);
 
+    // 11a2b. Grain Cloud (25-cloud): behind Radio, whose MONO would take the width of the grains away (provisional, the owner has not
+    // chosen the order). No latency. Called while off too: it then finishes its fade and leaves the buffer alone.
+    cloud_.process(buffer.getWritePointer(0), procCh > 1 ? buffer.getWritePointer(1) : nullptr, numSamples, readCloudParameters());
+
     // 11a3. Multivoicer, place POST (20-multi-int).
     {
         float* io[2] = {buffer.getWritePointer(0), buffer.getWritePointer(std::min(1, procCh - 1))};
@@ -2448,6 +2469,7 @@ void BuzzRigProcessor::forgetAudio() noexcept {
     if (compRunSamples_ > 0) inputComp_.reset(); // these three are reset by every start
     if (preEqRunSamples_ > 0) preEq_.reset();
     if (glitchRunSamples_ > 0) glitch_.reset();
+    cloud_.reset();
     if (radioRunSamples_ > 0) radio_.reset();
     wowStage_.forget(wowEngine_);
     oct1Stage_.forget(oct1Engine_);
@@ -3832,7 +3854,8 @@ void BuzzRigProcessor::completeRigXml(juce::XmlElement& rig) const {
                            param::kIrBallOn, param::kIrBallRotation, param::kIrBallTilt, param::kIrBallFocus,
                            param::kFlangerOn, param::kFlangerRate, param::kFlangerDepth, param::kFlangerFeedback, param::kFlangerMix,
                            param::kAirMix,
-                           param::kSfreezeOn, param::kSfreezeHold, param::kSfreezeLevel, param::kSfreezeAttack, param::kSfreezeRelease};
+                           param::kSfreezeOn, param::kSfreezeHold, param::kSfreezeLevel, param::kSfreezeAttack, param::kSfreezeRelease,
+                           param::kCloudOn, param::kCloudDensity, param::kCloudSize, param::kCloudSpread, param::kCloudMix};
     for (const auto* ids : {param::kPreEqFreq, param::kPreEqQ, param::kPreEqGain}) added.insert(added.end(), ids, ids + PreEq::kBands);
     added.insert(added.end(), std::begin(param::kTgStep), std::end(param::kTgStep));
     for (size_t i = 0; i < param::kCabSlots.size(); ++i) {
@@ -4481,6 +4504,7 @@ juce::String BuzzRigProcessor::describeOversampling(Area area) const {
         case Area::Creative:
             if (!getBool(param::kGlitchBypass)) parts.add("GLITCH 1x");
             if (!getBool(param::kRadioBypass)) parts.add("RADIO 2x");
+            if (getBool(param::kCloudOn)) parts.add("CLOUD 1x");
             if (!getBool(param::kMvBypass)) parts.add("VOICES 1x");
             break;
         case Area::None:

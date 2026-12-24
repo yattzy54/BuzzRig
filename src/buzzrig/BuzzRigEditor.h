@@ -16,6 +16,7 @@
 #include "ui/NoticesPanel.h"
 #include "ui/MissingFilesPanel.h"
 #include "ui/CreativeCards.h"
+#include "ui/GrainCloudCard.h"
 #include "ui/SynthCard.h"
 #include "ui/TractCards.h"
 #include "ui/FlangerCard.h"
@@ -131,6 +132,7 @@ private:
     void refreshMultivoicerCard(); // state, the interval of each voice and the note it sings now
     void refreshSynthCard(); // state, envelope, the notes that sound
     void refreshChordHoldCard(); // state and what is held
+    void refreshCloudCard(); // 25-cloud: state and the picture of the knobs
     void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
     void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
     void setupIrBall();
@@ -462,6 +464,7 @@ private:
     std::array<int, 8> voicesShown_{}; // mode, scale, voices, the four notes, 1 = shown once
     EffectCard chordHoldCard_{spectralFreezeCardSpec()}; // 25-freeze: ui/SpectralFreezeCard.h
     EffectCard multivoicerCard_{multivoicerCardSpec()};
+    EffectCard cloudCard_{grainCloudCardSpec()}; // 25-cloud: ui/GrainCloudCard.h, page 2 of CREATIVE
 
     // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN, the IR slots and the EQ position planned, not connected
     EffectCard subCard_{subCardSpec()}, airCard_{AirCard::spec()}, preEqCard_{preEqCardSpec()}; // 25-air: ui/AirCard.h
@@ -492,6 +495,10 @@ private:
         {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, American EQ, British Console and British Vintage, and the place of the EQ"},
          {"eqPageMore", "PALM EQ", "EQ page 2: Palm EQ. Planned, it does nothing yet"}},
         2305};
+    PageSwitch creativePages_{creativePage_, canvas_,
+        {{"creativePageMain", "GLITCH / RADIO / MULTIVOICER", "CREATIVE page 1: Glitch, Radio and the Multivoicer", 216},
+         {"creativePageMore", "GRAIN CLOUD", "CREATIVE page 2: Grain Cloud, behind Radio in the signal path", 144}},
+        2306};
     juce::Component& driveMain_ = drivePages_.page(0);
     juce::Component& ampMain_ = ampPages_.page(0);
     juce::Component& cabMain_ = cabPages_.page(0);

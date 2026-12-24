@@ -261,7 +261,8 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     synthPage_.addAndMakeVisible(synthCard_);
     for (auto* card : {&glitchCard_, &radioCard_, &multivoicerCard_})
-        creativePage_.addAndMakeVisible(*card);
+        creativePages_.page(0).addAndMakeVisible(*card);
+    creativePages_.page(1).addAndMakeVisible(cloudCard_);
 
     // 1. PITCH PAGE (WOW + OCT)
     pitchPage_.addAndMakeVisible(wowTreadle_);
@@ -930,6 +931,10 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
                                       std::pair{"free_bpm", param::kGlitchBpm}, std::pair{"smooth", param::kGlitchSmooth}, std::pair{"seed", param::kGlitchSeed}})
         connectControl(glitchCard_, control, id);
     refreshGlitchCard();
+    for (const auto& [control, id] : {std::pair{"on", param::kCloudOn}, std::pair{"density", param::kCloudDensity}, std::pair{"size", param::kCloudSize},
+                                      std::pair{"spread", param::kCloudSpread}, std::pair{"mix", param::kCloudMix}}) // 25-cloud
+        connectControl(cloudCard_, control, id);
+    refreshCloudCard();
     for (const auto& [control, id] : {std::pair{"low_cut", param::kRadioLowCut}, std::pair{"high_cut", param::kRadioHighCut},
                                       std::pair{"drive", param::kRadioDrive}, std::pair{"mix", param::kRadioMix}, std::pair{"mode", param::kRadioMode},
                                       std::pair{"noise", param::kRadioNoise}, std::pair{"mono", param::kRadioMono}, std::pair{"bypass", param::kRadioBypass}})
@@ -997,7 +1002,7 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // ---- POST-FX pages (PageSwitch) and Tremolo (23-tremolo) ----
     // 16-ui-tract: the canvas art belongs to page 1 of its tab
-    for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_})
+    for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_, &creativePages_})
         pages->onChange = [this](int) {
             refreshGlassAmp();
             refreshLearnLayer();
@@ -1465,6 +1470,14 @@ void BuzzRigEditor::refreshChordHoldCard() {
         status->setState(HoldStatus::stateOf(p.on, p.hold, processor_.isChordHeld()));
 }
 
+void BuzzRigEditor::refreshCloudCard() {
+    const auto p = processor_.readCloudParameters();
+    const auto state = p.on ? EffectCard::State::Working : EffectCard::State::Off;
+    if (cloudCard_.getState() != state) cloudCard_.setState(state);
+    if (auto* view = dynamic_cast<GrainCloudView*>(cloudCard_.control("view")); view != nullptr && !view->shows(p.density, p.sizeMs, p.spread, p.on))
+        view->setCloud(p.density, p.sizeMs, p.spread, p.on);
+}
+
 void BuzzRigEditor::refreshRadioCard() {
     const auto p = processor_.readRadioParameters();
     const auto state = p.bypass ? EffectCard::State::Off : EffectCard::State::Working;
@@ -1889,6 +1902,7 @@ void BuzzRigEditor::switchTab(ActiveTab tab) {
     ampPages_.setButtonsVisible(tab == ActiveTab::Amp);
     cabPages_.setButtonsVisible(tab == ActiveTab::Cab);
     eqPages_.setButtonsVisible(tab == ActiveTab::Eq);
+    creativePages_.setButtonsVisible(tab == ActiveTab::Creative);
     postFxPages_.setButtonsVisible(tab == ActiveTab::PostFx);
 
     navBar_.setActiveTab(static_cast<int>(tab));
@@ -2490,6 +2504,7 @@ void BuzzRigEditor::timerCallback() {
             break;
         case ActiveTab::Creative:
             refreshGlitchCard();
+            refreshCloudCard();
             refreshRadioCard();
             refreshMultivoicerCard();
             return;
@@ -3769,10 +3784,11 @@ void BuzzRigEditor::resized() {
     glitchCard_.setBox({24, 24, 352, 480}); // 480: the full control sets (16-ui-creative) keep 44 px knobs
     radioCard_.setBox({394, 24, 352, 480});
     multivoicerCard_.setBox({764, 24, 352, 480});
-    chordHoldCard_.setBox({394, 24, 352, 480});
+    chordHoldCard_.setBox({394, 24, 352, 480}); // page 3 of POST-FX
+    cloudCard_.setBox({394, 24, 352, 480}); // page 2 of CREATIVE
 
     // 16-ui-tract: page buttons and the cards of the planned modules
-    for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_}) pages->layout(drivePage_.getLocalBounds());
+    for (auto* pages : {&drivePages_, &ampPages_, &cabPages_, &eqPages_, &creativePages_}) pages->layout(drivePage_.getLocalBounds());
     subCard_.setBox({928, 78, 188, 368});
     flangerCard_.setBox({24, kModCardY, 319, 396});
     airCard_.setBox({24, 78, AirCard::kBoxW, AirCard::kBoxH}); // 25-air: left of BEND, nothing else moves

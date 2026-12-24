@@ -9,6 +9,7 @@
 #include "dsp/FlangerStage.h"
 #include "dsp/FuzzVintage.h"
 #include "dsp/GlitchCore.h"
+#include "dsp/GrainCloudStage.h" // also the parameter IDs cloud_*
 #include "dsp/GrindPedal.h"
 #include "dsp/Hm2Drive.h"
 #include "dsp/InputCalibrator.h"
@@ -684,6 +685,7 @@ public:
         return MultivoicerStage::snapshot([this](const char* id) { return getRaw(id); });
     }
     MultivoicerStage::Notes getMultivoicerNotes() const noexcept { return multivoicer_.notes(); }
+    GrainCloudStage::Params readCloudParameters() const noexcept; // 25-cloud
     // 24-sections: PreFx, Pitch, Drive, Mod only. On = own switch and the switch shared by the pair (see kSecPreFxOn).
     struct SectionIds { const char* own; const char* shared; const char* siblingOwn; };
     static SectionIds sectionIds(Area area) noexcept;
@@ -977,6 +979,7 @@ private:
     RadioLoFi radio_;             // 15-radio-int
     int radioRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processRadio(juce::AudioBuffer<float>& buffer, int channels, int numSamples) noexcept;
+    GrainCloudStage cloud_;       // 25-cloud: behind Radio
     static constexpr int kStudioPedals = 5;
     std::array<float, kStudioPedals> sdMix_ {};
     std::array<bool, kStudioPedals> sdRunning_ {};
