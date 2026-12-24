@@ -22,7 +22,7 @@ public:
 
     void setState(int amp, int cab, bool linked) {
         amp = juce::jlimit(0, glass::kAmps - 1, amp);
-        cab = juce::jlimit(0, glass::kAmps - 1, cab);
+        if (cab >= glass::kAmps) cab = -1; // a microphone cabinet belongs to none of the amps
         if (amp == amp_ && cab == cab_ && linked == linked_) return;
         amp_ = amp;
         cab_ = cab;

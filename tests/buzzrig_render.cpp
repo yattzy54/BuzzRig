@@ -127,7 +127,7 @@ void printUsage() {
         "  --nam-gear amp|amp-cab  gear tag passed to the NAM loader (default amp)\n"
         "  --pedal-nam FILE.nam    load the Pedal NAM slot, blocking (does not switch it on: --set pedalNamOn=on)\n"
         "  --ir A..F=FILE.wav      load custom cab IR into cab slot A..F, blocking\n"
-        "  --cab-preset A..F=0..3  load built-in cab IR preset (0=Clean, 1=Rust, 2=Hot, 3=BuzzOuter)\n"
+        "  --cab-preset A..F=0..9  load built-in cab IR preset (0=Clean, 1=Rust, 2=Hot, 3=BuzzOuter, 4..9=six microphones)\n"
         "  --sr-check              print sample-rate diagnostics and verify the written file\n"
         "  --print-params          dump all parameters as TSV to stdout and exit (if no --in)\n"
         "  --print-state           dump effective parameter values (TSV) to stderr before render\n"

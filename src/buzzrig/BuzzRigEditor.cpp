@@ -450,6 +450,9 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
         builtinBox.addItem("4x12 Modern", 2);
         builtinBox.addItem("4x12 Oversized", 3);
         builtinBox.addItem("BuzzOuter Custom IR", 4);
+        builtinBox.addSeparator();
+        for (int i = DualCabIR::kNumComputedPresets; i < DualCabIR::kNumBuiltinPresets; ++i) // 11-cab-mics
+            builtinBox.addItem(DualCabIR::getBuiltinName(i).fromFirstOccurrenceOf("Built-in: ", false, false), i + 1);
         builtinBox.setSelectedId(idx == 0 ? 3 : 2, juce::dontSendNotification);
         builtinBox.onChange = [this, idx, &builtinBox] {
             const int sel = builtinBox.getSelectedId() - 1;

@@ -135,7 +135,7 @@ void shownNames() {
     params(sat);
     texts.add(sat.getName());
     texts.addArray(BuzzRigProcessor::getFactoryPresetNames());
-    for (int i = 0; i < 4; ++i) texts.add(buzzrig::DualCabIR::getBuiltinName(i));
+    for (int i = 0; i < buzzrig::DualCabIR::kNumBuiltinPresets; ++i) texts.add(buzzrig::DualCabIR::getBuiltinName(i));
     for (const auto& t : buzzrig::tips::kParams) texts.add(t.text);
     for (const auto& t : buzzrig::tips::kControls) texts.add(t.text);
     for (const auto& t : texts)
