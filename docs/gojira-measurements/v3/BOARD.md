@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 272** · ✅ 67 · 🟡 150 · 🔄 10 · ➡️ 0 · ⬜ 45 · ⛔ 0
+**Всего 273** · ✅ 67 · 🟡 150 · 🔄 10 · ➡️ 0 · ⬜ 46 · ⛔ 0
 
 ## Сейчас в работе (10)
 
@@ -65,13 +65,14 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (29)
+## Ждут зависимости или решения (30)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`18-tracker-latency`](TASKS.md) | 1.0 R1 | быстрее определять начало ноты | 18-di-labels |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
+| ⬜ [`07-drive-chain`](TASKS.md) | 1.0 R1 | Пять педалей DRIVE одной цепочкой | 05-nam-pedal-chain |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`24-legacy-remove`](TASKS.md) | 1.0 R4 | Убрать поддержку старых проектов | 05-nam-pedal-chain, 20-voice-edit, 20-voice-time, 16-ui-synth-controls |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
@@ -84,7 +85,7 @@
 | ⬜ [`16-ui-brand`](TASKS.md) | 1.0 U3 | Убрать лишний BuzzOuter | 16-ui-settings, 16-ui-tokens |
 | ⬜ [`16-ui-pitch`](TASKS.md) | 1.0 U4 | SUB + AIR и гармонии | 16-ui-nav, 20-voice-edit, 20-voice-time |
 | ⬜ [`16-ui-nam`](TASKS.md) | 1.0 U4 | Вкладка NAM для NAM-педалей | 16-ui-nav, 16-ui-pitch, 05-nam-pedal-chain |
-| ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav |
+| ⬜ [`16-ui-drive`](TASKS.md) | 1.0 U4 | DRIVE | 16-ui-nam, 16-ui-nav, 07-drive-chain |
 | ⬜ [`16-ui-gate`](TASKS.md) | 1.0 U4 | Гейты, Chug и PRE-FX | 16-ui-drive, 16-ui-nav |
 | ⬜ [`16-ui-boost`](TASKS.md) | 1.0 U4 | Педаль BOOST | 16-ui-gate, 16-ui-drive |
 | ⬜ [`16-ui-mod-eq`](TASKS.md) | 1.0 U4 | MOD и EQ с кнопкой PRE-EQ | 16-ui-boost, 16-ui-nav |
@@ -221,7 +222,7 @@
 </details>
 
 <details open>
-<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/12 готово, 10 частично</summary>
+<summary><b>07 · Boost / Grind / OD / DRT</b> — 1/13 готово, 10 частично</summary>
 
 - ✅ `07-s4` — сверка АЧХ S4 OD/DRT с Gojira X ([отчёт](iterations/07-s4.md))
 - 🟡 `07-drt-filter` — закон ручки Filter DRT; осталось: слух, хост ([отчёт](iterations/07-drt-filter.md))
@@ -233,6 +234,7 @@
 - 🟡 `07-od-small-signal` — мягкое насыщение OD; осталось: H2 на 1 кГц, 2 точки на 44,1/96 кГц, слух, хост ([отчёт](iterations/07-od-small-signal.md))
 - 🟡 `07-grind` — HPF + пик ~1,5 кГц + переключаемая сатурация + Pre-EQ
 - 🟡 `07-studio-drive` — выбор OD/DRT/Grind/Fuzz с кроссфейдом 15 мс, 34/34; осталось: слух, хост ([отчёт](iterations/07-studio-drive.md))
+- ⬜ `07-drive-chain` — Пять педалей DRIVE одной цепочкой, любые вместе (R99)
 - 🟡 `07-sat` — плагин `BuzzRig Grind`: 57/57; хост и слух не проверены ([отчёт](iterations/07-grind-satellite.md))
 - ⬜ `07-nam-capture` — режим «NAM capture» для Fuzz, OD, DRT и Grind
 </details>
