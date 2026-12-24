@@ -807,7 +807,6 @@ ProgramGroup BuzzRigProcessor::getProgramGroup(int index) {
 namespace {
 constexpr int kMaxSettingsBytes = 4096; // a larger file is not ours: ignored (and replaced by the next save)
 constexpr const char* kAmpCabChoiceKey = "ampCabChoice";
-constexpr const char* kViewKey = "view"; // "simple"; anything else: advanced
 
 juce::var readSettings(const juce::File& file) {
     if (file == juce::File() || !file.existsAsFile())
@@ -3671,19 +3670,12 @@ bool BuzzRigProcessor::saveAmpCabChoiceForNewProjects() {
 }
 
 bool BuzzRigProcessor::writeAmpCabChoiceSetting() const {
-    return writeUserSetting(kAmpCabChoiceKey, ampCabChoiceName(getAmpCabChoice()));
-}
-
-bool BuzzRigProcessor::isSimpleViewSaved() const { return readSettings(userSettingsFile_).getProperty(kViewKey, {}).toString() == "simple"; }
-bool BuzzRigProcessor::saveSimpleView(bool simple) const { return writeUserSetting(kViewKey, simple ? "simple" : "advanced"); }
-
-bool BuzzRigProcessor::writeUserSetting(const char* key, const juce::String& value) const {
     if (!hasUserSettings() || userSettingsFile_.getParentDirectory().createDirectory().failed())
         return false;
     auto settings = readSettings(userSettingsFile_);
     if (settings.getDynamicObject() == nullptr)
         settings = juce::var(new juce::DynamicObject());
-    settings.getDynamicObject()->setProperty(key, value);
+    settings.getDynamicObject()->setProperty(kAmpCabChoiceKey, ampCabChoiceName(getAmpCabChoice()));
     // Temporary file + rename: another instance or process never reads a half-written file.
     const juce::TemporaryFile temp(userSettingsFile_);
     return temp.getFile().appendText(juce::JSON::toString(settings), false, false, "\n")

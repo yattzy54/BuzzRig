@@ -318,7 +318,6 @@ inline constexpr Tip kControls[] = {
     {"eqFlat", "FLAT: sets every gain knob of the EQ you see to 0 dB, INPUT and OUTPUT included. Frequencies, Q and filters stay as they are"},
     {"irLoad", "LOAD IR: choose a WAV, AIFF or FLAC file for this slot and switch it on. You can also drop a file on the slot"},
     {"irClear", "CLEAR: takes the IR out of this slot, which is then empty and silent. The file on disk stays"},
-    {"viewMode", "SIMPLE: the main knob, MIX and the switch of every effect. ADVANCED: every control. Only the window changes, not the sound"},
     {"cabAlign", "ALIGN: compares all slots that play with one of them and suggests DELAY and PHASE so that they add up. Changes nothing yet"},
     {"cabAlignApply", "APPLY: sets DELAY and PHASE as listed. LEVEL stays: MATCH LEVELS sets it"},
     {"cabLevels", "MATCH LEVELS: play a few seconds, then press. Sets LEVEL so that all slots are as loud as the reference. Press again after another amp"},
