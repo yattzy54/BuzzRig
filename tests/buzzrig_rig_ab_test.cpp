@@ -403,7 +403,7 @@ int main(int argc, char** argv) {
     // ---------------- C: 20 switches under sound
     // `splice`: WOW and OCT on B. Where their engine cuts depends on what it has heard since it was started, so on a DI even two
     // instances that never switched differ by more than the 1.25. A step above the bound is then held against the same side
-    // alone, started at the moment it was switched on here (nine starts, 512 samples apart), within 10 ms of the same place.
+    // alone, started at the moment it was switched on here (72 starts, 64 samples apart: nine starts 512 apart missed splice positions, 09-switch), within 10 ms of the same place.
     struct Case { const char* name; double sr; int block; bool hq, sineIn, files; bool splice = true; };
     for (const Case& c : {Case{"live", 48000.0, 512, false, false, false}, {"live", 48000.0, 64, false, false, false}, {"live", 44100.0, 0, false, false, false},
                           {"live", 96000.0, 512, false, false, false}, {"HQ on B", 48000.0, 512, true, false, false}, {"HQ on B, tone", 48000.0, 256, true, true, false},
@@ -476,8 +476,8 @@ int main(int argc, char** argv) {
                     if (runs.empty()) {
                         ++restarted;
                         const long long on = i >= silent ? t : k > 0 ? at[k - 1] : 0;
-                        for (int n = 0; n < 9; ++n)
-                            runs.push_back(alone(static_cast<int>(i >= silent ? (k + 1) % 2 : k % 2), on + 512 * n, to));
+                        for (int n = 0; n < 72; ++n)
+                            runs.push_back(alone(static_cast<int>(i >= silent ? (k + 1) % 2 : k % 2), on + 64 * n, to));
                     }
                     const auto near = static_cast<long long>(0.01 * c.sr);
                     for (const auto& r : runs) limit = std::max(limit, 1.25 * maxStep(r, i - near, i + near) + 1e-4);
