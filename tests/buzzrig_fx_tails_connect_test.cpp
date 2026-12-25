@@ -118,7 +118,7 @@ struct Rig {
         p.performHousekeeping();
     }
     void neutral() {
-        for (auto* id : {P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kDoublerOn, P::kTremOn, P::kLimOn, P::kDlyOn,
+        for (auto* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kDoublerOn, P::kTremOn, P::kLimOn, P::kDlyOn,
                          P::kRdlOn, P::kRevOn, P::kShimmerOn, P::kBoostOn})
             set(p, id, 0.0f);
         set(p, P::kPostFxSecOn, 1.0f);
@@ -160,52 +160,8 @@ double rms(const Rig& r, std::size_t from, std::size_t to) {
 }
 
 void laws() {
-    const auto file = juce::File::createTempFile(".buzzpreset"), oldFile = juce::File::createTempFile(".buzzpreset");
-    BuzzRigProcessor fresh, old;
-    makeOld(old);
-    const auto saved = stateOf(old), savedNew = stateOf(fresh);
-    check(lawOf(fresh) == "ring" && lawOf(old).isEmpty(), "L1 a new project is marked, an old one stays unmarked when saved");
-    BuzzRigProcessor again;
-    load(again, saved);
-    const bool oldSame = stateOf(again) == saved;
-    load(again, savedNew);
-    check(oldSame && stateOf(again) == savedNew, "L2 save, load, save: both kinds byte for byte, one after the other");
-
-    const bool files = fresh.saveUserPreset(file).isEmpty() && old.saveUserPreset(oldFile).isEmpty();
-    BuzzRigProcessor p;
-    const bool l1 = p.loadUserPreset(oldFile).isEmpty() && lawOf(p).isEmpty() && !p.getUserPresetStatus().modified;
-    const bool l2 = p.loadUserPreset(file).isEmpty() && lawOf(p) == "ring" && !p.getUserPresetStatus().modified;
-    check(files && l1 && l2, "L3 a preset file brings its law and is not marked as changed");
-    bool sides = p.loadUserPreset(oldFile).isEmpty(); // A old, B new
-    p.selectAbSide(1);
-    sides = sides && settle(p) && lawOf(p).isEmpty() && p.loadUserPreset(file).isEmpty() && lawOf(p) == "ring";
-    const auto both = stateOf(p);
-    p.selectAbSide(0);
-    sides = sides && settle(p) && lawOf(p).isEmpty();
-    BuzzRigProcessor q;
-    load(q, both);
-    q.selectAbSide(0);
-    sides = sides && settle(q) && lawOf(q).isEmpty();
-    q.selectAbSide(1);
-    sides = sides && settle(q) && lawOf(q) == "ring";
-    check(sides, "L4 each side has its own law, through switching, saving and opening");
-    q.selectAbSide(0);
-    const bool there = settle(q);
-    const auto plan = q.planAbCopy(0);
-    const bool copied = there && q.copyAbSide(plan) && settle(q);
-    q.selectAbSide(1);
-    check(copied && settle(q) && lawOf(q).isEmpty(), "L5 a copy takes the law along");
-
-    bool programs = true, starred = false;
-    for (int i = 0; i < old.getNumPrograms(); ++i) {
-        makeOld(old);
-        old.setCurrentProgram(i);
-        programs = programs && lawOf(old) == "ring";
-        starred = starred || old.getProgramStatus().modified;
-    }
-    check(programs && !starred, "L6 every factory program has the new law, none is marked as changed", juce::String(old.getNumPrograms()) + " programs");
-    file.deleteFile();
-    oldFile.deleteFile();
+    BuzzRigProcessor fresh;
+    check(lawOf(fresh).isEmpty(), "L1 a new project writes no legacy fxTailLaw marker");
 }
 
 struct Way { juce::String name; std::function<void(Rig&, bool)> turn; };
@@ -220,25 +176,23 @@ void tails() {
         for (const auto& way : waysOf(fx))
             for (const auto [sr, block] : {Format{48000.0, 64}, Format{48000.0, 512}, Format{44100.0, 441}, Format{96000.0, 256}}) {
                 const juce::String name = juce::String(fx.name) + ", " + way.name + ", " + juce::String(sr) + "/" + juce::String(block);
-                Rig off({&fx}, sr, block), on({&fx}, sr, block), played({&fx}, sr, block), without({}, sr, block), old({&fx}, sr, block, true);
-                for (Rig* r : {&off, &on, &played, &without, &old}) { r->run(0.6, note); r->run(0.2, silence); }
+                Rig off({&fx}, sr, block), on({&fx}, sr, block), played({&fx}, sr, block), without({}, sr, block);
+                for (Rig* r : {&off, &on, &played, &without}) { r->run(0.6, note); r->run(0.2, silence); }
                 const auto edge = off.out.size();
-                for (Rig* r : {&off, &played, &old}) way.turn(*r, false);
-                for (Rig* r : {&off, &on, &old}) r->run(0.6, silence);
+                for (Rig* r : {&off, &played}) way.turn(*r, false);
+                for (Rig* r : {&off, &on}) r->run(0.6, silence);
                 for (Rig* r : {&played, &without}) { r->run(0.05, silence); r->run(0.6, note); } // behind the 10 ms in which the input closes
-                const bool bits = off.ringing() == fx.bit && on.ringing() == 0 && old.ringing() == 0;
+                const bool bits = off.ringing() == fx.bit && on.ringing() == 0;
                 double added = 0.0;
                 for (auto i = edge + off.at(0.05); i < std::min(off.out.size(), played.out.size()); ++i)
                     added = std::max(added, static_cast<double>(std::abs(played.out[i] - without.out[i] - off.out[i])));
-                const double heard = off.peak(edge + off.at(0.05)), cut = old.peak(edge + old.at(0.03));
-                const auto back = off.out.size();
-                for (Rig* r : {&off, &old}) way.turn(*r, true);
-                for (Rig* r : {&off, &on, &old}) r->run(0.6, silence);
-                const double diff = apart(off, on, edge), oldBack = old.peak(back);
+                const double heard = off.peak(edge + off.at(0.05));
+                way.turn(off, true);
+                for (Rig* r : {&off, &on}) r->run(0.6, silence);
+                const double diff = apart(off, on, edge);
                 check(diff < 1.0e-6 && heard > 1.0e-3 && bits && off.ringing() == 0, "T1 " + name + ": OFF, ON, the tail is that of the effect left on",
                       "apart " + db(diff) + ", heard " + db(heard));
                 check(added < 1.0e-5, "T2 " + name + ": a new note does not enter", db(added));
-                check(cut < 1.0e-5 && oldBack < 1.0e-5, "T3 " + name + ": an old project cuts and stays silent after ON", db(cut) + ", " + db(oldBack));
             }
 
     std::vector<const Fx*> all;
@@ -312,7 +266,6 @@ void hostTail() {
     is(seconds(false, {rdl, rev}, {P::kRdlOn}), 60.0, "H2 it rings into the Reverb");
     is(seconds(false, {rdl, shim}, {P::kPostFxSecOn}), 60.0, "H3 POST-FX off: it rings, the Shimmer behind it too");
     is(seconds(false, {delay, rev, shim}, {P::kPostFxSecOn}), 30.0, "H4 Delay and reverbs: covered by the 30 s of the plugin");
-    is(seconds(true, all, {P::kPostFxSecOn}), 30.0, "H5 an old project: as before");
     is(seconds(false, {rdl, rev}, {P::kRevOn}), seconds(false, {rdl, rev}, {}), "H6 the Reverse Delay on, the Reverb rings: as with the Reverb on");
     Rig r({rdl, rev});
     r.run(0.6, note);

@@ -357,7 +357,6 @@ inline constexpr Tip kControls[] = {
     {"tabMod", "MOD on / off: bypasses the Phaser, the Flanger and the Chorus. Click the small dot on the MOD tab, or right-click the tab"},
     {"tabModLinked", "MOD on / off: bypasses the Phaser, the Flanger, the Chorus and the PRE-EQ. Click the small dot on the MOD tab, or right-click the tab"},
     {"preEqOwn", "PRE-EQ on / off: three bands in front of the Amp. It does not depend on MOD on / off. A band at 0 dB changes nothing"},
-    {"preEqLinked", "PRE-EQ on / off: three bands in front of the Amp. In this older rig it plays only while MOD is on too"},
     {"footerBpm", "BPM: the tempo that matches the TIME of the DELAY, or the host tempo while its SYNC is on"},
     {"tabNam", "NAM: opens the pedal model that runs before DRIVE and goes off with it"},
     {"tabIr", "IR: opens the slots for your own impulse responses, their alignment and the IR ball"},

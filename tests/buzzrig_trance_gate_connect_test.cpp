@@ -114,10 +114,10 @@ struct Rig {
             layout.getChannelSet(false, 0) = juce::AudioChannelSet::mono();
             if (!p.setBusesLayout(layout)) check(false, "mono bus layout accepted");
         }
-        for (auto* id : {P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kDoublerOn, P::kWowOn, P::kOctOn,
+        for (auto* id : {P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kDoublerOn, P::kWowOn, P::kOctOn,
                          P::kCompOn, P::kTgOn, P::kTremOn, P::kDlyOn, P::kRevOn, P::kShimmerOn})
             set(p, id, 0.0f);
-        set(p, P::kPitchSecOn, 1.0f);
+        set(p, P::kSecPreFxOn, 1.0f);
         set(p, P::kPostFxSecOn, 1.0f);
         set(p, P::kGateThresh, -96.0f);
         prepare();
@@ -463,7 +463,7 @@ int main(int argc, char** argv) {
                     auto x = g; x.on = false; apply(quiet.p, x);
                     x = g; x.mix = 0.0f; apply(mix0.p, x);
                     x = g; for (float& v : x.level) v = 1.0f; apply(ones.p, x);
-                    apply(section.p, g); set(section.p, P::kPitchSecOn, 0.0f);
+                    apply(section.p, g); set(section.p, P::kSecPreFxOn, 0.0f);
                     apply(on.p, g);
                     for (Rig* r : {&off, &quiet, &mix0, &ones, &section, &on}) {
                         set(r->p, P::kCompOn, 1.0f); set(r->p, P::kCompThresh, -36.0f);
@@ -713,7 +713,7 @@ int main(int argc, char** argv) {
         r.in = [](long long i, int) { return static_cast<float>(0.25 * std::sin(2.0 * kPi * 197.0 * static_cast<double>(i) / 48000.0)); };
         apply(r.p, base);
         for (int b = 0; b < 700; ++b) {
-            if (b % 23 == 0) set(r.p, P::kPitchSecOn, (b / 23) % 2 == 0 ? 1.0f : 0.0f);
+            if (b % 23 == 0) set(r.p, P::kSecPreFxOn, (b / 23) % 2 == 0 ? 1.0f : 0.0f);
             r.run(256);
         }
         check(maxStep(r.out[0]) <= bound, "K section on / off", "step " + sci(maxStep(r.out[0])) + ", bound " + sci(bound));
@@ -737,8 +737,8 @@ int main(int argc, char** argv) {
         };
         compare("S1 off and on again: the pattern is where the song is", [](Rig& r) { set(r.p, P::kTgOn, 0.0f); },
                 [](Rig& r) { set(r.p, P::kTgOn, 1.0f); });
-        compare("S2 section off and on again", [](Rig& r) { set(r.p, P::kPitchSecOn, 0.0f); },
-                [](Rig& r) { set(r.p, P::kPitchSecOn, 1.0f); });
+        compare("S2 section off and on again", [](Rig& r) { set(r.p, P::kSecPreFxOn, 0.0f); },
+                [](Rig& r) { set(r.p, P::kSecPreFxOn, 1.0f); });
         { // tempo change while the tuner mutes: the tempo history has no hole
             Rig off, on;
             apply(on.p, g);
@@ -802,7 +802,7 @@ int main(int argc, char** argv) {
             g.steps = i % 2 == 0 ? 16 : 32; g.trigger = i % 7 == 0 ? 1 : 0; g.swing = static_cast<float>(i % 75);
             g.on = i % 11 != 0;
             apply(x.p, g);
-            set(x.p, P::kPitchSecOn, i % 13 == 0 ? 0.0f : 1.0f);
+            set(x.p, P::kSecPreFxOn, i % 13 == 0 ? 0.0f : 1.0f);
             set(x.p, P::kTunerMute, i % 17 == 0 ? 1.0f : 0.0f);
             x.head.bpm = 60.0 + i;
             x.run(i % 2 == 0 ? 64 : 4096);
@@ -962,11 +962,11 @@ int main(int argc, char** argv) {
             learn->setToggleState(false, juce::dontSendNotification);
             learn->onClick();
 
-            set(p, P::kPitchSecOn, 0.0f);
+            set(p, P::kSecPreFxOn, 0.0f);
             tick();
             check(!steps->isActive() && steps->getPlayhead() == -1, "E11 section off: greyed, no playhead");
             png("tg-section-off");
-            set(p, P::kPitchSecOn, 1.0f);
+            set(p, P::kSecPreFxOn, 1.0f);
             set(p, P::kTgTrigger, 0.0f);
             editor->setSize(BuzzRigEditor::kBaseWidth * 3 / 2, BuzzRigEditor::kBaseHeight * 3 / 2);
             p.setUiScalePercent(150);

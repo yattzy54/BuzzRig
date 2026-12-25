@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# DEPRECATED (24-legacy-remove, R96): historical script referencing removed driveLayout/driveSel parameters.
 """Old projects and old automation: is the output of two buzzrig_render builds bit-identical?
 
 python3 24-sections-compare.py BASE CANDIDATE DI.wav [WORKDIR]

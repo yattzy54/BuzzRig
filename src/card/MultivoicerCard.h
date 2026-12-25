@@ -2,9 +2,7 @@
 // default POST) from IMPLEMENTATION.md, row 20. Header only.
 //
 // 20-voice-edit: the parameters of the four voices are a second description, multivoicerVoicesDesc(). They are registered
-// after everything that exists, with a version hint of their own: the first nine keep their place in BuzzRig and in hosts.
-// They act only under the law "own" (multivoice::Params::ownVoices); a state or a preset without kVoiceLaw="own" keeps the
-// old law, where VOICES counts the voices.
+// after everything that exists, with a version hint of their own.
 #pragma once
 
 #include "card/ModuleParams.h"
@@ -38,9 +36,6 @@ inline RegisterOptions multivoicerRegisterOptions(const std::string& idPrefix, i
               {"Humanize", "", 0.0, 1.0},  {"Bypass", "", 0.0, 1.0},      {"Position", "", 0.0, 1.0}};
     return o;
 }
-
-inline constexpr const char* kVoiceLaw = "voiceLaw"; // attribute of a state, top-level field of a preset
-inline constexpr const char* kVoiceLawOwn = "own";
 
 inline constexpr int kVoiceCount = 4;
 enum VoiceField { kVoiceOn = 0, kVoiceDegree, kVoiceSemitones, kVoiceLevel, kVoicePan, kVoiceDetune, kVoiceDelay, kVoiceFields };

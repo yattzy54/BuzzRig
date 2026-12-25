@@ -223,8 +223,6 @@ int main() {
                 check(ok, juce::String(names[a]) + " and " + names[b] + " at Gain " + num(gain, 0), text);
             }
     {
-        const auto [ok, text] = apart(LEAD, BUZZ, 5.0f, {Engine::BuzzLaw::legacy, Engine::LeadLaw::legacy});
-        check(!ok, "the bound tells the old LEAD and BUZZ apart from different amps", text);
     }
 
     // Roles, Gain 5.
@@ -260,15 +258,15 @@ int main() {
     };
     check(held(LEAD, 5.0f, fresh) >= -1.0, "LEAD holds a note for 1.5 s", num(held(LEAD, 5.0f, fresh)) + " dB");
     for (const float gain : {3.0f, 5.0f, 8.0f}) {
-        const double lead = held(LEAD, gain, fresh), was = held(LEAD, gain, {Engine::BuzzLaw::legacy, Engine::LeadLaw::legacy}), rhythm = held(RHYTHM, gain, fresh);
-        check(lead >= std::max(was, rhythm) - 0.1, "LEAD holds it no less than before and than RHYTHM, Gain " + num(gain, 0), num(lead) + " dB, before " + num(was) + ", RHYTHM " + num(rhythm));
+        const double lead = held(LEAD, gain, fresh), rhythm = held(RHYTHM, gain, fresh);
+        check(lead >= rhythm - 0.1, "LEAD holds it no less than RHYTHM, Gain " + num(gain, 0), num(lead) + " dB, RHYTHM " + num(rhythm));
     }
     // One loudness: the three driven amps on the riff.
     std::array<double, 4> level{};
     for (int c = 0; c < 4; ++c) level[static_cast<size_t>(c)] = rmsDb(amp(x, c, 5.0f, fresh), 0, x.size());
     std::cout << "level: " << level[0] << " " << level[1] << " " << level[2] << " " << level[3] << "\n";
 
-    const Law law{"LEAD", LEAD, {Engine::BuzzLaw::mzero, Engine::LeadLaw::singing}, {Engine::BuzzLaw::mzero, Engine::LeadLaw::legacy}, "ampLeadLaw", "singing",
+    const Law law{"LEAD", LEAD, {}, {}, "ampLeadLaw", "singing",
                   {-1.803, 0.076, 6.227, 10.581, 10.616, 7.821, 11.190, 8.963, 1.799, 0.843, -0.096, -2.416, -1.769, -1.284, -2.754, -2.837, -4.632, -5.994, -7.792, -10.103, -16.635}, -21.555,
                   {5.091, 4.592, 6.142, 7.169, 5.549, 1.517, 3.630, 1.541, -2.023, 0.014, -0.595, -3.141, -2.613, -0.354, -0.778, -2.649, -2.131, -3.636, -4.750, -5.622, -6.954}, -23.439,
                   {3, 6, 13}};

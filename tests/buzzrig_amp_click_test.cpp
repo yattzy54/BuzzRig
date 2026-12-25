@@ -803,14 +803,14 @@ void processorReturns(double sr, bool stereo, const juce::File& dir) {
     struct Case { const char* what; const char* param; float away, back; bool pedal; };
     const Case cases[] = {{"NAM off and on", id::kAmpUseNam, 0, 1, false},  {"AMP section off and on", id::kAmpSecOn, 0, 1, false},
                           {"channel there and back", id::kAmpChannel, 0, 2, false}, {"Pedal NAM off and on", id::kPedalNamOn, 0, 1, true},
-                          {"DRIVE off and on", id::kSecDriveOn, 0, 1, true}, {"PRE-FX pair off and on", id::kPreFxSecOn, 0, 1, true}};
+                          {"DRIVE off and on", id::kSecDriveOn, 0, 1, true}};
     for (const auto& c : cases) {
         BuzzRigProcessor p;
         auto set = [&](const char* name, float value) {
             auto* par = p.getAPVTS().getParameter(name);
             par->setValueNotifyingHost(par->convertTo0to1(value));
         };
-        for (const char* off : {id::kEqSecOn, id::kCabSecOn, id::kPostFxSecOn, id::kPitchSecOn}) set(off, 0.0f);
+        for (const char* off : {id::kEqSecOn, id::kCabSecOn, id::kPostFxSecOn, id::kSecPreFxOn, id::kSecPitchOn}) set(off, 0.0f);
         set(id::kOdOn, 0.0f); // OD keeps old sound of its own while PRE-FX is off
         set(id::kStereoIn, stereo ? 1.0f : 0.0f);
         set(id::kAmpChannel, 2.0f);
@@ -939,7 +939,7 @@ void builtinReturns(double sr, int ch, const juce::File& tap) {
                 par->setValueNotifyingHost(par->convertTo0to1(value));
             };
             namespace id = buzzrig::param;
-            for (const char* off : {id::kEqSecOn, id::kCabSecOn, id::kPostFxSecOn, id::kPitchSecOn, id::kPreFxSecOn}) set(off, 0.0f);
+            for (const char* off : {id::kEqSecOn, id::kCabSecOn, id::kPostFxSecOn, id::kSecPreFxOn, id::kSecPitchOn, id::kSecDriveOn, id::kSecModOn}) set(off, 0.0f);
             set(id::kStereoIn, 1.0f);
             set(id::kAmpChannel, float(ch));
             p.setRateAndBufferSizeDetails(sr, block);

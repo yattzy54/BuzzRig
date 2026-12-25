@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# DEPRECATED (24-legacy-remove, R96): historical script referencing removed driveLayout/driveSel parameters.
 """Run from the repo root: python3 .../00b-od-drt.py BASE CANDIDATE NEW_RUN_DIR."""
 import array
 import math

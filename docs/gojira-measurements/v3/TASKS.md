@@ -73,7 +73,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | 1.0 R1 · тракт | `10-eq-connect` → `12-eq-position` → `15-radio-int` → `21-sub-block` → `21-sub-oct` → `21-sag` → `21-presence-shape` → `07-drive-chain` → `06-fuzz-controls` | `18-di-labels` → `18-tracker-latency`, `24-rights` | SUB после Cab |
 | 1.0 R2 · модули | `17-glitch-int` → `19-synth-int` → `20-multi-int` → `20-voice-edit` → `20-voice-time` → `25-flanger` → `25-air` → `25-freeze` → `25-cloud` → `26-crush` → `16-creative-live` → `13-fx-tails` → `14-shimmer-freeze` → `16-post-live` | — | Паритет с сателлитами, Synth и Multivoicer по умолчанию выключены; трекер принимается до `22-host-final` (R33) |
 | 1.0 R3 · кабинет | `11-cab-dynamics` → `11-cab-align` → `11-mir-dsp` → `11-mir-ui` → `11-mir-align6` → `11-ir-sphere` → `11-mir-level` → `11-cab-mics` → `11-cab-phase` → `11-cab-blends` → `11-cab-real-ab` → `11-nam-calibration` → `11-nam-resample` → `11-cab-load` → `11-cab-cal` → `11-cab-excursion` → `11-cab-distance` → `11-amp-double` → `11-cln-cab` → `11-cab-96k` → `11-amp-voices` → `11-buzz-mzero` → `11-lead-slo` → `11-rhythm-rectifier` → `11-clean-twin` → `05-pedal-swap` → `05-amp-swap` → `05-nam-pedal-chain` → `11-slot-click` → `24-relink` | — | Шесть IR, старые A/B, перенос файлов и моно проверены |
-| 1.0 R4 · продукт | `24-program-state` → `16-tooltips-fill` → `16-panel-fixes` → `16-gestures` → `24-lead` → `24-legacy-remove` → `24-bank` → `24-notices` → `24-names` → `16-amp-glass` | — | 30–40 программ, базовые ручки доступны сразу |
+| 1.0 R4 · продукт | `24-program-state` → `16-tooltips-fill` → `16-panel-fixes` → `16-gestures` → `24-lead` → `24-bank` → `24-notices` → `24-names` → `16-amp-glass` | — | 30–40 программ, базовые ручки доступны сразу |
 | 1.0 R4a · проверка TIGHT | `04-chug-meter` | `04-chug-labels` → `04-chug-chain` | Диагностика и индикация без изменения звука |
 | 1.0 R4b · Transpose | `09-pdc` → `09-switch` → `09-reset` → `09-low-out` → `09-switch-cpu` → `09-hq-phase` → `09-hq-stereo` | `09-poly-rt`, `09-ab-click` | PDC при экспорте, атаки и бюджет перехода, строй M4 и чувствительность C2 |
 | 1.0 R5 · выпуск | `22-vst3-sdk` → `22-host-final` → `22-tone-benchmark` → `22-ab` → `22-release` | — | Матрица форматов, права, подпись, слух и решение о выпуске |
@@ -570,15 +570,6 @@ BuzzRig, BuzzRig Transpose и для HQ также PolyShift. Звуковые �
 - Зависит: 24-mvp!, 22-vst3-sdk, 24-t3k-remove, 16-amp-glass, 24-simple-remove, 24-bank, 24-relink, 18-tracker!, 21-sub-oct, 22-host-sats, 22-listen, 10-eq-connect, 12-eq-position, 15-radio-int, 17-glitch-int, 11-mir-ui, 11-cab-mics, 16-ui-verify
 - Сделать: по дополненному агентом чек-листу `22-host-prep` проверить всё, что подключено или изменено после MVP: save/reopen, автоматизация, PDC, рендер, слух. Включить Synth, Multivoicer, SUB, Lead и перенос ресурсов. Расширения 1.5 не обязательны.
 - Приёмка: по каждому модулю PASS или FAIL с таймкодом; открытых FAIL без задачи нет.
-
-### 24-legacy-remove · Убрать поддержку старых проектов
-- Исполнитель: агент
-- Зависит: 05-nam-pedal-chain, 20-voice-edit, 20-voice-time, 16-ui-synth-controls
-- Файлы: BuzzRigProcessor.*, dsp/, src/card/, src/satellite/, BuzzRigEditor.* и ui/ (надписи), тесты, 22-host
-- Контекст: По R96 старых проектов нет. Прежний звук живёт в коде за пометками состояния: `drtFilterLaw`, `odToneLaw`, `odClipLaw`, `cabCleanLaw`, `cabLevelLaw`, `ampBuzzLaw`, `ampLeadLaw`, `preEqLaw`, `fxTailLaw`, `voiceLaw`. Проекты `22-host` сохранены без них и потому играют прежним звуком.
-- Сделать: Оставить только нынешний звук, убрать пометки, прежние ветви кода, миграции, надписи про старые проекты и тесты к ним. Проекты `22-host` пересоздать с нынешним звуком. Общие выключатели пар PRE-FX/PITCH и DRIVE/MOD (`PAIR OFF`) тоже остались от старых проектов: убрать, оставить по выключателю на вкладку. Убрать параметр `mv_voices` из BuzzRig: он ничего не делает. Скрипты с `driveLayout` и `driveSel` поправить или пометить устаревшими.
-- Проверка: новый экземпляр, 18 программ и сателлиты побитно до и после, save → load → save, `--alloc-check`, полный CTest.
-- Приёмка: Звук нового экземпляра и программ прежний, пометок в коде и состоянии нет, проекты `22-host` играют нынешним звуком.
 
 ### 22-release · финальный прогон
 - Исполнитель: агент, хост — человек

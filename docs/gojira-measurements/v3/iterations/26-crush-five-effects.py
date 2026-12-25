@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# DEPRECATED (24-legacy-remove, R96): historical script referencing removed driveLayout/driveSel parameters.
 """R42: the five effects of version hint 16 (Flanger, Air Mix, Chord Hold, Grain Cloud, Bitcrusher) in buzzrig_render.
 
 python3 26-crush-five-effects.py BASE CANDIDATE DI.wav [WORKDIR]

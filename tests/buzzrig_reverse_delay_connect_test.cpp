@@ -95,7 +95,7 @@ struct Rig {
             layout.getChannelSet(false, 0) = juce::AudioChannelSet::mono();
             if (!p.setBusesLayout(layout)) check(false, "mono bus layout accepted");
         }
-        for (auto* id : {P::kPreFxSecOn, P::kPitchSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kDlyOn, P::kRevOn,
+        for (auto* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kDlyOn, P::kRevOn,
                          P::kShimmerOn, P::kDoublerOn, P::kTremOn, P::kRdlOn})
             set(p, id, 0.0f);
         set(p, P::kPostFxSecOn, 1.0f);
@@ -382,7 +382,7 @@ int main(int argc, char** argv) {
             return peakOf(r, resumed);
         };
         auto neutralChain = [](Rig& r) {
-            for (auto* id : {P::kPreFxSecOn, P::kPitchSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kDlyOn, P::kRevOn,
+            for (auto* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kDlyOn, P::kRevOn,
                              P::kShimmerOn, P::kDoublerOn, P::kTremOn})
                 set(r.p, id, 0.0f);
             set(r.p, P::kPostFxSecOn, 1.0f);
@@ -396,23 +396,12 @@ int main(int argc, char** argv) {
             const double peak = after(kick);
             check(peak < 1.0e-5, name, juce::String(db(peak), 1) + " dBFS");
         };
-        // 13-fx-tails: a new rig rings on, an old one (no fxTailLaw) has cut the repeats
-        auto makeOld = [](Rig& r) {
-            const auto s = stateOf(r.p);
-            auto xml = juce::AudioProcessor::getXmlFromBinary(s.getData(), static_cast<int>(s.getSize()));
-            xml->removeAttribute("fxTailLaw");
-            juce::MemoryBlock m;
-            juce::AudioProcessor::copyXmlToBinary(*xml, m);
-            r.p.setStateInformation(m.getData(), static_cast<int>(m.getSize()));
-        };
         const double untouched = after([](Rig& r) { r.render(4800, 512); });
         for (const auto& [name, id] : {std::pair<const char*, const char*>{"R1 section off, 100 ms, on again", P::kPostFxSecOn},
                                        std::pair<const char*, const char*>{"R2 rdlOn off, 100 ms, on again", P::kRdlOn}}) {
             const auto offOn = [id = id](Rig& r) { set(r.p, id, 0.0f); r.render(4800, 512); set(r.p, id, 1.0f); };
             const double rings = after(offOn);
             check(rings > 0.01 && std::abs(rings - untouched) < 1.0e-6, juce::String(name) + ": as if left on", juce::String(db(rings), 1) + " dBFS");
-            const double cut = after(offOn, makeOld);
-            check(cut < 1.0e-5, juce::String(name) + ", old project: gone", juce::String(db(cut), 1) + " dBFS");
         }
         gone("R3 state restore with the effect on", [](Rig& r) {
             const auto s = stateOf(r.p);

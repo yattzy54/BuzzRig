@@ -33,7 +33,7 @@ static double getPlain(juce::AudioProcessorValueTreeState& a, const char* id) {
 }
 static void allOff(juce::AudioProcessorValueTreeState& a) {
     const std::pair<const char*, double> offs[] = {
-        {P::kPitchSecOn, 0}, {P::kPreFxSecOn, 1}, {P::kAmpSecOn, 0}, {P::kEqSecOn, 0}, {P::kCabSecOn, 0}, {P::kPostFxSecOn, 0},
+        {P::kSecPreFxOn, 0}, {P::kSecPitchOn, 0}, {P::kSecDriveOn, 1}, {P::kSecModOn, 0}, {P::kAmpSecOn, 0}, {P::kEqSecOn, 0}, {P::kCabSecOn, 0}, {P::kPostFxSecOn, 0},
         {P::kWowOn, 0}, {P::kOctOn, 0}, {P::kOdOn, 0}, {P::kDrtOn, 0}, {P::kPhsrOn, 0}, {P::kChrOn, 0},
         {P::kDlyOn, 0}, {P::kRevOn, 0}, {P::kGateThresh, -96.0}, {P::kTranspose, 0}, {P::kChug, 0},
         {P::kDoublerOn, 0}, {P::kTunerMute, 0}, {P::kInputGain, 0}, {P::kOutputGain, 0},
@@ -139,7 +139,7 @@ int main() {
         check(maxDiff(a, off) > 1.0e-3, "mode " + std::to_string(mode) + ": audibly differs from Grind off", std::to_string(maxDiff(a, off)));
     }
     {   // 4. section bypass and block size
-        BuzzRigProcessor p; allOff(p.getAPVTS()); grind(p.getAPVTS(), true, 1); setPlain(p.getAPVTS(), P::kPreFxSecOn, 0);
+        BuzzRigProcessor p; allOff(p.getAPVTS()); grind(p.getAPVTS(), true, 1); setPlain(p.getAPVTS(), P::kSecDriveOn, 0);
         check(identical(render(p), off), "Pre-FX section off bypasses Grind (bit-identical to Grind off)");
         const auto s = stateOf(true, 1, false);
         const auto a = renderState(s, nullptr, 64), b = renderState(s, nullptr, 256), c = renderState(s, nullptr, 1024);

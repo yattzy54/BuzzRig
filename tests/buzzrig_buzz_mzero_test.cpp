@@ -6,14 +6,14 @@
 int main() {
     using namespace amplaw;
     juce::ScopedJuceInitialiser_GUI juceInit;
-    const Laws fresh{Engine::BuzzLaw::mzero, Engine::LeadLaw::legacy}, old{Engine::BuzzLaw::legacy, Engine::LeadLaw::legacy};
+    const Laws fresh{}, old{};
 
     // The reference on the riff of amp_law_common.h, thirds 80 Hz .. 8 kHz without their mean.
     const Thirds mzero{1.25, -0.31, 3.50, 6.76, 6.21, 3.54, 7.06, 5.18, 0.80, 0.51, -1.00, -3.59, -0.19, -0.82, -1.97, -2.13, -2.84, -3.91, -4.91, -5.70, -7.45};
     const auto x = riff(48000.0);
     for (const float gain : {3.0f, 5.0f, 6.0f, 8.0f}) {
-        const double was = distance(thirds(amp(x, BUZZ, gain, old)), mzero), now = distance(thirds(amp(x, BUZZ, gain, fresh)), mzero);
-        check(now <= (gain < 5.0f ? 2.5 : 1.5), "tone against MZero, Gain " + num(gain, 0), num(was) + " -> " + num(now) + " dB");
+        const double now = distance(thirds(amp(x, BUZZ, gain, fresh)), mzero);
+        check(now <= (gain < 5.0f ? 2.5 : 1.5), "tone against MZero, Gain " + num(gain, 0), num(now) + " dB");
     }
     // Steady tones at -24 dBFS, fundamental against the one at 440 Hz, and third harmonics, dB: the law as it is, MZero beside
     // it. The new BUZZ is fitted to playing; on single tones it is up to 3.5 dB away from the capture (see the report).

@@ -138,8 +138,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     addBool (param::kTunerMute,   "Tuner Mute",     false);
 
     // Section enables
-    addBool(param::kPitchSecOn,   "Pitch Section",  true);
-    addBool(param::kPreFxSecOn,   "Pre-FX Section", true);
     addBool(param::kAmpSecOn,     "Amp Section",    true);
     addBool(param::kEqSecOn,      "EQ Section",     true);
     addBool(param::kCabSecOn,     "Cab Section",    true);
@@ -1017,8 +1015,6 @@ void BuzzRigProcessor::processDrive(juce::AudioBuffer<float>& buffer, bool pair)
     fp.levelDb = getRaw(param::kFuzzLevel);
     const Hm2Drive::Parameters hp{getRaw(param::kHm2Drive) * 0.01f, getRaw(param::kHm2Bass) * 0.01f,
                                   getRaw(param::kHm2Treble) * 0.01f, getRaw(param::kHm2Level) * 0.01f, false};
-    const auto odLaw = odLaw_.load(std::memory_order_relaxed);
-    const bool drtLegacy = drtLegacyFilter_.load(std::memory_order_relaxed);
     const float hm2Gain = dbToGain(kHm2MakeupDb);
 
     for (int pos = 0; pos < total; pos += cap) {
@@ -1039,10 +1035,10 @@ void BuzzRigProcessor::processDrive(juce::AudioBuffer<float>& buffer, bool pair)
             driveDry_[k].process(x, driveScratch_.getArrayOfWritePointers(), numCh, n);
             if (k == 1) {
                 if (start) odPedal_.reset();
-                odPedal_.process(io, true, getRaw(param::kOdDrive) * 0.1f, getRaw(param::kOdTone) * 0.1f, getRaw(param::kOdLevel) * 0.1f, odLaw);
+                odPedal_.process(io, true, getRaw(param::kOdDrive) * 0.1f, getRaw(param::kOdTone) * 0.1f, getRaw(param::kOdLevel) * 0.1f);
             } else if (k == 2) {
                 if (start) drtPedal_.reset();
-                drtPedal_.process(io, true, getRaw(param::kDrtDist) * 0.1f, getRaw(param::kDrtFilter) * 0.1f, getRaw(param::kDrtLevel) * 0.1f, drtLegacy);
+                drtPedal_.process(io, true, getRaw(param::kDrtDist) * 0.1f, getRaw(param::kDrtFilter) * 0.1f, getRaw(param::kDrtLevel) * 0.1f);
             } else if (k == 3) {
                 fuzzPedal_.setParameters(fp);
                 if (start) fuzzPedal_.reset(); // on the current knobs
@@ -1111,33 +1107,23 @@ void BuzzRigProcessor::runSwitched(juce::AudioBuffer<float>& buffer, SectionFade
 
 BuzzRigProcessor::SectionIds BuzzRigProcessor::sectionIds(Area area) noexcept {
     switch (area) {
-        case Area::PreFx: return {param::kSecPreFxOn, param::kPitchSecOn, param::kSecPitchOn};
-        case Area::Pitch: return {param::kSecPitchOn, param::kPitchSecOn, param::kSecPreFxOn};
-        case Area::Drive: return {param::kSecDriveOn, param::kPreFxSecOn, param::kSecModOn};
-        default:          return {param::kSecModOn, param::kPreFxSecOn, param::kSecDriveOn};
+        case Area::PreFx: return {param::kSecPreFxOn};
+        case Area::Pitch: return {param::kSecPitchOn};
+        case Area::Drive: return {param::kSecDriveOn};
+        default:          return {param::kSecModOn};
     }
 }
 
 bool BuzzRigProcessor::isSectionOn(Area area) const noexcept {
-    const auto ids = sectionIds(area);
-    return getBool(ids.shared) && getBool(ids.own);
+    return getBool(sectionIds(area).own);
 }
 
 void BuzzRigProcessor::setSectionOn(Area area, bool on) {
-    auto write = [this](const char* id, bool value) {
-        auto* prm = apvts_.getParameter(id);
-        if ((prm->getValue() >= 0.5f) == value) return;
-        prm->beginChangeGesture();
-        prm->setValueNotifyingHost(value ? 1.0f : 0.0f);
-        prm->endChangeGesture();
-    };
-    const auto ids = sectionIds(area);
-    const bool pairOff = !getBool(ids.shared);
-    if (on && pairOff)
-        write(ids.siblingOwn, false); // before the shared switch: the other section must not sound for a moment
-    write(ids.own, on);
-    if (on && pairOff)
-        write(ids.shared, true);
+    auto* prm = apvts_.getParameter(sectionIds(area).own);
+    if ((prm->getValue() >= 0.5f) == on) return;
+    prm->beginChangeGesture();
+    prm->setValueNotifyingHost(on ? 1.0f : 0.0f);
+    prm->endChangeGesture();
 }
 
 void BuzzRigProcessor::updateReportedLatency() {
@@ -1550,7 +1536,6 @@ DualCabIR::SlotParams BuzzRigProcessor::readCabParams() const noexcept {
 
 MultivoicerStage::Params BuzzRigProcessor::readMultivoicerParameters() const noexcept {
     auto p = MultivoicerStage::snapshot([this](const char* id) { return getRaw(id); });
-    p.ownVoices = true; // mv_voices counts nothing here
     for (size_t k = 0; k < p.voice.size(); ++k) {
         const auto value = [&](card::VoiceField field) { // resolved once: no lookup by name here
             const auto* raw = mvVoiceRaw_[k][field];
@@ -2226,31 +2211,19 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     }
 
     // 6. Pre-FX Stompboxes: GRIT -> OD -> DIRT -> FUZZ -> SAW -> PHSR -> Flanger -> CHR -> Pre-EQ
-    // 24-sections: preFxSecOn off skips all the pedals, as ever. The own switches of DRIVE and MOD switch the pedals off.
     const bool driveOwn = getBool(param::kSecDriveOn), modOwn = getBool(param::kSecModOn);
-    const bool drivePair = getBool(param::kPreFxSecOn);
-    if (rampSnap_ || !drivePair)
+    if (rampSnap_)
         modFade_.settle(modOwn);
-    if (std::exchange(drivePairWasOn_, drivePair) && !drivePair) {
-        // 07-od-stale: these are not called while the pair is off, so they cannot forget the old note themselves.
-        // DRIVE has its own way (processDrive); GRIT would only fade.
-        grindPedal_.reset();
-        phsrPedal_.reset();
-        flanger_.forget();
-        chrPedal_.reset();
-    }
-    if (drivePair) {
-        feedDriveBypass(buffer);
-        // 05-pedal-nam, 05-nam-pedal-chain: model pedals, in series before the Drive pedals; with none to be heard the buffer
-        // is not touched. Called for every block, the engine fades what is switched off.
-        std::array<NamAmpEngine::PedalParams, NamAmpEngine::kNumPedals> pedals;
-        for (size_t k = 0; k < pedals.size(); ++k)
-            pedals[k] = {pedalNamRaw_[k].in->load(std::memory_order_relaxed), pedalNamRaw_[k].out->load(std::memory_order_relaxed),
-                         driveOwn && isPedalNamOn(k)};
-        ampEngine_.processPedals(buffer, pedals, false, stereoIn);
-    }
-    processDrive(buffer, drivePair);
-    if (drivePair) {
+    feedDriveBypass(buffer);
+    // 05-pedal-nam, 05-nam-pedal-chain: model pedals, in series before the Drive pedals; with none to be heard the buffer
+    // is not touched. Called for every block, the engine fades what is switched off.
+    std::array<NamAmpEngine::PedalParams, NamAmpEngine::kNumPedals> pedals;
+    for (size_t k = 0; k < pedals.size(); ++k)
+        pedals[k] = {pedalNamRaw_[k].in->load(std::memory_order_relaxed), pedalNamRaw_[k].out->load(std::memory_order_relaxed),
+                     driveOwn && isPedalNamOn(k)};
+    ampEngine_.processPedals(buffer, pedals, false, stereoIn);
+    processDrive(buffer, true);
+    {
         runSwitched(buffer, modFade_, modOwn, 30.0f, [&](juce::AudioBuffer<float>& io, bool enabled) {
             phsrPedal_.process(io, enabled && getBool(param::kPhsrOn),
                                getRaw(param::kPhsrRate),
@@ -2275,13 +2248,8 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         for (size_t k = 0; k < uiModPhase_.size(); ++k) uiModPhase_[k].store(lfo[k], std::memory_order_relaxed);
 
     }
-    // 10-eq-connect: last before the Amp; it fades by itself. 10-eq-bypass: by its own switch only, an old rig keeps the link to MOD.
-    if (preEqOwnSwitch_.load(std::memory_order_relaxed))
-        processPreEq(buffer, getBool(param::kPreEqOn));
-    else if (drivePair)
-        processPreEq(buffer, modOwn && getBool(param::kPreEqOn));
-    else
-        preEqRunSamples_ = 0;
+    // 10-eq-connect: last before the Amp; it fades by itself.
+    processPreEq(buffer, getBool(param::kPreEqOn));
 
     const bool boostOn = getBool(param::kBoostOn); // 24-lead
     // 11-cab-cal. The gain on the detector of DYNAMICS. Its load must not depend on NORM, so with NORM off a NAM model gets
@@ -2441,11 +2409,10 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     uiRdlNoteMs_.store(rdlNoteMs, std::memory_order_relaxed);
 
     {
-        const TailLaw tailLaw = hasRingingFxTails() ? TailLaw::ring : TailLaw::cut;
-        delayPedal_.setTailLaw(tailLaw);
-        reverseDelay_.setTailLaw(tailLaw);
-        reverbPedal_.setTailLaw(tailLaw);
-        shimmerPedal_.setTailLaw(tailLaw);
+        delayPedal_.setTailLaw(TailLaw::ring);
+        reverseDelay_.setTailLaw(TailLaw::ring);
+        reverbPedal_.setTailLaw(TailLaw::ring);
+        shimmerPedal_.setTailLaw(TailLaw::ring);
 
         const bool dlyOn = postFxOn && getBool(param::kDlyOn);
         const float dlyFb = getRaw(param::kDlyFb) * 0.01f, dlyTone = getRaw(param::kDlyTone) * 0.1f, dlyDrive = getRaw(param::kDlyDrive) * 0.1f;
@@ -3733,15 +3700,8 @@ void BuzzRigProcessor::setCurrentProgram(int index) {
     for (const auto& [p, normalised] : programTargets(index))
         if (!juce::exactlyEqual(p->convertFrom0to1(normalised), apvts_.getRawParameterValue(p->getParameterID())->load()))
             p->setValueNotifyingHost(normalised);
-    cabEngine_.setCleanLaw(DualCabIR::CleanLaw::fit); // the cabinets belong to the program, also in an old project (11-cln-cab)
-    cabEngine_.setLevelLaw(DualCabIR::LevelLaw::rate); // and their level (11-cab-96k)
-    ampEngine_.setBuzzLaw(NamAmpEngine::kNewBuzzLaw); // and so do the built-in amps (11-buzz-mzero, 11-amp-voices)
-    ampEngine_.setLeadLaw(NamAmpEngine::kNewLeadLaw);
-    preEqOwnSwitch_.store(true, std::memory_order_relaxed); // 10-eq-bypass
-    fxTailsRing_.store(true, std::memory_order_relaxed);    // 13-fx-tails
     setProgramCab(0, program.cabA, program.userModels);
     setProgramCab(1, program.cabB, program.userModels);
-    cabEngine_.applyLaws();
 
     pendingPostFxReset_.store(true, std::memory_order_release);
     ++programEpoch_;
@@ -3786,15 +3746,6 @@ BuzzRigProcessor::ProgramStatus BuzzRigProcessor::getProgramStatus() {
         const bool same = info.isCustomIr || missingElement("CAB" + juce::String(cab)) != nullptr ? program.userModels : info.builtinPreset == (cab == 0 ? program.cabA : program.cabB);
         status.modified = !same && !cabEngine_.isLoadPending(cab);
     }
-    if ((program.cabA == 0 || program.cabB == 0) && cabEngine_.getCleanLaw() != DualCabIR::CleanLaw::fit)
-        status.modified = true; // saved when this program had the old Clean cabinet, and it still plays that one
-    if (cabEngine_.getLevelLaw() != DualCabIR::LevelLaw::rate && DualCabIR::levelLawMatters(getSampleRate()))
-        status.modified = true; // selected again, both cabinets play at another level
-    const auto channel = std::find_if(program.values.begin(), program.values.end(), [](const auto& v) { return juce::String(v.first) == param::kAmpChannel; });
-    if (channel != program.values.end()
-        && ((channel->second == 3.0f && ampEngine_.getBuzzLaw() != NamAmpEngine::kNewBuzzLaw)
-            || (channel->second == 2.0f && ampEngine_.getLeadLaw() != NamAmpEngine::kNewLeadLaw)))
-        status.modified = true; // the same for the BUZZ and LEAD amps before R39
     return status;
 }
 
@@ -4055,25 +4006,6 @@ std::unique_ptr<juce::XmlElement> BuzzRigProcessor::createRigXml(bool withProjec
 void BuzzRigProcessor::writeRigExtras(juce::XmlElement& rig, bool withProject) {
     auto* const xml = &rig;
     xml->setAttribute("t3kStateVersion", kStateVersion);
-    if (!drtLegacyFilter_.load(std::memory_order_relaxed))
-        xml->setAttribute("drtFilterLaw", "rc");   // absent = pre-07 DRT filter (see drtLegacyFilter_)
-    const auto odLaw = odLaw_.load(std::memory_order_relaxed);
-    if (odLaw != OverdrivePedal::Law::legacy)
-        xml->setAttribute("odToneLaw", "bank");
-    if (odLaw == OverdrivePedal::Law::feedback)
-        xml->setAttribute("odClipLaw", "feedback");
-    if (cabEngine_.getCleanLaw() == DualCabIR::CleanLaw::fit)
-        xml->setAttribute("cabCleanLaw", "fit"); // absent = the Clean cabinet before 11-cln-cab
-    if (cabEngine_.getLevelLaw() == DualCabIR::LevelLaw::rate)
-        xml->setAttribute("cabLevelLaw", "rate"); // absent = the cabinets are louder above 48 kHz (11-cab-96k)
-    if (ampEngine_.getBuzzLaw() == NamAmpEngine::BuzzLaw::mzero)
-        xml->setAttribute("ampBuzzLaw", "mzero"); // absent = the BUZZ amp before 11-buzz-mzero
-    if (ampEngine_.getLeadLaw() == NamAmpEngine::LeadLaw::singing)
-        xml->setAttribute("ampLeadLaw", "singing"); // absent = the LEAD amp before 11-amp-voices
-    if (hasPreEqOwnSwitch())
-        xml->setAttribute("preEqLaw", "own"); // absent = the Pre-EQ goes off with MOD, as before 10-eq-bypass
-    if (hasRingingFxTails())
-        xml->setAttribute("fxTailLaw", "ring"); // absent = OFF cuts the tails, as before 13-fx-tails
     if (const int program = currentProgram_.load(std::memory_order_relaxed); program >= 0)
         xml->setAttribute(kProgramAttribute, program); // absent = none: such states stay byte-identical to before
 
@@ -4403,19 +4335,6 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
         xmlState->removeChildElement(re, true);
     }
 
-    // Clean cabinet (11-cln-cab) and level (11-cab-96k): before the slots, which are built with them.
-    cabEngine_.setCleanLaw(xmlState->getStringAttribute("cabCleanLaw") == "fit" ? DualCabIR::CleanLaw::fit : DualCabIR::CleanLaw::legacy);
-    xmlState->removeAttribute("cabCleanLaw");
-    cabEngine_.setLevelLaw(xmlState->getStringAttribute("cabLevelLaw") == "rate" ? DualCabIR::LevelLaw::rate : DualCabIR::LevelLaw::legacy);
-    xmlState->removeAttribute("cabLevelLaw");
-    ampEngine_.setBuzzLaw(xmlState->getStringAttribute("ampBuzzLaw") == "mzero" ? NamAmpEngine::BuzzLaw::mzero : NamAmpEngine::BuzzLaw::legacy);
-    ampEngine_.setLeadLaw(xmlState->getStringAttribute("ampLeadLaw") == "singing" ? NamAmpEngine::LeadLaw::singing : NamAmpEngine::LeadLaw::legacy);
-    xmlState->removeAttribute("ampBuzzLaw");
-    xmlState->removeAttribute("ampLeadLaw");
-    preEqOwnSwitch_.store(xmlState->getStringAttribute("preEqLaw") == "own", std::memory_order_relaxed);
-    xmlState->removeAttribute("preEqLaw");
-    fxTailsRing_.store(xmlState->getStringAttribute("fxTailLaw") == "ring", std::memory_order_relaxed);
-    xmlState->removeAttribute("fxTailLaw");
     for (int i = 0; i < DualCabIR::kNumSlots; ++i)
         startCabPick(i);
     std::array<bool, DualCabIR::kNumSlots> named{};
@@ -4469,18 +4388,7 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     for (int i = DualCabIR::kNumCabs; i < DualCabIR::kNumSlots; ++i)
         if (!named[static_cast<size_t>(i)])
             cabEngine_.clearCustomIR(i); // the IR of the previous project or of the other side must not stay
-    cabEngine_.applyLaws(); // slots the state has not picked again
 
-    // DRT Filter law (07-drt-filter): only states written by this law carry the marker; all older ones keep the old filter.
-    drtLegacyFilter_.store(xmlState->getStringAttribute("drtFilterLaw") != "rc", std::memory_order_relaxed);
-    xmlState->removeAttribute("drtFilterLaw");
-    const bool odToneBank = xmlState->getStringAttribute("odToneLaw") == "bank";
-    const bool odFeedback = xmlState->getStringAttribute("odClipLaw") == "feedback";
-    odLaw_.store(!odToneBank ? OverdrivePedal::Law::legacy
-                             : odFeedback ? OverdrivePedal::Law::feedback : OverdrivePedal::Law::bank,
-                 std::memory_order_relaxed);
-    xmlState->removeAttribute("odToneLaw");
-    xmlState->removeAttribute("odClipLaw");
     currentProgram_.store(programOf(rig), std::memory_order_relaxed); // a label: the values are those of the state
     rig.removeAttribute(kProgramAttribute);
 
@@ -4610,12 +4518,6 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
     return {};
 }
 
-// 16-ui-preset-mark
-namespace {
-// The laws a rig may carry: two rigs with equal knobs and different laws do not sound the same.
-constexpr const char* kLawAttributes[] = {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw", "ampLeadLaw", "preEqLaw", "fxTailLaw"};
-} // namespace
-
 void BuzzRigProcessor::readSlotContents(const juce::XmlElement& rig, SlotContents& out) {
     const auto fileOf = [](const juce::XmlElement& e) { return SlotContent{e.getStringAttribute("filePath"), fingerprintOf(e)}; };
     if (const auto* nam = rig.getChildByName("NAM_SLOTS"))
@@ -4638,7 +4540,6 @@ std::shared_ptr<const BuzzRigProcessor::PresetBase> BuzzRigProcessor::makePreset
     for (const auto* p : getParameters()) base->values.push_back(p->getValue());
     juce::XmlElement live(apvts_.state.getType());
     writeRigExtras(live, false);
-    for (const char* law : kLawAttributes) base->laws.add(live.getStringAttribute(law));
     base->pedalOrder = ampEngine_.getPedalOrder();
     readSlotContents(live, base->slots);
     readSlotContents(saved, base->slots);
@@ -4668,8 +4569,6 @@ BuzzRigProcessor::UserPresetStatus BuzzRigProcessor::getUserPresetStatus() {
     bool modified = presetSlotsModified_ || ampEngine_.getPedalOrder() != base->pedalOrder;
     for (int i = 0; i < parameters.size() && !modified; ++i) // as in getProgramStatus(): below one step of any knob, above rounding
         modified = std::abs(parameters[i]->getValue() - base->values[static_cast<size_t>(i)]) > 1.0e-5f;
-    for (int i = 0; i < base->laws.size() && !modified; ++i)
-        modified = live.getStringAttribute(kLawAttributes[i]) != base->laws[i];
     return {base->name, modified};
 }
 
@@ -4845,9 +4744,6 @@ bool BuzzRigProcessor::isRigLive(const juce::XmlElement& rig) {
             return false;
     }
     const auto live = createRigXml(false);
-    for (const char* law : kLawAttributes)
-        if (rig.getStringAttribute(law) != live->getStringAttribute(law))
-            return false;
     for (const char* slots : {"NAM_SLOTS", "PEDAL_NAM", kPedalChain, "CAB_SLOTS"}) {
         auto plain = [slots](const juce::XmlElement& from) { // without the content: an older project does not know it
             auto* e = from.getChildByName(slots);

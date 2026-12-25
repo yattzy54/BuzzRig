@@ -40,7 +40,12 @@ public:
     static bool append(card::ParamList& list, const std::string& prefix, int versionHint, std::string& error) {
         auto desc = card::multivoicerModuleDesc();
         auto options = card::multivoicerRegisterOptions(prefix, versionHint);
-        for (std::size_t i = 0; i < desc.params.size(); ++i) {
+        for (std::size_t i = desc.params.size(); i-- > 0;) {
+            if (desc.params[i].id == "voices") {
+                desc.params.erase(desc.params.begin() + static_cast<std::ptrdiff_t>(i));
+                options.info.erase(options.info.begin() + static_cast<std::ptrdiff_t>(i));
+                continue;
+            }
             options.info[i].name = "MULTIVOICER " + options.info[i].name;
             if (desc.params[i].id == "bypass") desc.params[i].def = 1;
         }
@@ -61,7 +66,7 @@ public:
                 pan / 100.0f, std::round(detune), std::round(delay * 10.0f) / 10.0f};
     }
 
-    // For the parameters registered by appendVoices() with the prefix "mv_"; the caller sets p.ownVoices by the law of the state.
+    // For the parameters registered by appendVoices() with the prefix "mv_".
     template <typename Read>
     static void readVoices(Params& p, Read&& read) noexcept {
         static constexpr const char* ids[kVoices][card::kVoiceFields] = {
@@ -95,7 +100,6 @@ public:
         Params p;
         p.key = whole("mv_key");
         p.scale = static_cast<multivoice::Scale>(whole("mv_scale"));
-        p.voices = whole("mv_voices");
         p.detuneCents = read("mv_detune");
         p.mixPct = read("mv_mix");
         p.mode = static_cast<multivoice::Mode>(whole("mv_mode"));

@@ -506,7 +506,7 @@ void overlayPanels(const juce::File& shots) {
 void doublerAccess() {
     using Set = juce::AudioChannelSet;
     BuzzRigProcessor proc;
-    for (auto* id : {P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn}) set(proc, id, 0.0f);
+    for (auto* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn}) set(proc, id, 0.0f);
     prepare(proc);
     auto editor = std::make_unique<BuzzRigEditor>(proc);
     editor->setVisible(true);
@@ -968,7 +968,7 @@ void presetMark(const juce::File& temp, const juce::File& shots) {
     // an old file: no laws, no Pre-EQ, no SHA-256
     {
         auto xml = juce::XmlDocument::parse(withIr);
-        for (const char* law : {"drtFilterLaw", "odToneLaw", "odClipLaw", "cabCleanLaw", "cabLevelLaw", "ampBuzzLaw", "ampLeadLaw", "program"}) xml->removeAttribute(law);
+        xml->removeAttribute("program");
         for (auto* e = xml->getFirstChildElement(); e != nullptr;) {
             auto* next = e->getNextElement();
             if (e->getStringAttribute("id").startsWith("preEq") || e->getStringAttribute("id").startsWith("flanger")) xml->removeChildElement(e, true);
@@ -1047,8 +1047,6 @@ void presetMark(const juce::File& temp, const juce::File& shots) {
 
     { // sides with equal knobs that differ in a law only
         auto xml = juce::XmlDocument::parse(file);
-        xml->removeAttribute("cabLevelLaw");
-        xml->removeAttribute("ampLeadLaw");
         const auto legacy = dir.getChildFile("Legacy.buzzpreset");
         xml->writeTo(legacy);
         editor->loadUserPresetFile(file); // on B
@@ -1321,9 +1319,7 @@ void gestures(const juce::File& temp) {
             }
             log.host(P::kTgSteps, 0.0f);
             log.host(P::kMvMode, 0.0f);
-            // The keys of the two sections are on their tabs without a MIDI Learn target; mv_voices counts nothing
-            // since each voice has its own switch (20-voice-edit) and stays for the automation of hosts.
-            const juce::StringArray reasons{"pitchSecOn", "preFxSecOn", "mv_voices"};
+            const juce::StringArray reasons{};
             juce::StringArray lost;
             for (auto* prm : proc.getParameters())
                 if (auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
@@ -2288,12 +2284,12 @@ int main(int argc, char** argv) {
                   "T6c painting step N of the Trance Gate changes exactly tgStepNN (16 and 32 steps)", wrong.joinIntoString(" "));
         }
         // switched without a control of their own ID: sections by the bar and their buttons (B1, B2), Amp/Cab link by the bottom rig switcher
-        everywhere.addArray(juce::StringArray{P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kAmpCabLink});
+        everywhere.addArray(juce::StringArray{P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kAmpCabLink});
         juce::StringArray orphan;
         for (auto* prm : proc.getParameters())
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
                 if (!everywhere.contains(withId->paramID)) orphan.add(withId->paramID);
-        const juce::StringArray without{P::kMvVoices}; // mv_voices does nothing: the voices have switches
+        const juce::StringArray without{};
         check(orphan == without, "T6b every parameter but VOICES has a control",
               orphan.joinIntoString(" "));
 
@@ -2329,7 +2325,7 @@ int main(int argc, char** argv) {
         const std::vector<std::pair<int, const char*>> section = {
             {Nav::PreFx, P::kSecPreFxOn}, {Nav::Pitch, P::kSecPitchOn}, {Nav::Drive, P::kSecDriveOn}, {Nav::Mod, P::kSecModOn},
             {Nav::Amp, P::kAmpSecOn}, {Nav::Eq, P::kEqSecOn}, {Nav::Cab, P::kCabSecOn}, {Nav::PostFx, P::kPostFxSecOn}};
-        const char* all[] = {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn};
+        const char* all[] = {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn};
         juce::StringArray wrong;
         for (const auto& [tab, id] : section) {
             for (const bool right : {true, false}) { // right click on the button, or a click on its bypass dot
@@ -2351,23 +2347,27 @@ int main(int argc, char** argv) {
             click(*nav, nav->getSlotBounds(tab).getCentre(), true);
             if (stateOf(proc) != was || nav->getActiveTab() != tab) wrong.add(juce::String(Nav::tabLabel(tab)) + " has a switch");
         }
-        if (argc > 1) { // both shared flags off: slash and dot on PRE-FX, PITCH, DRIVE, MOD
-            set(proc, P::kPitchSecOn, 0.0f);
-            set(proc, P::kPreFxSecOn, 0.0f);
+        if (argc > 1) {
+            set(proc, P::kSecPreFxOn, 0.0f);
+            set(proc, P::kSecPitchOn, 0.0f);
+            set(proc, P::kSecDriveOn, 0.0f);
+            set(proc, P::kSecModOn, 0.0f);
             nav->onSelectTab(Nav::Mod);
             tick(*editor);
             writePng(*editor, shots.getChildFile("sections-off.png"));
-            set(proc, P::kPitchSecOn, 1.0f);
-            set(proc, P::kPreFxSecOn, 1.0f);
+            set(proc, P::kSecPreFxOn, 1.0f);
+            set(proc, P::kSecPitchOn, 1.0f);
+            set(proc, P::kSecDriveOn, 1.0f);
+            set(proc, P::kSecModOn, 1.0f);
             tick(*editor);
         }
         check(wrong.isEmpty(), "B1 every button of the bar switches exactly its section and shows it", wrong.joinIntoString("; "));
 
-        const struct { int tab; const char* button; const char* own; const char* shared; int siblingTab; const char* label; } four[] = {
-            {Nav::PreFx, "secPreFx", P::kSecPreFxOn, P::kPitchSecOn, Nav::Pitch, "PRE-FX"},
-            {Nav::Pitch, "secPitch", P::kSecPitchOn, P::kPitchSecOn, Nav::PreFx, "PITCH"},
-            {Nav::Drive, "secDrive", P::kSecDriveOn, P::kPreFxSecOn, Nav::Mod, "DRIVE"},
-            {Nav::Mod, "secMod", P::kSecModOn, P::kPreFxSecOn, Nav::Drive, "MOD"}};
+        const struct { int tab; const char* button; const char* own; int siblingTab; const char* label; } four[] = {
+            {Nav::PreFx, "secPreFx", P::kSecPreFxOn, Nav::Pitch, "PRE-FX"},
+            {Nav::Pitch, "secPitch", P::kSecPitchOn, Nav::PreFx, "PITCH"},
+            {Nav::Drive, "secDrive", P::kSecDriveOn, Nav::Mod, "DRIVE"},
+            {Nav::Mod, "secMod", P::kSecModOn, Nav::Drive, "MOD"}};
         for (const auto& s : four) {
             auto* b = dynamic_cast<juce::Button*>(byId(*editor, s.button));
             const juce::String name = juce::String("B2 ") + s.button;
@@ -2377,24 +2377,10 @@ int main(int argc, char** argv) {
             const bool shown = shownUnder(b, editor.get()) && b->getButtonText() == s.label && b->getToggleState();
             b->setToggleState(false, juce::sendNotificationSync);
             tick(*editor);
-            const bool off = get(proc, s.own) < 0.5f && get(proc, s.shared) >= 0.5f && !nav->isSectionEnabled(s.tab) && nav->isSectionEnabled(s.siblingTab);
+            const bool off = get(proc, s.own) < 0.5f && !nav->isSectionEnabled(s.tab) && nav->isSectionEnabled(s.siblingTab);
             b->setToggleState(true, juce::sendNotificationSync);
             check(shown && off && get(proc, s.own) >= 0.5f, name + " switches its own section and says which",
                   juce::String(shown ? "" : "not shown ") + (off ? "" : "not off ") + b->getButtonText());
-            // the shared switch of an old project or its automation
-            set(proc, s.shared, 0.0f);
-            tick(*editor);
-            // R96: the window draws no PAIR OFF; the button simply shows that the section does not run
-            const bool pairOff = !b->getToggleState() && b->getButtonText() == s.label
-                              && !nav->isSectionEnabled(s.tab) && !nav->isSectionEnabled(s.siblingTab);
-            if (argc > 1) writePng(*editor, shots.getChildFile(juce::String("pair-off-") + s.button + ".png"));
-            b->setToggleState(true, juce::sendNotificationSync);
-            tick(*editor);
-            check(pairOff && b->getToggleState() && b->getButtonText() == s.label && nav->isSectionEnabled(s.tab) && !nav->isSectionEnabled(s.siblingTab),
-                  name + " held by the shared switch: unlit, no PAIR OFF; a click turns on this section only");
-            click(*nav, nav->getSlotBounds(s.siblingTab).getCentre(), true);
-            tick(*editor);
-            check(nav->isSectionEnabled(s.tab) && nav->isSectionEnabled(s.siblingTab), name + " and the bar brings the other one back");
         }
     }
 
@@ -2534,12 +2520,11 @@ int main(int argc, char** argv) {
             nav->onSelectTab(page.tab);
             if (juce::String(page.name) == "postfx2") editor->postFxTab().pick(2);
             tick(*editor);
-            // 24-sections gave four buttons in the same places a parameter of their own: read as the shared one, the hashes hold.
             const auto text = pageLayout(*editor)
-                .replace(juce::String("learn ") + P::kSecPreFxOn, juce::String("learn ") + P::kPitchSecOn)
-                .replace(juce::String("learn ") + P::kSecPitchOn, juce::String("learn ") + P::kPitchSecOn)
-                .replace(juce::String("learn ") + P::kSecDriveOn, juce::String("learn ") + P::kPreFxSecOn)
-                .replace(juce::String("learn ") + P::kSecModOn, juce::String("learn ") + P::kPreFxSecOn)
+                .replace(juce::String("learn ") + P::kSecPreFxOn, "learn pitchSecOn")
+                .replace(juce::String("learn ") + P::kSecPitchOn, "learn pitchSecOn")
+                .replace(juce::String("learn ") + P::kSecDriveOn, "learn preFxSecOn")
+                .replace(juce::String("learn ") + P::kSecModOn, "learn preFxSecOn")
                 .replace("BUILT-IN AMP CLEAN ENGINE", "BUILT-IN CLEAN ENGINE"); // 24-names: the caption only, same place
             const int count = juce::StringArray::fromLines(text).size();
             if (count != page.count || text.hashCode64() != page.hash)
@@ -3194,7 +3179,7 @@ int main(int argc, char** argv) {
                        "cabDOn;cabDLevel;cabDPan;cabDDelay;cabDPhase;cabDHpf;cabDLpf;cabDMute;cabDSolo;"
                        "cabEOn;cabELevel;cabEPan;cabEDelay;cabEPhase;cabEHpf;cabELpf;cabEMute;cabESolo;"
                        "cabFOn;cabFLevel;cabFPan;cabFDelay;cabFPhase;cabFHpf;cabFLpf;cabFMute;cabFSolo;"
-                       "mv_key;mv_scale;mv_voices;mv_detune;mv_mix;mv_mode;mv_humanize;mv_bypass;mv_position;"
+                       "mv_key;mv_scale;mv_detune;mv_mix;mv_mode;mv_humanize;mv_bypass;mv_position;"
                        "synth_osc_wave;synth_cutoff;synth_resonance;synth_env_mod;synth_attack;synth_decay;synth_sustain;"
                        "synth_release;synth_mode;synth_mix;synth_bypass;synth_slope;synth_source;irBallOn;irBallRotation;irBallTilt;irBallFocus;"
                        "flanger_on;flanger_rate;flanger_depth;flanger_feedback;flanger_mix;airMix;"
@@ -3314,14 +3299,14 @@ int main(int argc, char** argv) {
 
         x.getMidiLearn().set(21, P::kOutputGain);
         check(x.getMidiLearn().ccFor(P::kOutputGain) == 21 && x.getMidiLearn().mappings().size() == 1, "M10 one CC per parameter");
-        x.getMidiLearn().set(21, P::kPreFxSecOn);
-        check(x.getMidiLearn().ccFor(P::kOutputGain) == -1 && x.getMidiLearn().ccFor(P::kPreFxSecOn) == 21, "M11 one parameter per CC");
+        x.getMidiLearn().set(21, P::kSecDriveOn);
+        check(x.getMidiLearn().ccFor(P::kOutputGain) == -1 && x.getMidiLearn().ccFor(P::kSecDriveOn) == 21, "M11 one parameter per CC");
         render(x, 1, [&](int, juce::MidiBuffer& m) { m.addEvent(cc(21, 0), 0); });
         x.performHousekeeping();
-        check(get(x, P::kPreFxSecOn) < 0.5f, "M12 bool parameter: value < 64 = off");
+        check(get(x, P::kSecDriveOn) < 0.5f, "M12 bool parameter: value < 64 = off");
         render(x, 1, [&](int, juce::MidiBuffer& m) { m.addEvent(cc(21, 127), 0); });
         x.performHousekeeping();
-        check(get(x, P::kPreFxSecOn) > 0.5f, "M13 bool parameter: value >= 64 = on");
+        check(get(x, P::kSecDriveOn) > 0.5f, "M13 bool parameter: value >= 64 = on");
 
         // closed window: the map comes back with the project and works without any editor
         x.getMidiLearn().set(22, P::kPitchHq);
@@ -3329,7 +3314,7 @@ int main(int argc, char** argv) {
         BuzzRigProcessor z;
         z.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
         prepare(z);
-        check(z.getMidiLearn().ccFor(P::kPreFxSecOn) == 21 && z.getMidiLearn().ccFor(P::kPitchHq) == 22, "M14 map restored with the state");
+        check(z.getMidiLearn().ccFor(P::kSecDriveOn) == 21 && z.getMidiLearn().ccFor(P::kPitchHq) == 22, "M14 map restored with the state");
         const int liveLatency = z.getLatencySamples();
         render(z, 2, [&](int block, juce::MidiBuffer& m) { if (block == 0) m.addEvent(cc(22, 127), 0); });
         z.performHousekeeping();

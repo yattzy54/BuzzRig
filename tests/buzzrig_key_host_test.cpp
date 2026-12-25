@@ -87,7 +87,7 @@ void setParam(BuzzRigProcessor& p, const char* id, float v) {
 }
 
 void allOff(BuzzRigProcessor& p) {
-    const char* ids[] = {P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn,
+    const char* ids[] = {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn,
                          P::kWowOn, P::kOctOn, P::kOdOn, P::kDrtOn, P::kPhsrOn, P::kChrOn, P::kDlyOn, P::kRevOn,
                          P::kDoublerOn, P::kTunerMute};
     for (const char* id : ids) setParam(p, id, 0.0f);
@@ -569,7 +569,7 @@ int main(int argc, char** argv) {
     testAlignment("live", [](BuzzRigProcessor&) {}, true);
     testAlignment("live, DI detector (default)", [](BuzzRigProcessor&) {}, false);
     testAlignment("WOW+OCT in path", [](BuzzRigProcessor& p) {
-        setParam(p, P::kPitchSecOn, 1.0f); setParam(p, P::kWowOn, 1.0f); setParam(p, P::kWowMix, 0.0f);
+        setParam(p, P::kSecPitchOn, 1.0f); setParam(p, P::kWowOn, 1.0f); setParam(p, P::kWowMix, 0.0f);
         setParam(p, P::kOctOn, 1.0f); setParam(p, P::kOctDry, 100.0f); setParam(p, P::kOct1, 0.0f); setParam(p, P::kOct2, 0.0f);
     }, true);
     testAlignment("HQ Transpose", [](BuzzRigProcessor& p) { setParam(p, P::kPitchHq, 1.0f); }, true);
@@ -583,7 +583,7 @@ int main(int argc, char** argv) {
     testAlignment("Expander + HQ Transpose", [](BuzzRigProcessor& p) { setParam(p, P::kKgMode, 1.0f); setParam(p, P::kPitchHq, 1.0f); }, true);
     testAlignment("Expander + WOW+OCT", [](BuzzRigProcessor& p) {
         setParam(p, P::kKgMode, 1.0f);
-        setParam(p, P::kPitchSecOn, 1.0f); setParam(p, P::kWowOn, 1.0f); setParam(p, P::kWowMix, 0.0f);
+        setParam(p, P::kSecPitchOn, 1.0f); setParam(p, P::kWowOn, 1.0f); setParam(p, P::kWowMix, 0.0f);
         setParam(p, P::kOctOn, 1.0f); setParam(p, P::kOctDry, 100.0f); setParam(p, P::kOct1, 0.0f); setParam(p, P::kOct2, 0.0f);
     }, true);
     testSilenceAndFallback();

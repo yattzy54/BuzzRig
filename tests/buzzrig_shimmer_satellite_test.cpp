@@ -62,7 +62,7 @@ static std::string snapshot(juce::AudioProcessorValueTreeState& a) {
     return s;
 }
 static void allOff(juce::AudioProcessorValueTreeState& a) {
-    for (const char* id : {P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kWowOn, P::kOctOn,
+    for (const char* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kWowOn, P::kOctOn,
                            P::kOdOn, P::kDrtOn, P::kPhsrOn, P::kChrOn, P::kDlyOn, P::kRevOn, P::kDoublerOn, P::kTunerMute,
                            P::kPitchHq, P::kChug})
         setPlain(a, id, 0);

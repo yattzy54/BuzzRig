@@ -413,19 +413,15 @@ struct OverdriveSoftClipTable {
     }
 };
 
-void OverdrivePedal::designPre(Law law) {
-    const bool soft = law == Law::feedback;
+void OverdrivePedal::designPre() {
     for (size_t ci = 0; ci < 2; ++ci) {
-        preHpf_[ci].setHPF1(sampleRate_, soft ? 239.138668 : kOdHpfHz);
-        midHump_[ci].setPeak(sampleRate_, soft ? 1717.75128 : 740.0,
-                            soft ? 0.263133462 : 0.9, soft ? 5.71142575 : kOdHumpDb);
-        if (soft) {
-            preShelf_[ci].setHighShelf(sampleRate_, 4658.37443, 0.59924477, 3.96160986);
-            preBell_[ci].setPeak(sampleRate_, 218.716978, 2.99915875, 0.99961857);
-            dryHp_[ci].setHPF1(sampleRate_, 52.5541249);
-            dryBell_[ci].setPeak(sampleRate_, 227.401236, 0.7, 0.831771432);
-            commonBell_[ci].setPeak(sampleRate_, 1172.96189, 0.7, 0.534260798);
-        }
+        preHpf_[ci].setHPF1(sampleRate_, 239.138668);
+        midHump_[ci].setPeak(sampleRate_, 1717.75128, 0.263133462, 5.71142575);
+        preShelf_[ci].setHighShelf(sampleRate_, 4658.37443, 0.59924477, 3.96160986);
+        preBell_[ci].setPeak(sampleRate_, 218.716978, 2.99915875, 0.99961857);
+        dryHp_[ci].setHPF1(sampleRate_, 52.5541249);
+        dryBell_[ci].setPeak(sampleRate_, 227.401236, 0.7, 0.831771432);
+        commonBell_[ci].setPeak(sampleRate_, 1172.96189, 0.7, 0.534260798);
     }
 }
 
@@ -437,15 +433,10 @@ void OverdrivePedal::prepare(double sampleRate) {
     subSmoothCoef_ = 1.0 - std::exp(-static_cast<double>(kSubBlock) / (sampleRate_ * 0.015));
     for (int c = 0; c < 2; ++c) {
         const auto ci = static_cast<size_t>(c);
-        // 1st-order HPF (V2 small-signal: 110/220 Hz are −11.8/−6.2 dB below 1 kHz ≈ 6 dB/oct, fc ≈ 380–420 Hz).
-        // Was 2nd-order 520 Hz: its ~130° phase at 200 Hz cancelled the 0.22 dry blend (notch −17…−32 dB at 110–220 Hz).
-        preHpf_[ci].setHPF1(sampleRate_, kOdHpfHz);
-        midHump_[ci].setPeak(sampleRate_, 740.0, 0.9, kOdHumpDb);
-        postLpf_[ci].setLPF(sampleRate_, 4200.0, 0.707);
         wetDcBlock_[ci].setHPF1(sampleRate_, 7.0);   // S4Drive dc_offset_dbc (fixes/pedal-rust-cab.md)
         driveLf_[ci].setHPF1(sampleRate_, kDriveLfHz);
     }
-    designPre(lastLaw_);
+    designPre();
     reset();
 }
 
@@ -459,7 +450,6 @@ void OverdrivePedal::reset() {
         commonBell_[ci].reset();
         preHpf_[ci].reset();
         midHump_[ci].reset();
-        postLpf_[ci].reset();
         driveLf_[ci].reset();
         for (auto& b : toneBand_[ci])
             b.reset();
@@ -468,13 +458,12 @@ void OverdrivePedal::reset() {
         os_[ci].reset();
         dryDelay_[ci].fill(0.0f);
     }
-    lastLpfHz_ = -1.0;
     lastToneDesigned_ = -1.0;
     lastDriveLfHz_ = -1.0;
     snapSmooth_ = true;
 }
 
-void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level, Law law) {
+void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level) {
     if (!enabled) {
         if (wasEnabled_) {
             reset();
@@ -489,36 +478,8 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
     if (numSamples <= 0 || numCh <= 0)
         return;
 
-    const bool legacyTone = law == Law::legacy;
-    const bool soft = law == Law::feedback;
-    if (law != lastLaw_) {
-        const bool changedClipper = soft || lastLaw_ == Law::feedback;
-        lastLaw_ = law;
-        if (changedClipper) {
-            designPre(law);
-            reset();
-        }
-        for (int c = 0; c < 2; ++c) {
-            const auto ci = static_cast<size_t>(c);
-            postLpf_[ci].reset();
-            driveLf_[ci].reset();
-            for (auto& b : toneBand_[ci])
-                b.reset();
-            toneLp_[ci].reset();
-        }
-        lastLpfHz_ = -1.0;
-        lastToneDesigned_ = -1.0;
-        lastDriveLfHz_ = -1.0;
-        snapSmooth_ = true;
-    }
-
-    // Small-signal wet gain (V2 pedal_17 @ 1 kHz, −60 dBFS, Level 50 %: Dist 0/25/50/100 % ≈ 0/+17/+21/+23 dB):
-    // g = 1 + kOdDriveK·dist^kOdDriveP. The clipper ceiling is kOdCeil (saturated wet ≈ −30 dBFS RMS at Level 50 %),
-    // the dry blend (≈ −13 dB) passes on top of it, as in the reference (output keeps rising ~0.7 dB/dB above the knee).
     const float drive01 = std::clamp(drive, 0.0f, 1.0f);
-    const float targetDriveGain = soft ? std::sqrt(drive01) * OverdriveSoftClipTable::kDriveSteps
-                                       : 1.0f + kOdDriveK * std::pow(drive01, kOdDriveP);
-    const double targetLpfHz = 1600.0 + std::clamp(static_cast<double>(tone), 0.0, 1.0) * 6200.0;
+    const float targetDriveGain = std::sqrt(drive01) * OverdriveSoftClipTable::kDriveSteps;
     // Reference Level law: linear in amplitude (25/50/75/100% -> 0 / +6.0 / +9.5 / +12.0 dB)
     constexpr float kOdMaxGain = 2.0f;
     const float targetOutLevel = std::clamp(level, 0.0f, 1.0f) * kOdMaxGain;
@@ -526,7 +487,6 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
     if (snapSmooth_) {
         smoothDriveGain_ = targetDriveGain;
         smoothOutLevel_ = targetOutLevel;
-        curLpfHz_ = targetLpfHz;
         curTone_ = std::clamp(static_cast<double>(tone), 0.0, 1.0);
         curDrive01_ = std::clamp(static_cast<double>(drive), 0.0, 1.0);
         snapSmooth_ = false;
@@ -534,33 +494,17 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
     const double targetTone = std::clamp(static_cast<double>(tone), 0.0, 1.0);
     const double targetDrive01 = std::clamp(static_cast<double>(drive), 0.0, 1.0);
 
-    // Asymmetric diode soft-clipper bias (reference H2 ≈ -32.4 dBc, H3 ≈ -38.6 dBc @ Dist 50%)
-    constexpr float kOdBias = 0.08f;
-    const float biasOffset = std::tanh(kOdBias);
-    const double targetLogHz = std::log(targetLpfHz);
-
     for (int pos = 0; pos < numSamples; pos += kSubBlock) {
         const int blockEnd = std::min(pos + kSubBlock, numSamples);
-        const double curLogHz = std::log(curLpfHz_);
-        if (legacyTone) {
-            curLpfHz_ = std::exp(curLogHz + subSmoothCoef_ * (targetLogHz - curLogHz));
-            if (lastLpfHz_ < 0.0 || std::abs(curLpfHz_ - lastLpfHz_) > 0.5) {
-                for (int c = 0; c < 2; ++c)
-                    postLpf_[static_cast<size_t>(c)].setLPF(sampleRate_, curLpfHz_, 0.707);
-                lastLpfHz_ = curLpfHz_;
-            }
-        } else {
-            curTone_ += subSmoothCoef_ * (targetTone - curTone_);
-            if (lastToneDesigned_ < 0.0 || std::abs(curTone_ - lastToneDesigned_) > 2.0e-4)
-                designTone(curTone_);
-            curDrive01_ += subSmoothCoef_ * (targetDrive01 - curDrive01_);
-            const double lfHz = soft ? std::max(0.5, 58.5444057 * std::pow(1.0 - curDrive01_, 2.48161599))
-                                     : driveLfCornerHz(curDrive01_);
-            if (lastDriveLfHz_ < 0.0 || std::abs(lfHz - lastDriveLfHz_) > 0.02) {
-                for (auto& f : driveLf_)
-                    f.setHPF1(sampleRate_, lfHz);
-                lastDriveLfHz_ = lfHz;
-            }
+        curTone_ += subSmoothCoef_ * (targetTone - curTone_);
+        if (lastToneDesigned_ < 0.0 || std::abs(curTone_ - lastToneDesigned_) > 2.0e-4)
+            designTone(curTone_);
+        curDrive01_ += subSmoothCoef_ * (targetDrive01 - curDrive01_);
+        const double lfHz = std::max(0.5, 58.5444057 * std::pow(1.0 - curDrive01_, 2.48161599));
+        if (lastDriveLfHz_ < 0.0 || std::abs(lfHz - lastDriveLfHz_) > 0.02) {
+            for (auto& f : driveLf_)
+                f.setHPF1(sampleRate_, lfHz);
+            lastDriveLfHz_ = lfHz;
         }
 
         const float startDrive = smoothDriveGain_;
@@ -570,7 +514,6 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
             auto& hpf = preHpf_[ci];
             auto& lfHp = driveLf_[ci];
             auto& mid = midHump_[ci];
-            auto& lpf = postLpf_[ci];
             auto& bands = toneBand_[ci];
             auto& tlp = toneLp_[ci];
             auto& os = os_[ci];
@@ -585,51 +528,31 @@ void OverdrivePedal::process(juce::AudioBuffer<float>& buffer, bool enabled, flo
 
                 const float dry = ptr[i];
                 // 4.5-sample dry delay to match Oversampler4x DC group delay (~4.488 samples @ 1x)
-                const float delayedDry = soft ? (9.0f * (dd[3] + dd[4]) - (dd[2] + dd[5])) * (1.0f / 16.0f)
-                                              : 0.5f * (dd[3] + dd[4]);
+                const float delayedDry = (9.0f * (dd[3] + dd[4]) - (dd[2] + dd[5])) * (1.0f / 16.0f);
                 dd[5] = dd[4];
                 dd[4] = dd[3];
                 dd[3] = dd[2];
                 dd[2] = dd[1];
                 dd[1] = dd[0];
-                dd[0] = soft ? static_cast<float>(dryBell_[ci].process(dryHp_[ci].process(static_cast<double>(dry)))) : dry;
+                dd[0] = static_cast<float>(dryBell_[ci].process(dryHp_[ci].process(static_cast<double>(dry))));
 
-                double pre = hpf.process(static_cast<double>(dry));
-                if (!legacyTone)
-                    pre = lfHp.process(pre);   // v3 07-od-drive-lf: Drive-dependent extra pole of the wet path (Drive 0: 27 Hz)
+                double pre = lfHp.process(hpf.process(static_cast<double>(dry)));
                 pre = mid.process(pre);
-                if (soft)
-                    pre = preBell_[ci].process(preShelf_[ci].process(pre)) * static_cast<double>(kSoftPreGain);
+                pre = preBell_[ci].process(preShelf_[ci].process(pre)) * static_cast<double>(kSoftPreGain);
                 const float s = static_cast<float>(pre);
 
                 // 4x polyphase elliptic half-band oversampling around asymmetric diode clipper (zero allocations)
                 float u0, u1, u2, u3;
                 os.upsample(s, u0, u1, u2, u3);
-                double y0;
-                if (soft) {
-                    const float c0 = softClipTable_->process(u0, drv);
-                    const float c1 = softClipTable_->process(u1, drv);
-                    const float c2 = softClipTable_->process(u2, drv);
-                    const float c3 = softClipTable_->process(u3, drv);
-                    y0 = wetDcBlock_[ci].process(static_cast<double>(os.downsample(c0, c1, c2, c3)));
-                } else {
-                    const float g = drv * kOdInvCeil;
-                    const float c0 = std::tanh(u0 * g + kOdBias) - biasOffset;
-                    const float c1 = std::tanh(u1 * g + kOdBias) - biasOffset;
-                    const float c2 = std::tanh(u2 * g + kOdBias) - biasOffset;
-                    const float c3 = std::tanh(u3 * g + kOdBias) - biasOffset;
-                    y0 = wetDcBlock_[ci].process(static_cast<double>(os.downsample(c0, c1, c2, c3) * kOdCeil));
-                }
-                double out = y0 + static_cast<double>(delayedDry * (soft ? kSoftDryGain : kOdDry));
-                if (soft)
-                    out = commonBell_[ci].process(out);
-                if (legacyTone) {
-                    out = lpf.process(out) * static_cast<double>(lvl);
-                } else {
-                    for (auto& b : bands)
-                        out = b.process(out);
-                    out = tlp.process(out) * static_cast<double>(toneGain_ * lvl);
-                }
+                const float c0 = softClipTable_->process(u0, drv);
+                const float c1 = softClipTable_->process(u1, drv);
+                const float c2 = softClipTable_->process(u2, drv);
+                const float c3 = softClipTable_->process(u3, drv);
+                const double y0 = wetDcBlock_[ci].process(static_cast<double>(os.downsample(c0, c1, c2, c3)));
+                double out = commonBell_[ci].process(y0 + static_cast<double>(delayedDry * kSoftDryGain));
+                for (auto& b : bands)
+                    out = b.process(out);
+                out = tlp.process(out) * static_cast<double>(toneGain_ * lvl);
                 ptr[i] = static_cast<float>(out);
             }
             if (c == numCh - 1) {
@@ -648,36 +571,22 @@ void DistortionPedal::prepare(double sampleRate) {
     sampleRate_ = std::max(8000.0, sampleRate);
     smoothCoef_ = 1.0f - std::exp(-1.0f / static_cast<float>(sampleRate_ * 0.015));
     subSmoothCoef_ = 1.0 - std::exp(-static_cast<double>(kSubBlock) / (sampleRate_ * 0.015));
-    for (int c = 0; c < 2; ++c) {
-        const auto ci = static_cast<size_t>(c);
-        postFilter_[ci].setLPF(sampleRate_, 3800.0, 0.75);
-    }
-    // one-pole high-pass of the RAT gain network 2 (RC/(RC + dt)); network 1 and the input high-pass follow the law
+    // one-pole high-pass of the RAT gain network 2 (RC/(RC + dt)); network 1 and the input high-pass
     ratA2_ = 1.0 / (1.0 + 2.0 * 3.14159265358979 * kRatF2Hz / sampleRate_);
-    applyLowLaw(lastLegacy_);
+    applyLowLaw();
     reset();
 }
 
-// Low-frequency law of the pedal (v3 07-drt-lf). Legacy (sessions without drtFilterLaw="rc"): input high-pass 80 Hz 2nd order
-// (was 140 Hz: V2 pedal_21 Dist 0 has 110 Hz = 220 Hz) and RAT network 1 corner 60.5 Hz, the old sound within its filter roundoff (11-amp-double).
-// New: the reference at Dist 0 is flat down to 55 Hz (S3 small signal, 55/110/220 Hz within 0.01 dB after removing a 10 Hz
-// 1st-order cut), so the input high-pass is only a 10 Hz 1st-order DC/subsonic block, and the network 1 corner is 115 Hz
-// (fit of S3 -60...-36 dBFS at 55/110 Hz, Dist 25...100 %). A 2nd-order biquad at 20-30 Hz in float gives a noise floor
-// near -100 dBc and fails the H2 control (even_h2_max_dbc <= -90), the 1st-order one stays at -115 dBc.
-void DistortionPedal::applyLowLaw(bool legacy) {
-    for (int c = 0; c < 2; ++c) {
-        auto& hpf = preHpf_[static_cast<size_t>(c)];
-        if (legacy) hpf.setHPF(sampleRate_, kPreHpfLegacyHz, 0.707);
-        else hpf.setHPF1(sampleRate_, kPreHpfHz);
-    }
-    ratA1_ = 1.0 / (1.0 + 2.0 * 3.14159265358979 * (legacy ? kRatF1LegacyHz : kRatF1Hz) / sampleRate_);
+void DistortionPedal::applyLowLaw() {
+    for (int c = 0; c < 2; ++c)
+        preHpf_[static_cast<size_t>(c)].setHPF1(sampleRate_, kPreHpfHz);
+    ratA1_ = 1.0 / (1.0 + 2.0 * 3.14159265358979 * kRatF1Hz / sampleRate_);
 }
 
 void DistortionPedal::reset() {
     for (int c = 0; c < 2; ++c) {
         const auto ci = static_cast<size_t>(c);
         preHpf_[ci].reset();
-        postFilter_[ci].reset();
         os_[ci].reset();
         lpState_[ci] = 0.0;
         ratHp1X_[ci] = ratHp1Y_[ci] = ratHp2X_[ci] = ratHp2Y_[ci] = 0.0;
@@ -692,7 +601,7 @@ double DistortionPedal::filterCutoffHz(double filter01) noexcept {
     return 1.0 / (2.0 * 3.14159265358979323846 * (kFilterTau0 + kFilterTauPot * std::pow(x, kFilterTaper)));
 }
 
-void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, float dist, float filter, float level, bool legacyFilter) {
+void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, float dist, float filter, float level) {
     if (!enabled) {
         if (wasEnabled_) {
             reset();
@@ -707,36 +616,16 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
     if (numSamples <= 0 || numCh <= 0)
         return;
 
-    // V2 pedal_21 (220 Hz, Level 50 %): small-signal gain Dist 0/25/50 % = −19.4/−2.1/+15.1 dB, saturation ceiling
-    // −32.5 dBFS RMS for any Dist (was 3 + 32·dist linear and a ceiling ~21 dB higher, fixes/amp-level.md).
-    // RAT gain network 1 + R*(Y1 + Y2), R = Rmax*dist (fixes/pedal-rust-cab.md): the reference gain rises with frequency
-    // (S3 Dist 50 %, -60 dBFS: 1 kHz was -8 dB, real DI +3...+4.5 dB at 63-250 Hz / -2.5 dB at 1 kHz).
-    // Drive is normalised so |gain(220 Hz)| keeps the kDrtDriveDb calibration above.
     const double ratR = kRatRmaxOhm * std::clamp(static_cast<double>(dist), 0.0, 1.0);
     const float targetW1 = static_cast<float>(ratR / kRatR1Ohm);
     const float targetW2 = static_cast<float>(ratR / kRatR2Ohm);
     const float ratNorm = [&] {
-        const std::complex<double> j1(0.0, 220.0 / (legacyFilter ? kRatF1LegacyHz : kRatF1Hz)), j2(0.0, 220.0 / kRatF2Hz);
+        const std::complex<double> j1(0.0, 220.0 / kRatF1Hz), j2(0.0, 220.0 / kRatF2Hz);
         return static_cast<float>(1.0 / std::abs(1.0 + static_cast<double>(targetW1) * j1 / (1.0 + j1)
                                                     + static_cast<double>(targetW2) * j2 / (1.0 + j2)));
     }();
     const float targetDrive = drtDriveGain(dist) * ratNorm;
-    // RAT-style inverted Filter control: 0% -> 9000 Hz (bright), 50% -> ~3286 Hz, 100% -> 1200 Hz (dark)
-    const double f = 1.0 - std::clamp(static_cast<double>(filter), 0.0, 1.0);
-    const double targetCutHz = legacyFilter ? 1200.0 * std::pow(7.5, f) : filterCutoffHz(static_cast<double>(filter));
-    if (legacyFilter != lastLegacy_) {   // law changed (state load): restart the filter from its target, no sweep
-        lastLegacy_ = legacyFilter;
-        applyLowLaw(legacyFilter);
-        lastLpfHz_ = -1.0;
-        lpState_ = {};
-        for (int c = 0; c < 2; ++c) {
-            const auto ci = static_cast<size_t>(c);
-            preHpf_[ci].reset();
-            ratHp1X_[ci] = ratHp1Y_[ci] = ratHp2X_[ci] = ratHp2Y_[ci] = 0.0;
-        }
-        curLpfHz_ = targetCutHz;
-        for (int c = 0; c < 2; ++c) postFilter_[static_cast<size_t>(c)].reset();
-    }
+    const double targetCutHz = filterCutoffHz(static_cast<double>(filter));
     // Reference Level law: power x^2.54 (25/50/75/100% -> 0 / +15.3 / +24.4 / +30.7 dB)
     constexpr float kDrtMaxGain = 0.1418f; // was 1.6 (+21 dB vs reference at saturation)
     const float targetOutLevel = std::pow(std::clamp(level, 0.0f, 1.0f), 2.54f) * kDrtMaxGain;
@@ -757,13 +646,9 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
         const double curLogHz = std::log(curLpfHz_);
         curLpfHz_ = std::exp(curLogHz + subSmoothCoef_ * (targetLogHz - curLogHz));
         if (lastLpfHz_ < 0.0 || std::abs(curLpfHz_ - lastLpfHz_) > 0.5) {
-            if (legacyFilter) {
-                for (int c = 0; c < 2; ++c)
-                    postFilter_[static_cast<size_t>(c)].setLPF(sampleRate_, curLpfHz_, 0.8);
-            } else {   // TPT 1-pole at 4x: G = g / (1 + g), g = tan(pi fc / fs4); fc <= ~25 kHz stays far below fs4/2
-                const double g = std::tan(3.14159265358979323846 * std::min(curLpfHz_, 0.45 * 4.0 * sampleRate_) / (4.0 * sampleRate_));
-                rcG_ = g / (1.0 + g);
-            }
+            // TPT 1-pole at 4x: G = g / (1 + g), g = tan(pi fc / fs4); fc <= ~25 kHz stays far below fs4/2
+            const double g = std::tan(3.14159265358979323846 * std::min(curLpfHz_, 0.45 * 4.0 * sampleRate_) / (4.0 * sampleRate_));
+            rcG_ = g / (1.0 + g);
             lastLpfHz_ = curLpfHz_;
         }
 
@@ -773,7 +658,6 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
         for (int c = 0; c < numCh; ++c) {
             const auto ci = static_cast<size_t>(c);
             auto& hpf = preHpf_[ci];
-            auto& flt = postFilter_[ci];
             auto& os = os_[ci];
             double lpS = lpState_[ci];
 
@@ -817,19 +701,15 @@ void DistortionPedal::process(juce::AudioBuffer<float>& buffer, bool enabled, fl
                 const float c1 = adaa(u1);
                 const float c2 = adaa(u2);
                 const float c3 = adaa(u3);
-                if (legacyFilter) {
-                    ptr[i] = static_cast<float>(flt.process(static_cast<double>(os.downsample(c0, c1, c2, c3)))) * lvl;
-                } else {
-                    // RAT RC low-pass (1st order) at the 4x rate, before the half-band decimation
-                    auto rc = [&](float x) noexcept {
-                        const double v = (static_cast<double>(x) - lpS) * rcG_;
-                        const double y = v + lpS;
-                        lpS = y + v;
-                        return static_cast<float>(y);
-                    };
-                    const float d0 = rc(c0), d1 = rc(c1), d2 = rc(c2), d3 = rc(c3);
-                    ptr[i] = os.downsample(d0, d1, d2, d3) * lvl;
-                }
+                // RAT RC low-pass (1st order) at the 4x rate, before the half-band decimation
+                auto rc = [&](float x) noexcept {
+                    const double v = (static_cast<double>(x) - lpS) * rcG_;
+                    const double y = v + lpS;
+                    lpS = y + v;
+                    return static_cast<float>(y);
+                };
+                const float d0 = rc(c0), d1 = rc(c1), d2 = rc(c2), d3 = rc(c3);
+                ptr[i] = os.downsample(d0, d1, d2, d3) * lvl;
             }
             lpState_[ci] = lpS;
             ratHp1X_[ci] = h1x; ratHp1Y_[ci] = h1y; ratHp2X_[ci] = h2x; ratHp2Y_[ci] = h2y;

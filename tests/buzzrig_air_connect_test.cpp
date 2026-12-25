@@ -96,7 +96,7 @@ struct Rig {
         }
         set(p, P::kDoublerOn, 0.0f);
         if (bare)
-            for (auto* id : {P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn}) set(p, id, 0.0f);
+            for (auto* id : {P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn}) set(p, id, 0.0f);
         set(p, P::kStereoIn, 1.0f);
         set(p, P::kGateThresh, -96.0f);
         if (setup) setup(p);
@@ -247,7 +247,7 @@ int main() {
     const Setup hq = [](BuzzRigProcessor& p) { set(p, P::kPitchHq, 1.0f); set(p, P::kTranspose, -3.0f); };
     const Setup pedals = [](BuzzRigProcessor& p) { set(p, P::kWowOn, 1.0f); set(p, P::kWowPedal, 60.0f); set(p, P::kOctOn, 1.0f); };
     const Setup many = [](BuzzRigProcessor& p) {
-        for (auto* id : {P::kWowOn, P::kOctOn, P::kPreFxSecOn, P::kFuzzOn, P::kChugAdvEngine, P::kCompOn}) set(p, id, 1.0f);
+        for (auto* id : {P::kWowOn, P::kOctOn, P::kSecDriveOn, P::kSecModOn, P::kFuzzOn, P::kChugAdvEngine, P::kCompOn}) set(p, id, 1.0f);
         set(p, P::kHm2On, 1.0f);
     };
     const Case cases[] = {
@@ -290,7 +290,7 @@ int main() {
         const double error = coreError(*on, *off, *tap, gains, on->p.getLatencySamples(), tap->p.getLatencySamples(), 80.0f);
         check(error == 0.0 && closes && !same(*on, *off), "C1 on: the core over the same rig, bit for bit, " + name, juce::String(error));
         check(on->p.getLatencySamples() == off->p.getLatencySamples(), "C2 latency unchanged, " + name, juce::String(on->p.getLatencySamples()));
-        for (auto* id : {P::kSecPitchOn, P::kPitchSecOn}) {
+        for (auto* id : {P::kSecPitchOn}) {
             auto a = rig(true, 80.0f, cs.studioGate, gateThresh), b = rig(true, 0.0f, cs.studioGate, gateThresh);
             for (auto* r : {a.get(), b.get()}) { set(r->p, id, 0.0f); r->p.performHousekeeping(); r->render(total / 2, cs.block); }
             check(same(*a, *b), juce::String("C3 PITCH off by ") + id + ": bit-identical without AIR, " + name);
@@ -316,7 +316,7 @@ int main() {
 
     { // ---------------- switching and pauses
         const struct { const char* id; float a, b; const char* name; } switches[] = {
-            {P::kAirMix, 100.0f, 0.0f, "AIR 100 to 0"}, {P::kAirMix, 100.0f, 20.0f, "AIR 100 to 20"}, {P::kSecPitchOn, 1.0f, 0.0f, "the PITCH switch"}, {P::kPitchSecOn, 1.0f, 0.0f, "the shared switch"}};
+            {P::kAirMix, 100.0f, 0.0f, "AIR 100 to 0"}, {P::kAirMix, 100.0f, 20.0f, "AIR 100 to 20"}, {P::kSecPitchOn, 1.0f, 0.0f, "the PITCH switch"}};
         for (const auto& s : switches) {
             double worst = 0.0;
             for (int phase = 0; phase < 12; ++phase) {
@@ -335,7 +335,7 @@ int main() {
             }
             check(worst <= 1.5, juce::String("S1 no click: ") + s.name, juce::String(worst, 3) + " x steady");
         }
-        for (auto* id : {P::kAirMix, P::kSecPitchOn, P::kPitchSecOn, P::kTunerMute}) {
+        for (auto* id : {P::kAirMix, P::kSecPitchOn, P::kTunerMute}) {
             Rig r([](BuzzRigProcessor& p) { set(p, P::kAirMix, 100.0f); });
             r.held = true;
             r.render(24000 - 64, 512);

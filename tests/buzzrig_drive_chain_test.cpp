@@ -55,7 +55,7 @@ static std::string names(int mask) {
 static std::string hz(double sr) { return " @" + std::to_string(static_cast<int>(sr)); }
 static void only(BuzzRigProcessor& p, int mask) { // nothing but DRIVE; GRIT in its saturating mode
     auto& a = p.getAPVTS();
-    for (auto* id : {P::kPitchSecOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kDoublerOn}) setPlain(a, id, 0);
+    for (auto* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kDoublerOn}) setPlain(a, id, 0);
     setPlain(a, P::kGateThresh, -96.0);
     setPlain(a, P::kStereoIn, 1);
     setPlain(a, P::kGrindMode, 1);
@@ -125,7 +125,7 @@ static Buf bare(const Buf& in, double sr, int mask) {
     if (mask & 2) {
         buzzrig::OverdrivePedal core;
         core.prepare(sr);
-        core.process(x, true, k(P::kOdDrive) * 0.1f, k(P::kOdTone) * 0.1f, k(P::kOdLevel) * 0.1f, buzzrig::OverdrivePedal::Law::feedback);
+        core.process(x, true, k(P::kOdDrive) * 0.1f, k(P::kOdTone) * 0.1f, k(P::kOdLevel) * 0.1f);
     } else x = late(x, d[1]);
     if (mask & 4) {
         buzzrig::DistortionPedal core;
@@ -255,9 +255,9 @@ int main() {
         check(wrong.empty(), "C4 GRIT aligned: every voicing as before, only later", wrong);
     }
 
-    // ---------------- the switches of the section
-    for (const char* id : {P::kSecDriveOn, P::kPreFxSecOn}) {
-        const bool hard = id == P::kPreFxSecOn;
+    // ---------------- the switch of the section
+    for (const char* id : {P::kSecDriveOn}) {
+        const bool hard = false;
         const double sr = 48000.0; const int len = 48000, off = 16384, on = 32768;
         const auto in = note(len, sr);
         BuzzRigProcessor p; only(p, 31);
@@ -337,7 +337,6 @@ int main() {
                 if (step % 11 == 0) setPlain(a, P::kGrindMode, step / 11 % 3);
                 if (step % 13 == 0) setPlain(a, P::kFuzzMode, step / 13 % 2);
                 if (step % 29 == 0) setPlain(a, P::kSecDriveOn, step / 29 % 2);
-                if (step % 47 == 0) setPlain(a, P::kPreFxSecOn, step / 47 % 2);
             });
             for (int i = 0; i < out.getNumSamples(); ++i) finite = finite && std::isfinite(out.getSample(0, i)) && std::abs(out.getSample(0, i)) <= 1.0f;
         }

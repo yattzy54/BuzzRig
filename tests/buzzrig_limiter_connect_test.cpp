@@ -81,7 +81,7 @@ struct Rig {
             layout.getChannelSet(false, 0) = juce::AudioChannelSet::mono();
             if (!p.setBusesLayout(layout)) check(false, "mono bus layout accepted");
         }
-        for (auto* id : {P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kDoublerOn})
+        for (auto* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kDoublerOn})
             set(p, id, 0.0f);
         set(p, P::kStereoIn, 1.0f);
         set(p, P::kGateThresh, -96.0f);

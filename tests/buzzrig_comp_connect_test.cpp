@@ -94,10 +94,10 @@ struct Rig {
             layout.getChannelSet(false, 0) = juce::AudioChannelSet::mono();
             if (!p.setBusesLayout(layout)) check(false, "mono bus layout accepted");
         }
-        for (auto* id : {P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kDoublerOn,
+        for (auto* id : {P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kDoublerOn,
                          P::kWowOn, P::kOctOn, P::kCompOn})
             set(p, id, 0.0f);
-        set(p, P::kPitchSecOn, 1.0f);
+        set(p, P::kSecPreFxOn, 1.0f);
         set(p, P::kGateThresh, -96.0f);
         p.setRateAndBufferSizeDetails(sr, prepared);
         p.prepareToPlay(sr, prepared);
@@ -267,7 +267,7 @@ int main(int argc, char** argv) {
                     set(quiet.p, P::kCompOn, 0.0f);
                     apply(mix0.p, comp(-50.0f, 20.0f, 0.0f, 0.1f, 10.0f, 12.0f));
                     apply(section.p, comp(-50.0f, 20.0f, 100.0f, 0.1f, 10.0f, 12.0f));
-                    set(section.p, P::kPitchSecOn, 0.0f);
+                    set(section.p, P::kSecPreFxOn, 0.0f);
                     apply(on.p, comp(-30.0f, 8.0f, 70.0f, 2.0f, 50.0f, 3.0f, block == 64 ? InputComp::Mode::Opt : InputComp::Mode::VCA));
                     const auto prm = asRead(on.p);
                     for (Rig* r : {&off, &quiet, &mix0, &section, &on}) r->render(total, block);
@@ -360,7 +360,7 @@ int main(int argc, char** argv) {
             used.render(gap, 480); fresh.render(gap, 480);
             resume(used);
             set(fresh.p, P::kCompOn, 1.0f);
-            set(fresh.p, P::kPitchSecOn, 1.0f);
+            set(fresh.p, P::kSecPreFxOn, 1.0f);
             const auto from = used.out[0].size();
             used.render(48000, 480); fresh.render(48000, 480);
             double worst = 0.0;
@@ -373,8 +373,8 @@ int main(int argc, char** argv) {
         auto same0 = [&](const juce::String& name, double d) { check(d == 0.0, name, "max difference " + sci(d)); };
         same0("R1 compOn off for 100 ms, on again", run([](Rig& r) { set(r.p, P::kCompOn, 0.0f); },
                                                         [](Rig& r) { set(r.p, P::kCompOn, 1.0f); }, 4800));
-        same0("R2 section off for 100 ms, on again", run([](Rig& r) { set(r.p, P::kPitchSecOn, 0.0f); },
-                                                         [](Rig& r) { set(r.p, P::kPitchSecOn, 1.0f); }, 4800));
+        same0("R2 section off for 100 ms, on again", run([](Rig& r) { set(r.p, P::kSecPreFxOn, 0.0f); },
+                                                         [](Rig& r) { set(r.p, P::kSecPreFxOn, 1.0f); }, 4800));
         { // releaseResources + prepareToPlay: like a new instance
             Rig used, fresh;
             apply(used.p, heavy); apply(fresh.p, heavy);
@@ -416,7 +416,7 @@ int main(int argc, char** argv) {
                     if (b % every == 0) {
                         const auto& s = (b / every) % 2 == 0 ? base : other;
                         apply(r.p, s.c);
-                        set(r.p, P::kPitchSecOn, s.section ? 1.0f : 0.0f);
+                        set(r.p, P::kSecPreFxOn, s.section ? 1.0f : 0.0f);
                     }
                     r.run(256);
                 }
@@ -457,7 +457,7 @@ int main(int argc, char** argv) {
         r.render(16384, 4096);
         set(r.p, P::kCompOn, 1.0f);
         r.render(16384, 4096);
-        set(r.p, P::kPitchSecOn, 0.0f);
+        set(r.p, P::kSecPreFxOn, 0.0f);
         r.render(16384, 4096);
         check(r.p.getCompReductionDb() == 0.0f, "G5 meter 0 with the section off");
 
@@ -465,7 +465,7 @@ int main(int argc, char** argv) {
             Rig x;
             apply(x.p, comp());
             set(x.p, P::kCompOn, on ? 1.0f : 0.0f);
-            set(x.p, P::kPitchSecOn, section ? 1.0f : 0.0f);
+            set(x.p, P::kSecPreFxOn, section ? 1.0f : 0.0f);
             x.in = [amp](long long i, int) { return sine(i, 48000.0, amp); };
             x.render(9600, 512);
             const bool first = x.p.takeCompOverload();
@@ -482,7 +482,7 @@ int main(int argc, char** argv) {
         s.run(512);
         s.p.performHousekeeping();
         check(s.p.describeOversampling(BuzzRigProcessor::Area::PreFx) == "COMP 1x", "S0b status names the compressor");
-        set(s.p, P::kPitchSecOn, 0.0f);
+        set(s.p, P::kSecPreFxOn, 0.0f);
         check(s.p.describeOversampling(BuzzRigProcessor::Area::PreFx) == "SECTION OFF", "S0c status: section off");
         check(s.p.getLatencySamples() == lat, "L1 latency unchanged", juce::String(lat));
     }
@@ -502,7 +502,7 @@ int main(int argc, char** argv) {
                           i % 2 == 0 ? InputComp::Mode::Opt : InputComp::Mode::VCA);
             s.bypass = i % 11 == 0;
             apply(r.p, s);
-            set(r.p, P::kPitchSecOn, i % 13 == 0 ? 0.0f : 1.0f);
+            set(r.p, P::kSecPreFxOn, i % 13 == 0 ? 0.0f : 1.0f);
             r.run(i % 2 == 0 ? 64 : 4096);
         }
         check(g_allocs.load() == 0, "A1 no operator new in processBlock with the compressor on", juce::String(g_allocs.load()));
@@ -601,9 +601,9 @@ int main(int argc, char** argv) {
             rig.render(48000, 512);
             for (int tick = 0; tick < 40; ++tick) timer->timerCallback(); // the 1 s overload hold runs out
             png("comp-opt");
-            set(p, P::kPitchSecOn, 0.0f); rig.render(4800, 512);
+            set(p, P::kSecPreFxOn, 0.0f); rig.render(4800, 512);
             png("comp-section-off");
-            set(p, P::kPitchSecOn, 1.0f); rig.render(48000, 512);
+            set(p, P::kSecPreFxOn, 1.0f); rig.render(48000, 512);
             p.setUiScalePercent(150);
             timer->timerCallback();
             png("comp-150");

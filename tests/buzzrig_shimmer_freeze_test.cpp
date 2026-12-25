@@ -249,7 +249,7 @@ void pumpFor(BuzzRigProcessor& p, int ms) {
     }
 }
 void shimmerOnly(BuzzRigProcessor& p, float on = 1.0f) {
-    for (const char* id : {P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kWowOn, P::kOctOn, P::kDlyOn, P::kRevOn,
+    for (const char* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kWowOn, P::kOctOn, P::kDlyOn, P::kRevOn,
                            P::kDoublerOn, P::kTunerMute, P::kChug, P::kTranspose, P::kInputGain, P::kOutputGain})
         set(p, id, 0.0f);
     set(p, P::kGateThresh, -96.0f);

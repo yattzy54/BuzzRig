@@ -489,8 +489,8 @@ void staleTest() {
     };
     const Setup noPreFx = [](BuzzRigProcessor& p) {
         allOn(p);
-        set(p, P::kPreFxSecOn, 0.0f);
-        set(p, P::kPitchSecOn, 0.0f);
+        set(p, P::kSecDriveOn, 0.0f); set(p, P::kSecModOn, 0.0f);
+        set(p, P::kSecPreFxOn, 0.0f); set(p, P::kSecPitchOn, 0.0f);
     };
     const int on = LiveScreen::kEffectOn | LiveScreen::kStereo;
     for (const Device d : kDevices)

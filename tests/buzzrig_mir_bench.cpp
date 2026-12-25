@@ -283,7 +283,7 @@ struct Chain {
         };
         const auto path = o.nam.getFullPathName();
         auto applyParams = [&] {
-            setParam(apvts, "pitchSecOn", 1);
+            setParam(apvts, "secPitchOn", 1);
             setParam(apvts, "pitchHq", hqOff ? 0.0f : 1.0f);
             setParam(apvts, "transpose", -5);
             setParam(apvts, "ampChannel", 2);

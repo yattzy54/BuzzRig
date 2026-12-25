@@ -496,7 +496,7 @@ int main() {
                     setup(s.getValueTreeState(), false);
                     buzzrig::BuzzRigProcessor b;
                     auto& a = b.getAPVTS();
-                    for (const char* id : {P::kPitchSecOn, P::kPreFxSecOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn,
+                    for (const char* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn,
                                            P::kWowOn, P::kOctOn, P::kOdOn, P::kDrtOn, P::kPhsrOn, P::kChrOn, P::kDlyOn, P::kRevOn,
                                            P::kDoublerOn, P::kTunerMute, P::kChug, P::kTranspose})
                         set(a, id, 0);

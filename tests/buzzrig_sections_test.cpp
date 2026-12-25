@@ -154,41 +154,35 @@ int main() {
             int own = 0, latency = 0, pair = 0, pairs = 0;
             std::set<std::vector<float>> different;
             for (int mask = 0; mask < 16; ++mask) {
-                Rig a(cs.sr, cs.prepared, cs.mono), b(cs.sr, cs.prepared, cs.mono), c(cs.sr, cs.prepared, cs.mono);
-                const bool byPairs = (mask & 3) % 3 == 0 && (mask >> 2) % 3 == 0;
-                for (Rig* r : {&a, &b, &c}) {
+                Rig a(cs.sr, cs.prepared, cs.mono), b(cs.sr, cs.prepared, cs.mono);
+                for (Rig* r : {&a, &b}) {
                     r->five = cs.five;
                     for (int k = 0; k < 4; ++k) r->pedals(k, r != &b || (mask >> k & 1));
                 }
                 for (int k = 0; k < 4; ++k) set(a.p, kOwn[k], static_cast<float>(mask >> k & 1));
-                set(c.p, P::kPitchSecOn, mask & 1 ? 1.0f : 0.0f);
-                set(c.p, P::kPreFxSecOn, mask & 4 ? 1.0f : 0.0f);
-                for (Rig* r : {&a, &b, &c}) { r->start(); r->render(total, cs.block); }
+                for (Rig* r : {&a, &b}) { r->start(); r->render(total, cs.block); }
                 own += same(a, b);
                 latency += a.p.getLatencySamples() == b.p.getLatencySamples();
                 different.insert(a.out[0]);
-                if (byPairs) { ++pairs; pair += same(a, c); }
             }
             const auto name = juce::String(cs.sr / 1000.0) + " kHz block " + (cs.block ? juce::String(cs.block) : juce::String("uneven"))
                             + (cs.mono ? " mono" : "") + (cs.five ? " five DRIVE pedals" : "");
             check(own == 16, "M1 own switch off = only the pedals of that section off, " + name, juce::String(own) + " of 16");
             check(latency == 16, "M2 and the same latency, " + name, juce::String(latency) + " of 16");
             check(different.size() == 16, "M3 all 16 outputs differ, " + name, juce::String(static_cast<int>(different.size())));
-            check(pair == pairs && pairs > 0, "M4 shared switch off = both own switches off, " + name, juce::String(pair) + " of " + juce::String(pairs));
+            (void)pair; (void)pairs;
         }
     }
 
     { // ---------------- global Transpose does not belong to any section
-        Rig off, shared, plain;
-        for (Rig* r : {&off, &shared, &plain}) for (int k = 0; k < 4; ++k) r->pedals(k, r != &plain);
+        Rig off, plain;
+        for (Rig* r : {&off, &plain}) for (int k = 0; k < 4; ++k) r->pedals(k, r != &plain);
         for (int k = 0; k < 4; ++k) set(off.p, kOwn[k], 0.0f);
-        set(shared.p, P::kPitchSecOn, 0.0f);
-        set(shared.p, P::kPreFxSecOn, 0.0f);
-        for (Rig* r : {&off, &shared, &plain}) { set(r->p, P::kTranspose, -5.0f); r->start(); r->render(24000, 512); }
+        for (Rig* r : {&off, &plain}) { set(r->p, P::kTranspose, -5.0f); r->start(); r->render(24000, 512); }
         Rig dry;
         dry.start();
         dry.render(24000, 512);
-        check(same(off, plain) && same(shared, plain) && !same(plain, dry), "T1 Transpose works with all four sections off");
+        check(same(off, plain) && !same(plain, dry), "T1 Transpose works with all four sections off");
     }
 
     { // ---------------- switching during playback
@@ -271,23 +265,21 @@ int main() {
     }
 
     { // ---------------- latency: an impulse arrives where it is reported
-        for (const bool pair : {true, false}) // no drive pedal: clipping would move the peak, their delay is measured in buzzrig_drive_chain_test
-            for (int mask = 0; mask < 16; ++mask) {
-                Rig r;
-                r.in = [](long long i, int) { return i == 4800 ? 0.5f : 0.0f; };
-                set(r.p, P::kPreFxSecOn, pair ? 1.0f : 0.0f);
-                set(r.p, P::kWowOn, 1.0f);
-                set(r.p, P::kWowMix, 0.0f);
-                for (int k = 0; k < 4; ++k) set(r.p, kOwn[k], static_cast<float>(mask >> k & 1));
-                r.start();
-                r.render(9600, 512);
-                const auto peak = std::max_element(r.out[0].begin(), r.out[0].end(), [](float x, float y) { return std::abs(x) < std::abs(y); });
-                const int measured = static_cast<int>(peak - r.out[0].begin()) - 4800;
-                if (std::abs(measured - r.p.getLatencySamples()) > 1)
-                    check(false, "L1 latency", juce::String(mask) + (pair ? " pair on " : " pair off ") + juce::String(measured) + " / " + juce::String(r.p.getLatencySamples()));
-                else if (mask == 15 || mask == 11)
-                    check(true, juce::String("L1 latency, DRIVE ") + (mask == 15 ? "on" : "off") + (pair ? ", pair on" : ", pair off"), juce::String(measured));
-            }
+        for (int mask = 0; mask < 16; ++mask) {
+            Rig r;
+            r.in = [](long long i, int) { return i == 4800 ? 0.5f : 0.0f; };
+            set(r.p, P::kWowOn, 1.0f);
+            set(r.p, P::kWowMix, 0.0f);
+            for (int k = 0; k < 4; ++k) set(r.p, kOwn[k], static_cast<float>(mask >> k & 1));
+            r.start();
+            r.render(9600, 512);
+            const auto peak = std::max_element(r.out[0].begin(), r.out[0].end(), [](float x, float y) { return std::abs(x) < std::abs(y); });
+            const int measured = static_cast<int>(peak - r.out[0].begin()) - 4800;
+            if (std::abs(measured - r.p.getLatencySamples()) > 1)
+                check(false, "L1 latency", juce::String(mask) + " " + juce::String(measured) + " / " + juce::String(r.p.getLatencySamples()));
+            else if (mask == 15 || mask == 11)
+                check(true, juce::String("L1 latency, DRIVE ") + (mask == 15 ? "on" : "off"), juce::String(measured));
+        }
     }
 
     { // ---------------- what a button does
@@ -298,19 +290,7 @@ int main() {
                 p.setSectionOn(kAreas[k], on);
                 for (int j = 0; j < 4; ++j) independent = independent && p.isSectionOn(kAreas[j]) == (j != k || on);
             }
-        check(independent && get(p, P::kPitchSecOn) == 1.0f && get(p, P::kPreFxSecOn) == 1.0f, "B1 a button switches its section only and leaves the shared switches on");
-        bool pair = true;
-        for (int k = 0; k < 4; ++k) {
-            BuzzRigProcessor q;
-            const auto ids = BuzzRigProcessor::sectionIds(kAreas[k]);
-            set(q, ids.shared, 0.0f); // old project or its automation
-            for (int j = 0; j < 4; ++j) pair = pair && q.isSectionOn(kAreas[j]) == (j / 2 != k / 2);
-            q.setSectionOn(kAreas[k], true);
-            for (int j = 0; j < 4; ++j) pair = pair && q.isSectionOn(kAreas[j]) == (j == k || j / 2 != k / 2);
-            q.setSectionOn(kAreas[k ^ 1], true);
-            for (int j = 0; j < 4; ++j) pair = pair && q.isSectionOn(kAreas[j]);
-        }
-        check(pair, "B2 shared switch off: both sections off; a click brings back only the clicked one, the next click the other");
+        check(independent, "B1 a button switches its section only");
     }
 
     { // ---------------- state
@@ -321,30 +301,13 @@ int main() {
         b.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
         check(stateOf(b) == saved && !b.isSectionOn(Area::PreFx) && b.isSectionOn(Area::Pitch) && b.isSectionOn(Area::Drive) && !b.isSectionOn(Area::Mod),
               "Z1 save, load, save: identical");
-        // a project from before the switches over an instance that has all four off
-        std::unique_ptr<juce::XmlElement> xml(juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize())));
-        for (auto* e = xml->getFirstChildElement(); e != nullptr;) {
-            auto* next = e->getNextElement();
-            const auto id = e->getStringAttribute("id");
-            if (id.startsWith("sec") && id.endsWith("On")) xml->removeChildElement(e, true);
-            else if (id == P::kPitchSecOn) e->setAttribute("value", 0.0);
-            e = next;
-        }
-        juce::MemoryBlock old;
-        juce::AudioProcessor::copyXmlToBinary(*xml, old);
-        for (auto* id : kOwn) set(b, id, 0.0f);
-        b.setStateInformation(old.getData(), static_cast<int>(old.getSize()));
-        bool on = true;
-        for (auto* id : kOwn) on = on && get(b, id) == 1.0f;
-        check(on && get(b, P::kPitchSecOn) == 0.0f && !b.isSectionOn(Area::PreFx) && !b.isSectionOn(Area::Pitch) && b.isSectionOn(Area::Drive) && b.isSectionOn(Area::Mod),
-              "Z2 an old project over an instance with the sections off: own switches on, the shared one decides");
         set(b, P::kSecModOn, 0.0f);
         b.setCurrentProgram(2);
         check(b.isSectionOn(Area::Mod) && b.isSectionOn(Area::PreFx) && b.isSectionOn(Area::Pitch) && b.isSectionOn(Area::Drive),
               "Z3 a factory preset switches its sections on (24-presets, R29)");
     }
 
-    { // ---------------- real time: everything on, all six switches moving
+    { // ---------------- real time: everything on, all four switches moving
         Rig r(48000.0, 512);
         r.five = true;
         for (int k = 0; k < 4; ++k) r.pedals(k, true);
@@ -354,7 +317,6 @@ int main() {
         bool finite = true;
         for (int b = 0; b < 600; ++b) {
             if (b % 3 == 0) set(r.p, kOwn[b / 3 % 4], b / 12 % 2 ? 1.0f : 0.0f);
-            if (b % 37 == 0) set(r.p, b % 2 ? P::kPitchSecOn : P::kPreFxSecOn, b / 74 % 2 ? 1.0f : 0.0f);
             if (b % 31 == 0) set(r.p, b % 2 ? P::kFuzzOn : P::kHm2On, b / 62 % 2 ? 1.0f : 0.0f);
             r.run(b % 5 == 0 ? 900 : 64);
         }

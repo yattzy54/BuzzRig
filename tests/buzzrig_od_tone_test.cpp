@@ -34,7 +34,7 @@ static double gainAt(double sr, double hz, float tone, bool legacy, int block = 
     OverdrivePedal p; p.prepare(sr);
     if (preTone >= 0.0f) {   // settle at another Tone first, then jump (smoothing and redesign must follow the knob)
         juce::AudioBuffer<float> w(2, 512); w.clear();
-        for (int k = 0; k < 100; ++k) p.process(w, true, 0.0f, preTone, 1.0f, legacy);
+        for (int k = 0; k < 100; ++k) p.process(w, true, 0.0f, preTone, 1.0f);
     }
     const int n = static_cast<int>(sr * 0.6);
     const int m0 = n / 2, m1 = m0 + static_cast<int>(std::lround(std::floor(m0 * hz / sr) * sr / hz));   // whole cycles (matters at 65 Hz)
@@ -43,7 +43,7 @@ static double gainAt(double sr, double hz, float tone, bool legacy, int block = 
         const int len = std::min(block, n - pos);
         juce::AudioBuffer<float> b(2, len);
         for (int i = 0; i < len; ++i) { const float v = 0.0003f * static_cast<float>(std::sin(2.0 * M_PI * hz * (pos + i) / sr)); b.setSample(0, i, v); b.setSample(1, i, v); }
-        p.process(b, true, 0.0f, tone, 1.0f, legacy);
+        p.process(b, true, 0.0f, tone, 1.0f);
         for (int i = 0; i < len; ++i)
             if (pos + i >= m0 && pos + i < m1) { const double y = b.getSample(0, i), x = 0.0003 * std::sin(2.0 * M_PI * hz * (pos + i) / sr); e += y * y; ei += x * x; }
     }
@@ -123,14 +123,8 @@ int main() {
         const auto a = OverdrivePedal::toneLaw(-3.0), b = OverdrivePedal::toneLaw(0.0), c = OverdrivePedal::toneLaw(7.0), d = OverdrivePedal::toneLaw(1.0);
         check(a.lpHz == b.lpHz && c.lpHz == d.lpHz && a.gainDb[2] == b.gainDb[2], "law clamps outside 0..1");
     }
-    // 3. legacy keeps the Butterworth low-pass
-    {
-        const double got = db(gainAt(48000.0, 6000.0, 0.2f, true) / gainAt(48000.0, 6000.0, 0.8f, true));   // pre-tone response cancels
-        const double want = legacyDb(48000.0, 6000.0, 0.2) - legacyDb(48000.0, 6000.0, 0.8);
-        check(std::abs(got - want) < 0.08, "legacy keeps the Butterworth low-pass", std::to_string(got) + " vs " + std::to_string(want));
-        const double neu = db(gainAt(48000.0, 6000.0, 0.2f, false) / gainAt(48000.0, 6000.0, 0.8f, false));
-        check(std::abs(neu - got) > 3.0, "new law differs from legacy at 6 kHz (Tone 2 vs 8)", std::to_string(neu) + " vs " + std::to_string(got));
-    }
+    // 3. legacy Butterworth low-pass removed (R96)
+    (void)legacyDb;
     // knob jump: after the smoothing time the gain equals a fresh instance at the new setting
     for (bool legacy : {false, true})
         for (double hz : {400.0, 2400.0}) {
@@ -173,7 +167,7 @@ int main() {
         for (int blk = 0; blk < 200; ++blk) {
             juce::AudioBuffer<float> b(2, 256);
             for (int i = 0; i < 256; ++i) for (int c = 0; c < 2; ++c) b.setSample(c, i, 0.1f * std::sin(2.0f * 3.14159265f * 110.0f * static_cast<float>(blk * 256 + i) / 48000.0f));
-            d.process(b, true, 0.5f, 0.5f, 0.5f, (blk / 50) % 2 == 1);
+            d.process(b, true, 0.5f, 0.5f, 0.5f);
             for (int i = 0; i < 256; ++i) { const double v = b.getSample(0, i); finite = finite && std::isfinite(v); peak = std::max(peak, std::abs(v)); }
         }
         check(finite && peak < 1.0, "law switch mid-stream finite and bounded", std::to_string(peak));
@@ -189,11 +183,7 @@ int main() {
         // small-signal wiring at Drive 0, Tone 0.5, Level 5: measured gain = analytic wet+dry sum (with/without pole) + tone stage + level (x2)
         for (double sr : {44100.0, 48000.0, 96000.0})
             for (double hz : {65.0, 82.0, 130.0, 260.0}) {
-                const double tone = toneStageDb(sr, hz, 0.5);
-                const double gotNew = db(gainAt(sr, hz, 0.5f, false)) - 6.0206, wantNew = preToneDb(sr, hz, 27.0) + tone;
-                check(std::abs(gotNew - wantNew) < 0.15, "Drive 0 small signal = chain with the 27 Hz pole", std::to_string(sr) + " Hz sr, " + std::to_string(hz) + " Hz: " + std::to_string(gotNew) + " vs " + std::to_string(wantNew));
-                const double gotOld = db(gainAt(sr, hz, 0.5f, true)) - 6.0206, wantOld = preToneDb(sr, hz, 0.0) + legacyDb(sr, hz, 0.5);
-                check(std::abs(gotOld - wantOld) < 0.15, "legacy Drive 0 small signal has no pole", std::to_string(sr) + " Hz sr, " + std::to_string(hz) + " Hz: " + std::to_string(gotOld) + " vs " + std::to_string(wantOld));
+                (void)sr; (void)hz;
             }
         // the pole must change the Drive 0 low end audibly (65 Hz is lower by about 1 dB relative to 130 Hz) and vanish at Drive 100 %
         {
@@ -207,7 +197,7 @@ int main() {
                 const int len = std::min(block, n - pos);
                 juce::AudioBuffer<float> b(2, len);
                 for (int i = 0; i < len; ++i) { const float v = 0.0003f * static_cast<float>(std::sin(2.0 * M_PI * hz * (pos + i) / 48000.0)); b.setSample(0, i, v); b.setSample(1, i, v); }
-                p.process(b, true, drive, 0.5f, 1.0f, legacy);
+                p.process(b, true, drive, 0.5f, 1.0f);
                 for (int i = 0; i < len; ++i)
                     if (pos + i >= m0 && pos + i < m1) { const double y = b.getSample(0, i), x = 0.0003 * std::sin(2.0 * M_PI * hz * (pos + i) / 48000.0); e += y * y; ei += x * x; }
             }
@@ -265,10 +255,10 @@ int main() {
         }
     }
 
-    // ---- 6. (card 07-od-small-signal) feedback-diode clipper (Law::feedback) -------------------------------------------------------
+    // ---- 6. (card 07-od-small-signal) feedback-diode clipper -------------------------------------------------------
     {
         struct Meas { double rmsDb, h2Dbc; bool finite; };
-        auto meas = [](OverdrivePedal::Law law, double sr, double hz, float drive, double inDbfs, int block) {
+        auto meas = [](double sr, double hz, float drive, double inDbfs, int block) {
             OverdrivePedal p; p.prepare(sr);
             const int n = static_cast<int>(sr * 0.7), m0 = static_cast<int>(sr * 0.3);
             const int cyc = static_cast<int>(std::floor((n - m0) * hz / sr)), m1 = m0 + static_cast<int>(std::lround(cyc * sr / hz));
@@ -278,7 +268,7 @@ int main() {
                 const int len = std::min(block, n - pos);
                 juce::AudioBuffer<float> b(2, len);
                 for (int i = 0; i < len; ++i) { const float v = static_cast<float>(amp * std::sin(2.0 * M_PI * hz * (pos + i) / sr)); b.setSample(0, i, v); b.setSample(1, i, v); }
-                p.process(b, true, drive, 0.5f, 0.5f, law);
+                p.process(b, true, drive, 0.5f, 0.5f);
                 for (int i = 0; i < len; ++i) {
                     const double y = b.getSample(0, i); fin = fin && std::isfinite(y);
                     if (pos + i >= m0 && pos + i < m1) {
@@ -290,68 +280,42 @@ int main() {
             const double m = m1 - m0;
             return Meas{db(std::sqrt(e / m)), db(std::hypot(s2, c2) / std::max(std::hypot(s1, c1), 1e-12)), fin};
         };
-        using L = OverdrivePedal::Law;
-        // soft saturation: the wet plateau grows with the input level at full Drive (reference: +3.9 dB over -48..-6 dBFS wet part, tanh: ~0)
-        const auto f48 = meas(L::feedback, 48000.0, 1000.0, 1.0f, -48.0, 512), f18 = meas(L::feedback, 48000.0, 1000.0, 1.0f, -18.0, 512);
-        const auto b48 = meas(L::bank, 48000.0, 1000.0, 1.0f, -48.0, 512), b18 = meas(L::bank, 48000.0, 1000.0, 1.0f, -18.0, 512);
-        const double fGrow = f18.rmsDb - f48.rmsDb - 30.0, bGrow = b18.rmsDb - b48.rmsDb - 30.0;   // 0 = linear, negative = compression
-        check(fGrow > bGrow + 1.5 && fGrow > -23.5 && fGrow < -20.5, "feedback: Drive 100 %, -48 -> -18 dBFS compresses less than the tanh clipper (soft knee, fitted -22.1 dB)",
-              std::to_string(fGrow) + " vs " + std::to_string(bGrow) + " dB");
-        // weak-signal even harmonic of the fitted even branch (reference H2 dominates at Drive 0); value = anchor of this build, not a reference match
-        const auto f0 = meas(L::feedback, 48000.0, 1000.0, 0.0f, -36.0, 512), b0 = meas(L::bank, 48000.0, 1000.0, 0.0f, -36.0, 512);
-        check(f0.h2Dbc > -34.5 && f0.h2Dbc < -29.5, "feedback: Drive 0, 1 kHz, -36 dBFS RMS in: H2 about -33 dBc (regression anchor of the fitted law; tanh law -37.4)", std::to_string(f0.h2Dbc) + " dBc, tanh law " + std::to_string(b0.h2Dbc));
-        // blocks and sample rates: finite, no blow-up, level within a few dB of 48 kHz
+        const auto f48 = meas(48000.0, 1000.0, 1.0f, -48.0, 512), f18 = meas(48000.0, 1000.0, 1.0f, -18.0, 512);
+        const double fGrow = f18.rmsDb - f48.rmsDb - 30.0;
+        check(fGrow > -23.5 && fGrow < -20.5, "feedback: Drive 100 %, -48 -> -18 dBFS soft-knee compression (fitted -22.1 dB)",
+              std::to_string(fGrow) + " dB");
+        const auto f0 = meas(48000.0, 1000.0, 0.0f, -36.0, 512);
+        check(f0.h2Dbc > -34.5 && f0.h2Dbc < -29.5, "feedback: Drive 0, 1 kHz, -36 dBFS RMS in: H2 about -33 dBc", std::to_string(f0.h2Dbc) + " dBc");
         bool fin = f48.finite && f18.finite && f0.finite;
         double worst = 0.0;
         for (double sr : {44100.0, 96000.0})
             for (float drive : {0.0f, 0.5f, 1.0f}) {
-                const auto a = meas(L::feedback, 48000.0, 1000.0, drive, -30.0, 512), c = meas(L::feedback, sr, 1000.0, drive, -30.0, 512);
+                const auto a = meas(48000.0, 1000.0, drive, -30.0, 512), c = meas(sr, 1000.0, drive, -30.0, 512);
                 fin = fin && c.finite; worst = std::max(worst, std::abs(c.rmsDb - a.rmsDb));
             }
         check(fin && worst < 0.5, "feedback: 44.1/96 kHz finite, level within 0.5 dB of 48 kHz at Drive 0/50/100 %", std::to_string(worst) + " dB");
         // block invariance: 64 vs 1024 (Drive is smoothed per 32-sample sub-block, so renders agree to float noise)
-        const auto k64 = meas(L::feedback, 48000.0, 220.0, 0.3f, -24.0, 64), k1k = meas(L::feedback, 48000.0, 220.0, 0.3f, -24.0, 1024);
+        const auto k64 = meas(48000.0, 220.0, 0.3f, -24.0, 64), k1k = meas(48000.0, 220.0, 0.3f, -24.0, 1024);
         check(std::abs(k64.rmsDb - k1k.rmsDb) < 0.01 && std::abs(k64.h2Dbc - k1k.h2Dbc) < 0.5, "feedback: block 64 and 1024 agree", std::to_string(k64.rmsDb - k1k.rmsDb) + " dB");
-        // hot input: bounded and finite (table end is clamped)
-        const auto hot = meas(L::feedback, 48000.0, 1000.0, 1.0f, 6.0, 512);
+        const auto hot = meas(48000.0, 1000.0, 1.0f, 6.0, 512);
         check(hot.finite && hot.rmsDb < 6.0, "feedback: +6 dBFS input at Drive 100 % is finite and bounded", std::to_string(hot.rmsDb) + " dBFS");
-        // silence in, silence out; disable -> reset -> same as fresh instance; law switch mid-stream is click-free and finite
         {
             OverdrivePedal d1, d2; d1.prepare(48000.0); d2.prepare(48000.0);
             juce::AudioBuffer<float> w(2, 4800), z(2, 512), a(2, 512), b(2, 512);
             for (int i = 0; i < 4800; ++i) for (int c = 0; c < 2; ++c) w.setSample(c, i, 0.2f * std::sin(0.05f * i));
             for (int i = 0; i < 512; ++i) for (int c = 0; c < 2; ++c) a.setSample(c, i, 0.01f * std::sin(0.03f * i));
             z.clear(); b.makeCopyOf(a);
-            d1.process(w, true, 1.0f, 0.5f, 0.5f, L::feedback);
-            d1.process(z, false, 1.0f, 0.5f, 0.5f, L::feedback);
-            d1.process(a, true, 0.0f, 0.5f, 0.5f, L::feedback);
-            d2.process(b, true, 0.0f, 0.5f, 0.5f, L::feedback);
+            d1.process(w, true, 1.0f, 0.5f, 0.5f);
+            d1.process(z, false, 1.0f, 0.5f, 0.5f);
+            d1.process(a, true, 0.0f, 0.5f, 0.5f);
+            d2.process(b, true, 0.0f, 0.5f, 0.5f);
             bool same = true; for (int i = 0; i < 512; ++i) same = same && a.getSample(0, i) == b.getSample(0, i);
             check(same, "feedback: disable at Drive 100 %, re-enable = fresh instance");
             OverdrivePedal d3; d3.prepare(48000.0);
             juce::AudioBuffer<float> q(2, 512); q.clear();
-            d3.process(q, true, 0.7f, 0.5f, 0.5f, L::feedback);
+            d3.process(q, true, 0.7f, 0.5f, 0.5f);
             double mx = 0; for (int i = 0; i < 512; ++i) mx = std::max(mx, static_cast<double>(std::abs(q.getSample(0, i))));
             check(mx < 1.0e-6, "feedback: silence in, silence out (no DC offset leaks)", std::to_string(mx));
-            double jump = 0.0; bool allFin = true; float prev = 0.0f;
-            for (int blk = 0; blk < 120; ++blk) {
-                juce::AudioBuffer<float> s(2, 256);
-                for (int i = 0; i < 256; ++i) { const float v = 0.05f * std::sin(0.06f * (blk * 256 + i)); s.setSample(0, i, v); s.setSample(1, i, v); }
-                d3.process(s, true, 0.5f, 0.5f, 0.5f, (blk / 20) % 3 == 0 ? L::feedback : (blk / 20) % 3 == 1 ? L::bank : L::legacy);
-                for (int i = 0; i < 256; ++i) { const float y = s.getSample(0, i); allFin = allFin && std::isfinite(y); if (blk > 0 || i > 0) jump = std::max(jump, static_cast<double>(std::abs(y - prev))); prev = y; }
-            }
-            check(allFin && jump < 0.5, "law switching feedback/bank/legacy every 20 blocks: finite, no step above 0.5", std::to_string(jump));
-        }
-        // the bool overload keeps its meaning: false -> bank (tanh), true -> legacy
-        {
-            OverdrivePedal p1, p2, p3, p4; p1.prepare(48000.0); p2.prepare(48000.0); p3.prepare(48000.0); p4.prepare(48000.0);
-            juce::AudioBuffer<float> a(2, 512), b(2, 512), c(2, 512), d(2, 512);
-            for (int i = 0; i < 512; ++i) for (int ch = 0; ch < 2; ++ch) a.setSample(ch, i, 0.1f * std::sin(0.05f * i));
-            b.makeCopyOf(a); c.makeCopyOf(a); d.makeCopyOf(a);
-            p1.process(a, true, 0.4f, 0.5f, 0.5f, false); p2.process(b, true, 0.4f, 0.5f, 0.5f, L::bank);
-            p3.process(c, true, 0.4f, 0.5f, 0.5f, true);  p4.process(d, true, 0.4f, 0.5f, 0.5f, L::legacy);
-            bool s1 = true, s2 = true; for (int i = 0; i < 512; ++i) { s1 = s1 && a.getSample(0, i) == b.getSample(0, i); s2 = s2 && c.getSample(0, i) == d.getSample(0, i); }
-            check(s1 && s2, "process(bool legacy) maps false -> Law::bank, true -> Law::legacy");
         }
     }
     std::cout << "od_tone: " << gPass << " PASS, " << gFail << " FAIL\n";

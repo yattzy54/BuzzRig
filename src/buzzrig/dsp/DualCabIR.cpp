@@ -220,7 +220,7 @@ double evenBandPower(const std::vector<float>& h, double sampleRate) {
 }
 } // namespace
 
-juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double sampleRate, CleanLaw cleanLaw, LevelLaw levelLaw) {
+juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double sampleRate) {
     // Match reference IR decay duration (~21 ms)
     const int irLen = std::max(512, static_cast<int>(std::lround(sampleRate * 0.021)));
     juce::AudioBuffer<float> ir(1, irLen);
@@ -272,8 +272,8 @@ juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double 
     //  - 4th-order LPF (paper cone roll-off 5.2-6.8 kHz)
     IrBiquad hpf1, hpf2, lpf1, lpf2, lowRes, midDip, bitePeak, notch1, airCut;
 
-    if (presetIndex == 0 && cleanLaw == CleanLaw::fit) {
-        // Clean 2x12 for new projects (v3 11-cln-cab): within 0.3 dB (80 Hz-6.3 kHz) of the variant that won the blind
+    if (presetIndex == 0) {
+        // Clean 2x12 (v3 11-cln-cab): within 0.3 dB (80 Hz-6.3 kHz) of the variant that won the blind
         // test, without its +10.6 dB bite against two low LPFs. bitePeak is not used.
         hpf1.setHPF(sampleRate, 72.0, 0.72);
         hpf2.setHPF(sampleRate, 72.0, 0.72);
@@ -283,17 +283,6 @@ juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double 
         airCut.setHighShelf(sampleRate, 8800.0, 0.8, -15.0);
         lpf1.setLPF(sampleRate, 4850.0, 1.25);
         lpf2.setLPF(sampleRate, 4850.0, 1.25);
-    } else if (presetIndex == 0) {
-        // Clean 2x12 Open Back: airy, smooth mids, sparkling top
-        hpf1.setHPF(sampleRate, 72.0, 0.72);
-        hpf2.setHPF(sampleRate, 72.0, 0.72);
-        lowRes.setPeak(sampleRate, 118.0, 1.8, 3.2);
-        midDip.setPeak(sampleRate, 460.0, 1.2, -3.5);
-        bitePeak.setPeak(sampleRate, 2400.0, 1.5, 3.8);
-        notch1.setPeak(sampleRate, 4300.0, 3.0, -5.0);
-        airCut.setHighShelf(sampleRate, 5600.0, 0.8, -6.0);
-        lpf1.setLPF(sampleRate, 6800.0, 0.75);
-        lpf2.setLPF(sampleRate, 7400.0, 0.70);
     } else if (presetIndex == 1) {
         // Rust 4x12 Modern. Fitted 20.12 to reference RST Dynamic 57 (S1, pos 0.3; fixes/pedal-rust-cab.md): was
         // -4...-7 dB at 40-63 Hz, -2...-6 dB at 160-400 Hz, +4...+7 dB at 0.8-2.5 kHz, -4...-7 dB at 4-8 kHz;
@@ -395,15 +384,15 @@ juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double 
 
     // Normalize RMS energy for consistent cab loudness
     double target = builtinTarget();
-    if (presetIndex == 0 && cleanLaw == CleanLaw::fit)
+    if (presetIndex == 0)
         target *= std::pow(10.0, -0.2 / 20.0); // the clean chain stays within 1 LU of the old cabinet (DI A03, B02)
     double gain = (energy > 1e-9) ? target / std::sqrt(energy) : 1.0;
     // The energy says how loud an IR is at one rate only: that of the same response falls as the rate grows. So the gain in
     // the guitar band decides. sqrt(48000 / rate) alone left Clean up to 0.37 LU too loud: the diffuse tail differs with the rate.
-    if (levelLaw == LevelLaw::rate && levelLawMatters(sampleRate)) {
+    if (levelLawMatters(sampleRate)) {
         const double band = guitarBandPower(ir, sampleRate);
         if (band > 0.0)
-            gain = std::sqrt(guitarBandPower(synthesizeCabinetIR(presetIndex, 48000.0, cleanLaw, levelLaw), 48000.0) / band);
+            gain = std::sqrt(guitarBandPower(synthesizeCabinetIR(presetIndex, 48000.0), 48000.0) / band);
     }
     const float norm = static_cast<float>(gain);
     for (int i = 0; i < irLen; ++i)
@@ -488,8 +477,6 @@ void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
         destroy(cab.incoming.exchange(nullptr));
         destroy(cab.fading.release());
         destroy(cab.active.release());
-        if (cab.source.fromFile)
-            cab.source.levelLaw = levelLaw_.load(); // it may be an IR read before the law changed, its file gone since
         if (cab.hasIr)
             cab.active = build(cab.source, maxBlockSize_);
         cab.fade.reset(sampleRate_, 0.05);
@@ -611,15 +598,13 @@ bool DualCabIR::readIr(juce::AudioFormatReader& reader, IrData& out) {
 }
 
 DualCabIR::IrData DualCabIR::builtinIr(int builtinPresetIndex) {
-    const auto clean = cleanLaw_.load();
-    const auto level = levelLaw_.load();
     if (builtinPresetIndex >= kNumComputedPresets) {
         IrData file;
         if (const auto reader = microphoneFile(builtinPresetIndex - kNumComputedPresets); reader != nullptr && readIr(*reader, file))
-            return {microphoneIr(file, sampleRate_, kMicrophoneTrimDb[static_cast<size_t>(builtinPresetIndex - kNumComputedPresets)]), sampleRate_, false, clean, level, builtinPresetIndex - kNumComputedPresets};
+            return {microphoneIr(file, sampleRate_, kMicrophoneTrimDb[static_cast<size_t>(builtinPresetIndex - kNumComputedPresets)]), sampleRate_, false, builtinPresetIndex - kNumComputedPresets};
         builtinPresetIndex = kNumComputedPresets - 1;
     }
-    return {synthesizeCabinetIR(builtinPresetIndex, sampleRate_, clean, level), sampleRate_, false, clean, level};
+    return {synthesizeCabinetIR(builtinPresetIndex, sampleRate_), sampleRate_, false};
 }
 
 DualCabIR::IrData DualCabIR::builtinCabinet(int builtinPresetIndex) {
@@ -711,7 +696,7 @@ void DualCabIR::Engine::process(juce::AudioBuffer<float>& buffer, int count, flo
 // JUCE normalises the energy of a file at the host rate, like the built-in IRs of the old law. Above 48 kHz the new law
 // takes what JUCE has made of the file, trimmed and resampled, and gives it the gain it has at 48 kHz.
 std::unique_ptr<juce::dsp::Convolution> DualCabIR::buildFixed(const IrData& ir, int blockSize) {
-    if (ir.fromFile && ir.levelLaw == LevelLaw::rate && levelLawMatters(sampleRate_)) {
+    if (ir.fromFile && levelLawMatters(sampleRate_)) {
         constexpr int kProbeBlock = 1024; // the fastest for IRs of 40 to 500 ms
         const int numChannels = std::min(ir.buffer.getNumChannels(), 2);
         IrData made;
@@ -769,8 +754,6 @@ juce::AudioBuffer<float> DualCabIR::readOut(std::unique_ptr<juce::dsp::Convoluti
 
 void DualCabIR::publishLocked(CabUnit& cab, IrData&& data) {
     cab.source = std::move(data);
-    if (cab.source.fromFile)
-        cab.source.levelLaw = levelLaw_.load(); // under loadMutex, like those of a built-in IR
     cab.voicing.store(cab.source.voicing, std::memory_order_relaxed);
     if (!prepared_) {
         cab.hasIr = true;
@@ -997,30 +980,6 @@ void DualCabIR::loadBuiltinIR(int cabIndex, int builtinPresetIndex) {
     std::lock_guard<std::mutex> loadLock(cab.loadMutex);
     loadBuiltinLocked(cab, builtinPresetIndex);
     ++cab.revision;
-}
-
-// Every slot reads the laws under its loadMutex: a pick made at the same time is either seen here or built with them.
-void DualCabIR::applyLaws() {
-    for (auto& cab : cabs_) {
-        std::lock_guard<std::mutex> loadLock(cab.loadMutex);
-        if (!prepared_ || cab.source.buffer.getNumSamples() == 0)
-            continue; // before prepare(): it builds everything itself
-        const bool sameLevel = !levelLawMatters(sampleRate_) || cab.source.levelLaw == levelLaw_.load();
-        if (cab.source.fromFile) {
-            if (sameLevel)
-                continue;
-            publishLocked(cab, IrData(cab.source));
-        } else {
-            const int preset = [&cab] {
-                std::lock_guard<std::mutex> lock(cab.infoMutex);
-                return cab.info.builtinPreset;
-            }();
-            if (sameLevel && (preset != 0 || cab.source.cleanLaw == cleanLaw_.load()))
-                continue;
-            publishLocked(cab, builtinCabinet(preset));
-        }
-        ++cab.revision;
-    }
 }
 
 // A pick without a file is the newest one: files still queued for this slot must not land on top of it.

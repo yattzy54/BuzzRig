@@ -1139,41 +1139,7 @@ target_link_libraries(buzzrig_drive_chain_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
-# OD law markers in the saved state (v3 card 07-od-small-signal).
-add_executable(buzzrig_od_state_test tests/buzzrig_od_state_test.cpp)
-target_include_directories(buzzrig_od_state_test PRIVATE
-    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
-target_compile_definitions(buzzrig_od_state_test PRIVATE
-    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
-target_link_libraries(buzzrig_od_state_test PRIVATE
-    BuzzRig
-    buzzrig_card_params
-    juce::juce_recommended_config_flags
-    juce::juce_recommended_warning_flags)
-
-# The built-in Clean cabinet and its state marker, in the real processor (v3 11-cln-cab).
-add_executable(buzzrig_cab_clean_law_test tests/buzzrig_cab_clean_law_test.cpp)
-target_include_directories(buzzrig_cab_clean_law_test PRIVATE
-    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
-target_compile_definitions(buzzrig_cab_clean_law_test PRIVATE
-    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
-target_link_libraries(buzzrig_cab_clean_law_test PRIVATE
-    BuzzRig
-    juce::juce_recommended_config_flags
-    juce::juce_recommended_warning_flags)
-
-# The level of the built-in cabinets above 48 kHz and its state marker, in the real processor (v3 11-cab-96k).
-add_executable(buzzrig_cab_level_law_test tests/buzzrig_cab_level_law_test.cpp)
-target_include_directories(buzzrig_cab_level_law_test PRIVATE
-    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
-target_compile_definitions(buzzrig_cab_level_law_test PRIVATE
-    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
-target_link_libraries(buzzrig_cab_level_law_test PRIVATE
-    BuzzRig
-    juce::juce_recommended_config_flags
-    juce::juce_recommended_warning_flags)
-
-# The built-in BUZZ after the MZero Overdrive and its state marker, engine and processor (v3 11-buzz-mzero).
+# The built-in BUZZ after the MZero Overdrive, engine and processor (v3 11-buzz-mzero).
 add_executable(buzzrig_buzz_mzero_test tests/buzzrig_buzz_mzero_test.cpp)
 target_include_directories(buzzrig_buzz_mzero_test PRIVATE
     $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
@@ -1184,7 +1150,7 @@ target_link_libraries(buzzrig_buzz_mzero_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
-# Four different built-in amps and the LEAD law with its state marker, engine and processor (v3 11-amp-voices).
+# Four different built-in amps and the singing LEAD, engine and processor (v3 11-amp-voices).
 add_executable(buzzrig_amp_voices_test tests/buzzrig_amp_voices_test.cpp)
 target_include_directories(buzzrig_amp_voices_test PRIVATE
     $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)

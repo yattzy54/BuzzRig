@@ -52,10 +52,10 @@ Rendered render(double sr, const std::vector<int>& blocks, int mode, Source sour
         p->setValueNotifyingHost(p->convertTo0to1(v));
     };
     proc->setPlayConfigDetails(channels, channels, sr, maxBlock);
-    for (const char* id : {P::kPreFxSecOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kOctOn, P::kInputGain, P::kOutputGain})
+    for (const char* id : {P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kOctOn, P::kInputGain, P::kOutputGain})
         set(id, 0.0f);
     set(P::kGateThresh, -96.0f);
-    set(P::kPitchSecOn, 1.0f);
+    set(P::kSecPitchOn, 1.0f);
     set(P::kWowOn, 1.0f);
     set(P::kWowMode, static_cast<float>(mode));
     set(P::kWowMix, 100.0f);

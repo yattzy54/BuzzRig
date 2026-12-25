@@ -861,7 +861,7 @@ juce::String BuzzRigEditor::sectionTip(BuzzRigProcessor::Area area) const {
     const juce::String name = area == Area::PreFx ? "PRE-FX" : area == Area::Pitch ? "PITCH" : area == Area::Drive ? "DRIVE" : "MOD";
     const juce::String content = area == Area::PreFx ? "Compressor, Trance Gate" : area == Area::Pitch ? "Bend, OCT, SUB, AIR"
                                : area == Area::Drive ? "Pedal NAM, Grit, OD, Dirt, Fuzz, Saw"
-                               : processor_.hasPreEqOwnSwitch() ? "Phaser, Flanger, Chorus" : "Phaser, Flanger, Chorus, Pre-EQ";
+                               : "Phaser, Flanger, Chorus";
     return name + " section on / off: " + content;
 }
 
@@ -882,18 +882,15 @@ void BuzzRigEditor::setupSectionButton(juce::Component& parent, juce::TextButton
     registerLearnable(btn, ids.own);
 
     auto* own = processor_.getAPVTS().getParameter(ids.own);
-    auto* shared = processor_.getAPVTS().getParameter(ids.shared);
-    auto refresh = [&btn, name, own, shared](float) { // the raw APVTS values may still be the old ones in this callback
-        const bool pairOn = shared->getValue() >= 0.5f;
-        btn.setToggleState(pairOn && own->getValue() >= 0.5f, juce::dontSendNotification);
+    auto refresh = [&btn, name, own](float) {
+        btn.setToggleState(own->getValue() >= 0.5f, juce::dontSendNotification);
         btn.setButtonText(name);
     };
     btn.onClick = [this, &btn, area, refresh] {
         processor_.setSectionOn(area, btn.getToggleState());
         refresh(0.0f);
     };
-    for (auto* prm : {own, shared})
-        sectionAttachments_.push_back(std::make_unique<juce::ParameterAttachment>(*prm, refresh));
+    sectionAttachments_.push_back(std::make_unique<juce::ParameterAttachment>(*own, refresh));
     refresh(0.0f);
 }
 
@@ -930,14 +927,7 @@ void BuzzRigEditor::connectSegments(EffectCard::Segments& control, const char* p
     registerLearnable(control, paramId);
 }
 
-// 10-eq-bypass: what the texts say about MOD and the Pre-EQ follows the law of the rig that plays.
-void BuzzRigEditor::refreshPreEqLaw() {
-    const bool own = processor_.hasPreEqOwnSwitch();
-    if (std::exchange(preEqOwnShown_, own) == own) return;
-    preEqOnBtn_.setTooltip(tips::forControl(own ? "preEqOwn" : "preEqLinked"));
-    modSecBtn_.setTooltip(sectionTip(BuzzRigProcessor::Area::Mod));
-    navBar_.setPreEqInMod(!own);
-}
+void BuzzRigEditor::refreshPreEqLaw() {}
 
 // A card that a section switch holds says so, whatever its own control says.
 void BuzzRigEditor::showCard(EffectCard& card, bool sectionRuns, bool on) {

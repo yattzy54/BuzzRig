@@ -214,7 +214,7 @@ void warmUpSilent(BuzzRigProcessor& p, int block, int blocks) {
 
 // Everything but the cabinet out of the way (the gate threshold at its minimum).
 void isolateCab(BuzzRigProcessor& p) {
-    for (const char* id : {"ampSecOn", "preFxSecOn", "pitchSecOn", "eqSecOn", "postFxSecOn", "gateThresh"})
+    for (const char* id : {"ampSecOn", "secPreFxOn", "secPitchOn", "secDriveOn", "secModOn", "eqSecOn", "postFxSecOn", "gateThresh"})
         p.getAPVTS().getParameter(id)->setValueNotifyingHost(0.0f);
 }
 
@@ -268,7 +268,7 @@ Out matrixCase(const std::string& label, const std::function<std::unique_ptr<Buz
 
 // Nothing but the amp section.
 void isolateAmp(BuzzRigProcessor& p) {
-    for (const char* id : {"cabSecOn", "preFxSecOn", "pitchSecOn", "eqSecOn", "postFxSecOn", "gateThresh"})
+    for (const char* id : {"cabSecOn", "secPreFxOn", "secPitchOn", "secDriveOn", "secModOn", "eqSecOn", "postFxSecOn", "gateThresh"})
         p.getAPVTS().getParameter(id)->setValueNotifyingHost(0.0f);
 }
 

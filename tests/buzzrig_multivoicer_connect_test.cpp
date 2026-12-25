@@ -134,7 +134,7 @@ struct Rig {
         }
         set(p, P::kDoublerOn, 0.0f);
         if (bare)
-            for (auto* id : {P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn}) set(p, id, 0.0f);
+            for (auto* id : {P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn}) set(p, id, 0.0f);
         set(p, P::kStereoIn, 1.0f);
         set(p, P::kGateThresh, -96.0f);
         if (setup) setup(p);
@@ -261,7 +261,7 @@ double difference(const std::vector<float>& a, const std::vector<float>& b, size
     return worst;
 }
 const Setup kFull = [](BuzzRigProcessor& p) {
-    for (auto* id : {P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kOdOn, P::kDlyOn, P::kRevOn}) set(p, id, 1.0f);
+    for (auto* id : {P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kOdOn, P::kDlyOn, P::kRevOn}) set(p, id, 1.0f);
     set(p, P::kAmpOutput, -18.0f);
 };
 Setup both(Setup a, Setup b) { return [=](BuzzRigProcessor& p) { a(p); b(p); }; }

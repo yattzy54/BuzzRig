@@ -27,6 +27,14 @@ void operator delete(void* p, std::size_t) noexcept { std::free(p); }
 void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 
 using namespace buzzrig::multivoice;
+
+static int harmonyNote(int played, int key, Scale scale, Mode mode, int voice) noexcept {
+    if (voice >= 2)
+        return voice == 2 ? played + 12 : played - 12;
+    const int step = voice == 0 ? 2 : 4;
+    return mode == Mode::Chordal ? played + scaleSemitones(scale)[static_cast<size_t>(step)]
+                                 : diatonicNote(played, key, scale, step);
+}
 using buzzrig::satellite::MultivoicerSatelliteEditor;
 using buzzrig::satellite::MultivoicerSatelliteProcessor;
 
@@ -537,16 +545,8 @@ static void setValue(MultivoicerSatelliteProcessor& p, const char* id, float phy
     hp->setValueNotifyingHost(hp->convertTo0to1(physical));
 }
 
-// 20-voice-edit: a state without voiceLaw, as older versions wrote it: VOICES counts the voices.
-static void useOldVoiceLaw(MultivoicerSatelliteProcessor& s) {
-    juce::MemoryBlock state;
-    juce::AudioProcessor::copyXmlToBinary(juce::XmlElement("MULTIVOICER_SATELLITE"), state);
-    s.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
-}
-
 static void testProcessor(const char* snapshot) {
     MultivoicerSatelliteProcessor proc;
-    useOldVoiceLaw(proc); // own voices: buzzrig_voice_edit_test
     check(proc.getLatencySamples() == 511, "PDC after construction: " + std::to_string(proc.getLatencySamples()));
     proc.setPlayConfigDetails(2, 2, 48000.0, 512);
     proc.prepareToPlay(48000.0, 512);

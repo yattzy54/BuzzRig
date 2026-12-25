@@ -5,7 +5,7 @@
 // no drive around it, so it selects nothing here; BuzzRig will use Multivoicer::processSlot().
 // MIDI input is sample accurate. State: APVTS XML. Preset exchange: card JSON.
 // Voice law (20-voice-edit): a new instance has own voices (interval, level, panorama, switch); a state or a preset
-// without voiceLaw="own" sounds as before and VOICES counts its voices. editVoices() converts on the user's request.
+// Each voice has its own switch, interval, level, pan, detune and delay.
 // Header-only; the target must link polypitch_dsp and buzzrig_card_params.
 #pragma once
 
@@ -57,20 +57,8 @@ public:
     const multivoice::Multivoicer& core() const noexcept { return *core_; }
 
     multivoice::Params currentParams() const noexcept { return readParams(false); }
-    bool hasOwnVoices() const noexcept { return ownVoices_.load(std::memory_order_acquire); }
-    // Message thread. An old state gets own voices that sound the same; VOICES no longer acts from here on.
-    void editVoices() {
-        if (hasOwnVoices())
-            return;
-        const auto desc = card::multivoicerVoicesDesc();
-        const auto voices = multivoice::toOwnVoices(readParams(false));
-        for (size_t i = 0; i < desc.params.size(); ++i) {
-            const auto field = static_cast<int>(i % card::kVoiceFields);
-            writeParameter(desc.params[i].id, MultivoicerStage::rawOf(voices[i / card::kVoiceFields], field));
-        }
-        ownVoices_.store(true, std::memory_order_release);
-        updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
-    }
+    bool hasOwnVoices() const noexcept { return true; }
+    void editVoices() {}
 
     const juce::String getName() const override { return "Multivoicer"; }
     void prepareToPlay(double sampleRate, int) override {
@@ -99,8 +87,6 @@ public:
     juce::AudioProcessorEditor* createEditor() override; // defined in MultivoicerSatelliteEditor.h
     bool hasEditor() const override { return true; }
 
-    // Preset exchange: {"schemaVersion":1,"module":"multivoicer","params":{...},"assets":[],"voiceLaw":"own"}, without
-    // voiceLaw for the old law. Message thread only.
     juce::String exportPresetJson() const {
         const auto desc = card::multivoicerFullDesc();
         auto info = card::multivoicerRegisterOptions("", 1).info;
@@ -109,26 +95,15 @@ public:
         for (size_t i = 0; i < desc.params.size(); ++i)
             c.values[i] = card::hostRawToCardValue(desc.params[i], info[i],
                                                    (i < raw_.size() ? raw_[i] : voiceRaw_[i - raw_.size()])->load());
-        const auto json = card::serializeCard(c, desc);
-        if (!hasOwnVoices())
-            return json;
-        const auto root = juce::JSON::parse(json);
-        root.getDynamicObject()->setProperty(card::kVoiceLaw, card::kVoiceLawOwn);
-        return juce::JSON::toString(root, true);
+        return card::serializeCard(c, desc);
     }
     // Validates the whole card first; on any error nothing is applied and `error` is filled.
     bool importPresetJson(const juce::String& json, std::string& error) {
         const auto desc = card::multivoicerFullDesc();
         const auto r = card::parseCard(json, desc);
         if (! r.ok) { error = r.error; return false; }
-        const auto law = juce::JSON::parse(json).getProperty(card::kVoiceLaw, juce::var());
-        if (! law.isVoid() && ! (law.isString() && law.toString() == card::kVoiceLawOwn)) {
-            error = "unknown voiceLaw";
-            return false;
-        }
         for (size_t i = 0; i < desc.params.size(); ++i)
             writeParameter(desc.params[i].id, static_cast<float>(r.card.values[i]));
-        ownVoices_.store(! law.isVoid(), std::memory_order_release);
         error.clear();
         return true;
     }
@@ -138,25 +113,14 @@ public:
     const juce::String getProgramName(int) override { return {}; }
     void changeProgramName(int, const juce::String&) override {}
     void getStateInformation(juce::MemoryBlock& dest) override {
-        if (auto xml = apvts_.copyState().createXml()) {
-            if (hasOwnVoices())
-                xml->setAttribute(card::kVoiceLaw, card::kVoiceLawOwn);
+        if (auto xml = apvts_.copyState().createXml())
             copyXmlToBinary(*xml, dest);
-        }
     }
     void setStateInformation(const void* data, int size) override {
         if (auto xml = getXmlFromBinary(data, size))
             if (xml->hasTagName(apvts_.state.getType())) {
-                const bool own = xml->getStringAttribute(card::kVoiceLaw) == card::kVoiceLawOwn;
-                xml->removeAttribute(card::kVoiceLaw);
                 auto tree = juce::ValueTree::fromXml(*xml);
-                // APVTS may retain a live value when an older XML has no node for it.
-                for (const auto& field : card::multivoicerVoicesDesc().params)
-                    if ((field.id.ends_with("_detune") || field.id.ends_with("_delay"))
-                        && !tree.getChildWithProperty("id", juce::String(field.id)).isValid())
-                        tree.appendChild(juce::ValueTree("PARAM", {{"id", juce::String(field.id)}, {"value", 0.0f}}), nullptr);
                 apvts_.replaceState(tree);
-                ownVoices_.store(own, std::memory_order_release);
                 loaded_.store(true, std::memory_order_release);
                 // setLatencySamples() announces only a change. The PDC does not depend on the state, so an unchanged
                 // value is announced here: AU hosts register their latency listener after construction (as Chug).
@@ -188,7 +152,6 @@ private:
         p.humanize = static_cast<multivoice::Humanize>(n(6));
         p.bypass = hostBypass || v(7) >= 0.5f;
         p.position = static_cast<multivoice::Position>(n(8));
-        p.ownVoices = ownVoices_.load(std::memory_order_acquire);
         for (size_t k = 0; k < p.voice.size(); ++k) {
             auto f = [this, k](size_t field) { return voiceRaw_[k * card::kVoiceFields + field]->load(std::memory_order_relaxed); };
             p.voice[k] = MultivoicerStage::voiceFromRaw(f(0), f(1), f(2), f(3), f(4), f(5), f(6));
@@ -233,7 +196,6 @@ private:
     std::array<std::atomic<float>*, 9> raw_{};
     std::array<std::atomic<float>*, card::kVoiceCount * card::kVoiceFields> voiceRaw_{};
     std::atomic<bool> loaded_{false};
-    std::atomic<bool> ownVoices_{true};
     std::unique_ptr<multivoice::Multivoicer> core_ = std::make_unique<multivoice::Multivoicer>();
 };
 

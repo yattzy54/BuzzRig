@@ -117,7 +117,7 @@ void load(BuzzRigProcessor& p, const juce::MemoryBlock& m) {
     settle(p);
 }
 void cabChain(BuzzRigProcessor& p) {
-    for (const char* id : {P::kAmpSecOn, P::kPreFxSecOn, P::kPitchSecOn, P::kEqSecOn, P::kPostFxSecOn}) set(p, id, 0.0f);
+    for (const char* id : {P::kAmpSecOn, P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kEqSecOn, P::kPostFxSecOn}) set(p, id, 0.0f);
     set(p, P::kGateThresh, -96.0f);
 }
 

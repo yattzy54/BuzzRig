@@ -46,7 +46,7 @@ static double getPlain(juce::AudioProcessorValueTreeState& a, const char* id) {
 // Everything off except EQ / Amp / Cab / Post-FX sections; Delay + Reverb + Doubler as requested.
 static void setup(juce::AudioProcessorValueTreeState& a, int eqMode, bool dbl, bool fx, bool stereoIn, bool layoutStudio) {
     const std::pair<const char*, double> v[] = {
-        {P::kPitchSecOn, 0}, {P::kPreFxSecOn, 0}, {P::kAmpSecOn, 1}, {P::kEqSecOn, 1}, {P::kCabSecOn, 1}, {P::kPostFxSecOn, 1},
+        {P::kSecPreFxOn, 0}, {P::kSecPitchOn, 0}, {P::kSecDriveOn, 0}, {P::kSecModOn, 0}, {P::kAmpSecOn, 1}, {P::kEqSecOn, 1}, {P::kCabSecOn, 1}, {P::kPostFxSecOn, 1},
         {P::kWowOn, 0}, {P::kOctOn, 0}, {P::kOdOn, 0}, {P::kDrtOn, 0}, {P::kPhsrOn, 0}, {P::kChrOn, 0}, {P::kGrindOn, 0},
         {P::kGateThresh, -96.0}, {P::kTranspose, 0}, {P::kChug, 0}, {P::kTunerMute, 0}, {P::kInputGain, 0}, {P::kOutputGain, 0},
         {P::kEqMode, static_cast<double>(eqMode)}, {P::kDlyOn, fx ? 1 : 0}, {P::kRevOn, fx ? 1 : 0},

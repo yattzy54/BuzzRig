@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# DEPRECATED (24-legacy-remove, R96): historical script referencing removed driveLayout/driveSel parameters.
 """Old build (driveLayout) against the chain: pedals alone, the old LEGACY pairs, 18 programs, factory state.
 
 python3 07-drive-chain-compare.py BASE CANDIDATE DI.wav WORKDIR

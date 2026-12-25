@@ -79,7 +79,7 @@ struct Rig {
             layout.getChannelSet(false, 0) = juce::AudioChannelSet::mono();
             if (!p.setBusesLayout(layout)) check(false, "mono bus layout accepted");
         }
-        for (auto* id : {P::kPitchSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kDoublerOn}) set(p, id, 0.0f);
+        for (auto* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kDoublerOn}) set(p, id, 0.0f);
         for (int k = 0; k < 4; ++k) set(p, kPedals[k], k == pedal ? 1.0f : 0.0f);
         set(p, P::kStereoIn, 1.0f);
         set(p, P::kGateThresh, -96.0f);
@@ -301,7 +301,7 @@ int main() {
             set(r.p, P::kHm2On, b % 60 < 40 ? 1.0f : 0.0f);
             set(r.p, kPedals[b / 17 % 4], b / 68 % 2 ? 1.0f : 0.0f);
             set(r.p, P::kSecDriveOn, b % 90 < 70 ? 1.0f : 0.0f);
-            set(r.p, P::kPreFxSecOn, b % 200 < 180 ? 1.0f : 0.0f);
+            set(r.p, P::kSecDriveOn, b % 200 < 180 ? 1.0f : 0.0f);
             knobs(r.p, static_cast<float>(b % 101), static_cast<float>(b * 7 % 101), static_cast<float>(b * 13 % 101), static_cast<float>(b * 3 % 101));
             r.run(b % 5 ? 64 : 900);
         }

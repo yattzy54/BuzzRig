@@ -82,15 +82,11 @@ inline constexpr const char* kFuzzLevel    = "fuzzLevel";    // -18..+18 dB
 inline constexpr const char* kDoublerLayout = "doublerLayout"; // 0 Legacy (after Cab), 1 Studio (last, after Delay/Reverb)
 
 // Section bypasses
-inline constexpr const char* kPitchSecOn   = "pitchSecOn";
-inline constexpr const char* kPreFxSecOn   = "preFxSecOn";
 inline constexpr const char* kAmpSecOn     = "ampSecOn";
 inline constexpr const char* kEqSecOn      = "eqSecOn";
 inline constexpr const char* kCabSecOn     = "cabSecOn";
 inline constexpr const char* kPostFxSecOn  = "postFxSecOn";
-// 24-sections: pitchSecOn covers PRE-FX (Compressor, Trance Gate) and PITCH (WOW, OCT); preFxSecOn covers DRIVE (Pedal NAM and
-// the drive pedals) and MOD (Phaser, Flanger, Chorus; in old rigs Pre-EQ too, see hasPreEqOwnSwitch()). Both keep working for old
-// projects and their automation. Each of the four sections also has its own switch, on by default, and runs while both are on.
+// Each of the four sections has its own switch, on by default.
 inline constexpr const char* kSecPreFxOn   = "secPreFxOn";
 inline constexpr const char* kSecPitchOn   = "secPitchOn";
 inline constexpr const char* kSecDriveOn   = "secDriveOn";
@@ -379,7 +375,6 @@ inline constexpr const char* kGlitchSeed   = "glitch_seed";
 inline constexpr const char* kMvPrefix   = "mv_";
 inline constexpr const char* kMvKey      = "mv_key";
 inline constexpr const char* kMvScale    = "mv_scale";
-inline constexpr const char* kMvVoices   = "mv_voices";
 inline constexpr const char* kMvDetune   = "mv_detune";
 inline constexpr const char* kMvMix      = "mv_mix";
 inline constexpr const char* kMvMode     = "mv_mode";
@@ -753,21 +748,15 @@ public:
     MultivoicerStage::Notes getMultivoicerNotes() const noexcept { return multivoicer_.notes(); }
     bool isMultivoicerKeyHeld(int note) const noexcept { return multivoicer_.isKeyHeld(note); }
     GrainCloudStage::Params readCloudParameters() const noexcept; // 25-cloud
-    // 24-sections: PreFx, Pitch, Drive, Mod only. On = own switch and the switch shared by the pair (see kSecPreFxOn).
-    struct SectionIds { const char* own; const char* shared; const char* siblingOwn; };
+    // PreFx, Pitch, Drive, Mod only. Each section has its own switch.
+    struct SectionIds { const char* own; };
     static SectionIds sectionIds(Area area) noexcept;
     bool isSectionOn(Area area) const noexcept;
-    // 10-eq-bypass: the Pre-EQ follows preEqOn only. false: a rig saved before that, where it also goes off with MOD (own switch or
-    // that of the pair). Not a host parameter: root attribute "preEqLaw"="own" of the state, absent = false. New rigs and programs: true.
-    bool hasPreEqOwnSwitch() const noexcept { return preEqOwnSwitch_.load(std::memory_order_relaxed); }
-    bool isPreEqOn() const noexcept { return getBool(param::kPreEqOn) && (hasPreEqOwnSwitch() || isSectionOn(Area::Mod)); }
-    // 13-fx-tails (R91): switched off, by its button or with POST-FX, the Delay, the Reverse Delay, the Reverb and the Shimmer ring out.
-    // false: a rig saved before that, where OFF cuts them. As above: root attribute "fxTailLaw"="ring", absent = false.
-    bool hasRingingFxTails() const noexcept { return fxTailsRing_.load(std::memory_order_relaxed); }
+    bool isPreEqOn() const noexcept { return getBool(param::kPreEqOn); }
     // Those that are off and still heard, any thread.
     enum : int { kDelayRings = 1, kReverseDelayRings = 2, kReverbRings = 4, kShimmerRings = 8 };
     int getRingingFx() const noexcept { return getBool(param::kTunerMute) ? 0 : fxRinging_.load(std::memory_order_relaxed); } // the mute drops them
-    // Message thread. Switches this section only: if the shared switch is off, turning one section on leaves the other off.
+    // Message thread.
     void setSectionOn(Area area, bool on);
     // User presets: the whole rig (parameters and NAM/IR references) in one XML file. MIDI Learn and the window
     // scale belong to the project and are kept. Returns an empty string on success; a rejected file changes nothing.
@@ -968,7 +957,6 @@ private:
     struct PresetBase {
         juce::String name;
         std::vector<float> values; // normalised, in the order of getParameters()
-        juce::StringArray laws;
         NamAmpEngine::PedalOrder pedalOrder{};
         SlotContents slots;
     };
@@ -1129,12 +1117,9 @@ private:
     template <typename Run>
     void runSwitched(juce::AudioBuffer<float>& buffer, SectionFade& fade, bool on, float warmupMs, Run&& run);
     SectionFade modFade_;
-    bool drivePairWasOn_ = false; // 07-od-stale: preFxSecOn in the previous block
     bool wasSilenced_ = false;    // 24-mute-stale: the same for tunerMute
     void forgetAudio() noexcept;
     PreEq preEq_;                 // 10-eq-connect
-    std::atomic<bool> preEqOwnSwitch_{true};
-    std::atomic<bool> fxTailsRing_{true};
     std::atomic<int> fxRinging_{0};
     int preEqRunSamples_ = 0;     // > 0 while it runs: it is on, or its 15 ms bypass fade is still going
     void processPreEq(juce::AudioBuffer<float>& buffer, bool on) noexcept;
@@ -1280,13 +1265,6 @@ private:
 
     // Offline-safe atomic overrides for NAM/IR loader side-effects (-1 = use APVTS, 0 = off, 1 or kOnByProgram = on)
     static constexpr int kOnByProgram = 2;
-    // DRT Filter law: false = RAT RC low-pass (07-drt-filter, new instances and states saved by this build),
-    // true = pre-07 2nd-order filter. Not a host parameter: root attribute "drtFilterLaw"="rc" in the saved state marks
-    // the new law, every older state lacks it and so keeps its sound (also across re-saves). Written on the message thread.
-    std::atomic<bool> drtLegacyFilter_{false};
-    // OD state markers distinguish the original low-pass, the Tone bank and
-    // the feedback clipper. Fresh instances use the feedback law.
-    std::atomic<OverdrivePedal::Law> odLaw_{OverdrivePedal::Law::feedback};
     std::atomic<int> ampUseNamOverride_{-1};
     std::array<std::atomic<int>, NamAmpEngine::kNumPedals> pedalNamOnOverride_{-1, -1, -1, -1};
     struct PedalNamRaw { std::atomic<float> *on = nullptr, *in = nullptr, *out = nullptr; };

@@ -124,16 +124,9 @@ struct Host {
     }
 };
 
-// 20-voice-edit: a state without voiceLaw, as older versions wrote it: VOICES counts the voices.
-void useOldVoiceLaw(MultivoicerSatelliteProcessor& s) {
-    juce::MemoryBlock state;
-    juce::AudioProcessor::copyXmlToBinary(juce::XmlElement("MULTIVOICER_SATELLITE"), state);
-    s.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
-}
-
+// 20-voice-edit: own voices are always active.
 void satellite(const mvc::Params& p, double sr, const Buf& x, const std::vector<Midi>& midi, bool mono, Buf (&y)[2]) {
     MultivoicerSatelliteProcessor s;
-    useOldVoiceLaw(s);
     if (mono) {
         auto layout = s.getBusesLayout();
         layout.getChannelSet(true, 0) = layout.getChannelSet(false, 0) = juce::AudioChannelSet::mono();
@@ -166,22 +159,22 @@ void parameters() {
     buzzrig::card::ParamList list;
     std::string error;
     const bool ok = MultivoicerStage::append(list, "mv_", 7, error);
-    const char* ids[] = {"mv_key", "mv_scale", "mv_voices", "mv_detune", "mv_mix", "mv_mode", "mv_humanize", "mv_bypass", "mv_position"};
-    const float defaults[] = {8, 1, 3, 15, 45, 0, 1, 1, 1};
+    const char* ids[] = {"mv_key", "mv_scale", "mv_detune", "mv_mix", "mv_mode", "mv_humanize", "mv_bypass", "mv_position"};
+    const float defaults[] = {8, 1, 15, 45, 0, 1, 1, 1};
     std::string wrong;
-    for (std::size_t i = 0; i < std::min<std::size_t>(9, list.size()); ++i) {
+    for (std::size_t i = 0; i < std::min<std::size_t>(8, list.size()); ++i) {
         auto* p = dynamic_cast<juce::RangedAudioParameter*>(list[i].get());
         if (p == nullptr || p->paramID != ids[i] || p->getVersionHint() != 7 || !p->getName(99).startsWith("MULTIVOICER ")
             || std::abs(p->convertFrom0to1(p->getDefaultValue()) - defaults[i]) > 1.0e-4f)
             wrong += std::string(ids[i]) + " ";
     }
-    check(ok && error.empty() && list.size() == 9 && wrong.empty(), "P1 nine parameters, prefix, names, defaults, bypassed", error + wrong);
-    const float raw[] = {3, 2, 4, 21.5f, 63, 2, 2, 0, 0};
+    check(ok && error.empty() && list.size() == 8 && wrong.empty(), "P1 eight parameters, prefix, names, defaults, bypassed", error + wrong);
+    const float raw[] = {3, 2, 21.5f, 63, 2, 2, 0, 0};
     const auto p = MultivoicerStage::snapshot([&](const char* id) {
-        for (int i = 0; i < 9; ++i) if (std::string(id) == ids[i]) return raw[i];
+        for (int i = 0; i < 8; ++i) if (std::string(id) == ids[i]) return raw[i];
         return -1.0f;
     });
-    check(p.key == 3 && p.scale == mvc::Scale::Dorian && p.voices == 4 && p.detuneCents == 21.5f && p.mixPct == 63.0f
+    check(p.key == 3 && p.scale == mvc::Scale::Dorian && p.detuneCents == 21.5f && p.mixPct == 63.0f
               && p.mode == mvc::Mode::Midi && p.humanize == mvc::Humanize::High && !p.bypass && p.position == Position::Pre,
           "P2 snapshot() reads each of them");
 }
@@ -339,7 +332,7 @@ void transpose() {
             for (const int played : {52, 57, 61}) {
                 mvc::Params p = on();
                 p.key = key;
-                p.voices = 4;
+                p.voice[3].on = true;
                 Host h(sr, 512, p);
                 h.transpose = t;
                 h.feed(sine(hz(played), sr, n), sine(hz(played + t), sr, n));
@@ -348,7 +341,7 @@ void transpose() {
                 ++cases;
                 bool ok = notes.played == played + t;
                 for (int k = 0; k < 4; ++k)
-                    ok = ok && notes.voice[size_t(k)] == mvc::harmonyNote(played + t, key, p.scale, p.mode, k);
+                    ok = ok && notes.voice[size_t(k)] == mvc::targetNote(played + t, p, p.mode, k);
                 if (!ok) wrong += std::to_string(t) + "/" + std::to_string(key) + "/" + std::to_string(played) + " ";
             }
     check(wrong.empty(), "T1 Diatonic under Transpose: " + std::to_string(cases) + " cases, harmony of the sounding note", wrong);

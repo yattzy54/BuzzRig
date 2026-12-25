@@ -40,7 +40,7 @@ for c, o in old.items():
     if n["state"] != o["state"]:
         h = load(c, n["state"])[2]; ok = h == head(n["state"]); bad += not ok; print(f"{'PASS' if ok else 'FAIL'}  U4 {n['name']}, новое состояние: пометки {[a for a in h if '=' in a]}")
     ons = [k for k in get(o["state"]) if k.endswith("On")]
-    cases = {"по умолчанию": {}} | ({"Pitch Section выкл": dict(pitchSecOn=0), "Pre-FX Section выкл": dict(preFxSecOn=0), "всё выкл": dict.fromkeys(ons, 0)} if c == "BzRg" else {})
+    cases = {"по умолчанию": {}} | ({"DRIVE выкл": dict(secDriveOn=0), "PITCH выкл": dict(secPitchOn=0), "всё выкл": dict.fromkeys(ons, 0)} if c == "BzRg" else {})
     if c == "BzGr": cases |= {f"режим {m}, свои ручки": dict(mode=m, grind=31, low_cut=180, mid_boost=7, out_trim=-4, clip=m % 2) for m in range(3)}
     dflt = get(n["state"])
     for name, p in cases.items():

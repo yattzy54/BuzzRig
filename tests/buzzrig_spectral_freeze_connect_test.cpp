@@ -94,7 +94,7 @@ struct Rig {
     // bare: only the input stage, Transpose and POST-FX; otherwise the whole rig, Amp and Cab included.
     Rig(const Setup& setup, double rate = 48000.0, int size = 512, bool bare = true) : sr(rate), block(size) {
         set(p, P::kDoublerOn, 0.0f);
-        if (bare) for (auto* id : {P::kPreFxSecOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn}) set(p, id, 0.0f);
+        if (bare) for (auto* id : {P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kCabSecOn, P::kEqSecOn}) set(p, id, 0.0f);
         set(p, P::kStereoIn, 1.0f);
         set(p, P::kGateThresh, -96.0f);
         if (setup) setup(p);

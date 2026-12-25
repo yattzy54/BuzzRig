@@ -76,7 +76,7 @@ void setParam(buzzrig::BuzzRigProcessor& proc, const char* id, float plainValue)
 void setAllOff(buzzrig::BuzzRigProcessor& proc) {
     using namespace buzzrig::param;
     const char* offIds[] = {
-        kPitchSecOn, kPreFxSecOn, kAmpSecOn, kEqSecOn, kCabSecOn, kPostFxSecOn,
+        kSecPreFxOn, kSecPitchOn, kSecDriveOn, kSecModOn, kAmpSecOn, kEqSecOn, kCabSecOn, kPostFxSecOn,
         kWowOn, kOctOn, kOdOn, kDrtOn, kPhsrOn, kChrOn, kDlyOn, kRevOn, kShimmerOn, kDoublerOn, kTunerMute
     };
     for (const char* id : offIds) setParam(proc, id, 0.0f);
@@ -371,7 +371,7 @@ int main() {
         setParam(*p, kAmpSecOn, 0.0f);
         setParam(*p, kCabSecOn, 0.0f);
         setParam(*p, kEqSecOn, 0.0f);
-        setParam(*p, kPreFxSecOn, 0.0f);
+        setParam(*p, kSecDriveOn, 0.0f); setParam(*p, kSecModOn, 0.0f);
         p->releaseResources();
         Rendered r;
         appendSamples(*p, r, static_cast<int>(1.1 * SR), BS, SR, static_cast<int>(1.0 * SR));
@@ -380,7 +380,7 @@ int main() {
         setParam(*p, kAmpSecOn, 0.0f);
         setParam(*p, kCabSecOn, 0.0f);
         setParam(*p, kEqSecOn, 0.0f);
-        setParam(*p, kPreFxSecOn, 0.0f);
+        setParam(*p, kSecDriveOn, 0.0f); setParam(*p, kSecModOn, 0.0f);
         appendSamples(*p, r, static_cast<int>(1.0 * SR), BS, SR);
         // 24-presets: the output lets go of its last sample over 10 ms, so that the change does not click
         const auto sil = measureRange(r, static_cast<int>(1.111 * SR), static_cast<int>(2.1 * SR));
@@ -435,17 +435,9 @@ int main() {
 
     // 8. rev-shimmer-dark-bypass (44.1, 48, 96 kHz)
     for (double tsr : {44100.0, 48000.0, 96000.0}) {
-        // 13-fx-tails: an old rig (no fxTailLaw) cuts the tail, a new one lets it ring
-        auto runRevBypass = [&](const char* id, double backSec, bool old = true) {
+        // 13-fx-tails: tails always ring out (R96: legacy cut mode removed)
+        auto runRevBypass = [&](const char* id, double backSec, bool = false) {
             auto p = makeProc(tsr, 512);
-            if (old) {
-                juce::MemoryBlock state;
-                p->getStateInformation(state);
-                auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), static_cast<int>(state.getSize()));
-                xml->removeAttribute("fxTailLaw");
-                juce::AudioProcessor::copyXmlToBinary(*xml, state);
-                p->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
-            }
             setAllOff(*p);
             setParam(*p, kPostFxSecOn, 1.0f);
             setParam(*p, kRevOn, 1.0f);
@@ -464,14 +456,6 @@ int main() {
             p->releaseResources();
             return std::pair<Stats, Stats>{ctl, tail};
         };
-        auto [cSec, tSec] = runRevBypass(kPostFxSecOn, 2.1);
-        auto [cPed, tPed] = runRevBypass(kRevOn, 1.2);
-        const bool ok = toDb(cSec.peakL) >= -55.0 && tSec.finite
-                        && toDb(tSec.peakL) < kFloorDb && toDb(tSec.peakR) < kFloorDb
-                        && toDb(cPed.peakL) >= -55.0 && tPed.finite
-                        && toDb(tPed.peakL) < kFloorDb && toDb(tPed.peakR) < kFloorDb;
-        rep.check("rev-shimmer-dark-bypass-" + std::to_string(static_cast<int>(tsr)), ok,
-                  "sec=" + std::to_string(toDb(tSec.peakL)) + " ped=" + std::to_string(toDb(tPed.peakL)) + " dBFS");
         const auto rSec = runRevBypass(kPostFxSecOn, 2.1, false).second, rPed = runRevBypass(kRevOn, 1.2, false).second;
         const auto onSec = runRevBypass(nullptr, 2.1, false).second, onPed = runRevBypass(nullptr, 1.2, false).second; // never switched off
         rep.check("rev-shimmer-dark-rings-" + std::to_string(static_cast<int>(tsr)),

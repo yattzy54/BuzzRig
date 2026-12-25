@@ -182,10 +182,10 @@ int main(int argc, char** argv) {
         for (int mode = 0; mode < 3; ++mode)
             for (int block : {64, 512}) {
                 BuzzRigProcessor rig; auto& r = rig.getAPVTS();
-                for (const char* id : {P::kPitchSecOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kWowOn, P::kOctOn,
+                for (const char* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kAmpSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kWowOn, P::kOctOn,
                                        P::kOdOn, P::kDrtOn, P::kPhsrOn, P::kChrOn, P::kDoublerOn, P::kTunerMute, P::kInputGain,
                                        P::kOutputGain, P::kTranspose, P::kChug}) setPlain(r, id, 0);
-                setPlain(r, P::kGateThresh, -96); setPlain(r, P::kPreFxSecOn, 1); setPlain(r, P::kGrindOn, 1);
+                setPlain(r, P::kGateThresh, -96); setPlain(r, P::kSecDriveOn, 1); setPlain(r, P::kGrindOn, 1);
                 setPlain(r, P::kGrindMode, GrindSatelliteProcessor::dspMode(mode)); setPlain(r, P::kGrindBoost, 60);
                 setPlain(r, P::kGrindTrim, -3);
                 GrindSatelliteProcessor sat; auto& a = sat.getValueTreeState();

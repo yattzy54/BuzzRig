@@ -271,7 +271,7 @@ static std::unique_ptr<BuzzRigProcessor> makeRig(int sr, int channels, int hq, i
         check(rig->setBusesLayout(layout), "mono");
     }
     auto& s = rig->getAPVTS();
-    for (auto* id : {"preFxSecOn", "ampSecOn", "cabSecOn", "eqSecOn", "postFxSecOn", "synth_bypass",
+    for (auto* id : {"secDriveOn", "secModOn", "ampSecOn", "cabSecOn", "eqSecOn", "postFxSecOn", "synth_bypass",
                      "synth_osc_wave", "synth_resonance", "synth_env_mod"}) set(s, id, 0);
     set(s, "synth_mix", 100);
     set(s, "synth_sustain", 100);

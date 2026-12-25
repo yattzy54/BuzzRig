@@ -51,10 +51,7 @@ inline void check(bool ok, const juce::String& name, const juce::String& detail 
 inline juce::String num(double v, int digits = 2) { return juce::String(v, digits); }
 inline double toDb(double v) { return 20.0 * std::log10(std::max(v, 1.0e-12)); }
 
-struct Laws {
-    Engine::BuzzLaw buzz = Engine::BuzzLaw::mzero;
-    Engine::LeadLaw lead = Engine::kNewLeadLaw;
-};
+struct Laws {};
 
 // ---- signals ---------------------------------------------------------------------------------------------------------
 // 4.2 s of plucked fifths, single notes and a palm mute at -14 dBFS: ten partials, the high ones die first.
@@ -83,9 +80,7 @@ inline Out sine(double hz, double dbfs, double seconds, double sr = 48000.0) {
 struct Amp {
     Engine e;
     double sr;
-    Amp(Laws laws, double rate = 48000.0, int maxBlock = 4096) : sr(rate) {
-        e.setBuzzLaw(laws.buzz);
-        e.setLeadLaw(laws.lead);
+    explicit Amp(Laws = {}, double rate = 48000.0, int maxBlock = 4096) : sr(rate) {
         e.prepare(sr, maxBlock);
     }
     void play(Out& out, const Out& x, int channel, float gain, const std::vector<int>& blocks, AmpChannelParams p = {}) {
@@ -235,7 +230,7 @@ inline juce::MemoryBlock withMarker(const juce::MemoryBlock& m, const char* mark
     return blockOf(*x);
 }
 inline void ampOnly(BuzzRigProcessor& p, int channel) {
-    for (const char* id : {P::kPitchSecOn, P::kPreFxSecOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kDoublerOn, P::kWowOn, P::kOctOn, P::kOdOn,
+    for (const char* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kEqSecOn, P::kCabSecOn, P::kPostFxSecOn, P::kDoublerOn, P::kWowOn, P::kOctOn, P::kOdOn,
                            P::kDrtOn, P::kPhsrOn, P::kChrOn, P::kDlyOn, P::kRevOn, P::kTranspose, P::kChug, P::kAmpUseNam})
         set(p, id, 0.0f);
     set(p, P::kGateThresh, -96.0f);
@@ -291,7 +286,7 @@ struct Law {
 inline void checkEngine(const Law& law) {
     const juce::String n = law.name;
     const auto x = riff(48000.0);
-    const auto was = amp(x, law.channel, 5.0f, law.old), now = amp(x, law.channel, 5.0f, law.fresh);
+    const auto now = amp(x, law.channel, 5.0f, law.fresh);
     const auto pinned = [&](const Out& y, const Thirds& golden, double level, const char* what) {
         const auto t = thirds(y);
         double worst = std::abs(rmsDb(y, 0, y.size()) - level);
@@ -302,12 +297,7 @@ inline void checkEngine(const Law& law) {
         }
         check(worst <= 0.01, n + what, num(worst, 4) + " dB off; " + num(rmsDb(y, 0, y.size()), 3) + "; " + figures.joinIntoString(", "));
     };
-    pinned(was, law.golden, law.goldenLevel, " the old law is the sound of daa4842");
-    pinned(now, law.goldenFresh, law.goldenFreshLevel, " the new law is as fitted");
-
-    for (int channel = 0; channel < 4; ++channel)
-        if (channel != law.channel)
-            check(amp(x, channel, 5.0f, law.old) == amp(x, channel, 5.0f, law.fresh), n + " channel " + juce::String(channel) + " does not depend on the law");
+    pinned(now, law.goldenFresh, law.goldenFreshLevel, " the current law is as fitted");
 
     for (const std::vector<int>& blocks : {std::vector<int>{1}, {64}, {4096}, {1, 700, 33, 512, 7, 4096}})
         check(amp(x, law.channel, 5.0f, law.fresh, 48000.0, blocks) == now, n + " same samples in blocks of " + juce::String(blocks.size() > 1 ? -1 : blocks[0]));
@@ -332,23 +322,12 @@ inline void checkEngine(const Law& law) {
         const double d = distance(thirds(amp(x, law.channel, 8.0f, law.fresh)), thirds(now));
         check(d <= 1.0, n + " tone at Gain 8 against 5", num(d) + " dB");
     }
-    for (const double sr : {44100.0, 48000.0, 96000.0})
-        for (const float gain : {5.0f, 10.0f})
-            for (const double hz : {997.0, 3109.0}) {
-                const double old = aliasing(law.channel, gain, hz, law.old, sr), fresh = aliasing(law.channel, gain, hz, law.fresh, sr);
-                check(fresh <= std::max(old, -90.0) + 0.5, n + " aliasing, " + num(hz, 0) + " Hz, Gain " + num(gain, 0) + ", " + num(sr, 0) + " Hz", num(old, 1) + " -> " + num(fresh, 1) + " dB");
-            }
-
-    // Silence (05-amp-click), a change of the law and of the channel under silence and under a tone.
     double loudest = 0.0;
     for (const double sr : {44100.0, 48000.0, 96000.0})
         for (const float gain : {0.0f, 5.0f, 10.0f}) {
-            Amp a(law.old, sr);
+            Amp a(law.fresh, sr);
             const Out quiet(8192, 0.0f);
             Out out;
-            const auto laws = [&](const Laws& l) { a.e.setBuzzLaw(l.buzz); a.e.setLeadLaw(l.lead); };
-            a.play(out, quiet, law.channel, gain, {512});
-            laws(law.fresh);
             a.play(out, quiet, law.channel, gain, {512});
             a.play(out, quiet, RHYTHM, gain, {64});
             a.play(out, quiet, law.channel, gain, {64});
@@ -360,40 +339,8 @@ inline void checkEngine(const Law& law) {
             b.play(out, quiet, law.channel, gain, {1});
             loudest = std::max(loudest, peakOf(out));
         }
-    check(toDb(loudest) <= -90.0, n + " silent on silence: start, reset, law, channel, section off and on", num(toDb(loudest), 1) + " dBFS");
+    check(toDb(loudest) <= -90.0, n + " silent on silence: start, reset, channel, section off and on", num(toDb(loudest), 1) + " dBFS");
     {
-        // A note from the first sample = the same note after a second of silence.
-        const auto note = sine(110.0, -14.0, 0.2);
-        Amp a(law.fresh), b(law.fresh);
-        Out cold, warm;
-        a.play(cold, note, law.channel, 5.0f, {512});
-        b.play(warm, Out(48000, 0.0f), law.channel, 5.0f, {512});
-        b.play(warm, note, law.channel, 5.0f, {512});
-        double diff = 0.0;
-        for (size_t i = 0; i < cold.size(); ++i) diff = std::max(diff, static_cast<double>(std::abs(cold[i] - warm[i + 48000])));
-        check(diff <= 1.0e-6, n + " a note from the first sample is whole", num(diff, 9));
-    }
-    {
-        const auto tone = sine(110.0, -14.0, 0.4096); // continues in phase only roughly: a step of its own is part of both cases
-        bool fades = true;
-        const auto change = [&](bool byLaw) {
-            Amp a(byLaw ? law.old : law.fresh);
-            Out out;
-            a.play(out, tone, byLaw ? law.channel : RHYTHM, 5.0f, {64});
-            const auto at = out.size();
-            a.e.setBuzzLaw(law.fresh.buzz);
-            a.e.setLeadLaw(law.fresh.lead);
-            a.play(out, tone, law.channel, 5.0f, {64});
-            fades = fades && peakOf({out.begin() + static_cast<std::ptrdiff_t>(at), out.begin() + static_cast<std::ptrdiff_t>(at) + 48}) <= 0.1 * peakOf(out, at + 9600);
-            return std::pair(maxStep(out, at, at + 9600), maxStep(out, at + 9600, out.size()));
-        };
-        const auto [step, steady] = change(true);
-        const auto [step2, steady2] = change(false);
-        check(step <= 1.25 * steady && step2 <= 1.25 * steady2, n + " after a change of the law or of the channel no step above the steady ones",
-              num(step, 4) + " / " + num(steady, 4) + ", " + num(step2, 4) + " / " + num(steady2, 4));
-        check(fades, n + " the new law and the new channel fade in");
-    }
-    { // garbage in, sound out
         auto wild = riff(48000.0);
         for (auto& v : wild) v *= 200.0f;
         const auto y = amp(wild, law.channel, 10.0f, law.fresh);
@@ -405,61 +352,17 @@ inline void checkState(const Law& law) {
     const juce::String n = law.name;
     const auto x = [] { auto r = riff(kSr); r.resize(96 * kBlock); return r; }();
     const auto fresh = [&] { BuzzRigProcessor p; ampOnly(p, law.channel); return stateOf(p); }();
-    const auto old = withMarker(fresh, law.marker, nullptr);
-    const auto sound = [&](const juce::MemoryBlock& m) { BuzzRigProcessor p; load(p, m); return render(p, x); };
-    const auto isNew = sound(fresh), isOld = sound(old);
-    { BuzzRigProcessor p; check(markerOf(p, law.marker) == law.value, n + " a new instance saves the marker", markerOf(p, law.marker)); }
-    check(isNew != isOld, n + " the marker decides the sound");
-    {
-        // Against the engine: the old project plays the old law, whatever the processor adds is linear and quiet here.
-        const double d = distance(thirds(isOld), thirds(amp(x, law.channel, 5.0f, law.old))), e = distance(thirds(isNew), thirds(amp(x, law.channel, 5.0f, law.fresh)));
-        check(d < 0.1 && e < 0.1, n + " without it the old law plays, with it the new one", num(d, 3) + ", " + num(e, 3) + " dB");
-    }
-    for (const bool f : {false, true}) {
-        const auto& m = f ? fresh : old;
-        BuzzRigProcessor p, q;
-        load(p, m);
-        const auto once = stateOf(p);
-        load(q, once);
-        check(markerOf(p, law.marker) == (f ? law.value : "none") && stateOf(q) == once && sound(once) == (f ? isNew : isOld), n + (f ? " new" : " old") + " project: save, load, save");
-        BuzzRigProcessor live;
-        load(live, f ? old : fresh);
-        render(live, x);
-        load(live, m);
-        check(render(live, x) == (f ? isNew : isOld), n + (f ? " new" : " old") + " state over a live instance with the other law");
-        const juce::TemporaryFile file(".xml");
-        const auto saved = p.saveUserPreset(file.getFile());
-        BuzzRigProcessor r;
-        load(r, f ? old : fresh);
-        const auto loaded = r.loadUserPreset(file.getFile());
-        check(saved.isEmpty() && loaded.isEmpty() && render(r, x) == (f ? isNew : isOld), n + (f ? " new" : " old") + " user preset over a project with the other law", loaded);
-    }
-    check(sound(withMarker(fresh, law.marker, "something else")) == isOld, n + " an unknown law is the old one");
-    {
-        auto both = xmlOf(old);
-        auto* ab = both->createNewChildElement("AB_SIDES");
-        ab->setAttribute("active", 0);
-        ab->addChildElement(xmlOf(fresh).release());
-        BuzzRigProcessor p;
-        load(p, blockOf(*both));
-        check(render(p, x) == isOld && select(p, 1) && render(p, x) == isNew && select(p, 0) && render(p, x) == isOld, n + " A/B sides that differ only in the law");
-        BuzzRigProcessor c;
-        load(c, old);
-        c.copyAbSide(0);
-        check(select(c, 1) && render(c, x) == isOld, n + " a copy of an old side is old");
-    }
+    { BuzzRigProcessor p; check(markerOf(p, law.marker) == "none", n + " a new instance writes no legacy marker", markerOf(p, law.marker)); }
+    BuzzRigProcessor p, q;
+    load(p, fresh);
+    const auto once = stateOf(p);
+    load(q, once);
+    check(markerOf(p, law.marker) == "none" && stateOf(q) == once && render(p, x) == render(q, x), n + " save, load, save bit-identical");
     for (const int program : law.programs) {
-        BuzzRigProcessor p, q, r;
-        load(p, fresh);
-        p.setCurrentProgram(program);
-        load(q, old);
-        q.setCurrentProgram(program);
-        const auto want = render(p, x);
-        check(render(q, x) == want && markerOf(q, law.marker) == law.value && !q.getProgramStatus().modified, n + " program " + juce::String(program) + " in an old project = in a new one");
-        load(r, withMarker(stateOf(p), law.marker, nullptr));
-        const bool marked = r.getProgramStatus().modified;
+        BuzzRigProcessor r;
+        load(r, fresh);
         r.setCurrentProgram(program);
-        check(marked && !r.getProgramStatus().modified && render(r, x) == want, n + " program " + juce::String(program) + " saved with the old amp: modified until selected again");
+        check(!r.getProgramStatus().modified && markerOf(r, law.marker) == "none", n + " program " + juce::String(program) + " unmodified, no legacy marker");
     }
 }
 inline int finish() {

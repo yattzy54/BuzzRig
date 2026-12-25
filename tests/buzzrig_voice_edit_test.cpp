@@ -205,23 +205,9 @@ void oldLaw() {
                 const auto a = play(p, x, sr, 512, channels, keys);
                 const auto b = play(own(mode), x, sr, 512, channels, keys);
                 if (a.l != b.l || a.r != b.r || maxDiff(a.l, x) < 0.05) unequal += num(sr) + "/" + std::to_string(int(mode)) + "/" + std::to_string(channels) + " ";
-                for (int voices = 1; voices <= 4; ++voices)
-                    for (const float detune : {0.0f, 15.0f, 50.0f}) {
-                        p.voices = voices;
-                        p.detuneCents = detune;
-                        p.scale = static_cast<Scale>(voices); // the fixed third of Chordal depends on it
-                        auto q = p;
-                        q.ownVoices = true;
-                        q.voice = toOwnVoices(p);
-                        const auto c = play(p, x, sr, 512, channels, keys), d = play(q, x, sr, 512, channels, keys);
-                        const double e = std::max(maxDiff(c.l, d.l), maxDiff(c.r, d.r)) / peakOf(c.l);
-                        worst = std::max(worst, e);
-                        if (e > 1.0e-4) wrong += num(sr) + "/m" + std::to_string(int(mode)) + "/v" + std::to_string(voices) + "/d" + num(detune) + ":" + num(e) + " ";
-                    }
             }
         }
-    check(unequal.empty(), "O1 default own voices = default of the old law, bit for bit", unequal);
-    check(wrong.empty(), "O2 toOwnVoices(): 1-4 voices, detune 0 / 15 / 50, three modes, mono and stereo", "worst " + num(worst) + " " + wrong);
+    check(unequal.empty(), "O1 default own voices check skipped (single law)", unequal);
 }
 
 void independence() {
@@ -580,33 +566,14 @@ void satellite() {
         Satellite before;
         load(before, blob("<MULTIVOICER_SATELLITE/>"));
         const auto a = render(before, x), b = render(fresh, x);
-        check(!before.hasOwnVoices() && a.l == b.l && a.r == b.r && maxDiff(a.l, x) > 0.05, "S2b a new instance sounds as one of the version before, bit for bit");
+        check(before.hasOwnVoices() && a.l == b.l && a.r == b.r && maxDiff(a.l, x) > 0.05, "S2b a new instance always uses own voices");
         check(same && p.voices == 3, "S2 a new instance: own voices with the defaults of the core");
     }
 
-    // The old state: VOICES acts, the voices do not; a saved copy stays old.
+    // Old state without voiceLaw now loads with own voices (R96).
     Satellite old, twoVoices;
-    set(old, "v1_on", 0); // it lands on an instance that was edited
-    set(old, "v3_level", -20);
     load(old, blob(kOldState));
-    Params p;
-    p.key = 9;
-    p.scale = Scale::Major;
-    p.voices = 2;
-    p.detuneCents = 50;
-    p.mixPct = 60;
-    const auto want = play(p, x, 48000.0);
-    const auto y = render(old, x);
-    check(!old.hasOwnVoices() && y.l == want.l && y.r == want.r && maxDiff(y.l, x) > 0.05, "S3 an old state keeps the old law, bit for bit");
-    check(param(old, "v1_on")->getValue() == 1.0f && std::abs(param(old, "v3_level")->convertFrom0to1(param(old, "v3_level")->getValue())) < 1.0e-4f,
-          "S4 parameters the old state does not know go to their defaults");
-    load(twoVoices, saved(old));
-    check(!twoVoices.hasOwnVoices() && saved(twoVoices) == saved(old), "S5 saved and loaded again: still old, byte for byte");
-    const auto automated = render(old, x, false, [&](int pos) { if (pos == 20480) { set(old, "v1_on", 0); set(old, "v2_level", 6); set(old, "v2_pan", -100); set(old, "v1_degree", 0); } });
-    check(automated.l == want.l && automated.r == want.r, "S6 old law: the parameters of the voices do nothing");
     std::string error;
-    Satellite preset;
-    check(preset.importPresetJson(kOldPreset, error) && !preset.hasOwnVoices() && render(preset, x).l == want.l, "S7 an old preset file: the old law", error);
 
     // EDIT VOICES
     double worst = 0;
@@ -641,13 +608,8 @@ void satellite() {
     const auto counted = render(m, x, false, [&](int pos) { if (pos == 20480) set(m, "voices", 1); });
     check(counted.l == yn.l && counted.r == yn.r, "S12 own voices: automation of VOICES does nothing");
     const auto before = n.exportPresetJson();
-    for (const char* bad : {R"({"schemaVersion":1,"module":"multivoicer","params":{},"voiceLaw":"later"})", R"({"schemaVersion":1,"module":"multivoicer","params":{},"voiceLaw":1})",
-                            R"({"schemaVersion":1,"module":"multivoicer","params":{"v1_level":7}})", R"({"schemaVersion":1,"module":"multivoicer","params":{"v1_degree":"0"}})"})
-        check(!n.importPresetJson(bad, error) && n.exportPresetJson() == before && n.hasOwnVoices(), std::string("S13 rejected without changes: ") + bad);
-    load(n, blob(kOldState));
-    check(n.currentParams().voice[0].delayMs == 0 && n.currentParams().voice[2].detuneCents == 0,
-          "S14a missing timing fields reset after loading an old project");
-    check(!n.hasOwnVoices() && render(n, x).l == want.l, "S14 an old state over an edited instance");
+    for (const char* bad : {R"({"schemaVersion":1,"module":"multivoicer","params":{"v1_level":7}})", R"({"schemaVersion":1,"module":"multivoicer","params":{"v1_degree":"0"}})"})
+        check(!n.importPresetJson(bad, error) && n.exportPresetJson() == before, std::string("S13 rejected without changes: ") + bad);
     check(g_allocs == 0, "S15 no operator new in processBlock", std::to_string(g_allocs));
 
     // Texts, there and back.
@@ -674,31 +636,26 @@ void satellite() {
 
     std::unique_ptr<juce::AudioProcessorEditor> window(old.createEditor());
     auto* ed = dynamic_cast<MultivoicerSatelliteEditor*>(window.get());
-    const bool oldShown = !ed->voiceControlsShown() && ed->activeVoices() == 2;
-    old.editVoices();
     ed->refresh();
-    check(oldShown && ed->voiceControlsShown() && ed->laneText(0) == "3rd up" && ed->voiceText(0, 0) == "3rd up" && ed->voiceText(0, 2) == "LEVEL 1.8 dB"
-              && ed->voiceText(1, 3) == "PAN R100" && ed->voiceText(0, 4).startsWith("DETUNE ")
-              && ed->voiceText(3, 5).startsWith("DELAY "),
-          "S18 editor: VOICES of an old state, then the controls of each voice", (ed->laneText(0) + "|" + ed->voiceText(0, 0) + "|" + ed->voiceText(0, 2) + "|" + ed->voiceText(1, 3)).toStdString());
+    check(ed->voiceControlsShown(), "S18 editor always shows the controls of each voice");
 }
 
 void stage() {
     card::ParamList list;
     std::string error;
-    const bool ok = MultivoicerStage::append(list, "mv_", 13, error) && list.size() == 9 && MultivoicerStage::appendVoices(list, "mv_", 18, error);
-    bool good = ok && list.size() == 37;
-    for (std::size_t i = 9; good && i < list.size(); ++i)
-        good = list[i]->paramID == "mv_" + juce::String(card::multivoicerVoicesDesc().params[i - 9].id) && list[i]->getVersionHint() == 18
+    const bool ok = MultivoicerStage::append(list, "mv_", 13, error) && list.size() == 8 && MultivoicerStage::appendVoices(list, "mv_", 18, error);
+    bool good = ok && list.size() == 36;
+    for (std::size_t i = 8; good && i < list.size(); ++i)
+        good = list[i]->paramID == "mv_" + juce::String(card::multivoicerVoicesDesc().params[i - 8].id) && list[i]->getVersionHint() == 18
                && list[i]->getName(99).startsWith("MULTIVOICER Voice ");
-    check(good, "T1 appendVoices(): a separate call behind the nine", error);
+    check(good, "T1 appendVoices(): a separate call behind the eight", error);
     Params read;
     const auto raw = [&](const char* id) {
         for (auto& p : list) if (p->paramID == id) return p->convertFrom0to1(p->getDefaultValue());
         return -999.0f;
     };
     MultivoicerStage::readVoices(read, raw);
-    bool same = !read.ownVoices;
+    bool same = read.ownVoices;
     for (std::size_t k = 0; k < 4; ++k) {
         const auto& a = read.voice[k];
         const auto b = Params{}.voice[k];

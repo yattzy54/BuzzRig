@@ -70,19 +70,8 @@ public:
     // Saved states < v5 get ampOutput = −trim of their channel so old projects keep their loudness.
     static constexpr std::array<float, kNumChannels> kBuiltinTrimDb = {-1.55f, -10.00f, -8.85f, -8.85f};
 
-    // Sound of the built-in BUZZ and LEAD (R39). legacy: as in projects saved before 11-buzz-mzero / 11-amp-voices, sample
-    // for sample. mzero: BUZZ after the Mezzabarba MZero Overdrive. singing: LEAD with a long note and a forward midrange.
-    // One law per channel for the whole engine; a NAM model in the slot does not depend on it.
-    enum class BuzzLaw { legacy, mzero };
-    enum class LeadLaw { legacy, singing };
-    // What a new instance and a factory program get. Back to legacy: that law is off for them, saved projects keep theirs.
-    static constexpr BuzzLaw kNewBuzzLaw = BuzzLaw::mzero;
-    static constexpr LeadLaw kNewLeadLaw = LeadLaw::singing;
-    // Any thread. During playback the change is heard like a change of the channel: 15 ms fade-in.
-    void setBuzzLaw(BuzzLaw law) noexcept { buzzLaw_.store(law, std::memory_order_relaxed); }
-    void setLeadLaw(LeadLaw law) noexcept { leadLaw_.store(law, std::memory_order_relaxed); }
-    BuzzLaw getBuzzLaw() const noexcept { return buzzLaw_.load(std::memory_order_relaxed); }
-    LeadLaw getLeadLaw() const noexcept { return leadLaw_.load(std::memory_order_relaxed); }
+    // Sound of the built-in BUZZ and LEAD (R39): BUZZ after the Mezzabarba MZero Overdrive, LEAD with a long note and a
+    // forward midrange.
 
     NamAmpEngine();
     ~NamAmpEngine();
@@ -661,8 +650,6 @@ private:
     bool playedLast_ = false;         // process() ran in the block before
     juce::AudioBuffer<float> swapBuffer_; // also the input of the pedals while their order changes
 
-    std::atomic<BuzzLaw> buzzLaw_{kNewBuzzLaw};
-    std::atomic<LeadLaw> leadLaw_{kNewLeadLaw};
     int lastAmpChannel_ = -1;
     // Block lengths for skipped(), which may not know its own. 0: none yet
     int blockLength_ = 0;   // of the current block

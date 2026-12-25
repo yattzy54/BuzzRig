@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# DEPRECATED (24-legacy-remove, R96): historical script referencing removed driveLayout/driveSel parameters.
 """Loudness of the drive pedals of BuzzRig at their defaults, for the constant gain of HM-2 (21-hm2).
 
 python3 21-hm2-level.py RENDER WORKDIR DI_A01.wav DI_B01.wav     # numpy, scipy; integrated LUFS (BS.1770-4)

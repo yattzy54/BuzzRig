@@ -415,7 +415,7 @@ bool applySetString(juce::AudioProcessorValueTreeState& apvts, const juce::Strin
 bool applyAllOff(juce::AudioProcessorValueTreeState& apvts) {
     using namespace buzzrig::param;
     const std::pair<const char*, double> offs[] = {
-        {kPitchSecOn, 0}, {kPreFxSecOn, 0}, {kAmpSecOn, 0}, {kEqSecOn, 0}, {kCabSecOn, 0}, {kPostFxSecOn, 0},
+        {kSecPreFxOn, 0}, {kSecPitchOn, 0}, {kSecDriveOn, 0}, {kSecModOn, 0}, {kAmpSecOn, 0}, {kEqSecOn, 0}, {kCabSecOn, 0}, {kPostFxSecOn, 0},
         {kWowOn, 0}, {kOctOn, 0},
         {kOdOn, 0}, {kDrtOn, 0}, {kPhsrOn, 0}, {kChrOn, 0},
         {kDlyOn, 0}, {kRevOn, 0}, {kShimmerOn, 0},

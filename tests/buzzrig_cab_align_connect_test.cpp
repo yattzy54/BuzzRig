@@ -132,7 +132,7 @@ struct Rig {
     BuzzRigProcessor p;
     // sameTone: Position, Distance, HPF, LPF, Level and Pan of B as in A. Their filters turn the phase, ALIGN looks at the IRs only.
     explicit Rig(double rate = 48000.0, bool sameTone = true) : sr(rate) {
-        for (auto* id : {P::kPreFxSecOn, P::kPitchSecOn, P::kAmpSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kDoublerOn}) set(p, id, 0.0f);
+        for (auto* id : {P::kSecPreFxOn, P::kSecPitchOn, P::kSecDriveOn, P::kSecModOn, P::kAmpSecOn, P::kEqSecOn, P::kPostFxSecOn, P::kDoublerOn}) set(p, id, 0.0f);
         set(p, P::kCabSecOn, 1.0f);
         set(p, P::kStereoIn, 1.0f);
         set(p, P::kGateThresh, -96.0f);

@@ -1,3 +1,4 @@
+# DEPRECATED (24-legacy-remove, R96): historical script referencing removed driveLayout/driveSel parameters.
 """From repo root: python3 .../16-sanitizers.py BUILD DI_A01.wav NEW_RESULTS.
 Requires a Ninja build of buzzrig_render and buzzrig_tests. Keeps all failures.
 """

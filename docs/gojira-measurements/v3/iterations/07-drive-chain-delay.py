@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# DEPRECATED (24-legacy-remove, R96): historical script referencing removed driveLayout/driveSel parameters.
 """Delay of each DRIVE pedal, samples, from a weak impulse. Two readings: the peak of the impulse, and the phase slope 0.7..6 kHz
 without the minimum-phase part (that takes the steep low-pass of the oversampler out too, about 0.65 samples).
 

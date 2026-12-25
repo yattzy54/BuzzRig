@@ -1729,8 +1729,8 @@ void NamAmpEngine::playVoice(Voice& v, LoadedNam* activeNam, juce::AudioBuffer<f
     const int numSamples = buffer.getNumSamples();
     const int numCh = std::min(buffer.getNumChannels(), 2);
     const bool runNam = activeNam != nullptr;
-    const int voice = activeAmpChannel == 3 && getBuzzLaw() == BuzzLaw::mzero ? kVoiceBuzz
-                    : activeAmpChannel == 2 && getLeadLaw() == LeadLaw::singing ? kVoiceLead : activeAmpChannel;
+    const int voice = activeAmpChannel == 3 ? kVoiceBuzz
+                    : activeAmpChannel == 2 ? kVoiceLead : activeAmpChannel;
     if (!runNam && v.lastBuiltinVoice >= 0 && voice != v.lastBuiltinVoice) // another law of the same channel counts, too
         v.fadeInLeft.fill(crossfadeTotalSamples_);
     v.lastBuiltinVoice = runNam ? -1 : voice;

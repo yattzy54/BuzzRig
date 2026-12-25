@@ -163,15 +163,9 @@ struct OverdriveSoftClipTable;
 
 class OverdrivePedal {
 public:
-    enum class Law { legacy, bank, feedback };
     void prepare(double sampleRate);
     void reset();
-    // Saved sessions distinguish the original low-pass, the Tone bank with
-    // tanh clipping, and the feedback-diode law for new sessions.
-    void process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level, Law law);
-    void process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level, bool legacyTone = false) {
-        process(buffer, enabled, drive, tone, level, legacyTone ? Law::legacy : Law::bank);
-    }
+    void process(juce::AudioBuffer<float>& buffer, bool enabled, float drive, float tone, float level);
 
     // Tone law: eleven knots (0, 1/16, 1/8 .. 7/8, 15/16, 1), gains of the five bands (dB), low-pass corner (Hz) and overall gain (dB); linear in the
     // knob (log in the corner) between knots.
@@ -187,19 +181,18 @@ public:
     static double driveLfCornerHz(double drive01) noexcept;
 
 private:
-    void designPre(Law law);
+    void designPre();
     std::array<SimpleBiquad, 2> preShelf_, preBell_, dryHp_, dryBell_, commonBell_;
     const OverdriveSoftClipTable* softClipTable_ = nullptr;
     void designTone(double tone01);   // fills toneBand_/toneLp_ of both channels and toneGain_
     static constexpr int kSubBlock = 32;
     double sampleRate_ = 48000.0;
-    std::array<SimpleBiquad, 2> preHpf_, midHump_, postLpf_, driveLf_;
+    std::array<SimpleBiquad, 2> preHpf_, midHump_, driveLf_;
     std::array<std::array<SimpleBiquad, kToneBands>, 2> toneBand_;
     std::array<SimpleBiquad, 2> toneLp_;
     float toneGain_ = 1.0f;
     double curTone_ = 0.5, lastToneDesigned_ = -1.0;
     double curDrive01_ = 0.0, lastDriveLfHz_ = -1.0;   // knob smoothed per sub-block; corner last designed
-    Law lastLaw_ = Law::bank;
     std::array<SimpleBiquad, 2> wetDcBlock_;   // 1st-order HPF 7 Hz after the asymmetric clipper (DC was −24…−27 dBc)
     std::array<Oversampler4x, 2> os_;
     std::array<std::array<float, 6>, 2> dryDelay_{};
@@ -207,8 +200,6 @@ private:
     double subSmoothCoef_ = 0.043;
     float smoothDriveGain_ = 1.6f;
     float smoothOutLevel_ = 1.0f;
-    double curLpfHz_ = 4200.0;
-    double lastLpfHz_ = -1.0;
     bool snapSmooth_ = true;
     bool wasEnabled_ = false;
 };
@@ -218,10 +209,7 @@ class DistortionPedal {
 public:
     void prepare(double sampleRate);
     void reset();
-    // legacyFilter = false: RAT RC low-pass, 1st order at the 4x rate (v3 07-drt-filter) and the reference low-frequency
-    // law (v3 07-drt-lf); true: the pre-v8 2nd-order 9000..1200 Hz filter with the 80 Hz input high-pass and 60.5 Hz network
-    // corner that sessions saved before state v8 keep (within the roundoff of its old float filters, 11-amp-double).
-    void process(juce::AudioBuffer<float>& buffer, bool enabled, float dist, float filter, float level, bool legacyFilter = false);
+    void process(juce::AudioBuffer<float>& buffer, bool enabled, float dist, float filter, float level);
 
     // Filter law fitted to Gojira X DRT S4 curves (v3/iterations/07-drt-filter.md): the reference is a pure 1st-order RC
     // low-pass, 1/(2*pi*fc) = tau0 + tauPot * x^p (RAT: 3.3 nF, 1.94 k series, 100 k pot, audio taper x^2.59).
@@ -229,13 +217,12 @@ public:
     static double filterCutoffHz(double filter01) noexcept;
 
 private:
-    void applyLowLaw(bool legacy);   // input high-pass and network-1 corner of the selected law (07-drt-lf)
+    void applyLowLaw();   // input high-pass and network-1 corner (07-drt-lf)
     static constexpr int kSubBlock = 32;
     double sampleRate_ = 48000.0;
     std::array<double, 2> lpState_{};    // 1-pole TPT state of the RC filter (4x rate)
     double rcG_ = 0.0;                   // TPT coefficient g/(1+g) of the RC filter
-    bool lastLegacy_ = false;
-    std::array<SimpleBiquad, 2> preHpf_, postFilter_;
+    std::array<SimpleBiquad, 2> preHpf_;
     std::array<Oversampler4x, 2> os_;
     // RAT-style gain network before the clipper (fixes/pedal-rust-cab.md): 1 + R(dist)*(Y1 + Y2),
     // Y1 = 560 Ohm + 4.7 uF (60 Hz), Y2 = 47 Ohm + 2.2 uF (1.54 kHz); normalised to the calibrated 220 Hz drive.
@@ -246,10 +233,8 @@ private:
     static constexpr double kRatRmaxOhm = 100000.0;  // Dist pot, R = kRatRmaxOhm * dist
     static constexpr double kRatR1Ohm = 560.0;
     static constexpr double kRatF1Hz = 115.0;       // network 1 corner fitted to the reference (07-drt-lf)
-    static constexpr double kRatF1LegacyHz = 60.5;  // 560 Ohm + 4.7 uF, legacy law
     static constexpr double kRatR2Ohm = 150.0, kRatF2Hz = 1539.0;  // RAT: 47 Ohm + 2.2 uF; 150 Ohm fits V2 drt_mid DI
     static constexpr double kPreHpfHz = 10.0;        // 1st-order input DC block (07-drt-lf); a 2nd-order 20-30 Hz float biquad fails H2 <= -90 dBc
-    static constexpr double kPreHpfLegacyHz = 80.0;  // legacy 2nd-order input high-pass
     float smoothCoef_ = 0.0014f;
     double subSmoothCoef_ = 0.043;
     float smoothDrive_ = 3.0f;

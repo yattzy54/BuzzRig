@@ -308,21 +308,11 @@ private:
     juce::String intervalText(int k) const {
         if (mode_ == 2)
             return "MIDI note " + juce::String(k + 1);
-        if (shown_.ownVoices) {
-            const auto& v = shown_.voice[static_cast<size_t>(k)];
-            if (mode_ == 1)
-                return (v.semitones > 0 ? "+" : "") + juce::String(v.semitones) + " st";
-            return card::multivoicerVoicesDesc().params[static_cast<size_t>(k) * card::kVoiceFields + card::kVoiceDegree]
-                .enumKeys[static_cast<size_t>(v.degree + multivoice::kMaxDegree)];
-        }
-        if (k >= 2)
-            return k == 2 ? "+12 st (Oct up)" : "-12 st (Oct down)";
-        if (mode_ == 1) { // fixed intervals of the tonic chord
-            const int st = multivoice::scaleSemitones(static_cast<multivoice::Scale>(scale_))[k == 0 ? 2 : 4];
-            return k == 0 ? juce::String(st == 4 ? "+3rd (Major)" : "+3rd (Minor)")
-                          : juce::String(st == 7 ? "+5th (Perfect)" : "+5th");
-        }
-        return k == 0 ? "+3rd (in scale)" : "+5th (in scale)";
+        const auto& v = shown_.voice[static_cast<size_t>(k)];
+        if (mode_ == 1)
+            return (v.semitones > 0 ? "+" : "") + juce::String(v.semitones) + " st";
+        return card::multivoicerVoicesDesc().params[static_cast<size_t>(k) * card::kVoiceFields + card::kVoiceDegree]
+            .enumKeys[static_cast<size_t>(v.degree + multivoice::kMaxDegree)];
     }
 
     void timerCallback() override {
@@ -330,17 +320,16 @@ private:
         mode_ = value("mode");
         scale_ = value("scale");
         shown_ = proc_.currentParams();
-        const bool own = shown_.ownVoices;
-        sliders_[2].setVisible(! own);
-        labels_[2].setVisible(! own);
-        labels_[3].setText(own ? "DETUNE" : "DETUNE / SPREAD", juce::dontSendNotification);
-        editVoices_.setVisible(! own);
+        sliders_[2].setVisible(false);
+        labels_[2].setVisible(false);
+        labels_[3].setText("DETUNE", juce::dontSendNotification);
+        editVoices_.setVisible(false);
         for (auto& ui : voiceUi_) {
-            ui.on.setVisible(own);
-            ui.bars[0].setVisible(own && mode_ == 0);
-            ui.bars[1].setVisible(own && mode_ == 1);
+            ui.on.setVisible(true);
+            ui.bars[0].setVisible(mode_ == 0);
+            ui.bars[1].setVisible(mode_ == 1);
             for (size_t i = 2; i < ui.bars.size(); ++i)
-                ui.bars[i].setVisible(own);
+                ui.bars[i].setVisible(true);
         }
         for (auto* b : {&modeButtons_[0], &modeButtons_[1], &modeButtons_[2], &position_[0], &position_[1],
                         &human_[0], &human_[1], &human_[2]})

@@ -240,7 +240,7 @@ int main() {
             check(worst <= 1.25, juce::String("S1 no click: ") + s.id, juce::String(worst, 3) + " x steady");
         }
         juce::StringArray old;
-        for (const char* id : {P::kSecModOn, P::kPreFxSecOn, P::kFlangerOn}) {
+        for (const char* id : {P::kSecModOn, P::kFlangerOn}) {
             Rig r([](BuzzRigProcessor& p) { flangerOn(p, {0.05f, 100, 100, 100}); });
             r.input = Input::Held;
             r.render(24000 - 64, 512);
@@ -310,7 +310,7 @@ int main() {
         for (int b = 0; b < 800; ++b) {
             for (auto* id : kIds) if (random.nextInt(4) == 0) r.p.getAPVTS().getParameter(id)->setValueNotifyingHost(random.nextFloat());
             set(r.p, P::kSecModOn, b % 60 < 45 ? 1.0f : 0.0f);
-            set(r.p, P::kPreFxSecOn, b % 170 < 160 ? 1.0f : 0.0f);
+            set(r.p, P::kSecModOn, b % 170 < 160 ? 1.0f : 0.0f);
             set(r.p, P::kTunerMute, b % 110 > 100 ? 1.0f : 0.0f);
             r.run(b == 250 ? 30000 : b % 5 ? 64 : 900);
         }
