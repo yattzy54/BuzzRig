@@ -475,7 +475,7 @@ ModelKind modelKindFromGear(const juce::String& gear) noexcept;
 enum class AmpCabChoice { Ask = 0, DisableCab = 1, KeepCab = 2 };
 
 // 24-presets: sections of the program list. UserModel: programs made for the NAM model and the IRs of the user.
-enum class ProgramGroup { Rhythm, Breakdown, Lead, Clean, Ambient, UserModel };
+enum class ProgramGroup { Rhythm, Breakdown, Lead, Clean, Ambient, UserModel, Sub, Synth, Creative };
 
 class BuzzRigProcessor : public juce::AudioProcessor,
                               public juce::ChangeBroadcaster,
@@ -857,6 +857,13 @@ public:
     static juce::StringArray getOldChoiceNames(const juce::String& paramId);
     static juce::StringArray getFactoryPresetNames();
     static ProgramGroup getProgramGroup(int index); // of a factory program, for the list in the editor
+    static juce::String getProgramGroupName(ProgramGroup group);
+    static bool isProgramUserModel(int index);
+    // 24-bank: offline search/filter and persistent favorites stored in userSettingsFile_ (no network, no audio-thread use).
+    std::vector<int> filterPrograms(const juce::String& query, int groupFilter = -1, bool favoritesOnly = false) const;
+    bool isProgramFavorite(int index) const;
+    bool setProgramFavorite(int index, bool favorite);
+    std::vector<int> getFavoritePrograms() const;
     // 24-program-state: the program the playing rig came from. Saved with the project, with each side and with a user preset;
     // restoring it applies nothing. `modified` is found by comparing with the program, so it follows undo and a knob turned back.
     // kAbSharedParams do not count, nor does which NAM and IR of the user programs 7 and 8 play. Message thread.

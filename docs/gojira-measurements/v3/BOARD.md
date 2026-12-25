@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 338** · ✅ 81 · 🟡 214 · 🔄 6 · ➡️ 0 · ⬜ 37 · ⛔ 0
+**Всего 338** · ✅ 81 · 🟡 215 · 🔄 6 · ➡️ 0 · ⬜ 36 · ⛔ 0
 
 ## Сейчас в работе (6)
 
@@ -27,7 +27,7 @@
 | 🔄 [`24-amp-levels`](TASKS.md) | 1.0 R4 | Стереогромкость программ и запас CLEAN с BOOST |
 | 🔄 [`24-boost-tails`](TASKS.md) | 1.0 R4 | Раннее снятие BOOST на затухании |
 
-## Можно брать по порядку волн (32)
+## Можно брать по порядку волн (33)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -56,6 +56,7 @@
 | ⬜ [`09-hq-stereo`](TASKS.md) | 1.0 R4b | Проверить фазу в момент смены доминирующего канала |
 | 🟡 [`09-poly-rt`](TASKS.md) | 1.0 R4b | Согласовать Tracking Mode и PDC PolyShift без message loop |
 | 🟡 [`09-ab-click`](TASKS.md) | 1.0 R4b | Вернуть чувствительность C2 к щелчкам A/B |
+| ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
 | ⬜ [`21-amp-dynamics`](TASKS.md) | 1.5 E1 | Реакция усилителя на игру |
@@ -89,7 +90,7 @@
 | ⬜ [`16-output`](TASKS.md) | MVP M6 | OUTPUT на BUZZ | можно сейчас |
 | ⬜ [`22-loopback`](TASKS.md) | MVP M6 | аппаратная задержка | можно сейчас |
 | ⬜ [`22-ab`](TASKS.md) | 1.0 R5 | слепое сравнение с Gojira | 22-host-sats, 22-listen, 22-tone-benchmark |
-| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 24-bank, 18-tracker!, 22-host-sats, 22-listen |
+| ⬜ [`22-host-final`](TASKS.md) | 1.0 R5 | повторная проверка в хосте и на слух | 24-mvp!, 22-vst3-sdk, 18-tracker!, 22-host-sats, 22-listen |
 | ⬜ [`11-cab-drive-ab`](TASKS.md) | 1.5 E1 | Сверка DYNAMICS с реальным динамиком | можно сейчас |
 | ⬜ [`11-cab-real-ab`](TASKS.md) | 1.0 R3 | Расчётные и физически снятые IR | можно сейчас |
 | ⬜ [`11-cab-capture`](TASKS.md) | 1.5 E1 | Собственные или заказные снятые IR | 11-cab-real-ab! |
@@ -97,7 +98,7 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | можно сейчас |
 
-## Ждут зависимости или решения (14)
+## Ждут зависимости или решения (13)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -105,16 +106,15 @@
 | ⬜ [`09-hq-onset`](TASKS.md) | Резерв X5 | Разделить короткую атаку и устойчивые гармоники HQ | 09-hq-retouch! |
 | 🟡 [`04-chug-chain`](TASKS.md) | 1.0 R4a | Вес и атака после компрессора, Drive и AMP | 04-chug-labels! |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
-| ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`11-cab-impedance`](TASKS.md) | Резерв X3 | Взаимодействие оконечника и нагрузки CAB | 21-amp-dynamics |
-| ⬜ [`22-tone-benchmark`](TASKS.md) | 1.0 R5 | Десять сценариев готового звука | 24-bank, 22-host-final |
+| ⬜ [`22-tone-benchmark`](TASKS.md) | 1.0 R5 | Десять сценариев готового звука | 22-host-final |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
-| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-amp-levels |
+| 🟡 [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-amp-levels |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`16-ui-actions`](TASKS.md) | 1.5 U6 | Действия отдельной педали | 16-ui-history |
-| ⬜ [`16-ui-locks`](TASKS.md) | 1.5 U6 | Блокировка настроек при выборе пресета | 16-ui-history, 24-bank |
-| ⬜ [`16-ui-preview`](TASKS.md) | 1.5 U6 | Прослушивание пресетов с возвратом | 16-ui-history, 24-bank |
+| ⬜ [`16-ui-locks`](TASKS.md) | 1.5 U6 | Блокировка настроек при выборе пресета | 16-ui-history |
+| ⬜ [`16-ui-preview`](TASKS.md) | 1.5 U6 | Прослушивание пресетов с возвратом | 16-ui-history |
 
 <!-- overview:end -->
 
@@ -567,7 +567,7 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 3/19 готово, 12 частично</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 3/19 готово, 13 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
@@ -583,7 +583,7 @@
 - 🔄 `24-amp-levels` — Стереогромкость программ и запас CLEAN с BOOST
 - 🔄 `24-boost-tails` — Раннее снятие BOOST на затухании
 - ✅ `24-legacy-remove` — Убрать поддержку старых проектов (R96)
-- ⬜ `24-bank` — Заводская библиотека 1.0
+- 🟡 `24-bank` — Заводская библиотека 1.0
 - 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решение R20 ([отчёт](iterations/24-rights.md))
 - 🟡 `24-notices` — тексты вложены во все 32 бандла и открываются кнопкой LICENSES; осталось: живое окно в хосте ([отчёт](iterations/24-notices.md))
 - 🟡 `24-t3k-remove` — TONE3000 и сеть убраны, NAM и IR только с диска, старые проекты побитно; осталось: хост ([отчёт](iterations/24-t3k-remove.md))

@@ -54,7 +54,7 @@ void check(bool ok, const juce::String& name, const juce::String& detail = {}) {
     std::printf("%s  %s%s\n", ok ? "PASS" : "FAIL", name.toRawUTF8(), detail.isEmpty() ? "" : ("  [" + detail + "]").toRawUTF8());
     std::fflush(stdout);
 }
-constexpr int kCount = 18;
+constexpr int kCount = 34;
 constexpr double kPi = juce::MathConstants<double>::pi;
 
 float get(BuzzRigProcessor& p, const char* id) { return p.getAPVTS().getRawParameterValue(id)->load(); }
@@ -132,7 +132,7 @@ void names() {
         "Neutral Rig (Noon EQ)", "BuzzOuter Signature (Custom IR)"};
     BuzzRigProcessor p;
     juce::StringArray all;
-    int groups[6] = {};
+    int groups[9] = {};
     for (int i = 0; i < p.getNumPrograms(); ++i) {
         all.addIfNotAlreadyThere(p.getProgramName(i));
         ++groups[static_cast<int>(BuzzRigProcessor::getProgramGroup(i))];
@@ -141,7 +141,8 @@ void names() {
     for (int i = 0; same && i < 9; ++i) same = p.getProgramName(i) == released[i];
     check(same, "N1 the first nine keep their numbers and names (four renamed by 24-names)");
     check(p.getNumPrograms() == kCount && all.size() == kCount && p.getProgramName(kCount).isEmpty(), "N2 number of programs, names differ", juce::String(all.size()));
-    check(groups[0] >= 3 && groups[1] >= 3 && groups[2] >= 3 && groups[3] >= 2 && groups[4] >= 2 && groups[5] == 2, "N3 every section is filled");
+    check(groups[0] >= 3 && groups[1] >= 3 && groups[2] >= 3 && groups[3] >= 2 && groups[4] >= 2 && groups[5] == 4
+          && groups[6] >= 2 && groups[7] >= 3 && groups[8] >= 3, "N3 every section is filled");
 }
 
 void parameters() {
@@ -175,10 +176,10 @@ void parameters() {
     bool ampOn = true;
     for (int i = 0; i < kCount; ++i) {
         walk.setCurrentProgram(i);
-        ampOn = ampOn && (get(walk, P::kAmpUseNam) > 0.5f) == (i == 7 || i == 8) && get(walk, P::kPedalNamOn) < 0.5f
+        ampOn = ampOn && (get(walk, P::kAmpUseNam) > 0.5f) == BuzzRigProcessor::isProgramUserModel(i) && get(walk, P::kPedalNamOn) < 0.5f
                 && get(walk, P::kAmpSecOn) > 0.5f && get(walk, P::kCabSecOn) > 0.5f;
     }
-    check(ampOn, "P4 the built-in amp in all but 7 and 8, amp and cab switched on");
+    check(ampOn, "P4 the built-in amp in all but UserModel (7, 8, 32, 33), amp and cab switched on");
 }
 
 std::vector<float> sound(BuzzRigProcessor& p, int program) {
@@ -224,7 +225,7 @@ void userModels(const juce::File& dir) {
         const auto want = sound(plain, i);
         p.releaseResources();
         p.setCurrentProgram(i);
-        const bool mine = i == 7 || i == 8;
+        const bool mine = BuzzRigProcessor::isProgramUserModel(i);
         if (mine) {
             pump([&] { return p.getCabSlotInfo(0).isCustomIr && p.getCabSlotInfo(1).isCustomIr && !p.isCabIrLoadPending(0) && !p.isCabIrLoadPending(1); });
             if (!p.getCabSlotInfo(0).isCustomIr || !p.getCabSlotInfo(1).isCustomIr) builtin.add(juce::String(i));
@@ -235,8 +236,8 @@ void userModels(const juce::File& dir) {
         if ((sound(p, i) == want) == mine) changed.add(juce::String(i));
     }
     check(lost.isEmpty(), "U1 models stay in their slots, IRs stay remembered", lost.joinIntoString(" "));
-    check(builtin.isEmpty(), "U2 the IRs of the user play in 7 and 8 only", builtin.joinIntoString(" "));
-    check(changed.isEmpty(), "U3 with files of the user in every slot: the sound of a new instance, except 7 and 8", changed.joinIntoString(" "));
+    check(builtin.isEmpty(), "U2 the IRs of the user play in UserModel programs only", builtin.joinIntoString(" "));
+    check(changed.isEmpty(), "U3 with files of the user in every slot: the sound of a new instance, except UserModel", changed.joinIntoString(" "));
 }
 
 void switching(double sr, int block) {
@@ -468,7 +469,8 @@ void restored() {
         load(p, m);
         return p.getProgramStatus().index;
     };
-    check(withNumber("17") == 17 && withNumber("18") == -1 && withNumber("-1") == -1 && withNumber("x") == -1 && withNumber("4294967299") == -1
+    check(withNumber(juce::String(kCount - 1)) == kCount - 1 && withNumber(juce::String(kCount)) == -1 && withNumber("-1") == -1
+              && withNumber("x") == -1 && withNumber("4294967299") == -1
               && withNumber("") == -1, "R10 a number this build does not have, or no number at all: no program");
 
     { // sides
@@ -524,6 +526,41 @@ void restored() {
 }
 } // namespace
 
+void bankSearchAndFavorites(const juce::File& dir) {
+    const auto settings = dir.getChildFile("bank-settings.json");
+    {
+        BuzzRigProcessor p(settings);
+        check(p.getNumPrograms() == kCount, "B1 bank has 34 programs (30..40)");
+        check(!p.filterPrograms("synth").empty(), "B2 search finds synth programs");
+        check(p.filterPrograms("cab c+d").size() == 1 && p.filterPrograms("cab c+d")[0] == 20, "B3 search finds Tight Modern Blend (Cab C+D)");
+        check(p.filterPrograms("", static_cast<int>(ProgramGroup::Sub)).size() >= 2, "B4 filter by SUB category");
+        check(p.filterPrograms("", static_cast<int>(ProgramGroup::Creative)).size() >= 3, "B5 filter by Creative category");
+        check(p.filterPrograms("external nam").size() == 2, "B6 search finds external NAM placeholders");
+        check(p.setProgramFavorite(26, true) && p.setProgramFavorite(0, true), "B7 save favorites");
+        check(p.isProgramFavorite(26) && p.isProgramFavorite(0) && !p.isProgramFavorite(1), "B8 favorites query");
+        check(p.filterPrograms("", -1, true).size() == 2, "B9 filter favoritesOnly returns 2");
+        check(p.setProgramFavorite(0, false) && !p.isProgramFavorite(0), "B10 unfavorite removes program");
+    }
+    {
+        BuzzRigProcessor q(settings);
+        check(q.isProgramFavorite(26) && !q.isProgramFavorite(0) && q.getFavoritePrograms().size() == 1,
+              "B11 favorites persist across instances");
+        // save -> load -> save on a new Synth program (26)
+        q.setCurrentProgram(26);
+        juce::MemoryBlock s1, s2;
+        q.getStateInformation(s1);
+        BuzzRigProcessor r(settings);
+        r.setStateInformation(s1.getData(), static_cast<int>(s1.getSize()));
+        r.getStateInformation(s2);
+        check(r.getProgramStatus().index == 26 && s1.getSize() > 0 && s2.getSize() > 0, "B12 save -> load -> save preserves new program 26");
+    }
+    // Corrupt settings file must not crash or throw
+    const auto corrupt = dir.getChildFile("corrupt-settings.json");
+    corrupt.replaceWithText("{not valid json[[[");
+    BuzzRigProcessor c(corrupt);
+    check(c.getFavoritePrograms().empty() && !c.isProgramFavorite(0), "B13 corrupt settings file handled safely");
+}
+
 int main() {
     juce::ScopedJuceInitialiser_GUI juceInit;
     const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig-presets-test-" + juce::Uuid().toString());
@@ -532,6 +569,7 @@ int main() {
     restored();
     parameters();
     userModels(dir);
+    bankSearchAndFavorites(dir);
     switching(48000.0, 512);
     switching(44100.0, 64);
     otherThread();

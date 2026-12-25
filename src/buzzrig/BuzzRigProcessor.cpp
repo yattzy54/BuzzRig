@@ -804,6 +804,85 @@ const std::vector<FactoryProgram>& factoryPrograms() {
           {param::kRevShimmer, 0.0f}, {param::kRevHighCut, 7000.0f},
           {param::kShimmerOn, 1.0f}, {param::kShimmerMix, 18.0f}, {param::kShimmerDecay, 5.0f},
           {param::kEqPosition, 1.0f}, {param::kEqBand[2], -3.0f}, {param::kEqBand[5], 3.0f}, {param::kEqBand[6], 3.5f}}, false, 0, 1},
+
+        // ---- 24-bank: expanded 1.0 factory library (indices 18..33) ----
+        {"Studio Clean (Comp + Room)", G::Clean, 6.5f,
+         {{param::kCompOn, 1.0f}, {param::kCompMode, 0.0f}, {param::kCompThresh, -32.0f}, {param::kCompRatio, 3.0f},
+          {param::kCompAttack, 10.0f}, {param::kCompRelease, 140.0f}, {param::kCompMix, 85.0f}, {param::kCompMakeup, 6.0f},
+          {param::kAmpChannel, 0.0f}, {param::kAmpGain, 3.4f}, {param::kAmpBass, 5.2f}, {param::kAmpMid, 5.0f},
+          {param::kAmpTreble, 6.2f}, {param::kAmpPresence, 6.0f}, {param::kAmpMaster, 6.0f},
+          {param::kRevOn, 1.0f}, {param::kRevMode, 0.0f}, {param::kRevDecay, 2.4f}, {param::kRevMix, 16.0f}}, false, 0, 1},
+        {"Warm Jazz Clean", G::Clean, 7.0f,
+         {{param::kCompOn, 1.0f}, {param::kCompMode, 1.0f}, {param::kCompThresh, -30.0f}, {param::kCompRatio, 2.5f},
+          {param::kCompMix, 75.0f}, {param::kCompMakeup, 5.0f},
+          {param::kAmpChannel, 0.0f}, {param::kAmpGain, 3.8f}, {param::kAmpBass, 5.8f}, {param::kAmpMid, 5.6f},
+          {param::kAmpTreble, 4.4f}, {param::kAmpPresence, 4.2f}, {param::kAmpDepth, 5.6f}, {param::kAmpMaster, 6.2f},
+          {param::kRevOn, 1.0f}, {param::kRevMode, 1.0f}, {param::kRevDecay, 2.8f}, {param::kRevMix, 14.0f}}, false, 0, 1},
+        {"Tight Modern Blend (Cab C+D)", G::Rhythm, -1.2f,
+         {{param::kOdOn, 1.0f}, {param::kOdDrive, 1.0f}, {param::kOdTone, 6.5f}, {param::kOdLevel, 8.0f},
+          {param::kAmpChannel, 3.0f}, {param::kAmpGain, 6.0f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 5.6f},
+          {param::kAmpTreble, 6.2f}, {param::kAmpPresence, 6.2f}, {param::kAmpDepth, 5.4f}, {param::kAmpMaster, 5.4f},
+          {"cabCOn", 1.0f}, {"cabCLevel", -3.0f}, {"cabCPan", -0.35f},
+          {"cabDOn", 1.0f}, {"cabDLevel", -3.0f}, {"cabDPan", 0.35f}}},
+        {"Mid-Forward Thrash", G::Rhythm, -0.6f,
+         {{param::kOdOn, 1.0f}, {param::kOdDrive, 1.6f}, {param::kOdTone, 6.8f}, {param::kOdLevel, 7.6f},
+          {param::kAmpChannel, 3.0f}, {param::kAmpGain, 5.8f}, {param::kAmpBass, 4.6f}, {param::kAmpMid, 6.8f},
+          {param::kAmpTreble, 6.4f}, {param::kAmpPresence, 6.0f}, {param::kAmpMaster, 5.6f},
+          {param::kEqBand[1], -1.0f}, {param::kEqBand[3], 2.0f}, {param::kEqBand[5], 1.5f}}},
+        {"Singing Octave Lead (Boost)", G::Lead, 0.2f,
+         {{param::kOdOn, 1.0f}, {param::kOdDrive, 2.2f}, {param::kOdTone, 5.8f}, {param::kOdLevel, 7.5f},
+          {param::kAmpChannel, 2.0f}, {param::kAmpGain, 7.0f}, {param::kAmpMid, 5.8f}, {param::kAmpTreble, 6.0f},
+          {param::kBoostOn, 1.0f}, {param::kBoostLevel, 2.0f}, {param::kBoostGain, 1.0f}, {param::kBoostDelay, 15.0f},
+          {param::kDlyOn, 1.0f}, {param::kDlyTime, 380.0f}, {param::kDlyFb, 42.0f}, {param::kDlyMix, 18.0f},
+          {param::kRevOn, 1.0f}, {param::kRevDecay, 4.5f}, {param::kRevMix, 22.0f}}},
+        {"Eight-String Sludge (-6 st)", G::Breakdown, -1.5f,
+         {{param::kTranspose, -6.0f}, {param::kChug, 90.0f}, {param::kSubLevel, 30.0f},
+          {param::kOdOn, 1.0f}, {param::kOdDrive, 1.2f}, {param::kOdTone, 6.6f}, {param::kOdLevel, 8.2f},
+          {param::kAmpChannel, 3.0f}, {param::kAmpGain, 6.2f}, {param::kAmpBass, 4.4f}, {param::kAmpMid, 5.8f},
+          {param::kAmpTreble, 6.4f}, {param::kAmpPresence, 6.4f}, {param::kAmpDepth, 5.8f}}},
+        {"Sub Bass Foundation (SUB)", G::Sub, -1.0f,
+         {{param::kChug, 60.0f}, {param::kSubLevel, 70.0f},
+          {param::kAmpChannel, 1.0f}, {param::kAmpGain, 4.6f}, {param::kAmpBass, 5.8f}, {param::kAmpMid, 5.4f},
+          {param::kAmpTreble, 5.0f}, {param::kAmpPresence, 4.8f}, {param::kAmpDepth, 6.2f}, {param::kAmpMaster, 5.8f}}},
+        {"Thall Sub Pulse (Drop -5)", G::Sub, -1.6f,
+         {{param::kTranspose, -5.0f}, {param::kChug, 95.0f}, {param::kSubLevel, 65.0f},
+          {param::kOdOn, 1.0f}, {param::kOdDrive, 0.8f}, {param::kOdTone, 6.8f}, {param::kOdLevel, 8.4f},
+          {param::kAmpChannel, 3.0f}, {param::kAmpGain, 5.8f}, {param::kAmpBass, 4.6f}, {param::kAmpMid, 5.8f},
+          {param::kAmpTreble, 6.4f}, {param::kAmpPresence, 6.5f}}},
+        {"Mono Lead Synth (Saw)", G::Synth, 0.5f,
+         {{param::kSynthBypass, 0.0f}, {"synth_osc_wave", 0.0f}, {"synth_cutoff", 2200.0f}, {"synth_resonance", 35.0f},
+          {"synth_mix", 85.0f}, {param::kAmpChannel, 0.0f}, {param::kAmpGain, 3.2f}, {param::kAmpMaster, 5.5f},
+          {param::kRevOn, 1.0f}, {param::kRevDecay, 4.0f}, {param::kRevMix, 20.0f}}},
+        {"Bass Acid Synth (Filter)", G::Synth, 0.0f,
+         {{param::kSynthBypass, 0.0f}, {"synth_osc_wave", 1.0f}, {"synth_cutoff", 950.0f}, {"synth_resonance", 65.0f},
+          {"synth_env_mod", 60.0f}, {"synth_mix", 90.0f}, {param::kAmpChannel, 0.0f}, {param::kAmpGain, 3.0f},
+          {param::kAmpMaster, 5.5f}}},
+        {"Hybrid Guitar Synth Blend", G::Synth, 0.2f,
+         {{param::kSynthBypass, 0.0f}, {"synth_osc_wave", 2.0f}, {"synth_cutoff", 1800.0f}, {"synth_mix", 42.0f},
+          {param::kAmpChannel, 1.0f}, {param::kAmpGain, 5.2f}, {param::kAmpMid, 5.6f}, {param::kAmpMaster, 5.6f},
+          {param::kDlyOn, 1.0f}, {param::kDlyTime, 390.0f}, {param::kDlyFb, 36.0f}, {param::kDlyMix, 20.0f}}},
+        {"Glitch Stutter Machine", G::Creative, 0.4f,
+         {{param::kGlitchBypass, 0.0f}, {param::kGlitchMode, 1.0f}, {param::kGlitchRate, 3.0f}, {param::kGlitchMix, 65.0f},
+          {param::kAmpChannel, 3.0f}, {param::kAmpGain, 6.0f}, {param::kAmpMid, 5.5f}, {param::kAmpTreble, 6.0f}}},
+        {"Lo-Fi Bitcrush Tape", G::Creative, 0.8f,
+         {{param::kCrushOn, 1.0f}, {param::kCrushBits, 6.0f}, {param::kCrushRate, 4.0f}, {param::kCrushMix, 55.0f},
+          {param::kAmpChannel, 1.0f}, {param::kAmpGain, 4.8f}, {param::kAmpMid, 6.0f},
+          {param::kDlyOn, 1.0f}, {param::kDlyTime, 320.0f}, {param::kDlyFb, 40.0f}, {param::kDlyMix, 24.0f}}},
+        {"Frozen Cloud Pad", G::Creative, 5.2f,
+         {{param::kSfreezeOn, 1.0f}, {param::kSfreezeHold, 0.0f}, {param::kSfreezeLevel, 65.0f},
+          {"cloud_on", 1.0f}, {"cloud_density", 55.0f}, {"cloud_size", 60.0f}, {"cloud_mix", 45.0f},
+          {param::kAmpChannel, 0.0f}, {param::kAmpGain, 3.4f}, {param::kAmpMaster, 6.0f},
+          {param::kRevOn, 1.0f}, {param::kRevDecay, 8.0f}, {param::kRevMix, 42.0f}}, false, 0, 1},
+        {"External NAM Clean (Noon)", G::UserModel, 3.8f,
+         {{param::kAmpChannel, 0.0f}, {param::kAmpGain, 5.0f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 5.0f},
+          {param::kAmpTreble, 5.0f}, {param::kAmpPresence, 5.0f}, {param::kAmpDepth, 5.0f}, {param::kAmpMaster, 5.0f},
+          {param::kAmpUseNam, 1.0f}}, true},
+        {"External NAM Lead (Custom IR)", G::UserModel, 2.4f,
+         {{param::kAmpChannel, 2.0f}, {param::kAmpGain, 5.0f}, {param::kAmpBass, 5.0f}, {param::kAmpMid, 5.0f},
+          {param::kAmpTreble, 5.0f}, {param::kAmpPresence, 5.0f}, {param::kAmpDepth, 5.0f}, {param::kAmpMaster, 5.0f},
+          {param::kAmpUseNam, 1.0f},
+          {param::kDlyOn, 1.0f}, {param::kDlyTime, 400.0f}, {param::kDlyFb, 40.0f}, {param::kDlyMix, 20.0f},
+          {param::kRevOn, 1.0f}, {param::kRevDecay, 5.0f}, {param::kRevMix, 22.0f}}, true, 3},
     };
     return programs;
 }
@@ -821,10 +900,33 @@ ProgramGroup BuzzRigProcessor::getProgramGroup(int index) {
     return programs[static_cast<size_t>(std::clamp(index, 0, static_cast<int>(programs.size()) - 1))].group;
 }
 
+juce::String BuzzRigProcessor::getProgramGroupName(ProgramGroup group) {
+    switch (group) {
+        case ProgramGroup::Rhythm:    return "RHYTHM";
+        case ProgramGroup::Breakdown: return "BREAKDOWN";
+        case ProgramGroup::Lead:      return "LEAD";
+        case ProgramGroup::Clean:     return "CLEAN";
+        case ProgramGroup::Ambient:   return "AMBIENT";
+        case ProgramGroup::Sub:       return "SUB / BASS";
+        case ProgramGroup::Synth:     return "SYNTH";
+        case ProgramGroup::Creative:  return "CREATIVE";
+        case ProgramGroup::UserModel: return "YOUR NAM / IR";
+    }
+    return {};
+}
+
+bool BuzzRigProcessor::isProgramUserModel(int index) {
+    const auto& programs = factoryPrograms();
+    if (index < 0 || index >= static_cast<int>(programs.size()))
+        return false;
+    return programs[static_cast<size_t>(index)].userModels;
+}
+
 // A small JSON object; it holds no secrets. Never touched from the audio thread.
 namespace {
-constexpr int kMaxSettingsBytes = 4096; // a larger file is not ours: ignored (and replaced by the next save)
+constexpr int kMaxSettingsBytes = 16384; // a larger file is not ours: ignored (and replaced by the next save)
 constexpr const char* kAmpCabChoiceKey = "ampCabChoice";
+constexpr const char* kFavoriteProgramsKey = "favoritePrograms";
 
 juce::var readSettings(const juce::File& file) {
     if (file == juce::File() || !file.existsAsFile())
@@ -3811,6 +3913,81 @@ bool BuzzRigProcessor::writeAmpCabChoiceSetting() const {
     const juce::TemporaryFile temp(userSettingsFile_);
     return temp.getFile().appendText(juce::JSON::toString(settings), false, false, "\n")
         && temp.overwriteTargetFileWithTemporary();
+}
+
+std::vector<int> BuzzRigProcessor::getFavoritePrograms() const {
+    std::vector<int> out;
+    const auto settings = readSettings(userSettingsFile_);
+    const auto favVar = settings.getProperty(kFavoriteProgramsKey, {});
+    if (!favVar.isArray())
+        return out;
+    const auto& programs = factoryPrograms();
+    for (const auto& item : *favVar.getArray()) {
+        const auto name = item.toString();
+        for (size_t i = 0; i < programs.size(); ++i) {
+            if (name == programs[i].name) {
+                const int idx = static_cast<int>(i);
+                if (std::find(out.begin(), out.end(), idx) == out.end())
+                    out.push_back(idx);
+                break;
+            }
+        }
+    }
+    return out;
+}
+
+bool BuzzRigProcessor::isProgramFavorite(int index) const {
+    const auto& programs = factoryPrograms();
+    if (index < 0 || index >= static_cast<int>(programs.size()))
+        return false;
+    const auto favs = getFavoritePrograms();
+    return std::find(favs.begin(), favs.end(), index) != favs.end();
+}
+
+bool BuzzRigProcessor::setProgramFavorite(int index, bool favorite) {
+    const auto& programs = factoryPrograms();
+    if (index < 0 || index >= static_cast<int>(programs.size()))
+        return false;
+    if (!hasUserSettings() || userSettingsFile_.getParentDirectory().createDirectory().failed())
+        return false;
+    auto settings = readSettings(userSettingsFile_);
+    if (settings.getDynamicObject() == nullptr)
+        settings = juce::var(new juce::DynamicObject());
+    auto favs = getFavoritePrograms();
+    const auto it = std::find(favs.begin(), favs.end(), index);
+    if (favorite && it == favs.end())
+        favs.push_back(index);
+    else if (!favorite && it != favs.end())
+        favs.erase(it);
+    juce::Array<juce::var> arr;
+    for (int idx : favs)
+        arr.add(juce::var(juce::String(programs[static_cast<size_t>(idx)].name)));
+    settings.getDynamicObject()->setProperty(kFavoriteProgramsKey, juce::var(arr));
+    const juce::TemporaryFile temp(userSettingsFile_);
+    return temp.getFile().appendText(juce::JSON::toString(settings), false, false, "\n")
+        && temp.overwriteTargetFileWithTemporary();
+}
+
+std::vector<int> BuzzRigProcessor::filterPrograms(const juce::String& query, int groupFilter, bool favoritesOnly) const {
+    std::vector<int> out;
+    const auto& programs = factoryPrograms();
+    const auto q = query.trim().toLowerCase();
+    const auto favs = favoritesOnly ? getFavoritePrograms() : std::vector<int>{};
+    for (size_t i = 0; i < programs.size(); ++i) {
+        const auto& prog = programs[i];
+        if (groupFilter >= 0 && static_cast<int>(prog.group) != groupFilter)
+            continue;
+        if (favoritesOnly && std::find(favs.begin(), favs.end(), static_cast<int>(i)) == favs.end())
+            continue;
+        if (q.isNotEmpty()) {
+            const juce::String name = juce::String(prog.name).toLowerCase();
+            const juce::String groupName = getProgramGroupName(prog.group).toLowerCase();
+            if (!name.contains(q) && !groupName.contains(q))
+                continue;
+        }
+        out.push_back(static_cast<int>(i));
+    }
+    return out;
 }
 
 // ============================================================================

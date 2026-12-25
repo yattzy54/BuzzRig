@@ -173,13 +173,15 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
 
     // Sorted into sections; the item id stays the program number of the host + 1.
     const auto presetNames = BuzzRigProcessor::getFactoryPresetNames();
-    for (const auto& [group, title] : {std::pair{ProgramGroup::Rhythm, "RHYTHM"}, std::pair{ProgramGroup::Breakdown, "BREAKDOWN"},
-                                       std::pair{ProgramGroup::Lead, "LEAD"}, std::pair{ProgramGroup::Clean, "CLEAN"},
-                                       std::pair{ProgramGroup::Ambient, "AMBIENT"}, std::pair{ProgramGroup::UserModel, "YOUR NAM / IR"}}) {
-        presetBox_.addSectionHeading(title);
+    for (ProgramGroup group : {ProgramGroup::Rhythm, ProgramGroup::Breakdown, ProgramGroup::Lead,
+                               ProgramGroup::Clean, ProgramGroup::Ambient, ProgramGroup::Sub,
+                               ProgramGroup::Synth, ProgramGroup::Creative, ProgramGroup::UserModel}) {
+        presetBox_.addSectionHeading(BuzzRigProcessor::getProgramGroupName(group));
         for (int i = 0; i < presetNames.size(); ++i)
-            if (BuzzRigProcessor::getProgramGroup(i) == group)
-                presetBox_.addItem(presetNames[i], i + 1);
+            if (BuzzRigProcessor::getProgramGroup(i) == group) {
+                const bool fav = processor_.isProgramFavorite(i);
+                presetBox_.addItem((fav ? juce::String::fromUTF8("\xe2\x98\x85 ") : juce::String()) + presetNames[i], i + 1);
+            }
     }
     presetBox_.setTextWhenNothingSelected("NO PROGRAM");
     refreshProgramUI();
