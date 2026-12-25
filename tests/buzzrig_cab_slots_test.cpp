@@ -80,7 +80,7 @@ struct Rig {
     double sr;
     int block, heap = 0, channels = 2;
     juce::int64 pos = 0;
-    bool noise = false;
+    bool noise = false, silent = false;
 
     // `loaded` slots get their file and are on.
     explicit Rig(std::vector<int> loaded = {}, double rate = 48000.0, int blockSize = 512, DualCabIR::LevelLaw law = DualCabIR::LevelLaw::rate) : sr(rate), block(blockSize) {
@@ -105,6 +105,7 @@ struct Rig {
     void on(int i, bool v = true) { slot(i).enabled = v; }
 
     float input(juce::int64 at) const {
+        if (silent) return 0.0f;
         if (noise) return 0.25f * (juce::Random(at * 7919 + 13).nextFloat() * 2.0f - 1.0f);
         return static_cast<float>(0.25 * std::sin(6.283185307179586 * 110.0 * double(at) / sr));
     }
@@ -648,6 +649,31 @@ void formatCases(double sr, DualCabIR::LevelLaw law) {
     check(maxDiff(ref, r.run(n)) <= 1.0e-6, at + "reset(): the same as fresh");
 }
 
+// A cabinet that was bypassed starts from silence: what it held belongs to the time before.
+void bypassCase(double sr) {
+    const auto at = std::to_string(static_cast<int>(sr)) + " bypass: ";
+    Rig r({0, 1}, sr, 256);
+    r.noise = true;
+    r.run(4096);
+    juce::AudioBuffer<float> b(2, 256);
+    for (int c = 0; c < 2; ++c)
+        for (int i = 0; i < 256; ++i) b.setSample(c, i, 0.5f);
+    g_heap = 0;
+    g_count = true;
+    r.cab.process(b, r.p, false);
+    g_count = false;
+    check(juce::exactlyEqual(b.getMagnitude(0, 256), 0.5f) && g_heap == 0, at + "passes the input, no allocation");
+    r.silent = true;
+    const auto rest = r.run(4096);
+    check(peak(rest) == 0.0 && r.heap == 0, at + "nothing of the old sound comes back", str(peak(rest)));
+    r.silent = false;
+    Rig fresh({0, 1}, sr, 256);
+    fresh.noise = true;
+    r.cab.process(b, r.p, false);
+    r.pos = 0;
+    check(maxDiff(fresh.run(8192), r.run(8192)) <= 1.0e-6, at + "then as fresh");
+}
+
 } // namespace
 
 int main() {
@@ -658,6 +684,7 @@ int main() {
         g_irs.push_back(writeIr("ir" + juce::String(i) + ".wav", 1 + i % 2, 2400 + 480 * i, 5.0 + i, 100 + i));
 
     sumCases();
+    for (double sr : {48000.0, 96000.0}) bypassCase(sr);
     std::cout << "== Switching\n";
     for (double sr : {44100.0, 48000.0, 96000.0})
         for (int block : {64, 512}) switchCases(sr, block);

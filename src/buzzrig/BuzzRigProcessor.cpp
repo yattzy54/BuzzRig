@@ -1316,6 +1316,7 @@ void BuzzRigProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, ju
 
 void BuzzRigProcessor::reset() {
     live_.invalidate();
+    cabEngine_.forget(); // the host may call this on any thread: the audio thread clears the cabinet itself
 }
 
 void BuzzRigProcessor::releaseResources() {

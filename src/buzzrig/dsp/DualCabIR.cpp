@@ -550,6 +550,7 @@ void DualCabIR::prepare(double sampleRate, int maxBlockSize) {
         cab.coeffsValid = false;
     }
     collectGarbage();
+    forget_ = false;
     prepared_ = true;
 }
 
@@ -590,21 +591,27 @@ void DualCabIR::loadActiveLocked(CabUnit& cab) {
 }
 
 void DualCabIR::reset() {
+    // Convolution::reset() pushes into the shared queue.
+    const juce::SpinLock::ScopedLockType queueLock(queueLock_);
+    forget_.store(false, std::memory_order_relaxed);
+    clearAllLocked();
+}
+
+// No allocation and no lock of its own: also for the audio thread.
+void DualCabIR::clearAllLocked() noexcept {
     dynamics_.reset();
     for (auto& cab : cabs_) {
         if (cab.fading != nullptr) {
             cab.fade.setCurrentAndTargetValue(0.0f);
             retireFading(cab);
         }
-        if (cab.active != nullptr && cab.active->grid != nullptr) {
+        if (cab.active != nullptr && cab.active->grid != nullptr)
             cab.active->grid->reset();
-        } else if (cab.active != nullptr) {
-            // Convolution::reset() pushes into the shared queue.
-            const juce::SpinLock::ScopedLockType queueLock(queueLock_);
-            cab.active->fixed->reset();
-        }
+        else if (cab.active != nullptr)
+            cab.active->fixed->reset(); // pushes into the shared queue: the caller holds queueLock_
         clearSignal(cab);
         cab.running = false;
+        cab.flushLeft = 0;
     }
     snap_ = true;
 }
@@ -1397,6 +1404,7 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer,
 void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slots, bool cabSectionEnabled) {
     if (!cabSectionEnabled || !prepared_) {
         dynamics_.reset();
+        forget(); // bypassed: what the slots hold belongs to the time before
         return;
     }
 
@@ -1405,6 +1413,17 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slot
     const int maxScratch = slotScratch_.getNumSamples();
     if (numSamples <= 0 || numCh <= 0 || maxScratch <= 0)
         return;
+
+    if (forget_.load(std::memory_order_acquire)) {
+        // Never waits: a loader holds the lock only while it hands over an IR. Until then nothing old may be heard.
+        const juce::SpinLock::ScopedTryLockType queueLock(queueLock_);
+        if (!queueLock.isLocked()) {
+            buffer.clear();
+            return;
+        }
+        forget_.store(false, std::memory_order_relaxed);
+        clearAllLocked();
+    }
 
     // Who sounds. An empty slot is off, whatever its switches say.
     const auto hasIr = slotsWithIr();

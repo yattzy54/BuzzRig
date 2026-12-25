@@ -115,6 +115,9 @@ public:
     // the calling thread (also the ones still queued on a loader thread) and never waits for that thread.
     void prepare(double sampleRate, int maxBlockSize);
     void reset(); // not while process() runs
+    // Any thread, without waiting: the next process() that runs the cabinet starts from silence, as after reset(). A call
+    // with the section off asks for it too. While a loader thread is busy with the queue, that block is silent.
+    void forget() noexcept { forget_.store(true, std::memory_order_release); }
 
     // Frees the convolutions process() has replaced. Any thread but the audio thread.
     void collectGarbage();
@@ -336,6 +339,7 @@ private:
     void takeIncoming(CabUnit& cab) noexcept;
     static void takeIncomingSilently(CabUnit& cab) noexcept;
     static void clearSignal(CabUnit& cab) noexcept;
+    void clearAllLocked() noexcept; // under queueLock_
     void runSlot(int index, const CabChannelParams& p, const juce::AudioBuffer<float>& input, int offset, int count);
     void mix(const juce::AudioBuffer<float>& from, int offset, juce::LinearSmoothedValue<float>& gain, int numCh, int count);
     static bool isOptional(int cabIndex) noexcept { return cabIndex >= kNumCabs; } // C..F: may be empty, no mic EQ
@@ -379,6 +383,7 @@ private:
     float paramSmoothCoef_ = 0.002f;
     float filterGlideCoef_ = 0.04f; // per kFilterUpdateInterval samples, ~15 ms
     std::atomic<bool> prepared_{false};
+    std::atomic<bool> forget_{false};
     std::atomic<CleanLaw> cleanLaw_{CleanLaw::fit};
     std::atomic<LevelLaw> levelLaw_{LevelLaw::rate};
 };

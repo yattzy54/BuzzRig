@@ -668,6 +668,38 @@ void rigs(const juce::MemoryBlock& state) {
         check(stateOf(s) == state, "R19 and is the same rig");
     }
 }
+// AudioProcessor::reset(): the host wants the tails gone. The cabinet alone here, so that nothing else can ring.
+void hostReset(const juce::MemoryBlock& state) {
+    BuzzRigProcessor p;
+    load(p, state);
+    cabChain(p);
+    constexpr int block = 256;
+    p.prepareToPlay(48000.0, block);
+    juce::MidiBuffer midi;
+    juce::AudioBuffer<float> x(2, block);
+    const auto run = [&](int blocks, bool sound) {
+        float top = 0.0f;
+        for (int b = 0; b < blocks; ++b) {
+            juce::Random random(b + 1);
+            for (int i = 0; i < block; ++i) {
+                const float v = sound ? 0.5f * (random.nextFloat() - 0.5f) : 0.0f;
+                for (int c = 0; c < 2; ++c) x.setSample(c, i, v);
+            }
+            g_armed = true;
+            p.processBlock(x, midi);
+            g_armed = false;
+            top = std::max(top, x.getMagnitude(0, block));
+        }
+        return top;
+    };
+    check(run(50, true) > 0.01f, "R the cabinet sounds");
+    // One silent block empties the latency lines in front of the cabinet (reset() leaves them); its own tail goes on.
+    run(1, false);
+    p.reset();
+    g_allocs = 0;
+    const float after = run(20, false);
+    check(after < 1.0e-6f && g_allocs.load() == 0, "R reset(): no tail of the cabinet, no allocation", juce::String(after, 8));
+}
 } // namespace
 
 int main() {
@@ -680,6 +712,7 @@ int main() {
     missing(state);
     rigs(state);
     changes(state);
+    hostReset(state);
     g_temp.deleteRecursively();
     std::cout << g_pass << " passed, " << g_fail << " failed" << std::endl;
     return g_fail == 0 ? 0 : 1;
