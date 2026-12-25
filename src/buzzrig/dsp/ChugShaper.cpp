@@ -48,12 +48,6 @@ void ChugShaper::prepare(double sampleRate, Topology topology) {
 
     for (auto* smoother : {&lowCutG_, &focusG_, &focusK_, &trimGain_, &advancedWet_})
         smoother->reset(sampleRate_, 0.020);
-    subMix_.reset(sampleRate_, 0.015);
-    if (topology_ == Topology::Advanced) {
-        subVoice_.prepare(sampleRate_, 2);
-        mainDelay_.prepare(latencySamples(), kChunk);
-        dryDelay_.prepare(latencySamples(), kChunk);
-    }
     reset();
 }
 
@@ -68,11 +62,6 @@ void ChugShaper::reset() {
     updateDucker(0.0f);
     wetBlend_ = 0.0f;
     snapMix_ = true;
-    if (topology_ == Topology::Advanced) {
-        subVoice_.reset();
-        mainDelay_.reset();
-        dryDelay_.reset();
-    }
 }
 
 void ChugShaper::updateTightHpf(float mix) noexcept {
@@ -116,7 +105,6 @@ void ChugShaper::updateAdvancedTargets(bool snap) noexcept {
     set(focusK_, 1.0f / (advanced_.wide ? 0.7f : 1.4f));
     set(trimGain_, std::pow(10.0f, std::clamp(advanced_.trimDb, -12.0f, 12.0f) / 20.0f));
     set(advancedWet_, advanced_.bypass ? 0.0f : 1.0f);
-    set(subMix_, std::clamp(advanced_.subMix01, 0.0f, 1.0f));
 }
 
 void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool stereoLink) {
@@ -128,29 +116,21 @@ void ChugShaper::process(juce::AudioBuffer<float>& buffer, float amount01, bool 
     if (channels == 0 || buffer.getNumSamples() == 0)
         return;
     updateAdvancedTargets(snapMix_);
-    float* sub[] = {subBuffer_[0].data(), subBuffer_[1].data()};
     float* dry[] = {dryBuffer_[0].data(), dryBuffer_[1].data()};
-    // Feed both branches continuously, including at zero mix and during bypass.
-    // A held note can therefore be faded in immediately without replaying old state.
+    // The main branch runs continuously, also during bypass, so it can be faded back in without replaying old state.
     for (int pos = 0; pos < buffer.getNumSamples(); pos += kChunk) {
         const int n = std::min(kChunk, buffer.getNumSamples() - pos);
         juce::AudioBuffer<float> chunk(buffer.getArrayOfWritePointers(), channels, pos, n);
         auto io = chunk.getArrayOfWritePointers();
-        if (subVoiceEnabled_)
-            subVoice_.process(io, sub, channels, n);
-        else
-            for (int c = 0; c < channels; ++c)
-                std::fill(sub[c], sub[c] + n, 0.0f);
-        dryDelay_.process(io, dry, channels, n);
+        for (int c = 0; c < channels; ++c)
+            std::copy(io[c], io[c] + n, dry[c]);
         processMain(chunk, amount01, stereoLink);
-        mainDelay_.process(io, io, channels, n);
         for (int i = 0; i < n; ++i) {
-            const float mix = subMix_.getNextValue();
             const float trim = trimGain_.getNextValue();
             const float wet = advancedWet_.getNextValue();
             for (int c = 0; c < channels; ++c) {
-                const float sum = trim * (io[c][i] + mix * sub[c][i]);
-                io[c][i] = wet == 0.0f ? dry[c][i] : dry[c][i] + wet * (sum - dry[c][i]);
+                const float processed = trim * io[c][i];
+                io[c][i] = wet == 0.0f ? dry[c][i] : dry[c][i] + wet * (processed - dry[c][i]);
             }
         }
     }

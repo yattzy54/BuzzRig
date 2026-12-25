@@ -192,7 +192,6 @@ inline constexpr const char* kChugAdvFocus    = "chugAdv_focus_freq";
 inline constexpr const char* kChugAdvTrim     = "chugAdv_out_trim";
 inline constexpr const char* kChugAdvMode     = "chugAdv_mode";
 inline constexpr const char* kChugAdvBypass   = "chugAdv_bypass";
-inline constexpr const char* kChugAdvSubMix   = "chugAdv_sub_mix";
 inline constexpr const char* kChugAdvEngine   = "chugAdv_engine";   // 0 = Legacy (default), 1 = Advanced
 
 // SSL 4000 E/G 4-Band Console EQ
@@ -1074,17 +1073,15 @@ private:
     polypitch::SplicePitchEngine transposeEngine_;
     polypitch::PolyPitchEngine transposeHqEngine_;
     ChugShaper chugShaper_;
-    ChugShaper chugAdvanced_;            // Advanced topology (+58 smp @48k)
+    ChugShaper chugAdvanced_;            // Advanced topology, no added latency
     // 04-chug-switch: both engines always run, so the one switched to is in its settled state. The position moves
     // over the whole length in 10 ms: 0 = Legacy, middle = Legacy delayed by the Advanced latency, end = Advanced. One half
     // shifts the time, the other changes the engine between aligned signals. Audio thread only.
     void processChug(juce::AudioBuffer<float>& buffer, int numSamples, bool advanced);
     int chugPos_ = 0, chugLength_ = 480;
-    FixedDelay chugLegacyDelay_;
-    juce::AudioBuffer<float> chugAdvScratch_, chugLegacyScratch_;
+    juce::AudioBuffer<float> chugAdvScratch_;
     // Engine whose latency the PDC contains, set by the audio thread when a switch has finished. -1 = follow the
     // parameter: nothing processed yet, or a state was just restored.
-    std::atomic<int> chugSettled_{-1};
     std::atomic<juce::uint32> lastBlockMs_{0};
     polypitch::SplicePitchEngine wowEngine_;
     polypitch::SplicePitchEngine oct1Engine_;

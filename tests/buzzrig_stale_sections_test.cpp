@@ -127,7 +127,7 @@ std::vector<Case> cases() {
     c.push_back({"Transpose HQ", {{P::kPitchHq, 1.0f}}, P::kTranspose, -5, 0, {}});
     c.push_back({"Transpose HQ, 0 st", {}, P::kPitchHq, 1, 0, {}});
     c.push_back({"Chug", {}, P::kChug, 100, 0, {}, false}); // a knob, no switch: at 0 it goes on fading with the time
-    c.push_back({"Chug Advanced", {{P::kChugAdvChug, 100.0f}, {P::kChugAdvSubMix, 100.0f}}, P::kChugAdvEngine, 1, 0, {}});
+    c.push_back({"Chug Advanced", {{P::kChugAdvChug, 100.0f}}, P::kChugAdvEngine, 1, 0, {}});
     c.push_back({"Whole rig: OD, HOT, Cab", {{P::kAmpSecOn, 1.0f}, {P::kCabSecOn, 1.0f}, {P::kEqSecOn, 1.0f}}, P::kOdOn, 1, 0, {drive, pre}});
     for (auto& x : c) {
         x.ways.push_back({"tunerMute", P::kTunerMute, 0.0f, 1.0f});

@@ -1153,13 +1153,6 @@ void BuzzRigProcessor::updateReportedLatency() {
     // (octDryDelay_ == oct1Engine_ latency), so it adds that delay once, and only while it is in the path.
     if (isSectionOn(Area::Pitch) && getBool(param::kOctOn))
         want += oct1Engine_.getLatencySamples();
-    // 04-sub-c: Chug Advanced sits in series after Transpose; its main path and bypass dry are delayed by the sub
-    // voice latency also at Sub Mix 0 % and bypass, so the PDC is constant while the engine is selected.
-    // 04-chug-switch: a switch during playback is published after its crossfade; without audio there is none to wait for.
-    const int chugSettled = chugSettled_.load(std::memory_order_acquire);
-    const bool audioRuns = juce::Time::getMillisecondCounter() - lastBlockMs_.load(std::memory_order_relaxed) < 1000u;
-    if (chugSettled >= 0 && audioRuns ? chugSettled != 0 : getBool(param::kChugAdvEngine))
-        want += chugAdvanced_.latencySamples();
     want += kDriveLatency; // 07-drive-chain: whatever is on there
     // 01c-nam: a NAM model trained at another rate than the host runs behind a host->model->host converter that
     // delays the signal in series; counted while the amp section runs that model (same condition as the engine).
@@ -1214,11 +1207,8 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     transposeHqEngine_.prepare(sampleRate_, 2, polypitch::QualityMode::Ultra);
     chugShaper_.prepare(sampleRate_);
     chugAdvanced_.prepare(sampleRate_, ChugShaper::Topology::Advanced);
-    chugLegacyDelay_.prepare(chugAdvanced_.latencySamples(), maxBlockSize_);
     chugAdvScratch_.setSize(2, maxBlockSize_, false, true, true);
-    chugLegacyScratch_.setSize(2, maxBlockSize_, false, true, true);
     chugLength_ = static_cast<int>(std::lround(0.010 * sampleRate_));
-    chugSettled_.store(-1, std::memory_order_release);
     inputComp_.prepare(sampleRate_);
     compRunSamples_ = 0;
     uiCompGrDb_.store(0.0f, std::memory_order_relaxed);
@@ -1299,7 +1289,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     transposeStage_.setEnabledImmediately(true);
     transposeHqStage_.prepare(transposeHqEngine_.getLatencySamples(), maxBlockSize_, hqWarmup, pitchFadeSamples_, PolyOff::DelayedDry);
     transposeHqStage_.setEnabledImmediately(true);
-    synth_.prepare(sampleRate_, maxBlockSize_, std::max(pitchLatency, transposeHqEngine_.getLatencySamples()) + chugAdvanced_.latencySamples());
+    synth_.prepare(sampleRate_, maxBlockSize_, std::max(pitchLatency, transposeHqEngine_.getLatencySamples()));
     wowStage_.prepare(wowEngine_.getLatencySamples(), maxBlockSize_, spliceWarmup, pitchFadeSamples_, SpliceOff::DelayedDry);
     oct1Stage_.prepare(oct1Engine_.getLatencySamples(), maxBlockSize_, spliceWarmup, pitchFadeSamples_, SpliceOff::Silence);
     oct1Stage_.setEnabledImmediately(true);
@@ -1336,7 +1326,6 @@ void BuzzRigProcessor::releaseResources() {
     transposeHqEngine_.reset();
     chugShaper_.reset();
     chugAdvanced_.reset();
-    chugLegacyDelay_.reset();
     inputComp_.reset();
     compRunSamples_ = 0;
     uiCompGrDb_.store(0.0f, std::memory_order_relaxed);
@@ -1944,12 +1933,10 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     uiInDb_.store(computePeakDb(buffer), std::memory_order_relaxed);
 
     // Host transport, read once. An effect behind latent stages gets it delayed by what is in front of it
-    // (23-trance-gate): the Trance Gate by Transpose and Chug Advanced, the Tremolo by everything, i.e. the PDC.
+    // (23-trance-gate): the Trance Gate by Transpose, the Tremolo by everything, i.e. the PDC.
     const HostTransport transport = readHostTransport();
     const bool pitchHq = getBool(param::kPitchHq);
-    const bool chugAdvancedOn = getBool(param::kChugAdvEngine);
-    const int gateLatency = (pitchHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples())
-                            + (chugAdvancedOn ? chugAdvanced_.latencySamples() : 0);
+    const int gateLatency = pitchHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples();
     // 20-multi-int: on, it delays what follows its place; at POST it is behind everything that is aligned here.
     const auto mvParams = readMultivoicerParameters();
     const int mvAhead = !mvParams.bypass && mvParams.position == MultivoicerStage::Position::Pre ? multivoicer_.latencySamples() : 0;
@@ -2112,7 +2099,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
 
     // 4b. Global CHUG Tightener & Dynamic Palm-Mute Shaper (zero-latency, works at any transpose incl. 0 st)
     // 04-sub-c: Legacy law (default) or the shared Advanced module.
-    processChug(buffer, numSamples, chugAdvancedOn);
+    processChug(buffer, numSamples, getBool(param::kChugAdvEngine));
     synth_.process(buffer, gateLatency);
 
     const bool preFxSec = isSectionOn(Area::PreFx), pitchSec = isSectionOn(Area::Pitch);
@@ -2623,7 +2610,6 @@ void BuzzRigProcessor::forgetAudio() noexcept {
     if (hqBlend_ > 0.0f) transposeHqStage_.forget(transposeHqEngine_);
     chugShaper_.reset();
     chugAdvanced_.reset();
-    chugLegacyDelay_.reset();
     if (compRunSamples_ > 0) inputComp_.reset(); // these three are reset by every start
     if (preEqRunSamples_ > 0) preEq_.reset();
     if (glitchRunSamples_ > 0) glitch_.reset();
@@ -2670,9 +2656,6 @@ void BuzzRigProcessor::processChug(juce::AudioBuffer<float>& buffer, int numSamp
     v.trimDb = getRaw(param::kChugAdvTrim);
     v.mode = getRaw(param::kChugAdvMode) >= 0.5f ? 1 : 0;
     v.bypass = getBool(param::kChugAdvBypass);
-    v.subMixPct = getRaw(param::kChugAdvSubMix);
-    // The octave voice waits in the background only for old projects that use Sub Mix.
-    chugAdvanced_.setSubVoiceEnabled(advanced || chugPos_ > 0 || v.subMixPct > 0.0f);
 
     const float legacyAmount = getRaw(param::kChug) * 0.01f;
     const int channels = std::min(buffer.getNumChannels(), 2);
@@ -2681,12 +2664,10 @@ void BuzzRigProcessor::processChug(juce::AudioBuffer<float>& buffer, int numSamp
         const int n = std::min(maxBlockSize_, numSamples - pos);
         juce::AudioBuffer<float> legacy(buffer.getArrayOfWritePointers(), channels, pos, n);
         juce::AudioBuffer<float> adv(chugAdvScratch_.getArrayOfWritePointers(), channels, n);
-        juce::AudioBuffer<float> delayed(chugLegacyScratch_.getArrayOfWritePointers(), channels, n);
         for (int c = 0; c < channels; ++c)
             adv.copyFrom(c, 0, legacy, c, 0, n);
         chugAdvanced_.processModule(adv, v, true);
         chugShaper_.process(legacy, legacyAmount, true);
-        chugLegacyDelay_.process(legacy.getArrayOfReadPointers(), delayed.getArrayOfWritePointers(), channels, n);
 
         if (chugPos_ == target) {
             if (advanced)
@@ -2697,19 +2678,15 @@ void BuzzRigProcessor::processChug(juce::AudioBuffer<float>& buffer, int numSamp
         for (int i = 0; i < n; ++i) {
             if (chugPos_ != target)
                 chugPos_ += target > chugPos_ ? 1 : -1;
-            const bool engines = 2 * chugPos_ > chugLength_;
-            const float g = smooth(static_cast<float>(2 * chugPos_ - (engines ? chugLength_ : 0)) / static_cast<float>(chugLength_));
+            // 04-chug-switch: one crossfade between the two engines; they are sample aligned.
+            const float g = smooth(static_cast<float>(chugPos_) / static_cast<float>(chugLength_));
             for (int c = 0; c < channels; ++c) {
-                const float d = delayed.getSample(c, i);
-                const float from = engines ? d : legacy.getSample(c, i);
-                const float to = engines ? adv.getSample(c, i) : d;
+                const float from = legacy.getSample(c, i), to = adv.getSample(c, i);
                 legacy.setSample(c, i, g >= 1.0f ? to : from + g * (to - from));
             }
         }
     }
     uiChugActivity_.store((advanced ? chugAdvanced_ : chugShaper_).getActivity(), std::memory_order_relaxed);
-    if (chugPos_ == target)
-        chugSettled_.store(advanced ? 1 : 0, std::memory_order_release);
 }
 
 // ============================================================================
@@ -4483,7 +4460,6 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     // 01-host: AU hosts register kAudioUnitProperty_Latency listeners after construction; if the
     // restored state matches the constructor's provisional latency (e.g. Live 58 smp),
     // setLatencySamples() is a no-op and REAPER would keep showing PDC=0 until prepareToPlay.
-    chugSettled_.store(-1, std::memory_order_release);
     if (fromSide)
         return; // advanceAb() reports the latency once the models are in
     const int prevLatency = lastReportedLatency_.load(std::memory_order_relaxed);

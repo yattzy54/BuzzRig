@@ -1392,7 +1392,6 @@ void gestures(const juce::File& temp) {
     { // ---- every control of the window
         BuzzRigProcessor proc;
         prepare(proc);
-        set(proc, P::kChugAdvSubMix, 10.0f); // the knob is shown only where it is used
         auto editor = std::make_unique<BuzzRigEditor>(proc);
         editor->setVisible(true);
         GestureLog log(proc);
@@ -1502,7 +1501,6 @@ void gestures(const juce::File& temp) {
     { // ---- the window closes in the middle of a drag
         BuzzRigProcessor proc;
         prepare(proc);
-        set(proc, P::kChugAdvSubMix, 10.0f);
         GestureLog log(proc);
         juce::StringArray wrong, held;
         const auto grabAndClose = [&](const juce::String& what, const std::function<void(BuzzRigEditor&)>& grab) {
@@ -2316,14 +2314,13 @@ int main(int argc, char** argv) {
         for (auto* prm : proc.getParameters())
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
                 if (!everywhere.contains(withId->paramID)) orphan.add(withId->paramID);
-        // Sub Mix has no knob at 0 % on purpose (R10, 04-sub-remove); SV3 and SV4 check that it appears when used.
         // NAM pedals 2..4 (05-nam-pedal-chain) get theirs with the NAM tab: 16-ui-nam takes these lines out.
         // The Multivoicer has the switch of each voice; the other fields get theirs with 16-ui-pitch. mv_voices does nothing: the voices have switches.
-        juce::StringArray without{P::kChugAdvSubMix, P::kMvVoices};
+        juce::StringArray without{P::kMvVoices};
         for (size_t k = 1; k < P::kPedalNam.size(); ++k) without.addArray(juce::StringArray{P::kPedalNam[k].on, P::kPedalNam[k].in, P::kPedalNam[k].out});
         for (const auto& p2 : buzzrig::card::multivoicerVoicesDesc().params)
             if (p2.kind != buzzrig::card::ParamKind::Bool) without.add(P::kMvPrefix + juce::String(p2.id));
-        check(orphan == without, "T6b every parameter but the unused Sub Mix and VOICES, NAM pedals 2..4 and the settings of the voices has a control",
+        check(orphan == without, "T6b every parameter but VOICES, NAM pedals 2..4 and the settings of the voices has a control",
               orphan.joinIntoString(" "));
 
         set(proc, P::kKgOn, 1.0f);
@@ -4260,9 +4257,9 @@ int main(int argc, char** argv) {
         int position = 0;
         for (auto* prm : proc.getParameters())
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
-                (position++ < 245 ? ids : added) << withId->paramID << ";";
-        check(proc.getParameters().size() == position && ids.hashCode64() == 3840429282386718423LL,
-              "T10 the first 245 parameters keep their number and order (07-drive-chain took the two lists of DRIVE away)",
+                (position++ < 244 ? ids : added) << withId->paramID << ";";
+        check(proc.getParameters().size() == position && ids.hashCode64() == -6284116645052785188LL,
+              "T10 the first 244 parameters keep their number and order (DRIVE lists and Chug Sub Mix were taken away)",
               juce::String(position) + " / " + juce::String(ids.hashCode64()));
         check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;limOn;limCeiling;preEqOn;"
                        "preEq1Freq;preEq1Q;preEq1Gain;preEq2Freq;preEq2Q;preEq2Gain;preEq3Freq;preEq3Q;preEq3Gain;"
@@ -4541,149 +4538,6 @@ int main(int argc, char** argv) {
                 editing->hideEditor(false);
                 check(std::abs(get(proc, P::kInputGain) + 6.0f) < 0.01f, "K4 typed text is applied on commit");
             }
-        }
-    }
-
-    // ---------------- Chug Sub Mix stops at 50 % (04-sub-limit, R8) ----------------
-    {
-        BuzzRigProcessor proc;
-        prepare(proc);
-        set(proc, P::kChugAdvSubMix, 70.0f);
-        const auto before = stateOf(proc);
-        auto editor = std::make_unique<BuzzRigEditor>(proc);
-        auto* open = dynamic_cast<juce::Button*>(byId(*editor, "chugAdv"));
-        if (open) { open->setToggleState(true, juce::dontSendNotification); open->onClick(); }
-        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false); // timers and async updates (macOS)
-        juce::Slider* s = nullptr;
-        std::function<void(juce::Component&)> find = [&](juce::Component& c) {
-            for (auto* child : c.getChildren()) {
-                if (auto* k = dynamic_cast<juce::Slider*>(child))
-                    if (k->getTooltip().startsWith("SUB MIX")) s = k;
-                find(*child);
-            }
-        };
-        find(*editor);
-        check(open != nullptr && s != nullptr, "SM1 Sub Mix knob found");
-        check(get(proc, P::kChugAdvSubMix) == 70.0f && stateOf(proc) == before,
-              "SM2 opening the editor does not rewrite Sub Mix 70 %", juce::String(get(proc, P::kChugAdvSubMix)));
-        if (s) {
-            check(s->getMinimum() == 0.0 && s->getMaximum() == 50.0 && s->getValue() == 50.0, "SM3 knob is 0..50 and shows 50",
-                  juce::String(s->getMaximum()) + " / " + juce::String(s->getValue()));
-            auto readout = [&](const juce::String& text) {
-                for (auto* child : s->getParentComponent()->getChildren())
-                    if (auto* l = dynamic_cast<juce::Label*>(child))
-                        if (l->getText() == text) return true;
-                return false;
-            };
-            check(readout("50%") && !readout("70%"), "SM4 readout shows 50%, not 70%");
-            const auto now = juce::Time::getCurrentTime();
-            auto event = [&](int seconds) {
-                return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), {10.0f, 10.0f}, juce::ModifierKeys(), 0.0f,
-                                        0.0f, 0.0f, 0.0f, 0.0f, s, s, now + juce::RelativeTime::seconds(seconds), {10.0f, 10.0f},
-                                        now, 1, false);
-            };
-            s->mouseWheelMove(event(0), {0.0f, 0.5f, false, false, false});
-            s->keyPressed(juce::KeyPress(juce::KeyPress::upKey));
-            check(get(proc, P::kChugAdvSubMix) == 70.0f, "SM5 wheel / arrow up at the top keep the stored 70 %",
-                  juce::String(get(proc, P::kChugAdvSubMix)));
-            s->mouseWheelMove(event(1), {0.0f, -0.5f, false, false, false});
-            check(get(proc, P::kChugAdvSubMix) < 50.0f, "SM6 wheel down writes a value below 50");
-            editor->typeKnobValue(P::kChugAdvSubMix, "80");
-            check(get(proc, P::kChugAdvSubMix) == 50.0f, "SM7 typed 80 is limited to 50", juce::String(get(proc, P::kChugAdvSubMix)));
-            editor->typeKnobValue(P::kChugAdvSubMix, "30 %");
-            check(get(proc, P::kChugAdvSubMix) == 30.0f && readout("30%"), "SM8 typed 30 is applied",
-                  juce::String(get(proc, P::kChugAdvSubMix)));
-            set(proc, P::kChugAdvSubMix, 70.0f);
-            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
-            check(s->getValue() == 50.0 && get(proc, P::kChugAdvSubMix) == 70.0f, "SM9 automation above 50 parks the knob at 50 only");
-            s->mouseDoubleClick(event(2));
-            check(get(proc, P::kChugAdvSubMix) == 0.0f, "SM10 double click resets to 0 %", juce::String(get(proc, P::kChugAdvSubMix)));
-        }
-    }
-
-    // ---------------- Chug Sub Mix knob only for projects that use it (04-sub-remove, R10) ----------------
-    {
-        BuzzRigProcessor proc;
-        prepare(proc);
-        std::unique_ptr<BuzzRigEditor> editor;
-        juce::Slider* sub = nullptr;
-        auto pump = [] { CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false); };
-        auto open = [&] {
-            editor.reset();
-            editor = std::make_unique<BuzzRigEditor>(proc);
-            auto* adv = dynamic_cast<juce::Button*>(byId(*editor, "chugAdv"));
-            if (adv) { adv->setToggleState(true, juce::dontSendNotification); adv->onClick(); }
-            sub = nullptr;
-            std::function<void(juce::Component&)> find = [&](juce::Component& c) {
-                for (auto* child : c.getChildren()) {
-                    if (auto* k = dynamic_cast<juce::Slider*>(child))
-                        if (k->getTooltip().startsWith("SUB MIX")) sub = k;
-                    find(*child);
-                }
-            };
-            find(*editor);
-            pump();
-        };
-        // Knobs of the overlay: `n` shown, evenly spread over the panel, nothing overlapping, titles follow the knobs.
-        auto layout = [&](int n) {
-            auto* panel = sub->getParentComponent();
-            std::vector<juce::Slider*> knobs;
-            std::vector<juce::Component*> parts;
-            int subTitles = 0;
-            for (auto* child : panel->getChildren()) {
-                if (!child->isVisible()) continue;
-                parts.push_back(child);
-                if (auto* k = dynamic_cast<juce::Slider*>(child)) knobs.push_back(k);
-                if (auto* l = dynamic_cast<juce::Label*>(child))
-                    if (l->getText() == "SUB MIX") ++subTitles;
-            }
-            bool ok = static_cast<int>(knobs.size()) == n && subTitles == (n == 5 ? 1 : 0);
-            for (size_t i = 0; ok && i < knobs.size(); ++i)
-                ok = std::abs(knobs[i]->getBounds().getCentreX() - (2 * static_cast<int>(i) + 1) * panel->getWidth() / (2 * n)) <= 1;
-            for (size_t i = 0; ok && i < parts.size(); ++i)
-                for (size_t j = i + 1; ok && j < parts.size(); ++j)
-                    ok = !parts[i]->getBounds().intersects(parts[j]->getBounds());
-            return ok;
-        };
-        auto load = [&](float subValue) {
-            BuzzRigProcessor other;
-            set(other, P::kChugAdvSubMix, subValue);
-            juce::MemoryBlock block;
-            other.getStateInformation(block);
-            proc.setStateInformation(block.getData(), static_cast<int>(block.getSize()));
-            pump();
-        };
-        auto shot = [&](const char* name) {
-            if (shots != juce::File()) writePng(*editor, shots.getChildFile(name));
-        };
-
-        auto before = stateOf(proc);
-        open();
-        check(sub != nullptr && !sub->isVisible() && layout(4), "SV1 Sub 0 %: no knob, four knobs spread evenly");
-        check(stateOf(proc) == before, "SV2 opening the editor at 0 % changes nothing");
-        shot("chugadv-buzzrig-sub0.png");
-        if (sub) {
-            set(proc, P::kChugAdvSubMix, 30.0f);
-            pump();
-            check(sub->isVisible() && layout(5), "SV3 automation above 0 shows the knob");
-            before = stateOf(proc);
-            open();
-            check(sub->isVisible() && layout(5) && stateOf(proc) == before, "SV4 Sub 30 %: knob shown at open, nothing changes");
-            shot("chugadv-buzzrig-sub30.png");
-            set(proc, P::kChugAdvSubMix, 0.0f);
-            pump();
-            check(sub->isVisible() && layout(5), "SV5 turned down to 0 % the knob stays until the window closes");
-            open();
-            check(!sub->isVisible() && layout(4), "SV6 reopened at 0 % the knob is gone");
-            load(30.0f);
-            check(sub->isVisible() && layout(5), "SV7 state with 30 % loaded into the open window shows the knob");
-            load(0.0f);
-            check(!sub->isVisible() && layout(4), "SV8 state with 0 % loaded into the open window hides it");
-            set(proc, P::kChugAdvSubMix, 30.0f);
-            pump();
-            proc.setCurrentProgram((proc.getCurrentProgram() + 1) % proc.getNumPrograms());
-            pump();
-            check(!sub->isVisible() && layout(4), "SV9 factory preset (Sub 0 %) hides the knob");
         }
     }
 
