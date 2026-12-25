@@ -47,14 +47,6 @@ bool appendModuleParams(ParamList& list, const ModuleDesc& desc, const RegisterO
             juce::NormalisableRange<float> r(static_cast<float>(p.min), static_cast<float>(p.max), static_cast<float>(hi.step));
             if (std::abs(hi.skew - 1.0) > 1e-9) r.skew = static_cast<float>(hi.skew);
             auto attributes = juce::AudioParameterFloatAttributes().withLabel(hi.unit);
-            if (std::isfinite(hi.textMax)) {   // only the text is limited, the value and its parsing are not
-                const int decimals = stepDecimals(hi.step);
-                const auto textMax = static_cast<float>(hi.textMax);
-                attributes = attributes.withStringFromValueFunction([decimals, textMax](float v, int length) {
-                    const juce::String text(std::min(v, textMax), decimals);
-                    return length > 0 ? text.substring(0, length) : text;
-                });
-            }
             if (hi.toText)
                 attributes = attributes.withStringFromValueFunction([toText = hi.toText](float v, int length) {
                     const auto text = toText(v);

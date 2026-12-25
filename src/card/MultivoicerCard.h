@@ -90,8 +90,8 @@ inline RegisterOptions multivoicerVoicesOptions(const std::string& idPrefix, int
         o.info.push_back({v + "Interval", "", 0.0, 1.0});
         o.info.push_back({v + "Semitones", "st", 1.0, 1.0});
         // 0.01 dB: a converted old state keeps its level; the skew gives the range around 0 dB most of the travel
-        o.info.push_back({v + "Level", "dB", 0.01, 2.0, std::numeric_limits<double>::infinity(), levelText, levelValue});
-        o.info.push_back({v + "Pan", "", 1.0, 1.0, std::numeric_limits<double>::infinity(), panText, panValue});
+        o.info.push_back({v + "Level", "dB", 0.01, 2.0, levelText, levelValue});
+        o.info.push_back({v + "Pan", "", 1.0, 1.0, panText, panValue});
         o.info.push_back({v + "Detune", "ct", 1.0, 1.0});
         o.info.push_back({v + "Delay", "ms", 0.1, 1.0});
     }

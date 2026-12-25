@@ -325,7 +325,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BuzzRigProcessor::createPara
     addChoice(param::kKgDetector, "Gate Detector",  {"Internal (DI)", "Key-Input"}, 0);
     addBool  (param::kKgBypass,   "Gate Bypass",    false);
 
-    // 04-sub-c: Chug Advanced module card (incl. Sub Mix last), appended after all pre-existing IDs. Version hint 2
+    // 04-sub-c: Chug Advanced module card, appended after all pre-existing IDs. Version hint 2
     // keeps AU/Logic parameter order stable. Engine selector last: Legacy (0) = old sessions and new instances.
     {
         std::string error;
@@ -1988,7 +1988,7 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     multivoicer_.capture(buffer.getReadPointer(0), buffer.getReadPointer(buffer.getNumChannels() - 1), numSamples, midiMessages,
                          mvParams, juce::roundToInt(transposeSt), transport.playing);
 
-    // 19-synth-int: analysis before either gate. Only the voice follows Transpose and Chug latency.
+    // 19-synth-int: analysis before either gate. Only the voice follows the Transpose latency.
     if (resetSynth_.exchange(false, std::memory_order_acquire)) synth_.reset();
     auto synthParams = readSynthParameters();
     if (!synthParams.bypass) synthParams.transposeRatio = std::exp2(transposeSt / 12.0f);

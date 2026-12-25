@@ -2158,7 +2158,7 @@ void BuzzRigEditor::setupPreFx() {
     // TIGHT (the CHUG of the parameters)
     auto& tight = preFxTab_.tight;
     connectMode(tight.engine, param::kChugAdvEngine);
-    tight.engine.setTooltip("ENGINE: Legacy has the one knob AMOUNT. Advanced shapes the palm mutes with its own knobs and adds about 1.2 ms of latency");
+    tight.engine.setTooltip("ENGINE: Legacy has the one knob AMOUNT. Advanced shapes the palm mutes with its own knobs. Neither adds latency");
     connectMode(tight.band, param::kChugAdvMode);
     tight.band.setTooltip("BAND: how wide the band around FOCUS is, Tight or Wide");
     kChug_ = &addKnob(tight, param::kChug, "AMOUNT", palette::kCyan, false, "%", 0, false, true);

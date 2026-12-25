@@ -78,8 +78,7 @@ public:
 };
 
 class ChugSatelliteEditor : public juce::AudioProcessorEditor,
-                            private juce::Timer,
-                            private juce::ValueTree::Listener {
+                            private juce::Timer {
 public:
     explicit ChugSatelliteEditor(ChugSatelliteProcessor& p) : AudioProcessorEditor(p), proc_(p) {
         setLookAndFeel(&laf_);
@@ -134,7 +133,6 @@ public:
         pdcLabel_.setJustificationType(juce::Justification::centredRight);
         modeParam_->addListener(&modeListener_);
         modeListener_.owner = this;
-        apvts.state.addListener(this);
         refreshMode();
         refreshPdc();
         embedSliderBoxFonts(*this);
@@ -143,7 +141,6 @@ public:
     }
     ~ChugSatelliteEditor() override {
         stopTimer();
-        proc_.getValueTreeState().state.removeListener(this);
         modeParam_->removeListener(&modeListener_);
         setLookAndFeel(nullptr);
     }
@@ -250,7 +247,6 @@ private:
                                   if (! f.existsAsFile()) return;
                                   std::string err;
                                   if (proc_.importPresetJson(f.loadFileAsString(), err)) {
-                                      stateReplaced_.store(true);
                                       setStatus("Imported " + f.getFileName(), false);
                                   } else {
                                       setStatus("Rejected: " + juce::String(err), true);
@@ -262,8 +258,6 @@ private:
         statusLabel_.setText(t, juce::dontSendNotification);
     }
 
-    bool subShown_ = false;
-    std::atomic<bool> stateReplaced_{false};
     ChugSatelliteProcessor& proc_;
     ChugSatelliteLookAndFeel laf_;
     std::array<juce::Slider, kKnobs> sliders_;

@@ -9,8 +9,8 @@
 
 namespace buzzrig {
 
-// Independent, fully wet lower octave for Chug Advanced. The owner supplies
-// the signal before Chug's Low Cut and aligns the main branch to the latency.
+// Independent, fully wet lower octave, the voice of the SUB block. The owner
+// supplies the input and aligns its other branches to the latency.
 class ChugSubVoice {
 public:
     // Cutoff is a preparation-time choice for evaluating the filter; default

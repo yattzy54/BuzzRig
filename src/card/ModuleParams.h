@@ -28,8 +28,7 @@ struct ParamHostInfo {
     std::string unit;       // label, e.g. "Hz"
     double step = 0.0;      // Float/Int host step; 0 = continuous
     double skew = 1.0;      // Float only; 1 = linear
-    double textMax = std::numeric_limits<double>::infinity();  // Float only; host text shows at most this value
-    std::function<juce::String(float)> toText = {};          // Float only; own host text, takes precedence over textMax
+    std::function<juce::String(float)> toText = {};          // Float only; own host text
     std::function<float(const juce::String&)> fromText = {}; // Float only; reads it back
 };
 

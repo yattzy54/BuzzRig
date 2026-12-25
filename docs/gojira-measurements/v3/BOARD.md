@@ -14,13 +14,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 331** · ✅ 75 · 🟡 198 · 🔄 0 · ➡️ 0 · ⬜ 58 · ⛔ 0
+**Всего 331** · ✅ 76 · 🟡 198 · 🔄 0 · ➡️ 0 · ⬜ 57 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать по порядку волн (16)
+## Можно брать по порядку волн (15)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -30,7 +30,6 @@
 | ⬜ [`06-fuzz-peak`](TASKS.md) | 1.0 R1 | Удерживать OVER после повторной перегрузки |
 | ⬜ [`11-nam-resample`](TASKS.md) | 1.0 R3 | NAM на 44,1 и 96 кГц без потери верха |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
-| ⬜ [`04-chug-cleanup`](TASKS.md) | 1.0 R4a | Убрать остатки встроенного саба |
 | 🟡 [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
 | ⬜ [`09-pdc`](TASKS.md) | 1.0 R4b | Согласовать PDC BuzzRig и сателлита с аудиотрактом |
 | ⬜ [`09-low-out`](TASKS.md) | 1.0 R4b | Вывести эксперимент двух частот из поставочного Ultra |
@@ -179,7 +178,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 10/28 готово, 17 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 11/28 готово, 17 частично</summary>
 
 - ✅ `04-chug-audit` — Аудит детектора, фильтров и проверки быстрых риффов ([отчёт](iterations/04-chug-audit.md))
 - 🟡 `04-chug-labels` — Быстрые palm mute в проверочной выборке ([отчёт](iterations/04-chug-labels.md))
@@ -187,7 +186,7 @@
 - ✅ `04-chug-idle` — Стоимость октавного голоса при Sub Mix 0 % ([отчёт](iterations/04-chug-idle.md))
 - 🟡 `04-chug-meter` — Индикация ослабления активного движка TIGHT ([отчёт](iterations/04-chug-meter.md))
 - 🟡 `04-chug-sub-out` — Убрать октавный голос и добавочную задержку CHUG ([отчёт](iterations/04-chug-sub-out.md))
-- ⬜ `04-chug-cleanup` — Убрать остатки встроенного саба
+- ✅ `04-chug-cleanup` — Убрать остатки встроенного саба
 - ✅ `04-chug-coverage` — Вернуть проверки CHUG после удаления Sub Mix
 - 🟡 `04-chug-reset` — Первая атака после сброса и Tuner Mute
 - 🟡 `04-chug-fade` — Провал уровня при смене LEGACY ↔ ADVANCED
