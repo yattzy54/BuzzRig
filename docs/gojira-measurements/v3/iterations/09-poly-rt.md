@@ -66,7 +66,38 @@ CTest: `dsp_benchmark`, `buzzrig_smoke_test`, `polypitch_dualmono_test`, `polysh
 
 ## Не проверено и осталось
 
-- REAPER, AU/VST3: автоматизация Tracking Mode, компенсация задержки, offline-рендер. При рендере без
-  работающего message thread новая задержка не дойдёт до хоста до следующего `prepareToPlay`.
+- REAPER, AU/VST3: автоматизация Tracking Mode, компенсация задержки, offline-рендер/экспорт.
 - Слух. Смена режима по-прежнему сбрасывает движок: короткая тишина на переходе осталась (вне карточки).
 - p99 времени блока на свободной машине, Intel и не-macOS сборки.
+
+## Итерация 2 (25.12.2026, база `70f2fb1b`)
+
+Согласованы применение `Tracking Mode` и публикация PDC без message loop и без гонок при повторном `prepareToPlay` 48/96 кГц:
+
+- `PluginProcessor` хранит `committedMode_` (режим, чья задержка уже опубликована через `setLatencySamples()`), `preparedSampleRate_` (вместо чтения неатомарного `juce::AudioProcessor::getSampleRate()`) и `latencyMutex_` (сериализует `prepareToPlay`, `releaseResources`, `publishLatency` и `timerCallback`). `processBlock()` **не захватывает** `latencyMutex_` и читает только `committedMode_.load(std::memory_order_acquire)`.
+- `publishLatencyLocked()` сначала вызывает `setLatencySamples(latency)`, затем публикует `committedMode_.store(modeIdx, std::memory_order_release)`. Поэтому с первого блока применённого режима PDC всегда совпадает с фактической задержкой движка.
+- `prepareToPlay()` сохраняет подготовку обоих FFT-setup (`PolyPitchEngine::prepare`) и `engine_.reset()` после чтения параметров; `setStateInformation()` при уже подготовленном процессоре вызывает `publishLatency()` синхронно (без ожидания таймера).
+- При автоматизации `Tracking Mode` без цикла сообщений (в том числе `setNonRealtime(true)`) смена режима остаётся отложенной до публикации задержки: фактическая задержка и PDC не расходятся, а в `processBlock()` по-прежнему ноль alloc/free, FFT setup/teardown, блокировок и уведомлений хоста.
+- `src/dsp/PolyPitchEngine.cpp` не требовал изменений (подготовка обеих FFT-таблиц и отсутствие выделений при смене режима подтверждены тестом).
+
+### Проверки итерации 2
+
+`tests/polyshift_quality_switch_test.cpp` расширен: контрольные переходы больше не вызывают `publishLatency()` вручную; добавлены проверки отложенного переключения без message loop и в режиме `setNonRealtime(true)` (48/96 кГц), синхронного restore во время работы (48/96 кГц) и параллельного `prepareToPlay` 48/96 с работающим 30 Гц таймером.
+
+| Проверка | Результат |
+|---|---|
+| Release `polyshift_quality_switch_test` (все 6 переходов, 44,1/48/96 кГц, с таймером без ручного `publishLatency`) | PASS, 0 alloc / 0 free / 0 FFT / 0 host notify |
+| Release: 6 переходов без message loop и при `setNonRealtime(true)` (48/96 кГц) | PASS, PDC == фактическая задержка, 0 blocks differ |
+| Release: restore до `prepareToPlay` и на ходу без таймера (48/96 кГц) | PASS, задержка 1023/2047 до первого блока, 0 blocks differ |
+| Release: параллельный таймер + повторный `prepareToPlay` 48/96 | PASS (финальная задержка 1023/1023) |
+| TSan `polyshift_quality_switch_test` (`halt_on_error=1:second_deadlock_stack=1`) | PASS (код 0, гонок нет; в тесте TSan `malloc_logger` не ловит подменённый `malloc`) |
+
+Время блока в Release (`block 128`, 150 переключений):
+
+| Fs, кГц | Первый блок после смены p50 / p99 / max, мкс | Установившийся Tight / Balanced / Ultra p50, мкс |
+|---:|---:|---:|
+| 44,1 | 37,5 / 98,0 / 110,6 | 79,6 / 77,1 / 130,8 |
+| 48,0 | 37,5 / 98,0 / 98,5 | 80,2 / 77,6 / 126,5 |
+| 96,0 | 38,7 / 69,8 / 76,5 | 114,6 / 1,8 / 1,8 |
+
+**Рекомендуемый статус: `partial`** (в живом REAPER / AU / VST3 и на экспорте не проверялось).

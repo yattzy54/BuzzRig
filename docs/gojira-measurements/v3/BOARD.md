@@ -14,13 +14,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 331** · ✅ 79 · 🟡 212 · 🔄 1 · ➡️ 0 · ⬜ 39 · ⛔ 0
+**Всего 331** · ✅ 79 · 🟡 213 · 🔄 1 · ➡️ 0 · ⬜ 38 · ⛔ 0
 
 ## Сейчас в работе (1)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`09-poly-rt`](TASKS.md) | 1.0 R4b | Согласовать Tracking Mode и PDC PolyShift без message loop |
+| 🔄 [`09-pdc`](TASKS.md) | 1.0 R4b | Согласовать PDC BuzzRig и сателлита с аудиотрактом |
 
 ## Можно брать по порядку волн (30)
 
@@ -45,9 +45,9 @@
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | 🟡 [`04-chug-meter`](TASKS.md) | 1.0 R4a | Индикация ослабления активного движка TIGHT |
 | 🟡 [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
-| ⬜ [`09-pdc`](TASKS.md) | 1.0 R4b | Согласовать PDC BuzzRig и сателлита с аудиотрактом |
 | 🟡 [`09-hq-phase`](TASKS.md) | 1.0 R4b | Удержать строй 82+103 на 44,1 кГц |
 | ⬜ [`09-hq-stereo`](TASKS.md) | 1.0 R4b | Проверить фазу в момент смены доминирующего канала |
+| 🟡 [`09-poly-rt`](TASKS.md) | 1.0 R4b | Согласовать Tracking Mode и PDC PolyShift без message loop |
 | 🟡 [`09-ab-click`](TASKS.md) | 1.0 R4b | Вернуть чувствительность C2 к щелчкам A/B |
 | ⬜ [`21-dual-chain`](TASKS.md) | 1.5 E1 | две ветви Amp/Cab |
 | ⬜ [`11-nam-amp`](TASKS.md) | 1.5 E1 | отдельный NAM-усилитель и локальная библиотека моделей |
@@ -280,7 +280,7 @@
 </details>
 
 <details open>
-<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 6/26 готово, 14 частично</summary>
+<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 6/26 готово, 15 частично</summary>
 
 - `09-hq-stop` · хвост после жёсткого стопа
   - 🟡 `09-hq-stop` — покадровый гейт опоры; осталось: 82,4 Гц −12 st (−25,9 при цели −30 дБ), слух, хост ([отчёт](iterations/09-hq-stop.md))
@@ -294,14 +294,14 @@
 - 🟡 `09-sat` — плагин `BuzzRig Transpose`: 76/76, паритет с BuzzRig 200/200; без `tonality`, хост и слух не проверены ([отчёт](iterations/09-transpose-satellite.md))
 - ✅ `09-audit` — Аудит точности и переходов Transpose ([отчёт](iterations/09-audit.md))
 - ✅ `09-review` — Ревью Transpose на 639c95b ([отчёт](iterations/09-review.md))
-- ⬜ `09-pdc` — Согласовать PDC BuzzRig и сателлита с аудиотрактом
+- 🔄 `09-pdc` — Согласовать PDC BuzzRig и сателлита с аудиотрактом
 - ⬜ `09-reset` — Проверить reset и host bypass Transpose
 - 🟡 `09-ab-click` — Вернуть чувствительность C2 к щелчкам A/B
 - ✅ `09-low-out` — Вывести эксперимент двух частот из поставочного Ultra
 - ⬜ `09-switch-cpu` — Уложить смену качества в бюджет 96 кГц / 64
 - ⬜ `09-hq-stereo` — Проверить фазу в момент смены доминирующего канала
 - 🟡 `09-switch` — Исключить потерю и повтор атак при Live ↔ HQ
-- 🔄 `09-poly-rt` — Согласовать Tracking Mode и PDC PolyShift без message loop
+- 🟡 `09-poly-rt` — Согласовать Tracking Mode и PDC PolyShift без message loop
 - ✅ `09-m4-grid` — Измерять строй и побочные линии на парах частот
 - 🟡 `09-hq-phase` — Удержать строй 82+103 на 44,1 кГц
 - 🟡 `09-hq-track` — Сохранить фазу при сближении и разделении пиков

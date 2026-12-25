@@ -26,6 +26,7 @@
 #include <iostream>
 #include <memory>
 #include <new>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -92,6 +93,18 @@ struct Listener : juce::AudioProcessorListener {
 
 // The message thread's part. A build without publishLatency() reported the latency from processBlock.
 template <class P> void publish(P& p) { if constexpr (requires { p.publishLatency(); }) p.publishLatency(); }
+
+// Waits for the processor's own 30 Hz timer to publish `expected` without calling publishLatency() manually.
+bool waitForTimerLatency(Proc& proc, int expected, double timeoutSec = 0.5) {
+   #if JUCE_MAC
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::duration<double>(timeoutSec);
+    while (proc.getLatencySamples() != expected && std::chrono::steady_clock::now() < deadline)
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.01, false);
+   #else
+    publish(proc);
+   #endif
+    return proc.getLatencySamples() == expected;
+}
 
 void setParam(Proc& p, const char* id, float value) {
     auto* prm = p.getAPVTS().getParameter(id);
@@ -178,25 +191,106 @@ void switching(double sr) {
     setParam(*rig.proc, Proc::kParamTranspose, -5.0f);
     setParam(*rig.proc, Proc::kParamMode, 0.0f);
     rig.prepare();
-    check(rig.proc->getLatencySamples() == expectedLatency(sr, 0), at + "latency after prepare");
-    for (int b = 0; b < 100; ++b) rig.block(nullptr);
+    int activeMode = 0;
+    check(rig.proc->getLatencySamples() == expectedLatency(sr, activeMode), at + "latency after prepare");
+    auto activeEngine = reference(*rig.proc, sr, kModes[activeMode]);
+    for (int b = 0; b < 100; ++b) rig.block(activeEngine.get());
 
     // Every ordered pair of modes; the first growth from Tight is the case that used to allocate.
     for (const int mode : { 1, 2, 0, 2, 1, 0 }) {
+        const juce::String to = at + "to " + kNames[mode] + ": ";
         setParam(*rig.proc, Proc::kParamMode, static_cast<float>(mode));
+
+        // Before the timer runs (no message loop): PDC and active engine must stay on activeMode.
+        gCounts = {};
+        const bool stayedAligned = rig.block(activeEngine.get());
+        check(isZero(gCounts), to + "pending switch is clean", text(gCounts));
+        check(rig.proc->getLatencySamples() == expectedLatency(sr, activeMode), to + "PDC stays on previous mode until commit",
+              juce::String(rig.proc->getLatencySamples()) + " / " + juce::String(expectedLatency(sr, activeMode)));
+        check(stayedAligned, to + "output stays on previous mode until commit");
+
+        // Now let the processor's own timer commit the mode and publish PDC (no manual publishLatency()).
+        check(waitForTimerLatency(*rig.proc, expectedLatency(sr, mode)), to + "timer publishes new latency",
+              juce::String(rig.proc->getLatencySamples()) + " / " + juce::String(expectedLatency(sr, mode)));
+
         auto engine = reference(*rig.proc, sr, kModes[mode]);
         gCounts = {};
         int differing = 0;
         const int blocks = static_cast<int>(sr / kBlock); // 1 s
         for (int b = 0; b < blocks; ++b)
             differing += rig.block(engine.get()) ? 0 : 1;
-        publish(*rig.proc);
-        const juce::String to = at + "to " + kNames[mode] + ": ";
         check(isZero(gCounts), to + "no heap, FFT or host calls in processBlock", text(gCounts));
         check(rig.proc->getLatencySamples() == expectedLatency(sr, mode), to + "latency",
               juce::String(rig.proc->getLatencySamples()) + " / " + juce::String(expectedLatency(sr, mode)));
         check(differing == 0, to + "output equals an engine started in this mode", juce::String(differing) + " blocks differ");
+
+        activeMode = mode;
+        activeEngine = std::move(engine);
     }
+}
+
+void switchingNoMessageLoop(double sr, bool nonRealtime) {
+    const juce::String label = juce::String(sr / 1000.0, 1) + " kHz" + (nonRealtime ? " non-realtime " : " no-loop ");
+    Rig rig(sr);
+    rig.proc->setNonRealtime(nonRealtime);
+    setParam(*rig.proc, Proc::kParamTranspose, -5.0f);
+    setParam(*rig.proc, Proc::kParamMode, 0.0f);
+    rig.prepare();
+    auto activeEngine = reference(*rig.proc, sr, QualityMode::Tight);
+    for (int b = 0; b < 16; ++b) rig.block(activeEngine.get());
+
+    // Without running the message loop or calling publishLatency(), automated mode changes stay
+    // uncommitted so actual latency and reported PDC never disagree.
+    int differing = 0;
+    bool pdcMismatch = false;
+    gCounts = {};
+    for (const int mode : { 1, 2, 0, 2, 1, 0 }) {
+        setParam(*rig.proc, Proc::kParamMode, static_cast<float>(mode));
+        for (int b = 0; b < 8; ++b) {
+            differing += rig.block(activeEngine.get()) ? 0 : 1;
+            if (rig.proc->getLatencySamples() != expectedLatency(sr, 0))
+                pdcMismatch = true;
+        }
+    }
+    check(isZero(gCounts), label + "all 6 transitions clean without message loop", text(gCounts));
+    check(!pdcMismatch, label + "PDC matches actual latency without message loop");
+    check(differing == 0, label + "output matches committed mode without message loop", juce::String(differing) + " blocks differ");
+}
+
+void concurrentPrepareAndTimer() {
+    Rig rig(48000.0);
+    setParam(*rig.proc, Proc::kParamTranspose, -5.0f);
+    setParam(*rig.proc, Proc::kParamMode, 0.0f);
+    rig.prepare();
+
+    std::atomic<bool> done{false};
+    double lastRate = 48000.0;
+    int lastMode = 0;
+    std::thread preparer([&] {
+        for (int i = 0; i < 40; ++i) {
+            lastRate = (i % 2 == 0) ? 48000.0 : 96000.0;
+            lastMode = i % 3;
+            setParam(*rig.proc, Proc::kParamMode, static_cast<float>(lastMode));
+            rig.proc->setPlayConfigDetails(2, 2, lastRate, kBlock);
+            rig.proc->prepareToPlay(lastRate, kBlock);
+        }
+        done.store(true, std::memory_order_release);
+    });
+
+   #if JUCE_MAC
+    while (!done.load(std::memory_order_acquire))
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.005, false);
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+   #else
+    preparer.join();
+    publish(*rig.proc);
+   #endif
+    if (preparer.joinable())
+        preparer.join();
+
+    check(rig.proc->getLatencySamples() == expectedLatency(lastRate, lastMode),
+          "concurrent timer + prepare 48/96: final latency matches",
+          juce::String(rig.proc->getLatencySamples()) + " / " + juce::String(expectedLatency(lastRate, lastMode)));
 }
 
 void restoring(double sr) {
@@ -226,17 +320,14 @@ void restoring(double sr) {
         rig.prepare(); // Balanced, 0 st
         for (int b = 0; b < 100; ++b) rig.block(nullptr);
         rig.proc->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        // setStateInformation publishes synchronously when already prepared: no timer wait needed.
+        check(rig.proc->getLatencySamples() == expectedLatency(sr, 2), "restore while running: latency updated before first block",
+              juce::String(rig.proc->getLatencySamples()));
         auto engine = reference(*rig.proc, sr, QualityMode::Ultra);
         gCounts = {};
         const bool first = rig.block(engine.get());
         check(isZero(gCounts), "restore while running: first block is clean", text(gCounts));
         check(first, "restore while running: first block equals the Ultra engine");
-       #if JUCE_MAC
-        // Without a manual publishLatency(): the processor's own timer has to do it.
-        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.3, false);
-       #else
-        publish(*rig.proc);
-       #endif
         check(rig.proc->getLatencySamples() == expectedLatency(sr, 2), "restore while running: latency reaches the host",
               juce::String(rig.proc->getLatencySamples()));
     }
@@ -251,6 +342,7 @@ void timing(double sr) {
     for (int round = 0; round < 150; ++round) {
         mode = (mode + 1) % 3;
         setParam(*rig.proc, Proc::kParamMode, static_cast<float>(mode));
+        publish(*rig.proc); // timing only: measure the actual mode switch cost
         for (int b = 0; b < 40; ++b) {
             rig.fill();
             const auto t0 = std::chrono::steady_clock::now();
@@ -275,14 +367,28 @@ int main() {
     malloc_logger = onHeapCall;
     gCounts = {};
     { const Counting c; void* p = std::malloc(64); gSink = p; std::free(p); vDSP_destroy_fftsetup(vDSP_create_fftsetup(4, kFFTRadix2)); }
+   #if defined(__has_feature)
+   #if __has_feature(thread_sanitizer)
+    check(gCounts.fftCreate == 1 && gCounts.fftDestroy == 1, "the counters count (TSan replaces malloc)", text(gCounts));
+   #else
     check(gCounts.alloc > 0 && gCounts.free > 0 && gCounts.fftCreate == 1 && gCounts.fftDestroy == 1, "the counters count", text(gCounts));
+   #endif
+   #else
+    check(gCounts.alloc > 0 && gCounts.free > 0 && gCounts.fftCreate == 1 && gCounts.fftDestroy == 1, "the counters count", text(gCounts));
+   #endif
    #endif
     for (const double sr : { 44100.0, 48000.0, 96000.0 })
         switching(sr);
+    for (const double sr : { 48000.0, 96000.0 }) {
+        switchingNoMessageLoop(sr, false);
+        switchingNoMessageLoop(sr, true);
+    }
     restoring(48000.0);
+    restoring(96000.0);
    #if JUCE_MAC
     malloc_logger = nullptr;
    #endif
+    concurrentPrepareAndTimer();
     for (const double sr : { 44100.0, 48000.0, 96000.0 })
         timing(sr);
     std::cout << (gFail == 0 ? "ALL PASS\n" : "FAILED\n");

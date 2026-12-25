@@ -5,6 +5,7 @@
 
 #include <array>
 #include <atomic>
+#include <mutex>
 
 class PolyShiftAudioProcessor : public juce::AudioProcessor,
                                 private juce::Timer {
@@ -78,11 +79,20 @@ public:
     static const std::array<FactoryPreset, 11>& getFactoryPresets() noexcept;
 
 private:
-    void syncParamsToEngine();
+    int requestedModeIndex() const noexcept;
+    void syncParamsToEngine(polypitch::QualityMode mode);
+    void publishLatencyLocked(double sampleRate, int modeIdx);
     void timerCallback() override { publishLatency(); }
 
     juce::AudioProcessorValueTreeState apvts_;
     polypitch::PolyPitchEngine engine_;
+
+    // Serializes prepareToPlay / releaseResources / publishLatency (never locked on audio thread).
+    std::mutex latencyMutex_;
+    std::atomic<double> preparedSampleRate_{0.0};
+    // Mode whose latency has already been published via setLatencySamples().
+    // processBlock() only applies this mode so PDC always matches actual latency.
+    std::atomic<int> committedMode_{1};
 
     // Cached raw parameter pointers for zero-overhead audio thread reads
     std::atomic<float>* pTranspose_ = nullptr;

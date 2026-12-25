@@ -95,21 +95,31 @@ PolyShiftAudioProcessor::PolyShiftAudioProcessor()
     for (auto& s : uiSpectrum_)
         s.store(0.0f, std::memory_order_relaxed);
 
+    committedMode_.store(requestedModeIndex(), std::memory_order_relaxed);
     startTimerHz(30);
 }
 
+int PolyShiftAudioProcessor::requestedModeIndex() const noexcept {
+    return std::clamp(static_cast<int>(std::lround(pMode_->load(std::memory_order_relaxed))), 0, 2);
+}
+
 void PolyShiftAudioProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock*/) {
-    const int modeIdx = std::clamp(static_cast<int>(std::lround(pMode_->load(std::memory_order_relaxed))), 0, 2);
+    std::lock_guard<std::mutex> lock(latencyMutex_);
+    const int modeIdx = requestedModeIndex();
+    const auto mode = static_cast<polypitch::QualityMode>(modeIdx);
     const int numCh = std::max(1, std::min(2, getTotalNumInputChannels()));
 
-    engine_.prepare(sampleRate, numCh, static_cast<polypitch::QualityMode>(modeIdx));
-    syncParamsToEngine();
+    preparedSampleRate_.store(sampleRate, std::memory_order_release);
+    engine_.prepare(sampleRate, numCh, mode);
+    syncParamsToEngine(mode);
     engine_.reset(); // start on the restored values: no ramp from the previous ones in the first block
 
-    publishLatency();
+    publishLatencyLocked(sampleRate, modeIdx);
 }
 
 void PolyShiftAudioProcessor::releaseResources() {
+    std::lock_guard<std::mutex> lock(latencyMutex_);
+    preparedSampleRate_.store(0.0, std::memory_order_release);
     engine_.reset();
 }
 
@@ -128,7 +138,7 @@ bool PolyShiftAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts)
     return true;
 }
 
-void PolyShiftAudioProcessor::syncParamsToEngine() {
+void PolyShiftAudioProcessor::syncParamsToEngine(polypitch::QualityMode mode) {
     polypitch::EngineParams p;
     const float rawTrans = pTranspose_->load(std::memory_order_relaxed);
     const bool snap = pSnap_->load(std::memory_order_relaxed) >= 0.5f;
@@ -141,22 +151,26 @@ void PolyShiftAudioProcessor::syncParamsToEngine() {
     p.outputGainDb = pOutGain_->load(std::memory_order_relaxed);
     p.stereoLink = pStereoLnk_->load(std::memory_order_relaxed) >= 0.5f;
     p.chugMode = pChug_->load(std::memory_order_relaxed) >= 0.5f;
-
-    const int modeIdx = std::clamp(static_cast<int>(std::lround(pMode_->load(std::memory_order_relaxed))), 0, 2);
-    p.mode = static_cast<polypitch::QualityMode>(modeIdx);
+    p.mode = mode;
 
     engine_.setParams(p);
 }
 
+void PolyShiftAudioProcessor::publishLatencyLocked(double sampleRate, int modeIdx) {
+    const int latency = polypitch::PolyPitchEngine::latencySamplesFor(
+        sampleRate, static_cast<polypitch::QualityMode>(modeIdx));
+    setLatencySamples(latency); // no notification while the value is unchanged
+    committedMode_.store(modeIdx, std::memory_order_release);
+    uiLatencyMs_.store(1000.0 * latency / sampleRate, std::memory_order_relaxed);
+}
+
 void PolyShiftAudioProcessor::publishLatency() {
-    const double sampleRate = getSampleRate();
+    std::lock_guard<std::mutex> lock(latencyMutex_);
+    const double sampleRate = preparedSampleRate_.load(std::memory_order_acquire);
     if (sampleRate <= 0.0)
         return; // prepareToPlay() publishes
 
-    const int modeIdx = std::clamp(static_cast<int>(std::lround(pMode_->load(std::memory_order_relaxed))), 0, 2);
-    const int latency = polypitch::PolyPitchEngine::latencySamplesFor(sampleRate, static_cast<polypitch::QualityMode>(modeIdx));
-    setLatencySamples(latency); // no notification while the value is unchanged
-    uiLatencyMs_.store(1000.0 * latency / sampleRate, std::memory_order_relaxed);
+    publishLatencyLocked(sampleRate, requestedModeIndex());
 }
 
 void PolyShiftAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& /*midiMessages*/) {
@@ -172,7 +186,8 @@ void PolyShiftAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     if (numSamples <= 0 || totalIn <= 0)
         return;
 
-    syncParamsToEngine();
+    const auto activeMode = static_cast<polypitch::QualityMode>(committedMode_.load(std::memory_order_acquire));
+    syncParamsToEngine(activeMode);
 
     const int procChannels = std::min(totalIn, 2);
     const float* inPtrs[2] = {nullptr, nullptr};
@@ -255,6 +270,7 @@ void PolyShiftAudioProcessor::setStateInformation(const void* data, int sizeInBy
     std::unique_ptr<juce::XmlElement> xmlState(getXmlFromBinary(data, sizeInBytes));
     if (xmlState != nullptr && xmlState->hasTagName(apvts_.state.getType())) {
         apvts_.replaceState(juce::ValueTree::fromXml(*xmlState));
+        publishLatency();
     }
 }
 
