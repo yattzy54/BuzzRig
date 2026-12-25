@@ -14,12 +14,13 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 338** · ✅ 81 · 🟡 215 · 🔄 7 · ➡️ 0 · ⬜ 35 · ⛔ 0
+**Всего 338** · ✅ 81 · 🟡 215 · 🔄 8 · ➡️ 0 · ⬜ 34 · ⛔ 0
 
-## Сейчас в работе (7)
+## Сейчас в работе (8)
 
 | ID | Волна | Задача |
 |---|---|---|
+| 🔄 [`09-reset`](TASKS.md) | 1.0 R4b | Проверить reset и host bypass Transpose |
 | 🔄 [`09-hq-stereo`](TASKS.md) | 1.0 R4b | Проверить фазу в момент смены доминирующего канала |
 | 🔄 [`09-switch`](TASKS.md) | 1.0 R4b | Исключить потерю и повтор атак при Live ↔ HQ |
 | 🔄 [`09-hq-phase`](TASKS.md) | 1.0 R4b | Удержать строй 82+103 на 44,1 кГц |
@@ -28,7 +29,7 @@
 | 🔄 [`24-amp-levels`](TASKS.md) | 1.0 R4 | Стереогромкость программ и запас CLEAN с BOOST |
 | 🔄 [`24-boost-tails`](TASKS.md) | 1.0 R4 | Раннее снятие BOOST на затухании |
 
-## Можно брать по порядку волн (31)
+## Можно брать по порядку волн (30)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -52,7 +53,6 @@
 | 🟡 [`11-lead-alias`](TASKS.md) | 1.0 R3 | LEAD на Gain 10 без ухудшения алиасинга S9 |
 | 🟡 [`04-chug-meter`](TASKS.md) | 1.0 R4a | Индикация ослабления активного движка TIGHT |
 | 🟡 [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
-| ⬜ [`09-reset`](TASKS.md) | 1.0 R4b | Проверить reset и host bypass Transpose |
 | 🟡 [`09-poly-rt`](TASKS.md) | 1.0 R4b | Согласовать Tracking Mode и PDC PolyShift без message loop |
 | 🟡 [`09-ab-click`](TASKS.md) | 1.0 R4b | Вернуть чувствительность C2 к щелчкам A/B |
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее |
@@ -300,7 +300,7 @@
 - ✅ `09-audit` — Аудит точности и переходов Transpose ([отчёт](iterations/09-audit.md))
 - ✅ `09-review` — Ревью Transpose на 639c95b ([отчёт](iterations/09-review.md))
 - ✅ `09-pdc` — Согласовать PDC BuzzRig и сателлита с аудиотрактом
-- ⬜ `09-reset` — Проверить reset и host bypass Transpose
+- 🔄 `09-reset` — Проверить reset и host bypass Transpose
 - 🟡 `09-ab-click` — Вернуть чувствительность C2 к щелчкам A/B
 - ✅ `09-low-out` — Вывести эксперимент двух частот из поставочного Ultra
 - ⬜ `09-switch-cpu` — Уложить смену качества в бюджет 96 кГц / 64
