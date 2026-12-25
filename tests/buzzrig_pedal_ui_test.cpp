@@ -15,6 +15,8 @@
 #include "buzzrig/ui/HardwareWidgets.h"
 #include "buzzrig/ui/ModeSwitch.h"
 #include "buzzrig/ui/Pedal.h"
+#include "buzzrig/ui/tabs/NamTab.h"
+#include "buzzrig/ui/tabs/MultivoicerPanel.h"
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <objc/message.h>
@@ -243,6 +245,192 @@ void modeSheet(const juce::File& file) { // the three styles beside each other, 
     juce::FileOutputStream out(file);
     juce::PNGImageFormat().writeImageToStream(image, out);
 }
+// 16-ui-nam: four slots in the order they play.
+void namTab(const juce::File& dir, const juce::File& shots) {
+    using buzzrig::NamTab;
+    BuzzRigProcessor proc;
+    proc.setRateAndBufferSizeDetails(48000.0, 512);
+    proc.prepareToPlay(48000.0, 512);
+    auto editor = std::make_unique<buzzrig::BuzzRigEditor>(proc);
+    editor->setSize(1140, 780);
+    firstOf<buzzrig::SignalChainNavBar>(*editor)->onSelectTab(buzzrig::SignalChainNavBar::Nam);
+    auto* tab = firstOf<NamTab>(*editor);
+    check(tab != nullptr, "N1 the NAM tab is there");
+    if (tab == nullptr) return;
+    const auto places = [tab] {
+        std::vector<std::pair<int, int>> x;
+        for (int p = 0; p < NamTab::kSlots; ++p) x.push_back({tab->slot(p).getX(), p});
+        std::sort(x.begin(), x.end());
+        juce::String s;
+        for (const auto& [at, p] : x) s << p + 1;
+        return s;
+    };
+    const auto text = [&editor](const juce::String& id) {
+        auto* l = byId<juce::Label>(*editor, id);
+        return l == nullptr ? juce::String("?") : l->getText();
+    };
+    settle(150);
+    check(places() == "1234" && text("pedalNamStatus") == "EMPTY" && text("pedalNam4State") == "SIGNAL PASSES",
+          "N2 a new instance: four empty slots, the signal passes", places() + " " + text("pedalNamStatus"));
+
+    const juce::String names[] = {"Tight Boost", "Mid Push Overdrive", "Velvet Fuzz"};
+    for (int p = 0; p < 3; ++p)
+        tab->slot(p).filesDropped({writeLinearModel(dir, names[p] + ".nam", 200, 0.5f, 100u + static_cast<uint32_t>(p)).getFullPathName()}, 10, 10);
+    pump([&] { return proc.getPedalNamInfo(0).hasModel && proc.getPedalNamInfo(1).hasModel && proc.getPedalNamInfo(2).hasModel; });
+    settle(150);
+    check(text("pedalNam2Status") == "Mid Push Overdrive" && text("pedalNam2State") == "ON" && getParam(proc, P::kPedalNam[1].on) >= 0.5f
+              && !tab->slot(3).isInterestedInFileDrag({"a.wav"}),
+          "N3 a .nam dropped on a slot loads there and switches it on", text("pedalNam2Status") + " " + text("pedalNam2State"));
+
+    byId<juce::Button>(*editor, "pedalNam2Earlier")->onClick();
+    settle(150);
+    const auto swapped = places();
+    tab->onMove(3, 0);
+    settle(150);
+    check(swapped == "2134" && places() == "4213" && text("pedalNam2Status") == "Mid Push Overdrive"
+              && getParam(proc, P::kPedalNam[1].on) >= 0.5f,
+          "N4 the order changes by a button and by a drag, a pedal takes its model and parameters along", swapped + " " + places());
+
+    setParam(proc, P::kPedalNam[2].on, 0.0f);
+    settle(150);
+    check(text("pedalNam3State") == "OFF", "N5 a pedal switched off says OFF", text("pedalNam3State"));
+    if (shots != juce::File()) writePng(*editor, shots.getChildFile("nam-four.png").getFullPathName().toRawUTF8());
+    proc.setSectionOn(BuzzRigProcessor::Area::Drive, false);
+    settle(150);
+    auto* foot = byId<juce::Button>(*editor, "pedalNamOn");
+    check(text("pedalNamState") == "SECTION OFF" && static_cast<bool>(foot->getProperties()["dark"]) && foot->getToggleState(),
+          "N6 DRIVE off: the slots say so, the lamp is dark, the saved switch stays", text("pedalNamState"));
+    if (shots != juce::File()) writePng(*editor, shots.getChildFile("nam-drive-off.png").getFullPathName().toRawUTF8());
+    proc.setSectionOn(BuzzRigProcessor::Area::Drive, true);
+
+    byId<juce::Button>(*editor, "pedalNam2Clear")->onClick();
+    settle(200);
+    check(!proc.getPedalNamInfo(1).hasModel && text("pedalNam2Status") == "EMPTY" && proc.getPedalNamInfo(0).hasModel,
+          "N7 CLEAR empties its slot only", text("pedalNam2Status"));
+
+    { // a project whose model file is gone: the slot says MISSING, offers to find it, and is silent
+        const auto gone = writeLinearModel(dir, "Gone Screamer.nam", 200, 0.5f, 7u);
+        tab->slot(1).filesDropped({gone.getFullPathName()}, 10, 10);
+        pump([&] { return proc.getPedalNamInfo(1).hasModel; });
+        juce::MemoryBlock saved;
+        proc.getStateInformation(saved);
+        gone.deleteFile();
+        BuzzRigProcessor again;
+        again.setRateAndBufferSizeDetails(48000.0, 512);
+        again.prepareToPlay(48000.0, 512);
+        again.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
+        auto other = std::make_unique<buzzrig::BuzzRigEditor>(again);
+        other->setSize(1140, 780);
+        firstOf<buzzrig::SignalChainNavBar>(*other)->onSelectTab(buzzrig::SignalChainNavBar::Nam);
+        settle(300);
+        auto* lost = byId<juce::Label>(*other, "pedalNam2State");
+        auto* locate = byId<juce::Button>(*other, "pedalNam2Locate");
+        check(lost != nullptr && lost->getText() == "MISSING" && locate != nullptr && locate->isVisible() && !again.getPedalNamInfo(1).hasModel,
+              "N9 a model that is not on the disk: MISSING and LOCATE FILE on its slot", lost == nullptr ? juce::String() : lost->getText());
+        if (shots != juce::File()) writePng(*other, shots.getChildFile("nam-missing.png").getFullPathName().toRawUTF8());
+    }
+
+    buzzrig::NamOverload watch;
+    int said = 0;
+    for (int i = 0; i < 14; ++i) said += watch.tick(0.9f, true) ? 1 : 0;
+    const bool rises = said == 0 && watch.tick(0.9f, true);
+    for (int i = 0; i < 200; ++i) watch.tick(i % 2 == 0 ? 0.6f : 0.9f, true); // crossing the line does not make it blink
+    const bool holds = watch.shown;
+    for (int i = 0; i < 90; ++i) watch.tick(0.3f, true);
+    const bool falls = !watch.shown;
+    for (int i = 0; i < 40; ++i) watch.tick(0.99f, false);
+    buzzrig::NamOverload light;
+    for (int i = 0; i < 300; ++i) light.tick(0.4f, true);
+    check(rises && holds && falls && !watch.shown && !light.shown,
+          "N8 the overload words come after half a second, stay while the load crosses the line, go after three; never without a NAM pedal "
+          "or on a light load");
+}
+// 16-ui-pitch: the two views of PITCH and the large device of the Multivoicer.
+void pitchTab(const juce::File& shots) {
+    using buzzrig::MultivoicerPanel;
+    BuzzRigProcessor proc;
+    proc.setRateAndBufferSizeDetails(48000.0, 512);
+    proc.prepareToPlay(48000.0, 512);
+    auto editor = std::make_unique<buzzrig::BuzzRigEditor>(proc);
+    editor->setSize(1140, 780);
+    firstOf<buzzrig::SignalChainNavBar>(*editor)->onSelectTab(buzzrig::SignalChainNavBar::Pitch);
+    settle(150);
+    auto* panel = firstOf<MultivoicerPanel>(*editor);
+    const auto button = [&editor](const char* id) { return byId<juce::Button>(*editor, id); };
+    check(panel != nullptr && !panel->isVisible() && button("pitchViewPedals")->getToggleState(), "PT1 PITCH opens on its pedals");
+    if (panel == nullptr) return;
+
+    struct Count : juce::AudioProcessorListener {
+        int values = 0, begun = 0, ended = 0;
+        void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override { ++values; }
+        void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails&) override {}
+        void audioProcessorParameterChangeGestureBegin(juce::AudioProcessor*, int) override { ++begun; }
+        void audioProcessorParameterChangeGestureEnd(juce::AudioProcessor*, int) override { ++ended; }
+    } heard;
+    proc.addListener(&heard);
+    button("pitchViewMulti")->onClick();
+    panel->showTime(true);
+    panel->showTime(false);
+    button("pitchViewPedals")->onClick();
+    button("pitchViewMulti")->onClick();
+    settle(100);
+    check(panel->isVisible() && heard.values == 0, "PT2 opening a view or a screen writes no parameter", juce::String(heard.values));
+
+    auto* on = button("mv_bypass");
+    on->onClick();
+    settle(100);
+    check(getParam(proc, "mv_bypass") < 0.5f && on->getToggleState() && button("mvPower")->getToggleState() && heard.begun == 1 && heard.ended == 1,
+          "PT3 the footswitch and the key of the row switch the Multivoicer on, one gesture");
+
+    const auto dot = [&](const char* id) { return byId<MultivoicerPanel::Dot>(*editor, id); };
+    auto* one = dot("mvDot1");
+    const auto pan = getParam(proc, "mv_v1_pan"), level = getParam(proc, "mv_v1_level");
+    heard = {};
+    one->panel.beginDrag(0);
+    one->panel.drag(0, {29, 30});
+    one->panel.endDrag();
+    check(getParam(proc, "mv_v1_pan") > pan + 15.0f && getParam(proc, "mv_v1_level") < level - 3.0f && heard.begun == 2 && heard.ended == 2,
+          "PT4 a circle dragged right and down: more right and quieter, one gesture of PAN and one of LEVEL",
+          juce::String(getParam(proc, "mv_v1_pan")) + " " + juce::String(getParam(proc, "mv_v1_level")) + " " + juce::String(heard.begun));
+    panel->showTime(true);
+    dot("mvDot2")->keyPressed(juce::KeyPress(juce::KeyPress::rightKey));
+    dot("mvDot2")->keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+    check(getParam(proc, "mv_v2_detune") > 0.5f && getParam(proc, "mv_v2_delay") > 0.5f,
+          "PT5 on DETUNE / DELAY the arrows of a circle move those two");
+    panel->showTime(false);
+    const auto mix = getParam(proc, "mv_mix");
+    dot("mvDotDI")->keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+    check(getParam(proc, "mv_mix") < mix, "PT6 the guitar up on the screen: less MIX");
+
+    button("mvMidi")->onClick();
+    settle(100);
+    const bool midi = getParam(proc, "mv_mode") > 1.5f;
+    button("mvMidi")->onClick();
+    settle(100);
+    panel->harmony.choose(1);
+    settle(100);
+    const bool chordal = panel->bars[0][MultivoicerPanel::Semitones].isVisible() && !panel->bars[0][MultivoicerPanel::Degree].isVisible();
+    button("mvMidi")->onClick();
+    button("mvMidi")->onClick();
+    settle(100);
+    check(midi && chordal && juce::roundToInt(getParam(proc, "mv_mode")) == 1 && !panel->key.isEnabled(),
+          "PT7 MIDI and back returns to the harmony of the lever; CHORDAL shows semitones and leaves KEY alone");
+    button("mv_v4_on")->setToggleState(true, juce::sendNotificationSync);
+    settle(100);
+    check(getParam(proc, "mv_v4_on") >= 0.5f && dot("mvDot4")->isVisible(), "PT8 a voice switched on gets its circle");
+    proc.removeListener(&heard);
+    if (shots != juce::File()) writePng(*editor, shots.getChildFile("multivoicer.png").getFullPathName().toRawUTF8());
+
+    button("pitchViewPedals")->onClick();
+    setParam(proc, P::kSubLevel, 0.0f);
+    setParam(proc, P::kAirMix, 40.0f);
+    auto* sub = byId<juce::Slider>(*editor, P::kSubLevel);
+    auto* air = byId<juce::Slider>(*editor, P::kAirMix);
+    sub->setValue(60.0, juce::sendNotificationSync);
+    check(sub != nullptr && air != nullptr && sub->getParentComponent() == air->getParentComponent()
+              && getParam(proc, P::kSubLevel) > 59.0f && std::abs(getParam(proc, P::kAirMix) - 40.0f) < 0.1f,
+          "PT9 SUB and AIR stand on one body, each its own parameter");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -272,7 +460,7 @@ int main(int argc, char** argv) {
     auto* nav = firstOf<buzzrig::SignalChainNavBar>(*editor);
     check(nav != nullptr, "editor has the signal chain bar");
     if (!nav) return 1;
-    nav->onSelectTab(buzzrig::SignalChainNavBar::Drive); // the Pedal NAM strip is here
+    nav->onSelectTab(buzzrig::SignalChainNavBar::Nam); // the Pedal NAM strip is here (16-ui-nav)
     settle(120);
 
     std::cout << "== U. Pedal NAM strip on the Pre-FX page\n";
@@ -295,8 +483,9 @@ int main(int argc, char** argv) {
             for (size_t j = i + 1; j < all.size(); ++j)
                 if (all[i]->getScreenBounds().intersects(all[j]->getScreenBounds())) overlap = true;
         check(!overlap, "U3 strip controls do not overlap each other");
-        // the strip sits below the four pedal cards (cards end at stage y 460)
-        check(label->getScreenY() - editor->getScreenY() >= 154 + 460, "U4 strip is below the pedal cards", juce::String(label->getScreenY() - editor->getScreenY()));
+        // R71: the pedal stands on its own body of the NAM tab
+        check(onBtn->getParentComponent() == label->getParentComponent() && inSl->getParentComponent() == label->getParentComponent(),
+              "U4 the controls of pedal 1 stand on one slot");
         check(label->getText().containsIgnoreCase("no ") || label->getText().containsIgnoreCase("empty"), "U5 empty slot is stated", label->getText());
         check(!clrBtn->isVisible(), "U6 Clear hidden while the slot is empty");
 
@@ -339,7 +528,8 @@ int main(int argc, char** argv) {
         check(info.gear == "pedal", "L6 slot metadata gear = pedal", info.gear);
 
         setParam(proc, P::kPedalNamOn, 0.0f); settle(80);
-        check(label->getText().containsIgnoreCase("bypass") || label->getText().containsIgnoreCase("off"), "L7 off state is stated while a model is loaded", label->getText());
+        auto* state = byId<juce::Label>(*editor, "pedalNamState");
+        check(state != nullptr && state->getText() == "OFF", "L7 off state is stated while a model is loaded", state == nullptr ? juce::String("missing") : state->getText());
         setParam(proc, P::kPedalNamOn, 1.0f); settle(80);
 
         // rejected: WAV into the pedal slot; previous model and its label stay, error is shown
@@ -387,11 +577,13 @@ int main(int argc, char** argv) {
         check(a == b, "S1 opening and closing the editor does not change the saved state");
     }
 
-    if (argc > 1) { nav->onSelectTab(buzzrig::SignalChainNavBar::Drive); settle(150); writePng(*editor, argv[1]); }
+    if (argc > 1) { nav->onSelectTab(buzzrig::SignalChainNavBar::Nam); settle(150); writePng(*editor, argv[1]); }
     if (argc > 2) { nav->onSelectTab(buzzrig::SignalChainNavBar::Amp); settle(150); writePng(*editor, argv[2]); }
     editor.reset();
     compactPedal(argc > 3 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]).getParentDirectory() : juce::File());
     modeSwitch();
+    pitchTab(argc > 3 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]).getParentDirectory() : juce::File());
+    namTab(dir, argc > 3 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]).getParentDirectory() : juce::File());
     if (argc > 3) modeSheet(juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]));
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;

@@ -41,6 +41,7 @@ public:
     }
 
     static constexpr int latencySamples() noexcept { return 0; }
+    float lfoPhase() const noexcept { return core_.lfoPhase(); }
     static double tailSeconds(float feedback) noexcept { return Flanger::tailSeconds(feedback); }
 
     // Allocates; not for the audio thread.

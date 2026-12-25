@@ -13,7 +13,6 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include "buzzrig/dsp/FlangerStage.h"
-#include "buzzrig/ui/FlangerCard.h"
 
 #include <atomic>
 #include <cstdlib>
@@ -139,15 +138,6 @@ void parameters() {
     check(p.on == d.on && std::abs(p.rateHz - d.rateHz) < 1e-5f && p.depth == d.depth && p.feedback == d.feedback && p.mix == d.mix,
           "D3 the defaults read by the stage are those of the core");
 
-    const auto spec = buzzrig::flangerCardSpec();
-    juce::StringArray ids;
-    bool inside = true;
-    for (const auto& c : spec.controls) {
-        ids.add(c.id);
-        inside = inside && juce::Rectangle<int>(0, 0, 319, 396).contains(c.bounds.withTrimmedTop(c.kind == buzzrig::EffectCard::Kind::Knob ? -16 : 0));
-    }
-    ids.sort(false);
-    check(ids.joinIntoString(" ") == "depth feedback mix on rate" && inside, "D4 the card has one control for each parameter, inside its box");
 }
 
 void offAndCore() {

@@ -254,10 +254,6 @@ public:
         const auto label = juce::Colour(kLabelColour).withAlpha(kTextOffAlpha + (1.0f - kTextOffAlpha) * on_);
         Text{kInputX, kLabelY, kSmallLabelSize, kLabelTracking}.draw(g, "INPUT", label);
         Text{kPowerX, kLabelY, kSmallLabelSize, kLabelTracking}.draw(g, "POWER", label);
-        Text cabinet{kCabinetX, kCabinetY - 1.0f, kCabinetSize, kCabinetTracking};
-        cabinet.draw(g, "BUZZOUTER", juce::Colour(0x88000000));
-        cabinet.y = kCabinetY;
-        cabinet.draw(g, "BUZZOUTER", juce::Colour(0xffaab3c0));
     }
 
     static juce::Point<float> arcCentre(int knob) { return {glass::kArcX + glass::kArcStep * static_cast<float>(knob), glass::kArcY}; }

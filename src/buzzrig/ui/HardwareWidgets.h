@@ -19,27 +19,67 @@ namespace buzzrig {
 
 // ============================================================================
 // 1. SignalChainNavBar — Minimalist Icon Signal-Chain Strip (Zone 1)
-//    Order (R12): SYNTH | PRE-FX | PITCH | DRIVE | MOD | AMP | EQ | CAB | POST-FX | CREATIVE.
-//    Navigation only: the signal chain does not follow the buttons.
+//    Order (R45, R51, R67): PRE-FX | PITCH | SYNTH | NAM | DRIVE | MOD | AMP | EQ | CAB | IR | POST-FX | CREATIVE.
+//    Navigation only: the signal chain does not follow the buttons. A tab opens a page, its dot switches its section.
 // ============================================================================
 class SignalChainNavBar : public juce::Component, public SpotTips {
 public:
-    enum Tab : int { Synth = 0, PreFx, Pitch, Drive, Mod, Amp, Eq, Cab, PostFx, Creative };
+    enum Tab : int { PreFx = 0, Pitch, Synth, Nam, Drive, Mod, Amp, Eq, Cab, Ir, PostFx, Creative };
     static constexpr int kTabs = Creative + 1;
 
     static const char* tabLabel(int i) {
-        static constexpr const char* labels[kTabs] = {"SYNTH", "PRE-FX", "PITCH", "DRIVE", "MOD", "AMP",
-                                                      "EQ", "CAB", "POST-FX", "CREATIVE"};
+        static constexpr const char* labels[kTabs] = {"PRE-FX", "PITCH", "SYNTH", "NAM", "DRIVE", "MOD", "AMP",
+                                                      "EQ", "CAB", "IR", "POST-FX", "CREATIVE"};
         return i >= 0 && i < kTabs ? labels[i] : "";
     }
-    static juce::Font labelFont() { return tokens::typography::displayFont(11.5f, true, 0.07f); }
+    static juce::Font labelFont() { return tokens::typography::displayFont(12.5f, true, 0.02f); }
     // Screen-printed lettering on the left; on the right the bar is free for the keys of BOOST (24-lead), which every tab shows.
     static juce::Font wordmarkFont() { return tokens::typography::displayFont(26.f, true, 0.045f); }
     static constexpr const char* kWordmark = "BUZZRIG";
     static constexpr int kWordmarkX = 59;
 
+    // Keyboard and screen reader targets of a tab and of its section dot; the mouse is handled as one by the bar.
+    struct Key : juce::Component {
+        Key(SignalChainNavBar& b, int t, bool p) : bar(b), tab(t), power(p) {
+            setInterceptsMouseClicks(false, false);
+            setWantsKeyboardFocus(true);
+            setHasFocusOutline(true);
+        }
+        void press() {
+            auto& action = power ? bar.onToggleSectionBypass : bar.onSelectTab;
+            if (action) action(tab);
+        }
+        bool keyPressed(const juce::KeyPress& k) override {
+            if (!k.isKeyCode(juce::KeyPress::returnKey) && !k.isKeyCode(juce::KeyPress::spaceKey)) return false;
+            press();
+            return true;
+        }
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override {
+            return std::make_unique<juce::AccessibilityHandler>(
+                *this, power ? juce::AccessibilityRole::toggleButton : juce::AccessibilityRole::button,
+                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { press(); }));
+        }
+        SignalChainNavBar& bar;
+        const int tab;
+        const bool power;
+    };
+
     SignalChainNavBar() {
         setRepaintsOnMouseActivity(true);
+        for (int i = 0; i < kTabs; ++i) {
+            const auto add = [this, i](bool power) {
+                auto k = std::make_unique<Key>(*this, i, power);
+                k->setComponentID((power ? "navPower." : "navTab.") + juce::String(i));
+                k->setTitle(juce::String(tabLabel(i)) + (power ? " section on or off" : " tab"));
+                addAndMakeVisible(*k);
+                keys_.push_back(std::move(k));
+            };
+            add(false);
+            if (hasSection(i)) add(true);
+        }
+    }
+    void resized() override {
+        for (auto& k : keys_) k->setBounds(k->power ? powerArea(k->tab) : getSlotBounds(k->tab).toNearestInt());
     }
 
     void setActiveTab(int tabIdx) {
@@ -49,13 +89,17 @@ public:
         }
     }
 
-    // Tabs with a hard-bypass section behind the LED: all but SYNTH and CREATIVE.
-    static bool hasSection(int i) { return i > Synth && i < Creative; }
+    // Tabs with a section switch behind the dot: all but SYNTH, NAM (it goes off with DRIVE) and CREATIVE. CAB and IR share one.
+    static bool hasSection(int i) { return i >= 0 && i < Creative && i != Synth && i != Nam; }
+    juce::Rectangle<int> powerArea(int i) const { // 24 x 24 in the top right corner of the tab
+        const auto s = getSlotBounds(i).toNearestInt();
+        return {s.getRight() - 24, s.getY() + 1, 24, 24};
+    }
     bool isSectionEnabled(int tab) const { return !hasSection(tab) || secEnabled_[static_cast<size_t>(tab)]; }
     int getActiveTab() const noexcept { return activeTab_; }
 
     juce::Rectangle<float> getSlotBounds(int i) const {
-        constexpr float slotW = 68.0f;
+        constexpr float slotW = 62.0f;
         constexpr float gap = 2.0f;
         constexpr float startX = 192.0f; // clear of the wordmark; ends before the keys of BOOST at 1140 px
         const float x = startX + static_cast<float>(i) * (slotW + gap);
@@ -71,8 +115,9 @@ public:
 
     void setPreEqInMod(bool linked) { preEqInMod_ = linked; } // 10-eq-bypass: only the tip of MOD depends on it
 
-    juce::String getTooltip() override {
-        switch (hoveredSlot_) {
+    juce::String getTooltip() override { return tipOf(hoveredSlot_); }
+    juce::String tipOf(int tab) const {
+        switch (tab) {
             case Synth:    return tips::forControl("tabSynth");
             case PreFx:    return tips::forControl("tabPreFx");
             case Pitch:    return tips::forControl("tabPitch");
@@ -83,6 +128,8 @@ public:
             case Cab:      return tips::forParam("cabSecOn");
             case PostFx:   return tips::forParam("postFxSecOn");
             case Creative: return tips::forControl("tabCreative");
+            case Nam:      return tips::forControl("tabNam");
+            case Ir:       return tips::forControl("tabIr");
             default:       return {};
         }
     }
@@ -98,11 +145,11 @@ public:
         finish::face(g, getLocalBounds().toFloat(), 1.f, tokens::surface::bgBase);
 
         g.setColour(tokens::accent::neonCyan);
-        for (int i = 0; i < 3; ++i)
-            g.drawLine(23.f + static_cast<float>(i) * 8.f, 39.f, 33.f + static_cast<float>(i) * 8.f, 17.f, 5.f);
+        for (int i = 0; i < 3; ++i) // the name stands above UI and LICENSES, which are 24 high (16-ui-nav)
+            g.drawLine(23.f + static_cast<float>(i) * 8.f, 26.f, 33.f + static_cast<float>(i) * 8.f, 4.f, 5.f);
         g.setColour(tokens::text::primary);
         g.setFont(wordmarkFont());
-        g.drawText(kWordmark, kWordmarkX, 0, 130, getHeight(), juce::Justification::centredLeft);
+        g.drawText(kWordmark, kWordmarkX, 0, 130, 30, juce::Justification::centredLeft);
 
         for (int i = 0; i < kTabs; ++i) {
             const auto slot = getSlotBounds(i);
@@ -126,13 +173,13 @@ public:
                            iconBox.getRight() + 2.0f, iconBox.getY() - 2.0f, 1.3f);
             }
 
-            // Tiny bypass dot (top-right of the tabs with a section)
+            // The section dot, always there: lit when the section runs, hollow when it does not (the slash says it too)
             if (hasSection(i)) {
                 const auto dot = getBypassDotCenter(i);
-                const bool showDot = !enabled || hovered;
-                if (showDot) {
-                    drawLedJewel(g, dot, 2.6f, true, enabled ? tokens::status::ledOn : tokens::status::clipRed);
-                }
+                const auto ink = active ? tokens::surface::bgBase : enabled ? tokens::accent::neonCyan : tokens::text::muted;
+                g.setColour(ink);
+                if (enabled) g.fillEllipse(dot.x - 3.5f, dot.y - 3.5f, 7.0f, 7.0f);
+                else g.drawEllipse(dot.x - 3.5f, dot.y - 3.5f, 7.0f, 7.0f, 1.3f);
             }
 
         }
@@ -167,8 +214,7 @@ public:
     void mouseDown(const juce::MouseEvent& e) override {
         for (int i = 0; i < kTabs; ++i) {
             if (getSlotBounds(i).contains(e.position)) {
-                if (hasSection(i) && (e.mods.isRightButtonDown() ||
-                              getBypassDotCenter(i).getDistanceFrom(e.position) <= 8.0f)) {
+                if (hasSection(i) && (e.mods.isRightButtonDown() || powerArea(i).toFloat().contains(e.position))) {
                     if (onToggleSectionBypass)
                         onToggleSectionBypass(i);
                     return;
@@ -183,7 +229,7 @@ public:
 private:
     juce::Point<float> getBypassDotCenter(int i) const {
         const auto s = getSlotBounds(i);
-        return {s.getRight() - 8.0f, s.getY() + 10.0f};
+        return {s.getRight() - 9.0f, s.getY() + 10.0f};
     }
 
     void drawSectionIcon(juce::Graphics& g, int i, juce::Rectangle<float> b, juce::Colour col) const {
@@ -193,7 +239,7 @@ private:
 
         // Icon ids: 0 pedal, 1 stompbox, 2 amp head, 3 speaker, 4 sliders, 5 time, 7 keys (synth), 8 grid (creative),
         // 9 note with up / down arrow (pitch), 10 two waves (modulation). Order below = enum Tab.
-        static constexpr int kIconOfTab[kTabs] = {7, 0, 9, 1, 10, 2, 4, 3, 5, 8};
+        static constexpr int kIconOfTab[kTabs] = {0, 9, 7, 11, 1, 10, 2, 4, 3, 12, 5, 8};
         switch (kIconOfTab[i]) {
             case 0: { // Expression Pedal (PRE-FX)
                 const auto r = juce::Rectangle<float>(c.x - 9.0f, b.getY() + 1.0f, 18.0f, b.getHeight() - 2.0f);
@@ -299,13 +345,37 @@ private:
                 }
                 break;
             }
+            case 11: { // NAM: one captured wave on a baseline
+                juce::Path wave;
+                wave.startNewSubPath(c.x - 10.0f, c.y + 3.0f);
+                wave.quadraticTo(c.x - 7.0f, c.y + 3.0f, c.x - 4.0f, c.y - 8.0f);
+                wave.quadraticTo(c.x, c.y + 10.0f, c.x + 4.0f, c.y - 3.0f);
+                wave.quadraticTo(c.x + 7.0f, c.y + 3.0f, c.x + 10.0f, c.y + 3.0f);
+                g.strokePath(wave, juce::PathStrokeType(stroke, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                g.fillRect(c.x - 10.0f, c.y + 7.0f, 20.0f, 1.2f);
+                break;
+            }
+            case 12: { // IR: an impulse and its tail
+                juce::Path ir;
+                ir.startNewSubPath(c.x - 10.0f, c.y);
+                ir.lineTo(c.x - 6.0f, c.y);
+                ir.lineTo(c.x - 4.0f, c.y - 9.0f);
+                ir.lineTo(c.x - 1.5f, c.y + 8.0f);
+                ir.lineTo(c.x + 1.0f, c.y - 5.0f);
+                ir.lineTo(c.x + 3.5f, c.y + 3.0f);
+                ir.lineTo(c.x + 6.0f, c.y);
+                ir.lineTo(c.x + 10.0f, c.y);
+                g.strokePath(ir, juce::PathStrokeType(stroke, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
+                break;
+            }
             default: break;
         }
     }
 
+    std::vector<std::unique_ptr<Key>> keys_;
     int activeTab_ = Amp;
     int hoveredSlot_ = -1;
-    std::array<bool, kTabs> secEnabled_{{true, true, true, true, true, true, true, true, true, true}};
+    std::array<bool, kTabs> secEnabled_{{true, true, true, true, true, true, true, true, true, true, true, true}};
     bool preEqInMod_ = false;
 };
 
@@ -604,6 +674,14 @@ public:
     int getMode() const noexcept { return mode_; }
 
     std::function<void(int modeIdx)> onModeSelected;
+    std::function<void()> onPicked; // a press on any model, the chosen one too (16-ui-mod-eq: back from the Pre-EQ)
+    // Aside: another rack is shown. No model is marked as shown; a dot says which one plays.
+    void setAside(bool aside) {
+        if (aside != aside_) {
+            aside_ = aside;
+            repaint();
+        }
+    }
 
     static juce::Colour accentForMode(int modeIdx) noexcept {
         switch (std::clamp(modeIdx, 0, 3)) {
@@ -622,7 +700,11 @@ public:
         for (int i = 0; i < 4; ++i) {
             const float left = bounds.getWidth() * kEdges[i], right = bounds.getWidth() * kEdges[i + 1];
             const auto seg = juce::Rectangle<float>(bounds.getX() + left, bounds.getY(), right - left, bounds.getHeight()).reduced(1.5f);
-            const bool active = (i == mode_);
+            const bool active = (i == mode_) && !aside_;
+            if (aside_ && i == mode_) {
+                g.setColour(accentForMode(i));
+                g.fillEllipse(seg.getX() + 3.0f, seg.getCentreY() - 2.5f, 5.0f, 5.0f);
+            }
             const bool hovered = (i == hovered_);
             const auto accent = accentForMode(i);
 
@@ -652,6 +734,7 @@ public:
 
     void mouseDown(const juce::MouseEvent& e) override {
         const int next = segmentAt(e.x);
+        if (onPicked) onPicked();
         if (next != mode_) {
             mode_ = next;
             repaint();
@@ -675,6 +758,7 @@ public:
     }
 
 private:
+    bool aside_ = false;
     static constexpr float kEdges[5] = {0.0f, 0.165f, 0.405f, 0.71f, 1.0f}; // as wide as the names need
     int segmentAt(int x) const noexcept {
         int i = 3;
@@ -683,336 +767,6 @@ private:
     }
     int mode_ = 1;
     int hovered_ = -1;
-};
-
-// ============================================================================
-// 5. DualSpeakerStack — Amp Head + 2x12 Dual Speaker Cabinet w/ Draggable Mics
-// ============================================================================
-class DualSpeakerStack : public juce::Component, public SpotTips {
-public:
-    DualSpeakerStack() = default;
-
-    void setAmp(int ch, bool on) {
-        ch = std::clamp(ch, 0, glass::kAmps - 1);
-        if (ampChannel_ == ch && ampOn_ == on) return;
-        ampChannel_ = ch;
-        ampOn_ = on;
-        repaint(getAmpHeadRect().getSmallestIntegerContainer());
-    }
-    size_t headPictureBytes() const { return head_.pictureBytes(); }
-
-    void setCabA(bool enabled, float pos01, float dist01, const juce::String& name,
-                 int presetIdx = 2, bool isCustomIr = false) {
-        const bool dirty = (cabAOn_ != enabled || std::abs(posA_ - pos01) > 0.002f ||
-                            std::abs(distA_ - dist01) > 0.002f || cabAName_ != name ||
-                            presetA_ != presetIdx || customA_ != isCustomIr);
-        cabAOn_ = enabled;
-        posA_ = std::clamp(pos01, 0.0f, 1.0f);
-        distA_ = std::clamp(dist01, 0.0f, 1.0f);
-        cabAName_ = name;
-        presetA_ = presetIdx;
-        customA_ = isCustomIr;
-        if (dirty) repaint();
-    }
-
-    void setCabB(bool enabled, float pos01, float dist01, const juce::String& name,
-                 int presetIdx = 1, bool isCustomIr = false) {
-        const bool dirty = (cabBOn_ != enabled || std::abs(posB_ - pos01) > 0.002f ||
-                            std::abs(distB_ - dist01) > 0.002f || cabBName_ != name ||
-                            presetB_ != presetIdx || customB_ != isCustomIr);
-        cabBOn_ = enabled;
-        posB_ = std::clamp(pos01, 0.0f, 1.0f);
-        distB_ = std::clamp(dist01, 0.0f, 1.0f);
-        cabBName_ = name;
-        presetB_ = presetIdx;
-        customB_ = isCustomIr;
-        if (dirty) repaint();
-    }
-
-    std::function<void(float pos, float dist)> onMicAChanged;
-    std::function<void(float pos, float dist)> onMicBChanged;
-    std::function<void(int mic)> onMicGrabbed; // before the first change
-    std::function<void()> onMicReleased;
-    std::function<void()> onAmpHeadClicked;
-
-    void paint(juce::Graphics& g) override {
-        const auto headRect = getAmpHeadRect();
-        const auto cabRect  = getCabinetRect();
-
-        // ---- Amp head: the picture of the AMP page. A click opens that tab ----
-        head_.draw(g, headRect, ampChannel_, ampOn_);
-
-        // Riveted steel corner armor bumpers
-        auto drawCorners = [&](juce::Rectangle<float> r) {
-            constexpr float cs = 14.0f;
-            for (auto corner : {juce::Point<float>(r.getX(), r.getY()),
-                                juce::Point<float>(r.getRight() - cs, r.getY()),
-                                juce::Point<float>(r.getX(), r.getBottom() - cs),
-                                juce::Point<float>(r.getRight() - cs, r.getBottom() - cs)}) {
-                finish::face(g, {corner.x,corner.y,cs,cs}, 2.5f, juce::Colour{0xff2c3038});
-                g.setColour(juce::Colours::black.withAlpha(0.45f));
-                g.drawRoundedRectangle(corner.x, corner.y, cs, cs, 2.5f, 0.8f);
-                drawSocketScrew(g, {corner.x + cs * 0.5f, corner.y + cs * 0.5f}, 2.4f);
-            }
-        };
-        const bool isBuzzCab = (presetA_ == 3 || presetB_ == 3 || customA_ || customB_);
-
-        // ---- Lower 2x12 Dual Speaker Cabinet ----
-        drawBrushedMetalPanel(g, cabRect,
-                              isBuzzCab ? juce::Colour{0xff14161b} : juce::Colour{0xff181a20},
-                              isBuzzCab ? juce::Colour{0xff08090c} : juce::Colour{0xff0c0d11},
-                              8.0f, 0.05f);
-        drawCorners(cabRect);
-
-        // Inner speaker baffle
-        const auto baffle = cabRect.reduced(18.0f, 18.0f);
-        finish::face(g, baffle, 4.0f, tokens::surface::bgBase, true);
-        if (isBuzzCab) {
-            g.setColour(tokens::accent::neonCyan.withAlpha(0.55f));
-            g.drawRoundedRectangle(baffle, 4.0f, 1.4f);
-            buzz::drawSign(g, juce::Rectangle<float>(baffle.getCentreX() - 16.0f, baffle.getY() + 8.0f, 32.0f, 32.0f),
-                           tokens::accent::neonCyanBright, true);
-        } else {
-            g.setColour(tokens::border::subtle);
-            g.drawRoundedRectangle(baffle, 4.0f, 1.0f);
-        }
-
-        // Draw Speaker A (left) and Speaker B (right)
-        const auto spkA = getSpeakerCenter(0);
-        const auto spkB = getSpeakerCenter(1);
-        const float coneR = getSpeakerRadius();
-
-        drawSpeakerCone(g, spkA, coneR, cabAOn_, customA_);
-        drawSpeakerCone(g, spkB, coneR, cabBOn_, customB_);
-
-        // Draw Draggable 3D Microphones on Speaker A (Dynamic 57) and Speaker B (Condenser 414)
-        drawDynamicMic(g, spkA, coneR, posA_, distA_, cabAOn_);
-        drawCondenserMic(g, spkB, coneR, posB_, distB_, cabBOn_);
-
-        // Loaded cab captions + Custom IR pill badges at bottom of baffle
-        auto drawCabCaption = [&](juce::Point<float> spk, bool enabled, int presetIdx, bool isCustom, const juce::String& name) {
-            const float cy = baffle.getBottom() - 22.0f;
-            if (isCustom) {
-                const auto pill = juce::Rectangle<float>(spk.x - 36.0f, cy - 16.0f, 72.0f, 13.0f);
-                finish::face(g, pill, 3.0f, palette::kBuzzYellow.withAlpha(0.20f));
-                g.setColour(palette::kBuzzYellow);
-                g.setFont(tokens::typography::displayFont(8.0f));
-                g.drawText("CUSTOM IR", pill, juce::Justification::centred);
-            }
-            const juce::String cap = (!isCustom && presetIdx == 3)
-                                         ? "BUZZ 4x12 • LOAD .WAV"
-                                         : name;
-            g.setFont(tokens::typography::monoFont(9.5f, true));
-            g.setColour(enabled ? (isCustom ? palette::kCyan : palette::kTextSecondary)
-                                : palette::kTextMuted.withAlpha(0.5f));
-            g.drawText(cap, static_cast<int>(spk.x - coneR), static_cast<int>(cy),
-                       static_cast<int>(coneR * 2.0f), 16, juce::Justification::centred, true);
-        };
-        drawCabCaption(spkA, cabAOn_, presetA_, customA_, cabAName_);
-        drawCabCaption(spkB, cabBOn_, presetB_, customB_, cabBName_);
-    }
-
-    void mouseDown(const juce::MouseEvent& e) override {
-        if (getAmpHeadRect().contains(e.position)) {
-            if (onAmpHeadClicked) onAmpHeadClicked();
-            return;
-        }
-        const float dA = getSpeakerCenter(0).getDistanceFrom(e.position);
-        const float dB = getSpeakerCenter(1).getDistanceFrom(e.position);
-        const float r = getSpeakerRadius() * 1.15f;
-        draggingMic_ = dA <= r && dA <= dB ? 0 : dB <= r ? 1 : -1;
-        if (draggingMic_ < 0) return;
-        if (onMicGrabbed) onMicGrabbed(draggingMic_);
-        updateMicFromPoint(draggingMic_, e.position);
-    }
-
-    void mouseDrag(const juce::MouseEvent& e) override {
-        if (draggingMic_ == 0 || draggingMic_ == 1)
-            updateMicFromPoint(draggingMic_, e.position);
-    }
-
-    void mouseUp(const juce::MouseEvent&) override {
-        if (draggingMic_ >= 0 && onMicReleased) onMicReleased();
-        draggingMic_ = -1;
-    }
-
-    void mouseMove(const juce::MouseEvent& e) override { hovered_ = spotAt(e.position); }
-    void mouseExit(const juce::MouseEvent&) override { hovered_ = Spot::None; }
-    juce::String getTooltip() override {
-        return hovered_ == Spot::None ? juce::String()
-             : tips::forControl(hovered_ == Spot::Head ? "stackHead" : hovered_ == Spot::MicA ? "stackMicA" : "stackMicB");
-    }
-    juce::Rectangle<int> tipArea() const override {
-        if (hovered_ == Spot::Head) return getAmpHeadRect().toNearestInt();
-        const float r = getSpeakerRadius();
-        return juce::Rectangle<float>(r * 2.0f, r * 2.0f).withCentre(getSpeakerCenter(hovered_ == Spot::MicB ? 1 : 0)).toNearestInt();
-    }
-
-private:
-    enum class Spot { None, Head, MicA, MicB };
-    Spot hovered_ = Spot::None;
-    Spot spotAt(juce::Point<float> at) const { // as mouseDown()
-        if (getAmpHeadRect().contains(at)) return Spot::Head;
-        const float dA = getSpeakerCenter(0).getDistanceFrom(at), dB = getSpeakerCenter(1).getDistanceFrom(at);
-        const float r = getSpeakerRadius() * 1.15f;
-        return dA <= r && dA <= dB ? Spot::MicA : dB <= r ? Spot::MicB : Spot::None;
-    }
-
-    juce::Rectangle<float> getAmpHeadRect() const {
-        const float W = static_cast<float>(getWidth());
-        const float H = static_cast<float>(getHeight());
-        return juce::Rectangle<float>(12.0f, 4.0f, W - 24.0f, H * 0.30f);
-    }
-
-    juce::Rectangle<float> getCabinetRect() const {
-        const auto head = getAmpHeadRect();
-        const float W = static_cast<float>(getWidth());
-        const float H = static_cast<float>(getHeight());
-        return juce::Rectangle<float>(6.0f, head.getBottom() + 8.0f, W - 12.0f, H - head.getBottom() - 14.0f);
-    }
-
-    float getSpeakerRadius() const {
-        const auto cab = getCabinetRect().reduced(22.0f);
-        return std::min(cab.getWidth() * 0.23f, cab.getHeight() * 0.41f);
-    }
-
-    juce::Point<float> getSpeakerCenter(int idx) const {
-        const auto cab = getCabinetRect().reduced(18.0f);
-        const float cx = cab.getX() + cab.getWidth() * (idx == 0 ? 0.265f : 0.735f);
-        const float cy = cab.getCentreY() - 8.0f;
-        return {cx, cy};
-    }
-
-    void updateMicFromPoint(int idx, juce::Point<float> pt) {
-        const auto c = getSpeakerCenter(idx);
-        const float r = getSpeakerRadius();
-        const float pos = std::clamp((pt.x - c.x) / (r * 0.88f), 0.0f, 1.0f);
-        const float dist = std::clamp((pt.y - (c.y - r * 0.55f)) / (r * 1.10f), 0.0f, 1.0f);
-        if (idx == 0) {
-            posA_ = pos;
-            distA_ = dist;
-            if (onMicAChanged) onMicAChanged(posA_, distA_);
-        } else {
-            posB_ = pos;
-            distB_ = dist;
-            if (onMicBChanged) onMicBChanged(posB_, distB_);
-        }
-        repaint();
-    }
-
-    void drawSpeakerCone(juce::Graphics& g, juce::Point<float> c, float r, bool enabled, bool isCustomIr = false) const {
-        const float a = enabled ? 1.0f : 0.35f;
-
-        // Outer gasket frame
-        g.setColour(juce::Colour{0xff181a20}.withAlpha(a));
-        g.fillEllipse(c.x - r, c.y - r, r * 2.0f, r * 2.0f);
-        g.setColour(juce::Colour{0xff2e323c}.withAlpha(a));
-        g.drawEllipse(c.x - r, c.y - r, r * 2.0f, r * 2.0f, 2.0f);
-
-        // 8 socket-head mounting screws
-        for (int i = 0; i < 8; ++i) {
-            const float ang = static_cast<float>(i) * (juce::MathConstants<float>::twoPi / 8.0f) + 0.39f;
-            const float sx = c.x + std::cos(ang) * (r * 0.94f);
-            const float sy = c.y + std::sin(ang) * (r * 0.94f);
-            drawSocketScrew(g, {sx, sy}, 2.6f);
-        }
-
-        // Ribbed paper cone gradient
-        const float coneR = r * 0.87f;
-        juce::ColourGradient coneGrad(juce::Colour{0xff2a2d35}.withAlpha(a), c.x - coneR * 0.25f, c.y - coneR * 0.25f,
-                                      juce::Colour{0xff0e1014}.withAlpha(a), c.x + coneR, c.y + coneR, true);
-        g.setGradientFill(coneGrad);
-        g.fillEllipse(c.x - coneR, c.y - coneR, coneR * 2.0f, coneR * 2.0f);
-
-        for (float f : {0.86f, 0.77f, 0.68f, 0.59f, 0.50f, 0.41f}) {
-            const float rr = r * f;
-            g.setColour(juce::Colours::white.withAlpha(0.055f * a));
-            g.drawEllipse(c.x - rr, c.y - rr, rr * 2.0f, rr * 2.0f, 1.0f);
-        }
-
-        // Dust cap
-        const float capR = r * 0.28f;
-        juce::ColourGradient capGrad(juce::Colour{0xff20232a}.withAlpha(a), c.x - capR * 0.3f, c.y - capR * 0.3f,
-                                     juce::Colour{0xff090a0d}.withAlpha(a), c.x + capR, c.y + capR, true);
-        g.setGradientFill(capGrad);
-        g.fillEllipse(c.x - capR, c.y - capR, capR * 2.0f, capR * 2.0f);
-        g.setColour(juce::Colours::white.withAlpha(0.08f * a));
-        g.drawEllipse(c.x - capR, c.y - capR, capR * 2.0f, capR * 2.0f, 1.0f);
-
-        // Glowing BuzzÖuter gold/cyan collar ring around dust cap when a Custom IR is loaded
-        if (isCustomIr) {
-            g.setColour(palette::kBuzzYellow.withAlpha(0.26f * a));
-            g.drawEllipse(c.x - capR - 2.5f, c.y - capR - 2.5f, (capR + 2.5f) * 2.0f, (capR + 2.5f) * 2.0f, 3.0f);
-            g.setColour(palette::kBuzzYellow.withAlpha(0.85f * a));
-            g.drawEllipse(c.x - capR - 1.5f, c.y - capR - 1.5f, (capR + 1.5f) * 2.0f, (capR + 1.5f) * 2.0f, 1.2f);
-        }
-    }
-
-    void drawDynamicMic(juce::Graphics& g, juce::Point<float> c, float r, float pos, float dist, bool enabled) const {
-        const float mx = c.x + pos * r * 0.80f;
-        const float my = c.y - r * 0.42f + dist * r * 0.88f;
-        const float scale = 1.0f - dist * 0.16f;
-        const float a = enabled ? 1.0f : 0.32f;
-
-        juce::Graphics::ScopedSaveState ss(g);
-        g.addTransform(juce::AffineTransform::scale(scale).rotated(-0.55f).translated(mx, my));
-
-        // Cast shadow
-        g.setColour(juce::Colours::black.withAlpha(0.5f * a));
-        g.fillRoundedRectangle(-7.0f, -18.0f, 18.0f, 44.0f, 4.0f);
-
-        // Body
-        juce::ColourGradient bGrad(juce::Colour{0xff5c6270}.withAlpha(a), -8.0f, 0.0f,
-                                   juce::Colour{0xff1a1d24}.withAlpha(a), 8.0f, 0.0f, false);
-        g.setGradientFill(bGrad);
-        g.fillRoundedRectangle(-7.5f, -14.0f, 15.0f, 38.0f, 3.0f);
-
-        // Grille capsule
-        g.setColour(juce::Colour{0xff262a32}.withAlpha(a));
-        g.fillRoundedRectangle(-8.5f, -22.0f, 17.0f, 12.0f, 3.0f);
-        g.setColour(palette::kCyan.withAlpha(0.65f * a));
-        g.drawHorizontalLine(-11, -7.5f, 7.5f);
-    }
-
-    void drawCondenserMic(juce::Graphics& g, juce::Point<float> c, float r, float pos, float dist, bool enabled) const {
-        const float mx = c.x + pos * r * 0.80f;
-        const float my = c.y - r * 0.42f + dist * r * 0.88f;
-        const float scale = 1.0f - dist * 0.16f;
-        const float a = enabled ? 1.0f : 0.32f;
-
-        juce::Graphics::ScopedSaveState ss(g);
-        g.addTransform(juce::AffineTransform::scale(scale).translated(mx, my));
-
-        // Cast shadow
-        g.setColour(juce::Colours::black.withAlpha(0.5f * a));
-        g.fillRoundedRectangle(-10.0f, -22.0f, 26.0f, 52.0f, 5.0f);
-
-        // Lower body
-        juce::ColourGradient bGrad(juce::Colour{0xff4e535e}.withAlpha(a), -11.0f, 0.0f,
-                                   juce::Colour{0xff191c22}.withAlpha(a), 11.0f, 0.0f, false);
-        g.setGradientFill(bGrad);
-        g.fillRoundedRectangle(-11.0f, -2.0f, 22.0f, 28.0f, 3.0f);
-
-        // Golden-bronze condenser mesh head
-        juce::ColourGradient mGrad(juce::Colour{0xff9f8454}.withAlpha(a), -10.0f, -24.0f,
-                                   juce::Colour{0xff4e4129}.withAlpha(a), 10.0f, 0.0f, false);
-        g.setGradientFill(mGrad);
-        g.fillRoundedRectangle(-11.0f, -25.0f, 22.0f, 24.0f, 4.0f);
-        g.setColour(juce::Colours::black.withAlpha(0.35f * a));
-        for (float y = -21.0f; y < -2.0f; y += 4.0f)
-            g.drawHorizontalLine(static_cast<int>(y), -10.0f, 10.0f);
-    }
-
-    GlassAmpHead head_;
-    int ampChannel_ = 2;
-    bool ampOn_ = true;
-    bool cabAOn_ = true, cabBOn_ = true;
-    int presetA_ = 2, presetB_ = 1;
-    bool customA_ = false, customB_ = false;
-    float posA_ = 0.22f, distA_ = 0.15f;
-    float posB_ = 0.45f, distB_ = 0.25f;
-    juce::String cabAName_{"CAB A"}, cabBName_{"CAB B"};
-    int draggingMic_ = -1;
 };
 
 // ============================================================================

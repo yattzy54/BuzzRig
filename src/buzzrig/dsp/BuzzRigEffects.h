@@ -287,6 +287,7 @@ public:
     void prepare(double sampleRate);
     void reset();
     void process(juce::AudioBuffer<float>& buffer, bool enabled, float rateHz, float depth, float feedback, float mix);
+    float lfoPhase() const noexcept { return phase_ * 0.15915494f; } // cycles, for the screen; audio thread only
 
 private:
     double sampleRate_ = 48000.0;
@@ -320,6 +321,7 @@ public:
     void prepare(double sampleRate);
     void reset();
     void process(juce::AudioBuffer<float>& buffer, bool enabled, float rateHz, float depth, float feedback, float mix);
+    float lfoPhase() const noexcept { return phase_ * 0.15915494f; } // cycles, for the screen; audio thread only
 
 private:
     double sampleRate_ = 48000.0;

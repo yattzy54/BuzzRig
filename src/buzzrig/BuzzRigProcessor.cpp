@@ -2269,6 +2269,8 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
                               getRaw(param::kChrFb) * 0.070f,
                               getRaw(param::kChrMix) * 0.1f);
         });
+        const float lfo[] = {phsrPedal_.lfoPhase(), flanger_.lfoPhase(), chrPedal_.lfoPhase()}; // 16-ui-mod-eq: for the screens
+        for (size_t k = 0; k < uiModPhase_.size(); ++k) uiModPhase_[k].store(lfo[k], std::memory_order_relaxed);
 
     }
     // 10-eq-connect: last before the Amp; it fades by itself. 10-eq-bypass: by its own switch only, an old rig keeps the link to MOD.
@@ -3321,7 +3323,7 @@ void BuzzRigProcessor::clearCustomCabIr(int cabIndex) {
     cabEngine_.clearCustomIR(cabIndex);
     setMissing("CAB" + juce::String(cabIndex), nullptr);
     setStatusMessage("Cleared Custom IR on Cab " + DualCabIR::getSlotName(cabIndex)
-                     + (cabIndex < DualCabIR::kNumCabs ? " (using BuzzOuter 4x12 Built-in)" : ""));
+                     + (cabIndex < DualCabIR::kNumCabs ? " (using the built-in BUZZ 4x12)" : ""));
 }
 
 // ============================================================================

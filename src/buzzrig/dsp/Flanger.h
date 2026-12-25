@@ -84,6 +84,7 @@ public:
     }
 
     int latencySamples() const noexcept { return 0; }
+    float lfoPhase() const noexcept { return static_cast<float>(phase_); } // cycles, for the screen; audio thread only
 
     // Upper bound of the time in which the tail falls 120 dB below the RMS level of the input, at the longest delay.
     // 18 dB on top cover the crest factor and the resonance at the moment the input stops.

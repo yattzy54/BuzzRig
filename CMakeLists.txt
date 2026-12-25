@@ -160,6 +160,41 @@ juce_add_binary_data(BuzzRigAssets
         src/buzzrig/assets/amp-lamp-solo-on.png
         src/buzzrig/assets/amp-lamp-buzz-on.png
         src/buzzrig/assets/amp-lamp-off.png
+        # Cabinets and microphones of the CAB tab (16-ui-amp-cab), rendered by scripts/cab-art/build.sh
+        src/buzzrig/assets/cab-art/cab-buzz-pair.jpg
+        src/buzzrig/assets/cab-art/cab-buzz.jpg
+        src/buzzrig/assets/cab-art/cab-clean-pair.jpg
+        src/buzzrig/assets/cab-art/cab-clean.jpg
+        src/buzzrig/assets/cab-art/cab-modern-pair.jpg
+        src/buzzrig/assets/cab-art/cab-modern.jpg
+        src/buzzrig/assets/cab-art/cab-neutral-pair.jpg
+        src/buzzrig/assets/cab-art/cab-neutral.jpg
+        src/buzzrig/assets/cab-art/cab-oversized-pair.jpg
+        src/buzzrig/assets/cab-art/cab-oversized.jpg
+        src/buzzrig/assets/cab-art/mic-broadcast.png
+        src/buzzrig/assets/cab-art/mic-condenser.png
+        src/buzzrig/assets/cab-art/mic-dynamic.png
+        src/buzzrig/assets/cab-art/mic-large.png
+        src/buzzrig/assets/cab-art/mic-ribbon.png
+        src/buzzrig/assets/cab-art/mic-supercardioid.png
+        src/buzzrig/assets/cab-art/shadow-broadcast-0.png
+        src/buzzrig/assets/cab-art/shadow-broadcast-1.png
+        src/buzzrig/assets/cab-art/shadow-broadcast-2.png
+        src/buzzrig/assets/cab-art/shadow-condenser-0.png
+        src/buzzrig/assets/cab-art/shadow-condenser-1.png
+        src/buzzrig/assets/cab-art/shadow-condenser-2.png
+        src/buzzrig/assets/cab-art/shadow-dynamic-0.png
+        src/buzzrig/assets/cab-art/shadow-dynamic-1.png
+        src/buzzrig/assets/cab-art/shadow-dynamic-2.png
+        src/buzzrig/assets/cab-art/shadow-large-0.png
+        src/buzzrig/assets/cab-art/shadow-large-1.png
+        src/buzzrig/assets/cab-art/shadow-large-2.png
+        src/buzzrig/assets/cab-art/shadow-ribbon-0.png
+        src/buzzrig/assets/cab-art/shadow-ribbon-1.png
+        src/buzzrig/assets/cab-art/shadow-ribbon-2.png
+        src/buzzrig/assets/cab-art/shadow-supercardioid-0.png
+        src/buzzrig/assets/cab-art/shadow-supercardioid-1.png
+        src/buzzrig/assets/cab-art/shadow-supercardioid-2.png
         # Microphone cabinets of DualCabIR (11-cab-mics, 11-cab-positions): Darwin's Cat, CC BY 4.0, see THIRD_PARTY_NOTICES.md
         ${BUZZRIG_CAB_MIC_IRS}
 )
@@ -222,6 +257,9 @@ target_sources(BuzzRig PRIVATE
     src/buzzrig/ui/HardwareFinish.h
     src/buzzrig/ui/BuzzRigLookAndFeel.h
     src/buzzrig/ui/Pedal.h
+    src/buzzrig/ui/tabs/NamTab.h
+    src/buzzrig/ui/tabs/DriveTab.h
+    src/buzzrig/ui/tabs/MultivoicerPanel.h
     src/buzzrig/ui/ModeSwitch.h
     src/buzzrig/ui/BuzzOuterBranding.h
     src/buzzrig/ui/HardwareWidgets.h
@@ -834,6 +872,28 @@ target_link_libraries(buzzrig_pedal_ui_test PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+# The MOD tab and the Pre-EQ on the EQ tab (v3 16-ui-mod-eq). Optional argv[1]: snapshots.
+add_executable(buzzrig_mod_eq_ui_test tests/buzzrig_mod_eq_ui_test.cpp)
+target_include_directories(buzzrig_mod_eq_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_mod_eq_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_mod_eq_ui_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+# The SYNTH tab (v3 16-ui-synth-controls). Optional argv[1]: snapshots.
+add_executable(buzzrig_synth_ui_test tests/buzzrig_synth_ui_test.cpp)
+target_include_directories(buzzrig_synth_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_synth_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_synth_ui_test PRIVATE
+    BuzzRig
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 # IR slots A..F on the CAB tab (v3 11-mir-ui): controls, dropped files, what plays, layout. Optional argv[1]: snapshots.
 add_executable(buzzrig_ir_slots_ui_test tests/buzzrig_ir_slots_ui_test.cpp)
 target_include_directories(buzzrig_ir_slots_ui_test PRIVATE
@@ -854,6 +914,17 @@ target_compile_definitions(buzzrig_amp_cab_choice_test PRIVATE
 target_link_libraries(buzzrig_amp_cab_choice_test PRIVATE
     BuzzRig
     juce::juce_audio_formats
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+# 16-ui-post: POST-FX and CREATIVE, one instrument at a time.
+add_executable(buzzrig_post_ui_test tests/buzzrig_post_ui_test.cpp)
+target_include_directories(buzzrig_post_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,INCLUDE_DIRECTORIES>)
+target_compile_definitions(buzzrig_post_ui_test PRIVATE
+    $<TARGET_PROPERTY:BuzzRig,COMPILE_DEFINITIONS>)
+target_link_libraries(buzzrig_post_ui_test PRIVATE
+    BuzzRig
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 

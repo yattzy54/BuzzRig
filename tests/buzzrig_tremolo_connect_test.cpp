@@ -666,24 +666,21 @@ int main(int argc, char** argv) {
         };
         find(*editor);
         nav->onSelectTab(buzzrig::SignalChainNavBar::PostFx);
-        auto* time = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageTime"));
-        auto* mod = dynamic_cast<juce::Button*>(byId(*editor, "postFxPageMod"));
-        bool found = time && mod;
+        // 16-ui-post: one instrument at a time, picked in the row; Tremolo is the second
+        auto* mod = dynamic_cast<juce::Button*>(byId(*editor, "postFx.tremolo"));
+        bool found = mod != nullptr;
         for (auto* id : kIds) found = found && byId(*editor, id) != nullptr;
-        check(found, "E1 page buttons and one control per trem parameter");
+        check(found, "E1 a row button and one control per trem parameter");
         if (found) {
             bool hidden = true;
-            for (auto* id : kIds) hidden = hidden && !shown(byId(*editor, id), editor.get());
-            check(hidden && time->getToggleState() && shown(byId(*editor, P::kShimmerPitch), editor.get()),
-                  "E2 page 1 is the default; tremolo controls hidden");
+            for (auto* id : kIds) hidden = hidden && (juce::String(id) == P::kTremOn || !shown(byId(*editor, id), editor.get()));
+            check(hidden && editor->postFxTab().open() == 0, "E2 Chord Hold is the default; tremolo controls hidden");
             png("postfx-1");
-            mod->setToggleState(true, juce::sendNotificationSync);
             mod->onClick();
             bool visible = true;
             for (auto* id : kIds) visible = visible && shown(byId(*editor, id), editor.get());
-            check(visible && !time->getToggleState() && !shown(byId(*editor, P::kShimmerPitch), editor.get()),
-                  "E3 page 2 shows all eight, hides page 1");
-            check(stateOf(p) == before, "E4 opening and paging leave the state byte-identical");
+            check(visible && !shown(byId(*editor, P::kShimmerPitch), editor.get()), "E3 the Tremolo shows all eight and nothing of another effect");
+            check(stateOf(p) == before, "E4 opening and picking leave the state byte-identical");
             auto on = [&](const char* id) { return byId(*editor, id)->isEnabled(); };
             check(on(P::kTremRate) && !on(P::kTremNote) && !on(P::kTremPhase), "E5 Free + Standard: RATE on, NOTE and PHASE off");
             png("postfx-2-default");
@@ -692,16 +689,16 @@ int main(int argc, char** argv) {
             check(!on(P::kTremRate) && on(P::kTremNote) && on(P::kTremPhase), "E6 Host + Stereo: NOTE and PHASE on, RATE off");
             png("postfx-2-host-stereo");
             dynamic_cast<juce::Button*>(byId(*editor, P::kTremOn))->setToggleState(false, juce::sendNotificationSync);
-            dynamic_cast<juce::ComboBox*>(byId(*editor, P::kTremShape))->setSelectedId(3, juce::sendNotificationSync);
+            dynamic_cast<buzzrig::ModeSwitch*>(byId(*editor, P::kTremShape))->choose(2);
             check(get(p, P::kTremOn) < 0.5f && juce::roundToInt(get(p, P::kTremShape)) == 2, "E7 controls write the parameters");
             nav->onSelectTab(buzzrig::SignalChainNavBar::Amp);
             nav->onSelectTab(buzzrig::SignalChainNavBar::PostFx);
-            check(shown(byId(*editor, P::kTremRate), editor.get()), "E8 the page is remembered while the window is open");
+            check(shown(byId(*editor, P::kTremRate), editor.get()), "E8 the open effect is remembered while the window is open");
             editor.reset();
             editor = std::make_unique<BuzzRigEditor>(p);
             find(*editor);
             nav->onSelectTab(buzzrig::SignalChainNavBar::PostFx);
-            check(!shown(byId(*editor, P::kTremRate), editor.get()), "E9 a new window starts on page 1");
+            check(!shown(byId(*editor, P::kTremRate), editor.get()), "E9 a new window starts on Chord Hold");
         }
         set(p, P::kTremOn, 1.0f);
         check(p.describeOversampling(BuzzRigProcessor::Area::PostFx) == "TREM 1x", "E10 status readout names the tremolo",

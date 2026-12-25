@@ -182,7 +182,7 @@ void checkGeometry() {
         colour(p + "neon", amp.neon); colour(p + "text", amp.text); colour(p + "scale", amp.scale);
         if (at(p + "id").toString() != amp.id || at(p + "name").toString() != amp.name) bad.add(p + "name");
         if (at(p + "glyph").toString().removeCharacters(" ") != juce::String(amp.glyph).removeCharacters(" ")) bad.add(p + "glyph");
-        same("selector.slotX", GlassAmpSelector::bounds().getX() + GlassAmpSelector::slotArea(0).getX());
+        same("selector.slotX", GlassAmpSelector::bounds().getX() + 112 + GlassAmpSelector::slotArea(0).getX()); // R63: seven types, the row moved left
         same("selector.slotStep", GlassAmpSelector::slotArea(1).getX() - GlassAmpSelector::slotArea(0).getX());
     }
     same("amps.3.gradient.x0", kGradX0); same("amps.3.gradient.x1", kGradX1);
@@ -367,6 +367,11 @@ int main(int argc, char** argv) {
         for (int i = 0; i < glass::kAmps; ++i)
             if (GlassAmpSelector::slotArea(i).getX() == x) order.add(glass::kAmp[static_cast<size_t>(i)].name);
     check(order.joinIntoString(" ") == "CLEAN RHYTHM BUZZ LEAD", "the amps from left to right (R39)", order.joinIntoString(" "));
+    juce::String low; // 16-ui-verify: the dashed cell of a planned type ran into the name written under it
+    for (int i = 0; i < GlassAmpSelector::kPlanned; ++i)
+        if (GlassAmpSelector::plannedArea(i).getBottom() > 49) // the drawn box of a cabinet is 29..49, the name stands under it
+            low << i << ":" << GlassAmpSelector::plannedArea(i).getBottom() << " ";
+    check(low.isEmpty(), "a planned cell ends where the cabinets end, clear of the names", low);
     bench.selector.mouseMove(mouseAt(bench.selector, GlassAmpSelector::ampArea(2).getCentre()));
     check(bench.selector.tipArea().contains(GlassAmpSelector::slotArea(0)) && bench.selector.tipArea().contains(GlassAmpSelector::slotArea(2))
           && bench.selector.tipArea().contains(GlassAmpSelector::slotArea(3)), "the tip keeps clear of all four places");

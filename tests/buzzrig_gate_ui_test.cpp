@@ -36,11 +36,11 @@ template <typename T> T* findChild(juce::Component& c) {
     }
     return nullptr;
 }
-juce::ComboBox* findModeBox(juce::Component& c) {
+buzzrig::ModeSwitch* findModeSwitch(juce::Component& c) {
     for (int i = 0; i < c.getNumChildComponents(); ++i) {
-        if (auto* cb = dynamic_cast<juce::ComboBox*>(c.getChildComponent(i)))
-            if (cb->getNumItems() == 2 && cb->getItemText(0) == "Gate" && cb->getItemText(1) == "Expander") return cb;
-        if (auto* d = findModeBox(*c.getChildComponent(i))) return d;
+        if (auto* m = dynamic_cast<buzzrig::ModeSwitch*>(c.getChildComponent(i)))
+            if (m->getComponentID() == juce::String(P::kKgMode)) return m;
+        if (auto* d = findModeSwitch(*c.getChildComponent(i))) return d;
     }
     return nullptr;
 }
@@ -77,20 +77,20 @@ int main(int argc, char** argv) {
     setParam(proc, P::kGateThresh, -96.0f);
 
     auto editor = std::make_unique<buzzrig::BuzzRigEditor>(proc);
-    auto* mode = findModeBox(*editor);
+    auto* mode = findModeSwitch(*editor);
     auto* status = findChild<buzzrig::KeyStatusIndicator>(*editor);
     check(mode != nullptr && status != nullptr, "editor has the mode selector and the Key indicator");
     if (!mode || !status) return 1;
-    check(mode->getSelectedId() == 1, "default: selector shows Gate (kgMode = 0)");
+    check(mode->getSelectedIndex() == 0, "default: the switch shows Gate (kgMode = 0)");
     check(status->getStatus() == buzzrig::KeyStatus::StudioOff, "default: Studio Gate off");
 
     auto step = [&](const std::function<void()>& f) { f(); pump(150); };
     step([&] { setParam(proc, P::kKgMode, 1.0f); });
     step([&] {
-        check(mode->getSelectedId() == 2, "automation kgMode=Expander moves the selector");
-        mode->setSelectedId(1, juce::sendNotificationSync);
+        check(mode->getSelectedIndex() == 1, "automation kgMode=Expander moves the switch");
+        mode->choose(0);
         check(proc.getAPVTS().getRawParameterValue(P::kKgMode)->load() < 0.5f, "selector edit sets kgMode back to Gate");
-        mode->setSelectedId(2, juce::sendNotificationSync);
+        mode->choose(1);
         check(proc.getAPVTS().getRawParameterValue(P::kKgMode)->load() > 0.5f, "selector edit sets kgMode = Expander");
         setParam(proc, P::kKgOn, 1.0f);
         runKeyBlocks(proc, 0.0f, 4);

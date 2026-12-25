@@ -60,6 +60,7 @@ public:
         first_ = true;
         off_ = true;
         for (auto& n : notes_) n.store(0, std::memory_order_relaxed);
+        level_.store(0.0f, std::memory_order_relaxed);
     }
 
     Notes notes() const noexcept {
@@ -67,6 +68,9 @@ public:
         for (size_t i = 0; i < result.size(); ++i) result[i] = notes_[i].load(std::memory_order_relaxed);
         return result;
     }
+
+    // 16-ui-synth-controls: the loudest envelope of the voices, 0..1, a released one too; written once per block.
+    float level() const noexcept { return level_.load(std::memory_order_relaxed); }
 
     // Render only the synth from clean DI. The dry path will be different by the time we mix.
     void capture(const juce::AudioBuffer<float>& di, const juce::MidiBuffer& midi,
@@ -114,10 +118,13 @@ public:
             }
         }
         run(n, nullptr);
+        float loudest = 0.0f;
         for (int i = 0; i < GuitarSynth::kVoices; ++i) {
             const auto v = core_.voice(i);
             notes_[size_t(i)].store(!off_ && v.gate ? v.midiNote : 0, std::memory_order_relaxed);
+            loudest = std::max(loudest, v.envelope);
         }
+        level_.store(off_ ? 0.0f : loudest, std::memory_order_relaxed);
     }
 
     // Delay the generated voice including its envelope, never the main signal.
@@ -143,6 +150,7 @@ public:
 private:
     GuitarSynth core_;
     std::array<std::atomic<int>, GuitarSynth::kVoices> notes_{};
+    std::atomic<float> level_{0.0f};
     std::vector<float> wet_, history_;
     double rate_ = 48000;
     int position_ = 0, filled_ = 0, count_ = 0;

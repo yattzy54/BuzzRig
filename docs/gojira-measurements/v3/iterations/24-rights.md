@@ -105,6 +105,47 @@
 | `src/buzzrig/assets/amp-lamp-buzz-on.png` | `fda6e130ddb0` | BUZZ, включён: индикатор POWER |
 | `src/buzzrig/assets/amp-lamp-off.png` | `aaa270681f5e` | все усилители, выключен: индикатор POWER |
 
+### Кабинеты и микрофоны CAB (`16-ui-amp-cab`, 24.12.2026)
+
+34 картинки вкладки CAB в `BuzzRigAssets`. **Происхождение записано:** процедурный рендер `scripts/cab-art/` (`build.sh`), код написан в этом проекте с помощью Claude (Anthropic). Фотографий, чужих моделей, текстур, стоков, логотипов и картинок из генеративных моделей по отчёту `16-ui-cab-art` нет. Перед выпуском ответственный за юридические вопросы проверяет сходство микрофонов и кабинетов с чужими изделиями (R35).
+
+| Файл | SHA-256 | Что это |
+|---|---|---|
+| `src/buzzrig/assets/cab-art/cab-buzz-pair.jpg` | `29830f94a52b` | кабинет |
+| `src/buzzrig/assets/cab-art/cab-buzz.jpg` | `fde9ef4705e4` | кабинет |
+| `src/buzzrig/assets/cab-art/cab-clean-pair.jpg` | `755686b8150d` | кабинет |
+| `src/buzzrig/assets/cab-art/cab-clean.jpg` | `4a6a248630ea` | кабинет |
+| `src/buzzrig/assets/cab-art/cab-modern-pair.jpg` | `3bf69d3c22bd` | кабинет |
+| `src/buzzrig/assets/cab-art/cab-modern.jpg` | `3ed1d0ab630c` | кабинет |
+| `src/buzzrig/assets/cab-art/cab-neutral-pair.jpg` | `ceae47822e8e` | кабинет |
+| `src/buzzrig/assets/cab-art/cab-neutral.jpg` | `76e4e10088d6` | кабинет |
+| `src/buzzrig/assets/cab-art/cab-oversized-pair.jpg` | `784caef4c8a4` | кабинет |
+| `src/buzzrig/assets/cab-art/cab-oversized.jpg` | `6d41e36a1331` | кабинет |
+| `src/buzzrig/assets/cab-art/mic-broadcast.png` | `c7661deffa81` | микрофон |
+| `src/buzzrig/assets/cab-art/mic-condenser.png` | `ae0c8b71a6cb` | микрофон |
+| `src/buzzrig/assets/cab-art/mic-dynamic.png` | `7118d222edb2` | микрофон |
+| `src/buzzrig/assets/cab-art/mic-large.png` | `84ccc7950a80` | микрофон |
+| `src/buzzrig/assets/cab-art/mic-ribbon.png` | `ace58c15efcc` | микрофон |
+| `src/buzzrig/assets/cab-art/mic-supercardioid.png` | `c9b47b5a9fd6` | микрофон |
+| `src/buzzrig/assets/cab-art/shadow-broadcast-0.png` | `89b4eb4ffbd3` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-broadcast-1.png` | `6d24a725a732` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-broadcast-2.png` | `8c9cf09f2dff` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-condenser-0.png` | `4d897fa2406d` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-condenser-1.png` | `1e797004834e` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-condenser-2.png` | `77c6ebda5cef` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-dynamic-0.png` | `411dc4167484` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-dynamic-1.png` | `d8be5d1d2218` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-dynamic-2.png` | `41d4be76b186` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-large-0.png` | `482093e9eac0` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-large-1.png` | `8ce1c93daca0` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-large-2.png` | `55fc99871f47` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-ribbon-0.png` | `66d75e24743b` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-ribbon-1.png` | `29f8b888ac5d` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-ribbon-2.png` | `0058fee90015` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-supercardioid-0.png` | `cbcf5cd8cd7d` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-supercardioid-1.png` | `1eeca6729409` | тень микрофона |
+| `src/buzzrig/assets/cab-art/shadow-supercardioid-2.png` | `78759cb7f463` | тень микрофона |
+
 ### Шрифты
 
 Собирает `juce_add_binary_data(BuzzRigFonts)`, входят во все 11 целей: ими пользуется `DesignTokens.h`. Лицензия обоих семейств — SIL OFL 1.1: копирайт и текст обязательны (они в `THIRD_PARTY_NOTICES.md`), продавать шрифт отдельно нельзя. Зарезервированных имён в текстах лицензий нет.

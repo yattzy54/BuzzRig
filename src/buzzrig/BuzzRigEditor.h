@@ -6,22 +6,27 @@
 #include "ParamGesture.h"
 #include "ui/BuzzRigLookAndFeel.h"
 #include "ui/BuzzOuterBranding.h"
-#include "ui/ChugAdvPanel.h"
 #include "ui/EffectCard.h"
 #include "ui/Pedal.h"
+#include "ui/ModeSwitch.h"
+#include "ui/tabs/ModTab.h"
+#include "ui/tabs/NamTab.h"
+#include "ui/tabs/PreEqTab.h"
+#include "ui/tabs/DriveTab.h"
+#include "ui/tabs/MultivoicerPanel.h"
+#include "ui/tabs/PreFxTab.h"
+#include "ui/tabs/SynthTab.h"
 #include "ui/GlassAmp.h"
 #include "ui/GlassAmpSelector.h"
 #include "ui/HardwareWidgets.h"
 #include "ui/IrSlots.h"
+#include "ui/tabs/CabTab.h"
+#include "ui/tabs/IrTab.h"
 #include "ui/IntegrationWidgets.h"
 #include "ui/NoticesPanel.h"
 #include "ui/MissingFilesPanel.h"
-#include "ui/BitcrusherCard.h"
 #include "ui/CreativeCards.h"
-#include "ui/GrainCloudCard.h"
-#include "ui/SynthCard.h"
 #include "ui/TractCards.h"
-#include "ui/FlangerCard.h"
 #include "ui/AirCard.h"
 #include "ui/PageSwitch.h"
 #include "ui/SpectralFreezeCard.h"
@@ -29,6 +34,8 @@
 #include "ui/TipWindow.h"
 #include "ui/RigCopyPanel.h"
 #include "ui/TranceGateSteps.h"
+#include "ui/tabs/CreativeTab.h"
+#include "ui/tabs/PostFxTab.h"
 
 #include <array>
 #include <memory>
@@ -48,6 +55,11 @@ public:
     void resized() override;
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
     bool keyPressed(const juce::KeyPress& key) override; // Escape closes the open panel
+
+    // 16-ui-settings: the menu of the window size, what one of its items does, and the size Fit takes on a screen.
+    juce::PopupMenu uiScaleMenu();
+    void chooseUiScale(int choice);
+    static int fitScale(juce::Rectangle<int> screen);
 
     // 05-pedal-ui: load a local file as the given kind (Pedal -> Pedal NAM slot, Amp/AmpCab -> Amp channel `slot`, IR -> Cab `slot`).
     // Called by the file chooser; a rejected file changes nothing and its reason is shown (Pedal: in the strip, others: status line).
@@ -70,8 +82,9 @@ public:
     void setUiScale(int percent);
     // 23-autogain: brings the LEARN button and panel up to date (30 Hz timer; public for headless tests).
     void refreshInputLearnUI();
-    // 23-tremolo: the two pages inside the POST-FX tab (0 = DELAY / REVERB / SHIMMER, 1 = TREMOLO / REVERSE).
-    void showPostFxPage(int page);
+    // 16-ui-post: what POST-FX and CREATIVE show now (window state; public for the headless tests).
+    stage::StageTab& postFxTab() noexcept { return postFxPage_; }
+    stage::StageTab& creativeTab() noexcept { return creativePage_; }
     // Text under the EQ curve: which EQ is shown (public for the headless test).
     static juce::String eqCurveStatus(int eqMode, bool sslIsG);
     // The two "dB/OCT" texts of the SSL faceplate (0 = HPF, 1 = LPF), in canvas coordinates (public for the headless test).
@@ -102,18 +115,28 @@ private:
     };
 
     void paintCanvas(juce::Graphics& g);
-    void paintDriveStage(juce::Graphics& g);
-    void paintPreFxStage(juce::Graphics& g);
     void updateCompMeter();
     void updateFuzzPeak();
-    void paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
-                        juce::Colour ink, bool lit, const juce::String& state, float windowY, float windowH);
     void openValueEditor(KnobUnit& k);
     void showKnobMenu(KnobUnit& k);
     // Type value (knobs only) / MIDI Learn / Forget for one parameter; `area` in screen coordinates.
     void showParamMenu(const juce::String& paramId, juce::Component& target, juce::Rectangle<int> area, KnobUnit* knob);
     void setupTranceGate();
-    void refreshTranceGateUI(); // levels, playhead, active state and THRESHOLD; PRE-FX only
+    void refreshTranceGateUI(); // levels, playhead, active state and THRESHOLD; CREATIVE only
+    // 16-ui-post: the two tabs with one instrument each (ui/tabs/PostFxTab.h, CreativeTab.h)
+    void setupPostFxTab();
+    void setupCreativeTab();
+    void refreshPostFxTab();
+    void refreshPostFxLocks(); // what the knobs of POST-FX lock out, on every tick whatever tab is shown
+    void tipStageButtons(stage::StageTab& tab, stage::Instrument& device, const juce::String& name);
+    void refreshCreativeTab();
+    void updateLiveDevice(); // which instrument the audio thread is asked to show, none while the window is hidden
+    void bindSwitch(juce::Button& button, const char* paramId, bool inverted = false);
+    ModeSwitch& addMode(stage::Instrument& device, const char* paramId, const juce::String& caption, const juce::StringArray& items, int width,
+                        const juce::String& tip = {});
+    LampButton& addLamp(stage::Instrument& device, const char* paramId, const juce::String& caption, const juce::String& name, int width);
+    KnobUnit& addStageKnob(stage::Instrument& device, const char* paramId, const juce::String& title, const juce::String& suffix, int decimals,
+                           int width, bool bipolar = false, juce::Colour accent = tokens::accent::neonCyan, int size = 64);
     juce::String formatKnob(const KnobUnit& k, float v) const;
     void bindCombo(juce::Component& parent, juce::ComboBox& box, const char* paramId);
     void registerLearnable(juce::Component& c, const juce::String& paramId) {
@@ -122,32 +145,40 @@ private:
         tips::fill(c, tips::forParam(paramId)); // 16-tooltips-fill: a setTooltip() after this one replaces it
     }
     // 24-sections: the button of PRE-FX, PITCH, DRIVE or MOD. Shows whether the section runs, switches this section only.
-    void setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area, juce::Colour accent);
+    void setupSectionButton(juce::Component& parent, juce::TextButton& btn, BuzzRigProcessor::Area area, juce::Colour accent,
+                            const juce::String& id = {}, const juce::String& label = {});
     // Attaches one control of a module card (Knob, Button or Switch) to a parameter: value, default on double click, menu, MIDI Learn.
     void connectControl(EffectCard& card, const juce::String& controlId, const char* paramId);
     void connectSegments(EffectCard::Segments& control, const char* paramId);
-    void refreshPreEqCard();
     void refreshPreEqLaw();
     std::optional<bool> preEqOwnShown_; // the law the texts are written for
     juce::String sectionTip(BuzzRigProcessor::Area area) const;
-    void refreshFlangerCard();
     void showCard(EffectCard& card, bool sectionRuns, bool on);
     void refreshHeldPedals();
-    void refreshSubCard();
-    void refreshAirCard();
-    void refreshGlitchCard(); // state, steps; PITCH DROP is dim where it does nothing
+    // 16-ui-pitch: PITCH has two views, its pedals and the Multivoicer (R84); the row above them switches both and opens one
+    juce::Component pitchPedals_;
+    MultivoicerPanel multivoicer_;
+    juce::TextButton pitchPedalsView_{juce::String::fromUTF8("BEND \xc2\xb7 OCT \xc2\xb7 SUB + AIR")}, pitchMultiView_{"MULTIVOICER"}, mvPower_{"ON"};
+    std::vector<std::unique_ptr<juce::ParameterAttachment>> mvAttachments_;
+    KnobUnit *kSub_ = nullptr, *kAir_ = nullptr;
+    int pitchView_ = 0, mvHarmony_ = 0, mvLastNote_ = -1; // view and the harmony that MIDI returns to: of this window only
+    void setupMultivoicer();
+    void showPitchView(int view);
     void refreshMultivoicerCard(); // state, the interval of each voice and the note it sings now
-    void refreshSynthCard(); // state, envelope, the notes that sound
-    void refreshChordHoldCard(); // state and what is held
-    void refreshCloudCard(); // 25-cloud: state and the picture of the knobs
-    void refreshRadioCard(); // state, the band the filters really use, red while the High Cut is held above the Low Cut
-    void refreshCrushCard(); // state and the picture of Bits and Rate
-    void refreshAlignCard(); // 11-cab-align: the suggestion or why there is none, which buttons work
-    void setupIrBall();
-    void refreshIrBall(); // 11-ir-sphere: the ball follows the parameters and the slots; what is missing for a good mix
-    void setupIrSlots();
+    SynthTab synthTab_; // 16-ui-synth-controls
+    void setupSynthTab();
+    void refreshSynthTab();
+    std::unique_ptr<juce::ParameterAttachment> synthPowerAttachment_; // the inverse of synth_bypass
+    // 16-ui-amp-cab: the tabs CAB and IR (ui/tabs/CabTab.h, IrTab.h)
+    void setupCabTab();
+    void setupIrTab();
+    void setupLamp(juce::Component& parent, juce::TextButton& button, const char* paramId, juce::Colour colour);
+    static juce::String panText(float v);
+    void refreshAlign(); // 11-cab-align: the suggestion or why there is none, which buttons work
     void refreshIrSlots(); // 11-mir-ui: which of the slots A..F are heard, what is in them, what went wrong
-    void refreshHm2Card(); // state and the two lines that say what HM-2 replaces or why it is silent
+    void showCabChoice(juce::ComboBox& box, const CabSlotInfo& info);
+    const MissingFile* missingCab(int slot);
+    void stepIrFile(int slot, int by);
     void setMidiLearnActive(bool on);
     void refreshLearnLayer();
     void refreshStatusStrip();
@@ -164,9 +195,10 @@ private:
     void switchTab(ActiveTab tab);
     // 16-panel-fixes: the panels over the window. At most one is open; every way to open or close one leads here, and another
     // tab leaves it open. True: a panel was closed.
-    enum class Overlay { None, ChugAdv, StudioGate, Boost, RigCopy, Tuner, MissingFiles, Notices };
+    enum class Overlay { None, Boost, RigCopy, Tuner, MissingFiles, Notices };
     bool showOverlay(Overlay which);
     void refreshBoostUI(); // 24-lead: what the three amounts come to now
+    void setupBoostPedal();
     void refreshDoublerUI(); // free where it is heard
     void refreshRigLabels();
     void showStatus(const juce::String& text); // footer; the tooltip carries the whole text
@@ -194,7 +226,6 @@ private:
     void drawVerticalMeter(juce::Graphics& g, juce::Rectangle<float> bounds, float db);
     void drawEqCurve(juce::Graphics& g, juce::Rectangle<float> bounds);
     void paintPitchStage(juce::Graphics& g);
-    void paintModStage(juce::Graphics& g);
     void paintCabStage(juce::Graphics& g);
     void paintEqStage(juce::Graphics& g);
     void paintEqClassicFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
@@ -203,11 +234,6 @@ private:
     void paintEqNeveFaceplate(juce::Graphics& g, juce::Rectangle<float> eqBox);
     void syncEqModeUI(int eqMode, bool sslIsG);
     void invalidateEqCurve();
-    void paintPostFxStage(juce::Graphics& g);
-    void paintTremoloCard(juce::Graphics& g);
-    void refreshTremoloUI();
-    void paintReverseCard(juce::Graphics& g);
-    void refreshReverseUI();
     float reverseShownMs() const; // what the line really uses (Host: after the 100..2000 ms clamp)
 
     BuzzRigProcessor& processor_;
@@ -229,40 +255,34 @@ private:
     // ---- Zone 2: Global Control Bar ----
     KnobUnit* kInput_ = nullptr;
     // 23-autogain: LEARN (also cancels), its target and the progress / outcome panel
-    juce::TextButton learnBtn_{"LEARN"}, learnTargetBtn_;
+    juce::TextButton learnBtn_{"LEARN"}, learnTargetBtn_; // Calibrate: sets INPUT by ear of the plug-in
     InputLearnPanel learnPanel_;
     std::uint32_t learnSerial_ = 0;       // last outcome already taken from the processor
     int learnMessageTicks_ = 0;           // > 0: a finished message is on screen
     int learnStallTicks_ = 0;
     float learnLastProgress_ = -1.0f;
     KnobUnit* kGate_ = nullptr;
-    juce::TextButton gateToggleBtn_;
-    float lastActiveGateDb_ = -58.0f;
+    juce::Label gateNote_;  // beside GATE: the gate in words, or that the Studio Gate plays
+    bool gateDot_ = false, gateDotOpen_ = true; // the lamp before those words
     KnobUnit* kTranspose_ = nullptr;
     juce::TextButton pitchHqBtn_{"HQ"};
-    KnobUnit* kChug_ = nullptr;
-
-    // Chug Advanced overlay (04-sub-c): chugAdv_* knobs, Tight/Wide, Bypass, engine select, PDC readout.
-    juce::TextButton chugAdvOpenBtn_{"ADV"};
-    ChugAdvPanel chugAdvPanel_;
-    juce::TextButton chugAdvEngineBtn_{"ADVANCED"};
-    juce::TextButton chugAdvModeBtn_;
-    juce::TextButton chugAdvBypassBtn_{"BYPASS"};
-    juce::TextButton chugAdvCloseBtn_{"X"};
-    KnobUnit *kAdvChug_ = nullptr, *kAdvLowCut_ = nullptr, *kAdvFocus_ = nullptr;
+    // PRE-FX (16-ui-gate): STUDIO GATE, TIGHT and the Compressor stand on the tab. TIGHT is the CHUG of the parameters.
+    PreFxTab preFxTab_;
+    void setupPreFx();
+    void refreshPreFx();
+    juce::TextButton tightFoot_; // the inverse of chugAdv_bypass
+    std::unique_ptr<juce::ParameterAttachment> tightFootAttachment_;
+    KnobUnit *kChug_ = nullptr, *kAdvChug_ = nullptr, *kAdvLowCut_ = nullptr, *kAdvFocus_ = nullptr;
     KnobUnit *kAdvTrim_ = nullptr;
-    void syncChugAdvUI();
-    // R10 (04-sub-remove): the Sub Mix knob exists only for projects that use Sub Mix. Once shown it stays until the
-    // window closes or another state / factory preset is loaded, so it does not vanish while being turned to 0.
-    void layoutChugAdvKnobs();
     InputModeSwitch inputModeSwitch_;
 
     juce::TextButton presetPrevBtn_{"<"};
     juce::TextButton presetNextBtn_{">"};
     juce::ComboBox presetBox_;
+    juce::Label presetKindLabel_; // FACTORY or USER PRESET, and CHANGED
 
     // 24-rig-ab: the two sides of the whole rig, below the preset
-    juce::TextButton rigABtn_{"RIG A"}, rigBBtn_{"RIG B"}, rigCopyAbBtn_{"A > B"}, rigCopyBaBtn_{"B > A"};
+    juce::TextButton rigABtn_{"RIG A"}, rigBBtn_{"RIG B"}, rigCopyAbBtn_{"COPY TO B"}, rigCopyBaBtn_{"COPY TO A"};
     juce::Label rigAbLabel_;
     void refreshAbUI();
     // 16-ui-rig-safe: a copy over a rig in use is asked for first
@@ -270,10 +290,7 @@ private:
     BuzzRigProcessor::AbCopy rigCopyPlan_;
     void copyRig(int fromSide);
 
-    // Studio Gate strip (08-gate-ui): kgOn pill, kgMode selector, Key / detector status (click toggles kgDetector)
-    juce::TextButton kgOnBtn_{"STUDIO GATE"};
-    juce::ComboBox kgModeBox_;
-    KeyStatusIndicator keyStatus_;
+    juce::TextButton kgOnBtn_; // the footswitch of STUDIO GATE
     float keyPeakHold_ = 0.0f;
     int keyQuietTicks_ = 0;
 
@@ -286,21 +303,21 @@ private:
     LimiterMeter limMeter_;
 
     // 24-lead: the keys at the right end of the tab bar, seen on every tab, and the panel with the three amounts
-    juce::TextButton boostBtn_{"BOOST"}, boostSetBtn_{"SET"}, boostCloseBtn_{"X"};
-    BoostPanel boostPanel_;
+    juce::TextButton boostBtn_; // the footswitch of the BOOST pedal
     KnobUnit *kBoostLevel_ = nullptr, *kBoostGain_ = nullptr, *kBoostDelay_ = nullptr;
 
     // ---- Zone 3: Stage Containers ----
     juce::Component synthPage_;
-    juce::Component drivePage_;
+    DriveTab drivePage_;
     juce::Component preFxPage_; // Compressor and Trance Gate
     juce::Component pitchPage_;
     juce::Component modPage_;
-    juce::Component creativePage_;
+    stage::StageTab creativePage_{"creative"};
     juce::Component ampPage_;
-    IrDropArea cabPage_; // takes files for the IR slots of both pages
+    juce::Component cabPage_;
+    IrDropArea irPage_; // takes files for the IR slots
     juce::Component eqPage_;
-    juce::Component postFxPage_;
+    stage::StageTab postFxPage_{"postFx"};
 
     // PITCH Page controls (WOW + OCT)
     WowTreadleControl wowTreadle_;
@@ -315,24 +332,44 @@ private:
     KnobUnit* kOct2_ = nullptr;
 
     // DRIVE Page controls (OD, DRT, GRIND, FUZZ) and MOD (PHSR, CHR)
-    juce::ComboBox grindModeBox_, fuzzModeBox_;
+    // 16-ui-drive: the mode switches of GRIT and FUZZ, the footswitch of SAW
+    ModeSwitch grindModeSwitch_{"grindMode", {"PRE-EQ", "GRIT", "TIGHT MID"}}, fuzzModeSwitch_{"fuzzMode", {"VINTAGE", "MODERN"}};
+    std::vector<std::unique_ptr<juce::ParameterAttachment>> modeAttachments_;
+    void connectMode(ModeSwitch& control, const char* paramId);
+    void setupDriveTab();
+    void refreshDriveTab();
     juce::TextButton preFxSecBtn_, pitchSecBtn_, driveSecBtn_, modSecBtn_; // 24-sections
 
-    // PRE-FX: compressor card (10-comp-connect)
-    static constexpr float kCompMeterDb = 20.0f;
-    juce::ComboBox compModeBox_;
+    // 16-ui-mod-eq: the MOD tab, and the Pre-EQ on the EQ tab
+    ModTab modTab_;
+    void setupModTab();
+    void refreshModTab();
+    juce::TextButton flangerFoot_;
+    KnobUnit *kFlangerRate_ = nullptr, *kFlangerDepth_ = nullptr, *kFlangerFb_ = nullptr, *kFlangerMix_ = nullptr;
+    PreEqPane preEqPane_;
+    PlannedStrip palmStrip_{"PALM EQ"};
+    juce::TextButton preEqViewBtn_{"PRE-EQ"}, preEqOnBtn_;
+    bool preEqPlayed_ = false;
+    bool preEqShown_ = false; // which rack the EQ tab shows; a matter of the window, not of the project
+    void showPreEq(bool shown);
+    void refreshPreEqPane();
+
+    // PRE-FX: compressor (10-comp-connect)
     juce::TextButton compOnBtn_;
     KnobUnit *kCompThresh_ = nullptr, *kCompRatio_ = nullptr, *kCompMix_ = nullptr;
     KnobUnit *kCompAttack_ = nullptr, *kCompRelease_ = nullptr, *kCompMakeup_ = nullptr;
     float compGrShown_ = 0.0f;
     int compOverTicks_ = 0;
     // PRE-FX: Trance Gate card (23-trance-gate)
-    TranceGateSteps tgSteps_;
-    juce::ComboBox tgStepsBox_, tgRateBox_, tgTriggerBox_;
-    juce::TextButton tgOnBtn_;
+    TranceGateSteps* tgSteps_ = nullptr; // the screen of Trance Gate on CREATIVE
+    // 16-ui-post: the controls of POST-FX and CREATIVE that are no knobs, and the three play buttons
+    std::vector<std::unique_ptr<juce::Component>> stageControls_;
+    stage::PlayButton holdBtn_{"HOLD"}, dlyTapBtn_{"TAP"}, freezeBtn_{"FREEZE"};
+    LiveScreen::Device liveDevice_ = LiveScreen::Device::none;
     KnobUnit *kTgAttack_ = nullptr, *kTgRelease_ = nullptr, *kTgSwing_ = nullptr, *kTgMix_ = nullptr, *kTgThresh_ = nullptr;
 
-    juce::TextButton grindOnBtn_, grindSatBtn_{"SATURATION"}, fuzzOnBtn_;
+    juce::TextButton grindOnBtn_, fuzzOnBtn_, hm2OnBtn_;
+    LampButton grindSatBtn_{"SATURATE"};
     KnobUnit *kGrindBoost_ = nullptr, *kGrindTrim_ = nullptr;
     KnobUnit *kFuzzAmount_ = nullptr, *kFuzzBass_ = nullptr, *kFuzzTreble_ = nullptr, *kFuzzLevel_ = nullptr;
     juce::Label fuzzPeak_;
@@ -360,13 +397,17 @@ private:
     void refreshGlassAmp();
 
     // DRIVE Page: Pedal NAM strip (05-pedal-ui) below the four pedal cards
-    juce::TextButton pedalNamOnBtn_{"PEDAL NAM"};
-    juce::Label pedalNamLabel_;
-    juce::TextButton pedalNamLoadBtn_{"LOAD .NAM"}, pedalNamClearBtn_{"CLEAR"};
-    KnobUnit *kPedalIn_ = nullptr, *kPedalOut_ = nullptr;
-    bool lastPedalHasModel_ = false, lastPedalOn_ = false;
-    juce::String pedalLoadError_;                // shown in the strip until the next load, clear or successful load
     std::unique_ptr<juce::FileChooser> localChooser_;
+    // 16-ui-nam: the NAM tab, the footswitches of its four slots and what only the editor knows about them
+    std::array<juce::TextButton, NamTab::kSlots> pedalNamOnBtn_;
+    std::array<juce::String, NamTab::kSlots> pedalLoadError_; // shown in the slot until its next load, clear or success
+    NamOverload namOverload_;
+    std::vector<MissingFile> namMissing_;
+    std::uint32_t namMissingRevision_ = 0;
+    bool namMissingRead_ = false;
+    void setupNamTab();
+    void loadPedalFile(int pedal, const juce::File& file);
+    const MissingFile* missingPedal(int pedal);
     void refreshPedalNamUI();
     void showLocalLoadMenu();
     void showAmpCabChoiceMenu();
@@ -374,30 +415,21 @@ private:
     AmpCabChoice lastShownAmpCabChoice_ = AmpCabChoice::Ask;
     void launchLocalModelChooser(ModelKind kind, int slot);
 
-    // Cab Page controls (DualSpeakerStack + Left/Right Side Columns)
-    DualSpeakerStack speakerStack_;
+    // CAB and IR (16-ui-amp-cab). The controls stand before the tabs that hold them by pointer.
+    juce::TextButton cabAPrevBtn_{"<"}, cabANextBtn_{">"}, cabBPrevBtn_{"<"}, cabBNextBtn_{">"};
+    juce::ComboBox cabABuiltinBox_, cabBBuiltinBox_;
+    juce::TextButton cabAOnBtn_, cabAPhaseBtn_, cabBOnBtn_, cabBPhaseBtn_;
+    juce::Label cabAIrStatusLabel_, cabBIrStatusLabel_;
+    std::array<juce::TextButton, DualCabIR::kNumCabs> cabMute_, cabSolo_;
+    struct IrSwitches { juce::TextButton on, phase, mute, solo; };
+    std::array<IrSwitches, DualCabIR::kNumSlots> irSwitches_;
+    juce::TextButton irBallOnBtn_;
+    std::array<juce::File, DualCabIR::kNumSlots> irAsked_; // the file a step through a folder asked for last
+    std::vector<MissingFile> cabMissing_;
+    std::uint32_t cabMissingRevision_ = 0;
+    bool cabMissingRead_ = false;
 
-    juce::TextButton cabAPrevBtn_{"<"}, cabANextBtn_{">"};
-    juce::ComboBox cabABuiltinBox_;
-    juce::TextButton cabAOnBtn_, cabAPhaseBtn_;
-    juce::Label cabAIrStatusLabel_;
-    juce::TextButton cabAClearIrBtn_{"X"};
-    KnobUnit* kCabDynamics_ = nullptr;
-    KnobUnit *kCabAPos_ = nullptr, *kCabADist_ = nullptr, *kCabALvl_ = nullptr, *kCabAPan_ = nullptr;
-    KnobUnit *kCabADly_ = nullptr, *kCabAHpf_ = nullptr, *kCabALpf_ = nullptr;
-
-    juce::TextButton cabBPrevBtn_{"<"}, cabBNextBtn_{">"};
-    juce::ComboBox cabBBuiltinBox_;
-    juce::TextButton cabBOnBtn_, cabBPhaseBtn_;
-    juce::Label cabBIrStatusLabel_;
-    juce::TextButton cabBClearIrBtn_{"X"};
-    KnobUnit *kCabBPos_ = nullptr, *kCabBDist_ = nullptr, *kCabBLvl_ = nullptr, *kCabBPan_ = nullptr;
-    KnobUnit *kCabBDly_ = nullptr, *kCabBHpf_ = nullptr, *kCabBLpf_ = nullptr;
-
-    // 11-mir-ui: what the racks of A and B got beside their old controls, and why a slot refused a file before the loader saw it.
-    // Such a note is shown until anything about the slot changes.
-    struct IrRackButtons { juce::TextButton load{"LOAD IR"}, mute{"MUTE"}, solo{"SOLO"}; };
-    std::array<IrRackButtons, DualCabIR::kNumCabs> irRack_;
+    // 11-mir-ui: why a slot refused a file before the loader saw it. Shown until anything about the slot changes.
     struct IrNote { juce::String text, stamp; };
     std::array<IrNote, DualCabIR::kNumSlots> irNotes_;
     juce::String irStamp(int slot) const;
@@ -451,40 +483,19 @@ private:
     juce::Rectangle<float> eqCurveRect_;
 
     // Post-FX Page controls (DLY + REV)
-    juce::TextButton dlyOnBtn_, dlyPingPongBtn_, dlyTapBtn_;
-    juce::TextButton dlySyncBtn_;   // DLY Sync: off = Free (ms/TAP), on = Host tempo
-    juce::ComboBox dlyNoteBox_;     // DLY Note value for Host sync
-    KnobUnit *kDlyTime_ = nullptr, *kDlyFb_ = nullptr, *kDlyTone_ = nullptr, *kDlyDrive_ = nullptr, *kDlyMix_ = nullptr, *kDlyDuck_ = nullptr;
-    juce::ComboBox revModeBox_;
-    KnobUnit* kRevDuck_ = nullptr;
-    juce::TextButton revOnBtn_, revDarkBtn_;
-    KnobUnit *kRevDecay_ = nullptr, *kRevShimmer_ = nullptr, *kRevMix_ = nullptr, *kRevLowCut_ = nullptr, *kRevHighCut_ = nullptr;
+    KnobUnit *kDlyTime_ = nullptr, *kRevShimmer_ = nullptr, *kRdlTime_ = nullptr, *kRdlFb_ = nullptr;
+    ModeSwitch *dlyNote_ = nullptr, *tremNote_ = nullptr, *rdlNote_ = nullptr;
+    KnobUnit *kTremRate_ = nullptr, *kTremPhase_ = nullptr;
 
-    // Shimmer & Freeze card (POST-FX) and Doubler position (EQ)
-    juce::ComboBox shimmerPitchBox_, doublerLayoutBox_;
-    juce::TextButton shimmerOnBtn_, shimmerFreezeBtn_;
-    KnobUnit *kShimDecay_ = nullptr, *kShimDamp_ = nullptr, *kShimDuck_ = nullptr, *kShimMix_ = nullptr;
+    juce::ComboBox doublerLayoutBox_; // Doubler position (EQ)
 
     // 16-ui-shell: cards of modules that are planned but not connected (SYNTH, CREATIVE); Radio (15-radio-int) and Glitch (17-glitch-int) work
-    EffectCard synthCard_{synthCardSpec()}; // 16-ui-synth: ui/SynthCard.h
-    EffectCard glitchCard_{glitchCardSpec()}; // 16-ui-creative: ui/CreativeCards.h
-    std::array<std::int64_t, 4> glitchShown_{-1, -1, -1, -1}; // mode, seed, chaos, step on show
-    EffectCard radioCard_{radioCardSpec()};
-    std::array<int, 14> voicesShown_{}; // on, interval and note of the four voices, mode, 1 = shown once
-    EffectCard chordHoldCard_{spectralFreezeCardSpec()}; // 25-freeze: ui/SpectralFreezeCard.h
-    EffectCard crushCard_{bitcrusherCardSpec()}; // 26-crush: ui/BitcrusherCard.h, page 2 of CREATIVE
-    EffectCard multivoicerCard_{multivoicerCardSpec()};
-    EffectCard cloudCard_{grainCloudCardSpec()}; // 25-cloud: ui/GrainCloudCard.h, page 2 of CREATIVE
 
     // 16-ui-tract: modules of the sound path (ui/TractCards.h); all but SUB, PRE-EQ, HM-2, ALIGN, the IR slots and the EQ position planned, not connected
-    EffectCard subCard_{subCardSpec()}, airCard_{AirCard::spec()}, preEqCard_{preEqCardSpec()}; // 25-air: ui/AirCard.h
-    EffectCard flangerCard_{flangerCardSpec()}; // 25-flanger: ui/FlangerCard.h
-    EffectCard hm2Card_{hm2CardSpec()}, namCaptureCard_{namCaptureCardSpec()}, pedalChainCard_{pedalChainCardSpec()};
-    EffectCard namAmpCard_{namAmpCardSpec()}, piezoCard_{piezoCardSpec()}, secondAmpCard_{secondAmpCardSpec()};
-    EffectCard palmEqCard_{palmEqCardSpec()};
-    EffectCard irSlotsCard_{irSlotsCardSpec()}, alignCard_{alignCardSpec()}, secondCabCard_{secondCabCardSpec()};
+
     ParamDrag ballDrag_; // declared before the ball: closing the window under the hand ends the gesture through it
-    EffectCard irBallCard_{irBallCardSpec()};
+    CabTab cabTab_;
+    IrTab irTab_;
     EqPositionRow eqPositionRow_; // 12-eq-position
 
     // Pages (window state only). Page 1 of DRIVE, AMP, CAB and EQ holds the working controls.
@@ -492,48 +503,13 @@ private:
         {{"drivePageMain", "OD / DIRT / GRIT / FUZZ", "DRIVE page 1: the four pedals and Pedal NAM"},
          {"drivePageMore", "SAW / NAM / CHAIN", "DRIVE page 2: SAW, the last pedal of the section. NAM capture and the pedal chain are planned and do nothing yet"}},
         2302};
-    PageSwitch ampPages_{ampPage_, canvas_,
-        {{"ampPageMain", "AMP HEAD", "AMP page 1: the amp and its NAM captures"},
-         {"ampPageMore", "NAM / PIEZO / 2ND AMP", "AMP page 2: NAM Amp, Piezo and a second amp. Planned, they do nothing yet"}},
-        2303};
-    PageSwitch cabPages_{cabPage_, canvas_,
-        {{"cabPageMain", "CAB A / B", "CAB page 1: cabinets A and B. Drop an IR file on the left or the right half to load it"},
-         {"cabPageMore", "IR C-F / ALIGN", "CAB page 2: IR slots C to F and Align for all slots that play. A second cab is planned and does nothing yet"},
-         {"cabPageBall", "IR BALL", "CAB page 3: the IR ball mixes all slots that play when you turn it"}},
-        2304};
-    PageSwitch eqPages_{eqPage_, canvas_,
-        {{"eqPageMain", "CONSOLE EQ", "EQ page 1: Classic, American EQ, British Console and British Vintage, and the place of the EQ"},
-         {"eqPageMore", "PALM EQ", "EQ page 2: Palm EQ. Planned, it does nothing yet"}},
-        2305};
-    PageSwitch creativePages_{creativePage_, canvas_,
-        {{"creativePageMain", "GLITCH / RADIO / MULTIVOICER", "CREATIVE page 1: Glitch, Radio and the Multivoicer", 216},
-         {"creativePageMore", "BITCRUSHER / CLOUD", "CREATIVE page 2: Bitcrusher, in front of Radio in the signal path, and Grain Cloud, behind Radio", 144}},
-        2306};
-    juce::Component& driveMain_ = drivePages_.page(0);
-    juce::Component& ampMain_ = ampPages_.page(0);
-    juce::Component& cabMain_ = cabPages_.page(0);
-    juce::Component& eqMain_ = eqPages_.page(0);
-
-    // POST-FX pages and the Tremolo card (23-tremolo)
-    PageSwitch postFxPages_{postFxPage_, canvas_,
-        {{"postFxPageTime", "DELAY / REV / SHIMMER", "POST-FX page 1: Delay, Reverb, Shimmer", 144},
-         {"postFxPageMod", "TREMOLO / REVERSE", "POST-FX page 2: Tremolo (before the Delay) and Reverse Delay (after it)", 122},
-         {"postFxPageHold", "CHORD HOLD", "POST-FX page 3: Chord Hold, in front of the Tremolo and the Delay", 88}},
-        2301};
-    juce::Component& postFxTimePage_ = postFxPages_.page(0);
-    juce::Component& postFxModPage_ = postFxPages_.page(1);
-    juce::ComboBox tremModeBox_, tremShapeBox_, tremNoteBox_;
-    juce::TextButton tremOnBtn_, tremSyncBtn_;
-    KnobUnit *kTremRate_ = nullptr, *kTremDepth_ = nullptr, *kTremPhase_ = nullptr;
-
-    // Reverse Delay card, right half of the same page (23-reverse-delay)
-    juce::ComboBox rdlNoteBox_;
-    juce::TextButton rdlOnBtn_, rdlSyncBtn_;
-    KnobUnit *kRdlTime_ = nullptr, *kRdlFb_ = nullptr, *kRdlMix_ = nullptr, *kRdlLowCut_ = nullptr, *kRdlHighCut_ = nullptr;
+    juce::Component& driveMain_ = drivePage_; // the section button
+    juce::Component& ampMain_ = ampPage_; // one screen: the planned types stand in the row below
+    NamTab namPage_;
+    juce::TextButton namSecBtn_;
+    juce::Component& eqMain_ = eqPage_;
 
     // Studio Gate overlay
-    juce::TextButton gateAdvOpenBtn_{"ADV"}, gateAdvBypassBtn_{"BYPASS"}, gateAdvCloseBtn_{"X"};
-    StudioGatePanel gatePanel_;
     KnobUnit *kGateThresh_ = nullptr, *kGateRelease_ = nullptr, *kGateHold_ = nullptr, *kGateRange_ = nullptr, *kGateHpf_ = nullptr;
 
     // Presets, MIDI Learn, readouts, scale
@@ -571,7 +547,6 @@ private:
     float meterOutDb_ = -96.0f;
     float gateOpen_ = 1.0f;
     float chugActivity_ = 0.0f;
-    float glitchAnimPhase_ = 0.0f;
     int lastSyncedAmpCh_ = -1;
     juce::String lastCabAName_;
     juce::String lastCabBName_;

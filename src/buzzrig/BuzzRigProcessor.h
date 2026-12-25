@@ -703,6 +703,8 @@ public:
     // (linear, 0 when nothing arrived). Both atomics are written by processBlock and polled by the editor timer.
     bool isKeyBusConnected() const noexcept { return uiKeyBusConnected_.load(std::memory_order_relaxed); }
     float takeKeyPeak() noexcept { return uiKeyPeak_.exchange(0.0f, std::memory_order_relaxed); }
+    // 16-ui-mod-eq: where the LFO of Phaser (0), Flanger (1) and Chorus (2) stands, in cycles; written once per block.
+    float getModPhase(int effect) const noexcept { return uiModPhase_[static_cast<size_t>(effect)].load(std::memory_order_relaxed); }
     float getChugActivity() const noexcept  { return uiChugActivity_.load(std::memory_order_relaxed); }
     // 10-comp-connect: largest gain reduction in the last block, dB >= 0 (0 while the compressor is off).
     float getCompReductionDb() const noexcept { return uiCompGrDb_.load(std::memory_order_relaxed); }
@@ -733,6 +735,7 @@ public:
         return SynthStage::snapshot([this](const char* id) { return getRaw(id); });
     }
     SynthStage::Notes synthNotes() const noexcept { return synth_.notes(); }
+    float synthLevel() const noexcept { return synth_.level(); }
     RadioLoFi::Parameters readRadioParameters() const noexcept;
     // 25-freeze: the knobs as the stage gets them (off with the POST-FX section), and whether a chord is held now.
     SpectralFreezeStage::Params readChordHoldParameters() const noexcept;
@@ -816,7 +819,14 @@ public:
     void cancelRelink();
     // Editor scale in percent (100 / 150 / 200), stored with the project.
     int getUiScalePercent() const noexcept { return uiScalePct_.load(std::memory_order_relaxed); }
-    void setUiScalePercent(int pct) noexcept { uiScalePct_.store(pct >= 175 ? 200 : pct >= 125 ? 150 : 100, std::memory_order_relaxed); }
+    static constexpr std::array<int, 6> kUiScales{100, 110, 125, 150, 175, 200};
+    // The nearest of kUiScales: a project may hold any number.
+    void setUiScalePercent(int pct) noexcept {
+        int best = kUiScales.front();
+        for (const int s : kUiScales)
+            if (std::abs(s - pct) < std::abs(best - pct)) best = s;
+        uiScalePct_.store(best, std::memory_order_relaxed);
+    }
 
     // ---- 23-autogain: LEARN, input trim calibration ----
     // Everything here belongs to the message thread. Nothing but startInputLearn() (the editor's button) starts a
@@ -1302,6 +1312,7 @@ private:
     std::atomic<float> uiInDb_{-96.0f};
     std::atomic<float> uiOutDb_{-96.0f};
     std::atomic<float> uiGateOpen_{1.0f};
+    std::array<std::atomic<float>, 3> uiModPhase_{};
     std::atomic<float> uiChugActivity_{0.0f};
 
     mutable std::mutex statusMutex_;

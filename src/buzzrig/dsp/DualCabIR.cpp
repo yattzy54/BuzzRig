@@ -126,7 +126,7 @@ juce::String DualCabIR::getBuiltinName(int idx) {
         case 7: return "Built-in: 4x12 Closed (Dynamic Even)";
         case 8: return "Built-in: 4x12 Closed (Condenser Smooth)";
         case 9: return "Built-in: 4x12 Closed (Ribbon Dark)";
-        default: return "Built-in: BuzzOuter 4x12 Custom (Load .WAV IR)";
+        default: return "Built-in: BUZZ 4x12 (load a .wav IR)";
     }
 }
 

@@ -403,9 +403,9 @@ int main(int argc, char** argv) {
         auto* knob = inputKnob(*editor);
         check(learn && target && panel && knob, "H LEARN, target, panel and INPUT knob present");
         if (!(learn && target && panel && knob)) return 1;
-        check(learn->getButtonText() == "LEARN" && target->getButtonText() == "-12" && !panel->isVisible() && learn->getTooltip().isNotEmpty()
-                  && target->getTooltip().isNotEmpty(), "H idle: LEARN, -12, no panel");
-        for (const char* expected : {"-6", "-18", "-12"}) {
+        check(learn->getButtonText() == "LEARN" && target->getButtonText() == "-12 dB" && !panel->isVisible() && learn->getTooltip().isNotEmpty()
+                  && target->getTooltip().isNotEmpty(), "H idle: LEARN, -12 dB, no panel");
+        for (const char* expected : {"-6 dB", "-18 dB", "-12 dB"}) {
             target->onClick();
             check(target->getButtonText() == expected, juce::String("H target cycles to ") + expected, target->getButtonText());
         }

@@ -53,10 +53,6 @@ inline const juce::Image& getHiveHexMeshImage() {
     return mesh;
 }
 
-inline const juce::Image& getEqHeaderBadge() {
-    static juce::Image img = juce::ImageCache::getFromMemory(buzzrig_assets::eq_header_badge_png, buzzrig_assets::eq_header_badge_pngSize);
-    return img;
-}
 inline const juce::Image& getEqRackEarL() {
     static juce::Image img = juce::ImageCache::getFromMemory(buzzrig_assets::eq_rack_ear_l_png, buzzrig_assets::eq_rack_ear_l_pngSize);
     return img;
