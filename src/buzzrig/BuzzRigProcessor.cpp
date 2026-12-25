@@ -1127,22 +1127,28 @@ void BuzzRigProcessor::setSectionOn(Area area, bool on) {
 }
 
 void BuzzRigProcessor::updateReportedLatency() {
-    // 09-switch: while audio runs, the quality heard; a switch is published after its hand-over.
+    std::lock_guard<std::mutex> lock(latencyMutex_);
+    updateReportedLatencyLocked();
+}
+
+void BuzzRigProcessor::updateReportedLatencyLocked() {
+    // 09-pdc: once audio has run since prepare/release, both internal alignment and host PDC follow the quality
+    // actually heard (transposeHeard_), without a wall-clock timeout that could diverge during pause or offline render.
     const int heard = transposeHeard_.load(std::memory_order_acquire);
-    const bool audioRuns = juce::Time::getMillisecondCounter() - lastBlockMs_.load(std::memory_order_relaxed) < 1000u;
-    int want = (heard >= 0 && audioRuns ? heard != 0 : getBool(param::kPitchHq))
+    const int transposeLat = (heard >= 0 ? heard != 0 : getBool(param::kPitchHq))
         ? transposeHqEngine_.getLatencySamples()
         : transposeEngine_.getLatencySamples();
+    int nonTranspose = 0;
     // 01a: WOW sits in series after Transpose; while it is in the path (stage enabled) its dry/wet output is
     // delayed by the WOW engine latency, so that delay belongs to the reported PDC. Like pitchHq this is
     // published from the message thread (timer / state restore / prepare), never from the audio callback.
     if (isSectionOn(Area::Pitch) && getBool(param::kWowOn))
-        want += wowEngine_.getLatencySamples();
+        nonTranspose += wowEngine_.getLatencySamples();
     // 01b: OCT is a parallel block (dry + -12/-24 voices), all branches aligned to the Splice latency
     // (octDryDelay_ == oct1Engine_ latency), so it adds that delay once, and only while it is in the path.
     if (isSectionOn(Area::Pitch) && getBool(param::kOctOn))
-        want += oct1Engine_.getLatencySamples();
-    want += kDriveLatency; // 07-drive-chain: whatever is on there
+        nonTranspose += oct1Engine_.getLatencySamples();
+    nonTranspose += kDriveLatency; // 07-drive-chain: whatever is on there
     // 01c-nam: a NAM model trained at another rate than the host runs behind a host->model->host converter that
     // delays the signal in series; counted while the amp section runs that model (same condition as the engine).
     if (getBool(param::kAmpSecOn)) {
@@ -1152,7 +1158,7 @@ void BuzzRigProcessor::updateReportedLatency() {
             const int ampCh = std::clamp(static_cast<int>(std::lround(getRaw(param::kAmpChannel))), 0, 3);
             const auto info = ampEngine_.getSlotInfo(ampCh);
             if (info.hasModel)
-                want += info.resamplerLatencySamples;
+                nonTranspose += info.resamplerLatencySamples;
         }
     }
     // 05-pedal-nam, 05-nam-pedal-chain: the converters of the pedal models are in series. The sum is rounded, not each of them.
@@ -1162,9 +1168,11 @@ void BuzzRigProcessor::updateReportedLatency() {
             if (isPedalNamOn(static_cast<size_t>(k)))
                 if (const auto info = ampEngine_.getPedalInfo(k); info.hasModel)
                     pedals += info.resamplerLatency;
-        want += static_cast<int>(std::lround(pedals));
+        nonTranspose += static_cast<int>(std::lround(pedals));
     }
-    chainLatency_.store(want, std::memory_order_relaxed);
+    chainWithoutTranspose_.store(nonTranspose, std::memory_order_release);
+    int want = transposeLat + nonTranspose;
+    chainLatency_.store(want, std::memory_order_release);
     if (!getBool(param::kMvBypass)) // 20-multi-int: the same at PRE and at POST
         want += multivoicer_.latencySamples();
     // 16-race-fix: a project restored while the host prepares the plugin runs this on two threads. If they cross, the
@@ -1174,6 +1182,7 @@ void BuzzRigProcessor::updateReportedLatency() {
 }
 
 void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
+    std::lock_guard<std::mutex> lock(latencyMutex_);
     live_.invalidate();
     sampleRate_ = std::max(8000.0, sampleRate);
     maxBlockSize_ = std::max(64, samplesPerBlock);
@@ -1292,7 +1301,7 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     resetAbFade();
     pendingPostFxReset_.store(false, std::memory_order_relaxed);
     lastReportedLatency_ = -1;
-    updateReportedLatency();
+    updateReportedLatencyLocked();
 }
 
 void BuzzRigProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
@@ -1307,6 +1316,7 @@ void BuzzRigProcessor::reset() {
 }
 
 void BuzzRigProcessor::releaseResources() {
+    std::lock_guard<std::mutex> lock(latencyMutex_);
     live_.invalidate();
     synth_.reset();
     gate_.reset();
@@ -1934,12 +1944,16 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
     }
     const bool heardHq = transposeHandover_.heardHq(); // the timing of the signal; the parameter is ahead of it
     const int gateLatency = heardHq ? transposeHqEngine_.getLatencySamples() : transposeEngine_.getLatencySamples();
+    // 09-pdc: derive the audio-thread chain latency directly from heardHq so it never diverges from transposeLatency
+    // during pauses or offline renders before updateReportedLatency() runs.
+    const int blockChainLatency = gateLatency + chainWithoutTranspose_.load(std::memory_order_acquire);
+    chainLatency_.store(blockChainLatency, std::memory_order_relaxed);
     // 20-multi-int: on, it delays what follows its place; at POST it is behind everything that is aligned here.
     const auto mvParams = readMultivoicerParameters();
     const int mvAhead = !mvParams.bypass && mvParams.position == MultivoicerStage::Position::Pre ? multivoicer_.latencySamples() : 0;
-    const int tremLatency = chainLatency_.load(std::memory_order_relaxed) + mvAhead; // after the Tremolo only a Multivoicer at POST is latent
+    const int tremLatency = blockChainLatency + mvAhead; // after the Tremolo only a Multivoicer at POST is latent
     // 16-creative-live: what the screens wait for, the reported latency less what is in front of the device.
-    const int liveTotal = chainLatency_.load(std::memory_order_relaxed) + (mvParams.bypass ? 0 : multivoicer_.latencySamples());
+    const int liveTotal = blockChainLatency + (mvParams.bypass ? 0 : multivoicer_.latencySamples());
     liveBehindGate_ = liveTotal - gateLatency;
     liveBehind_ = liveTotal - tremLatency;
 

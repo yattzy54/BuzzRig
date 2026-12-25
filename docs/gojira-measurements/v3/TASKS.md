@@ -75,7 +75,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | 1.0 R3 · кабинет | `11-cab-dynamics` → `11-cab-align` → `11-mir-dsp` → `11-mir-ui` → `11-mir-align6` → `11-ir-sphere` → `11-mir-level` → `11-cab-mics` → `11-cab-phase` → `11-cab-blends` → `11-cab-real-ab` → `11-nam-calibration` → `11-nam-resample` → `11-cab-load` → `11-cab-cal` → `11-cab-excursion` → `11-cab-distance` → `11-amp-double` → `11-cln-cab` → `11-cab-96k` → `11-amp-voices` → `11-buzz-mzero` → `11-lead-slo` → `11-rhythm-rectifier` → `11-clean-twin` → `05-pedal-swap` → `05-amp-swap` → `05-nam-pedal-chain` → `11-slot-click` → `24-relink` | — | Шесть IR, старые A/B, перенос файлов и моно проверены |
 | 1.0 R4 · продукт | `24-program-state` → `16-tooltips-fill` → `16-panel-fixes` → `16-gestures` → `24-lead` → `24-bank` → `24-notices` → `24-names` → `16-amp-glass` | — | 30–40 программ, базовые ручки доступны сразу |
 | 1.0 R4a · проверка TIGHT | `04-chug-meter` | `04-chug-labels` → `04-chug-chain` | Диагностика и индикация без изменения звука |
-| 1.0 R4b · Transpose | `09-pdc` → `09-switch` → `09-reset` → `09-switch-cpu` → `09-hq-phase` → `09-hq-stereo` | `09-poly-rt`, `09-ab-click` | PDC при экспорте, атаки и бюджет перехода, строй M4 и чувствительность C2 |
+| 1.0 R4b · Transpose | `09-switch` → `09-reset` → `09-switch-cpu` → `09-hq-phase` → `09-hq-stereo` | `09-poly-rt`, `09-ab-click` | PDC при экспорте, атаки и бюджет перехода, строй M4 и чувствительность C2 |
 | 1.0 R5 · выпуск | `22-vst3-sdk` → `22-host-final` → `22-tone-benchmark` → `22-ab` → `22-release` | — | Матрица форматов, права, подпись, слух и решение о выпуске |
 | 1.5 E1 · усиление | `21-dual-chain` → `25-split` → `11-nam-amp` → `07-nam-capture` → `21-hm2` → `21-hm2-fit` → `21-amp-dynamics` → `11-cab-capture` → `11-cab-motor` → `11-cab-positions` | `11-cab-drive-ab` | Обе ветви выровнены, модели выбираются из локальной библиотеки |
 | 1.5 E2 · эффекты | `25-swell` | — | Для каждого эффекта есть пример, замер CPU и приёмка |
@@ -340,14 +340,6 @@ BuzzRig, BuzzRig Transpose и для HQ также PolyShift. Звуковые �
 - Сделать: Сохранить подготовку FFT и reset после чтения параметров. Определить момент применения режима и публикации задержки при автоматизации и restore без таймера. Исключить конкурирующую публикацию при prepare.
 - Проверка: Все шесть переходов с циклом сообщений и без него, setNonRealtime, restore до и после prepare. Не вызывать publish вручную в контрольном прогоне. TSan при параллельной работе таймера и повторном prepare 48/96. REAPER, включая экспорт.
 - Приёмка: PDC совпадает с фактической задержкой с первого блока применённого режима (511/767/1023 при 48 кГц, вдвое больше плюс один при 96). Выход совпадает с эталоном. Ноль alloc/free, FFT setup/teardown, блокировок и уведомлений хоста в callback, нет гонок. [Первый отчёт](iterations/09-poly-rt.md).
-
-### 09-pdc · Согласовать PDC BuzzRig и сателлита с аудиотрактом
-- Исполнитель: агент
-- Зависит: 09-review
-- Файлы: BuzzRigProcessor.cpp, TransposeSatelliteProcessor.h, tests/buzzrig_transpose_switch_test.cpp, tests/buzzrig_integration_ui_test.cpp
-- Сделать: Разделить внутреннее выравнивание и уведомление хоста. Устранить расхождение heardHq и chainLatency_ при паузе и офлайн. Проверить чтение геометрии таймером во время prepare.
-- Проверка: Live ↔ HQ, разворот до и во время fade, restore, паузы callbacks 0,5 и 1,5 с, остановленный транспорт с блоками, экспорт без housekeeping. Проверить SUB/AIR, Gate и Tremolo. В M15 оставить ожидание a3f6f1a и проверить PDC после 2 и 26 блоков. Отдельно реальный таймер и TSan.
-- Приёмка: При продолжающемся звуке PDC меняется после завершения передачи, нет раннего скачка, отката или зависания. M15 при 48 кГц даёт сначала Live, затем ровно +965. Без других секций mainLatency SUB/AIR остаётся 22. Нет гонок и уведомлений из callback.
 
 ### 09-switch · Исключить потерю и повтор атак при Live ↔ HQ
 - Исполнитель: агент

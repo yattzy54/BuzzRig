@@ -882,6 +882,7 @@ private:
     void setStatusMessage(const juce::String& msg);
     bool writeAmpCabChoiceSetting() const;
     void updateReportedLatency();
+    void updateReportedLatencyLocked();
     void publishPendingValues(); // message thread: CC and loader values the audio already uses -> parameters
 
     // 11-cab-align, 11-mir-align6
@@ -1247,7 +1248,9 @@ private:
     float octLvlSm_[3] = {1.0f, 1.0f, 0.0f}; // dry, -1 oct, -2 oct
     bool rampSnap_ = true;
     std::atomic<int>  lastReportedLatency_{0};
+    mutable std::mutex latencyMutex_;
     std::atomic<int>  chainLatency_{0}; // the same without the Multivoicer: what is in front of its POST place
+    std::atomic<int>  chainWithoutTranspose_{kDriveLatency}; // WOW + OCT + Drive + NAM resamplers
     std::atomic<bool> pendingPostFxReset_{false};
     // Audio thread only, once per block: the play head at the first sample (tempo-synced post-FX).
     HostTransport readHostTransport() const noexcept;

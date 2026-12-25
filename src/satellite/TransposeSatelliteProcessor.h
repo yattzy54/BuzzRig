@@ -48,10 +48,13 @@ public:
 
     const juce::String getName() const override { return "Transpose"; }
     void prepareToPlay(double sampleRate, int samplesPerBlock) override {
+        std::lock_guard<std::mutex> lock(latencyMutex_);
         module_.prepare(std::max(8000.0, sampleRate), samplesPerBlock);
-        updateReportedLatency();
+        updateReportedLatencyLocked();
     }
-    void releaseResources() override {}
+    void releaseResources() override {
+        std::lock_guard<std::mutex> lock(latencyMutex_);
+    }
     void reset() override { module_.reset(); }
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override {
         const auto& in = layouts.getMainInputChannelSet();
@@ -65,9 +68,12 @@ public:
     juce::AudioProcessorParameter* getBypassParameter() const override { return apvts_.getParameter("bypass"); }
     // Message thread. Public for tools without a message loop.
     void updateReportedLatency() {
+        std::lock_guard<std::mutex> lock(latencyMutex_);
+        updateReportedLatencyLocked();
+    }
+    void updateReportedLatencyLocked() {
         const int heard = module_.heardQuality();
-        const bool audioRuns = juce::Time::getMillisecondCounter() - lastBlockMs_.load(std::memory_order_relaxed) < 1000u;
-        setLatencySamples(module_.latencySamples(heard >= 0 && audioRuns ? heard != 0 : raw("quality") >= 0.5f));
+        setLatencySamples(module_.latencySamples(heard >= 0 ? heard != 0 : raw("quality") >= 0.5f));
     }
 
     TransposeModule::Values values() const noexcept {
@@ -166,6 +172,7 @@ private:
     }
     juce::AudioProcessorValueTreeState apvts_;
     TransposeModule module_;
+    std::mutex latencyMutex_;
     std::atomic<juce::uint32> lastBlockMs_{0};
 };
 

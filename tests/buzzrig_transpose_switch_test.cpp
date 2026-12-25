@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 using buzzrig::BuzzRigProcessor;
@@ -208,6 +209,50 @@ int main(int argc, char** argv) {
                                                          + (toHq ? " Live->HQ" : " HQ->Live"), text(q));
                         }
             }
+    // 09-pdc: pause > 1.5 s mid-switch must not flip PDC to parameter before handover finishes.
+    for (const bool satellite : {false, true}) {
+        Subject s(satellite);
+        s.set(-5, false);
+        s.proc().setPlayConfigDetails(2, 2, 48000.0, 256);
+        s.proc().prepareToPlay(48000.0, 256);
+        juce::AudioBuffer<float> b(2, 256);
+        juce::MidiBuffer midi;
+        b.clear();
+        s.proc().processBlock(b, midi);
+        const int livePdc = s.pdc();
+        s.set(-5, true); // request HQ
+        s.proc().processBlock(b, midi); // still Live during 90 ms warm-up
+        const int midBefore = s.pdc();
+        juce::Thread::sleep(1550); // exceed old 1000 ms wall-clock timeout
+        const int midAfter = s.pdc();
+        check(midBefore == livePdc && midAfter == livePdc,
+              std::string(satellite ? "SAT" : "BZ") + " 09-pdc pause 1.55 s mid-switch keeps heard PDC",
+              std::to_string(livePdc) + " / " + std::to_string(midBefore) + " / " + std::to_string(midAfter));
+        // Revert before handover completes: PDC stays Live.
+        s.set(-5, false);
+        for (int k = 0; k < 25; ++k) s.proc().processBlock(b, midi);
+        check(s.pdc() == livePdc, std::string(satellite ? "SAT" : "BZ") + " 09-pdc reversal during warm-up stays Live");
+    }
+
+    // 09-pdc: concurrent updateReportedLatency() during repeated prepareToPlay 48/96.
+    for (const bool satellite : {false, true}) {
+        Subject s(satellite);
+        s.proc().setPlayConfigDetails(2, 2, 48000.0, 256);
+        s.proc().prepareToPlay(48000.0, 256);
+        std::atomic<bool> stop{false};
+        std::thread poller([&] {
+            while (!stop.load(std::memory_order_relaxed)) s.pdc();
+        });
+        for (int i = 0; i < 8; ++i) {
+            const double sr = (i % 2 == 0) ? 96000.0 : 48000.0;
+            s.proc().setPlayConfigDetails(2, 2, sr, 256);
+            s.proc().prepareToPlay(sr, 256);
+        }
+        stop.store(true, std::memory_order_relaxed);
+        poller.join();
+        check(true, std::string(satellite ? "SAT" : "BZ") + " 09-pdc concurrent latency read during prepare 48/96");
+    }
+
     check(g_allocs.load() == 0, "no allocations in processBlock", std::to_string(g_allocs.load()));
     std::printf("\n%d passed, %d failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

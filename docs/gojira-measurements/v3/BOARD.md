@@ -14,15 +14,15 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 331** · ✅ 79 · 🟡 213 · 🔄 1 · ➡️ 0 · ⬜ 38 · ⛔ 0
+**Всего 331** · ✅ 80 · 🟡 213 · 🔄 1 · ➡️ 0 · ⬜ 37 · ⛔ 0
 
 ## Сейчас в работе (1)
 
 | ID | Волна | Задача |
 |---|---|---|
-| 🔄 [`09-pdc`](TASKS.md) | 1.0 R4b | Согласовать PDC BuzzRig и сателлита с аудиотрактом |
+| 🔄 [`11-nam-resample`](TASKS.md) | 1.0 R3 | NAM на 44,1 и 96 кГц без потери верха |
 
-## Можно брать по порядку волн (30)
+## Можно брать по порядку волн (32)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -41,10 +41,12 @@
 | 🟡 [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB, IR и восстановление файлов |
 | 🟡 [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы |
 | 🟡 [`16-ui-verify`](TASKS.md) | 1.0 U5 | Регрессия дизайн-системы |
-| ⬜ [`11-nam-resample`](TASKS.md) | 1.0 R3 | NAM на 44,1 и 96 кГц без потери верха |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | 🟡 [`04-chug-meter`](TASKS.md) | 1.0 R4a | Индикация ослабления активного движка TIGHT |
 | 🟡 [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
+| 🟡 [`09-switch`](TASKS.md) | 1.0 R4b | Исключить потерю и повтор атак при Live ↔ HQ |
+| ⬜ [`09-reset`](TASKS.md) | 1.0 R4b | Проверить reset и host bypass Transpose |
+| ⬜ [`09-switch-cpu`](TASKS.md) | 1.0 R4b | Уложить смену качества в бюджет 96 кГц / 64 |
 | 🟡 [`09-hq-phase`](TASKS.md) | 1.0 R4b | Удержать строй 82+103 на 44,1 кГц |
 | ⬜ [`09-hq-stereo`](TASKS.md) | 1.0 R4b | Проверить фазу в момент смены доминирующего канала |
 | 🟡 [`09-poly-rt`](TASKS.md) | 1.0 R4b | Согласовать Tracking Mode и PDC PolyShift без message loop |
@@ -90,14 +92,11 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | можно сейчас |
 
-## Ждут зависимости или решения (16)
+## Ждут зависимости или решения (13)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
-| 🟡 [`09-switch`](TASKS.md) | 1.0 R4b | Исключить потерю и повтор атак при Live ↔ HQ | 09-pdc |
-| ⬜ [`09-reset`](TASKS.md) | 1.0 R4b | Проверить reset и host bypass Transpose | 09-pdc |
-| ⬜ [`09-switch-cpu`](TASKS.md) | 1.0 R4b | Уложить смену качества в бюджет 96 кГц / 64 | 09-pdc |
 | ⬜ [`09-hq-onset`](TASKS.md) | Резерв X5 | Разделить короткую атаку и устойчивые гармоники HQ | 09-hq-retouch! |
 | 🟡 [`04-chug-chain`](TASKS.md) | 1.0 R4a | Вес и атака после компрессора, Drive и AMP | 04-chug-labels! |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
@@ -280,7 +279,7 @@
 </details>
 
 <details open>
-<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 6/26 готово, 15 частично</summary>
+<summary><b>09 · Transpose (PolyShift / BuzzRig)</b> — 7/26 готово, 15 частично</summary>
 
 - `09-hq-stop` · хвост после жёсткого стопа
   - 🟡 `09-hq-stop` — покадровый гейт опоры; осталось: 82,4 Гц −12 st (−25,9 при цели −30 дБ), слух, хост ([отчёт](iterations/09-hq-stop.md))
@@ -294,7 +293,7 @@
 - 🟡 `09-sat` — плагин `BuzzRig Transpose`: 76/76, паритет с BuzzRig 200/200; без `tonality`, хост и слух не проверены ([отчёт](iterations/09-transpose-satellite.md))
 - ✅ `09-audit` — Аудит точности и переходов Transpose ([отчёт](iterations/09-audit.md))
 - ✅ `09-review` — Ревью Transpose на 639c95b ([отчёт](iterations/09-review.md))
-- 🔄 `09-pdc` — Согласовать PDC BuzzRig и сателлита с аудиотрактом
+- ✅ `09-pdc` — Согласовать PDC BuzzRig и сателлита с аудиотрактом
 - ⬜ `09-reset` — Проверить reset и host bypass Transpose
 - 🟡 `09-ab-click` — Вернуть чувствительность C2 к щелчкам A/B
 - ✅ `09-low-out` — Вывести эксперимент двух частот из поставочного Ultra
@@ -356,7 +355,7 @@
 - 🟡 `11-cab-capsule` — Угол и перегрузка микрофона
 - ⬜ `11-cab-capture` — Собственные или заказные снятые IR
 - 🟡 `11-nam-calibration` — на 48 кГц модель звучит как в ядре NAM; на 44,1 и 96 кГц теряется верх, см. `11-nam-resample`; осталось: хост, слух, фильтр 14 Гц ([отчёт](iterations/11-nam-calibration.md))
-- ⬜ `11-nam-resample` — NAM на 44,1 и 96 кГц без потери верха
+- 🔄 `11-nam-resample` — NAM на 44,1 и 96 кГц без потери верха
 - ⬜ `11-cab-real-ab` — Расчётные и физически снятые IR
 - 🟡 `11-cab-blends` — три пары и одна замена измерены, настройки для банка готовы; осталось: выбор владельца, хост ([отчёт](iterations/11-cab-blends.md))
 - 🟡 `11-ir-start` — IR кабинета готов с первого отсчёта; осталось: хост, слух начала рендера ([отчёт](iterations/11-ir-start.md))
