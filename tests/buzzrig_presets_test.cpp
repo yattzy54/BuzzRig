@@ -561,6 +561,46 @@ void bankSearchAndFavorites(const juce::File& dir) {
     check(c.getFavoritePrograms().empty() && !c.isProgramFavorite(0), "B13 corrupt settings file handled safely");
 }
 
+// 24-amp-levels. A loud guitar, peak -6 dBFS: a low chord struck every 0.4 s. What goes into the output protection stays below its
+// knee (0.89) in every program, with BOOST and without it. Measured at Output -18 dB, where the protection is not reached. The
+// loudness of the programs on real guitars: iterations/24-amp-levels.py.
+void hotGuitar() {
+    const double sr = 48000.0;
+    const auto chord = [sr](long long n) {
+        const double t = static_cast<double>(n % 19200) / sr, w = 2.0 * kPi * static_cast<double>(n) / sr;
+        double y = 0.0;
+        for (const double f : {82.41, 123.47, 164.81})
+            y += std::sin(w * f) + 0.5 * std::sin(w * 3.0 * f) + 0.25 * std::sin(w * 7.0 * f);
+        return y * std::exp(-t * 5.0) * std::min(1.0, t / 0.002);
+    };
+    double top = 0.0;
+    for (long long n = 0; n < 192000; ++n) top = std::max(top, std::abs(chord(n)));
+    const Input loud = [chord, top](long long n) { return static_cast<float>(0.501187 / top * chord(n)); };
+    juce::StringArray over;
+    double worst = -200.0;
+    for (const bool boost : {false, true}) {
+        for (int i = 0; i < kCount; ++i) {
+            BuzzRigProcessor p;
+            set(p, P::kOutputGain, -18.0f);
+            set(p, P::kBoostOn, boost ? 1.0f : 0.0f);
+            p.setCurrentProgram(i);
+            p.performHousekeeping();
+            start(p);
+            Player r{p};
+            r.run(4.0, loud);
+            float peak = 0.0f;
+            for (const auto& y : r.out)
+                for (float x : y) peak = std::max(peak, std::abs(x));
+            const double db = 20.0 * std::log10(static_cast<double>(peak) + 1.0e-12) + 18.0;
+            worst = std::max(worst, db);
+            if (db > 20.0 * std::log10(0.89) || !std::isfinite(peak))
+                over.add(juce::String(i) + (boost ? " BOOST " : " ") + juce::String(db, 2));
+        }
+    }
+    check(over.isEmpty(), "H1 a hot guitar, BOOST off and on: every program stays below the knee of the output protection",
+          over.isEmpty() ? "highest " + juce::String(worst, 2) + " dBFS" : over.joinIntoString(", "));
+}
+
 int main() {
     juce::ScopedJuceInitialiser_GUI juceInit;
     const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("buzzrig-presets-test-" + juce::Uuid().toString());
@@ -575,6 +615,7 @@ int main() {
     otherThread();
     insideBlock();
     sides(dir);
+    hotGuitar();
     dir.deleteRecursively();
     std::printf("%d passed, %d failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

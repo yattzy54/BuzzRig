@@ -555,9 +555,9 @@ int main(int argc, char** argv) {
             c.setCurrentProgram(i);
             BuzzRigProcessor fresh;
             fresh.setCurrentProgram(i);
-            presets = presets && get(c, P::kCompOn) == get(fresh, P::kCompOn) && (i >= 9 || get(c, P::kCompOn) == 0.0f);
+            presets = presets && get(c, P::kCompOn) == get(fresh, P::kCompOn) && (i >= 9 || (get(c, P::kCompOn) > 0.5f) == (i == 2)); // 2: its peaks, 24-amp-levels
         }
-        check(presets, "S4 every factory preset decides about the compressor itself, the first nine turn it off");
+        check(presets, "S4 every factory preset decides about the compressor itself, of the first nine only Frozen Shimmer has it on");
     }
 
     // ---------------- editor ----------------
