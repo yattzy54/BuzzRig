@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 331** · ✅ 74 · 🟡 197 · 🔄 0 · ➡️ 0 · ⬜ 60 · ⛔ 0
+**Всего 331** · ✅ 74 · 🟡 198 · 🔄 0 · ➡️ 0 · ⬜ 59 · ⛔ 0
 
 ## Сейчас в работе (0)
 
@@ -24,13 +24,13 @@
 
 | ID | Волна | Задача |
 |---|---|---|
-| ⬜ [`04-chug-reset`](TASKS.md) | MVP M3 | Первая атака после сброса и Tuner Mute |
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
 | ⬜ [`16-test-display`](TASKS.md) | MVP M6 | Диагностика падений оконных тестов без дисплея |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия |
 | ⬜ [`06-fuzz-peak`](TASKS.md) | 1.0 R1 | Удерживать OVER после повторной перегрузки |
 | ⬜ [`11-nam-resample`](TASKS.md) | 1.0 R3 | NAM на 44,1 и 96 кГц без потери верха |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
+| ⬜ [`04-chug-coverage`](TASKS.md) | 1.0 R4a | Вернуть проверки CHUG после удаления Sub Mix |
 | 🟡 [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
 | ⬜ [`09-pdc`](TASKS.md) | 1.0 R4b | Согласовать PDC BuzzRig и сателлита с аудиотрактом |
 | ⬜ [`09-low-out`](TASKS.md) | 1.0 R4b | Вывести эксперимент двух частот из поставочного Ultra |
@@ -73,7 +73,7 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (38)
+## Ждут зависимости или решения (37)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -85,7 +85,6 @@
 | ⬜ [`09-hq-stereo`](TASKS.md) | 1.0 R4b | Проверить фазу в момент смены доминирующего канала | 09-low-out |
 | 🟡 [`09-hq-low`](TASKS.md) | Резерв X5 | Отличить низкую пару от модуляции одной ноты в опыте X5 | 09-low-out |
 | ⬜ [`09-hq-onset`](TASKS.md) | Резерв X5 | Разделить короткую атаку и устойчивые гармоники HQ | 09-hq-retouch! |
-| ⬜ [`04-chug-coverage`](TASKS.md) | 1.0 R4a | Вернуть проверки CHUG после удаления Sub Mix | 04-chug-reset |
 | ⬜ [`04-chug-cleanup`](TASKS.md) | 1.0 R4a | Убрать остатки встроенного саба | 04-chug-coverage |
 | 🟡 [`04-chug-chain`](TASKS.md) | 1.0 R4a | Вес и атака после компрессора, Drive и AMP | 04-chug-labels! |
 | 🟡 [`04-chug-meter`](TASKS.md) | 1.0 R4a | Индикация ослабления активного движка TIGHT | 16-ui-gate |
@@ -181,7 +180,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 9/28 готово, 16 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 9/28 готово, 17 частично</summary>
 
 - ✅ `04-chug-audit` — Аудит детектора, фильтров и проверки быстрых риффов ([отчёт](iterations/04-chug-audit.md))
 - 🟡 `04-chug-labels` — Быстрые palm mute в проверочной выборке ([отчёт](iterations/04-chug-labels.md))
@@ -191,7 +190,7 @@
 - 🟡 `04-chug-sub-out` — Убрать октавный голос и добавочную задержку CHUG ([отчёт](iterations/04-chug-sub-out.md))
 - ⬜ `04-chug-cleanup` — Убрать остатки встроенного саба
 - ⬜ `04-chug-coverage` — Вернуть проверки CHUG после удаления Sub Mix
-- ⬜ `04-chug-reset` — Первая атака после сброса и Tuner Mute
+- 🟡 `04-chug-reset` — Первая атака после сброса и Tuner Mute
 - 🟡 `04-chug-fade` — Провал уровня при смене LEGACY ↔ ADVANCED
 - 🟡 `04-chug-focus` — Low Cut и Focus для низких строев ([отчёт](iterations/04-chug-focus.md))
 - 🟡 `04-chug-recovery` — Независимое время возврата низа ([отчёт](iterations/04-chug-recovery.md))

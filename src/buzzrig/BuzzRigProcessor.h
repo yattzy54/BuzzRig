@@ -1092,7 +1092,8 @@ private:
     // over the whole length in 10 ms: 0 = Legacy, middle = Legacy delayed by the Advanced latency, end = Advanced. One half
     // shifts the time, the other changes the engine between aligned signals. Audio thread only.
     void processChug(juce::AudioBuffer<float>& buffer, int numSamples, bool advanced);
-    int chugPos_ = 0, chugLength_ = 480;
+    int chugPos_ = 0, chugLength_ = 480; // chugPos_ < 0: nothing to hand over from, start in the selected engine
+    std::atomic<bool> resetChug_{false};  // 04-chug-reset: reset() may come on any thread, the audio thread clears the cores
     std::array<float, 2> chugRotator_{}; // 04-chug-fade: state of the allpass that turns the phase during a switch
     juce::AudioBuffer<float> chugAdvScratch_;
     // Engine whose latency the PDC contains, set by the audio thread when a switch has finished. -1 = follow the

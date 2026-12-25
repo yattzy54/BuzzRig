@@ -1317,6 +1317,7 @@ void BuzzRigProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, ju
 void BuzzRigProcessor::reset() {
     live_.invalidate();
     cabEngine_.forget(); // the host may call this on any thread: the audio thread clears the cabinet itself
+    resetChug_.store(true, std::memory_order_release);
 }
 
 void BuzzRigProcessor::releaseResources() {
@@ -2620,6 +2621,7 @@ void BuzzRigProcessor::forgetAudio() noexcept {
     if (transposeHandover_.hqRuns()) transposeHqStage_.forget(transposeHqEngine_);
     chugShaper_.reset();
     chugAdvanced_.reset();
+    chugPos_ = -1; // a switch cut off by the mute must not run on into the next attack
     if (compRunSamples_ > 0) inputComp_.reset(); // these three are reset by every start
     if (preEqRunSamples_ > 0) preEq_.reset();
     if (glitchRunSamples_ > 0) glitch_.reset();
@@ -2656,8 +2658,13 @@ void BuzzRigProcessor::forgetAudio() noexcept {
 void BuzzRigProcessor::processChug(juce::AudioBuffer<float>& buffer, int numSamples, bool advanced) {
     lastBlockMs_.store(juce::Time::getMillisecondCounter(), std::memory_order_relaxed);
     const int target = advanced ? chugLength_ : 0;
-    if (rampSnap_)
-        chugPos_ = target; // first block after prepare / release: nothing has been heard yet
+    if (resetChug_.exchange(false, std::memory_order_acquire)) {
+        chugShaper_.reset();
+        chugAdvanced_.reset();
+        chugPos_ = -1;
+    }
+    if (rampSnap_ || chugPos_ < 0)
+        chugPos_ = target; // nothing has been heard yet
 
     ChugShaper::ModuleValues v;
     v.chugPct = getRaw(param::kChugAdvChug);

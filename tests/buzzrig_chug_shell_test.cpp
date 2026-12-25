@@ -533,6 +533,61 @@ int main(int argc, char** argv) {
                       "worst " + std::to_string(worst) + " dB, step/natural " + std::to_string(step / natural));
             }
 
+    // ---- 7. Host reset and Tuner Mute in the middle of a switch (04-chug-reset) -----------------------------------------
+    // The first attack afterwards must be that of a fresh instance in the selected engine.
+    {
+        const double sr = 48000.0;
+        const auto note = makeInput(sr, 0.6);
+        juce::AudioBuffer<float> attack(2, 9600);                        // the first note of `note` starts at 0.1 s
+        for (int ch = 0; ch < 2; ++ch) attack.copyFrom(ch, 0, note, ch, 4800, attack.getNumSamples());
+        for (const bool mute : {false, true})
+            for (const int from : {0, 1})
+                for (const int then : {0, 1}) {
+                    auto make = [&](int engine) {
+                        auto bz = std::make_unique<BuzzRigProcessor>();
+                        prepare(*bz, sr, 64);
+                        allOff(bz->getAPVTS());
+                        applyCardBuzz(bz->getAPVTS(), Card{});
+                        setPlain(bz->getAPVTS(), P::kChug, 100);
+                        setPlain(bz->getAPVTS(), P::kChugAdvEngine, engine);
+                        return bz;
+                    };
+                    auto bz = make(from);
+                    run(*bz, note, 64);
+                    setPlain(bz->getAPVTS(), P::kChugAdvEngine, 1 - from);
+                    juce::AudioBuffer<float> part(2, 192);              // 192 of 480 samples of the transition
+                    for (int ch = 0; ch < 2; ++ch) part.copyFrom(ch, 0, note, ch, 4900, part.getNumSamples());
+                    run(*bz, part, 64);
+                    if (mute) {
+                        setPlain(bz->getAPVTS(), P::kTunerMute, 1);
+                        run(*bz, part, 64);
+                        setPlain(bz->getAPVTS(), P::kChugAdvEngine, then);
+                        run(*bz, part, 64);
+                        setPlain(bz->getAPVTS(), P::kTunerMute, 0);
+                    } else {
+                        setPlain(bz->getAPVTS(), P::kChugAdvEngine, then);
+                        bz->reset();
+                    }
+                    const auto got = run(*bz, attack, 64);
+                    // Tuner Mute forgets the whole chain, so compare with a new instance. A host reset leaves the rest of
+                    // the chain as it was: compare with the same history and reset, but without a switch.
+                    auto fresh = make(then);
+                    if (!mute) {
+                        run(*fresh, note, 64);
+                        run(*fresh, part, 64);
+                        fresh->reset();
+                    }
+                    const auto want = run(*fresh, attack, 64);
+                    // A host reset keeps the delay lines of the DRIVE section: skip that much.
+                    const int skip = BuzzRigProcessor::kDriveLatency + 1;
+                    const double diff = maxAbsDiff(got, skip, want, skip, attack.getNumSamples() - skip);
+                    check(diff <= 1e-6 && want.getMagnitude(0, attack.getNumSamples()) > 0.01f,
+                          std::string(mute ? "Tuner Mute" : "host reset") + " in a switch " + std::to_string(from) + " -> " + std::to_string(1 - from)
+                              + ", then engine " + std::to_string(then) + ": the next attack is a fresh one",
+                          "max|diff| " + std::to_string(diff));
+                }
+    }
+
     std::cout << g_pass << " passed, " << g_fail << " failed\n";
     return g_fail == 0 ? 0 : 1;
 }
