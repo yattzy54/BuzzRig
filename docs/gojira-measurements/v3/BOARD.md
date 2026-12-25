@@ -14,9 +14,9 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 318** · ✅ 72 · 🟡 183 · 🔄 11 · ➡️ 0 · ⬜ 52 · ⛔ 0
+**Всего 318** · ✅ 72 · 🟡 186 · 🔄 8 · ➡️ 0 · ⬜ 52 · ⛔ 0
 
-## Сейчас в работе (11)
+## Сейчас в работе (8)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -28,9 +28,6 @@
 | 🔄 [`09-live-splice`](TASKS.md) | Резерв X5 | Снизить побочные линии Live на неточных интервалах |
 | 🔄 [`09-hq-low`](TASKS.md) | Резерв X5 | Разделить близкие низкие составляющие HQ |
 | 🔄 [`09-hq-envelope`](TASKS.md) | Резерв X5 | Проверить сохранение тембра гитары в HQ |
-| 🔄 [`11-lead-slo`](TASKS.md) | 1.0 R3 | LEAD по Soldano SLO-100 |
-| 🔄 [`11-rhythm-rectifier`](TASKS.md) | 1.0 R3 | RHYTHM по MESA DUAL RECTIFIER 2025 |
-| 🔄 [`11-clean-twin`](TASKS.md) | 1.0 R3 | CLEAN по 1973 Fender Twin Reverb |
 
 ## Можно брать по порядку волн (10)
 
@@ -316,16 +313,16 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 4/44 готово, 26 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 4/44 готово, 29 частично</summary>
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
 - 🟡 `11-cln-cab` — новый кабинет Clean в новых проектах и программах 15–17, старые побитно прежние; осталось: слух, хост ([отчёт](iterations/11-cln-cab.md))
 - 🟡 `11-cab-96k` — встроенные кабинеты и свои IR в новых проектах выше 48 кГц как на 48 (на 96 кГц до 0,25 LU), старые побитно; осталось: хост, слух ([отчёт](iterations/11-cab-96k.md))
 - 🟡 `11-amp-voices` — Отзыв владельца и выбор образцов по R103. Осталось сравнение в REAPER после настройки ([отчёт](iterations/11-amp-voices.md))
-- 🔄 `11-lead-slo` — LEAD по Soldano SLO-100
-- 🔄 `11-rhythm-rectifier` — RHYTHM по MESA DUAL RECTIFIER 2025
-- 🔄 `11-clean-twin` — CLEAN по 1973 Fender Twin Reverb
+- 🟡 `11-lead-slo` — LEAD по Soldano SLO-100
+- 🟡 `11-rhythm-rectifier` — RHYTHM по MESA DUAL RECTIFIER 2025
+- 🟡 `11-clean-twin` — CLEAN по 1973 Fender Twin Reverb
 - 🟡 `11-buzz-mzero` — BUZZ под MZero Overdrive в новых проектах, старые побитно; осталось: слух, хост, три допуска FAIL ([отчёт](iterations/11-buzz-mzero.md))
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
