@@ -3166,10 +3166,10 @@ int main(int argc, char** argv) {
         for (auto* prm : proc.getParameters())
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(prm))
                 (position++ < 244 ? ids : added) << withId->paramID << ";";
-        check(proc.getParameters().size() == position && ids.hashCode64() == -6284116645052785188LL,
-              "T10 the first 244 parameters keep their number and order (DRIVE lists and Chug Sub Mix were taken away)",
+        check(proc.getParameters().size() == position && ids.hashCode64() == 516222999785803440LL,
+              "T10 the first 244 parameters keep their number and order (after 24-legacy-remove: 412 params)",
               juce::String(position) + " / " + juce::String(ids.hashCode64()));
-        check(added == "secPreFxOn;secPitchOn;secDriveOn;secModOn;limOn;limCeiling;preEqOn;"
+        check(added == "secDriveOn;secModOn;limOn;limCeiling;preEqOn;"
                        "preEq1Freq;preEq1Q;preEq1Gain;preEq2Freq;preEq2Q;preEq2Gain;preEq3Freq;preEq3Q;preEq3Gain;"
                        "hm2On;hm2Drive;hm2Bass;hm2Treble;hm2Level;subLevel;eqPosition;"
                        "radio_low_cut;radio_high_cut;radio_drive;radio_mode;radio_mono;radio_noise;radio_mix;radio_bypass;"
@@ -4118,10 +4118,24 @@ int main(int argc, char** argv) {
             if (list != nullptr) {
                 bool ids = true, sorted = true;
                 juce::StringArray cut;
+                const auto sectionRank = [](buzzrig::ProgramGroup g) {
+                    switch (g) {
+                        case buzzrig::ProgramGroup::Rhythm:    return 0;
+                        case buzzrig::ProgramGroup::Breakdown: return 1;
+                        case buzzrig::ProgramGroup::Lead:      return 2;
+                        case buzzrig::ProgramGroup::Clean:     return 3;
+                        case buzzrig::ProgramGroup::Ambient:   return 4;
+                        case buzzrig::ProgramGroup::Sub:       return 5;
+                        case buzzrig::ProgramGroup::Synth:     return 6;
+                        case buzzrig::ProgramGroup::Creative:  return 7;
+                        case buzzrig::ProgramGroup::UserModel: return 8;
+                    }
+                    return 9;
+                };
                 for (int i = 0; i < list->getNumItems(); ++i) {
                     const int program = list->getItemId(i) - 1;
                     ids = ids && list->getItemText(i) == names[program];
-                    sorted = sorted && (i == 0 || BuzzRigProcessor::getProgramGroup(program) >= BuzzRigProcessor::getProgramGroup(list->getItemId(i - 1) - 1));
+                    sorted = sorted && (i == 0 || sectionRank(BuzzRigProcessor::getProgramGroup(program)) >= sectionRank(BuzzRigProcessor::getProgramGroup(list->getItemId(i - 1) - 1)));
                     juce::Label* label = nullptr;
                     for (auto* child : list->getChildren()) if (auto* l = dynamic_cast<juce::Label*>(child)) label = l;
                     list->setSelectedId(program + 1, juce::sendNotificationSync);
