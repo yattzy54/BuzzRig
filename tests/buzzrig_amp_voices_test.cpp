@@ -101,12 +101,24 @@ void checkCleanTwin() {
     double worst = 0.0;
     for (int i = 0; i < 5; ++i) worst = std::max(worst, std::abs(toneLevel(CLEAN, 5.0f, hz[i], -42.0, fresh) - at440 - capture[i]));
     check(worst <= 1.0, "CLEAN follows the response of the Twin capture", num(worst) + " dB off");
+    // A hot pickup (11-clean-range): the capture squashes a high tone near full scale much harder than the first fit.
+    static constexpr double hot[] = {-6.0, -3.0}, squashed[] = {-5.0, -7.9}; // dB against a linear amp, 2.5 kHz
+    double off = 0.0;
+    for (int i = 0; i < 2; ++i)
+        off = std::max(off, std::abs(toneLevel(CLEAN, 5.0f, 2500.0, hot[i], fresh) - toneLevel(CLEAN, 5.0f, 2500.0, -30.0, fresh)
+                                     - (hot[i] + 30.0) - squashed[i]));
+    check(off <= 1.5, "CLEAN squashes a hot tone as the Twin capture does", num(off) + " dB off");
     const auto squash = [&](float gain) {
         return toneLevel(CLEAN, gain, 1000.0, -42.0, fresh) + 30.0 - toneLevel(CLEAN, gain, 1000.0, -12.0, fresh);
     };
     check(squash(3.0f) <= 1.0 && squash(5.0f) <= 1.0 && squash(8.0f) >= squash(5.0f) + 1.0,
           "CLEAN keeps its headroom up to Gain 5 and breaks up above it",
           num(squash(3.0f)) + ", " + num(squash(5.0f)) + ", " + num(squash(8.0f)) + " dB at Gain 3, 5, 8");
+    // The harder clipper of 11-clean-range folds less with its anti-aliasing: here -70 and -74 dB, without it -59 and -64.
+    for (const double sr : {44100.0, 48000.0}) {
+        const double a = aliasing(CLEAN, 10.0f, 3109.0, fresh, sr);
+        check(a <= -67.0, "CLEAN aliasing, 3109 Hz, Gain 10, " + num(sr, 0) + " Hz", num(a, 1) + " dB");
+    }
 }
 
 // 11-amp-memory: what an overdriven channel played before CLEAN and a long silence must not change the next note.

@@ -257,46 +257,69 @@ double NamAmpEngine::DriveStages::run(double x, float gain01, float sagComp) noe
 // CLEAN (R103)
 // ============================================================================
 
-// Fitted to the capture "73 Twin N676 DI" at unity input, Gain 5: iterations/11-clean-twin.md.
+// Fitted to the capture "73 Twin N676 DI" at unity input, Gain 5, on quiet and hot DI: iterations/11-clean-range.md.
+namespace {
+constexpr double kCleanBias = -0.237, kCleanNegativeKnee = 1.17;
+
+// The clipper of CLEAN: a soft knee at 1 above zero and at kCleanNegativeKnee below; the bias gives the even harmonics.
+double cleanKnee(double v) noexcept {
+    const double k = v > 0.0 ? v : v / kCleanNegativeKnee;
+    return v / std::sqrt(1.0 + k * k);
+}
+// Its antiderivative, zero at zero.
+double cleanKneeArea(double v) noexcept {
+    const double k = v > 0.0 ? 1.0 : kCleanNegativeKnee;
+    return k * (std::sqrt(k * k + v * v) - k);
+}
+} // namespace
+
 void NamAmpEngine::CleanStages::reset() noexcept {
     for (auto& f : pre) f.reset();
     for (auto& f : post) f.reset();
     up.fill({});
     down.fill({});
+    knob = -1.0f;
+    last = kCleanBias;
+    lastArea = cleanKneeArea(kCleanBias);
 }
 
 void NamAmpEngine::CleanStages::prepare(double sr) noexcept {
-    pre[0].setHPF(sr, 20.9, 0.7);
-    pre[1].setLowShelf(sr, 211.6, 0.336, 9.84);
-    pre[2].setPeak(sr, 494.5, 0.923, -5.83);
-    pre[3].setHighShelf(sr, 3581.0, 0.6, 9.53);
-    post[0].setLowShelf(sr, 50.0, 0.6, 4.79);
-    post[1].setPeak(sr, 356.5, 0.552, -7.67);
-    post[2].setPeak(sr, 2276.0, 0.655, 4.25);
-    post[3].setHighShelf(sr, 7403.0, 0.6, 1.47);
+    pre[0].setHPF(sr, 30.2, 0.7);
+    pre[1].setLowShelf(sr, 72.5, 0.528, 8.34);
+    pre[2].setPeak(sr, 479.0, 0.467, -8.84);
+    pre[3].setHighShelf(sr, 2436.0, 0.6, 7.15);
+    post[0].setLowShelf(sr, 168.4, 0.6, 2.44);
+    post[1].setPeak(sr, 439.3, 1.139, -3.48);
+    post[2].setPeak(sr, 1679.0, 0.624, 2.54);
+    post[3].setHighShelf(sr, 9553.0, 0.6, 2.90);
 }
 
 double NamAmpEngine::CleanStages::run(double x, float gain01) noexcept {
     constexpr std::array<double, 4> kHalfBand{0.0798664262, 0.2838293431, 0.5453236451, 0.8344118914};
-    constexpr double kDriveDb = 2.31, kLevelDb = 6.92, kBias = 0.229, kNegativeKnee = 0.5;
-    // Small signal: -11.6 dB at Gain 0, 0 at 5, +4.8 at 10. Above 5 the knob also drives the clipper harder
-    // than it raises the level (+12 dB at 10), so the amp starts to break up.
-    const double gain = std::clamp(static_cast<double>(gain01), 0.0, 1.0);
-    const double smallDb = 20.0 * std::log10((1.0 + 5.6 * gain) / 3.8);
-    const double driveDb = gain > 0.5 ? (gain - 0.5) * 24.0 : smallDb;
-    const double drive = std::pow(10.0, (kDriveDb + driveDb) / 20.0);
-    const double level = std::pow(10.0, (kLevelDb + smallDb - driveDb) / 20.0);
-    // A soft knee at 1 above zero and at kNegativeKnee below; the bias gives the even harmonics.
-    const auto knee = [](double v) noexcept {
-        const double k = v > 0.0 ? v : v / kNegativeKnee;
-        return v / std::sqrt(1.0 + k * k);
-    };
-    const double rest = knee(kBias);
+    constexpr double kDriveDb = 9.84, kLevelDb = 1.43;
+    if (gain01 != knob) { // the logarithm and the powers, only while the knob moves
+        knob = gain01;
+        // Small signal: -11.6 dB at Gain 0, 0 at 5, +4.8 at 10. Above 5 the knob also drives the clipper harder
+        // than it raises the level (+12 dB at 10), so the amp starts to break up.
+        const double gain = std::clamp(static_cast<double>(gain01), 0.0, 1.0);
+        const double smallDb = 20.0 * std::log10((1.0 + 5.6 * gain) / 3.8);
+        const double driveDb = gain > 0.5 ? (gain - 0.5) * 24.0 : smallDb;
+        drive = std::pow(10.0, (kDriveDb + driveDb) / 20.0);
+        level = std::pow(10.0, (kLevelDb + smallDb - driveDb) / 20.0);
+    }
+    const double rest = cleanKnee(kCleanBias);
 
     for (auto& f : pre) x = f.process(x);
     std::array<double, 2> s{up[2].process(up[0].process(x, kHalfBand[0]), kHalfBand[2]),
                             up[3].process(up[1].process(x, kHalfBand[1]), kHalfBand[3])};
-    for (auto& v : s) v = knee(v * drive + kBias) - rest;
+    // The mean of the knee between two samples (first-order antiderivative anti-aliasing), in time order.
+    for (auto& v : s) {
+        const double u = v * drive + kCleanBias;
+        const double area = cleanKneeArea(u), step = u - last;
+        v = (std::abs(step) > 1.0e-6 ? (area - lastArea) / step : cleanKnee(0.5 * (u + last))) - rest;
+        last = u;
+        lastArea = area;
+    }
     double out = 0.5 * (down[2].process(down[0].process(s[1], kHalfBand[0]), kHalfBand[2])
                         + down[3].process(down[1].process(s[0], kHalfBand[1]), kHalfBand[3]));
     for (auto& f : post) out = f.process(out);

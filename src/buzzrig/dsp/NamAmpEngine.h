@@ -554,10 +554,13 @@ private:
     };
 
     // The built-in CLEAN, after a 1973 Fender Twin Reverb (11-clean-twin): the scoop of its tone stack before one soft
-    // clipper at twice the host rate, the rest of the response after it.
+    // clipper at twice the host rate, anti-aliased by its antiderivative, the rest of the response after it.
     struct CleanStages {
         std::array<Biquad, 4> pre, post;
         std::array<DriveStages::AllPass, 4> up, down;
+        double last = 0.0, lastArea = 0.0; // of the clipper's input, for the anti-aliasing; set by reset()
+        float knob = -1.0f;              // the Gain that drive and level were computed for
+        double drive = 0.0, level = 0.0; // of the clipper and after it
         void reset() noexcept;
         void prepare(double sr) noexcept;
         double run(double x, float gain01) noexcept;
