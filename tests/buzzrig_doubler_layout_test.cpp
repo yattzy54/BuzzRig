@@ -187,10 +187,11 @@ static double cabNoiseDb(const juce::File& unitIr, const Buf& in, double sr, int
     buzzrig::CabChannelParams a, b;
     a.hpfHz = static_cast<float>(hpfHz);
     b.enabled = false;
-    const double pos = a.micPos, dist = a.micDist;
+    // The law of a file of the user (11-cab-distance): no Distance, and Position leaves it as it is at 0.25.
+    const double pos = a.micPos;
     RefBiquad chain[] = {{RefBiquad::Hpf, sr, a.hpfHz, 0.707}, {RefBiquad::Lpf, sr, a.lpfHz, 0.707},
-                         {RefBiquad::HighShelf, sr, 2200.0, 0.70, (0.25 - pos) * 18.0 - pos * 4.0 + dist * 3.5},
-                         {RefBiquad::Peak, sr, 3500.0, 1.4, -pos * 7.5}, {RefBiquad::LowShelf, sr, 210.0, 0.70, (0.20 - dist) * 10.0}};
+                         {RefBiquad::HighShelf, sr, 2200.0, 0.70, (0.25 - pos) * 18.0 - pos * 4.0 + 1.0},
+                         {RefBiquad::Peak, sr, 3500.0, 1.4, -pos * 7.5 + 1.875}};
     const double gain = 0.125 * static_cast<double>(std::cos(0.25f * 3.14159265f) * 1.41421356f);   // Normalise::yes, centre pan
     double noise = 0.0, signal = 0.0;
     for (int pos0 = 0; pos0 < in.getNumSamples(); pos0 += block) {

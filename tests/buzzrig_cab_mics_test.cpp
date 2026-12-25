@@ -4,12 +4,13 @@
 //     each rate differ by up to 10 dB), the delay within half a sample of 48 kHz;
 //   * at 48 kHz each has the energy of the computed cabinets and its own trim (R102: as loud by ear, LUFS in the report), and it is as
 //     loud at every rate;
-//   * (A + B) / 2 against the mean power of A and B: two microphones lose no more than 0.5 dB, 2.5 dB in a third of an octave;
-//     with a computed cabinet the limits only keep what was found: -3.02 / -16.4 dB (around 6.5 kHz, the fronts are some 0.05 ms
-//     apart), after IrAlign -0.73 / -13.5 dB;
+//   * (A + B) / 2 at equal level against the mean power of A and B: see monoSums() (11-cab-phase);
 //   * a change under a sine makes no step (<= 1.1 of the settled one), allocates nothing in process() and ends as a fresh instance;
-//   * the four computed cabinets are what they were (numbers of 7a1a89b; --hash prints hashes to compare two builds bit for bit);
-//   * the processor saves and restores them.
+//   * the four computed cabinets keep their energy, peak and place (--hash prints hashes to compare two builds bit for bit);
+//   * the processor saves and restores them;
+//   * Distance (11-cab-distance) is the proximity effect of the microphone of the IR: within 0.1 dB of the first-order law of its
+//     pattern (below) from 50 Hz to 1 kHz, nothing above 5 kHz, nothing at all for the Variable-D one and for a file of the user
+//     (which at Position 0.25 is left as it is), the old law for the computed cabinets; a sweep over A and B makes no step.
 // Exit code 0 = all PASS.
 
 #include "BuzzRigProcessor.h"
@@ -197,32 +198,50 @@ void levels(const Bank& bank) {
     check(drift <= 0.05, "L2 as loud at 44.1 and 96 kHz as at 48", str(drift) + " dB");
 }
 
+// Two cabinets at equal level (80 Hz to 5 kHz of a guitar-like noise): the power of (x + y) / 2 against their mean power,
+// in the whole response and in the worst third of an octave up to 8 kHz.
+struct Worst { double whole = 0.0, third = 0.0; std::string wholeAt, thirdAt; };
+void measure(Worst& w, Vec x, Vec y, double rate, const std::string& pair) {
+    x.resize(std::max(x.size(), y.size()));
+    y.resize(x.size());
+    const float gain = float(std::pow(10.0, (guitarBand(responseOf(x, rate)) - guitarBand(responseOf(y, rate))) / 20.0));
+    for (float& v : y) v *= gain;
+    Vec sum(x.size());
+    for (size_t i = 0; i < x.size(); ++i) sum[i] = 0.5f * (x[i] + y[i]);
+    const double whole = dB(2.0 * energy(sum) / (energy(x) + energy(y)));
+    if (whole < w.whole) { w.whole = whole; w.wholeAt = pair; }
+    const auto p = responseOf(x, rate), q = responseOf(y, rate);
+    for (int from = 0; from + 8 <= kPoints; from += 4) {
+        double s = 0.0, m = 0.0;
+        for (size_t i = size_t(from); i < size_t(from + 8); ++i) {
+            s += std::norm(0.5 * (p[i] + q[i]));
+            m += 0.5 * (std::norm(p[i]) + std::norm(q[i]));
+        }
+        if (dB(s / m) < w.third) { w.third = dB(s / m); w.thirdAt = pair + " at " + str(freq(from + 4)) + " Hz"; }
+    }
+}
+std::string text(const Worst& w) {
+    return str(w.whole) + " dB (" + w.wholeAt + "), third of an octave " + str(w.third) + " dB (" + w.thirdAt + ")";
+}
+
+// 11-cab-phase. The tolerance of a mix is -0.5 dB whole and -2.5 dB in a third of an octave. Clean and Modern keep it with
+// the microphones (Clean with RIBB misses the whole by 0.2 dB), the microphones keep it among themselves. Oversized and
+// BuzzOuter do not: their phase has another shape, which no delay takes away, and some computed pairs miss it too. For
+// those the limits only keep what was found. IrAlign lines up the loudest part of two IRs, not the top: S5 keeps that too.
 void monoSums(const Bank& bank) {
     for (size_t r = 0; r < 3; ++r) {
-        struct Worst { double whole = 0.0, third = 0.0; std::string wholeAt, thirdAt; };
-        Worst mics, mixed, aligned, old;
-        const auto measure = [&](Worst& w, Vec x, Vec y, const std::string& pair) {
-            x.resize(std::max(x.size(), y.size()));
-            y.resize(x.size());
-            Vec sum(x.size());
-            for (size_t i = 0; i < x.size(); ++i) sum[i] = 0.5f * (x[i] + y[i]);
-            const double whole = dB(2.0 * energy(sum) / (energy(x) + energy(y)));
-            if (whole < w.whole) { w.whole = whole; w.wholeAt = pair; }
-            const auto p = responseOf(x, kRates[r]), q = responseOf(y, kRates[r]);
-            for (int from = 0; from + 8 <= kPoints; from += 4) {
-                double s = 0.0, m = 0.0;
-                for (size_t i = size_t(from); i < size_t(from + 8); ++i) {
-                    s += std::norm(0.5 * (p[i] + q[i]));
-                    m += 0.5 * (std::norm(p[i]) + std::norm(q[i]));
-                }
-                if (dB(s / m) < w.third) { w.third = dB(s / m); w.thirdAt = pair + " at " + str(freq(from + 4)) + " Hz"; }
-            }
-        };
+        Worst mics, late, kept, ribbon, rest, computedPairs, aligned;
         for (int a = 0; a < kAll; ++a)
             for (int b = a + 1; b < kAll; ++b) {
                 const auto &x = bank.ir[r][size_t(a)], &y = bank.ir[r][size_t(b)];
                 const auto pair = std::to_string(a) + "+" + std::to_string(b);
-                measure(a >= kOld ? mics : b >= kOld ? mixed : old, x, y, pair);
+                if (a == kOld && b == kAll - 1) { // SM57 + RIBB: a mix sets it, 0.02 ms on the SM57 (11-cab-blends)
+                    Vec moved(size_t(std::lround(kRates[r] * 0.00002)), 0.0f);
+                    moved.insert(moved.end(), x.begin(), x.end());
+                    measure(late, moved, y, kRates[r], pair);
+                    continue;
+                }
+                measure(a >= kOld ? mics : b < kOld ? computedPairs : a == 0 && b == kAll - 1 ? ribbon : a <= 1 ? kept : rest, x, y, kRates[r], pair);
                 if (a >= kOld || b < kOld) continue;
                 const float* const one[] = {x.data()};
                 const float* const two[] = {y.data()};
@@ -232,13 +251,15 @@ void monoSums(const Bank& bank) {
                     for (float v : h) out.push_back(by.invert ? -v : v);
                     return out;
                 };
-                measure(aligned, moved(x, shift[0]), moved(y, shift[1]), pair);
+                measure(aligned, moved(x, shift[0]), moved(y, shift[1]), kRates[r], pair);
             }
-        const auto text = [](const Worst& w) { return str(w.whole) + " dB (" + w.wholeAt + "), third of an octave " + str(w.third) + " dB (" + w.thirdAt + ")"; };
         check(mics.whole >= -0.5 && mics.third >= -2.5, "S1 mono sum of two microphones" + at(kRates[r]), text(mics));
-        check(mixed.whole >= -3.2 && mixed.third >= -17.5, "S2 mono sum of a microphone and a computed cabinet" + at(kRates[r]), text(mixed));
-        check(aligned.whole >= -1.0 && aligned.third >= -14.0, "S3 the same after IrAlign" + at(kRates[r]), text(aligned));
-        std::cout << "INFO  two computed cabinets" << at(kRates[r]) << ": " << text(old) << "\n";
+        check(late.whole >= -0.5 && late.third >= -2.5, "S1 SM57 0.02 ms late and RIBB" + at(kRates[r]), text(late));
+        check(kept.whole >= -0.5 && kept.third >= -2.5, "S2 Clean or Modern with a microphone" + at(kRates[r]), text(kept));
+        check(ribbon.whole >= -0.75 && ribbon.third >= -2.5, "S2 Clean with RIBB" + at(kRates[r]), text(ribbon));
+        check(rest.whole >= -1.5 && rest.third >= -5.5, "S3 Oversized or BuzzOuter with a microphone" + at(kRates[r]), text(rest));
+        check(computedPairs.whole >= -1.0 && computedPairs.third >= -3.0, "S4 two computed cabinets" + at(kRates[r]), text(computedPairs));
+        check(aligned.whole >= -1.0 && aligned.third >= -13.5, "S5 a computed cabinet and a microphone after IrAlign" + at(kRates[r]), text(aligned));
     }
 }
 
@@ -312,13 +333,13 @@ void changes(double rate, int block, bool every) {
     check(heap == 0, "C3 no new / delete in process()" + tag, std::to_string(heap));
 }
 
-// Energy, peak and its place, 7a1a89b.
+// Energy, peak and its place (11-cab-phase: the response of 7a1a89b, delayed).
 void computed(const Bank& bank) {
     struct Was { double energy, peak; size_t at; };
     static constexpr Was kWas[3][kOld] = {
-        {{0.0775473818, 0.128681853, 5}, {0.0812020843, 0.133447826, 4}, {0.0812020808, 0.108755276, 5}, {0.0812020827, 0.119950853, 4}},
-        {{0.0775473853, 0.12554194, 5}, {0.0812020882, 0.131782323, 4}, {0.0812020807, 0.102316163, 5}, {0.081202088, 0.113314338, 5}},
-        {{0.0376394639, 0.0634841844, 10}, {0.0401548242, 0.0660265982, 8}, {0.0405184677, 0.0509809442, 11}, {0.0407035813, 0.0569064021, 9}}};
+        {{0.0775473942, 0.126134947, 7}, {0.0812020896, 0.133897215, 7}, {0.0812020875, 0.108657964, 7}, {0.0812020765, 0.120648965, 7}},
+        {{0.0775473911, 0.125960141, 8}, {0.0812020921, 0.131887794, 8}, {0.0812020851, 0.10252405, 8}, {0.0812020892, 0.112508282, 7}},
+        {{0.0376383081, 0.0638702139, 16}, {0.0401548021, 0.0659672096, 16}, {0.0405186503, 0.0508540496, 16}, {0.0407044217, 0.0569690652, 15}}};
     double worst = 0.0;
     bool same = true;
     for (size_t r = 0; r < 3; ++r)
@@ -329,7 +350,7 @@ void computed(const Bank& bank) {
             same = same && top == was.at && h.size() == size_t(std::lround(kRates[r] * 0.021));
             worst = std::max({worst, std::abs(energy(h) / was.energy - 1.0), std::abs(double(h[top]) / was.peak - 1.0)});
         }
-    check(same && worst < 1.0e-5, "O1 the four computed cabinets are what they were", str(worst));
+    check(same && worst < 1.0e-5, "O1 the four computed cabinets have the energy and the peak they are to have", str(worst));
 }
 
 juce::uint64 fnv(const float* data, size_t n, juce::uint64 h = 1469598103934665603ull) {
@@ -363,6 +384,124 @@ Vec render(BuzzRigProcessor& p) {
     return out;
 }
 
+// The response of slot A from its input to its output, filters and all. file: instead of a built-in preset.
+Vec through(int preset, double rate, float dist, float pos = 0.25f, int slot = 0, const juce::File& file = {}) {
+    DualCabIR cab;
+    if (file == juce::File()) cab.loadBuiltinIR(slot, preset);
+    else if (cab.loadCustomIR(slot, file).isNotEmpty()) return {};
+    cab.prepare(rate, 512);
+    DualCabIR::SlotParams slots;
+    for (auto& p : slots) p.enabled = false;
+    auto& p = slots[size_t(slot)];
+    p.enabled = true;
+    p.micDist = dist;
+    p.micPos = pos;
+    Vec out;
+    for (int n = 0; n < 32; ++n) {
+        juce::AudioBuffer<float> x(2, 512);
+        x.clear();
+        if (n == 0) { x.setSample(0, 0, 1.0f); x.setSample(1, 0, 1.0f); }
+        cab.process(x, slots, true);
+        out.insert(out.end(), x.getReadPointer(0), x.getReadPointer(0) + 512);
+    }
+    return out;
+}
+double gainAt(const Vec& h, double rate, double hz) {
+    const auto step = std::polar(1.0, -kTau * hz / rate);
+    std::complex<double> sum = 0.0;
+    for (size_t i = h.size(); i-- > 0;) sum = sum * step + double(h[i]);
+    return dB(std::norm(sum));
+}
+
+constexpr double kLow[] = {50, 63, 80, 100, 125, 160, 200, 315, 500, 700, 1000};
+constexpr double kTop[] = {5000, 6500, 8000, 10000};
+constexpr float kDistances[] = {0.0f, 0.25f, 0.5f, 0.75f, 1.0f};
+constexpr float kAsMade = 2.0f / 29.0f; // Distance 0..1 is 1..30 cm, the IRs were made at 3 cm
+
+void distance(double rate) {
+    // Pressure share of the pattern of each: SM57, e906, MD421, RE20 (Variable-D: no effect), U87 cardioid, ribbon.
+    constexpr double kPressure[] = {0.5, 0.37, 0.5, -1.0, 0.5, 0.0};
+    const auto corner = [](double d, double pressure) { return (1.0 - pressure) * 343.0 / (kTau * std::hypot(d, 0.13)); };
+    for (int m = 0; m < kAll - kOld; ++m) {
+        const Vec made = through(kOld + m, rate, kAsMade);
+        double error = 0.0, top = 0.0;
+        std::string at100;
+        for (float x : kDistances) {
+            const Vec h = through(kOld + m, rate, x);
+            for (double f : kLow) {
+                double want = 0.0;
+                if (kPressure[m] >= 0.0) {
+                    const double near = corner(0.01 + 0.29 * x, kPressure[m]), ref = corner(0.03, kPressure[m]);
+                    want = dB((f * f + near * near) / (f * f + ref * ref));
+                }
+                const double got = gainAt(h, rate, f) - gainAt(made, rate, f);
+                error = std::max(error, std::abs(got - want));
+                if (f == 100) at100 += " " + str(got);
+            }
+            for (double f : kTop) top = std::max(top, std::abs(gainAt(h, rate, f) - gainAt(made, rate, f)));
+        }
+        std::cout << "INFO  " << kFiles[m] << at(rate) << ", 100 Hz against 3 cm at 1 / 8 / 16 / 23 / 30 cm, dB:" << at100 << "\n";
+        check(error <= 0.1 && top <= 0.1, std::string("D1 ") + kFiles[m] + ": the proximity law of its pattern, no change on top" + at(rate),
+              "low " + str(error) + ", top " + str(top) + " dB");
+    }
+
+    // The computed cabinets, Distance 1 against 0: the law before 11-cab-distance (this check passes on be72ca7 too).
+    double off = 0.0;
+    for (int k = 0; k < kOld; ++k) {
+        const Vec near = through(k, rate, 0.0f), far = through(k, rate, 1.0f);
+        off = std::max({off, std::abs(gainAt(far, rate, 63) - gainAt(near, rate, 63) + 9.9), std::abs(gainAt(far, rate, 8000) - gainAt(near, rate, 8000) - 3.45)});
+    }
+    check(off <= 0.15, "D2 computed cabinets: Distance still -10 dB of low shelf and +3.5 dB of top" + at(rate), str(off) + " dB");
+
+    const juce::File file(juce::String(CAB_MICS_DIR) + "/SM57-96000.wav");
+    const Vec plain = through(0, rate, 0.0f, 0.25f, 2, file); // slot C takes an IR as it is
+    double differ = 0.0;
+    for (float x : kDistances) {
+        const Vec h = through(0, rate, x, 0.25f, 0, file);
+        for (size_t i = 0; i < h.size(); ++i) differ = std::max(differ, std::abs(double(h[i]) - double(plain[i])));
+    }
+    check(!plain.empty() && energy(plain) > 0.0 && differ <= 1.0e-6, "D3 an own IR in A at Position 0.25: as in C, whatever the Distance" + at(rate), str(differ));
+}
+
+// Distance of A and B over its whole range and back, under a sine, a new value with every block.
+void sweep(double rate, int block) {
+    double worst = 0.0, rest = 0.0;
+    int heap = 0;
+    for (int k = 0; k < kAll; ++k) {
+        Player p(k, rate, block), still(k, rate, block);
+        p.cab.loadBuiltinIR(1, k);
+        still.cab.loadBuiltinIR(1, k);
+        p.b.enabled = still.b.enabled = true;
+        const int warm = static_cast<int>(rate) / 4 / block, blocks = static_cast<int>(rate) / block;
+        double settled = 0.0;
+        for (float x : {0.0f, 1.0f}) { // the largest step of a held Distance, at both ends
+            Player held(k, rate, block);
+            held.cab.loadBuiltinIR(1, k);
+            held.b.enabled = true;
+            held.a.micDist = held.b.micDist = x;
+            held.run(warm * block * 2);
+            settled = std::max(settled, maxStep(held.out, size_t(warm * block)));
+        }
+        p.run(warm * block);
+        for (int n = 0; n < blocks; ++n) {
+            const float x = std::abs(1.0f - 2.0f * float(n) / float(blocks - 1)); // 1 -> 0 -> 1
+            p.a.micDist = x;
+            p.b.micDist = 1.0f - x;
+            p.run(block);
+        }
+        p.a.micDist = still.a.micDist;
+        p.b.micDist = still.b.micDist;
+        p.run(warm * block);
+        still.run(static_cast<int>(p.out.size()));
+        worst = std::max(worst, maxStep(p.out, size_t(warm * block)) / settled);
+        for (size_t i = p.out.size() - 1000; i < p.out.size(); ++i) rest = std::max(rest, std::abs(double(p.out[i]) - double(still.out[i])));
+        heap += p.heap;
+    }
+    const auto tag = at(rate) + ", block " + std::to_string(block);
+    check(worst <= 1.1, "D4 Distance of A and B swept over its range: no step" + tag, str(worst));
+    check(rest <= 1.0e-6 && heap == 0, "D5 and back as before, without new / delete" + tag, str(rest) + ", " + std::to_string(heap));
+}
+
 void processor() {
     bool kept = true, sounds = true, stable = true;
     Vec last;
@@ -390,11 +529,42 @@ void processor() {
     check(stable, "P2 save, load, save: the same bytes");
     check(sounds, "P3 and the same sound, bit for bit; each microphone has its own");
 }
+// --dump <folder>: the IRs as the convolutions hold them, raw float32, for iterations/11-cab-phase.py.
+void dump(const Bank& bank, const juce::File& folder) {
+    folder.createDirectory();
+    for (size_t r = 0; r < 3; ++r)
+        for (int k = 0; k < kAll; ++k) {
+            const auto& h = bank.ir[r][size_t(k)];
+            const auto file = folder.getChildFile(juce::String(juce::roundToInt(kRates[r])) + "-" + juce::String(k) + ".f32");
+            file.replaceWithData(h.data(), h.size() * sizeof(float));
+        }
+    // And the factory mix as process() plays it (A Oversized, B Modern, factory knobs), Delay B 0 and 0.35 ms, L then R.
+    for (double rate : kRates)
+        for (int ms : {0, 35}) {
+            DualCabIR cab;
+            const CabChannelParams a{true, 0.0f, -0.18f, 0.0f, false, 75.0f, 11500.0f, 0.22f, 0.15f};
+            const CabChannelParams b{true, -2.5f, 0.18f, float(ms) * 0.01f, false, 85.0f, 9800.0f, 0.45f, 0.25f};
+            cab.prepare(rate, 8192);
+            juce::AudioBuffer<float> x(2, 8192);
+            x.clear();
+            x.setSample(0, 0, 1.0f);
+            x.setSample(1, 0, 1.0f);
+            cab.process(x, a, b, true);
+            Vec both(x.getReadPointer(0), x.getReadPointer(0) + x.getNumSamples());
+            both.insert(both.end(), x.getReadPointer(1), x.getReadPointer(1) + x.getNumSamples());
+            const auto file = folder.getChildFile(juce::String(juce::roundToInt(rate)) + "-mix" + juce::String(ms) + ".f32");
+            file.replaceWithData(both.data(), both.size() * sizeof(float));
+        }
+}
 } // namespace
 
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI init;
     const Bank bank;
+    if (argc > 2 && std::string(argv[1]) == "--dump") {
+        dump(bank, juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]));
+        return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "--hash") {
         hashes(bank);
         return 0;
@@ -408,6 +578,10 @@ int main(int argc, char** argv) {
     changes(96000.0, 512, false);
     changes(44100.0, 512, false);
     computed(bank);
+    for (double rate : kRates) distance(rate);
+    sweep(48000.0, 64);
+    sweep(48000.0, 512);
+    sweep(96000.0, 512);
     processor();
     std::cout << g_pass << " passed, " << g_fail << " failed\n";
     return g_fail == 0 ? 0 : 1;

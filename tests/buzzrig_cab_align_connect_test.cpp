@@ -834,7 +834,8 @@ void allSlotsUndo() {
 // Bounds, fixed before the first run:
 //   * six unlike slots, each with its own HPF, LPF, Position and Distance, 44.1 / 48 / 96 kHz, both references: after MATCH LEVELS
 //     every slot, heard alone through the plug-in, is within 0.2 dB of the reference (LEVEL has steps of 0.1 dB), K-weighted: on the
-//     noise that was played before, and on the mean guitar if nothing was;
+//     noise that was played before, and on the mean guitar if nothing was. The noise that was played is its own spectrum, not
+//     that of the process which made it: a few seconds of it are up to some 0.35 dB away from that (11-cab-distance);
 //   * only LEVEL of playing slots is written, one group of gestures, UNDO restores the state to the byte; pressed again: nothing;
 //   * the reference keeps its LEVEL while all fit -24..+6 dB, otherwise all move by the same amount and one stands at the end;
 //   * UNDO takes the newer of APPLY and MATCH LEVELS first, then the other, whatever the order;
@@ -847,6 +848,29 @@ juce::String say(const Levels& v) { juce::StringArray s; for (float x : v) s.add
 // A noise with a tilt: far from the mean guitar, so an estimate that ignores what was played is wrong here. The same in both channels.
 std::function<float(int)> tilted(float dark) {
     return [r = juce::Random(3), y = 0.0f, at = -1, dark](int i) mutable { if (i != at) { at = i; y += dark * (0.5f * (r.nextFloat() - 0.5f) - y); } return 1.2f * y; };
+}
+// The spectrum of the first `samples` of such a noise behind K: Welch, Hann, half overlap, every sample at the full rate.
+// Independent of CabTap, which keeps fewer samples and fewer seconds.
+buzzrig::cabloudness::Weight spectrumOf(std::function<float(int)> noise, int samples, double rate) {
+    constexpr int kOrder = 14, kSize = 1 << kOrder;
+    Vec all(static_cast<size_t>(samples));
+    for (int i = 0; i < samples; ++i) all[static_cast<size_t>(i)] = noise(i);
+    juce::dsp::FFT fft(kOrder);
+    std::vector<double> power(kSize / 2 + 1);
+    std::vector<float> work(2 * kSize);
+    for (int at = 0; at + kSize <= samples; at += kSize / 2) {
+        std::fill(work.begin(), work.end(), 0.0f);
+        for (int i = 0; i < kSize; ++i)
+            work[static_cast<size_t>(i)] = all[static_cast<size_t>(at + i)] * static_cast<float>(0.5 - 0.5 * std::cos(juce::MathConstants<double>::twoPi * i / kSize));
+        fft.performFrequencyOnlyForwardTransform(work.data(), true);
+        for (size_t k = 0; k < power.size(); ++k) power[k] += static_cast<double>(work[k]) * work[k];
+    }
+    return [power = std::move(power), rate](double hz) {
+        const double at = hz * kSize / rate;
+        const auto i = static_cast<size_t>(at);
+        if (hz >= 0.45 * rate || i + 1 >= power.size()) return 0.0;
+        return buzzrig::cabloudness::kGain(hz) * (power[i] + (at - static_cast<double>(i)) * (power[i + 1] - power[i]));
+    };
 }
 // Six slots that differ in the file and in the knobs.
 void unlikeSlots(Rig& r) {
@@ -892,7 +916,7 @@ int oneGroup(const std::vector<int>& events) { // begins, values, ends: how many
 void levelsMatch(double rate) {
     const juce::String at = " @" + juce::String(static_cast<int>(rate));
     const float dark = static_cast<float>(1.0 - std::exp(-2.0 * juce::MathConstants<double>::pi * 300.0 / rate));
-    const auto played = [rate](double hz) { const double x = hz / 300.0; return hz < 0.45 * rate ? buzzrig::cabloudness::kGain(hz) / (1.0 + x * x) : 0.0; };
+    const auto played = spectrumOf(tilted(dark), static_cast<int>(6.0 * rate), rate);
     for (const bool play : {true, false}) {
         Rig r(rate);
         unlikeSlots(r);
@@ -904,7 +928,7 @@ void levelsMatch(double rate) {
             for (size_t i = 0; i < kSlots; ++i) set(r.p, slot(i).level, own[i]);
             if (!play) r.p.prepareToPlay(rate, 512); // forgets what was played
             r.p.setCabAlignReference(ref);
-            const auto weight = play ? buzzrig::cabloudness::Weight(played) : buzzrig::cabloudness::Weight(buzzrig::cabloudness::meanGuitar);
+            const auto weight = play ? played : buzzrig::cabloudness::Weight(buzzrig::cabloudness::meanGuitar);
             const auto old = aloneDb(r, weight);
             if (play) r.render(static_cast<int>(6.0 * rate), tilted(dark));
             else r.p.prepareToPlay(rate, 512);
