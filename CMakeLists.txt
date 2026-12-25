@@ -122,6 +122,15 @@ set_target_properties(nam_core PROPERTIES
 # ============================================================================
 # BuzzRig Embedded Assets (Industrial Hive seamless hex mesh texture)
 # ============================================================================
+# The grid of MicGrid (src/buzzrig/dsp/PositionalIr.h): six microphones, four places on the cone, six distances.
+set(BUZZRIG_CAB_MIC_IRS)
+foreach(mic SM57 e906 MD421 RE20 U87 RIBB)
+    foreach(place 0 30 55 80)
+        foreach(cm 1 3 6 12 20 30)
+            list(APPEND BUZZRIG_CAB_MIC_IRS src/buzzrig/assets/cab-mics/${mic}-x${place}-d${cm}.wav)
+        endforeach()
+    endforeach()
+endforeach()
 juce_add_binary_data(BuzzRigAssets
     NAMESPACE buzzrig_assets
     HEADER_NAME BuzzRigAssets.h
@@ -151,13 +160,8 @@ juce_add_binary_data(BuzzRigAssets
         src/buzzrig/assets/amp-lamp-solo-on.png
         src/buzzrig/assets/amp-lamp-buzz-on.png
         src/buzzrig/assets/amp-lamp-off.png
-        # Microphone cabinets of DualCabIR (11-cab-mics): Darwin's Cat, CC BY 4.0, see THIRD_PARTY_NOTICES.md
-        src/buzzrig/assets/cab-mics/SM57-96000.wav
-        src/buzzrig/assets/cab-mics/e906-96000.wav
-        src/buzzrig/assets/cab-mics/MD421-96000.wav
-        src/buzzrig/assets/cab-mics/RE20-96000.wav
-        src/buzzrig/assets/cab-mics/U87-96000.wav
-        src/buzzrig/assets/cab-mics/RIBB-96000.wav
+        # Microphone cabinets of DualCabIR (11-cab-mics, 11-cab-positions): Darwin's Cat, CC BY 4.0, see THIRD_PARTY_NOTICES.md
+        ${BUZZRIG_CAB_MIC_IRS}
 )
 set_target_properties(BuzzRigAssets PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 

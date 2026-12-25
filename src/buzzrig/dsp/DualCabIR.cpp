@@ -103,45 +103,12 @@ void DualCabIR::BiquadOf<Sample>::setPeak(double sr, double freq, double q, doub
     a2 = static_cast<Sample>((1.0 - alpha / A) / a0);
 }
 
-template <typename Sample>
-void DualCabIR::BiquadOf<Sample>::setShelf1(double sr, double zeroHz, double poleHz) {
-    const double z = std::tan(kPi * std::min(zeroHz, sr * 0.45) / sr);
-    const double p = std::tan(kPi * std::min(poleHz, sr * 0.45) / sr);
-    b0 = static_cast<Sample>((1.0 + z) / (1.0 + p));
-    b1 = static_cast<Sample>((z - 1.0) / (1.0 + p));
-    a1 = static_cast<Sample>((p - 1.0) / (1.0 + p));
-    b2 = a2 = 0;
-}
-
-// ============================================================================
-// Distance of the microphones (11-cab-distance)
-// ============================================================================
-//
-// A gradient microphone at R from the source gets sqrt(1 + ((1 - pressure) c / (2 pi f R))^2) times its far response. On
-// the axis of a piston of radius a, at d from it, R = sqrt(d^2 + a^2): the cone is no point, which tames the effect close
-// up. The IRs have it for kIrDistance already, so only the ratio to that distance is applied: a first-order shelf.
-
-namespace {
-constexpr double kSpeakerRadius = 0.13;          // m, effective radius of a 12" cone
-constexpr double kNearest = 0.01, kFarthest = 0.30; // m, Distance 0 and 1: the range of the generator of the IRs
-constexpr double kIrDistance = 0.03;             // m, at which the six IRs were made (11-cab-mics-prep)
-
-double cornerHz(double distance, double pressure) {
-    return (1.0 - pressure) * 343.0 / (2.0 * kPi * std::hypot(distance, kSpeakerRadius));
-}
-} // namespace
-
 DualCabIR::MicLaw DualCabIR::micLawOf(int voicing) noexcept {
     if (voicing == kComputed)
         return {};
     if (voicing == kOwnFile)
-        return {0.0f, 1.0f, 0.0f, 0.5f};
-    // SM57 cardioid, e906 supercardioid, MD421 cardioid, RE20 cardioid Variable-D, U87 in cardioid, ribbon figure of eight.
-    static constexpr float kStrength[] = {1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f};
-    static constexpr float kPressure[] = {0.5f, 0.37f, 0.5f, 0.5f, 0.5f, 0.0f};
-    static_assert(std::size(kStrength) == kNumBuiltinPresets - kNumComputedPresets);
-    const auto m = static_cast<size_t>(std::clamp(voicing, 0, static_cast<int>(std::size(kStrength)) - 1));
-    return {0.0f, 0.0f, kStrength[m], kPressure[m]};
+        return {0.0f, 1.0f, 0.0f};
+    return {0.0f, 0.0f, 1.0f};
 }
 
 // ============================================================================
@@ -190,8 +157,9 @@ double energyOf(const juce::AudioBuffer<float>& ir) {
 }
 
 // By ear a microphone is to be as loud as the mean of the computed cabinets (R102). Equal energy leaves the warm ones louder, more
-// so on CLEAN than on a driven amp: each trim is the middle between the amps, measured on seven DI (11-cab-mics).
-constexpr std::array<double, DualCabIR::kNumBuiltinPresets - DualCabIR::kNumComputedPresets> kMicrophoneTrimDb{-0.8, -0.3, -0.2, -1.4, -2.1, -2.4};
+// so on CLEAN than on a driven amp: each trim is the middle between the amps, measured on seven DI (11-cab-mics, and again
+// with the grid at the default knobs, 11-cab-positions).
+constexpr std::array<double, DualCabIR::kNumBuiltinPresets - DualCabIR::kNumComputedPresets> kMicrophoneTrimDb{-1.1, -0.6, -0.7, -1.6, -2.4, -3.0};
 
 // The computed cabinets arrive as late as the microphone cabinets do: without it their mono sum lost up to 17 dB around
 // 6.5 kHz (11-cab-phase). In the order of the presets, so that they also fit each other better.
@@ -199,20 +167,103 @@ constexpr std::array<double, DualCabIR::kNumComputedPresets> kComputedDelayMs{0.
 
 double builtinTarget() { return 0.38 * std::pow(10.0, static_cast<double>(DualCabIR::kBuiltinLevelTrimDb) / 20.0); }
 
-// The microphone cabinets in the order of getBuiltinName(), as exported at 96 kHz: down from there the engine changes the response least.
-std::unique_ptr<juce::AudioFormatReader> microphoneFile([[maybe_unused]] int index) {
+// The microphone cabinets in the order of getBuiltinName(), as exported at 96 kHz: down from there the engine changes the
+// response least. place, cm: a node of MicGrid.
+std::unique_ptr<juce::AudioFormatReader> microphoneFile([[maybe_unused]] int index, [[maybe_unused]] int place = MicGrid::kReferencePlace,
+                                                        [[maybe_unused]] int cm = MicGrid::kReferenceCm) {
 #ifdef BUZZRIG_CAB_MICS
-    using namespace buzzrig_assets;
-    const std::array<std::pair<const char*, int>, DualCabIR::kNumBuiltinPresets - DualCabIR::kNumComputedPresets> kFiles{{
-        {SM5796000_wav, SM5796000_wavSize}, {e90696000_wav, e90696000_wavSize}, {MD42196000_wav, MD42196000_wavSize},
-        {RE2096000_wav, RE2096000_wavSize}, {U8796000_wav, U8796000_wavSize}, {RIBB96000_wav, RIBB96000_wavSize}}};
-    const auto [data, size] = kFiles[static_cast<size_t>(index)];
+    static constexpr const char* kMics[] = {"SM57", "e906", "MD421", "RE20", "U87", "RIBB"};
+    static_assert(std::size(kMics) == DualCabIR::kNumBuiltinPresets - DualCabIR::kNumComputedPresets);
+    const auto name = juce::String(kMics[index]) + "x" + juce::String(juce::roundToInt(100.0f * MicGrid::kPlaces[static_cast<size_t>(place)]))
+                    + "d" + juce::String(juce::roundToInt(MicGrid::kCm[static_cast<size_t>(cm)])) + "_wav";
+    int size = 0;
+    const char* data = buzzrig_assets::getNamedResource(name.toRawUTF8(), size);
+    if (data == nullptr)
+        return {};
     return std::unique_ptr<juce::AudioFormatReader>(juce::WavAudioFormat().createReaderFor(
         new juce::MemoryInputStream(data, static_cast<size_t>(size), false), true));
 #else
     return {};
 #endif
 }
+
+// The first channel of ir at another rate, as juce::dsp::Convolution brings a file to the host rate; silence after its end.
+void resampleInto(std::vector<float>& out, juce::AudioBuffer<float>& ir, double from, double to) {
+    if (juce::exactlyEqual(from, to)) {
+        std::copy_n(ir.getReadPointer(0), std::min(ir.getNumSamples(), static_cast<int>(out.size())), out.begin());
+        return;
+    }
+    juce::MemoryAudioSource source(ir, false);
+    juce::ResamplingAudioSource resampled(&source, false, ir.getNumChannels());
+    resampled.setResamplingRatio(from / to);
+    resampled.prepareToPlay(static_cast<int>(out.size()), from);
+    juce::AudioBuffer<float> made(ir.getNumChannels(), static_cast<int>(out.size()));
+    resampled.getNextAudioBlock({&made, 0, made.getNumSamples()});
+    std::copy_n(made.getReadPointer(0), out.size(), out.begin());
+}
+
+// Moves the nodes of a MicGrid onto its reference and gives them its power from 80 Hz to 5 kHz, every octave alike: a
+// driven amp fills them about evenly, and with the 6 dB per octave of guitarBandPower() the knobs would move its
+// loudness twice as much (11-cab-positions). How far a node is behind, to a fraction of a sample: from the cross-correlation, 150 Hz to 6 kHz.
+class NodeFitter {
+public:
+    NodeFitter(const std::vector<float>& reference, double sampleRate)
+        : size_(2 * juce::nextPowerOfTwo(static_cast<int>(reference.size()))), rate_(sampleRate),
+          fft_(juce::roundToInt(std::log2(size_))), r_(static_cast<size_t>(2 * size_), 0.0f) {
+        std::copy(reference.begin(), reference.end(), r_.begin());
+        fft_.performRealOnlyForwardTransform(r_.data(), true);
+        power_ = bandPower(r_);
+    }
+
+    void fit(std::vector<float>& h) const {
+        std::vector<float> x(r_.size(), 0.0f), c(r_.size(), 0.0f);
+        std::copy(h.begin(), h.end(), x.begin());
+        fft_.performRealOnlyForwardTransform(x.data(), true);
+        const int first = static_cast<int>(std::ceil(150.0 * size_ / rate_)), last = static_cast<int>(6000.0 * size_ / rate_);
+        for (int k = first; k <= last; ++k) {
+            const auto i = static_cast<size_t>(2 * k);
+            c[i] = x[i] * r_[i] + x[i + 1] * r_[i + 1];
+            c[i + 1] = x[i + 1] * r_[i] - x[i] * r_[i + 1];
+        }
+        fft_.performRealOnlyInverseTransform(c.data());
+        const int top = static_cast<int>(std::max_element(c.begin(), c.begin() + size_) - c.begin());
+        const double a = c[static_cast<size_t>((top + size_ - 1) % size_)], b = c[static_cast<size_t>(top)], d = c[static_cast<size_t>((top + 1) % size_)];
+        const double curve = a - 2.0 * b + d;
+        double lag = top + (curve < 0.0 ? 0.5 * (a - d) / curve : 0.0);
+        if (lag > size_ / 2)
+            lag -= size_;
+
+        const double own = bandPower(x);
+        const double gain = own > 0.0 ? std::sqrt(power_ / own) : 1.0;
+        const auto step = std::polar(1.0, 2.0 * kPi * lag / size_);
+        std::complex<double> turn = gain;
+        for (int k = 0; k <= size_ / 2; ++k, turn *= step) {
+            const auto i = static_cast<size_t>(2 * k);
+            const auto turned = std::complex<double>(x[i], x[i + 1]) * turn;
+            x[i] = static_cast<float>(turned.real());
+            x[i + 1] = k == 0 || k == size_ / 2 ? 0.0f : static_cast<float>(turned.imag());
+        }
+        fft_.performRealOnlyInverseTransform(x.data());
+        std::copy_n(x.begin(), h.size(), h.begin());
+    }
+
+private:
+    double bandPower(const std::vector<float>& spectrum) const {
+        const int first = static_cast<int>(std::ceil(80.0 * size_ / rate_)), last = static_cast<int>(5000.0 * size_ / rate_);
+        double sum = 0.0;
+        for (int k = first; k <= last; ++k) {
+            const double re = spectrum[static_cast<size_t>(2 * k)], im = spectrum[static_cast<size_t>(2 * k + 1)];
+            sum += (re * re + im * im) / k;
+        }
+        return sum;
+    }
+
+    const int size_;
+    const double rate_;
+    juce::dsp::FFT fft_;
+    std::vector<float> r_; // spectrum of the reference
+    double power_ = 0.0;
+};
 } // namespace
 
 juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double sampleRate, CleanLaw cleanLaw, LevelLaw levelLaw) {
@@ -545,7 +596,9 @@ void DualCabIR::reset() {
             cab.fade.setCurrentAndTargetValue(0.0f);
             retireFading(cab);
         }
-        if (cab.active != nullptr) {
+        if (cab.active != nullptr && cab.active->grid != nullptr) {
+            cab.active->grid->reset();
+        } else if (cab.active != nullptr) {
             // Convolution::reset() pushes into the shared queue.
             const juce::SpinLock::ScopedLockType queueLock(queueLock_);
             cab.active->fixed->reset();
@@ -565,7 +618,6 @@ void DualCabIR::clearSignal(CabUnit& cab) noexcept {
         cab.micAxisShelf[c].reset();
         cab.micConeDip[c].reset();
         cab.micProxShelf[c].reset();
-        cab.micNear[c].reset();
     }
     cab.delayWritePos = 0;
     cab.smoothInit = false;
@@ -627,15 +679,65 @@ juce::AudioBuffer<float> DualCabIR::microphoneIr(const IrData& file, double samp
     return ir;
 }
 
+// Every node brought to the rate, moved onto the reference in time and given its power in the guitar band: Position and
+// Distance change the colour of a cabinet, neither its loudness nor its delay. The reference node is the IR as it was.
+std::shared_ptr<const MicGrid> DualCabIR::micGrid(int mic, const juce::AudioBuffer<float>& reference) {
+    std::lock_guard<std::mutex> lock(gridMutex_);
+    if (!juce::exactlyEqual(gridRate_, sampleRate_)) {
+        grids_ = {};
+        gridRate_ = sampleRate_;
+    }
+    auto& cached = grids_[static_cast<size_t>(mic)];
+    if (cached != nullptr)
+        return cached;
+
+    auto grid = std::make_shared<MicGrid>();
+    grid->block = 64 << std::max(0, juce::roundToInt(std::log2(sampleRate_ / 48000.0)));
+    // All 100 ms of the files: the reference was cut below -80 dBFS, another node may still ring there.
+    grid->length = std::max(reference.getNumSamples(), juce::roundToInt(0.1 * sampleRate_));
+    std::vector<float> ref(static_cast<size_t>(grid->length), 0.0f);
+    std::copy_n(reference.getReadPointer(0), reference.getNumSamples(), ref.begin());
+    const NodeFitter fitter(ref, sampleRate_);
+    for (int place = 0; place < static_cast<int>(MicGrid::kPlaces.size()); ++place)
+        for (int cm = 0; cm < static_cast<int>(MicGrid::kCm.size()); ++cm) {
+            auto& node = grid->ir[static_cast<size_t>(MicGrid::nodeAt(place, cm))];
+            node = ref;
+            if (place == MicGrid::kReferencePlace && cm == MicGrid::kReferenceCm)
+                continue;
+            IrData file;
+            const auto reader = microphoneFile(mic, place, cm);
+            if (reader == nullptr || !readIr(*reader, file)) {
+                jassertfalse; // a node missing from BuzzRigAssets plays the reference
+                continue;
+            }
+            std::vector<float> h(ref.size(), 0.0f); // no trim, no gain of its own: the node is moved and levelled here
+            resampleInto(h, file.buffer, file.sampleRate, sampleRate_);
+            fitter.fit(h);
+            node = std::move(h);
+        }
+    grid->finish();
+    cached = std::move(grid);
+    return cached;
+}
+
 std::unique_ptr<DualCabIR::Engine> DualCabIR::build(const IrData& ir, int blockSize) {
     auto engine = std::make_unique<Engine>();
-    engine->fixed = buildFixed(ir, blockSize);
+    if (!ir.fromFile && ir.voicing >= 0) { // a microphone cabinet: ir.buffer is its reference node at this rate
+        engine->grid = std::make_unique<PositionalConvolver>(micGrid(ir.voicing, ir.buffer), sampleRate_);
+        live_.fetch_add(1);
+    } else {
+        engine->fixed = buildFixed(ir, blockSize);
+    }
     engine->voicing = ir.voicing;
     engine->cabinet = ir.cabinet;
     return engine;
 }
 
-void DualCabIR::Engine::process(juce::AudioBuffer<float>& buffer, int count) noexcept {
+void DualCabIR::Engine::process(juce::AudioBuffer<float>& buffer, int count, float position, float distance) noexcept {
+    if (grid != nullptr) {
+        grid->process(buffer.getWritePointer(0), buffer.getWritePointer(1), count, position, distance);
+        return;
+    }
     juce::dsp::AudioBlock<float> block(buffer.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
     juce::dsp::ProcessContextReplacing<float> context(block);
     fixed->process(context);
@@ -741,7 +843,10 @@ void DualCabIR::destroy(juce::dsp::Convolution* convolution) {
 void DualCabIR::destroy(Engine* engine) {
     if (engine == nullptr)
         return;
-    destroy(engine->fixed.release());
+    if (engine->fixed != nullptr)
+        destroy(engine->fixed.release());
+    else
+        live_.fetch_sub(1);
     delete engine;
 }
 
@@ -1029,18 +1134,25 @@ bool DualCabIR::getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, doubl
         return false;
 
     auto& cab = cabs_[static_cast<size_t>(cabIndex)];
-    std::unique_ptr<juce::dsp::Convolution> convolution;
+    std::unique_ptr<Engine> engine;
     int numChannels = 0;
     const int blockSize = 4096; // the IR does not depend on it, and long IRs are read out fast
     {
         std::lock_guard<std::mutex> loadLock(cab.loadMutex);
         if (!prepared_ || cab.source.buffer.getNumSamples() == 0)
             return false;
-        convolution = buildFixed(cab.source, blockSize);
+        engine = build(cab.source, blockSize);
         numChannels = std::min(cab.source.buffer.getNumChannels(), 2);
         sampleRate = sampleRate_;
     }
-    ir = readOut(std::move(convolution), numChannels, blockSize);
+    if (engine->grid != nullptr) {
+        const auto at = engine->grid->grid().impulse(cab.heardPos.load(), cab.heardDist.load());
+        ir.setSize(1, static_cast<int>(at.size()));
+        ir.copyFrom(0, 0, at.data(), static_cast<int>(at.size()));
+        destroy(engine.release());
+    } else {
+        ir = readOut(std::move(engine->fixed), numChannels, blockSize);
+    }
     return true;
 }
 
@@ -1059,24 +1171,21 @@ void DualCabIR::updateCabFilters(CabUnit& cab, float hpfHz, float lpfHz, float p
         cab.lastLpfHz == lpfHz &&
         cab.lastMicPos == pos &&
         cab.lastMicDist == dist &&
-        cab.lastLaw.generic == law.generic && cab.lastLaw.own == law.own &&
-        cab.lastLaw.strength == law.strength && cab.lastLaw.pressure == law.pressure) {
+        cab.lastLaw.generic == law.generic && cab.lastLaw.own == law.own && cab.lastLaw.positional == law.positional) {
         return;
     }
 
     // Calibrated to reference positions.csv:
     //  - Position 0->1 darkens strongly (rst: ~2984->1547 Hz)
     //  - Distance 0->1 tightens low end / adds air so centroid rises (rst: ~2984->3272 Hz)
-    // Distance as said there is the law of the computed cabinets (generic). A microphone has its own proximity effect
-    // instead, and a file of the user has its distance in it: with `own` both shelves are flat at Position 0.25.
-    const double own = law.own;
-    const double axisShelfDb = (0.25 - static_cast<double>(pos)) * 18.0 - static_cast<double>(pos) * 4.0 + own
+    // Distance as said there is the law of the computed cabinets (generic). A microphone cabinet has Position and
+    // Distance in its IR (positional), and a file of the user has its distance in it: with `own` both shelves are flat at
+    // Position 0.25.
+    const double own = law.own, eq = 1.0 - static_cast<double>(law.positional);
+    const double axisShelfDb = eq * ((0.25 - static_cast<double>(pos)) * 18.0 - static_cast<double>(pos) * 4.0) + own
                              + static_cast<double>(law.generic) * static_cast<double>(dist) * 3.5;
-    const double coneDipDb   = -static_cast<double>(pos) * 7.5 + own * 1.875;
+    const double coneDipDb   = -eq * static_cast<double>(pos) * 7.5 + own * 1.875;
     const double proxDb      = static_cast<double>(law.generic) * (0.20 - static_cast<double>(dist)) * 10.0;
-    const double pole = cornerHz(kIrDistance, law.pressure);
-    const double distance = kNearest + static_cast<double>(dist) * (kFarthest - kNearest);
-    const double zero = pole * std::pow(cornerHz(distance, law.pressure) / pole, static_cast<double>(law.strength));
 
     for (int c = 0; c < 2; ++c) {
         cab.hpf[static_cast<size_t>(c)].setHPF(sampleRate_, hpfHz);
@@ -1084,7 +1193,6 @@ void DualCabIR::updateCabFilters(CabUnit& cab, float hpfHz, float lpfHz, float p
         cab.micAxisShelf[static_cast<size_t>(c)].setHighShelf(sampleRate_, 2200.0, 0.70, axisShelfDb);
         cab.micConeDip[static_cast<size_t>(c)].setPeak(sampleRate_, 3500.0, 1.4, coneDipDb);
         cab.micProxShelf[static_cast<size_t>(c)].setLowShelf(sampleRate_, 210.0, 0.70, proxDb);
-        cab.micNear[static_cast<size_t>(c)].setShelf1(sampleRate_, zero, pole);
     }
 
     cab.coeffsValid = true;
@@ -1140,10 +1248,13 @@ void DualCabIR::runSlot(int index, const CabChannelParams& p, const juce::AudioB
         }
     }
 
-    cab.active->process(dst, count);
+    const float heardPos = std::clamp(p.micPos, 0.0f, 1.0f), heardDist = std::clamp(p.micDist, 0.0f, 1.0f);
+    cab.heardPos.store(heardPos, std::memory_order_relaxed);
+    cab.heardDist.store(heardDist, std::memory_order_relaxed);
+    cab.active->process(dst, count, heardPos, heardDist);
 
     if (fading) {
-        cab.fading->process(fadeScratch_, count);
+        cab.fading->process(fadeScratch_, count, heardPos, heardDist);
         float* out[2] = {dst.getWritePointer(0), dst.getWritePointer(1)};
         const float* prev[2] = {fadeScratch_.getReadPointer(0), fadeScratch_.getReadPointer(1)};
         for (int i = 0; i < count; ++i) {
@@ -1203,8 +1314,7 @@ void DualCabIR::runSlot(int index, const CabChannelParams& p, const juce::AudioB
         glide(cab.curMicDist, tgtDist, 1.0e-5f);
         glide(cab.curLaw.generic, tgtLaw.generic, 1.0e-5f);
         glide(cab.curLaw.own, tgtLaw.own, 1.0e-5f);
-        glide(cab.curLaw.strength, tgtLaw.strength, 1.0e-5f);
-        glide(cab.curLaw.pressure, tgtLaw.pressure, 1.0e-5f);
+        glide(cab.curLaw.positional, tgtLaw.positional, 1.0e-5f);
         const float hpfHz = (cab.curLog2Hpf == tgtLog2Hpf) ? p.hpfHz : std::exp2(cab.curLog2Hpf);
         const float lpfHz = (cab.curLog2Lpf == tgtLog2Lpf) ? p.lpfHz : std::exp2(cab.curLog2Lpf);
         updateCabFilters(cab, hpfHz, lpfHz, cab.curMicPos, cab.curMicDist, cab.curLaw);
@@ -1234,7 +1344,6 @@ void DualCabIR::runSlot(int index, const CabChannelParams& p, const juce::AudioB
                     s = cab.micAxisShelf[static_cast<size_t>(c)].process(s);
                     s = cab.micConeDip[static_cast<size_t>(c)].process(s);
                     s = cab.micProxShelf[static_cast<size_t>(c)].process(s);
-                    s = cab.micNear[static_cast<size_t>(c)].process(s);
                 }
 
                 dl[static_cast<size_t>(wp)] = static_cast<float>(s);

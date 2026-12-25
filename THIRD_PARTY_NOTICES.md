@@ -908,15 +908,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ## Darwin's Cat Guitar Cab Builder impulse responses
 
-Version: 0.6.4, six files exported 2026-12-23. Packages: BuzzRig (AU, VST3, Standalone).
+Version: 0.6.4, 144 files: six exported 2026-12-23, the rest 2026-12-25. Packages: BuzzRig (AU, VST3, Standalone).
 
 IR: Darwin's Cat, darwinscat.com. Made with the Guitar Cab Builder, https://darwinscat.com/audio-tools/guitar-cab-builder
 
 Licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/. The licence text, with its disclaimer of warranties, is at https://creativecommons.org/licenses/by/4.0/legalcode.en
 
-The impulse responses are the built-in cabinets "4x12 Closed" of BuzzRig: one modelled closed 4x12 through six modelled microphones. They are calculated, not recorded from a cabinet.
+The impulse responses are the built-in cabinets "4x12 Closed" of BuzzRig: one modelled closed 4x12 through six modelled microphones, each at four places on the cone and six distances. They are calculated, not recorded from a cabinet.
 
-Changes: the files are included as exported, under other names. When a cabinet is loaded, BuzzRig cuts the end below -80 dBFS, converts the impulse response to the sample rate of the host and sets its level to that of the other built-in cabinets.
+Changes: the files are included as exported, under other names. When a cabinet is loaded, BuzzRig converts the impulse responses to the sample rate of the host, aligns them in time, sets their levels and interpolates between them as the Position and Distance knobs say; the reference response of each microphone (edge of the dust cap, 3 cm) is cut below -80 dBFS.
 
 Darwin's Cat does not sponsor or endorse BuzzRig.
 

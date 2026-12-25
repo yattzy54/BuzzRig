@@ -107,6 +107,13 @@ double guitarBand(const Response& r) {
     return dB(sum);
 }
 
+// Power from 80 Hz to 5 kHz, every octave alike, dB: what the nodes of a microphone's grid are matched in.
+double pinkBand(const Response& r) {
+    double sum = 0.0;
+    for (int k = 0; k < kPoints && freq(k) <= 5000.0; ++k) sum += std::norm(r[size_t(k)]);
+    return dB(sum);
+}
+
 struct Bank {
     std::array<std::array<Vec, kAll>, 3> ir;
     std::array<std::array<Response, kAll>, 3> response;
@@ -129,7 +136,7 @@ void files(const Bank& bank) {
     double worst = 0.0;
     bool aligned = true;
     for (int m = 0; m < kAll - kOld; ++m) {
-        const juce::File file(juce::String(CAB_MICS_DIR) + "/" + kFiles[m] + "-96000.wav");
+        const juce::File file(juce::String(CAB_MICS_DIR) + "/" + kFiles[m] + "-x30-d3.wav");
         bytes += file.getSize();
         const std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(new juce::FileInputStream(file), true));
         if (reader == nullptr) {
@@ -182,7 +189,7 @@ void rates(const Bank& bank) {
 }
 
 void levels(const Bank& bank) {
-    constexpr double kTrim[] = {-0.8, -0.3, -0.2, -1.4, -2.1, -2.4};
+    constexpr double kTrim[] = {-1.1, -0.6, -0.7, -1.6, -2.4, -3.0};
     const double target = dB(energy(bank.ir[1][1])); // presets 1..3 have the same energy, Clean 0.2 dB less
     double off = 0.0, drift = 0.0;
     std::string all;
@@ -413,57 +420,234 @@ double gainAt(const Vec& h, double rate, double hz) {
     return dB(std::norm(sum));
 }
 
-constexpr double kLow[] = {50, 63, 80, 100, 125, 160, 200, 315, 500, 700, 1000};
-constexpr double kTop[] = {5000, 6500, 8000, 10000};
-constexpr float kDistances[] = {0.0f, 0.25f, 0.5f, 0.75f, 1.0f};
-constexpr float kAsMade = 2.0f / 29.0f; // Distance 0..1 is 1..30 cm, the IRs were made at 3 cm
+// The six microphones on their grid (11-cab-positions). Knobs of a place on the cone (share of the radius) and a distance.
+float posKnob(double place) { return float(place <= 0.3 ? place / 1.2 : 0.25 + (place - 0.3) * 1.5); }
+float distKnob(double cm) { return float((cm - 1.0) / 29.0); }
+constexpr float kAsMade = 2.0f / 29.0f; // Distance 0..1 is 1..30 cm, the reference node is at 3 cm
+constexpr double kPlaces[] = {0.0, 0.30, 0.55, 0.80};
+constexpr double kCm[] = {1, 3, 6, 12, 20, 30};
+struct Point { int place, cm; }; // percent of the radius, cm
+// Between the nodes, never built into the plugin: tests/data/cab-positions.
+constexpr Point kControls[] = {{15, 2}, {45, 4}, {15, 9}, {45, 16}, {30, 25}, {80, 9}};
 
-void distance(double rate) {
-    // Pressure share of the pattern of each: SM57, e906, MD421, RE20 (Variable-D: no effect), U87 cardioid, ribbon.
-    constexpr double kPressure[] = {0.5, 0.37, 0.5, -1.0, 0.5, 0.0};
-    const auto corner = [](double d, double pressure) { return (1.0 - pressure) * 343.0 / (kTau * std::hypot(d, 0.13)); };
-    for (int m = 0; m < kAll - kOld; ++m) {
-        const Vec made = through(kOld + m, rate, kAsMade);
-        double error = 0.0, top = 0.0;
-        std::string at100;
-        for (float x : kDistances) {
-            const Vec h = through(kOld + m, rate, x);
-            for (double f : kLow) {
-                double want = 0.0;
-                if (kPressure[m] >= 0.0) {
-                    const double near = corner(0.01 + 0.29 * x, kPressure[m]), ref = corner(0.03, kPressure[m]);
-                    want = dB((f * f + near * near) / (f * f + ref * ref));
-                }
-                const double got = gainAt(h, rate, f) - gainAt(made, rate, f);
-                error = std::max(error, std::abs(got - want));
-                if (f == 100) at100 += " " + str(got);
-            }
-            for (double f : kTop) top = std::max(top, std::abs(gainAt(h, rate, f) - gainAt(made, rate, f)));
-        }
-        std::cout << "INFO  " << kFiles[m] << at(rate) << ", 100 Hz against 3 cm at 1 / 8 / 16 / 23 / 30 cm, dB:" << at100 << "\n";
-        check(error <= 0.1 && top <= 0.1, std::string("D1 ") + kFiles[m] + ": the proximity law of its pattern, no change on top" + at(rate),
-              "low " + str(error) + ", top " + str(top) + " dB");
+Vec fileIr(const juce::File& file) {
+    juce::WavAudioFormat wav;
+    const std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(new juce::FileInputStream(file), true));
+    if (reader == nullptr) return {};
+    juce::AudioBuffer<float> x(1, static_cast<int>(reader->lengthInSamples));
+    reader->read(&x, 0, x.getNumSamples(), 0, true, false);
+    return {x.getReadPointer(0), x.getReadPointer(0) + x.getNumSamples()};
+}
+juce::File nodeFile(int m, double place, double cm) {
+    return juce::File(CAB_MICS_DIR).getChildFile(juce::String(kFiles[m]) + "-x" + juce::String(juce::roundToInt(100.0 * place)) + "-d" + juce::String(juce::roundToInt(cm)) + ".wav");
+}
+
+// dB, sixth of an octave, 80 Hz to 8 kHz; the mean is the level and is taken out.
+std::vector<double> shape(const Response& r) {
+    std::vector<double> out;
+    for (size_t k = 0; k + 4 <= size_t(kPoints); k += 4) {
+        double p = 0.0;
+        for (size_t i = k; i < k + 4; ++i) p += std::norm(r[i]);
+        out.push_back(dB(p + 1.0e-20));
     }
+    return out;
+}
+struct Diff { double rms = 0.0, peak = 0.0; };
+Diff differ(std::vector<double> x, const std::vector<double>& y) {
+    double mean = 0.0;
+    for (size_t i = 0; i < x.size(); ++i) mean += (x[i] -= y[i]);
+    mean /= double(x.size());
+    Diff d;
+    for (double v : x) {
+        d.rms += (v - mean) * (v - mean);
+        d.peak = std::max(d.peak, std::abs(v - mean));
+    }
+    d.rms = std::sqrt(d.rms / double(x.size()));
+    return d;
+}
+// What a change does to the sound: shape of `now` over that of `before`.
+std::vector<double> change(const Vec& now, const Vec& before, double rateNow, double rateBefore) {
+    auto x = shape(responseOf(now, rateNow));
+    const auto y = shape(responseOf(before, rateBefore));
+    for (size_t i = 0; i < x.size(); ++i) x[i] -= y[i];
+    return x;
+}
+// Samples by which x is behind y, to a fraction: cross-correlation, 150 Hz to 6 kHz.
+double lagOf(const Vec& x, const Vec& y, double rate) {
+    const int order = 15, size = 1 << order;
+    juce::dsp::FFT fft(order);
+    std::vector<float> a(2 * size_t(size), 0.0f), b(a.size(), 0.0f), c(a.size(), 0.0f);
+    std::copy_n(x.begin(), std::min(x.size(), size_t(size / 2)), a.begin());
+    std::copy_n(y.begin(), std::min(y.size(), size_t(size / 2)), b.begin());
+    fft.performRealOnlyForwardTransform(a.data(), true);
+    fft.performRealOnlyForwardTransform(b.data(), true);
+    for (size_t k = 0; k <= size_t(size / 2); ++k) {
+        const double f = double(k) * rate / size;
+        if (f < 150.0 || f > 6000.0) continue;
+        c[2 * k] = a[2 * k] * b[2 * k] + a[2 * k + 1] * b[2 * k + 1];
+        c[2 * k + 1] = a[2 * k + 1] * b[2 * k] - a[2 * k] * b[2 * k + 1];
+    }
+    fft.performRealOnlyInverseTransform(c.data());
+    const int top = int(std::max_element(c.begin(), c.begin() + size) - c.begin());
+    const double l = c[size_t((top + size - 1) % size)], m = c[size_t(top)], n = c[size_t((top + 1) % size)];
+    const double lag = top + 0.5 * (l - n) / (l - 2.0 * m + n);
+    return lag > size / 2 ? lag - size : lag;
+}
+// The general EQ: what Position and Distance would do as filters on the one IR, the law of 11-cab-mics for Position and that
+// of the computed cabinets for Distance, against the reference knobs.
+std::vector<double> generalEq(float pos, float dist) {
+    using C = juce::dsp::IIR::Coefficients<double>;
+    const auto at = [](float p, float d, double f) {
+        const auto db = [](double v) { return std::pow(10.0, v / 20.0); };
+        double g = C::makeHighShelf(96000.0, 2200.0, 0.7, db((0.25 - p) * 18.0 - p * 4.0 + d * 3.5))->getMagnitudeForFrequency(f, 96000.0);
+        g *= C::makePeakFilter(96000.0, 3500.0, 1.4, db(-p * 7.5))->getMagnitudeForFrequency(f, 96000.0);
+        g *= C::makeLowShelf(96000.0, 210.0, 0.7, db((0.20 - d) * 10.0))->getMagnitudeForFrequency(f, 96000.0);
+        return 20.0 * std::log10(g);
+    };
+    std::vector<double> out;
+    for (int k = 0; k + 4 <= kPoints; k += 4) {
+        const double f = std::sqrt(freq(k) * freq(k + 3));
+        out.push_back(at(pos, dist, f) - at(0.25f, kAsMade, f));
+    }
+    return out;
+}
+// getConvolvedIr() of a slot that has played these knobs.
+Vec heardIr(int preset, double rate, float pos, float dist) {
+    DualCabIR cab;
+    cab.loadBuiltinIR(0, preset);
+    cab.prepare(rate, 512);
+    CabChannelParams a;
+    a.micPos = pos;
+    a.micDist = dist;
+    juce::AudioBuffer<float> x(2, 64), ir;
+    x.clear();
+    cab.process(x, a, {false}, true);
+    double sr = 0.0;
+    if (!cab.getConvolvedIr(0, ir, sr)) return {};
+    return {ir.getReadPointer(0), ir.getReadPointer(0) + ir.getNumSamples()};
+}
 
-    // The computed cabinets, Distance 1 against 0: the law before 11-cab-distance (this check passes on be72ca7 too).
+void positions(double rate) {
+    Diff nodes, engine, grid, eq;
+    double late = 0.0, level = 0.0;
+    int worse = 0, controls = 0;
+    std::string where, worstAt;
+    for (int m = 0; m < kAll - kOld; ++m) {
+        const Vec ref = through(kOld + m, rate, kAsMade), refFile = fileIr(nodeFile(m, 0.3, 3)), refIr = heardIr(kOld + m, rate, 0.25f, kAsMade);
+        const double refLevel = pinkBand(responseOf(refIr, rate));
+        const auto compare = [&](double place, double cm, const Vec& file, Vec& out) {
+            out = through(kOld + m, rate, distKnob(cm), posKnob(place));
+            const Vec ir = heardIr(kOld + m, rate, posKnob(place), distKnob(cm));
+            const auto e = differ(change(out, ref, rate, rate), change(ir, refIr, rate, rate));
+            engine = {std::max(engine.rms, e.rms), std::max(engine.peak, e.peak)};
+            level = std::max(level, std::abs(pinkBand(responseOf(ir, rate)) - refLevel));
+            late = std::max(late, std::abs(lagOf(out, ref, rate)) * 48000.0 / rate);
+            return differ(change(out, ref, rate, rate), change(file, refFile, 96000.0, 96000.0));
+        };
+        Vec out;
+        for (double place : kPlaces)
+            for (double cm : kCm) {
+                const auto d = compare(place, cm, fileIr(nodeFile(m, place, cm)), out);
+                nodes = {std::max(nodes.rms, d.rms), std::max(nodes.peak, d.peak)};
+            }
+        for (const auto c : kControls) {
+            const Vec file = fileIr(juce::File(__FILE__).getSiblingFile("data/cab-positions")
+                                        .getChildFile(juce::String(kFiles[m]) + "-x" + juce::String(c.place) + "-d" + juce::String(c.cm) + ".wav"));
+            const auto d = compare(c.place / 100.0, c.cm, file, out);
+            const auto e = differ(generalEq(posKnob(c.place / 100.0), distKnob(c.cm)), change(file, refFile, 96000.0, 96000.0));
+            const auto name = std::string(kFiles[m]) + " " + std::to_string(c.place) + "% " + std::to_string(c.cm) + " cm";
+            if (d.rms >= e.rms) { ++worse; where += " " + name; }
+            if (d.rms > grid.rms) worstAt = name;
+            grid = {std::max(grid.rms, d.rms), std::max(grid.peak, d.peak)};
+            eq = {std::max(eq.rms, e.rms), std::max(eq.peak, e.peak)};
+            std::printf("CTRL  %.0f %s: grid %.2f rms %.2f peak, general EQ %.2f rms %.2f peak, dB\n", rate, name.c_str(), d.rms, d.peak, e.rms, e.peak);
+            ++controls;
+        }
+    }
+    const auto tag = at(rate);
+    check(nodes.rms <= 0.2 && nodes.peak <= 1.0, "G1 at a node the sound changes as the IR of that node does" + tag, str(nodes.rms) + " rms, " + str(nodes.peak) + " peak dB");
+    check(engine.rms <= 0.02, "G2 the running convolution is the interpolated IR" + tag, str(engine.rms) + " rms, " + str(engine.peak) + " peak dB");
+    check(controls == 36 && worse == 0 && grid.rms <= 1.5, "G3 between the nodes closer to the control IR than the general EQ" + tag,
+          "grid " + str(grid.rms) + " rms (" + worstAt + "), EQ " + str(eq.rms) + where);
+    check(late <= 0.5, "G4 Position and Distance do not move the arrival" + tag, str(late) + " samples of 48 kHz");
+    check(level <= 1.0, "G5 nor the loudness" + tag, str(level) + " dB from 80 Hz to 5 kHz");
+
+    // The computed cabinets, Distance 1 against 0: the law before 11-cab-distance.
     double off = 0.0;
     for (int k = 0; k < kOld; ++k) {
         const Vec near = through(k, rate, 0.0f), far = through(k, rate, 1.0f);
         off = std::max({off, std::abs(gainAt(far, rate, 63) - gainAt(near, rate, 63) + 9.9), std::abs(gainAt(far, rate, 8000) - gainAt(near, rate, 8000) - 3.45)});
     }
-    check(off <= 0.15, "D2 computed cabinets: Distance still -10 dB of low shelf and +3.5 dB of top" + at(rate), str(off) + " dB");
+    check(off <= 0.15, "D2 computed cabinets: Distance still -10 dB of low shelf and +3.5 dB of top" + tag, str(off) + " dB");
 
-    const juce::File file(juce::String(CAB_MICS_DIR) + "/SM57-96000.wav");
+    const auto file = nodeFile(0, 0.3, 3);
     const Vec plain = through(0, rate, 0.0f, 0.25f, 2, file); // slot C takes an IR as it is
-    double differ = 0.0;
-    for (float x : kDistances) {
+    double other = 0.0;
+    for (float x : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f}) {
         const Vec h = through(0, rate, x, 0.25f, 0, file);
-        for (size_t i = 0; i < h.size(); ++i) differ = std::max(differ, std::abs(double(h[i]) - double(plain[i])));
+        for (size_t i = 0; i < h.size(); ++i) other = std::max(other, std::abs(double(h[i]) - double(plain[i])));
     }
-    check(!plain.empty() && energy(plain) > 0.0 && differ <= 1.0e-6, "D3 an own IR in A at Position 0.25: as in C, whatever the Distance" + at(rate), str(differ));
+    check(!plain.empty() && energy(plain) > 0.0 && other <= 1.0e-6, "D3 an own IR in A at Position 0.25: as in C, whatever the Distance" + tag, str(other));
 }
 
-// Distance of A and B over its whole range and back, under a sine, a new value with every block.
+// The deepest third of an octave of the mono sum of two IRs against their mean power, up to `top`, dB.
+double deepest(const Response& x, const Response& y, double top) {
+    double worst = 0.0;
+    for (int k = 0; k + 8 <= kPoints && freq(k + 7) <= top; k += 8) {
+        double sum = 0.0, each = 0.0;
+        for (int i = k; i < k + 8; ++i) {
+            sum += std::norm(0.5 * (x[size_t(i)] + y[size_t(i)]));
+            each += 0.5 * (std::norm(x[size_t(i)]) + std::norm(y[size_t(i)]));
+        }
+        worst = std::min(worst, dB(sum / each));
+    }
+    return worst;
+}
+
+// Two slots with the same microphone or two of them, each anywhere on the grid: no dip in mono in the band a guitar cabinet
+// passes. Above 5 kHz two places far apart do comb, as the IRs of the generator themselves do: printed, not judged.
+void monoPlaces(double rate) {
+    constexpr double kPlaceAt[] = {0.0, 0.15, 0.3, 0.55, 0.8}, kCmAt[] = {1, 3, 5.35, 8.25, 15, 30};
+    double same = 0.0, sameTop = 0.0, two = 0.0, twoTop = 0.0;
+    std::vector<Response> factoryA, factoryB;
+    for (int m = 0; m < kAll - kOld; ++m) {
+        std::vector<Response> here;
+        for (double place : kPlaceAt)
+            for (double cm : kCmAt)
+                here.push_back(responseOf(heardIr(kOld + m, rate, posKnob(place), distKnob(cm)), rate));
+        for (size_t i = 0; i < here.size(); ++i)
+            for (size_t j = i + 1; j < here.size(); ++j) {
+                same = std::min(same, deepest(here[i], here[j], 5100.0));
+                sameTop = std::min(sameTop, deepest(here[i], here[j], 8000.0));
+            }
+        factoryA.push_back(responseOf(heardIr(kOld + m, rate, 0.22f, 0.15f), rate));
+        factoryB.push_back(responseOf(heardIr(kOld + m, rate, 0.45f, 0.25f), rate));
+    }
+    for (const auto& x : factoryA)
+        for (const auto& y : factoryB) {
+            two = std::min(two, deepest(x, y, 5100.0));
+            twoTop = std::min(twoTop, deepest(x, y, 8000.0));
+        }
+    check(same >= -3.0, "M1 one microphone at two places in A and B: no dip in mono up to 5 kHz" + at(rate), str(same) + " dB; to 8 kHz " + str(sameTop));
+    check(two >= -3.0, "M2 two microphones at the factory knobs of A and B: no dip in mono up to 5 kHz" + at(rate), str(two) + " dB; to 8 kHz " + str(twoTop));
+}
+
+// The output does not depend on how the host cuts the signal into blocks, knobs still or one step taken.
+void blocks(double rate) {
+    double worst = 0.0;
+    Vec want;
+    for (int size : {512, 1, 7, 64, 480}) {
+        Player p(kOld + 2, rate, size);
+        p.a.micPos = 0.4f;
+        p.a.micDist = 0.3f;
+        p.run(static_cast<int>(rate) / 4);
+        if (want.empty()) want = p.out;
+        for (size_t i = 0; i < want.size(); ++i) worst = std::max(worst, std::abs(double(p.out[i]) - double(want[i])));
+    }
+    check(worst <= 1.0e-5, "G6 the same output at blocks of 1, 7, 64, 480 and 512" + at(rate), str(worst));
+}
+
+// Position and Distance of A and B over their whole range and back, under a sine, a new value with every block.
 void sweep(double rate, int block) {
     double worst = 0.0, rest = 0.0;
     int heap = 0;
@@ -474,23 +658,29 @@ void sweep(double rate, int block) {
         p.b.enabled = still.b.enabled = true;
         const int warm = static_cast<int>(rate) / 4 / block, blocks = static_cast<int>(rate) / block;
         double settled = 0.0;
-        for (float x : {0.0f, 1.0f}) { // the largest step of a held Distance, at both ends
-            Player held(k, rate, block);
-            held.cab.loadBuiltinIR(1, k);
-            held.b.enabled = true;
-            held.a.micDist = held.b.micDist = x;
-            held.run(warm * block * 2);
-            settled = std::max(settled, maxStep(held.out, size_t(warm * block)));
-        }
+        for (float x : {0.0f, 0.5f, 1.0f}) // the largest step of held knobs
+            for (float y : {0.0f, 0.5f, 1.0f}) {
+                Player held(k, rate, block);
+                held.cab.loadBuiltinIR(1, k);
+                held.b.enabled = true;
+                held.a.micDist = held.b.micDist = x;
+                held.a.micPos = held.b.micPos = y;
+                held.run(warm * block * 2);
+                settled = std::max(settled, maxStep(held.out, size_t(warm * block)));
+            }
         p.run(warm * block);
         for (int n = 0; n < blocks; ++n) {
             const float x = std::abs(1.0f - 2.0f * float(n) / float(blocks - 1)); // 1 -> 0 -> 1
             p.a.micDist = x;
             p.b.micDist = 1.0f - x;
+            if (k >= kOld) { // Position of a computed cabinet is an EQ, as it was
+                p.a.micPos = 1.0f - x;
+                p.b.micPos = x;
+            }
             p.run(block);
         }
-        p.a.micDist = still.a.micDist;
-        p.b.micDist = still.b.micDist;
+        p.a = still.a;
+        p.b = still.b;
         p.run(warm * block);
         still.run(static_cast<int>(p.out.size()));
         worst = std::max(worst, maxStep(p.out, size_t(warm * block)) / settled);
@@ -498,8 +688,8 @@ void sweep(double rate, int block) {
         heap += p.heap;
     }
     const auto tag = at(rate) + ", block " + std::to_string(block);
-    check(worst <= 1.1, "D4 Distance of A and B swept over its range: no step" + tag, str(worst));
-    check(rest <= 1.0e-6 && heap == 0, "D5 and back as before, without new / delete" + tag, str(rest) + ", " + std::to_string(heap));
+    check(worst <= 1.1, "D4 Position and Distance of A and B swept over their range: no step" + tag, str(worst));
+    check(rest <= 1.0e-5 && heap == 0, "D5 and back as before, without new / delete" + tag, str(rest) + ", " + std::to_string(heap));
 }
 
 void processor() {
@@ -529,6 +719,38 @@ void processor() {
     check(stable, "P2 save, load, save: the same bytes");
     check(sounds, "P3 and the same sound, bit for bit; each microphone has its own");
 }
+// --time: how long prepare() takes with a microphone in A and B.
+void timing() {
+    for (double rate : {44100.0, 48000.0, 96000.0, 192000.0})
+        for (int preset : {1, kOld}) {
+            DualCabIR cab;
+            cab.loadBuiltinIR(0, preset);
+            cab.loadBuiltinIR(1, preset == 1 ? 1 : kOld + 5);
+            const double t0 = juce::Time::getMillisecondCounterHiRes();
+            cab.prepare(rate, 512);
+            const double t1 = juce::Time::getMillisecondCounterHiRes();
+            cab.prepare(rate, 512);
+            const double t2 = juce::Time::getMillisecondCounterHiRes();
+            juce::AudioBuffer<float> x(2, 512);
+            juce::Random random(1);
+            CabChannelParams a, b;
+            double still = 0.0, moving = 0.0;
+            const int n = int(rate * 10) / 512;
+            for (bool turn : {false, true}) {
+                const double s = juce::Time::getMillisecondCounterHiRes();
+                for (int k = 0; k < n; ++k) {
+                    for (int c = 0; c < 2; ++c)
+                        for (int i = 0; i < 512; ++i) x.setSample(c, i, 0.2f * (random.nextFloat() - 0.5f));
+                    if (turn) a.micPos = b.micDist = float(k % 100) / 100.0f;
+                    cab.process(x, a, b, true);
+                }
+                (turn ? moving : still) = (juce::Time::getMillisecondCounterHiRes() - s) / 100.0;
+            }
+            std::printf("TIME  %.0f %s: prepare %.0f ms, again %.0f ms; 10 s of A+B: %.2f %% of real time, knobs moving %.2f %%\n",
+                        rate, preset == 1 ? "computed" : "microphones", t1 - t0, t2 - t1, still, moving);
+        }
+}
+
 // --dump <folder>: the IRs as the convolutions hold them, raw float32, for iterations/11-cab-phase.py.
 void dump(const Bank& bank, const juce::File& folder) {
     folder.createDirectory();
@@ -560,6 +782,10 @@ void dump(const Bank& bank, const juce::File& folder) {
 
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI init;
+    if (argc > 1 && std::string(argv[1]) == "--time") {
+        timing();
+        return 0;
+    }
     const Bank bank;
     if (argc > 2 && std::string(argv[1]) == "--dump") {
         dump(bank, juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]));
@@ -578,7 +804,9 @@ int main(int argc, char** argv) {
     changes(96000.0, 512, false);
     changes(44100.0, 512, false);
     computed(bank);
-    for (double rate : kRates) distance(rate);
+    for (double rate : kRates) positions(rate);
+    for (double rate : kRates) monoPlaces(rate);
+    for (double rate : kRates) blocks(rate);
     sweep(48000.0, 64);
     sweep(48000.0, 512);
     sweep(96000.0, 512);

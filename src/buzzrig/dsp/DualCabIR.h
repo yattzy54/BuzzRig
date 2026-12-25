@@ -2,6 +2,7 @@
 
 #include "CabDynamics.h"
 #include "IrSphere.h"
+#include "PositionalIr.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -53,14 +54,15 @@ struct CabChannelParams {
 
 /**
  * Cabinet / Impulse Response Module: slots A..F, summed as 1/sqrt(N) over the N slots that sound (11-mir-dsp).
- * A and B are the original pair: built-in IRs or a file, with Mic Position / Distance. C..F take an IR as it is
+ * A and B are the original pair: built-in IRs or a file, with Mic Position / Distance. For the six microphone cabinets
+ * those two pick the IR itself from a grid of places and distances (11-cab-positions, PositionalIr.h). C..F take an IR as it is
  * (micPos and micDist are ignored) and are empty until one is loaded.
  *
  * Uses JUCE partitioned FFT Convolution. A convolution the audio thread runs is never loaded again: every pick
  * builds a new one on the calling thread, which process() takes over with a 50 ms crossfade (see CabUnit).
  * With built-in studio-voiced guitar cabinet IRs + custom .wav IR loading from
- * disk + BuzzRig style Mic Position / Distance / Phase / Delay / EQ controls. Distance is the proximity effect of the
- * microphone of the IR (11-cab-distance); a file of the user is left as it is by it.
+ * disk + BuzzRig style Mic Position / Distance / Phase / Delay / EQ controls. A file of the user is left as it is by
+ * Distance.
  */
 class DualCabIR {
 public:
@@ -214,7 +216,6 @@ private:
         void setLowShelf(double sr, double freq, double q, double gainDb);
         void setHighShelf(double sr, double freq, double q, double gainDb);
         void setPeak(double sr, double freq, double q, double gainDb);
-        void setShelf1(double sr, double zeroHz, double poleHz); // (s + zero) / (s + pole): gain 1 at the top
 
         inline Sample process(Sample x) noexcept {
             const Sample y = b0 * x + z1;
@@ -238,22 +239,23 @@ private:
     };
 
     static constexpr int kComputed = -1, kOwnFile = -2;
-    // Distance law of a slot as process() runs it, glided from one IR to the next (11-cab-distance).
+    // What Position / Distance do with the filters of a slot, glided from one IR to the next.
     struct MicLaw {
-        float generic = 1.0f;  // the law of the computed cabinets: low and high shelf that follow Distance
-        float own = 0.0f;      // a file of the user: nothing at Position 0.25, whatever the Distance
-        float strength = 0.0f; // proximity effect of the microphone, 0 (Variable-D) .. 1 (plain gradient)
-        float pressure = 0.5f; // share of pressure in its pattern: 0.5 cardioid, 0 figure of eight
+        float generic = 1.0f;    // the law of the computed cabinets: low and high shelf that follow Distance
+        float own = 0.0f;        // a file of the user: nothing at Position 0.25, whatever the Distance
+        float positional = 0.0f; // a microphone cabinet: both are in its IR, the filters stay flat
     };
     static MicLaw micLawOf(int voicing) noexcept;
 
-    // What a slot convolves with, and what belongs to that IR: the audio thread takes over both at once.
+    // What a slot convolves with (the IR it was given, or the grid of a microphone that Position and Distance move on),
+    // and what belongs to that IR: the audio thread takes over both at once.
     struct Engine {
         std::unique_ptr<juce::dsp::Convolution> fixed;
+        std::unique_ptr<PositionalConvolver> grid;
         int voicing = kComputed; // see IrData
         CabDynamics::Cabinet cabinet = CabDynamics::Cabinet::unknown;
-        void process(juce::AudioBuffer<float>& buffer, int count) noexcept;
-        int irSize() const noexcept { return fixed->getCurrentIRSize(); }
+        void process(juce::AudioBuffer<float>& buffer, int count, float position, float distance) noexcept;
+        int irSize() const noexcept { return grid != nullptr ? grid->grid().length : fixed->getCurrentIRSize(); }
     };
 
     struct CabUnit {
@@ -274,6 +276,8 @@ private:
         juce::LinearSmoothedValue<float> inGain, outGain;
 
         std::array<Biquad, 2> hpf, lpf, micAxisShelf, micConeDip, micProxShelf, micNear;
+        // Position / Distance of the last block, for getConvolvedIr() of a microphone cabinet.
+        std::atomic<float> heardPos{0.25f}, heardDist{2.0f / 29.0f}; // before that: the reference node
         std::atomic<int> voicing{kComputed}; // of the IR published last, for voiceAs(); process() reads the Engine
         std::array<std::vector<float>, 2> delayLine;
         int delayWritePos = 0;
@@ -321,6 +325,7 @@ private:
     IrData builtinIr(int builtinPresetIndex);
     IrData builtinCabinet(int builtinPresetIndex); // builtinIr() with the speaker it hangs on
     juce::AudioBuffer<float> microphoneIr(const IrData& file, double sampleRate, double trimDb);
+    std::shared_ptr<const MicGrid> micGrid(int mic, const juce::AudioBuffer<float>& reference);
     void publishLocked(CabUnit& cab, IrData&& data);
     std::unique_ptr<Engine> build(const IrData& ir, int blockSize);
     std::unique_ptr<juce::dsp::Convolution> buildFixed(const IrData& ir, int blockSize);
@@ -356,6 +361,11 @@ private:
     std::atomic<int> live_{0};
 
     std::atomic<juce::uint64> runs_{0};
+
+    // The grids of the microphones at the current rate, made on first use and shared by the slots that play them.
+    std::mutex gridMutex_;
+    std::array<std::shared_ptr<const MicGrid>, kNumBuiltinPresets - kNumComputedPresets> grids_;
+    double gridRate_ = 0.0;
 
     std::array<CabUnit, kNumSlots> cabs_;
     juce::AudioBuffer<float> fadeScratch_, slotScratch_, sum_;
