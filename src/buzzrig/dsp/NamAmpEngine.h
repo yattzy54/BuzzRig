@@ -384,7 +384,8 @@ private:
     // The built-in sounds: a legacy voice has the number of its channel, the new ones follow.
     static constexpr int kVoiceBuzz = kNumChannels, kVoiceLead = kNumChannels + 1;
     static constexpr int channelOfVoice(int voice) noexcept { return voice == kVoiceBuzz ? 3 : voice == kVoiceLead ? 2 : voice; }
-    static constexpr bool isDriveVoice(int voice) noexcept { return voice >= kNumChannels; }
+    static constexpr int kVoiceRhythm = 1; // the channel's own number: RHYTHM has only this sound
+    static constexpr bool isDriveVoice(int voice) noexcept { return voice == kVoiceRhythm || voice >= kNumChannels; }
     struct DriveVoice; // constants of a new voice
     static const DriveVoice* driveVoice(int voice) noexcept; // nullptr: a legacy voice
 
@@ -520,8 +521,6 @@ private:
         float sagAttack = 0.004f, sagRelease = 0.0003f; // of the new voices: the same times at every rate
         Biquad stage1Hpf, stage2Hpf, stage3Lpf, powerLpf;
         Biquad voicingLow, voicingMid;
-        Biquad rstPreHpf;   // RUST pre-emphasis before the first stage (fixes/pedal-rust-cab.md)
-        float rstPreGain = 1.0f;
         double sr_ = 48000.0;
         int lastVoice_ = -1;
         float sagEnv = 0.0f;

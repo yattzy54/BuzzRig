@@ -180,6 +180,14 @@ const NamAmpEngine::DriveVoice* NamAmpEngine::driveVoice(int voice) noexcept {
         {41.9, 3490, 14.9, 17500},
         28.1, 1.18, {{{99.5, 1.29, 6.59}, {458, 0.481, -9.82}, {6000, 0.492, -0.75}}},
         17200, 0.88, -8.25};
+    // RHYTHM (R103): MESA Dual Rectifier 2025 "RHYTHM #3", see iterations/11-rhythm-rectifier.md.
+    static constexpr DriveVoice rhythm{
+        86.31, 1.081, {1662, 0.3039, 10.16}, 1.088e+04,
+        {18.55, 16.65, 27.88}, {0.04418, -0.2421, 0.2402}, {0.1746, 0.06382, 0.1447},
+        {382.2, 5303, 20.36, 3109},
+        20.32, 0.4629, {{{105.1, 1.567, 9.875}, {642.7, 0.3104, -8.973}, {1560, 0.3468, -1.758}}},
+        9579, 1.026, -7.01};
+    if (voice == kVoiceRhythm) return &rhythm;
     return voice == kVoiceBuzz ? &buzz : voice == kVoiceLead ? &lead : nullptr;
 }
 
@@ -335,9 +343,8 @@ void NamAmpEngine::ToneStack::update(double sr, int voice, const AmpChannelParam
     preBright.setHighShelf(sr, 2600.0, 0.707, brightDb);
 
     // Subtle sub-cleanup HPF before built-in high-gain stages; bypassed (14 Hz) for NAM.
-    // RUST 58 -> 30 Hz: reference RST keeps the 63-125 Hz body on real DI (fixes/pedal-lows.md).
     const double hpfFreq = isNamActive ? 14.0
-                         : (ampChannel == 3 ? 82.0 : (ampChannel == 2 ? 78.0 : (ampChannel == 1 ? 30.0 : 28.0)));
+                         : (ampChannel == 3 ? 82.0 : (ampChannel == 2 ? 78.0 : 28.0));
     preTightHpf.setHPF(sr, drive != nullptr ? drive->inputHpf : hpfFreq, drive != nullptr ? drive->inputHpfQ : 0.707);
 
     if (!std::exchange(rhythmKnobs, !isNamActive && voice == 1) && rhythmKnobs)
@@ -413,7 +420,6 @@ void NamAmpEngine::BuiltinTubeState::reset() noexcept {
     powerLpf.reset();
     voicingLow.reset();
     voicingMid.reset();
-    rstPreHpf.reset();
     driveStages.reset();
     cleanStages.reset();
     lastVoice_ = -1;
@@ -448,19 +454,9 @@ bool NamAmpEngine::BuiltinTubeState::updateVoicing(int voice) noexcept {
     }
     const int ampChannel = voice; // a legacy voice
 
-    // Inter-stage coupling HPF: 95 Hz, RUST 40 Hz (see below).
-    stage1Hpf.setHPF(sr_, ampChannel == 1 ? 40.0 : 95.0, 0.707);
-    if (ampChannel == 1) {
-        // RUST lows vs reference RST (fixes/pedal-lows.md): pre-HPF 30 Hz, stage-1 HPF 40 Hz.
-        // Gain structure (fixes/pedal-rust-cab.md): reference RST rises ~+6 dB/oct up to ~1 kHz at small signal
-        // (55 Hz at -48 dBFS was +16 dB vs the reference). Pre-emphasis before the first stage: 2nd-order HPF 600 Hz
-        // + 25 dB, so quiet notes get the reference tilt while saturated tones stay at the clipper ceiling;
-        // post-clipper bell 100 Hz +7.5 dB brings the music lows back, 550 Hz -5 dB the 250-500 Hz excess.
-        rstPreHpf.setHPF(sr_, 600.0, 0.7);
-        rstPreGain = dbToGain(25.0f);
-        voicingLow.setPeak(sr_, 100.0, 0.7, 7.5);
-        voicingMid.setPeak(sr_, 550.0, 0.7, -5.0);
-    } else if (ampChannel == 3) {
+    // Inter-stage coupling HPF.
+    stage1Hpf.setHPF(sr_, 95.0, 0.707);
+    if (ampChannel == 3) {
         voicingLow.setLowShelf(sr_, 120.0, 0.75, 2.0);
         voicingMid.setPeak(sr_, 780.0, 0.85, -3.5);
     } else {
@@ -504,17 +500,7 @@ float NamAmpEngine::BuiltinTubeState::runStages(float x, int voice, float gain01
     const float sagComp = 1.0f / (1.0f + 0.35f * sagEnv);
 
     float out = 0.0f;
-    if (ampChannel == 1) {
-        // RUST: Aggressive high-gain crunch / tight metal rhythm
-        const float drive1 = 1.2f + gain01 * 15.0f;
-        const float xp = static_cast<float>(run(rstPreHpf, static_cast<double>(x))) * rstPreGain;   // pre-emphasis (see updateVoicing)
-        float s = softTriode(xp * drive1, 0.14f, 0.25f);
-        s = static_cast<float>(run(stage1Hpf, static_cast<double>(s)));
-        s = softTriode(s * (1.5f + gain01 * 5.2f), -0.18f, 0.32f);
-        s = static_cast<float>(run(stage3Lpf, static_cast<double>(s)));
-        s = std::tanh(s * (1.4f + gain01 * 2.4f) * sagComp);
-        out = s * 0.30f;
-    } else if (ampChannel == 3) {
+    if (ampChannel == 3) {
         // BUZZ: Raw, gritty BuzzÖuter alt-metal / punk-metal multi-stage asymmetric saturation
         const float drive1 = 1.6f + gain01 * 20.0f;
         float s = softTriode(x * drive1, 0.20f, 0.34f);
@@ -1769,6 +1755,10 @@ void NamAmpEngine::playVoice(Voice& v, LoadedNam* activeNam, juce::AudioBuffer<f
         v.prevTargetMaster = targetMaster;
         v.gainsValid = true;
     }
+    // RHYTHM fading in from zero starts at its own level: a glide from the louder trim of CLEAN would make the first
+    // edges steeper than the steady ones.
+    if (!runNam && voice == kVoiceRhythm && v.fadeInLeft[0] == crossfadeTotalSamples_)
+        v.masterGain = v.prevTargetMaster = targetMaster;
     // Master: linear in-block ramp of the target from the previous block (step 0 when static -> bit-exact)
     const float masterFrom = v.prevTargetMaster;
     const float masterStep = (targetMaster - masterFrom) / static_cast<float>(numSamples);
