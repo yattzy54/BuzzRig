@@ -14,7 +14,7 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 331** · ✅ 80 · 🟡 213 · 🔄 1 · ➡️ 0 · ⬜ 37 · ⛔ 0
+**Всего 338** · ✅ 81 · 🟡 213 · 🔄 1 · ➡️ 0 · ⬜ 43 · ⛔ 0
 
 ## Сейчас в работе (1)
 
@@ -22,7 +22,7 @@
 |---|---|---|
 | 🔄 [`11-nam-resample`](TASKS.md) | 1.0 R3 | NAM на 44,1 и 96 кГц без потери верха |
 
-## Можно брать по порядку волн (32)
+## Можно брать по порядку волн (31)
 
 | ID | Волна | Задача |
 |---|---|---|
@@ -41,7 +41,6 @@
 | 🟡 [`16-ui-amp-cab`](TASKS.md) | 1.0 U4 | AMP, CAB, IR и восстановление файлов |
 | 🟡 [`16-ui-synth-controls`](TASKS.md) | 1.0 U4 | SYNTH и специальные контролы |
 | 🟡 [`16-ui-verify`](TASKS.md) | 1.0 U5 | Регрессия дизайн-системы |
-| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | 🟡 [`04-chug-meter`](TASKS.md) | 1.0 R4a | Индикация ослабления активного движка TIGHT |
 | 🟡 [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
 | 🟡 [`09-switch`](TASKS.md) | 1.0 R4b | Исключить потерю и повтор атак при Live ↔ HQ |
@@ -92,7 +91,7 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | можно сейчас |
 
-## Ждут зависимости или решения (13)
+## Ждут зависимости или решения (20)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
@@ -103,8 +102,15 @@
 | ⬜ [`22-vst3-sdk`](TASKS.md) | 1.0 R5 | JUCE с VST3 SDK 3.8 или новее | 24-bank |
 | ⬜ [`22-release`](TASKS.md) | 1.0 R5 | финальный прогон | 24-rights!, 24-notices!, 24-names!, 22-host-final!, 22-ab! |
 | ⬜ [`11-cab-impedance`](TASKS.md) | Резерв X3 | Взаимодействие оконечника и нагрузки CAB | 21-amp-dynamics |
+| ⬜ [`11-amp-memory`](TASKS.md) | 1.0 R3 | Сброс огибающей перегруза при переходе через CLEAN | 11-nam-resample |
+| ⬜ [`11-lead-alias`](TASKS.md) | 1.0 R3 | LEAD на Gain 10 без ухудшения алиасинга S9 | 11-amp-memory |
+| ⬜ [`11-clean-range`](TASKS.md) | 1.0 R3 | Отклик CLEAN на сильный вход и педали | 11-lead-alias |
+| ⬜ [`11-amp-apart`](TASKS.md) | 1.0 R3 | Различимость четырёх усилителей после слияния | 11-clean-range |
+| ⬜ [`24-amp-levels`](TASKS.md) | 1.0 R4 | Стереогромкость программ и запас CLEAN с BOOST | 11-amp-apart |
+| ⬜ [`24-boost-tails`](TASKS.md) | 1.0 R4 | Раннее снятие BOOST на затухании | 11-lead-alias |
 | ⬜ [`22-tone-benchmark`](TASKS.md) | 1.0 R5 | Десять сценариев готового звука | 24-bank, 22-host-final |
 | ⬜ [`12-palm-eq-connect`](TASKS.md) | Резерв X2 | Подключение Palm EQ | 12-palm-eq-detect! |
+| ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 | 24-amp-levels |
 | ⬜ [`25-split`](TASKS.md) | 1.5 E1 | Low/High Split для Dual Amp | 21-dual-chain |
 | ⬜ [`16-ui-actions`](TASKS.md) | 1.5 U6 | Действия отдельной педали | 16-ui-history |
 | ⬜ [`16-ui-locks`](TASKS.md) | 1.5 U6 | Блокировка настроек при выборе пресета | 16-ui-history, 24-bank |
@@ -324,16 +330,21 @@
 </details>
 
 <details>
-<summary><b>11 · Amp / Cab</b> — 4/44 готово, 32 частично</summary>
+<summary><b>11 · Amp / Cab</b> — 5/49 готово, 32 частично</summary>
 
 - ✅ `11-cln` — избыток 1 кГц даёт Cab Clean, верх — Cab и Amp вместе; слух пройден, R22: новый кабинет в `11-cln-cab` ([отчёт](iterations/11-cln.md))
 - 🟡 `11-amp-double` — шум фильтров Amp, Reverb, Delay, OD и DRT ниже −120 дБ на заводских ручках; осталось: хост, слух HOT и BUZZ на большом Gain ([отчёт](iterations/11-amp-double.md))
 - 🟡 `11-cln-cab` — новый кабинет Clean в новых проектах и программах 15–17, старые побитно прежние; осталось: слух, хост ([отчёт](iterations/11-cln-cab.md))
 - 🟡 `11-cab-96k` — встроенные кабинеты и свои IR в новых проектах выше 48 кГц как на 48 (на 96 кГц до 0,25 LU), старые побитно; осталось: хост, слух ([отчёт](iterations/11-cab-96k.md))
-- 🟡 `11-amp-voices` — Отзыв владельца и выбор образцов по R103. Осталось сравнение в REAPER после настройки ([отчёт](iterations/11-amp-voices.md))
+- 🟡 `11-amp-voices` — R103, повторная проверка различимости и приёмка в REAPER ([отчёт](iterations/11-amp-voices.md))
 - 🟡 `11-lead-slo` — LEAD по Soldano SLO-100
 - 🟡 `11-rhythm-rectifier` — RHYTHM по MESA DUAL RECTIFIER 2025
 - 🟡 `11-clean-twin` — CLEAN по 1973 Fender Twin Reverb
+- ✅ `11-amp-review` — Офлайн-ревью встроенных усилителей 9b6711e..c80d482 ([отчёт](iterations/11-amp-review.md))
+- ⬜ `11-amp-memory` — Сброс огибающей перегруза при переходе через CLEAN
+- ⬜ `11-lead-alias` — LEAD на Gain 10 без ухудшения алиасинга S9
+- ⬜ `11-clean-range` — Отклик CLEAN на сильный вход и педали
+- ⬜ `11-amp-apart` — Различимость четырёх усилителей после слияния
 - 🟡 `11-buzz-mzero` — BUZZ под MZero Overdrive в новых проектах, старые побитно; осталось: слух, хост, три допуска FAIL ([отчёт](iterations/11-buzz-mzero.md))
 - 🟡 `11-rust` — середина: вне допуска одна треть на B01; верх выше 6 кГц теряет RST; осталось: слух, нужен ли открытый верх ([отчёт](iterations/11-rust.md))
 - ⬜ `11-piezo` — Piezo отдельным путём
@@ -556,7 +567,7 @@
 </details>
 
 <details open>
-<summary><b>24 · MVP и выпуск 1.0</b> — 3/17 готово, 12 частично</summary>
+<summary><b>24 · MVP и выпуск 1.0</b> — 3/19 готово, 12 частично</summary>
 
 - ✅ `24-midi-rt` — длинные MIDI-сообщения в аудиопотоке: 0 выделений, повреждённые CC отброшены ([отчёт](iterations/24-midi-rt.md))
 - 🟡 `24-sections` — у PRE-FX, PITCH, DRIVE и MOD свои выключатели, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-sections.md))
@@ -569,6 +580,8 @@
 - ✅ `24-simple` — SIMPLE / ADVANCED сделан и отменён владельцем (R60), убирает `24-simple-remove` ([отчёт](iterations/24-simple.md))
 - 🟡 `24-simple-remove` — режим SIMPLE убран (R60); осталось: просмотр в хосте ([отчёт](iterations/24-simple-remove.md))
 - 🟡 `24-lead` — BOOST: громкость, гейн и эхо для соло одной кнопкой, по умолчанию выключен, старые проекты побитно; осталось: хост, слух ([отчёт](iterations/24-lead.md))
+- ⬜ `24-amp-levels` — Стереогромкость программ и запас CLEAN с BOOST
+- ⬜ `24-boost-tails` — Раннее снятие BOOST на затухании
 - ✅ `24-legacy-remove` — Убрать поддержку старых проектов (R96)
 - ⬜ `24-bank` — Заводская библиотека 1.0
 - 🟡 `24-rights` — реестр и уведомления готовы, поставка заблокирована; осталось: решение R20 ([отчёт](iterations/24-rights.md))

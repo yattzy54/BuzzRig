@@ -72,8 +72,8 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | 1.0 U5 · приёмка интерфейса | `16-ui-verify` → `16-ui-accept` | — | Матрица одной ревизии и решение владельца |
 | 1.0 R1 · тракт | `10-eq-connect` → `12-eq-position` → `15-radio-int` → `21-sub-block` → `21-sub-oct` → `21-sag` → `21-presence-shape` → `07-drive-chain` → `06-fuzz-controls` | `18-di-labels` → `18-tracker-latency`, `24-rights` | SUB после Cab |
 | 1.0 R2 · модули | `17-glitch-int` → `19-synth-int` → `20-multi-int` → `20-voice-edit` → `20-voice-time` → `25-flanger` → `25-air` → `25-freeze` → `25-cloud` → `26-crush` → `16-creative-live` → `13-fx-tails` → `14-shimmer-freeze` → `16-post-live` | — | Паритет с сателлитами, Synth и Multivoicer по умолчанию выключены; трекер принимается до `22-host-final` (R33) |
-| 1.0 R3 · кабинет | `11-cab-dynamics` → `11-cab-align` → `11-mir-dsp` → `11-mir-ui` → `11-mir-align6` → `11-ir-sphere` → `11-mir-level` → `11-cab-mics` → `11-cab-phase` → `11-cab-blends` → `11-cab-real-ab` → `11-nam-calibration` → `11-nam-resample` → `11-cab-load` → `11-cab-cal` → `11-cab-excursion` → `11-cab-distance` → `11-amp-double` → `11-cln-cab` → `11-cab-96k` → `11-amp-voices` → `11-buzz-mzero` → `11-lead-slo` → `11-rhythm-rectifier` → `11-clean-twin` → `05-pedal-swap` → `05-amp-swap` → `05-nam-pedal-chain` → `11-slot-click` → `24-relink` | — | Шесть IR, старые A/B, перенос файлов и моно проверены |
-| 1.0 R4 · продукт | `24-program-state` → `16-tooltips-fill` → `16-panel-fixes` → `16-gestures` → `24-lead` → `24-bank` → `24-notices` → `24-names` → `16-amp-glass` | — | 30–40 программ, базовые ручки доступны сразу |
+| 1.0 R3 · кабинет | `11-cab-dynamics` → `11-cab-align` → `11-mir-dsp` → `11-mir-ui` → `11-mir-align6` → `11-ir-sphere` → `11-mir-level` → `11-cab-mics` → `11-cab-phase` → `11-cab-blends` → `11-cab-real-ab` → `11-nam-calibration` → `11-nam-resample` → `11-cab-load` → `11-cab-cal` → `11-cab-excursion` → `11-cab-distance` → `11-amp-double` → `11-cln-cab` → `11-cab-96k` → `11-amp-voices` → `11-buzz-mzero` → `11-lead-slo` → `11-rhythm-rectifier` → `11-clean-twin` → `11-amp-memory` → `11-lead-alias` → `11-clean-range` → `11-amp-apart` → `05-pedal-swap` → `05-amp-swap` → `05-nam-pedal-chain` → `11-slot-click` → `24-relink` | — | Шесть IR, старые A/B, перенос файлов и моно проверены |
+| 1.0 R4 · продукт | `24-program-state` → `16-tooltips-fill` → `16-panel-fixes` → `16-gestures` → `24-lead` → `24-amp-levels` → `24-boost-tails` → `24-bank` → `24-notices` → `24-names` → `16-amp-glass` | — | 30–40 программ, базовые ручки доступны сразу |
 | 1.0 R4a · проверка TIGHT | `04-chug-meter` | `04-chug-labels` → `04-chug-chain` | Диагностика и индикация без изменения звука |
 | 1.0 R4b · Transpose | `09-switch` → `09-reset` → `09-switch-cpu` → `09-hq-phase` → `09-hq-stereo` | `09-poly-rt`, `09-ab-click` | PDC при экспорте, атаки и бюджет перехода, строй M4 и чувствительность C2 |
 | 1.0 R5 · выпуск | `22-vst3-sdk` → `22-host-final` → `22-tone-benchmark` → `22-ab` → `22-release` | — | Матрица форматов, права, подпись, слух и решение о выпуске |
@@ -614,6 +614,54 @@ BuzzRig, BuzzRig Transpose и для HQ также PolyShift. Звуковые �
 - Проверка: 44,1/88,2/96 кГц, усилитель и четыре педали, блоки 1–4096, заявленная задержка против измеренной, зеркальные частоты, `--alloc-check`, CPU, повтор `11-nam-calibration.py`.
 - Приёмка: Полосы до 16 кГц в пределах 0,1 дБ от контроля, зеркальные частоты ниже −80 дБ, 48 кГц побитно прежний, рост задержки и CPU записан.
 
+### 11-amp-memory · Сброс огибающей перегруза при переходе через CLEAN
+- Исполнитель: агент, слух — человек
+- Зависит: 11-nam-resample, 11-clean-twin
+- Файлы: src/buzzrig/dsp/NamAmpEngine.{h,cpp}, tests/buzzrig_amp_voices_test.cpp
+- Сделать: По [ревью](iterations/11-amp-review.md) сначала воспроизвести зависимость слабой ноты от сигнала до CLEAN. Исключить сохранение sagEnv через CLEAN. Убрать повторную настройку LPF и неиспользуемый аргумент Bright, сохранив работу Bright через ToneStack.
+- Проверка: BUZZ с тоном и без него → 2 с тишины CLEAN → RHYTHM, LEAD, BUZZ. Добавить короткое переключение под сигналом, reset, bypass, моно/стерео, блоки 1–4096 и 44,1/48/96 кГц. Проверить аллокации и задержку.
+- Приёмка: После длинной тишины разность первых 100 мс ниже −90 дБ относительно контрольной ноты. При постоянном канале BUZZ и NAM побитно совпадают с базой правки. Слух и переключение в REAPER остаются владельцу.
+
+### 11-lead-alias · LEAD на Gain 10 без ухудшения алиасинга S9
+- Исполнитель: агент, слух — человек
+- Зависит: 11-amp-memory, 11-lead-slo
+- Файлы: src/buzzrig/dsp/NamAmpEngine.*, tests/amp_law_common.h, tests/buzzrig_amp_voices_test.cpp
+- Сделать: Закрепить численную базу singing из [ревью](iterations/11-amp-review.md) в регрессионном тесте. Исправить три превышения S9. Старые режимы и миграции не возвращать (R96).
+- Проверка: Синусы −12 dBFS, 997/3109 Гц, Gain 5/10, 44,1/48/96 кГц, вся полоса до Найквиста. Повторить S1–S8 и S11, проверить задержку, сброс, неизменность BUZZ и NAM, настройки Charvel.
+- Приёмка: Все 12 точек не выше базы +0,5 дБ. Сохранены допуски SLO, нет возврата окраски Radio по оценке владельца в хосте.
+
+### 11-clean-range · Отклик CLEAN на сильный вход и педали
+- Исполнитель: агент, слух — человек
+- Зависит: 11-lead-alias, 11-clean-twin
+- Файлы: src/buzzrig/dsp/NamAmpEngine.*, tests/buzzrig_amp_voices_test.cpp, iterations/11-clean-range.md
+- Сделать: Разобрать отклонение от Twin N676 на горячей DI из [ревью](iterations/11-amp-review.md). Разделить сжатие усилителя, вклад фильтров и защиту выхода. До подбора записать рабочий диапазон входа и отложить новые DI.
+- Проверка: Исходный вход, −12 дБ и нормировка пика до −6 dBFS по отдельности. Gain 3/5/8, Bright, OD, BOOST, без CAB и с общим IR. Т1, З1–З3, Д1, П1, А1 и CPU. Для замера самого усилителя оставить запас на выходе.
+- Приёмка: Т1 ≤ 1,5 дБ на каждом контрольном DI в заданном диапазоне. Показать худший случай и результаты за границами диапазона. Владелец проверяет сильный удар, затухание и педали в REAPER.
+
+### 11-amp-apart · Различимость четырёх усилителей после слияния
+- Исполнитель: агент, слух — человек
+- Зависит: 11-clean-range, 11-rhythm-rectifier, 11-amp-voices
+- Файлы: src/buzzrig/dsp/NamAmpEngine.*, tests/buzzrig_amp_voices_test.cpp, iterations/11-amp-apart.md, docs/owner-review/11-amp-voices-UZNAY.md
+- Сделать: По [ревью](iterations/11-amp-review.md) проверить К8 против актуального LEAD. Вернуть тест LEAD–BUZZ на совместное различие тембра и нелинейности. Заранее зафиксировать пороги и разделение выборок. Проверить К4 на новых тонах. По R103 оставить BUZZ неизменным.
+- Проверка: Все шесть пар, Gain 3/5/8, синтетический рифф и независимые DI, без CAB и с общим IR при равной громкости. Повторить К1–К8, аккорды и S1–S6. Не использовать проверочные данные для выбора смеси коэффициентов.
+- Приёмка: Опубликовать результат для каждой пары и каждого допуска. К8 выполняется на объединённом коде. При конфликте R39 с образцами вынести цифры владельцу до изменения критериев. Подготовить новый UZNAY из четырёх каналов, ответ и REAPER оставить владельцу.
+
+### 24-amp-levels · Стереогромкость программ и запас CLEAN с BOOST
+- Исполнитель: агент, слух — человек
+- Зависит: 11-amp-apart, 24-presets, 24-lead
+- Файлы: src/buzzrig/BuzzRigProcessor.cpp, tests/buzzrig_presets_test.cpp, tests/buzzrig_boost_connect_test.cpp, iterations/24-amp-levels.*
+- Сделать: Воспроизвести [таблицу ревью](iterations/11-amp-review.md) и сохранить стереоизмеритель в репозитории. Пересчитать уровни по R29. Раздельно проверить программу 7 с моделью и пустым слотом. Для 2/15/16/17 устранить перегруз с BOOST и без него. Не менять глобальные настройки пользователя.
+- Проверка: Все 18 программ, четыре исходных DI и независимый набор с пиком −6 dBFS. Записать LUFS-I, пик до softClip, true peak, число отсчётов выше 0,89 и работу LIMITER. Сравнить 7 с VA S100 и 8 с NAM/IR. Проверить save → load → save, слоты и A/B.
+- Приёмка: Насыщенные программы в пределах −23,5 ± 0,5 LUFS по стандартному набору, чистые оценены отдельно. На контроле нет выхода за колено защиты и 0 dBTP. У модели в 7 нет необъяснённого сдвига −0,7 LU. Исключения по громкости записаны. Обновить карточки после установки, проверить переходы в REAPER.
+
+### 24-boost-tails · Раннее снятие BOOST на затухании
+- Исполнитель: агент, слух — человек
+- Зависит: 24-lead, 11-lead-alias
+- Файлы: tests/buzzrig_boost_connect_test.cpp, при подтверждённой ошибке src/buzzrig/BuzzRigProcessor.cpp
+- Сделать: Сохранить T1 с паузой 100 мс. По [ревью](iterations/11-amp-review.md) отдельно вернуть снятие через 4096 отсчётов и измерить хвост усилителя до Delay. Проверить, меняет ли снятие BOOST уже записанное эхо.
+- Проверка: 44,1/48/96 кГц, блок 512, Delay включён и выключен. Сравнить с удержанием BOOST и контрольным прогоном без нового входа Delay. Заранее записать допуск на разрыв сигнала.
+- Приёмка: Для изолированного эха разность ≤ 1e-5, ранний переход покрыт тестом на непрерывность и затухание. Владелец проверяет переключение в хосте.
+
 ### 21-amp-dynamics · Реакция усилителя на игру
 - Исполнитель: агент, слух — человек
 - Зависит: 21-nfb, 21-presence-shape
@@ -656,7 +704,7 @@ BuzzRig, BuzzRig Transpose и для HQ также PolyShift. Звуковые �
 
 ### 24-bank · Заводская библиотека 1.0
 - Исполнитель: агент
-- Зависит: 24-t3k-remove, 24-presets, 24-lead, 21-sub-block, 17-glitch-int, 19-synth-int, 20-multi-int, 11-amp-voices, 11-buzz-mzero, 11-cab-blends
+- Зависит: 24-t3k-remove, 24-presets, 24-lead, 21-sub-block, 17-glitch-int, 19-synth-int, 20-multi-int, 11-amp-voices, 11-buzz-mzero, 11-cab-blends, 24-amp-levels
 - Файлы: BuzzRigProcessor.*, BuzzRigEditor.*, ui/, tests/*preset*
 - Сделать: Расширить банк до 30–40 программ, добавить категории, поиск, избранное и примеры SUB, Synth и Creative. Сохранить индексы MVP. Для основных программ указать сценарии из [методики](SOUND_QUALITY.md), сохранить настройки смесей и выделить программы для внешних моделей по R29.
 - Проверка: Повторить протокол 24-presets на чистом профиле, проверить поиск, сохранение избранного и save → load → save текущей версии. По M11 записать LUFS-I, true peak и худший переход внутри категории на независимых DI.
@@ -996,9 +1044,9 @@ BuzzRig, BuzzRig Transpose и для HQ также PolyShift. Звуковые �
 | `20-voice-time` | Слух: переход через унисон, движение DELAY; REAPER. Ручки DETUNE и DELAY голосов в BuzzRig ставит `16-ui-pitch` | [отчёт](iterations/20-voice-time.md) |
 | `18-tracker-latency` | Правило приёмки по p95 найденных нот **не выполнено** (129,7 → 159,5 мс), принято ведущим 24.12.2026: пропусков 14 → 9 из 38, на общих 24 нотах медленнее нет ни одной. Разметка — черновик, 38 нот проверит владелец. Быстрые удары A1 (8 из 15 не найдены), одна новая октавная ошибка, цель 60 мс не достигнута. Слух и REAPER | [отчёт](iterations/18-tracker-latency.md) |
 | `11-nam-calibration` | REAPER и слух: сравнение с официальным NAM на 48 кГц (все ручки AMP на 5, Slim на максимуме), настоящая модель AMP+CAB, стерео. Решение владельца: убрать ли фильтр 14 Гц перед моделью (меняет полосы перегруза до 0,6 дБ на номинальном входе). Допуски не прошли: пик, трети октавы и разность с голой моделью; причины и цифры в отчёте | [отчёт](iterations/11-nam-calibration.md) |
-| `11-lead-slo` | Слух: [слепые тройки](../../owner-review/11-lead-slo.md), ушла ли окраска Radio, сустейн, атака, аккорды; REAPER на Charvel (Gain 3,55, Depth 0, Master 7). LEAD и BUZZ стали ближе: образцы сами похожи | [отчёт](iterations/11-lead-slo.md) |
-| `11-rhythm-rectifier` | Слух: [слепые тройки](../../owner-review/11-rhythm-rectifier.md), атака, разделение нот, низ и паузы после palm mute; REAPER в низком строе. Сравнение с общим IR не делалось | [отчёт](iterations/11-rhythm-rectifier.md) |
-| `11-clean-twin` | Слух: [слепые тройки](../../owner-review/11-clean-twin.md); REAPER: CLEAN на Gain 3, 5, 8, Bright, OD и BOOST. Пики выше прежних, программа Glass Clean из-за этого на 1,4 LU тише. CPU не измерен | [отчёт](iterations/11-clean-twin.md) |
+| `11-lead-slo` | Слух: [слепые тройки](../../owner-review/11-lead-slo.md), ушла ли окраска Radio, сустейн, атака, аккорды; REAPER на Charvel (Gain 3,55, Depth 0, Master 7). [S9 не прошёл](iterations/11-amp-review.md) → `11-lead-alias`, различимость → `11-amp-apart` | [отчёт](iterations/11-lead-slo.md) |
+| `11-rhythm-rectifier` | Слух: [слепые тройки](../../owner-review/11-rhythm-rectifier.md), атака, разделение нот, низ и паузы после palm mute; REAPER в низком строе. Общий IR проверен в [ревью](iterations/11-amp-review.md), К8 после слияния не прошёл → `11-amp-apart` | [отчёт](iterations/11-rhythm-rectifier.md) |
+| `11-clean-twin` | Слух: [слепые тройки](../../owner-review/11-clean-twin.md); REAPER: CLEAN на Gain 3, 5, 8, Bright, OD и BOOST. [CPU и пики](iterations/11-amp-review.md) измерены. Открыты `11-amp-memory`, `11-clean-range` и `24-amp-levels` | [отчёт](iterations/11-clean-twin.md) |
 | `11-cab-blends` | Выбор владельца: [слепые пары](../../owner-review/11-cab-blends.md). Пара SM57 + e906 почти равна одному e906, предложена замена e906 + U87. Настройки для `24-bank` в отчёте; если `11-cab-phase` изменит задержку или полярность, сверить их. С заводскими значениями Cab B (Delay 0,35 мс, другие фильтры) пары теряют в моно до 14,5 дБ около 1–1,3 кГц: учесть в `11-cab-phase` и `24-bank`. REAPER, полные программы | [отчёт](iterations/11-cab-blends.md) |
 | `11-cab-load` | REAPER и слух: DYNAMICS 30/60/100 %, смена Level и числа IR не меняет реакцию | [отчёт](iterations/11-cab-load.md) |
 | `11-cab-phase` | Слух и REAPER: расчётный кабинет вместе с микрофоном; заводская смесь Delay B 0,35 мс против 0 (при 0,35 провал −8…−9 дБ у 0,7–1,3 кГц, решение владельца). Oversized и BuzzOuter с микрофонами вне допуска (до −5,3 дБ в трети октавы); ALIGN на них может портить верх | [отчёт](iterations/11-cab-phase.md) |
@@ -1041,4 +1089,4 @@ BuzzRig, BuzzRig Transpose и для HQ также PolyShift. Звуковые �
 | `24-lead` | REAPER: мышь, автоматизация, MIDI-педаль, смена программы и A/B; слух: `Pitch-listening/24-lead`; место надписи BUZZOUTER / FX. | [отчёт](iterations/24-lead.md) |
 | `11-mir-level` | REAPER: один шаг отмены; слух: поиграть 5 с, MATCH LEVELS, вращать шар. Без игры перед нажатием 2 случая из 30 вне допуска 1 дБ (до 1,42) | [отчёт](iterations/11-mir-level.md) |
 | `11-buzz-mzero` | Слух: `Pitch-listening/11-amp-voices`, набор BUZZ. REAPER: старый и новый проект, A/B, Undo. Условия автора модели (R20). **FAIL**: Б1 на A01, Б2, Б4 | [отчёт](iterations/11-buzz-mzero.md) |
-| `11-amp-voices` | Получен отзыв владельца (R103). Повторное сравнение трёх каналов после настройки по новым образцам. Проверить UZNAY, программы 0, 4 и 11 на BUZZ и 7 с NAM в REAPER. В первом замере не прошли Л2 на Gain 8 и Р3. | [отчёт](iterations/11-amp-voices.md) |
+| `11-amp-voices` | Получен отзыв владельца (R103). Повторное сравнение трёх каналов после настройки по новым образцам. После `11-amp-apart` проверить новый UZNAY, программы 0, 4 и 11 на BUZZ и 7 с NAM в REAPER. В первом замере не прошли Л2 на Gain 8 и Р3. | [отчёт](iterations/11-amp-voices.md) |

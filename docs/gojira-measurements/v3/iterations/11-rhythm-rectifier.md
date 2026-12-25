@@ -1,5 +1,7 @@
 # 11-rhythm-rectifier · RHYTHM по MESA DUAL RECTIFIER 2025
 
+> [Ревью c80d482 от 25.12.2026](11-amp-review.md). К8 против нового LEAD не прошёл. Добавлены независимые DI, общий IR и проверка К4.
+
 База `39492d5`, ветка `v3-11-rhythm-rectifier`, 24–25.12.2026. Решения R103, R39, R97, R96. Предлагаемый статус: **partial** (нет слуха, хоста и сравнения с общим IR).
 
 Занятые файлы: `src/buzzrig/dsp/NamAmpEngine.{h,cpp}`, `tests/buzzrig_amp_voices_test.cpp`, этот отчёт и `11-rhythm-rectifier.json`.
