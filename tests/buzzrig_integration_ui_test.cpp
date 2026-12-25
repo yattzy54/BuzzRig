@@ -4411,6 +4411,8 @@ int main(int argc, char** argv) {
         const int liveLatency = z.getLatencySamples();
         render(z, 2, [&](int block, juce::MidiBuffer& m) { if (block == 0) m.addEvent(cc(22, 127), 0); });
         z.performHousekeeping();
+        render(z, 24); // 09-switch: the PDC follows the hand-over (about 110 ms), not the command
+        z.performHousekeeping();
         check(get(z, P::kPitchHq) > 0.5f && z.getLatencySamples() > liveLatency, "M15 closed window: CC switches HQ and PDC follows",
               juce::String(liveLatency) + " -> " + juce::String(z.getLatencySamples()));
         BuzzRigProcessor fresh;
