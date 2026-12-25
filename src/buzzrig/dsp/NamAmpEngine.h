@@ -224,91 +224,143 @@ private:
         float loudnessScale = 1.0f;
         NamSlotInfo info;
 
-        // Continuous stream converter (01c-nam). JUCE's LagrangeInterpolator consumes input lazily and returns the
-        // number of samples used; the caller must keep the unused tail. The old code re-fed every block from its
-        // start and rounded the per-block output count, which dropped fractions of a sample at each block
-        // boundary (block-size dependent delay and -21..-28 dB residual at 44.1 kHz).
+        // Continuous polyphase windowed-sinc stream converter (11-nam-resample).
+        // Linearly interpolates between kNumPhases adjacent Kaiser-windowed sinc phases
+        // with anti-aliasing cutoff scaling when downsampling (ratio > 1).
+        // Zero allocations during pull(); tables are built in prepareForHost().
+        struct ResamplerTable {
+            static constexpr int kNumPhases = 256;
+            enum class Window { Kaiser, Lanczos };
+
+            int halfTaps = 0;
+            int taps = 0;
+            std::vector<float> coeffs; // (kNumPhases + 1) * taps, row kNumPhases wraps to row 0 shifted by 1
+
+            void build(double ratio, int halfWidthBase = 24, Window window = Window::Kaiser,
+                       double beta = 9.2, double cutoffFrac = 0.85);
+            const float* phaseRow(int phase) const noexcept {
+                return coeffs.data() + static_cast<size_t>(phase) * static_cast<size_t>(taps);
+            }
+        };
+
         struct StreamResampler {
-            juce::LagrangeInterpolator interp;
+            const ResamplerTable* table = nullptr;
             std::vector<float> fifo;
             int count = 0;
-            double pos = 1.0; // mirror of the interpolator's subSamplePos
+            int basePrime = 0;
+            double pos = 0.0;
+            int underruns = 0;
 
-            void prepare(int maxIn) {
-                fifo.assign(static_cast<size_t>(maxIn) + 16, 0.0f);
+            void prepare(int maxIn, const ResamplerTable* tbl) {
+                table = tbl;
+                const int taps = table ? table->taps : 0;
+                basePrime = (taps > 0) ? (taps - 1) : 0;
+                fifo.assign(static_cast<size_t>(std::max(1, maxIn) + taps + 32), 0.0f);
                 reset();
             }
             void reset() noexcept {
-                interp.reset();
-                count = 0;
-                pos = 1.0;
+                count = std::min(basePrime, static_cast<int>(fifo.size()) / 2);
+                pos = 0.0;
                 std::fill(fifo.begin(), fifo.end(), 0.0f);
             }
-            // reset() + prime(primed), but as if the constant x had been streaming through until now. Audio thread too.
-            void settle(float x, int primed) noexcept {
-                reset();
-                std::array<float, 8> in, out; // more than the interpolator remembers; ratio 1 leaves its position alone
-                in.fill(x);
-                interp.process(1.0, in.data(), out.data(), static_cast<int>(in.size()));
+            // reset() + prime(extraZeros), as if the constant x had been streaming through until now. Audio thread too.
+            void settle(float x, int extraZeros) noexcept {
+                const int total = std::min(basePrime + std::max(0, extraZeros), static_cast<int>(fifo.size()) / 2);
+                count = total;
+                pos = 0.0;
                 std::fill(fifo.begin(), fifo.end(), x);
-                prime(primed);
             }
-            void prime(int zeros) noexcept { count = std::min(zeros, static_cast<int>(fifo.size()) / 2); }
+            void prime(int extraZeros) noexcept {
+                count = std::min(basePrime + std::max(0, extraZeros), static_cast<int>(fifo.size()) / 2);
+            }
             void push(const float* in, int n) noexcept {
-                n = std::min(n, static_cast<int>(fifo.size()) - 8 - count);
+                const int maxCopy = static_cast<int>(fifo.size()) - 8 - count;
+                n = std::min(n, std::max(0, maxCopy));
                 if (n > 0) {
                     std::copy(in, in + n, fifo.begin() + count);
                     count += n;
                 }
             }
-            // Input samples a call producing n outputs would consume (same double arithmetic as JUCE).
+            // Input samples a call producing n outputs would consume.
             int needFor(double ratio, int n) const noexcept {
+                if (n <= 0 || !table || table->taps <= 0)
+                    return 0;
                 double p = pos;
-                int need = 0;
-                for (int i = 0; i < n; ++i) {
-                    while (p >= 1.0) { ++need; p -= 1.0; }
+                int consumed = 0;
+                for (int i = 0; i < n - 1; ++i) {
                     p += ratio;
+                    const int step = static_cast<int>(std::floor(p));
+                    consumed += step;
+                    p -= static_cast<double>(step);
                 }
-                return need;
+                return consumed + table->taps;
             }
             // Largest n whose input demand does not exceed what the FIFO holds.
             int availableOutputs(double ratio, int cap) const noexcept {
+                if (!table || table->taps <= 0 || cap <= 0)
+                    return 0;
+                const int taps = table->taps;
+                if (count < taps)
+                    return 0;
                 double p = pos;
-                int need = 0, n = 0;
+                int consumed = 0;
+                int n = 0;
                 while (n < cap) {
-                    int add = 0;
-                    double q = p;
-                    while (q >= 1.0) { ++add; q -= 1.0; }
-                    if (need + add > count) break;
-                    need += add;
-                    p = q + ratio;
+                    if (consumed + taps > count)
+                        break;
                     ++n;
+                    p += ratio;
+                    const int step = static_cast<int>(std::floor(p));
+                    consumed += step;
+                    p -= static_cast<double>(step);
                 }
                 return n;
             }
             // Produce exactly n outputs (zero-extended if the FIFO is short, counted as an underrun).
             void pull(double ratio, float* out, int n) noexcept {
-                if (n <= 0) return;
+                if (n <= 0 || !table || table->taps <= 0)
+                    return;
+                const int taps = table->taps;
                 const int need = needFor(ratio, n);
                 if (need > count) {
                     ++underruns;
                     const int room = static_cast<int>(fifo.size()) - count;
-                    std::fill(fifo.begin() + count, fifo.begin() + count + std::min(need - count, room), 0.0f);
+                    const int fillN = std::min(need - count, std::max(0, room));
+                    if (fillN > 0)
+                        std::fill(fifo.begin() + count, fifo.begin() + count + fillN, 0.0f);
+                    count += fillN;
                 }
-                const int used = interp.process(ratio, fifo.data(), out, n);
+                const int numPhases = ResamplerTable::kNumPhases;
+                const double scaleP = static_cast<double>(numPhases);
                 double p = pos;
+                int consumed = 0;
                 for (int i = 0; i < n; ++i) {
-                    while (p >= 1.0) p -= 1.0;
+                    const double scaled = p * scaleP;
+                    int ph = static_cast<int>(std::floor(scaled));
+                    if (ph < 0) ph = 0;
+                    if (ph >= numPhases) ph = numPhases - 1;
+                    const float frac = static_cast<float>(scaled - static_cast<double>(ph));
+                    const float* h0 = table->phaseRow(ph);
+                    const float* h1 = table->phaseRow(ph + 1);
+                    const float* x = fifo.data() + consumed;
+                    float acc = 0.0f;
+                    for (int k = 0; k < taps; ++k)
+                        acc += x[k] * (h0[k] + frac * (h1[k] - h0[k]));
+                    out[i] = acc;
+
                     p += ratio;
+                    const int step = static_cast<int>(std::floor(p));
+                    consumed += step;
+                    p -= static_cast<double>(step);
                 }
-                pos = p; // same op sequence as interpolateImpl, so this equals the interpolator's subSamplePos
-                const int left = std::max(0, count - used);
-                if (left > 0 && used > 0)
-                    std::copy(fifo.begin() + used, fifo.begin() + used + left, fifo.begin());
+                pos = p;
+                const int left = std::max(0, count - consumed);
+                if (left > 0 && consumed > 0)
+                    std::copy(fifo.begin() + consumed, fifo.begin() + consumed + left, fifo.begin());
                 count = left;
             }
-            int underruns = 0;
         };
+        ResamplerTable upTable, downTable;
         StreamResampler upL, upR;
         StreamResampler downL, downR;
         double resamplerLatency = 0.0;
@@ -321,7 +373,8 @@ private:
         std::vector<double> namIn;
         std::vector<double> namOut;
 
-        static double measureResamplerLatency(double hostSr, double modelSr, int prime);
+        static double measureResamplerLatency(double hostSr, double modelSr, int prime,
+                                              const ResamplerTable& upTbl, const ResamplerTable& downTbl);
         void prepareForHost(double hostSr, int maxBlock);
         // Returns the NAM cores and both stream converters to the state right after prepareForHost (05-nam-reset).
         // Control thread only, while process() is not running: nam::DSP::Reset rebuilds and pre-warms the core and

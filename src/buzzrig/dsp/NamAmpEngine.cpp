@@ -539,13 +539,72 @@ float NamAmpEngine::BuiltinTubeState::settle(int voice, float gain01, bool brigh
 // LoadedNam
 // ============================================================================
 
+namespace {
+double besselI0(double x) noexcept {
+    const double y = 0.25 * x * x;
+    double sum = 1.0;
+    double term = 1.0;
+    for (int k = 1; k < 32; ++k) {
+        term *= y / (static_cast<double>(k) * static_cast<double>(k));
+        sum += term;
+        if (term < 1.0e-15 * sum)
+            break;
+    }
+    return sum;
+}
+
+double sincNorm(double x) noexcept {
+    if (std::abs(x) < 1.0e-12)
+        return 1.0;
+    const double px = juce::MathConstants<double>::pi * x;
+    return std::sin(px) / px;
+}
+} // namespace
+
+void NamAmpEngine::LoadedNam::ResamplerTable::build(double ratio, int halfWidthBase, Window window,
+                                                    double beta, double cutoffFrac) {
+    const double scale = std::max(1.0, ratio);
+    halfTaps = std::max(4, static_cast<int>(std::ceil(static_cast<double>(halfWidthBase) * scale)));
+    taps = 2 * halfTaps;
+    const double fc = 0.5 * cutoffFrac / scale;
+    const double i0Beta = (window == Window::Kaiser) ? besselI0(beta) : 1.0;
+    coeffs.assign(static_cast<size_t>(kNumPhases + 1) * static_cast<size_t>(taps), 0.0f);
+
+    for (int ph = 0; ph <= kNumPhases; ++ph) {
+        const double frac = static_cast<double>(ph) / static_cast<double>(kNumPhases);
+        float* row = coeffs.data() + static_cast<size_t>(ph) * static_cast<size_t>(taps);
+        double sum = 0.0;
+        for (int k = 0; k < taps; ++k) {
+            // Center of impulse response is at input position (halfTaps - 1) + frac.
+            const double t = static_cast<double>(k - (halfTaps - 1)) - frac;
+            const double u = t / static_cast<double>(halfTaps);
+            double w = 0.0;
+            if (std::abs(u) < 1.0) {
+                if (window == Window::Kaiser)
+                    w = besselI0(beta * std::sqrt(std::max(0.0, 1.0 - u * u))) / i0Beta;
+                else
+                    w = sincNorm(u);
+            }
+            const double h = (2.0 * fc * sincNorm(2.0 * fc * t)) * w;
+            row[k] = static_cast<float>(h);
+            sum += h;
+        }
+        if (std::abs(sum) > 1.0e-12) {
+            const float inv = static_cast<float>(1.0 / sum);
+            for (int k = 0; k < taps; ++k)
+                row[k] *= inv;
+        }
+    }
+}
+
 // DC group delay (host samples) of the host -> model -> host converter chain with an identity model,
 // measured on an impulse in 64-sample blocks (centroid of the response). Runs on the loading thread only.
-double NamAmpEngine::LoadedNam::measureResamplerLatency(double hostSr, double modelSr, int prime) {
-    constexpr int kBlock = 64, kBlocks = 24;
+double NamAmpEngine::LoadedNam::measureResamplerLatency(double hostSr, double modelSr, int prime,
+                                                      const ResamplerTable& upTbl, const ResamplerTable& downTbl) {
+    constexpr int kBlock = 64, kBlocks = 64;
     StreamResampler up, down;
-    up.prepare(kBlock);
-    down.prepare(kBlock * 4);
+    up.prepare(kBlock, &upTbl);
+    down.prepare(kBlock * 4, &downTbl);
     down.prime(prime);
     const double upRatio = hostSr / modelSr, downRatio = modelSr / hostSr;
     std::vector<float> in(kBlock, 0.0f), mid(static_cast<size_t>(kBlock * 4), 0.0f);
@@ -587,19 +646,27 @@ void NamAmpEngine::LoadedNam::prepareForHost(double hostSr, int maxBlock) {
     if (dspL) dspL->Reset(runRate, maxRunBlock);
     if (dspR) dspR->Reset(runRate, maxRunBlock);
 
-    // Stream converters: host -> model (up*) and model -> host (down*). The down stage always yields exactly one
-    // host block, so its FIFO is primed with ceil(1 - modelSr/hostSr) zeros: the up stage then always has
-    // produced enough model samples (see 01c-nam.md); no priming when the model rate is higher than the host.
+    // Polyphase windowed-sinc stream converters (11-nam-resample): host -> model (up*) and model -> host (down*).
+    // Kaiser-24 (beta = 9.2, cutoffFrac = 0.85) keeps 0..16 kHz flat (< 0.01 dB) and attenuates aliasing < -90 dB.
     const int maxHostBlock = std::max(1, maxBlock);
-    upL.prepare(maxHostBlock); upR.prepare(maxHostBlock);
-    downL.prepare(maxRunBlock); downR.prepare(maxRunBlock);
     resamplerLatency = 0.0;
     if (needsResample) {
+        const double upRatio = hostSr / modelSr;
         const double downRatio = modelSr / hostSr;
+        upTable.build(upRatio);
+        downTable.build(downRatio);
+        upL.prepare(maxHostBlock, &upTable);
+        upR.prepare(maxHostBlock, &upTable);
+        downL.prepare(maxRunBlock, &downTable);
+        downR.prepare(maxRunBlock, &downTable);
         const int prime = (downRatio < 1.0) ? 1 : 0;
         downL.prime(prime); downR.prime(prime);
         downPrime = prime;
-        resamplerLatency = measureResamplerLatency(hostSr, modelSr, prime);
+        resamplerLatency = measureResamplerLatency(hostSr, modelSr, prime, upTable, downTable);
+    } else {
+        upL.prepare(maxHostBlock, nullptr); upR.prepare(maxHostBlock, nullptr);
+        downL.prepare(maxRunBlock, nullptr); downR.prepare(maxRunBlock, nullptr);
+        downPrime = 0;
     }
 
     resampIn.assign(static_cast<size_t>(maxRunBlock), 0.0f);
@@ -742,7 +809,8 @@ void NamAmpEngine::LoadedNam::processMono(float* data, int numSamples, bool isRi
     const int resampCap = static_cast<int>(resampIn.size());
     if (resampCap <= 0)
         return;
-    const int maxHostChunk = std::max(1, static_cast<int>(upL.fifo.size()) - 16 - 8);
+    const int upTaps = upTable.taps;
+    const int maxHostChunk = std::max(1, static_cast<int>(upL.fifo.size()) - upTaps - 24);
 
     auto& up = isRight ? upR : upL;
     auto& down = isRight ? downR : downL;
