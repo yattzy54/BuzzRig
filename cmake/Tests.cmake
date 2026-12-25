@@ -43,6 +43,7 @@ set(BUZZRIG_TIMEOUT_buzzrig_transpose_parity_test_di 600)
 set(BUZZRIG_TIMEOUT_buzzrig_voice_edit_test 400)          # 60 s
 set(BUZZRIG_TIMEOUT_splice_unison_test 300)               # 44 s
 set(BUZZRIG_TIMEOUT_transpose_m4_test 300)                # 34 s under load
+set(BUZZRIG_TIMEOUT_transpose_track_test 400)             # 53 s
 
 # Tests that run more checks with a DI WAV as argv[1]. The extra run is labelled `di` and is reported as skipped
 # when the file is absent (DI recordings are local and not in Git).

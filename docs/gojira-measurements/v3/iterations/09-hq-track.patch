@@ -1,0 +1,137 @@
+diff --git a/src/dsp/PolyPitchEngine.cpp b/src/dsp/PolyPitchEngine.cpp
+index 77ffe9c..b27dca5 100644
+--- a/src/dsp/PolyPitchEngine.cpp
++++ b/src/dsp/PolyPitchEngine.cpp
+@@ -904,7 +904,9 @@ void PolyPitchEngine::detectAndTrackPeaks(int activeChannels, bool isTransient,
+     }
+ 
+     // 3. Peak-to-peak tracking & synthesis phase accumulation
+-    int prevSearchIdx = 0;
++    if (!isTransient)
++        assignPredecessors();
++
+     for (int p = 0; p < numPeaks_; ++p) {
+         Peak& pk = peaks_[static_cast<size_t>(p)];
+         const float omegaShifted = pk.omega * pitchRatio;
+@@ -920,24 +922,7 @@ void PolyPitchEngine::detectAndTrackPeaks(int activeChannels, bool isTransient,
+             continue;
+         }
+ 
+-        // Match closest peak in previous frame (scales with frequency to track fast guitar bends/vibrato!)
+-        const float matchTol = std::max(1.75f, 0.008f * pk.exactBin);
+-        while (prevSearchIdx < numPrevPeaks_ && prevPeaks_[static_cast<size_t>(prevSearchIdx)].exactBin < pk.exactBin - matchTol) {
+-            ++prevSearchIdx;
+-        }
+-
+-        int bestPrev = -1;
+-        float bestDist = matchTol;
+-        for (int q = prevSearchIdx; q < numPrevPeaks_; ++q) {
+-            const float dist = std::abs(prevPeaks_[static_cast<size_t>(q)].exactBin - pk.exactBin);
+-            if (dist < bestDist) {
+-                bestDist = dist;
+-                bestPrev = q;
+-            }
+-            if (prevPeaks_[static_cast<size_t>(q)].exactBin > pk.exactBin + matchTol)
+-                break;
+-        }
+-
++        const int bestPrev = pk.pred;
+         const bool rearticulated = bestPrev >= 0 && hasPrevFrame_
+                                    && pk.mag > kReartRatio * prevPeaks_[static_cast<size_t>(bestPrev)].mag;
+         if (bestPrev >= 0 && hasPrevFrame_ && !rearticulated) {
+@@ -961,6 +946,62 @@ void PolyPitchEngine::detectAndTrackPeaks(int activeChannels, bool isTransient,
+     }
+ }
+ 
++// Each peak continues the closest peak of the previous frame within a distance that scales with frequency (fast
++// guitar bends and vibrato). 09-hq-track: one predecessor, one successor. When a closer peak takes it, the farther
++// one looks for another predecessor and otherwise starts as a new partial (a merged lobe that splits, a new note).
++void PolyPitchEngine::assignPredecessors() noexcept {
++    for (int q = 0; q < numPrevPeaks_; ++q)
++        prevPeaks_[static_cast<size_t>(q)].heir = -1;
++    for (int p = 0; p < numPeaks_; ++p)
++        peaks_[static_cast<size_t>(p)].pred = -1;
++
++    const auto sameLobe = [this](int a, int b) {
++        return std::abs(peaks_[static_cast<size_t>(a)].exactBin - peaks_[static_cast<size_t>(b)].exactBin) < kSharedLobe;
++    };
++
++    int first = 0; // prevPeaks_ and peaks_ are both sorted by exactBin
++    for (int next = 0; next < numPeaks_; ++next) {
++        const float reach = std::max(1.75f, 0.008f * peaks_[static_cast<size_t>(next)].exactBin);
++        while (first < numPrevPeaks_
++               && prevPeaks_[static_cast<size_t>(first)].exactBin < peaks_[static_cast<size_t>(next)].exactBin - reach)
++            ++first;
++
++        // `p` is the peak looking for a predecessor: `next`, then whoever it displaced. Every displacement brings
++        // a predecessor closer to its owner, so the chain ends.
++        for (int p = next; p >= 0;) {
++            Peak& pk = peaks_[static_cast<size_t>(p)];
++            const float tol = std::max(1.75f, 0.008f * pk.exactBin);
++            int q = first;
++            while (q > 0 && prevPeaks_[static_cast<size_t>(q - 1)].exactBin >= pk.exactBin - tol)
++                --q;
++            int best = -1;
++            float bestDist = tol;
++            for (; q < numPrevPeaks_ && prevPeaks_[static_cast<size_t>(q)].exactBin < pk.exactBin + tol; ++q) {
++                const Peak& cand = prevPeaks_[static_cast<size_t>(q)];
++                const float dist = std::abs(cand.exactBin - pk.exactBin);
++                if (dist >= bestDist || (cand.heir >= 0 && cand.heirDist <= dist && !sameLobe(cand.heir, p)))
++                    continue;
++                bestDist = dist;
++                best = q;
++            }
++            pk.pred = best;
++            if (best < 0)
++                break;
++
++            Peak& taken = prevPeaks_[static_cast<size_t>(best)];
++            const int owner = taken.heir;
++            if (owner >= 0 && taken.heirDist <= bestDist)
++                break; // shares the lobe of the closer owner
++            const int displaced = owner >= 0 && !sameLobe(owner, p) ? owner : -1;
++            taken.heir = p;
++            taken.heirDist = bestDist;
++            if (displaced >= 0)
++                peaks_[static_cast<size_t>(displaced)].pred = -1;
++            p = displaced;
++        }
++    }
++}
++
+ float PolyPitchEngine::peakOnsetOffset(const Peak& pk) const noexcept {
+     if (!reassignValid_)
+         return 0.0f;
+diff --git a/src/dsp/PolyPitchEngine.h b/src/dsp/PolyPitchEngine.h
+index 9f5f7f7..281f642 100644
+--- a/src/dsp/PolyPitchEngine.h
++++ b/src/dsp/PolyPitchEngine.h
+@@ -102,6 +102,9 @@ private:
+         float synthPhase = 0.0f;// accumulated synthesis phase for dominant channel
+         float prevOmegaShifted = 0.0f;
+         float analysisPhase = 0.0f; // phase of the dominant channel at `measBin` in this frame
++        int pred = -1;          // peak of the previous frame the synthesis phase continues from, -1 = none
++        int heir = -1;          // used on the previous frame: the current peak that took it, and how far it is
++        float heirDist = 0.0f;
+     };
+ 
+     struct BiquadHPF {
+@@ -200,6 +203,7 @@ private:
+     bool detectTransient(int activeChannels, float& onsetOffsetSamples);
+     void estimateSpectralEnvelope();
+     void detectAndTrackPeaks(int activeChannels, bool isTransient, float onsetOffset, float pitchRatio);
++    void assignPredecessors() noexcept;
+     void synthesizeShiftedSpectrum(int activeChannels, float pitchRatio, bool sharedMono);
+ 
+     static inline float wrapPhase(float angle) noexcept;
+@@ -317,6 +321,10 @@ private:
+     static constexpr float kAnchorRange = 0.9f;
+     static constexpr float kAnchorWeakRatio = 0.3f; // held bin magnitude against the current maximum
+ 
++    // 09-hq-track: two peaks closer than this (in FFT bins) are one lobe and may continue the same predecessor;
++    // farther apart, a predecessor goes to the closer one only. Picked on the synthetic cases of transpose_track_test.
++    static constexpr float kSharedLobe = 1.25f;
++
+     // Phase is only ever read at peak bins (a few hundred of thousands), so it is computed on demand.
+     static float binPhase(const std::vector<float>& re, const std::vector<float>& im, int bin) noexcept {
+         return std::atan2(im[static_cast<size_t>(bin)], re[static_cast<size_t>(bin)]);
