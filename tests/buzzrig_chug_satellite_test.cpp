@@ -40,6 +40,20 @@ static void setCustom(juce::AudioProcessorValueTreeState& a) {
     setPlain(a, "bypass", 1);
 }
 
+// Processes `in` (both channels) in 64-sample blocks and returns the left output.
+static std::vector<float> render(ChugSatelliteProcessor& p, const std::vector<float>& in) {
+    std::vector<float> out;
+    juce::MidiBuffer midi;
+    for (size_t pos = 0; pos < in.size(); pos += 64) {
+        const int n = static_cast<int>(std::min<size_t>(64, in.size() - pos));
+        juce::AudioBuffer<float> buf(2, n);
+        for (int ch = 0; ch < 2; ++ch) buf.copyFrom(ch, 0, in.data() + pos, n);
+        p.processBlock(buf, midi);
+        out.insert(out.end(), buf.getReadPointer(0), buf.getReadPointer(0) + n);
+    }
+    return out;
+}
+
 int main(int argc, char** argv) { // optional argv[1]: directory for PNG snapshots of the editor
     juce::ScopedJuceInitialiser_GUI init;
     const juce::File shots = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
@@ -165,6 +179,80 @@ int main(int argc, char** argv) { // optional argv[1]: directory for PNG snapsho
         check(finite, "output finite with Chug 100 %");
         setPlain(p.getValueTreeState(), "bypass", 1);
         check(p.getLatencySamples() == 0, "PDC unchanged by Bypass");
+    }
+
+    // ---- 6. Output does not depend on how long the instance processed digital silence before the signal (04-chug-coverage)
+    {
+        std::vector<float> sig(48000);
+        for (size_t i = 0; i < sig.size(); ++i)
+            sig[i] = 0.3f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * 61.74 * static_cast<double>(i + 1) / 48000.0));
+        auto make = [] {
+            auto p = std::make_unique<ChugSatelliteProcessor>();
+            p->setPlayConfigDetails(2, 2, 48000.0, 64);
+            p->prepareToPlay(48000.0, 64);
+            setPlain(p->getValueTreeState(), "chug", 100);
+            return p;
+        };
+        auto fresh = make();
+        const auto ref = render(*fresh, sig);
+        for (const int preroll : {0, 1, 58, 64, 1000, 24000, 48007}) {
+            auto p = make();
+            render(*p, std::vector<float>(static_cast<size_t>(preroll), 0.0f));
+            const auto out = render(*p, sig);
+            float d = 0.0f;
+            for (size_t i = 0; i < sig.size(); ++i) d = std::max(d, std::abs(out[i] - ref[i]));
+            check(d <= 1e-6f, "same output after " + std::to_string(preroll) + " samples of silent pre-roll", std::to_string(d));
+        }
+    }
+
+    // ---- 7. Editor: four knobs evenly spread; opening, reopening and loading a state write nothing (04-chug-coverage) --------
+    {
+        ChugSatelliteProcessor p;
+        setCustom(p.getValueTreeState());
+        std::unique_ptr<juce::AudioProcessorEditor> ed;
+        buzzrig::satellite::ChugSatelliteEditor* editor = nullptr;
+        auto pump = [] { CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false); };
+        auto state = [&] { juce::MemoryBlock b; p.getStateInformation(b); return b; };
+        auto open = [&] {
+            ed.reset();
+            ed.reset(p.createEditor());
+            editor = dynamic_cast<buzzrig::satellite::ChugSatelliteEditor*>(ed.get());
+            pump();
+        };
+        auto layout = [&] {
+            std::vector<juce::Slider*> knobs;
+            for (auto* child : editor->getChildren())
+                if (auto* k = dynamic_cast<juce::Slider*>(child); k != nullptr && k->isVisible()) knobs.push_back(k);
+            bool ok = knobs.size() == 4;
+            const int cell = (editor->getWidth() - 40) / 4;
+            for (size_t i = 0; ok && i < knobs.size(); ++i)
+                ok = knobs[i]->getX() == 20 + static_cast<int>(i) * cell && knobs[i]->getWidth() == cell;
+            return ok;
+        };
+        auto before = state();
+        open();
+        check(layout() && state() == before, "open: four knobs evenly spread, the state is unchanged");
+        open();
+        check(layout() && state() == before, "reopen: the same");
+        ChugSatelliteProcessor other;
+        setPlain(other.getValueTreeState(), "chug", 21);
+        setPlain(other.getValueTreeState(), "low_cut", 190);
+        juce::MemoryBlock loaded;
+        other.getStateInformation(loaded);
+        p.setStateInformation(loaded.getData(), static_cast<int>(loaded.getSize()));
+        pump();
+        check(layout() && state() == loaded && std::abs(editor->slider(0).getValue() - 21.0) < 1e-6
+                  && std::abs(editor->slider(1).getValue() - 190.0) < 1e-6,
+              "state loaded into the open window: knobs show it, nothing is rewritten");
+        // An incomplete state: the missing parameters keep their values, the window stays whole.
+        auto xml = ChugSatelliteProcessor::getXmlFromBinary(loaded.getData(), static_cast<int>(loaded.getSize()));
+        if (xml != nullptr) xml->deleteAllChildElements();
+        juce::MemoryBlock empty;
+        if (xml != nullptr) juce::AudioProcessor::copyXmlToBinary(*xml, empty);
+        p.setStateInformation(empty.getData(), static_cast<int>(empty.getSize()));
+        pump();
+        check(xml != nullptr && layout(), "incomplete state loaded into the open window");
+        ed.reset();
     }
 
     std::cout << "\n" << g_pass << " passed, " << g_fail << " failed\n";

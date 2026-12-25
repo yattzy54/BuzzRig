@@ -74,7 +74,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | 1.0 R2 · модули | `17-glitch-int` → `19-synth-int` → `20-multi-int` → `20-voice-edit` → `20-voice-time` → `25-flanger` → `25-air` → `25-freeze` → `25-cloud` → `26-crush` → `16-creative-live` → `13-fx-tails` → `14-shimmer-freeze` → `16-post-live` | — | Паритет с сателлитами, Synth и Multivoicer по умолчанию выключены; трекер принимается до `22-host-final` (R33) |
 | 1.0 R3 · кабинет | `11-cab-dynamics` → `11-cab-align` → `11-mir-dsp` → `11-mir-ui` → `11-mir-align6` → `11-ir-sphere` → `11-mir-level` → `11-cab-mics` → `11-cab-phase` → `11-cab-blends` → `11-cab-real-ab` → `11-nam-calibration` → `11-nam-resample` → `11-cab-load` → `11-cab-cal` → `11-cab-excursion` → `11-cab-distance` → `11-amp-double` → `11-cln-cab` → `11-cab-96k` → `11-amp-voices` → `11-buzz-mzero` → `11-lead-slo` → `11-rhythm-rectifier` → `11-clean-twin` → `05-pedal-swap` → `05-amp-swap` → `05-nam-pedal-chain` → `11-slot-click` → `24-relink` | — | Шесть IR, старые A/B, перенос файлов и моно проверены |
 | 1.0 R4 · продукт | `24-program-state` → `16-tooltips-fill` → `16-panel-fixes` → `16-gestures` → `24-lead` → `24-legacy-remove` → `24-bank` → `24-notices` → `24-names` → `16-amp-glass` | — | 30–40 программ, базовые ручки доступны сразу |
-| 1.0 R4a · проверка TIGHT | `04-chug-meter` → `04-chug-coverage` → `04-chug-cleanup` | `04-chug-labels` → `04-chug-chain` | Диагностика и индикация без изменения звука |
+| 1.0 R4a · проверка TIGHT | `04-chug-meter` → `04-chug-cleanup` | `04-chug-labels` → `04-chug-chain` | Диагностика и индикация без изменения звука |
 | 1.0 R4b · Transpose | `09-pdc` → `09-switch` → `09-reset` → `09-low-out` → `09-switch-cpu` → `09-hq-phase` → `09-hq-stereo` | `09-poly-rt`, `09-ab-click` | PDC при экспорте, атаки и бюджет перехода, строй M4 и чувствительность C2 |
 | 1.0 R5 · выпуск | `22-vst3-sdk` → `22-host-final` → `22-tone-benchmark` → `22-ab` → `22-release` | — | Матрица форматов, права, подпись, слух и решение о выпуске |
 | 1.5 E1 · усиление | `21-dual-chain` → `25-split` → `11-nam-amp` → `07-nam-capture` → `21-hm2` → `21-hm2-fit` → `21-amp-dynamics` → `11-cab-capture` → `11-cab-motor` → `11-cab-positions` | `11-cab-drive-ab` | Обе ветви выровнены, модели выбираются из локальной библиотеки |
@@ -459,14 +459,6 @@ BuzzRig, BuzzRig Transpose и для HQ также PolyShift. Звуковые �
 [офлайн-опыты](iterations/04-chug-protocol.md) без изменения звука плагина.
 Эксперименты X4 не регистрируют параметры и не меняют заводские настройки.
 
-
-### 04-chug-coverage · Вернуть проверки CHUG после удаления Sub Mix
-- Исполнитель: агент
-- Зависит: 04-chug-reset
-- Файлы: `tests/buzzrig_chug_satellite_test.cpp`, `tests/buzzrig_chug_shell_test.cpp`, `tests/buzzrig_integration_ui_test.cpp`.
-- Сделать: адаптировать проверки из родителя aac01c1. Сравнить выход сателлита после 0/1/58/64/1000/24000/48007 отсчётов тишины. В обоих редакторах проверить четыре ручки, равномерность размещения и неизменность состояния при открытии, повторном открытии и загрузке при открытом окне. Проверить PDC при возврате посреди перехода.
-- Проверка: три указанных теста с состоянием текущей версии, save → load → save и неполным состоянием. Не возвращать Sub Mix и требования к старым проектам.
-- Приёмка: выход после тишины совпадает в пределах 1e−6, открытие не пишет параметры, загруженные значения видны, PDC неизменна в обе стороны.
 
 ### 04-chug-cleanup · Убрать остатки встроенного саба
 - Исполнитель: агент

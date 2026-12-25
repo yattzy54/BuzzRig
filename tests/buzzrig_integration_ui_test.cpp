@@ -3465,6 +3465,65 @@ int main(int argc, char** argv) {
         }
     }
 
+    // ---------------- TIGHT Advanced: four knobs, nothing written by the window (04-chug-coverage) ----------------
+    {
+        BuzzRigProcessor proc;
+        prepare(proc);
+        std::unique_ptr<BuzzRigEditor> editor;
+        auto pump = [] { CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false); };
+        auto show = [&] {
+            firstOf<Nav>(*editor)->onSelectTab(Nav::PreFx);
+            tick(*editor);
+            pump();
+        };
+        auto open = [&] {
+            editor.reset();
+            editor = std::make_unique<BuzzRigEditor>(proc);
+            editor->setVisible(true);
+            show();
+        };
+        const char* ids[] = {P::kChugAdvChug, P::kChugAdvTrim, P::kChugAdvLowCut, P::kChugAdvFocus};
+        // All four shown, inside their card, clear of each other; the Legacy knob is away and there is no Sub Mix.
+        auto layout = [&] {
+            std::vector<juce::Component*> knobs;
+            for (auto* id : ids) {
+                auto* k = byId(*editor, id);
+                if (k == nullptr || !k->isVisible()) return false;
+                knobs.push_back(k);
+            }
+            for (size_t a = 0; a < knobs.size(); ++a) {
+                if (knobs[a]->getParentComponent() != knobs[0]->getParentComponent()
+                    || !knobs[a]->getParentComponent()->getLocalBounds().contains(knobs[a]->getBounds())) return false;
+                for (size_t b = a + 1; b < knobs.size(); ++b)
+                    if (knobs[a]->getBounds().intersects(knobs[b]->getBounds())) return false;
+            }
+            auto* legacy = byId(*editor, P::kChug);
+            return (legacy == nullptr || !legacy->isVisible()) && byId(*editor, "chugAdv_sub_mix") == nullptr;
+        };
+        auto shown = [&](float lowCut) {
+            auto* k = dynamic_cast<juce::Slider*>(byId(*editor, P::kChugAdvLowCut));
+            return k != nullptr && std::abs(k->getValue() - static_cast<double>(lowCut)) < 1e-3;
+        };
+        set(proc, P::kChugAdvEngine, 1.0f);
+        set(proc, P::kChugAdvLowCut, 131.0f);
+        const auto before = stateOf(proc);
+        open();
+        check(layout() && shown(131.0f) && stateOf(proc) == before, "CA1 TIGHT Advanced: four knobs, opening writes nothing");
+        open();
+        check(layout() && shown(131.0f) && stateOf(proc) == before, "CA2 the same after reopening");
+        BuzzRigProcessor other;
+        prepare(other);
+        set(other, P::kChugAdvEngine, 1.0f);
+        set(other, P::kChugAdvLowCut, 190.0f);
+        juce::MemoryBlock block;
+        other.getStateInformation(block);
+        proc.setStateInformation(block.getData(), static_cast<int>(block.getSize()));
+        show();
+        const auto loaded = stateOf(proc);
+        show();
+        check(layout() && shown(190.0f) && stateOf(proc) == loaded, "CA3 a state loaded into the open window is shown and stays as it is");
+    }
+
     // ---------------- window scale ----------------
     {
         BuzzRigProcessor proc;

@@ -466,6 +466,10 @@ int main(int argc, char** argv) {
         const int during = feed(7), after = feed(1); // 448 and 512 of 480 samples
         check(during == legacy && after == legacy, "engine switch: the PDC does not change",
               std::to_string(legacy) + " / " + std::to_string(during) + " / " + std::to_string(after));
+        setPlain(bz.getAPVTS(), P::kChugAdvEngine, 0);
+        const int back = feed(3);                       // turned around half way
+        setPlain(bz.getAPVTS(), P::kChugAdvEngine, 1);
+        check(back == legacy && feed(3) == legacy, "engine switch: the PDC stays when the switch is taken back half way");
     }
 
     // ---- 6. No level hole during the switch (04-chug-fade) -------------------------------------------------------------
