@@ -1,0 +1,28 @@
+# X5 (09-hq-low / e31dcff) reproduction results
+# Base: 5307965 (09-low-out working tree, exact PolyPitchEngine.{h,cpp} from 5307965)
+# Experiment: e31dcff (reproducible via 09-hq-low-x5.patch)
+# Settings: macOS arm64, clang++ -std=c++20 -O3, Accelerate, Ultra, Formant 0.35, Transient 0.88, 48 kHz, block 256, stereo R=0.85*L
+
+## e31dcff (with X5 patch)
+[e31dcff] a=0.20 m=5.0 Hz | pairHops=1045 | f0=-20.07 dBFS | +m=-41.84 -m=-41.08 +2m=-63.39 | +7.49=-34.53 -7.49=-44.45 | max(6..12)=-34.51 @+7.50 Hz | hashL=b88aea333fa85641 hashR=126730fad9caf106
+[e31dcff] a=0.45 m=7.0 Hz | pairHops=82 | f0=-22.13 dBFS | +m=-26.70 -m=-36.55 +2m=-32.78 | +7.49=-55.10 -7.49=-51.85 | max(6..12)=-26.70 @+7.00 Hz | hashL=8fc8b7bbd23bb018 hashR=d4bc7c3e0322a608
+[e31dcff] 82+89 Hz st=+7 | pairHops=857 | t1=-21.45 dBFS (peak -21.45 dBFS, -0.0 ct) | t2=-21.50 dBFS (peak -21.50 dBFS, -0.0 ct) | hashL=3d529d8f3c0cc12f
+[e31dcff] 82+89 Hz st=-5 | pairHops=857 | t1=-21.62 dBFS (peak -21.62 dBFS, +0.0 ct) | t2=-21.45 dBFS (peak -21.45 dBFS, -0.0 ct) | hashL=e8170cf1f06337c4
+[e31dcff] 94+101 Hz st=+7 | pairHops=857 | t1=-21.41 dBFS (peak -21.41 dBFS, -0.0 ct) | t2=-21.54 dBFS (peak -21.54 dBFS, -0.0 ct) | hashL=b9bfe07d055f96d0
+[e31dcff] steady 82 Hz st=+7 | pairHops=0 | target=-20.00 dBFS | hashL=ba5ad04a39d4e17f hashR=26e20b1acb6ce000
+
+## 5307965 (without X5 patch)
+[5307965] a=0.20 m=5.0 Hz | pairHops=0 | f0=-20.10 dBFS | +m=-33.87 -m=-50.93 +2m=-55.15 | +7.49=-120.88 -7.49=-132.75 | max(6..12)=-55.15 @+10.00 Hz | hashL=e89e59c6952e2f96 hashR=67c4af10136dcf17
+[5307965] a=0.45 m=7.0 Hz | pairHops=0 | f0=-21.00 dBFS | +m=-26.96 -m=-46.25 +2m=-34.35 | +7.49=-64.47 -7.49=-60.17 | max(6..12)=-26.96 @+7.00 Hz | hashL=848b2d9acd391e96 hashR=87e2b8865a420e8d
+[5307965] 82+89 Hz st=+7 | pairHops=0 | t1=-35.79 dBFS (peak -19.69 dBFS, +18.2 ct) | t2=-47.88 dBFS (peak -24.56 dBFS, -26.2 ct) | hashL=75782ca111b10bce
+[5307965] 82+89 Hz st=-5 | pairHops=0 | t1=-24.82 dBFS (peak -23.63 dBFS, +30.7 ct) | t2=-35.75 dBFS (peak -25.58 dBFS, +48.6 ct) | hashL=930263c79dccb325
+[5307965] 94+101 Hz st=+7 | pairHops=0 | t1=-27.01 dBFS (peak -19.42 dBFS, +7.4 ct) | t2=-63.37 dBFS (peak -47.65 dBFS, -19.6 ct) | hashL=d01acc603713ab2c
+[5307965] steady 82 Hz st=+7 | pairHops=0 | target=-20.00 dBFS | hashL=ba5ad04a39d4e17f hashR=26e20b1acb6ce000
+
+## 09-low-out working tree (verified bit-identical to 5307965)
+[09-low-out] a=0.20 m=5.0 Hz | pairHops=0 | f0=-20.10 dBFS | +m=-33.87 -m=-50.93 +2m=-55.15 | +7.49=-120.88 -7.49=-132.75 | max(6..12)=-55.15 @+10.00 Hz | hashL=e89e59c6952e2f96 hashR=67c4af10136dcf17
+[09-low-out] a=0.45 m=7.0 Hz | pairHops=0 | f0=-21.00 dBFS | +m=-26.96 -m=-46.25 +2m=-34.35 | +7.49=-64.47 -7.49=-60.17 | max(6..12)=-26.96 @+7.00 Hz | hashL=848b2d9acd391e96 hashR=87e2b8865a420e8d
+[09-low-out] 82+89 Hz st=+7 | pairHops=0 | t1=-35.79 dBFS (peak -19.69 dBFS, +18.2 ct) | t2=-47.88 dBFS (peak -24.56 dBFS, -26.2 ct) | hashL=75782ca111b10bce
+[09-low-out] 82+89 Hz st=-5 | pairHops=0 | t1=-24.82 dBFS (peak -23.63 dBFS, +30.7 ct) | t2=-35.75 dBFS (peak -25.58 dBFS, +48.6 ct) | hashL=930263c79dccb325
+[09-low-out] 94+101 Hz st=+7 | pairHops=0 | t1=-27.01 dBFS (peak -19.42 dBFS, +7.4 ct) | t2=-63.37 dBFS (peak -47.65 dBFS, -19.6 ct) | hashL=d01acc603713ab2c
+[09-low-out] steady 82 Hz st=+7 | pairHops=0 | target=-20.00 dBFS | hashL=ba5ad04a39d4e17f hashR=26e20b1acb6ce000

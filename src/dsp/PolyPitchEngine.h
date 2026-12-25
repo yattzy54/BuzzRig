@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <complex>
 #include <cstdint>
 #include <vector>
 
@@ -82,8 +81,6 @@ public:
      */
     void setDualMonoShortcut(bool enabled) noexcept { dualMonoShortcut_ = enabled; }
     uint64_t getSharedHopCount() const noexcept { return sharedHopCount_; }
-    // Hops in which the two-partial model (09-hq-low) rendered at least one pair.
-    uint64_t getLowPairHopCount() const noexcept { return lowPairHopCount_; }
 
     // Lightweight telemetry for GUI visualization (lock-free friendly snapshot)
     float getLastTransientActivity() const noexcept { return lastTransientActivity_; }
@@ -324,37 +321,6 @@ private:
     static float binPhase(const std::vector<float>& re, const std::vector<float>& im, int bin) noexcept {
         return std::atan2(im[static_cast<size_t>(bin)], re[static_cast<size_t>(bin)]);
     }
-
-    // Two close low partials (09-hq-low, Ultra only). 5 .. 15 Hz apart they merge into one lobe of the frame, which
-    // rigid translation cannot shift correctly. Over the last hops a bin of such a lobe obeys
-    // X(m) = c1 X(m - D) + c2 X(m - 2 D), whose roots are the two frequencies. While that model and the current frame
-    // agree, both partials are taken out of the spectrum and written back, each at its own shifted frequency.
-    using Cplx = std::complex<float>;
-    static constexpr int kLowBins = 64;    // bins kept: up to kLowMaxHz at any sample rate from 44.1 kHz
-    static constexpr int kLowHistory = 64; // hops kept, >= kLowFitHops + 2 * kLowDelayHops
-    static constexpr int kLowFitHops = 48;
-    static constexpr int kLowDelayHops = 4;
-    static constexpr int kMaxLowPairs = 4;
-    static constexpr float kLowMinHz = 45.0f, kLowMaxHz = 200.0f;
-    struct LowPair {
-        float f[2] = {0.0f, 0.0f};     // bins
-        float theta[2] = {0.0f, 0.0f}; // rotation applied to each partial
-        int count = 0;                 // consecutive hops with the same two frequencies
-        bool seen = false;
-    };
-    static constexpr int kLowConfirmHops = 8;
-    std::array<std::vector<Cplx>, kMaxChannels> lowHistory_; // kLowHistory x kLowBins
-    std::array<std::vector<float>, kMaxChannels> restRe_, restIm_; // spectrum without the modelled partials
-    std::array<LowPair, kMaxLowPairs> lowPairs_{};
-    int lowPos_ = 0, lowCount_ = 0;
-    uint64_t lowPairHopCount_ = 0;
-
-    Cplx windowTransform(float deltaBins) const noexcept;
-    bool solveLowPair(int ch, const float f[2], Cplx amp[2], float& residual) const noexcept;
-    bool fitLowFrequencies(int activeChannels, int bin, float f[2]) const noexcept;
-    void trackLowPairs(int activeChannels);
-    bool renderLowPairs(int builtChannels, float pitchRatio);
-    float formantGainFor(int srcBin, int dstBin) const noexcept;
 
     // Post-processing DC / sub-rumble filter on wet path
     std::array<BiquadHPF, kMaxChannels> wetHpf_;

@@ -1,0 +1,742 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 342bad8..e93e145 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1459,6 +1459,8 @@ target_link_libraries(transpose_anchor_test PRIVATE polypitch_dsp)
+ # 09-hq-track: which previous peak each HQ peak takes its synthesis phase from (journal outside the callback).
+ add_executable(transpose_track_test tests/transpose_track_test.cpp)
+ target_link_libraries(transpose_track_test PRIVATE polypitch_dsp)
++add_executable(transpose_low_pair_test tests/transpose_low_pair_test.cpp)
++target_link_libraries(transpose_low_pair_test PRIVATE polypitch_dsp)
+ 
+ # CTest: registers every test target above (keep this last).
+ include(cmake/Tests.cmake)
+diff --git a/src/dsp/PolyPitchEngine.cpp b/src/dsp/PolyPitchEngine.cpp
+index 77ffe9c..e868e68 100644
+--- a/src/dsp/PolyPitchEngine.cpp
++++ b/src/dsp/PolyPitchEngine.cpp
+@@ -24,6 +24,35 @@ inline int sampleRateMultiple(double sampleRate) noexcept { return sampleRate >
+ inline int fftSizeFor(double sampleRate, QualityMode mode) noexcept {
+     return (mode == QualityMode::Ultra ? 8192 : 4096) * sampleRateMultiple(sampleRate);
+ }
++// DTFT of the Ultra analysis window around its phase origin, -kWindowSpan .. +kWindowSpan bins, for N = 8192. The
++// 16384 window of high sample rates has the same shape, so its transform in bins is this one times two. Built once per
++// process by the first prepare(), never on the audio thread.
++constexpr int kWindowSpan = 10;
++constexpr int kWindowSteps = 64; // table points per bin
++constexpr int kWindowTableFft = 8192;
++using WindowTable = std::array<std::complex<float>, 2 * kWindowSpan * kWindowSteps + 2>;
++
++const WindowTable& ultraWindowTable() {
++    static const WindowTable table = [] {
++        AsymmetricWindow w;
++        w.build(kWindowTableFft, 1024);
++        constexpr double twoPi = 6.283185307179586476925286766559;
++        WindowTable t{};
++        for (size_t i = 0; i < t.size(); ++i) {
++            const double d = static_cast<double>(i) / kWindowSteps - kWindowSpan;
++            std::complex<double> osc = std::polar(1.0, twoPi * d * w.phaseOrigin / kWindowTableFft);
++            const std::complex<double> step = std::polar(1.0, -twoPi * d / kWindowTableFft);
++            std::complex<double> sum = 0.0;
++            for (float wa : w.analysis) {
++                sum += osc * static_cast<double>(wa);
++                osc *= step;
++            }
++            t[i] = {static_cast<float>(sum.real()), static_cast<float>(sum.imag())};
++        }
++        return t;
++    }();
++    return table;
++}
+ } // namespace
+ 
+ void PolyPitchEngine::BiquadHPF::configure(double sampleRate, double cutoffHz) {
+@@ -212,6 +241,12 @@ void PolyPitchEngine::buildFormantBands() {
+ void PolyPitchEngine::prepare(double sampleRate, int numChannels, QualityMode mode) {
+     numChannels_ = std::clamp(numChannels, 1, kMaxChannels);
+     params_.mode = mode;
++    ultraWindowTable(); // built here, so that the audio thread only reads it
++    for (size_t ch = 0; ch < kMaxChannels; ++ch) {
++        lowHistory_[ch].assign(static_cast<size_t>(kLowHistory * kLowBins), Cplx{});
++        restRe_[ch].assign(static_cast<size_t>(kMaxBins), 0.0f);
++        restIm_[ch].assign(static_cast<size_t>(kMaxBins), 0.0f);
++    }
+     // RealFFT::resize does nothing for an unchanged size.
+     fftBank_[0].resize(fftSizeFor(std::max(sampleRate, 8000.0), QualityMode::Balanced));
+     fftBank_[1].resize(fftSizeFor(std::max(sampleRate, 8000.0), QualityMode::Ultra));
+@@ -245,6 +280,9 @@ void PolyPitchEngine::reset() {
+     numPeaks_ = 0;
+     numPrevPeaks_ = 0;
+     hasPrevFrame_ = false;
++    lowPairs_ = {};
++    lowPos_ = 0;
++    lowCount_ = 0;
+     runningFluxEma_ = 0.0f;
+     prevFormantEnergyScale_ = 1.0f;
+     supportTargetEma_ = 0.0;
+@@ -987,6 +1025,222 @@ float PolyPitchEngine::peakOnsetOffset(const Peak& pk) const noexcept {
+     return static_cast<float>(lo - n0);
+ }
+ 
++PolyPitchEngine::Cplx PolyPitchEngine::windowTransform(float deltaBins) const noexcept {
++    const float x = (deltaBins + static_cast<float>(kWindowSpan)) * kWindowSteps;
++    if (!(x >= 0.0f) || x >= static_cast<float>(2 * kWindowSpan * kWindowSteps))
++        return {};
++    const WindowTable& t = ultraWindowTable();
++    const int i = static_cast<int>(x);
++    const float frac = x - static_cast<float>(i);
++    return (t[static_cast<size_t>(i)] * (1.0f - frac) + t[static_cast<size_t>(i + 1)] * frac)
++           * (static_cast<float>(fftSize_) / kWindowTableFft);
++}
++
++// Least squares X(k) = a0 W(k - f0) + a1 W(k - f1) on the bins of the two partials in the current frame.
++bool PolyPitchEngine::solveLowPair(int ch, const float f[2], Cplx amp[2], float& residual) const noexcept {
++    const float* re = specRe_[static_cast<size_t>(ch)].data();
++    const float* im = specIm_[static_cast<size_t>(ch)].data();
++    const int lo = std::max(1, static_cast<int>(f[0]) - 1);
++    const int hi = static_cast<int>(f[1]) + 2;
++    float g00 = 0.0f, g11 = 0.0f, energy = 0.0f;
++    Cplx g01{}, b0{}, b1{};
++    for (int k = lo; k <= hi; ++k) {
++        const Cplx w0 = windowTransform(static_cast<float>(k) - f[0]);
++        const Cplx w1 = windowTransform(static_cast<float>(k) - f[1]);
++        const Cplx x(re[k], im[k]);
++        g00 += std::norm(w0);
++        g11 += std::norm(w1);
++        g01 += std::conj(w0) * w1;
++        b0 += std::conj(w0) * x;
++        b1 += std::conj(w1) * x;
++        energy += std::norm(x);
++    }
++    const float det = g00 * g11 - std::norm(g01);
++    if (!(det > 1e-6f * g00 * g11) || !(energy > 1e-12f))
++        return false;
++    amp[0] = (g11 * b0 - g01 * b1) / det;
++    amp[1] = (g00 * b1 - std::conj(g01) * b0) / det;
++    float error = 0.0f;
++    for (int k = lo; k <= hi; ++k)
++        error += std::norm(Cplx(re[k], im[k]) - amp[0] * windowTransform(static_cast<float>(k) - f[0])
++                           - amp[1] * windowTransform(static_cast<float>(k) - f[1]));
++    residual = error / energy;
++    return true;
++}
++
++// Two complex exponentials over the hop history of bins bin - 1 .. bin + 1. False unless they explain it (-30 dB),
++// neither grows or dies fast and they are 0.65 .. 3.2 bins (4 .. 19 Hz at 48 kHz) apart. A single steady note has one
++// exponential only, a vibrato or a bend does not fit two.
++bool PolyPitchEngine::fitLowFrequencies(int activeChannels, int bin, float f[2]) const noexcept {
++    float g00 = 0.0f, g11 = 0.0f, energy = 0.0f;
++    Cplx g01{}, b0{}, b1{};
++    for (int ch = 0; ch < activeChannels; ++ch) {
++        const Cplx* history = lowHistory_[static_cast<size_t>(ch)].data();
++        const auto row = [&](int back) { return history + ((lowPos_ - back + kLowHistory) % kLowHistory) * kLowBins; };
++        for (int m = 0; m < kLowFitHops; ++m) {
++            const Cplx* now = row(m);
++            const Cplx* past = row(m + kLowDelayHops);
++            const Cplx* older = row(m + 2 * kLowDelayHops);
++            for (int k = bin - 1; k <= bin + 1; ++k) {
++                g00 += std::norm(past[k]);
++                g11 += std::norm(older[k]);
++                g01 += std::conj(past[k]) * older[k];
++                b0 += std::conj(past[k]) * now[k];
++                b1 += std::conj(older[k]) * now[k];
++                energy += std::norm(now[k]);
++            }
++        }
++    }
++    const float det = g00 * g11 - std::norm(g01);
++    if (!(det > 1e-5f * g00 * g11))
++        return false;
++    const Cplx c1 = (g11 * b0 - g01 * b1) / det;
++    const Cplx c2 = (g00 * b1 - std::conj(g01) * b0) / det;
++    const float error = energy - std::real(std::conj(c1) * b0) - std::real(std::conj(c2) * b1);
++    if (!(error < 1e-3f * energy))
++        return false;
++
++    const Cplx root = std::sqrt(c1 * c1 + 4.0f * c2);
++    const Cplx z[2] = {0.5f * (c1 - root), 0.5f * (c1 + root)};
++    // Phase advance over the delay per bin of frequency: the argument of a root is unwrapped around `bin`.
++    const float radPerBin = kTwoPi * static_cast<float>(kLowDelayHops * hopSize_) / static_cast<float>(fftSize_);
++    for (int i = 0; i < 2; ++i) {
++        const float mag = std::abs(z[i]);
++        if (!(mag > 0.93f && mag < 1.04f))
++            return false;
++        f[i] = static_cast<float>(bin) + wrapPhase(std::arg(z[i]) - radPerBin * static_cast<float>(bin)) / radPerBin;
++    }
++    if (f[0] > f[1])
++        std::swap(f[0], f[1]);
++    return f[1] - f[0] > 0.65f && f[1] - f[0] < 3.2f;
++}
++
++void PolyPitchEngine::trackLowPairs(int activeChannels) {
++    lowPos_ = (lowPos_ + 1) % kLowHistory;
++    for (int ch = 0; ch < activeChannels; ++ch) {
++        Cplx* row = lowHistory_[static_cast<size_t>(ch)].data() + lowPos_ * kLowBins;
++        for (int k = 0; k < kLowBins; ++k)
++            row[k] = {specRe_[static_cast<size_t>(ch)][static_cast<size_t>(k)],
++                      specIm_[static_cast<size_t>(ch)][static_cast<size_t>(k)]};
++    }
++    lowCount_ = std::min(lowCount_ + 1, kLowHistory);
++    for (auto& pair : lowPairs_)
++        pair.seen = false;
++
++    float maxMag = 0.0f;
++    for (int p = 0; p < numPeaks_; ++p)
++        maxMag = std::max(maxMag, peaks_[static_cast<size_t>(p)].mag);
++    const float binHz = static_cast<float>(sampleRate_) / static_cast<float>(fftSize_);
++
++    // No reset on the transient detector: the beat of the two partials triggers it. An attack fails the fit anyway.
++    float covered = -1.0f;
++    for (int p = 0; p < numPeaks_ && lowCount_ >= kLowFitHops + 2 * kLowDelayHops; ++p) {
++        const Peak& pk = peaks_[static_cast<size_t>(p)];
++        if (pk.exactBin * binHz > kLowMaxHz || pk.bin + 1 >= kLowBins)
++            break;
++        if (pk.exactBin * binHz < kLowMinHz || pk.mag < 0.15f * maxMag || pk.exactBin <= covered)
++            continue;
++        float f[2];
++        if (!fitLowFrequencies(activeChannels, pk.bin, f) || std::abs(0.5f * (f[0] + f[1]) - pk.exactBin) > 2.0f)
++            continue;
++
++        // The current frame has to agree in every channel that carries signal, with both partials above -15 dB.
++        bool agrees = false;
++        for (int ch = 0; ch < activeChannels; ++ch) {
++            Cplx amp[2];
++            float residual = 1.0f;
++            if (!solveLowPair(ch, f, amp, residual))
++                continue;
++            const float a0 = std::abs(amp[0]), a1 = std::abs(amp[1]);
++            agrees = residual < 0.01f && std::min(a0, a1) > 0.18f * std::max(a0, a1);
++            if (!agrees)
++                break;
++        }
++        if (!agrees)
++            continue;
++
++        LowPair* slot = nullptr;
++        for (auto& pair : lowPairs_)
++            if (pair.count > 0 && !pair.seen && std::abs(pair.f[0] - f[0]) < 0.1f && std::abs(pair.f[1] - f[1]) < 0.1f) {
++                slot = &pair;
++                break;
++            }
++        for (size_t i = 0; slot == nullptr && i < lowPairs_.size(); ++i)
++            if (lowPairs_[i].count == 0)
++                slot = &lowPairs_[i];
++        if (slot == nullptr)
++            continue;
++        slot->f[0] = f[0];
++        slot->f[1] = f[1];
++        slot->seen = true;
++        slot->count = std::min(slot->count + 1, kLowConfirmHops);
++        if (slot->count == 1) // start from the rotation of the merged peak
++            slot->theta[0] = slot->theta[1] = wrapPhase(pk.synthPhase - pk.analysisPhase);
++        covered = f[1] + 1.5f;
++    }
++    for (auto& pair : lowPairs_)
++        if (!pair.seen)
++            pair = LowPair{};
++}
++
++float PolyPitchEngine::formantGainFor(int srcBin, int dstBin) const noexcept {
++    if (!(params_.formantPreserve > 1e-4f))
++        return 1.0f;
++    const float rawLogDiff = smoothEnvLog_[static_cast<size_t>(dstBin)] - smoothEnvLog_[static_cast<size_t>(srcBin)];
++    // Soft +/- 6 dB limiter (ln(2) = 0.693147f)
++    constexpr float kMaxLogDiff = 0.693147f;
++    const float logDiff = kMaxLogDiff * std::tanh(rawLogDiff / kMaxLogDiff);
++    return std::exp(logDiff * params_.formantPreserve);
++}
++
++// Writes the confirmed pairs into the output spectrum, each partial at its own shifted frequency, and leaves the rest
++// of the analysis spectrum in restRe_/restIm_ for the rigid translation. False if there is no confirmed pair.
++bool PolyPitchEngine::renderLowPairs(int builtChannels, float pitchRatio) {
++    bool any = false;
++    const int maxValidBin = numBins_ - 2;
++    const float radPerBin = kTwoPi * static_cast<float>(hopSize_) / static_cast<float>(fftSize_);
++    for (auto& pair : lowPairs_) {
++        if (pair.count < kLowConfirmHops)
++            continue;
++        if (!any) {
++            any = true;
++            ++lowPairHopCount_;
++            for (size_t ch = 0; ch < static_cast<size_t>(builtChannels); ++ch) {
++                std::copy_n(specRe_[ch].begin(), numBins_, restRe_[ch].begin());
++                std::copy_n(specIm_[ch].begin(), numBins_, restIm_[ch].begin());
++            }
++        }
++        for (int i = 0; i < 2; ++i)
++            pair.theta[i] = wrapPhase(pair.theta[i] + (pitchRatio - 1.0f) * radPerBin * pair.f[i]);
++
++        for (size_t ch = 0; ch < static_cast<size_t>(builtChannels); ++ch) {
++            Cplx amp[2];
++            float residual = 1.0f;
++            if (!solveLowPair(static_cast<int>(ch), pair.f, amp, residual))
++                continue;
++            for (int i = 0; i < 2; ++i) {
++                const float src = pair.f[i];
++                for (int k = std::max(1, static_cast<int>(src) - 8); k <= static_cast<int>(src) + 9; ++k) {
++                    const Cplx model = amp[i] * windowTransform(static_cast<float>(k) - src);
++                    restRe_[ch][static_cast<size_t>(k)] -= model.real();
++                    restIm_[ch][static_cast<size_t>(k)] -= model.imag();
++                }
++                const float dst = src * pitchRatio;
++                const float gain = formantGainFor(std::clamp(static_cast<int>(std::lround(src)), 1, maxValidBin),
++                                                  std::clamp(static_cast<int>(std::lround(dst)), 1, maxValidBin));
++                const Cplx rotated = amp[i] * std::polar(gain, pair.theta[i]);
++                const int last = std::min(maxValidBin, static_cast<int>(dst) + 9);
++                for (int k = std::max(1, static_cast<int>(dst) - 8); k <= last; ++k) {
++                    const Cplx value = rotated * windowTransform(static_cast<float>(k) - dst);
++                    outRe_[ch][static_cast<size_t>(k)] += value.real();
++                    outIm_[ch][static_cast<size_t>(k)] += value.imag();
++                }
++            }
++        }
++    }
++    return any;
++}
++
+ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchRatio, bool sharedMono) {
+     // Channels whose spectrum has to be built; on a shared hop channel 1 is a copy of channel 0.
+     const int builtChannels = sharedMono ? 1 : activeChannels;
+@@ -1011,6 +1265,8 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
+             Peak& pk = peaks_[static_cast<size_t>(p)];
+             pk.synthPhase = pk.analysisPhase;
+         }
++        for (auto& pair : lowPairs_)
++            pair.theta[0] = pair.theta[1] = 0.0f;
+         return;
+     }
+ 
+@@ -1019,6 +1275,8 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
+     const float omegaToBin = static_cast<float>(fftSize_) / kTwoPi;
+     float kernel[11];
+ 
++    const bool modelled = renderLowPairs(builtChannels, pitchRatio);
++
+     // Rigid Peak Translation + 11-tap Windowed-Sinc Fractional-Bin Shift + Scaled Phase Locking
+     for (int p = 0; p < numPeaks_; ++p) {
+         const Peak& pk = peaks_[static_cast<size_t>(p)];
+@@ -1043,17 +1301,8 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
+         const float sinR = std::sin(dPhi);
+ 
+         // Formant preservation gain computed from smoothed active-band Bark envelope
+-        float formantGain = 1.0f;
+-        if (formantAmt > 1e-4f) {
+-            const int srcEnvBin = std::clamp(pk.bin, 1, maxValidBin);
+-            const int dstEnvBin = std::clamp(static_cast<int>(std::lround(targetExactBin)), 1, maxValidBin);
+-            const float rawLogDiff = smoothEnvLog_[static_cast<size_t>(dstEnvBin)]
+-                                   - smoothEnvLog_[static_cast<size_t>(srcEnvBin)];
+-            // Soft +/- 6 dB limiter (ln(2) = 0.693147f)
+-            constexpr float kMaxLogDiff = 0.693147f;
+-            const float logDiff = kMaxLogDiff * std::tanh(rawLogDiff / kMaxLogDiff);
+-            formantGain = std::exp(logDiff * formantAmt);
+-        }
++        const float formantGain = formantGainFor(std::clamp(pk.bin, 1, maxValidBin),
++                                                 std::clamp(static_cast<int>(std::lround(targetExactBin)), 1, maxValidBin));
+ 
+         const float rotRe = cosR * formantGain;
+         const float rotIm = sinR * formantGain;
+@@ -1067,8 +1316,8 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
+                 continue;
+ 
+             for (int ch = 0; ch < builtChannels; ++ch) {
+-                const float xRe = specRe_[static_cast<size_t>(ch)][static_cast<size_t>(k)];
+-                const float xIm = specIm_[static_cast<size_t>(ch)][static_cast<size_t>(k)];
++                const float xRe = (modelled ? restRe_ : specRe_)[static_cast<size_t>(ch)][static_cast<size_t>(k)];
++                const float xIm = (modelled ? restIm_ : specIm_)[static_cast<size_t>(ch)][static_cast<size_t>(k)];
+ 
+                 // Rotate complex bin by peak's locked phase offset + formant scaling
+                 const float rRe = xRe * rotRe - xIm * rotIm;
+@@ -1259,6 +1508,8 @@ void PolyPitchEngine::processHop(int activeChannels) {
+ 
+     // 5. Peak detection, instantaneous frequency tracking & phase accumulation
+     detectAndTrackPeaks(activeChannels, isTransient, onsetOffset, smoothedPitchRatio_);
++    if (currentMode_ == QualityMode::Ultra)
++        trackLowPairs(activeChannels);
+ 
+     // 6. Rigid fractional-bin peak translation & spectrum synthesis
+     synthesizeShiftedSpectrum(activeChannels, smoothedPitchRatio_, sharedMono);
+diff --git a/src/dsp/PolyPitchEngine.h b/src/dsp/PolyPitchEngine.h
+index 9f5f7f7..88757f0 100644
+--- a/src/dsp/PolyPitchEngine.h
++++ b/src/dsp/PolyPitchEngine.h
+@@ -6,6 +6,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <cmath>
++#include <complex>
+ #include <cstdint>
+ #include <vector>
+ 
+@@ -81,6 +82,8 @@ public:
+      */
+     void setDualMonoShortcut(bool enabled) noexcept { dualMonoShortcut_ = enabled; }
+     uint64_t getSharedHopCount() const noexcept { return sharedHopCount_; }
++    // Hops in which the two-partial model (09-hq-low) rendered at least one pair.
++    uint64_t getLowPairHopCount() const noexcept { return lowPairHopCount_; }
+ 
+     // Lightweight telemetry for GUI visualization (lock-free friendly snapshot)
+     float getLastTransientActivity() const noexcept { return lastTransientActivity_; }
+@@ -322,6 +325,37 @@ private:
+         return std::atan2(im[static_cast<size_t>(bin)], re[static_cast<size_t>(bin)]);
+     }
+ 
++    // Two close low partials (09-hq-low, Ultra only). 5 .. 15 Hz apart they merge into one lobe of the frame, which
++    // rigid translation cannot shift correctly. Over the last hops a bin of such a lobe obeys
++    // X(m) = c1 X(m - D) + c2 X(m - 2 D), whose roots are the two frequencies. While that model and the current frame
++    // agree, both partials are taken out of the spectrum and written back, each at its own shifted frequency.
++    using Cplx = std::complex<float>;
++    static constexpr int kLowBins = 64;    // bins kept: up to kLowMaxHz at any sample rate from 44.1 kHz
++    static constexpr int kLowHistory = 64; // hops kept, >= kLowFitHops + 2 * kLowDelayHops
++    static constexpr int kLowFitHops = 48;
++    static constexpr int kLowDelayHops = 4;
++    static constexpr int kMaxLowPairs = 4;
++    static constexpr float kLowMinHz = 45.0f, kLowMaxHz = 200.0f;
++    struct LowPair {
++        float f[2] = {0.0f, 0.0f};     // bins
++        float theta[2] = {0.0f, 0.0f}; // rotation applied to each partial
++        int count = 0;                 // consecutive hops with the same two frequencies
++        bool seen = false;
++    };
++    static constexpr int kLowConfirmHops = 8;
++    std::array<std::vector<Cplx>, kMaxChannels> lowHistory_; // kLowHistory x kLowBins
++    std::array<std::vector<float>, kMaxChannels> restRe_, restIm_; // spectrum without the modelled partials
++    std::array<LowPair, kMaxLowPairs> lowPairs_{};
++    int lowPos_ = 0, lowCount_ = 0;
++    uint64_t lowPairHopCount_ = 0;
++
++    Cplx windowTransform(float deltaBins) const noexcept;
++    bool solveLowPair(int ch, const float f[2], Cplx amp[2], float& residual) const noexcept;
++    bool fitLowFrequencies(int activeChannels, int bin, float f[2]) const noexcept;
++    void trackLowPairs(int activeChannels);
++    bool renderLowPairs(int builtChannels, float pitchRatio);
++    float formantGainFor(int srcBin, int dstBin) const noexcept;
++
+     // Post-processing DC / sub-rumble filter on wet path
+     std::array<BiquadHPF, kMaxChannels> wetHpf_;
+ 
+diff --git a/tests/transpose_low_pair_test.cpp b/tests/transpose_low_pair_test.cpp
+new file mode 100644
+index 0000000..d9ace42
+--- /dev/null
++++ b/tests/transpose_low_pair_test.cpp
+@@ -0,0 +1,320 @@
++// transpose_low_pair_test (v3 09-hq-low): two close low partials in HQ (5 .. 15 Hz apart) and single notes.
++// Metric: share of 1 s output frames (hop 0.25 s, 1 .. 7 s) in which BOTH lines are within +-3 cents of the
++// shifted frequencies and not below -3 dB of their input level. Measurement: tests/transpose_m4.h.
++// FAIL: the analyzer does not read the ideal signal as 100 %; 82 + 89 Hz at equal level below 95 % (baseline 0 %);
++// a single note (steady, vibrato, tremolo, decaying) engages the two-partial model; a steady single note is off by
++// more than 1 cent or grows a second line; entering or leaving the model makes a step; two instances or reset()
++// disagree. Everything else is a report.
++//   ./transpose_low_pair_test            summary
++//   ./transpose_low_pair_test --cases    every case
++#include "transpose_m4.h"
++
++#include "dsp/PolyPitchEngine.h"
++
++#include <cstdio>
++#include <cstring>
++#include <functional>
++#include <memory>
++#include <string>
++#include <vector>
++
++using m4::kPi;
++using polypitch::PolyPitchEngine;
++using polypitch::QualityMode;
++
++namespace {
++
++using Signal = std::vector<float>;
++bool gCases = false;
++bool gIdeal = false;       // analyzer check: the ideal shifted signal instead of the engine
++uint64_t gPairHops = 0;    // hops of the last render() in which the two-partial model was active
++int gFail = 0;
++
++void check(bool ok, const std::string& name, const std::string& detail) {
++    std::printf("%s  %s  [%s]\n", ok ? "PASS" : "FAIL", name.c_str(), detail.c_str());
++    gFail += ok ? 0 : 1;
++}
++
++// HQ as TransposeModule sets it up.
++std::unique_ptr<PolyPitchEngine> engine(double sr, int st, int channels = 1) {
++    auto e = std::make_unique<PolyPitchEngine>();
++    e->prepare(sr, channels, QualityMode::Ultra);
++    polypitch::EngineParams p;
++    p.semitones = static_cast<float>(st);
++    p.formantPreserve = 0.35f;
++    p.transientPreserve = 0.88f;
++    p.mode = QualityMode::Ultra;
++    e->setParams(p);
++    e->reset();
++    return e;
++}
++
++void block(PolyPitchEngine& e, const Signal& x, Signal& y, size_t pos) {
++    const float* i = x.data() + pos;
++    float* o = y.data() + pos;
++    e.process(&i, &o, 1, static_cast<int>(std::min<size_t>(512, x.size() - pos)));
++}
++
++Signal render(PolyPitchEngine& e, const Signal& x) {
++    Signal y(x.size());
++    for (size_t pos = 0; pos < x.size(); pos += 512)
++        block(e, x, y, pos);
++    return y;
++}
++
++Signal render(const Signal& x, double sr, int st) {
++    const auto e = engine(sr, st);
++    const uint64_t before = e->getLowPairHopCount();
++    Signal y = render(*e, x);
++    gPairHops = e->getLowPairHopCount() - before;
++    return y;
++}
++
++Signal make(double sr, double sec, const std::function<double(double)>& f) {
++    Signal x(static_cast<size_t>(std::lround(sec * sr)));
++    for (size_t i = 0; i < x.size(); ++i)
++        x[i] = static_cast<float>(f(static_cast<double>(i) / sr));
++    return x;
++}
++
++struct Score {
++    int good = 0, goodFreq = 0, frames = 0;
++    double errSum = 0, spurMax = -240;
++    void add(const Score& o) {
++        good += o.good;
++        goodFreq += o.goodFreq;
++        frames += o.frames;
++        errSum += o.errSum;
++        spurMax = std::max(spurMax, o.spurMax);
++    }
++};
++
++Score frames(const Signal& y, double sr, const std::vector<m4::Target>& t) {
++    Score s;
++    const int len = static_cast<int>(sr);
++    for (double from = 1.0; from + 1.0 <= static_cast<double>(y.size()) / sr + 1e-9; from += 0.25) {
++        const m4::Spectrum sp(y.data() + std::lround(from * sr), len, sr);
++        const auto r = m4::measure(sp, 1.0, t, t[0].refAmp);
++        bool freq = true, level = true;
++        double err = 0;
++        for (const auto& l : r.lines) {
++            const double c = l.lost ? 100.0 : std::min(100.0, std::abs(l.errCents));
++            freq = freq && c <= 3.0;
++            level = level && !l.lost && l.peakDb >= -3.0;
++            err += c / static_cast<double>(r.lines.size());
++        }
++        s.good += freq && level ? 1 : 0;
++        s.goodFreq += freq ? 1 : 0;
++        s.errSum += err;
++        s.spurMax = std::max(s.spurMax, r.spurDb);
++        ++s.frames;
++    }
++    return s;
++}
++
++void row(const std::string& name, const Score& s) {
++    std::printf("%-34s both ok %3d/%3d (%5.1f %%)  freq only %5.1f %%  mean err %6.2f ct  spur max %6.1f dB\n",
++                name.c_str(), s.good, s.frames, 100.0 * s.good / s.frames, 100.0 * s.goodFreq / s.frames,
++                s.errSum / s.frames, s.spurMax);
++}
++
++// Two partials (harmonics > 1: two harmonic notes, amplitude 0.1 / h); ratioDb is the level of the upper one.
++Score pairCase(double sr, int st, double f1, double f2, double phi, double ratioDb, int harmonics) {
++    const double a2 = 0.1 * std::pow(10.0, ratioDb / 20.0);
++    const Signal x = make(sr, 7.0, [&](double t) {
++        double v = 0;
++        for (int h = 1; h <= harmonics; ++h)
++            v += (0.1 * std::sin(2 * kPi * h * f1 * t) + a2 * std::sin(2 * kPi * h * f2 * t + h * phi)) / h;
++        return v;
++    });
++    const double r = std::pow(2.0, st / 12.0);
++    Signal y;
++    if (gIdeal)
++        y = make(sr, 7.0, [&](double t) {
++            double v = 0;
++            for (int h = 1; h <= harmonics; ++h)
++                v += (0.1 * std::sin(2 * kPi * h * r * f1 * t) + a2 * std::sin(2 * kPi * h * r * f2 * t + h * phi)) / h;
++            return v;
++        });
++    else
++        y = render(x, sr, st);
++    const Score s = frames(y, sr, {{f1 * r, 0.1}, {f2 * r, a2}});
++    if (gCases)
++        row("  " + std::to_string(static_cast<int>(sr)) + " st " + std::to_string(st) + " " + std::to_string((int) f1) + "+"
++                + std::to_string((int) f2) + " phi " + std::to_string(phi).substr(0, 4) + " " + std::to_string((int) ratioDb)
++                + " dB h" + std::to_string(harmonics),
++            s);
++    return s;
++}
++
++void pairs() {
++    for (const double sr : {44100.0, 48000.0, 96000.0})
++        for (const int st : {7, -5}) {
++            Score s;
++            for (int k = 0; k < 4; ++k)
++                s.add(pairCase(sr, st, 82, 89, k * kPi / 2, 0, 1));
++            const std::string tag = "82+89 equal, " + std::to_string((int) sr) + ", " + std::to_string(st) + " st";
++            row(tag, s);
++            if (!gIdeal)
++                check(s.good >= 0.95 * s.frames, tag + ": both lines", std::to_string(s.good) + "/" + std::to_string(s.frames));
++        }
++    for (const double ratio : {0.0, -6.0, -12.0})
++        for (const double d : {5.0, 7.0, 10.0, 12.0, 15.0}) {
++            Score s;
++            for (const int st : {7, -5})
++                for (int k = 0; k < 4; ++k)
++                    s.add(pairCase(48000, st, 82, 82 + d, k * kPi / 2, ratio, 1));
++            row("48 k, 82+" + std::to_string((int) (82 + d)) + ", " + std::to_string((int) ratio) + " dB", s);
++        }
++    for (const int harmonics : {4}) {
++        Score s;
++        for (const int st : {7, -5})
++            for (int k = 0; k < 4; ++k)
++                s.add(pairCase(48000, st, 82, 89, k * kPi / 2, 0, harmonics));
++        row("48 k, harmonic notes 82+89", s); // fundamentals only are scored
++    }
++}
++
++// Single notes must never engage the model, so their output is that of the engine without it.
++void singles() {
++    struct Kind { const char* name; double cents, tremolo, decaySec; };
++    const Kind kinds[] = {{"steady", 0, 0, 0}, {"vibrato 30 ct 5 Hz", 30, 0, 0}, {"vibrato 15 ct 7 Hz", 15, 0, 0},
++                          {"tremolo 50 % 7 Hz", 0, 0.5, 0}, {"tremolo 100 % 5 Hz", 0, 1.0, 0}, {"decay 1.5 s", 0, 0, 1.5}};
++    for (const auto& kind : kinds) {
++        uint64_t engaged = 0;
++        double worst = 0, side = -240;
++        for (const double sr : {44100.0, 48000.0, 96000.0})
++            for (const int st : {7, -5})
++                for (const double f : {55.0, 82.0, 89.0, 110.0, 147.0}) {
++                    double phase = 0;
++                    const Signal x = make(sr, 4.0, [&](double t) {
++                        const double depth = 0.5 * kind.tremolo * (1.0 - std::cos(2 * kPi * (kind.tremolo >= 1 ? 5.0 : 7.0) * t));
++                        const double env = (1.0 - depth) * (kind.decaySec > 0 ? std::exp(-t / kind.decaySec) : 1.0);
++                        const double v = 0.1 * env * std::sin(phase);
++                        const double rate = kind.cents == 15 ? 7.0 : 5.0;
++                        phase += 2 * kPi * f * std::pow(2.0, kind.cents * std::sin(2 * kPi * rate * t) / 1200.0) / sr;
++                        return v;
++                    });
++                    const Signal y = render(x, sr, st);
++                    engaged += gPairHops;
++                    if (std::strcmp(kind.name, "steady") != 0)
++                        continue;
++                    const m4::Spectrum sp(y.data() + std::lround(sr), static_cast<int>(2 * sr), sr);
++                    const auto r = m4::measure(sp, 2.0, {{f * std::pow(2.0, st / 12.0), 0.1}}, 0.1);
++                    worst = std::max(worst, r.lines[0].lost ? 1200.0 : std::abs(r.lines[0].errCents));
++                    side = std::max(side, r.spurDb);
++                }
++        check(engaged == 0, std::string("single ") + kind.name + ": model not engaged", std::to_string(engaged) + " hops");
++        if (std::strcmp(kind.name, "steady") == 0)
++            check(worst <= 1.0 && side <= -30.0, "single steady: pitch and no second line",
++                  std::to_string(worst) + " ct, side " + std::to_string(side) + " dB");
++    }
++}
++
++// Less ideal pairs: a report of how long the model holds.
++void robustness() {
++    struct Case { const char* name; double noiseDb, decaySec, driftCents; };
++    for (const Case c : {Case{"noise -60 dB", -60, 0, 0}, Case{"noise -40 dB", -40, 0, 0}, Case{"noise -30 dB", -30, 0, 0},
++                         Case{"decay 2 s", -200, 2.0, 0}, Case{"decay 0.7 s", -200, 0.7, 0},
++                         Case{"drift 5 ct", -200, 0, 5}, Case{"drift 15 ct", -200, 0, 15}}) {
++        const double sr = 48000.0, r = std::pow(2.0, 7 / 12.0);
++        unsigned seed = 1;
++        double p1 = 0, p2 = 1.0;
++        const Signal x = make(sr, 7.0, [&](double t) {
++            seed = seed * 1664525u + 1013904223u;
++            const double noise = 0.1 * std::pow(10.0, c.noiseDb / 20.0) * ((seed >> 16) / 32768.0 - 1.0);
++            const double env = c.decaySec > 0 ? std::exp(-t / c.decaySec) : 1.0;
++            const double v = 0.1 * env * (std::sin(p1) + std::sin(p2)) + noise;
++            const double drift = std::pow(2.0, c.driftCents * std::sin(2 * kPi * 0.4 * t) / 1200.0);
++            p1 += 2 * kPi * 82.0 * drift / sr;
++            p2 += 2 * kPi * 89.0 / sr;
++            return v;
++        });
++        const Signal y = render(x, sr, 7);
++        const double share = static_cast<double>(gPairHops) / static_cast<double>(x.size() / 256);
++        std::string line = "model active " + std::to_string(static_cast<int>(100 * share + 0.5)) + " % of hops";
++        if (c.decaySec == 0 && c.driftCents == 0) {
++            const Score s = frames(y, sr, {{82 * r, 0.1}, {89 * r, 0.1}});
++            line += ", both ok " + std::to_string(s.good) + "/" + std::to_string(s.frames);
++        }
++        std::printf("      pair 82+89, %-14s %s\n", c.name, line.c_str());
++    }
++}
++
++// The model engages, drops out (one partial stops, or a louder attack arrives) and engages again: the output must
++// not step more than the ideal two sines of this level can.
++void transitions() {
++    const double sr = 48000.0;
++    for (const int st : {7, -5}) {
++        const Signal x = make(sr, 6.0, [&](double t) {
++            // 20 ms ramps, so that the input itself has no step.
++            const auto ramp = [t](double at) { return std::clamp((t - at) / 0.02, 0.0, 1.0); };
++            const double second = 1.0 - ramp(2.0) + ramp(3.0);
++            const double hit = 0.2 * (ramp(4.0) - ramp(4.3)) * std::sin(2 * kPi * 330.0 * t);
++            return 0.1 * (std::sin(2 * kPi * 82.0 * t) + second * std::sin(2 * kPi * 89.0 * t + 1.0)) + hit;
++        });
++        const Signal y = render(x, sr, st);
++        const uint64_t hops = gPairHops;
++        double step = 0;
++        for (size_t i = static_cast<size_t>(sr); i < static_cast<size_t>(1.99 * sr); ++i)
++            step = std::max(step, std::abs(static_cast<double>(y[i + 1] - y[i])));
++        double other = 0, at = 0;
++        for (size_t i = static_cast<size_t>(0.1 * sr); i + 1 < static_cast<size_t>(3.99 * sr); ++i)
++            if (std::abs(static_cast<double>(y[i + 1] - y[i])) > other) {
++                other = std::abs(static_cast<double>(y[i + 1] - y[i]));
++                at = static_cast<double>(i) / sr;
++            }
++        check(hops > 0 && other <= 1.5 * step, "model in and out, " + std::to_string(st) + " st: no step",
++              "largest " + std::to_string(other) + " at " + std::to_string(at) + " s, steady " + std::to_string(step));
++    }
++}
++
++void state() {
++    const double sr = 48000.0;
++    const Signal a = make(sr, 3.0, [](double t) { return 0.1 * (std::sin(2 * kPi * 82 * t) + std::sin(2 * kPi * 89 * t)); });
++    const Signal b = make(sr, 3.0, [](double t) { return 0.1 * (std::sin(2 * kPi * 98 * t) + std::sin(2 * kPi * 106 * t)); });
++    const Signal refA = render(a, sr, 7), refB = render(b, sr, 7);
++    const auto eA = engine(sr, 7), eB = engine(sr, 7);
++    Signal outA(a.size()), outB(b.size());
++    for (size_t pos = 0; pos < a.size(); pos += 512) {
++        block(*eA, a, outA, pos);
++        block(*eB, b, outB, pos);
++    }
++    check(refA == outA && refB == outB, "two instances, interleaved blocks", "bit comparison with solo runs");
++    // Stereo with identical channels: the dual-mono shortcut against both channels computed, pair active.
++    Signal out[2][2];
++    uint64_t pairHops = 0;
++    for (int shortcut = 0; shortcut < 2; ++shortcut) {
++        const auto e = engine(sr, 7, 2);
++        e->setDualMonoShortcut(shortcut != 0);
++        for (auto& ch : out[shortcut]) ch.resize(a.size());
++        for (size_t pos = 0; pos < a.size(); pos += 512) {
++            const float* i[2] = {a.data() + pos, a.data() + pos};
++            float* o[2] = {out[shortcut][0].data() + pos, out[shortcut][1].data() + pos};
++            e->process(i, o, 2, static_cast<int>(std::min<size_t>(512, a.size() - pos)));
++        }
++        pairHops = e->getLowPairHopCount();
++    }
++    check(pairHops > 0 && out[0][0] == out[1][0] && out[0][1] == out[1][1] && out[0][0] == out[0][1],
++          "dual mono with a pair", "bit comparison, shortcut on / off");
++
++    eA->reset();
++    check(render(*eA, b) == refB, "reset() drops the pairs", "bit comparison with a fresh instance");
++}
++
++} // namespace
++
++int main(int argc, char** argv) {
++    for (int i = 1; i < argc; ++i)
++        if (std::strcmp(argv[i], "--cases") == 0) gCases = true;
++    gIdeal = true;
++    check(pairCase(44100, -5, 82, 87, 0, -12, 1).good == 21, "analyzer reads the ideal signal", "82+87, -12 dB, -5 st");
++    gIdeal = false;
++    pairs();
++    singles();
++    robustness();
++    transitions();
++    state();
++    std::printf("\n%d failure(s)\n", gFail);
++    return gFail == 0 ? 0 : 1;
++}
