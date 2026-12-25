@@ -14,18 +14,21 @@
 
 <!-- overview:begin (board.py sync, не править вручную) -->
 
-**Всего 318** · ✅ 73 · 🟡 195 · 🔄 0 · ➡️ 0 · ⬜ 50 · ⛔ 0
+**Всего 324** · ✅ 73 · 🟡 195 · 🔄 0 · ➡️ 0 · ⬜ 56 · ⛔ 0
 
 ## Сейчас в работе (0)
 
 Пусто.
 
-## Можно брать по порядку волн (10)
+## Можно брать по порядку волн (13)
 
 | ID | Волна | Задача |
 |---|---|---|
+| ⬜ [`04-chug-fade`](TASKS.md) | MVP M3 | Провал уровня при смене LEGACY ↔ ADVANCED |
 | 🟡 [`22-host-prep`](TASKS.md) | MVP M6 | сборка, проекты и чек-лист для хоста |
+| ⬜ [`16-test-display`](TASKS.md) | MVP M6 | Диагностика падений оконных тестов без дисплея |
 | ⬜ [`16-ui-nav`](TASKS.md) | 1.0 U3 | Навигация, фокус и области нажатия |
+| ⬜ [`06-fuzz-peak`](TASKS.md) | 1.0 R1 | Удерживать OVER после повторной перегрузки |
 | ⬜ [`11-nam-resample`](TASKS.md) | 1.0 R3 | NAM на 44,1 и 96 кГц без потери верха |
 | ⬜ [`24-bank`](TASKS.md) | 1.0 R4 | Заводская библиотека 1.0 |
 | 🟡 [`04-chug-labels`](TASKS.md) | 1.0 R4a | Быстрые palm mute в проверочной выборке |
@@ -66,12 +69,15 @@
 | 🟡 [`16-ui-decision`](TASKS.md) | 1.0 U2 | Выбор компоновки владельцем | можно сейчас |
 | ⬜ [`16-ui-accept`](TASKS.md) | 1.0 U5 | Приёмка нового интерфейса в хосте | 16-ui-verify |
 
-## Ждут зависимости или решения (31)
+## Ждут зависимости или решения (34)
 
 | ID | Волна | Задача | Ждёт |
 |---|---|---|---|
 | ⬜ [`07-nam-capture`](TASKS.md) | 1.5 E1 | режим «NAM capture» для Fuzz, OD, DRT и Grind | 11-nam-amp |
 | ⬜ [`09-hq-onset`](TASKS.md) | Резерв X5 | Разделить короткую атаку и устойчивые гармоники HQ | 09-hq-retouch! |
+| ⬜ [`04-chug-reset`](TASKS.md) | MVP M3 | Первая атака после сброса и Tuner Mute | 04-chug-fade |
+| ⬜ [`04-chug-coverage`](TASKS.md) | 1.0 R4a | Вернуть проверки CHUG после удаления Sub Mix | 04-chug-reset |
+| ⬜ [`04-chug-cleanup`](TASKS.md) | 1.0 R4a | Убрать остатки встроенного саба | 04-chug-coverage |
 | 🟡 [`04-chug-chain`](TASKS.md) | 1.0 R4a | Вес и атака после компрессора, Drive и AMP | 04-chug-labels! |
 | 🟡 [`04-chug-meter`](TASKS.md) | 1.0 R4a | Индикация ослабления активного движка TIGHT | 16-ui-gate |
 | ⬜ [`00d-tc09-shape`](TASKS.md) | Резерв X2 | Chug Advanced: сила среза по атаке и удержание низких нот | после решения R18 |
@@ -167,7 +173,7 @@
 </details>
 
 <details open>
-<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 9/24 готово, 15 частично</summary>
+<summary><b>04 · Chug (Legacy / Advanced + Sub Mix)</b> — 9/28 готово, 15 частично</summary>
 
 - ✅ `04-chug-audit` — Аудит детектора, фильтров и проверки быстрых риффов ([отчёт](iterations/04-chug-audit.md))
 - 🟡 `04-chug-labels` — Быстрые palm mute в проверочной выборке ([отчёт](iterations/04-chug-labels.md))
@@ -175,6 +181,10 @@
 - ✅ `04-chug-idle` — Стоимость октавного голоса при Sub Mix 0 % ([отчёт](iterations/04-chug-idle.md))
 - 🟡 `04-chug-meter` — Индикация ослабления активного движка TIGHT ([отчёт](iterations/04-chug-meter.md))
 - 🟡 `04-chug-sub-out` — Убрать октавный голос и добавочную задержку CHUG ([отчёт](iterations/04-chug-sub-out.md))
+- ⬜ `04-chug-cleanup` — Убрать остатки встроенного саба
+- ⬜ `04-chug-coverage` — Вернуть проверки CHUG после удаления Sub Mix
+- ⬜ `04-chug-reset` — Первая атака после сброса и Tuner Mute
+- ⬜ `04-chug-fade` — Провал уровня при смене LEGACY ↔ ADVANCED
 - 🟡 `04-chug-focus` — Low Cut и Focus для низких строев ([отчёт](iterations/04-chug-focus.md))
 - 🟡 `04-chug-recovery` — Независимое время возврата низа ([отчёт](iterations/04-chug-recovery.md))
 - 🟡 `04-chug-adaptive` — Возврат низа по интервалам между ударами ([отчёт](iterations/04-chug-adaptive.md))
@@ -192,7 +202,7 @@
 - 🟡 `04-sat-fix` — три дефекта сателлита Chug исправлены офлайн; осталось: повтор в REAPER ([отчёт](iterations/04-sub-c-satellite-fix.md))
 - 🟡 `04-sub-limit` — Sub Mix не выше 50 %; осталось: хост, слух ([отчёт](iterations/04-sub-limit.md))
 - 🟡 `04-sub-remove` — убрать ручку Sub Mix из Chug; осталось: хост, мышь; Import пресета в сателлите ([отчёт](iterations/04-sub-remove.md))
-- 🟡 `04-chug-switch` — плавная смена за 10 мс, скачков и дырок нет; осталось: хост, слух ослабления на переходе ([отчёт](iterations/04-chug-switch.md))
+- 🟡 `04-chug-switch` — смена за 10 мс, проверены шаг и точные нули. Провал уровня разбирает `04-chug-fade`, остались хост и слух ([отчёт](iterations/04-chug-switch.md))
 - 🟡 `04-chug-96k` — 96/511 без превышений, остались 96/64, REAPER и слух ([отчёт](iterations/04-chug-96k.md))
 </details>
 
@@ -224,7 +234,7 @@
 </details>
 
 <details open>
-<summary><b>06 · Fuzz (Vintage / Modern)</b> — 0/6 готово, 6 частично</summary>
+<summary><b>06 · Fuzz (Vintage / Modern)</b> — 0/7 готово, 6 частично</summary>
 
 - 🟡 `06-vintage` — 59/65 критериев против Rabea X; осталось: 40–63 Гц в ограничении, слух, хост ([отчёт](iterations/06-vintage.md))
 - 🟡 `06-modern` — режим Modern, база для подгонок; осталось: слух, хост ([отчёт](iterations/06-modern.md))
@@ -232,6 +242,7 @@
 - 🟡 `06-modern-fit3` — переход на малом уровне точнее, 60/65; осталось — `06-modern-fit4`, слух, хост ([отчёт](iterations/06-modern-fit3.md))
 - 🟡 `06-modern-fit4` — 62 из 65, V8 и V5.a проходят, звук заменён везде (R25); осталось: V7.c 2,22, Treble 0 1,53, слух, хост ([отчёт](iterations/06-modern-fit4.md))
 - 🟡 `06-fuzz-controls` — динамика Vintage и ход ручек тембра ([аудит](iterations/06-fuzz-controls.md))
+- ⬜ `06-fuzz-peak` — Удерживать OVER после повторной перегрузки
 </details>
 
 <details open>
@@ -390,7 +401,7 @@
 </details>
 
 <details>
-<summary><b>16 · Интеграция и UI</b> — 17/61 готово, 22 частично</summary>
+<summary><b>16 · Интеграция и UI</b> — 17/62 готово, 22 частично</summary>
 
 - 🟡 `16-tabs` — 8 вкладок, пресеты, MIDI Learn, 77/77; осталось: живое окно, хост ([отчёт](iterations/16-tabs.md))
 - ⬜ `16-output` — проверка OUTPUT на узкой полосе BUZZ в AU/VST3 при 100/150/200%
@@ -449,6 +460,7 @@
 - ⬜ `16-ui-live` — Live View для игры
 - ⬜ `16-ui-look` — просмотр каркаса владельцем
 - ✅ `16-test-debt` — три известных падения тестов ([отчёт](iterations/16-test-debt.md))
+- ⬜ `16-test-display` — Диагностика падений оконных тестов без дисплея
 - 🟡 `16-test-runner` — единый прогон тестов и CI; осталось: зелёный CI на GitHub, сборка на Linux ([отчёт](iterations/16-test-runner.md))
 - ✅ `16-sanitizers` — ASan, UBSan и TSan на всех тестах и стрессе: ошибка битого .nam исправлена, гонка задержки обезврежена ([отчёт](iterations/16-sanitizers.md))
 - 🟡 `16-race-fix` — задержка у хоста исправляется сама, последнее положение MIDI-педали не теряется; осталось: хост ([отчёт](iterations/16-race-fix.md))
