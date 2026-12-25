@@ -2,10 +2,11 @@
 
 24 декабря 2026 года · [Интерактивная версия с экспортом ответов](../../../Pitch-listening/Приёмка/00-BOARD.html)
 
-**Сверено 25.12.2026 со сборкой `4d2fbee`.** Доску обновляет ведущий после каждой установки плагинов. HTML-версия — снимок от 24.12.2026 и сама не обновляется: при расхождении верь этой доске.
+**Сверено 25.12.2026 со сборкой `630cf91`.** Доску обновляет ведущий после каждой установки плагинов. HTML-версия — снимок от 24.12.2026 и сама не обновляется: при расхождении верь этой доске.
 
 ## Что изменилось
 
+- 25.12.2026 · Усилители CLEAN, RHYTHM и LEAD переделаны по Twin Reverb, Dual Rectifier и SLO-100, BUZZ прежний — [CLEAN](11-clean-twin.md), [RHYTHM](11-rhythm-rectifier.md), [LEAD](11-lead-slo.md). Громкость программ прежняя, кроме Glass Clean: она на 1,4 LU тише
 - 25.12.2026 · CAB: DYNAMICS не зависит от Level, Pan, фильтров микрофонов и NORM; Distance у шести микрофонов работает по типу микрофона, свой IR не меняет; расчётные кабинеты лучше складываются с микрофонами — [Кабинет](host-cab.md), 11.5–11.8
 - 25.12.2026 · У CHUG убран встроенный саб (SUB MIX), режим ADVANCED больше не добавляет задержку; отдельный SUB остался — [Chug](host-chug.md), 3.3 и 5.1, и [Буфер](host-load.md), 3.3
 - 25.12.2026 · FUZZ Vintage очищается при тихой игре, Bass и Treble в процентах, виден пик после педали — [Fuzz](host-fuzz.md), 3.7
@@ -60,14 +61,14 @@
 - [ ] [Transpose HQ · повторный удар](09-hq-retouch.md)
 - [ ] [Transpose Live · двойная атака](09-live.md)
 - [ ] [Fuzz Modern · резкость](06-modern-fit4.md)
-- [ ] [Rhythm · открытость верха](11-rust.md)
 - [ ] [Rhythm · Presence и Depth](21-presence-shape.md)
 - [ ] [Кабинет · пары микрофонов](11-cab-blends.md)
 - [ ] [Перегруз · шум в паузах](11-amp-double.md)
 - [ ] [Clean · весь тракт](11-cln-cab.md)
 - [ ] [Усилители · BUZZ](11-amp-voices-BUZZ.md)
-- [ ] [Усилители · LEAD](11-amp-voices-LEAD.md)
-- [ ] [Усилители · UZNAY](11-amp-voices-UZNAY.md)
+- [ ] [Усилители · LEAD по SLO-100](11-lead-slo.md)
+- [ ] [Усилители · RHYTHM по Dual Rectifier](11-rhythm-rectifier.md)
+- [ ] [Усилители · CLEAN по Twin Reverb](11-clean-twin.md)
 
 ## REAPER · 40
 
