@@ -24,6 +24,35 @@ inline int sampleRateMultiple(double sampleRate) noexcept { return sampleRate > 
 inline int fftSizeFor(double sampleRate, QualityMode mode) noexcept {
     return (mode == QualityMode::Ultra ? 8192 : 4096) * sampleRateMultiple(sampleRate);
 }
+// DTFT of the Ultra analysis window around its phase origin, -kWindowSpan .. +kWindowSpan bins, for N = 8192. The
+// 16384 window of high sample rates has the same shape, so its transform in bins is this one times two. Built once per
+// process by the first prepare(), never on the audio thread.
+constexpr int kWindowSpan = 10;
+constexpr int kWindowSteps = 64; // table points per bin
+constexpr int kWindowTableFft = 8192;
+using WindowTable = std::array<std::complex<float>, 2 * kWindowSpan * kWindowSteps + 2>;
+
+const WindowTable& ultraWindowTable() {
+    static const WindowTable table = [] {
+        AsymmetricWindow w;
+        w.build(kWindowTableFft, 1024);
+        constexpr double twoPi = 6.283185307179586476925286766559;
+        WindowTable t{};
+        for (size_t i = 0; i < t.size(); ++i) {
+            const double d = static_cast<double>(i) / kWindowSteps - kWindowSpan;
+            std::complex<double> osc = std::polar(1.0, twoPi * d * w.phaseOrigin / kWindowTableFft);
+            const std::complex<double> step = std::polar(1.0, -twoPi * d / kWindowTableFft);
+            std::complex<double> sum = 0.0;
+            for (float wa : w.analysis) {
+                sum += osc * static_cast<double>(wa);
+                osc *= step;
+            }
+            t[i] = {static_cast<float>(sum.real()), static_cast<float>(sum.imag())};
+        }
+        return t;
+    }();
+    return table;
+}
 } // namespace
 
 void PolyPitchEngine::BiquadHPF::configure(double sampleRate, double cutoffHz) {
@@ -212,6 +241,12 @@ void PolyPitchEngine::buildFormantBands() {
 void PolyPitchEngine::prepare(double sampleRate, int numChannels, QualityMode mode) {
     numChannels_ = std::clamp(numChannels, 1, kMaxChannels);
     params_.mode = mode;
+    ultraWindowTable(); // built here, so that the audio thread only reads it
+    for (size_t ch = 0; ch < kMaxChannels; ++ch) {
+        lowHistory_[ch].assign(static_cast<size_t>(kLowHistory * kLowBins), Cplx{});
+        restRe_[ch].assign(static_cast<size_t>(kMaxBins), 0.0f);
+        restIm_[ch].assign(static_cast<size_t>(kMaxBins), 0.0f);
+    }
     // RealFFT::resize does nothing for an unchanged size.
     fftBank_[0].resize(fftSizeFor(std::max(sampleRate, 8000.0), QualityMode::Balanced));
     fftBank_[1].resize(fftSizeFor(std::max(sampleRate, 8000.0), QualityMode::Ultra));
@@ -245,6 +280,9 @@ void PolyPitchEngine::reset() {
     numPeaks_ = 0;
     numPrevPeaks_ = 0;
     hasPrevFrame_ = false;
+    lowPairs_ = {};
+    lowPos_ = 0;
+    lowCount_ = 0;
     runningFluxEma_ = 0.0f;
     prevFormantEnergyScale_ = 1.0f;
     supportTargetEma_ = 0.0;
@@ -987,6 +1025,222 @@ float PolyPitchEngine::peakOnsetOffset(const Peak& pk) const noexcept {
     return static_cast<float>(lo - n0);
 }
 
+PolyPitchEngine::Cplx PolyPitchEngine::windowTransform(float deltaBins) const noexcept {
+    const float x = (deltaBins + static_cast<float>(kWindowSpan)) * kWindowSteps;
+    if (!(x >= 0.0f) || x >= static_cast<float>(2 * kWindowSpan * kWindowSteps))
+        return {};
+    const WindowTable& t = ultraWindowTable();
+    const int i = static_cast<int>(x);
+    const float frac = x - static_cast<float>(i);
+    return (t[static_cast<size_t>(i)] * (1.0f - frac) + t[static_cast<size_t>(i + 1)] * frac)
+           * (static_cast<float>(fftSize_) / kWindowTableFft);
+}
+
+// Least squares X(k) = a0 W(k - f0) + a1 W(k - f1) on the bins of the two partials in the current frame.
+bool PolyPitchEngine::solveLowPair(int ch, const float f[2], Cplx amp[2], float& residual) const noexcept {
+    const float* re = specRe_[static_cast<size_t>(ch)].data();
+    const float* im = specIm_[static_cast<size_t>(ch)].data();
+    const int lo = std::max(1, static_cast<int>(f[0]) - 1);
+    const int hi = static_cast<int>(f[1]) + 2;
+    float g00 = 0.0f, g11 = 0.0f, energy = 0.0f;
+    Cplx g01{}, b0{}, b1{};
+    for (int k = lo; k <= hi; ++k) {
+        const Cplx w0 = windowTransform(static_cast<float>(k) - f[0]);
+        const Cplx w1 = windowTransform(static_cast<float>(k) - f[1]);
+        const Cplx x(re[k], im[k]);
+        g00 += std::norm(w0);
+        g11 += std::norm(w1);
+        g01 += std::conj(w0) * w1;
+        b0 += std::conj(w0) * x;
+        b1 += std::conj(w1) * x;
+        energy += std::norm(x);
+    }
+    const float det = g00 * g11 - std::norm(g01);
+    if (!(det > 1e-6f * g00 * g11) || !(energy > 1e-12f))
+        return false;
+    amp[0] = (g11 * b0 - g01 * b1) / det;
+    amp[1] = (g00 * b1 - std::conj(g01) * b0) / det;
+    float error = 0.0f;
+    for (int k = lo; k <= hi; ++k)
+        error += std::norm(Cplx(re[k], im[k]) - amp[0] * windowTransform(static_cast<float>(k) - f[0])
+                           - amp[1] * windowTransform(static_cast<float>(k) - f[1]));
+    residual = error / energy;
+    return true;
+}
+
+// Two complex exponentials over the hop history of bins bin - 1 .. bin + 1. False unless they explain it (-30 dB),
+// neither grows or dies fast and they are 0.65 .. 3.2 bins (4 .. 19 Hz at 48 kHz) apart. A single steady note has one
+// exponential only, a vibrato or a bend does not fit two.
+bool PolyPitchEngine::fitLowFrequencies(int activeChannels, int bin, float f[2]) const noexcept {
+    float g00 = 0.0f, g11 = 0.0f, energy = 0.0f;
+    Cplx g01{}, b0{}, b1{};
+    for (int ch = 0; ch < activeChannels; ++ch) {
+        const Cplx* history = lowHistory_[static_cast<size_t>(ch)].data();
+        const auto row = [&](int back) { return history + ((lowPos_ - back + kLowHistory) % kLowHistory) * kLowBins; };
+        for (int m = 0; m < kLowFitHops; ++m) {
+            const Cplx* now = row(m);
+            const Cplx* past = row(m + kLowDelayHops);
+            const Cplx* older = row(m + 2 * kLowDelayHops);
+            for (int k = bin - 1; k <= bin + 1; ++k) {
+                g00 += std::norm(past[k]);
+                g11 += std::norm(older[k]);
+                g01 += std::conj(past[k]) * older[k];
+                b0 += std::conj(past[k]) * now[k];
+                b1 += std::conj(older[k]) * now[k];
+                energy += std::norm(now[k]);
+            }
+        }
+    }
+    const float det = g00 * g11 - std::norm(g01);
+    if (!(det > 1e-5f * g00 * g11))
+        return false;
+    const Cplx c1 = (g11 * b0 - g01 * b1) / det;
+    const Cplx c2 = (g00 * b1 - std::conj(g01) * b0) / det;
+    const float error = energy - std::real(std::conj(c1) * b0) - std::real(std::conj(c2) * b1);
+    if (!(error < 1e-3f * energy))
+        return false;
+
+    const Cplx root = std::sqrt(c1 * c1 + 4.0f * c2);
+    const Cplx z[2] = {0.5f * (c1 - root), 0.5f * (c1 + root)};
+    // Phase advance over the delay per bin of frequency: the argument of a root is unwrapped around `bin`.
+    const float radPerBin = kTwoPi * static_cast<float>(kLowDelayHops * hopSize_) / static_cast<float>(fftSize_);
+    for (int i = 0; i < 2; ++i) {
+        const float mag = std::abs(z[i]);
+        if (!(mag > 0.93f && mag < 1.04f))
+            return false;
+        f[i] = static_cast<float>(bin) + wrapPhase(std::arg(z[i]) - radPerBin * static_cast<float>(bin)) / radPerBin;
+    }
+    if (f[0] > f[1])
+        std::swap(f[0], f[1]);
+    return f[1] - f[0] > 0.65f && f[1] - f[0] < 3.2f;
+}
+
+void PolyPitchEngine::trackLowPairs(int activeChannels) {
+    lowPos_ = (lowPos_ + 1) % kLowHistory;
+    for (int ch = 0; ch < activeChannels; ++ch) {
+        Cplx* row = lowHistory_[static_cast<size_t>(ch)].data() + lowPos_ * kLowBins;
+        for (int k = 0; k < kLowBins; ++k)
+            row[k] = {specRe_[static_cast<size_t>(ch)][static_cast<size_t>(k)],
+                      specIm_[static_cast<size_t>(ch)][static_cast<size_t>(k)]};
+    }
+    lowCount_ = std::min(lowCount_ + 1, kLowHistory);
+    for (auto& pair : lowPairs_)
+        pair.seen = false;
+
+    float maxMag = 0.0f;
+    for (int p = 0; p < numPeaks_; ++p)
+        maxMag = std::max(maxMag, peaks_[static_cast<size_t>(p)].mag);
+    const float binHz = static_cast<float>(sampleRate_) / static_cast<float>(fftSize_);
+
+    // No reset on the transient detector: the beat of the two partials triggers it. An attack fails the fit anyway.
+    float covered = -1.0f;
+    for (int p = 0; p < numPeaks_ && lowCount_ >= kLowFitHops + 2 * kLowDelayHops; ++p) {
+        const Peak& pk = peaks_[static_cast<size_t>(p)];
+        if (pk.exactBin * binHz > kLowMaxHz || pk.bin + 1 >= kLowBins)
+            break;
+        if (pk.exactBin * binHz < kLowMinHz || pk.mag < 0.15f * maxMag || pk.exactBin <= covered)
+            continue;
+        float f[2];
+        if (!fitLowFrequencies(activeChannels, pk.bin, f) || std::abs(0.5f * (f[0] + f[1]) - pk.exactBin) > 2.0f)
+            continue;
+
+        // The current frame has to agree in every channel that carries signal, with both partials above -15 dB.
+        bool agrees = false;
+        for (int ch = 0; ch < activeChannels; ++ch) {
+            Cplx amp[2];
+            float residual = 1.0f;
+            if (!solveLowPair(ch, f, amp, residual))
+                continue;
+            const float a0 = std::abs(amp[0]), a1 = std::abs(amp[1]);
+            agrees = residual < 0.01f && std::min(a0, a1) > 0.18f * std::max(a0, a1);
+            if (!agrees)
+                break;
+        }
+        if (!agrees)
+            continue;
+
+        LowPair* slot = nullptr;
+        for (auto& pair : lowPairs_)
+            if (pair.count > 0 && !pair.seen && std::abs(pair.f[0] - f[0]) < 0.1f && std::abs(pair.f[1] - f[1]) < 0.1f) {
+                slot = &pair;
+                break;
+            }
+        for (size_t i = 0; slot == nullptr && i < lowPairs_.size(); ++i)
+            if (lowPairs_[i].count == 0)
+                slot = &lowPairs_[i];
+        if (slot == nullptr)
+            continue;
+        slot->f[0] = f[0];
+        slot->f[1] = f[1];
+        slot->seen = true;
+        slot->count = std::min(slot->count + 1, kLowConfirmHops);
+        if (slot->count == 1) // start from the rotation of the merged peak
+            slot->theta[0] = slot->theta[1] = wrapPhase(pk.synthPhase - pk.analysisPhase);
+        covered = f[1] + 1.5f;
+    }
+    for (auto& pair : lowPairs_)
+        if (!pair.seen)
+            pair = LowPair{};
+}
+
+float PolyPitchEngine::formantGainFor(int srcBin, int dstBin) const noexcept {
+    if (!(params_.formantPreserve > 1e-4f))
+        return 1.0f;
+    const float rawLogDiff = smoothEnvLog_[static_cast<size_t>(dstBin)] - smoothEnvLog_[static_cast<size_t>(srcBin)];
+    // Soft +/- 6 dB limiter (ln(2) = 0.693147f)
+    constexpr float kMaxLogDiff = 0.693147f;
+    const float logDiff = kMaxLogDiff * std::tanh(rawLogDiff / kMaxLogDiff);
+    return std::exp(logDiff * params_.formantPreserve);
+}
+
+// Writes the confirmed pairs into the output spectrum, each partial at its own shifted frequency, and leaves the rest
+// of the analysis spectrum in restRe_/restIm_ for the rigid translation. False if there is no confirmed pair.
+bool PolyPitchEngine::renderLowPairs(int builtChannels, float pitchRatio) {
+    bool any = false;
+    const int maxValidBin = numBins_ - 2;
+    const float radPerBin = kTwoPi * static_cast<float>(hopSize_) / static_cast<float>(fftSize_);
+    for (auto& pair : lowPairs_) {
+        if (pair.count < kLowConfirmHops)
+            continue;
+        if (!any) {
+            any = true;
+            ++lowPairHopCount_;
+            for (size_t ch = 0; ch < static_cast<size_t>(builtChannels); ++ch) {
+                std::copy_n(specRe_[ch].begin(), numBins_, restRe_[ch].begin());
+                std::copy_n(specIm_[ch].begin(), numBins_, restIm_[ch].begin());
+            }
+        }
+        for (int i = 0; i < 2; ++i)
+            pair.theta[i] = wrapPhase(pair.theta[i] + (pitchRatio - 1.0f) * radPerBin * pair.f[i]);
+
+        for (size_t ch = 0; ch < static_cast<size_t>(builtChannels); ++ch) {
+            Cplx amp[2];
+            float residual = 1.0f;
+            if (!solveLowPair(static_cast<int>(ch), pair.f, amp, residual))
+                continue;
+            for (int i = 0; i < 2; ++i) {
+                const float src = pair.f[i];
+                for (int k = std::max(1, static_cast<int>(src) - 8); k <= static_cast<int>(src) + 9; ++k) {
+                    const Cplx model = amp[i] * windowTransform(static_cast<float>(k) - src);
+                    restRe_[ch][static_cast<size_t>(k)] -= model.real();
+                    restIm_[ch][static_cast<size_t>(k)] -= model.imag();
+                }
+                const float dst = src * pitchRatio;
+                const float gain = formantGainFor(std::clamp(static_cast<int>(std::lround(src)), 1, maxValidBin),
+                                                  std::clamp(static_cast<int>(std::lround(dst)), 1, maxValidBin));
+                const Cplx rotated = amp[i] * std::polar(gain, pair.theta[i]);
+                const int last = std::min(maxValidBin, static_cast<int>(dst) + 9);
+                for (int k = std::max(1, static_cast<int>(dst) - 8); k <= last; ++k) {
+                    const Cplx value = rotated * windowTransform(static_cast<float>(k) - dst);
+                    outRe_[ch][static_cast<size_t>(k)] += value.real();
+                    outIm_[ch][static_cast<size_t>(k)] += value.imag();
+                }
+            }
+        }
+    }
+    return any;
+}
+
 void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchRatio, bool sharedMono) {
     // Channels whose spectrum has to be built; on a shared hop channel 1 is a copy of channel 0.
     const int builtChannels = sharedMono ? 1 : activeChannels;
@@ -1011,6 +1265,8 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
             Peak& pk = peaks_[static_cast<size_t>(p)];
             pk.synthPhase = pk.analysisPhase;
         }
+        for (auto& pair : lowPairs_)
+            pair.theta[0] = pair.theta[1] = 0.0f;
         return;
     }
 
@@ -1018,6 +1274,8 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
     const int maxValidBin = numBins_ - 2;
     const float omegaToBin = static_cast<float>(fftSize_) / kTwoPi;
     float kernel[11];
+
+    const bool modelled = renderLowPairs(builtChannels, pitchRatio);
 
     // Rigid Peak Translation + 11-tap Windowed-Sinc Fractional-Bin Shift + Scaled Phase Locking
     for (int p = 0; p < numPeaks_; ++p) {
@@ -1043,17 +1301,8 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
         const float sinR = std::sin(dPhi);
 
         // Formant preservation gain computed from smoothed active-band Bark envelope
-        float formantGain = 1.0f;
-        if (formantAmt > 1e-4f) {
-            const int srcEnvBin = std::clamp(pk.bin, 1, maxValidBin);
-            const int dstEnvBin = std::clamp(static_cast<int>(std::lround(targetExactBin)), 1, maxValidBin);
-            const float rawLogDiff = smoothEnvLog_[static_cast<size_t>(dstEnvBin)]
-                                   - smoothEnvLog_[static_cast<size_t>(srcEnvBin)];
-            // Soft +/- 6 dB limiter (ln(2) = 0.693147f)
-            constexpr float kMaxLogDiff = 0.693147f;
-            const float logDiff = kMaxLogDiff * std::tanh(rawLogDiff / kMaxLogDiff);
-            formantGain = std::exp(logDiff * formantAmt);
-        }
+        const float formantGain = formantGainFor(std::clamp(pk.bin, 1, maxValidBin),
+                                                 std::clamp(static_cast<int>(std::lround(targetExactBin)), 1, maxValidBin));
 
         const float rotRe = cosR * formantGain;
         const float rotIm = sinR * formantGain;
@@ -1067,8 +1316,8 @@ void PolyPitchEngine::synthesizeShiftedSpectrum(int activeChannels, float pitchR
                 continue;
 
             for (int ch = 0; ch < builtChannels; ++ch) {
-                const float xRe = specRe_[static_cast<size_t>(ch)][static_cast<size_t>(k)];
-                const float xIm = specIm_[static_cast<size_t>(ch)][static_cast<size_t>(k)];
+                const float xRe = (modelled ? restRe_ : specRe_)[static_cast<size_t>(ch)][static_cast<size_t>(k)];
+                const float xIm = (modelled ? restIm_ : specIm_)[static_cast<size_t>(ch)][static_cast<size_t>(k)];
 
                 // Rotate complex bin by peak's locked phase offset + formant scaling
                 const float rRe = xRe * rotRe - xIm * rotIm;
@@ -1259,6 +1508,8 @@ void PolyPitchEngine::processHop(int activeChannels) {
 
     // 5. Peak detection, instantaneous frequency tracking & phase accumulation
     detectAndTrackPeaks(activeChannels, isTransient, onsetOffset, smoothedPitchRatio_);
+    if (currentMode_ == QualityMode::Ultra)
+        trackLowPairs(activeChannels);
 
     // 6. Rigid fractional-bin peak translation & spectrum synthesis
     synthesizeShiftedSpectrum(activeChannels, smoothedPitchRatio_, sharedMono);
