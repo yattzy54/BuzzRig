@@ -122,6 +122,7 @@ static std::unique_ptr<Multivoicer> make(const Params& p, double sr = 48000.0) {
 static Params wetOnly() {
     Params p;
     p.voices = 4;
+    for (auto& v : p.voice) v.on = true;
     p.detuneCents = 0;
     p.mixPct = 100;
     p.humanize = Humanize::Off;
@@ -208,7 +209,7 @@ static void testM8Render() {
                     ++renders;
                     badNote += mv->playedNote() != played;
                     for (int v = 0; v < 4; ++v) {
-                        const int target = harmonyNote(played, key, p.scale, mode, v);
+                        const int target = targetNote(played, p, mode, v);
                         badNote += mv->voiceNote(v) != target;
                         const double c = std::abs(centsError(out.l, from, len, noteHz(target), sr));
                         const double a = amplitude(out.l, from, len, noteHz(target) * std::pow(2.0, 0.0), sr);
@@ -368,6 +369,9 @@ static void testDetuneHumanize() {
     const Buf x = sine(noteHz(played), sr, 96000);
     Params p = wetOnly();
     p.voices = 2;
+    p.voice[2].on = p.voice[3].on = false;
+    p.voice[0].pan = -1.0f;
+    p.voice[1].pan = 1.0f;
     p.detuneCents = 50;
     auto mv = make(p, sr);
     const auto o = run(*mv, x);
@@ -383,6 +387,7 @@ static void testDetuneHumanize() {
     // Humanize: voice 0 is delayed by 0.6 of 5 / 15 ms relative to Off, sample exact.
     Params q = wetOnly();
     q.voices = 1;
+    q.voice[1].on = q.voice[2].on = q.voice[3].on = false;
     auto off = make(q, sr);
     const auto base = run(*off, x);
     for (const auto [h, expected] : {std::pair{Humanize::Low, 144}, std::pair{Humanize::High, 432}}) {
@@ -428,6 +433,7 @@ static void testLatencyAndMix() {
     auto crossing = [&](float mixPct) {
         Params p = wetOnly();
         p.voices = 1;
+        p.voice[1].on = p.voice[2].on = p.voice[3].on = false;
         p.mixPct = mixPct;
         auto mv = make(p, sr);
         const auto o = run(*mv, x);
@@ -715,7 +721,7 @@ static void testProcessor(const char* snapshot) {
         setValue(proc, "position", 0);
         ed->refresh();
         check(ed->preShown() && ed->activeVoices() == 3, "editor shows PRE and three voices");
-        check(ed->laneText(0) == "+3rd (Minor)" && ed->laneText(1) == "+5th (Perfect)", "editor interval names");
+        check(ed->laneText(0) == "+3 st" && ed->laneText(1) == "+7 st", "editor interval names");
         setValue(proc, "position", 1);
         ed->refresh();
         check(ed->postShown(), "editor shows POST");

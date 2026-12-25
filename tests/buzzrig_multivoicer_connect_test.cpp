@@ -188,7 +188,8 @@ juce::String voiceId(int k, const char* field) { return "mv_v" + juce::String(k 
 const juce::StringArray& allIds() { // the nine and the 28
     static const juce::StringArray ids = [] {
         juce::StringArray a;
-        for (const auto& p : buzzrig::card::multivoicerFullDesc().params) a.add("mv_" + juce::String(p.id));
+        for (const auto& p : buzzrig::card::multivoicerFullDesc().params)
+            if (p.id != "voices") a.add("mv_" + juce::String(p.id));
         return a;
     }();
     return ids;
@@ -306,15 +307,16 @@ int main(int argc, char** argv) {
         const auto& all = p.getParameters();
         const auto desc = buzzrig::card::multivoicerModuleDesc();
         juce::StringArray wrong;
-        int first = 0; // later tasks stand behind the nine
-        while (first < all.size() - 9 && dynamic_cast<juce::RangedAudioParameter*>(all[first])->getParameterID() != P::kMvKey) ++first;
-        for (int i = 0; i < 9; ++i) {
-            auto* prm = dynamic_cast<juce::RangedAudioParameter*>(all[first + i]);
-            const auto& d = desc.params[size_t(i)];
+        int first = 0; // later tasks stand behind the eight (mv_voices removed by 24-legacy-remove)
+        while (first < all.size() - 8 && dynamic_cast<juce::RangedAudioParameter*>(all[first])->getParameterID() != P::kMvKey) ++first;
+        int idx = 0;
+        for (const auto& d : desc.params) {
+            if (d.id == "voices") continue;
+            auto* prm = dynamic_cast<juce::RangedAudioParameter*>(all[first + idx++]);
             if (prm->paramID != "mv_" + juce::String(d.id) || prm->getVersionHint() != 13
                 || std::abs(prm->convertFrom0to1(prm->getDefaultValue()) - (d.id == "bypass" ? 1.0 : d.def)) > 1.0e-4) wrong.add(prm->paramID);
         }
-        check(wrong.isEmpty(), "P1 nine parameters in a row, bypassed by default", wrong.joinIntoString(" "));
+        check(idx == 8 && wrong.isEmpty(), "P1 eight parameters in a row (mv_voices removed), bypassed by default", wrong.joinIntoString(" "));
 
         const auto voices = buzzrig::card::multivoicerVoicesDesc();
         int at = 0, highest = 0;
@@ -587,7 +589,7 @@ int main(int argc, char** argv) {
         const bool defaults = same(valuesOf(b), valuesOf(plain));
         juce::String values;
         for (auto* id : {P::kMvKey, P::kMvDetune, P::kMvMix}) values << get(b, id) - get(plain, id) << " ";
-        check(removed == 37 && defaults && get(b, P::kMvBypass) == 1.0f && b.getLatencySamples() == plain.getLatencySamples(), "Z2 a file without it over an instance with it on: off, defaults, PDC of a new instance", juce::String(removed) + " " + values + juce::String(b.getLatencySamples()) + " " + juce::String(plain.getLatencySamples()));
+        check(removed == 36 && defaults && get(b, P::kMvBypass) == 1.0f && b.getLatencySamples() == plain.getLatencySamples(), "Z2 a file without it over an instance with it on: off, defaults, PDC of a new instance", juce::String(removed) + " " + values + juce::String(b.getLatencySamples()) + " " + juce::String(plain.getLatencySamples()));
         bool off = true;
         for (int i = 0; i < a.getNumPrograms(); ++i) {
             set(a, P::kMvBypass, 0.0f);
