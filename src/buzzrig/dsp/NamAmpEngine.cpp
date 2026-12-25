@@ -1661,6 +1661,7 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
         return;
 
     activeAmpChannel = std::clamp(activeAmpChannel, 0, kNumChannels - 1);
+    heard_ = nullptr;
 
     // A change goes on only while its channel plays and NAM is on.
     if (incoming_ != nullptr && (activeAmpChannel != incomingChannel_ || !params.useNam))
@@ -1717,6 +1718,8 @@ void NamAmpEngine::process(juce::AudioBuffer<float>& buffer,
         juce::AudioBuffer<float> rest(buffer.getArrayOfWritePointers(), numCh, done, numSamples - done);
         playVoice(current, active(), rest, activeAmpChannel, params, stereoInput, false);
     }
+    const LoadedNam* heard = swapLeft_ > 0 && swapLeft_ <= crossfadeTotalSamples_ ? modelIn(incoming_) : active();
+    heard_ = heard != nullptr ? &heard->info : nullptr;
     playedLast_ = true;
     endBlock();
 }

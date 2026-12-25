@@ -1,5 +1,6 @@
 #include "buzzrig/BuzzRigProcessor.h"
 #include <cmath>
+#include <algorithm>
 #include <cstring>
 #include <iostream>
 #include <vector>
@@ -427,6 +428,44 @@ void sources() {
     const auto cabOff = play(p, false, 100.0f, false);
     check(peakLoad(cabOff) == 0.0f && cabOff.sound == play(p, false, 0.0f, false).sound, "CAB off: nothing added");
 }
+// The load follows the model that is heard, not the one already picked: after a pick the old one plays on for 30 ms before
+// the two crossfade (05-amp-swap).
+void heardModel() {
+    const auto file = gainModel("cab_cal_swap.nam", ",\"metadata\":{\"loudness\":-6.0}");
+    constexpr int block = 64, before = 200, old = 20 /* 26.7 ms */, after = 150;
+    const auto run = [&](const char* from, const char* to, float dynamics) {
+        buzzrig::BuzzRigProcessor p;
+        load(p, file, from);
+        set(p, buzzrig::param::kCabDynamics, dynamics);
+        p.prepareToPlay(kRate, block);
+        std::vector<float> sound;
+        juce::MidiBuffer midi;
+        juce::AudioBuffer<float> x(2, block);
+        for (int b = 0; b < before + after; ++b) {
+            if (b == before) load(p, file, to);
+            for (int i = 0; i < block; ++i)
+                for (int c = 0; c < 2; ++c)
+                    x.setSample(c, i, 0.1f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * 200 * (b * block + i) / kRate)));
+            p.processBlock(x, midi);
+            sound.insert(sound.end(), x.getReadPointer(0), x.getReadPointer(0) + block);
+        }
+        return sound;
+    };
+    const auto apartIn = [](const std::vector<float>& a, const std::vector<float>& b, int first, int count) {
+        float worst = 0.0f;
+        for (int i = first * block; i < (first + count) * block; ++i)
+            worst = std::max(worst, std::abs(a[static_cast<size_t>(i)] - b[static_cast<size_t>(i)]));
+        return worst;
+    };
+    constexpr int settled = before + after - 20;
+    const auto offOut = run("amp", "amp-cab", 0.0f), onOut = run("amp", "amp-cab", 100.0f);
+    check(apartIn(offOut, onOut, before + 10, old - 10) > 0.001f, "Amp to Amp+Cab: DYNAMICS acts while the amp alone is heard");
+    check(apartIn(offOut, onOut, settled, 20) == 0.0f, "Amp to Amp+Cab: and not on the capture");
+    const auto offIn = run("amp-cab", "amp", 0.0f), onIn = run("amp-cab", "amp", 100.0f);
+    check(apartIn(offIn, onIn, before, old) == 0.0f, "Amp+Cab to Amp: nothing added while the capture is heard");
+    check(apartIn(offIn, onIn, settled, 20) > 0.001f, "Amp+Cab to Amp: DYNAMICS acts on the amp");
+}
+
 // 11-cab-excursion. Reference curves and tolerances: iterations/11-cab-excursion.md, set before the model was tuned.
 using Cabinet = buzzrig::CabDynamics::Cabinet;
 constexpr const char* kCabinetName[] = {"unknown", "open 2x12", "closed 4x12", "oversized 4x12"};
@@ -638,6 +677,45 @@ void cabinetOfTheSlots() {
     muted.mute = true;
     check(juce::exactlyEqual(loadWith({0, 1}, muted), mixed), "the mixer does not choose the speaker");
 }
+
+// The speaker and the Distance law of an IR come with its convolution. A pick made while the one before still fades in
+// waits for that fade, and so must what belongs to it.
+void profileWithTheIr() {
+    constexpr int rate = 48000, block = 256, blocks = 60, picked = 20, fading = 8; // the fade takes 2400 samples
+    const auto run = [&](int first, int second, int third) {
+        buzzrig::DualCabIR cab;
+        cab.loadBuiltinIR(0, first);
+        cab.prepare(rate, block);
+        buzzrig::DualCabIR::SlotParams slots;
+        for (auto& slot : slots) slot.enabled = false;
+        slots[0] = {};
+        slots[0].micDist = 0.9f;
+        cab.setDynamics(1.0f);
+        Played out;
+        juce::AudioBuffer<float> x(2, block);
+        for (int b = 0; b < blocks; ++b) {
+            if (b == picked) cab.loadBuiltinIR(0, second);
+            if (b == picked + 1 && third >= 0) cab.loadBuiltinIR(0, third);
+            for (int i = 0; i < block; ++i)
+                for (int c = 0; c < 2; ++c)
+                    x.setSample(c, i, 0.25f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * 55 * (b * block + i) / rate)));
+            cab.process(x, slots, true);
+            out.loads.push_back(cab.dynamicsLoad());
+            out.sound.insert(out.sound.end(), x.getReadPointer(0), x.getReadPointer(0) + block);
+        }
+        return out;
+    };
+    const auto same = [&](const Played& a, const Played& b) { // while the second IR fades in
+        for (int i = picked; i < picked + fading; ++i)
+            if (!juce::exactlyEqual(a.loads[static_cast<size_t>(i)], b.loads[static_cast<size_t>(i)])) return false;
+        return std::equal(a.sound.begin() + picked * block, a.sound.begin() + (picked + fading) * block, b.sound.begin() + picked * block);
+    };
+    const auto closed = run(1, 3, -1), thenOpen = run(1, 3, 0);
+    check(same(closed, thenOpen), "a waiting pick does not move the speaker");
+    check(closed.loads.back() != thenOpen.loads.back(), "the waiting pick arrives with its speaker");
+    const auto mic = run(3, 4, -1), thenComputed = run(3, 4, 1);
+    check(same(mic, thenComputed), "a waiting pick does not move the Distance law");
+}
 } // namespace
 
 int main() {
@@ -651,7 +729,9 @@ int main() {
     palmMutes();
     lowTunings();
     cabinetOfTheSlots();
+    profileWithTheIr();
     sources();
+    heardModel();
     buzzrig::BuzzRigProcessor p;
     const auto id = buzzrig::param::kCabDynamics;
     auto* param = p.getAPVTS().getParameter(id);

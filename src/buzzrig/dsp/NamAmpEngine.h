@@ -190,7 +190,13 @@ public:
                  const AmpChannelParams& params,
                  bool stereoInput);
 
+    // Audio thread, after process(): the model heard in that block, nullptr for the built-in amp. getSlotInfo() tells what
+    // was picked, which may still be loading or waiting; in a change (05-amp-swap) this is the old model until the
+    // crossfade begins. Valid until the next call of the engine; its strings are not for the audio thread.
+    const NamSlotInfo* heardModel() const noexcept { return heard_; }
+
 private:
+    const NamSlotInfo* heard_ = nullptr;
     enum class CoreStart { AsIs, FromSilence, Busy };
 
     struct LoadedNam {
