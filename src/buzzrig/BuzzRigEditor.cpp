@@ -2094,6 +2094,7 @@ void BuzzRigEditor::refreshPreFx() {
     preFxTab_.tight.showState(adv && bypassed ? "BYPASSED" : tightRuns ? "ON" : "OFF", tightRuns);
     preFxTab_.tight.show(adv, amount <= 0.0f, processor_.getLatencySamples());
     preFxTab_.tight.showActivity(chugActivity_);
+    preFxTab_.tight.showMeter(chugMeter_.reductionDb, chugMeter_.advanced);
 
     // Compressor
     const bool comp = read(param::kCompOn) >= 0.5f;
@@ -2616,6 +2617,7 @@ void BuzzRigEditor::timerCallback() {
     meterOutDb_   = processor_.getOutputLevelDb();
     gateOpen_     = processor_.getGateOpen();
     chugActivity_ = processor_.getChugActivity();
+    chugMeter_    = processor_.getChugMeterSnapshot();
     updateCompMeter();
     updateFuzzPeak();
     {

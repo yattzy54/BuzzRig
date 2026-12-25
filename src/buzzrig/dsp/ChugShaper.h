@@ -53,6 +53,18 @@ public:
     void setAdvancedParameters(AdvancedParameters parameters) noexcept { advanced_ = parameters; }
     void reset();
     void process(juce::AudioBuffer<float>& buffer, float amount01, bool stereoLink = true);
+    // 04-chug-meter: positive attenuation (dB >= 0) of the active branch (Legacy low band or Advanced Focus center).
+    // Excludes Trim and the static HPF; returns 0 when bypassed/inactive or below 0.005 dB.
+    float reductionDb(int channels) const noexcept {
+        if (channels <= 0 || (topology_ == Topology::Advanced
+                                  ? advancedWet_.getCurrentValue() <= 0.0f
+                                  : wetBlend_ <= 0.0f))
+            return 0.0f;
+        const float gain = (channels == 1) ? state_[0].lowGain
+                                           : std::min(state_[0].lowGain, state_[1].lowGain);
+        const float db = -20.0f * std::log10(std::max(gain, 1.0e-6f));
+        return db < 0.005f ? 0.0f : db;
+    }
     float getActivity() const noexcept { return lastActivity_; }
     // Legacy only, 04-chug-fade: how much of the crossover path is in the output (0 = dry, 1 = wet). That path
     // is a first-order allpass at rest: above the crossover its polarity is opposite to Advanced.

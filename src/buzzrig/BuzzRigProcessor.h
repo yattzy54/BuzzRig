@@ -700,6 +700,18 @@ public:
     float takeKeyPeak() noexcept { return uiKeyPeak_.exchange(0.0f, std::memory_order_relaxed); }
     // 16-ui-mod-eq: where the LFO of Phaser (0), Flanger (1) and Chorus (2) stands, in cycles; written once per block.
     float getModPhase(int effect) const noexcept { return uiModPhase_[static_cast<size_t>(effect)].load(std::memory_order_relaxed); }
+    struct ChugMeterSnapshot {
+        float reductionDb = 0.0f;
+        bool advanced = false;
+    };
+    ChugMeterSnapshot getChugMeterSnapshot() const noexcept {
+        const uint64_t packed = uiChugMeter_.load(std::memory_order_relaxed);
+        const uint32_t bits = static_cast<uint32_t>(packed & 0xffffffffu);
+        ChugMeterSnapshot snap;
+        std::memcpy(&snap.reductionDb, &bits, sizeof(float));
+        snap.advanced = ((packed >> 32) & 1u) != 0u;
+        return snap;
+    }
     float getChugActivity() const noexcept  { return uiChugActivity_.load(std::memory_order_relaxed); }
     // 10-comp-connect: largest gain reduction in the last block, dB >= 0 (0 while the compressor is off).
     float getCompReductionDb() const noexcept { return uiCompGrDb_.load(std::memory_order_relaxed); }
@@ -1306,6 +1318,7 @@ private:
     std::atomic<float> uiGateOpen_{1.0f};
     std::array<std::atomic<float>, 3> uiModPhase_{};
     std::atomic<float> uiChugActivity_{0.0f};
+    std::atomic<uint64_t> uiChugMeter_{0};
 
     mutable std::mutex statusMutex_;
     juce::String statusMessage_{"Ready  /  BuzzRig Engine + NAM/IR"};

@@ -549,6 +549,7 @@ private:
     float meterOutDb_ = -96.0f;
     float gateOpen_ = 1.0f;
     float chugActivity_ = 0.0f;
+    BuzzRigProcessor::ChugMeterSnapshot chugMeter_{};
     int lastSyncedAmpCh_ = -1;
     juce::String lastCabAName_;
     juce::String lastCabBName_;

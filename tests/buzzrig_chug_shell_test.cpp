@@ -592,6 +592,117 @@ int main(int argc, char** argv) {
                 }
     }
 
+    // 04-chug-meter: active-engine reductionDb snapshot (Advanced independent of Legacy Amount, bypass, reset, block sizes)
+    {
+        auto makeMeterProc = [](int engine, float legacyPct, float advPct) {
+            auto bz = std::make_unique<BuzzRigProcessor>();
+            prepare(*bz, 48000.0, 512);
+            allOff(bz->getAPVTS());
+            setPlain(bz->getAPVTS(), P::kSecPreFxOn, 1);
+            setPlain(bz->getAPVTS(), P::kChug, legacyPct);
+            setPlain(bz->getAPVTS(), P::kChugAdvEngine, engine);
+            setPlain(bz->getAPVTS(), P::kChugAdvChug, advPct);
+            return bz;
+        };
+        const auto burst = makeInput(48000.0, 0.35);
+
+        // 1) Advanced 100%, Legacy 0% -> snapshot shows advanced=true and GR > 0.5 dB
+        auto advOnly = makeMeterProc(1, 0.0f, 100.0f);
+        float advMaxDb = 0.0f;
+        bool advFlag = false;
+        for (int pos = 0; pos < burst.getNumSamples(); pos += 256) {
+            const int n = std::min(256, burst.getNumSamples() - pos);
+            juce::AudioBuffer<float> b(2, n);
+            for (int c = 0; c < 2; ++c) b.copyFrom(c, 0, burst, c, pos, n);
+            juce::MidiBuffer m;
+            advOnly->processBlock(b, m);
+            const auto s = advOnly->getChugMeterSnapshot();
+            advFlag = s.advanced;
+            advMaxDb = std::max(advMaxDb, s.reductionDb);
+        }
+        check(advFlag && advMaxDb > 0.5f,
+              "04-chug-meter: Advanced 100% / Legacy 0% reports active Advanced Focus GR",
+              "adv=" + std::to_string(advFlag) + " peakDb=" + std::to_string(advMaxDb));
+
+        // 2) Legacy 100%, Advanced 0% -> snapshot shows advanced=false and GR > 0.5 dB
+        auto legOnly = makeMeterProc(0, 100.0f, 0.0f);
+        float legMaxDb = 0.0f;
+        bool legAdvFlag = true;
+        for (int pos = 0; pos < burst.getNumSamples(); pos += 256) {
+            const int n = std::min(256, burst.getNumSamples() - pos);
+            juce::AudioBuffer<float> b(2, n);
+            for (int c = 0; c < 2; ++c) b.copyFrom(c, 0, burst, c, pos, n);
+            juce::MidiBuffer m;
+            legOnly->processBlock(b, m);
+            const auto s = legOnly->getChugMeterSnapshot();
+            legAdvFlag = s.advanced;
+            legMaxDb = std::max(legMaxDb, s.reductionDb);
+        }
+        check(!legAdvFlag && legMaxDb > 0.5f,
+              "04-chug-meter: Legacy 100% / Advanced 0% reports active Legacy Low GR",
+              "adv=" + std::to_string(legAdvFlag) + " peakDb=" + std::to_string(legMaxDb));
+
+        // 3) Bypass clears meter
+        setPlain(advOnly->getAPVTS(), P::kChugAdvBypass, 1);
+        juce::AudioBuffer<float> sil(2, 512); sil.clear();
+        run(*advOnly, sil, 512);
+        check(advOnly->getChugMeterSnapshot().reductionDb == 0.0f, "04-chug-meter: Advanced Bypass clears GR to 0 dB");
+
+        // 4) Transport reset clears meter
+        legOnly->reset();
+        check(legOnly->getChugMeterSnapshot().reductionDb == 0.0f, "04-chug-meter: transport reset clears GR to 0 dB");
+
+        // 5) Block-size invariance vs 1-sample reference (44.1 / 48 / 96 kHz x 64 / 256 / 511 / 1024)
+        double maxErrDb = 0.0;
+        int maxDecayLag = 0;
+        bool blockOk = true;
+        for (double sr : {44100.0, 48000.0, 96000.0}) {
+            const int total = static_cast<int>(sr * 0.25);
+            juce::AudioBuffer<float> sig(2, total); sig.clear();
+            sig.setSample(0, 0, 0.8f); sig.setSample(1, 0, 0.8f);
+            for (bool adv : {false, true}) {
+                const auto topo = adv ? buzzrig::ChugShaper::Topology::Advanced : buzzrig::ChugShaper::Topology::Legacy;
+                buzzrig::ChugShaper::ModuleValues ap;
+                ap.chugPct = 100.0f; ap.mode = 0; ap.bypass = false;
+                buzzrig::ChugShaper ref; ref.prepare(sr, topo);
+                std::vector<float> refDb(static_cast<size_t>(total), 0.0f);
+                int refDecay = total;
+                for (int i = 0; i < total; ++i) {
+                    juce::AudioBuffer<float> one(2, 1);
+                    one.setSample(0, 0, sig.getSample(0, i));
+                    one.setSample(1, 0, sig.getSample(1, i));
+                    if (adv) ref.processModule(one, ap, true);
+                    else     ref.process(one, 1.0f, true);
+                    refDb[static_cast<size_t>(i)] = ref.reductionDb(2);
+                    if (i > 16 && refDb[static_cast<size_t>(i)] < 0.05f && refDecay == total)
+                        refDecay = i;
+                }
+                for (int blk : {64, 256, 511, 1024}) {
+                    buzzrig::ChugShaper dut; dut.prepare(sr, topo);
+                    int dutDecay = total;
+                    for (int pos = 0; pos < total; pos += blk) {
+                        const int n = std::min(blk, total - pos);
+                        juce::AudioBuffer<float> b(2, n);
+                        for (int c = 0; c < 2; ++c) b.copyFrom(c, 0, sig, c, pos, n);
+                        if (adv) dut.processModule(b, ap, true);
+                        else     dut.process(b, 1.0f, true);
+                        const float d = dut.reductionDb(2);
+                        const int last = pos + n - 1;
+                        maxErrDb = std::max(maxErrDb, static_cast<double>(std::abs(d - refDb[static_cast<size_t>(last)])));
+                        if (last > 16 && d < 0.05f && dutDecay == total)
+                            dutDecay = last;
+                    }
+                    const int lag = std::max(0, dutDecay - refDecay);
+                    maxDecayLag = std::max(maxDecayLag, lag);
+                    if (lag > blk) blockOk = false;
+                }
+            }
+        }
+        check(blockOk && maxErrDb <= 0.1,
+              "04-chug-meter: 44.1/48/96 kHz x 64/256/511/1024 matches 1-sample reference",
+              "maxErrDb=" + std::to_string(maxErrDb) + " maxDecayLag=" + std::to_string(maxDecayLag));
+    }
+
     std::cout << g_pass << " passed, " << g_fail << " failed\n";
     return g_fail == 0 ? 0 : 1;
 }

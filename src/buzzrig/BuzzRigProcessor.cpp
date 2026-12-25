@@ -1415,6 +1415,8 @@ void BuzzRigProcessor::reset() {
     live_.invalidate();
     cabEngine_.forget(); // the host may call this on any thread: the audio thread clears the cabinet itself
     resetChug_.store(true, std::memory_order_release);
+    uiChugActivity_.store(0.0f, std::memory_order_relaxed);
+    uiChugMeter_.store(0u, std::memory_order_relaxed);
 }
 
 void BuzzRigProcessor::releaseResources() {
@@ -1430,6 +1432,8 @@ void BuzzRigProcessor::releaseResources() {
     transposeHqEngine_.reset();
     chugShaper_.reset();
     chugAdvanced_.reset();
+    uiChugActivity_.store(0.0f, std::memory_order_relaxed);
+    uiChugMeter_.store(0u, std::memory_order_relaxed);
     inputComp_.reset();
     compRunSamples_ = 0;
     uiCompGrDb_.store(0.0f, std::memory_order_relaxed);
@@ -2704,6 +2708,8 @@ void BuzzRigProcessor::forgetAudio() noexcept {
     if (transposeHandover_.hqRuns()) transposeHqStage_.forget(transposeHqEngine_);
     chugShaper_.reset();
     chugAdvanced_.reset();
+    uiChugActivity_.store(0.0f, std::memory_order_relaxed);
+    uiChugMeter_.store(0u, std::memory_order_relaxed);
     chugPos_ = -1; // a switch cut off by the mute must not run on into the next attack
     if (compRunSamples_ > 0) inputComp_.reset(); // these three are reset by every start
     if (preEqRunSamples_ > 0) preEq_.reset();
@@ -2808,6 +2814,12 @@ void BuzzRigProcessor::processChug(juce::AudioBuffer<float>& buffer, int numSamp
             }
         }
     }
+    const bool chugActive = getBool(param::kSecPreFxOn) && !(advanced && v.bypass);
+    const float chugGrDb = chugActive ? (advanced ? chugAdvanced_ : chugShaper_).reductionDb(channels) : 0.0f;
+    uint32_t chugGrBits = 0u;
+    std::memcpy(&chugGrBits, &chugGrDb, sizeof(float));
+    const uint64_t packedChugMeter = static_cast<uint64_t>(chugGrBits) | (advanced ? (uint64_t{1} << 32) : uint64_t{0});
+    uiChugMeter_.store(packedChugMeter, std::memory_order_relaxed);
     uiChugActivity_.store((advanced ? chugAdvanced_ : chugShaper_).getActivity(), std::memory_order_relaxed);
 }
 

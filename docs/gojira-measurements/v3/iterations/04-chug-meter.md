@@ -38,3 +38,20 @@ Codex, be72ca7, 24.12.2026. **Partial, только прототип на ядр
 «Advanced Focus GR» в дБ. Остались U04–U06, U09, U14, сценарии 0/100 и
 100/0 со сменой движка, транспорт, побитовое сравнение BuzzRig до и после,
 окна AU/VST3 в REAPER. В сателлит и карточку владельца изменения не вносились.
+
+## Интеграция в BuzzRig (25.12.2026)
+
+Ветка `main`, база `8768bc8`. Статус: **partial** (осталась проверка окна AU/VST3 в REAPER).
+
+- [ChugShaper.h](file:///Volumes/yattzy/ReaperProjects/Pitch/src/buzzrig/dsp/ChugShaper.h): добавлен `reductionDb(int channels) const noexcept` (ослабление по `min(state_[0..channels-1].lowGain)` в дБ, `< 0,005 дБ → 0`, без учёта Trim и постоянного ФВЧ; при обходе/неактивности `0`).
+- [BuzzRigProcessor.h](file:///Volumes/yattzy/ReaperProjects/Pitch/src/buzzrig/BuzzRigProcessor.h), [BuzzRigProcessor.cpp](file:///Volumes/yattzy/ReaperProjects/Pitch/src/buzzrig/BuzzRigProcessor.cpp): единый атомарный снимок `ChugMeterSnapshot` (`uiChugMeter_`, `std::atomic<uint64_t>` — биты `float` + флаг движка) обновляется в `processChug()` без аллокаций и блокировок и сбрасывается в `reset()` и `releaseResources()`.
+- [PreFxTab.h](file:///Volumes/yattzy/ReaperProjects/Pitch/src/buzzrig/ui/tabs/PreFxTab.h), [BuzzRigEditor.h](file:///Volumes/yattzy/ReaperProjects/Pitch/src/buzzrig/BuzzRigEditor.h), [BuzzRigEditor.cpp](file:///Volumes/yattzy/ReaperProjects/Pitch/src/buzzrig/BuzzRigEditor.cpp): добавлен `showMeter(reductionDb, advancedEngine)`. Убрана зависимость отображения Advanced от Legacy Amount: в Legacy подпись `LEGACY LOW GR: -X.X dB`, в Advanced — `ADV FOCUS GR: -X.X dB` и полоска уровня (не перекрывает `PDC` и кнопку обхода).
+- [buzzrig_chug_shell_test.cpp](file:///Volumes/yattzy/ReaperProjects/Pitch/tests/buzzrig_chug_shell_test.cpp): добавлены проверки 0/100 и 100/0, Bypass, сброса транспорта и матрицы 44,1/48/96 кГц × 64/256/511/1024 против поотсчётного эталона (`maxErrDb = 0.000000`, `maxDecayLag = 0`).
+
+### Проверки
+
+- `buzzrig_chug_shell_test` (`build-orch-m3`): **PASS** (8,30 с).
+- Побитовая идентичность `buzzrig_render` на `DI_A01.wav` (48 кГц / 512, до vs после):
+  - `legacy_100`: `dfac4fee293b43c11449ed767c52063a791efd1137bb4a85bda19de9127f55f5` — **BIT-IDENTICAL**
+  - `adv_100`: `234948c12bf47946d86e40a8ff2e790d9006ad85d4cb1b8c4060a90dfd1b8098` — **BIT-IDENTICAL**
+- Не проверено: окно AU/VST3 в REAPER.

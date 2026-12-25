@@ -153,12 +153,21 @@ public:
             if (moved) resized();
             repaint();
         }
-        // The halo of the Legacy knob when it works on a palm mute.
+        // The halo of the Legacy knob when it works on a palm mute (kept for compatibility).
         void showActivity(float a) {
             const float shown = a > 0.04f ? juce::jmin(1.0f, a) : 0.0f;
             if (std::abs(shown - activity_) < 0.02f) return;
             activity_ = shown;
             if (amount.slider != nullptr) repaint(amount.slider->getBounds().expanded(40));
+        }
+        // 04-chug-meter: positive gain reduction (dB >= 0) of the active engine (Legacy Low GR or Advanced Focus GR).
+        // Advanced is always shown independently of Legacy Amount.
+        void showMeter(float reductionDb, bool advancedEngine) {
+            const float cleanDb = (reductionDb >= 0.005f && std::isfinite(reductionDb)) ? reductionDb : 0.0f;
+            if (std::abs(cleanDb - meterDb_) < 0.05f && meterAdv_ == advancedEngine) return;
+            meterDb_ = cleanDb;
+            meterAdv_ = advancedEngine;
+            repaint();
         }
 
         void resized() override {
@@ -187,26 +196,48 @@ public:
             caption(g, engine, "ENGINE");
             caption(g, band, "BAND");
             if (!advanced_) {
-                if (activity_ > 0.0f && !zero_ && amount.slider != nullptr)
-                    finish::halo(g, amount.slider->getBounds().toFloat().getCentre(), 80.0f + 24.0f * activity_, tokens::accent::neonCyan);
+                if ((activity_ > 0.0f || meterDb_ > 0.0f) && !zero_ && amount.slider != nullptr)
+                    finish::halo(g, amount.slider->getBounds().toFloat().getCentre(),
+                                 80.0f + 24.0f * juce::jmax(activity_, juce::jlimit(0.0f, 1.0f, meterDb_ / 12.0f)),
+                                 tokens::accent::neonCyan);
                 g.setColour(tokens::text::primary);
                 g.setFont(tokens::typography::displayFont(17.0f, true, 0.05f));
-                g.drawText(zero_ ? "TURN UP TO ENGAGE" : "0% = OFF", 17, 354, getWidth() - 34, 18, juce::Justification::centred);
-                g.setColour(tokens::text::secondary);
+                g.drawText(zero_ ? "TURN UP TO ENGAGE" : "0% = OFF", 17, 344, getWidth() - 34, 18, juce::Justification::centred);
+                g.setColour(meterDb_ > 0.0f ? tokens::accent::neonCyan : tokens::text::secondary);
                 g.setFont(tokens::typography::monoFont(tokens::typography::size::status));
-                g.drawText("LEGACY HAS NO SWITCH", 17, 377, getWidth() - 34, 16, juce::Justification::centred);
-            } else { // what the plug-in reports to the host, with what the Advanced engine adds in it
+                const juce::String grText = meterDb_ > 0.0f
+                    ? ("LEGACY LOW GR: -" + juce::String(meterDb_, 1) + " dB")
+                    : "LEGACY LOW GR: 0.0 dB";
+                g.drawText(grText, 17, 366, getWidth() - 34, 16, juce::Justification::centred);
+                g.setColour(tokens::text::secondary);
+                g.drawText("LEGACY HAS NO SWITCH", 17, 384, getWidth() - 34, 16, juce::Justification::centred);
+            } else { // what the plug-in reports to the host + Advanced Focus GR (independent of Legacy Amount)
                 g.setColour(tokens::text::secondary);
                 g.setFont(tokens::typography::monoFont(tokens::typography::size::status));
                 g.drawText("PDC", 17, 360, 100, 16, juce::Justification::centredLeft);
                 g.drawText(juce::String(latency_) + " SMP", 17, 378, 100, 16, juce::Justification::centredLeft);
+
+                const float db = meterAdv_ ? meterDb_ : 0.0f;
+                const juce::String grText = db > 0.0f
+                    ? ("ADV FOCUS GR: -" + juce::String(db, 1) + " dB")
+                    : "ADV FOCUS GR: 0.0 dB";
+                g.setColour(db > 0.0f ? tokens::accent::neonCyan : tokens::text::secondary);
+                g.drawText(grText, 17, 318, getWidth() - 34, 16, juce::Justification::centred);
+                const auto bar = juce::Rectangle<float>(34.0f, 338.0f, static_cast<float>(getWidth() - 68), 5.0f);
+                g.setColour(tokens::text::secondary.withAlpha(0.22f));
+                g.fillRoundedRectangle(bar, 2.5f);
+                if (db > 0.0f) {
+                    const float frac = juce::jlimit(0.0f, 1.0f, db / 18.0f);
+                    g.setColour(tokens::accent::neonCyan);
+                    g.fillRoundedRectangle(bar.withWidth(bar.getWidth() * frac), 2.5f);
+                }
             }
         }
 
     private:
-        bool advanced_ = false, zero_ = false, laid_ = false;
+        bool advanced_ = false, zero_ = false, laid_ = false, meterAdv_ = false;
         int latency_ = 0;
-        float activity_ = 0.0f;
+        float activity_ = 0.0f, meterDb_ = 0.0f;
     };
 
     // COMPRESSOR: the gain reduction and INPUT OVER, six knobs, VCA / Opt, footswitch.
