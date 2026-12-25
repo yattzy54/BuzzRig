@@ -183,7 +183,7 @@ inline double harmonic(int channel, float gain, double hz, double dbfs, int h, L
     const auto y = amp(sine(hz, dbfs, 0.5), channel, gain, laws);
     return componentDb(y, 12000, 12000, hz * h, 48000.0) - componentDb(y, 12000, 12000, hz, 48000.0);
 }
-// Everything below 16 kHz that is not a harmonic of the tone against the whole, dB. FFT with 1 Hz bins.
+// Everything up to Nyquist that is neither DC nor a harmonic of the tone against the whole, dB, over the last second.
 inline double aliasing(int channel, float gain, double hz, Laws laws, double sr) {
     const int n = static_cast<int>(sr);
     const auto y = amp(sine(hz, -12.0, 1.5, sr), channel, gain, laws, sr);

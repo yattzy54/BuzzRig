@@ -212,6 +212,22 @@ void checkRhythmRectifier() {
         check(toDb(peakOf(out)) <= -90.0, "RHYTHM silent on silence at " + num(sr, 0) + " Hz", num(toDb(peakOf(out)), 1) + " dBFS");
     }
 }
+// 11-lead-alias, S9 of iterations/11-lead-slo.md: aliasing of LEAD no higher than of the former "singing" LEAD + 0.5 dB.
+// The former sound is gone (R96), its figures are those of iterations/11-amp-review.md: -12 dBFS, up to Nyquist;
+// 997 and 3109 Hz at Gain 5, then at Gain 10.
+void checkLeadAliasing() {
+    static constexpr double singing[3][4] = {{-35.44, -25.68, -32.22, -23.07}, {-34.67, -26.81, -31.42, -23.83}, {-45.43, -37.72, -39.96, -33.20}};
+    const double rates[] = {44100.0, 48000.0, 96000.0};
+    for (int r = 0; r < 3; ++r) {
+        int i = 0;
+        for (const float gain : {5.0f, 10.0f})
+            for (const double hz : {997.0, 3109.0}) {
+                const double a = aliasing(LEAD, gain, hz, {}, rates[r]);
+                check(a <= singing[r][i] + 0.5, "LEAD aliasing, " + num(hz, 0) + " Hz, Gain " + num(gain, 0) + ", " + num(rates[r], 0) + " Hz", num(singing[r][i]) + " -> " + num(a) + " dB");
+                ++i;
+            }
+    }
+}
 } // namespace
 
 int main() {
@@ -302,6 +318,7 @@ int main() {
     checkRhythmKnobs();
     checkCleanTwin();
     checkRhythmRectifier();
+    checkLeadAliasing();
     checkSagMemory();
     return finish();
 }

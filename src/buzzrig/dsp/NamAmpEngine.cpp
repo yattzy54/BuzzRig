@@ -165,6 +165,8 @@ struct NamAmpEngine::DriveVoice {
     std::array<Peak, 3> post;
     double topLpf, topLpfQ; // after everything, in the tone stack
     double levelDb;
+    // Taken off the knob's 1.72 above Gain 5: a stage then ends at 1.86 - topCut / 2 of its gain (11-lead-alias).
+    double topCut = 0.0;
 };
 
 const NamAmpEngine::DriveVoice* NamAmpEngine::driveVoice(int voice) noexcept {
@@ -179,7 +181,8 @@ const NamAmpEngine::DriveVoice* NamAmpEngine::driveVoice(int voice) noexcept {
         {24.41, 20.93, 3.51}, {0.06, -0.27, 0.29}, {0.17, 0.19, 0.15},
         {41.9, 3490, 14.9, 17500},
         28.1, 1.18, {{{99.5, 1.29, 6.59}, {458, 0.481, -9.82}, {6000, 0.492, -0.75}}},
-        17200, 0.88, -8.25};
+        17200, 0.88, -8.25,
+        1.02}; // the full 1.86 at Gain 10 aliased more than the former "singing" LEAD
     // RHYTHM (R103): MESA Dual Rectifier 2025 "RHYTHM #3", see iterations/11-rhythm-rectifier.md.
     static constexpr DriveVoice rhythm{
         86.31, 1.081, {1662, 0.3039, 10.16}, 1.088e+04,
@@ -232,8 +235,9 @@ double NamAmpEngine::DriveStages::run(double x, float gain01, float sagComp) noe
     const double in = filter(pre[1], filter(pre[0], x));
     std::array<double, 2> s{allPass(up[2], allPass(up[0], in, kHalfBand[0]), kHalfBand[2]),
                             allPass(up[3], allPass(up[1], in, kHalfBand[1]), kHalfBand[3])};
-    // Every stage from 0.14 (Gain 0) over 1 (Gain 5) to 1.86 (Gain 10) of its gain.
-    const double knob = 0.14 + 1.72 * static_cast<double>(gain01);
+    // Every stage from 0.14 (Gain 0) over 1 (Gain 5) to 1.86 (Gain 10; LEAD: 1.35) of its gain.
+    double knob = 0.14 + 1.72 * static_cast<double>(gain01);
+    knob -= voice->topCut * std::max(0.0, static_cast<double>(gain01) - 0.5);
     const std::array<double, 3> g{gain[0] * knob, gain[1] * knob, gain[2] * knob * static_cast<double>(sagComp)};
     for (auto& v : s)
         for (size_t stage = 0; stage < g.size(); ++stage) {
