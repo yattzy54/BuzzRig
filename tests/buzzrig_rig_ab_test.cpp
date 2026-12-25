@@ -25,6 +25,7 @@
 #include <cstdlib>
 #include <functional>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <new>
 #include <vector>
@@ -402,8 +403,9 @@ int main(int argc, char** argv) {
 
     // ---------------- C: 20 switches under sound
     // `splice`: WOW and OCT on B. Where their engine cuts depends on what it has heard since it was started, so on a DI even two
-    // instances that never switched differ by more than the 1.25. A step above the bound is then held against the same side
-    // alone, started at the moment it was switched on here (72 starts, 64 samples apart: nine starts 512 apart missed splice positions, 09-switch), within 10 ms of the same place.
+    // instances that never switched differ by more than the 1.25. A step above the bound is then held against ONE matching restart
+    // of the same side alone (selected from 72 starts 64 samples apart by lowest waveform RMSE on the sounding window, independent
+    // of the candidate spike), never against the maximum across all 72 starts (09-ab-click).
     struct Case { const char* name; double sr; int block; bool hq, sineIn, files; bool splice = true; };
     for (const Case& c : {Case{"live", 48000.0, 512, false, false, false}, {"live", 48000.0, 64, false, false, false}, {"live", 44100.0, 0, false, false, false},
                           {"live", 96000.0, 512, false, false, false}, {"HQ on B", 48000.0, 512, true, false, false}, {"HQ on B, tone", 48000.0, 256, true, true, false},
@@ -459,31 +461,83 @@ int main(int argc, char** argv) {
             if (p.getAbStatus().active == i % 2 && !p.getAbStatus().busy) ++done;
             if (i < 20) { at.push_back(player.pos); p.selectAbSide(1 - p.getAbStatus().active); }
         }
-        double worst = 0.0, gap = 0.0, intoB = 1e9;
+        std::map<std::pair<size_t, int>, std::vector<Out>> runCache;
+        auto selectBestRun = [&](size_t k, int s, long long on, int side, long long to,
+                                 const Out& sig, long long wFrom, long long wTo) -> const Out* {
+            auto key = std::make_pair(k, s);
+            auto it = runCache.find(key);
+            if (it == runCache.end()) {
+                std::vector<Out> vec;
+                vec.reserve(72);
+                for (int n = 0; n < 72; ++n)
+                    vec.push_back(alone(side, on + 64 * n, to));
+                it = runCache.emplace(key, std::move(vec)).first;
+            }
+            double bestRmse = 1e30;
+            const Out* best = nullptr;
+            for (const auto& r : it->second) {
+                double sse = 0.0;
+                long long cnt = 0;
+                for (long long j = wFrom; j < wTo; j += 4) {
+                    const double d = static_cast<double>(sig[static_cast<size_t>(j)] - r[static_cast<size_t>(j)]);
+                    sse += d * d;
+                    ++cnt;
+                }
+                const double rmse = cnt > 0 ? std::sqrt(sse / cnt) : 1e30;
+                if (rmse < bestRmse) {
+                    bestRmse = rmse;
+                    best = &r;
+                }
+            }
+            return best;
+        };
+        auto evalC2 = [&](const Out& sig, int* outRestarted = nullptr, long long* outMaxPos = nullptr) {
+            double worstVal = 0.0;
+            int restarted = 0;
+            long long worstPos = -1;
+            const auto near = static_cast<long long>(0.01 * c.sr);
+            for (size_t k = 0; k < at.size(); ++k) {
+                const auto t = at[k];
+                const auto from = t - static_cast<long long>(0.02 * c.sr), to = t + static_cast<long long>(0.5 * c.sr);
+                const double bound = 1.25 * std::max(maxStep(steady[0], from, to), maxStep(steady[1], from, to)) + 1e-4;
+                auto silent = t; // up to here the old side is heard
+                while (silent < to && sig[static_cast<size_t>(silent)] != 0.0f) ++silent;
+                const Out* bestRun[2] = {nullptr, nullptr}; // the side that was left, the side that was switched to
+                bool searched[2] = {false, false};
+                for (auto i = from; i < to; ++i) {
+                    const double step = maxStep(sig, i, i + 1);
+                    double limit = bound;
+                    if (step > bound && c.splice && !c.files) {
+                        const int s = i >= silent ? 1 : 0;
+                        if (!searched[s]) {
+                            searched[s] = true;
+                            ++restarted;
+                            const long long on = s == 1 ? t : k > 0 ? at[k - 1] : 0;
+                            const int side = static_cast<int>(s == 1 ? (k + 1) % 2 : k % 2);
+                            const long long wFrom = s == 1 ? std::min(to, silent + static_cast<long long>(0.09 * c.sr)) : from;
+                            const long long wTo = s == 1 ? to : std::min(to, t);
+                            bestRun[s] = selectBestRun(k, s, on, side, to, sig, wFrom, wTo);
+                        }
+                        if (bestRun[s] != nullptr)
+                            limit = std::max(limit, 1.25 * maxStep(*bestRun[s], i - near, i + near) + 1e-4);
+                    }
+                    const double ratio = step / limit;
+                    if (ratio > worstVal) {
+                        worstVal = ratio;
+                        worstPos = i;
+                    }
+                }
+            }
+            if (outRestarted != nullptr) *outRestarted = restarted;
+            if (outMaxPos != nullptr) *outMaxPos = worstPos;
+            return worstVal;
+        };
         int restarted = 0;
+        const double worst = evalC2(player.out, &restarted);
+        double gap = 0.0, intoB = 1e9;
         for (size_t k = 0; k < at.size(); ++k) {
             const auto t = at[k];
-            const auto from = t - static_cast<long long>(0.02 * c.sr), to = t + static_cast<long long>(0.5 * c.sr);
-            const double bound = 1.25 * std::max(maxStep(steady[0], from, to), maxStep(steady[1], from, to)) + 1e-4;
-            auto silent = t; // up to here the old side is heard
-            while (silent < to && player.out[static_cast<size_t>(silent)] != 0.0f) ++silent;
-            std::vector<Out> again[2]; // the side that was left, the side that was switched to
-            for (auto i = from; i < to; ++i) {
-                const double step = maxStep(player.out, i, i + 1);
-                double limit = bound;
-                if (step > bound && c.splice && !c.files) {
-                    auto& runs = again[i >= silent ? 1 : 0];
-                    if (runs.empty()) {
-                        ++restarted;
-                        const long long on = i >= silent ? t : k > 0 ? at[k - 1] : 0;
-                        for (int n = 0; n < 72; ++n)
-                            runs.push_back(alone(static_cast<int>(i >= silent ? (k + 1) % 2 : k % 2), on + 64 * n, to));
-                    }
-                    const auto near = static_cast<long long>(0.01 * c.sr);
-                    for (const auto& r : runs) limit = std::max(limit, 1.25 * maxStep(r, i - near, i + near) + 1e-4);
-                }
-                worst = std::max(worst, step / limit);
-            }
+            const auto from = t - static_cast<long long>(0.02 * c.sr);
             long long zeros = 0;
             for (auto i = from; i < t + every && i < static_cast<long long>(player.out.size()); ++i)
                 if (player.out[static_cast<size_t>(i)] == 0.0f) ++zeros;
@@ -495,6 +549,31 @@ int main(int argc, char** argv) {
         check(done == 21, "C1 20 switches done: " + name, juce::String(done));
         check(worst <= 1.0, "C2 no click: " + name, "largest step / bound " + juce::String(worst, 3)
                   + (restarted > 0 ? ", held against restarts of the side: " + juce::String(restarted) + " of 20" : juce::String()));
+        // Pinned sensitivity controls on the canonical Splice mode (09-ab-click).
+        if (c.splice && !c.files && !c.hq && !c.sineIn && c.sr == 48000.0 && c.block == 512 && !g_di.empty()) {
+            Out largeClick = player.out;
+            largeClick[static_cast<size_t>(at[0] + 4300)] += 0.8f;
+            const double largeRatio = evalC2(largeClick);
+            check(largeRatio > 1.0, "C2a (control) large click (+0.8 at[0]+4300) caught: " + name,
+                  "largest step / bound " + juce::String(largeRatio, 3));
+
+            // Small click (0.006) at the active Splice splice-peak on switch k=10 (independent of minor sample shifts).
+            const auto t10 = at[10];
+            const auto from10 = t10 - static_cast<long long>(0.02 * c.sr), to10 = t10 + static_cast<long long>(0.5 * c.sr);
+            const double bound10 = 1.25 * std::max(maxStep(steady[0], from10, to10), maxStep(steady[1], from10, to10)) + 1e-4;
+            long long spikePos = t10 + 9473;
+            double bestSpike = 0.0;
+            for (long long i = t10 + 9000; i < t10 + 10000 && i < to10; ++i) {
+                const double s = maxStep(player.out, i, i + 1);
+                if (s > bound10 && s > bestSpike) { bestSpike = s; spikePos = i; }
+            }
+            Out smallClick = player.out;
+            const float delta = (smallClick[static_cast<size_t>(spikePos)] >= smallClick[static_cast<size_t>(spikePos - 1)]) ? 0.006f : -0.006f;
+            smallClick[static_cast<size_t>(spikePos)] += delta;
+            const double smallRatio = evalC2(smallClick);
+            check(smallRatio > 1.0, "C2b (control) small click (0.006 on k=10 splice peak) caught: " + name,
+                  "at[10]+" + juce::String(spikePos - t10) + ", step / bound " + juce::String(smallRatio, 3));
+        }
         if (c.files) std::cout << "      longest gap " << gap << " ms of audio (files are read meanwhile, not to scale)\n";
         else check(gap <= (c.hq ? 250.0 : 120.0), "C3 gap: " + name, juce::String(gap, 1) + " ms");
         if (c.hq) check(intoB >= 150.0, "C3b Transpose HQ of the new side is given time to fill: " + name, juce::String(intoB, 1) + " ms");
