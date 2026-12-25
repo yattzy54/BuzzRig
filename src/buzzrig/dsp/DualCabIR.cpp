@@ -548,7 +548,7 @@ void DualCabIR::reset() {
         if (cab.active != nullptr) {
             // Convolution::reset() pushes into the shared queue.
             const juce::SpinLock::ScopedLockType queueLock(queueLock_);
-            cab.active->reset();
+            cab.active->fixed->reset();
         }
         clearSignal(cab);
         cab.running = false;
@@ -627,9 +627,23 @@ juce::AudioBuffer<float> DualCabIR::microphoneIr(const IrData& file, double samp
     return ir;
 }
 
+std::unique_ptr<DualCabIR::Engine> DualCabIR::build(const IrData& ir, int blockSize) {
+    auto engine = std::make_unique<Engine>();
+    engine->fixed = buildFixed(ir, blockSize);
+    engine->voicing = ir.voicing;
+    engine->cabinet = ir.cabinet;
+    return engine;
+}
+
+void DualCabIR::Engine::process(juce::AudioBuffer<float>& buffer, int count) noexcept {
+    juce::dsp::AudioBlock<float> block(buffer.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
+    juce::dsp::ProcessContextReplacing<float> context(block);
+    fixed->process(context);
+}
+
 // JUCE normalises the energy of a file at the host rate, like the built-in IRs of the old law. Above 48 kHz the new law
 // takes what JUCE has made of the file, trimmed and resampled, and gives it the gain it has at 48 kHz.
-std::unique_ptr<juce::dsp::Convolution> DualCabIR::build(const IrData& ir, int blockSize) {
+std::unique_ptr<juce::dsp::Convolution> DualCabIR::buildFixed(const IrData& ir, int blockSize) {
     if (ir.fromFile && ir.levelLaw == LevelLaw::rate && levelLawMatters(sampleRate_)) {
         constexpr int kProbeBlock = 1024; // the fastest for IRs of 40 to 500 ms
         const int numChannels = std::min(ir.buffer.getNumChannels(), 2);
@@ -690,8 +704,7 @@ void DualCabIR::publishLocked(CabUnit& cab, IrData&& data) {
     cab.source = std::move(data);
     if (cab.source.fromFile)
         cab.source.levelLaw = levelLaw_.load(); // under loadMutex, like those of a built-in IR
-    cab.voicing.store(cab.source.voicing, std::memory_order_relaxed); // process() glides to it, about as the IR fades
-    cab.cabinet.store(cab.source.cabinet, std::memory_order_relaxed);
+    cab.voicing.store(cab.source.voicing, std::memory_order_relaxed);
     if (!prepared_) {
         cab.hasIr = true;
         return; // prepare() builds it
@@ -723,6 +736,13 @@ void DualCabIR::destroy(juce::dsp::Convolution* convolution) {
         delete convolution;
         live_.fetch_sub(1);
     }
+}
+
+void DualCabIR::destroy(Engine* engine) {
+    if (engine == nullptr)
+        return;
+    destroy(engine->fixed.release());
+    delete engine;
 }
 
 void DualCabIR::collectGarbage() {
@@ -1016,7 +1036,7 @@ bool DualCabIR::getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, doubl
         std::lock_guard<std::mutex> loadLock(cab.loadMutex);
         if (!prepared_ || cab.source.buffer.getNumSamples() == 0)
             return false;
-        convolution = build(cab.source, blockSize);
+        convolution = buildFixed(cab.source, blockSize);
         numChannels = std::min(cab.source.buffer.getNumChannels(), 2);
         sampleRate = sampleRate_;
     }
@@ -1104,7 +1124,6 @@ void DualCabIR::runSlot(int index, const CabChannelParams& p, const juce::AudioB
             applyRamp(dst, cab.inGain, count);
     }
 
-    takeIncoming(cab);
     runs_.store(runs_.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
     const bool fading = cab.fading != nullptr;
     if (fading) {
@@ -1121,14 +1140,10 @@ void DualCabIR::runSlot(int index, const CabChannelParams& p, const juce::AudioB
         }
     }
 
-    juce::dsp::AudioBlock<float> block(dst.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
-    juce::dsp::ProcessContextReplacing<float> ctx(block);
-    cab.active->process(ctx);
+    cab.active->process(dst, count);
 
     if (fading) {
-        juce::dsp::AudioBlock<float> old(fadeScratch_.getArrayOfWritePointers(), 2, static_cast<size_t>(count));
-        juce::dsp::ProcessContextReplacing<float> oldCtx(old);
-        cab.fading->process(oldCtx);
+        cab.fading->process(fadeScratch_, count);
         float* out[2] = {dst.getWritePointer(0), dst.getWritePointer(1)};
         const float* prev[2] = {fadeScratch_.getReadPointer(0), fadeScratch_.getReadPointer(1)};
         for (int i = 0; i < count; ++i) {
@@ -1145,7 +1160,7 @@ void DualCabIR::runSlot(int index, const CabChannelParams& p, const juce::AudioB
     const float tgtLog2Lpf = std::log2(std::clamp(p.lpfHz, 200.0f, 24000.0f));
     const float tgtPos = std::clamp(p.micPos, 0.0f, 1.0f);
     const float tgtDist = std::clamp(p.micDist, 0.0f, 1.0f);
-    const MicLaw tgtLaw = micLawOf(cab.voicing.load(std::memory_order_relaxed));
+    const MicLaw tgtLaw = micLawOf(cab.active->voicing); // glided to, about as the IR fades
     if (!cab.filterGlideInit) {
         cab.curLog2Hpf = tgtLog2Hpf;
         cab.curLog2Lpf = tgtLog2Lpf;
@@ -1345,14 +1360,18 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slot
         const float amount = numSounding > 0 ? dynamicsAmount_ : 0.0f;
         const bool colour = amount > 0.0f || dynamics_.active();
         if (!colour) mix(buffer, offset, dryGain_, numCh, count);
+        // A new convolution first: what belongs to it counts from here on.
+        for (auto& cab : cabs_)
+            if (cab.running)
+                takeIncoming(cab);
         // Which speakers hang on it: every slot that is on counts once, whatever its mixer says (11-cab-excursion).
         std::array<float, CabDynamics::kCabinets> share{};
         int slotsOn = 0;
         for (size_t i = 0; i < slots.size(); ++i) {
             if (!slots[i].enabled || !hasIr[i]) continue;
             ++slotsOn;
-            if (const auto cabinet = cabs_[i].cabinet.load(std::memory_order_relaxed); cabinet != CabDynamics::Cabinet::unknown)
-                share[static_cast<size_t>(cabinet) - 1] += 1.0f;
+            if (const auto* engine = cabs_[i].active.get(); engine != nullptr && engine->cabinet != CabDynamics::Cabinet::unknown)
+                share[static_cast<size_t>(engine->cabinet) - 1] += 1.0f;
         }
         for (auto& part : share) part /= static_cast<float>(std::max(1, slotsOn));
         dynamics_.setCabinets(share);
@@ -1380,7 +1399,7 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slot
             mix(slotScratch_, 0, cab.outGain, numCh, count);
             if (!cab.outGain.isSmoothing() && juce::exactlyEqual(cab.outGain.getTargetValue(), 0.0f))
                 // The convolution forgets an input after its IR plus the partitions the input is held in.
-                cab.flushLeft = cab.active->getCurrentIRSize() + std::max(1024, 4 * juce::nextPowerOfTwo(maxBlockSize_));
+                cab.flushLeft = cab.active->irSize() + std::max(1024, 4 * juce::nextPowerOfTwo(maxBlockSize_));
         }
 
         if (colour) {

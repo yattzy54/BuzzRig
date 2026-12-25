@@ -1,5 +1,6 @@
 #include "buzzrig/BuzzRigProcessor.h"
 #include <cmath>
+#include <algorithm>
 #include <cstring>
 #include <iostream>
 #include <vector>
@@ -638,6 +639,45 @@ void cabinetOfTheSlots() {
     muted.mute = true;
     check(juce::exactlyEqual(loadWith({0, 1}, muted), mixed), "the mixer does not choose the speaker");
 }
+
+// The speaker and the Distance law of an IR come with its convolution. A pick made while the one before still fades in
+// waits for that fade, and so must what belongs to it.
+void profileWithTheIr() {
+    constexpr int rate = 48000, block = 256, blocks = 60, picked = 20, fading = 8; // the fade takes 2400 samples
+    const auto run = [&](int first, int second, int third) {
+        buzzrig::DualCabIR cab;
+        cab.loadBuiltinIR(0, first);
+        cab.prepare(rate, block);
+        buzzrig::DualCabIR::SlotParams slots;
+        for (auto& slot : slots) slot.enabled = false;
+        slots[0] = {};
+        slots[0].micDist = 0.9f;
+        cab.setDynamics(1.0f);
+        Played out;
+        juce::AudioBuffer<float> x(2, block);
+        for (int b = 0; b < blocks; ++b) {
+            if (b == picked) cab.loadBuiltinIR(0, second);
+            if (b == picked + 1 && third >= 0) cab.loadBuiltinIR(0, third);
+            for (int i = 0; i < block; ++i)
+                for (int c = 0; c < 2; ++c)
+                    x.setSample(c, i, 0.25f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * 55 * (b * block + i) / rate)));
+            cab.process(x, slots, true);
+            out.loads.push_back(cab.dynamicsLoad());
+            out.sound.insert(out.sound.end(), x.getReadPointer(0), x.getReadPointer(0) + block);
+        }
+        return out;
+    };
+    const auto same = [&](const Played& a, const Played& b) { // while the second IR fades in
+        for (int i = picked; i < picked + fading; ++i)
+            if (!juce::exactlyEqual(a.loads[static_cast<size_t>(i)], b.loads[static_cast<size_t>(i)])) return false;
+        return std::equal(a.sound.begin() + picked * block, a.sound.begin() + (picked + fading) * block, b.sound.begin() + picked * block);
+    };
+    const auto closed = run(1, 3, -1), thenOpen = run(1, 3, 0);
+    check(same(closed, thenOpen), "a waiting pick does not move the speaker");
+    check(closed.loads.back() != thenOpen.loads.back(), "the waiting pick arrives with its speaker");
+    const auto mic = run(3, 4, -1), thenComputed = run(3, 4, 1);
+    check(same(mic, thenComputed), "a waiting pick does not move the Distance law");
+}
 } // namespace
 
 int main() {
@@ -651,6 +691,7 @@ int main() {
     palmMutes();
     lowTunings();
     cabinetOfTheSlots();
+    profileWithTheIr();
     sources();
     buzzrig::BuzzRigProcessor p;
     const auto id = buzzrig::param::kCabDynamics;

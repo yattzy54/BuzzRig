@@ -184,7 +184,8 @@ public:
     // For a module that only measures what the knobs of a slot do (MATCH LEVELS): Position / Distance of `slot` act as on
     // `otherSlot` of `other`, whatever IR this one holds. Until the next IR of the slot; reset() makes it snap.
     void voiceAs(int slot, const DualCabIR& other, int otherSlot) noexcept {
-        cabs_[static_cast<size_t>(slot)].voicing.store(other.cabs_[static_cast<size_t>(otherSlot)].voicing.load());
+        if (auto& engine = cabs_[static_cast<size_t>(slot)].active)
+            engine->voicing = other.cabs_[static_cast<size_t>(otherSlot)].voicing.load();
     }
     static juce::String getSlotName(int cabIndex); // "A".."F"
 
@@ -246,17 +247,25 @@ private:
     };
     static MicLaw micLawOf(int voicing) noexcept;
 
+    // What a slot convolves with, and what belongs to that IR: the audio thread takes over both at once.
+    struct Engine {
+        std::unique_ptr<juce::dsp::Convolution> fixed;
+        int voicing = kComputed; // see IrData
+        CabDynamics::Cabinet cabinet = CabDynamics::Cabinet::unknown;
+        void process(juce::AudioBuffer<float>& buffer, int count) noexcept;
+        int irSize() const noexcept { return fixed->getCurrentIRSize(); }
+    };
+
     struct CabUnit {
         // A loader publishes into `incoming` (a newer pick replaces an untaken one). process() takes it, crossfades
         // and hands the old one to `retired` for collectGarbage(); it never frees and never waits. `active` and
         // `fading` belong to the audio thread. Two retired slots: after any load has collected, only the running
         // fade and that load can still retire one, so the last pick arrives without further housekeeping.
-        std::unique_ptr<juce::dsp::Convolution> active, fading;
-        std::atomic<juce::dsp::Convolution*> incoming{nullptr};
-        std::array<std::atomic<juce::dsp::Convolution*>, 2> retired{};
+        std::unique_ptr<Engine> active, fading;
+        std::atomic<Engine*> incoming{nullptr};
+        std::array<std::atomic<Engine*>, 2> retired{};
         juce::LinearSmoothedValue<float> fade; // output gain of `fading`, 1 -> 0; the input of `active` gets 1 - fade
         std::atomic<bool> hasIr{false};        // set after `incoming`; the slot counts as off without it
-        std::atomic<CabDynamics::Cabinet> cabinet{CabDynamics::Cabinet::unknown}; // of the IR published last
 
         // Audio thread. A slot fades in at its input (then neither its delay nor its IR can start with a step) and
         // out at its output. flushLeft > 0: faded out, being fed silence until nothing of the old signal is left.
@@ -265,7 +274,7 @@ private:
         juce::LinearSmoothedValue<float> inGain, outGain;
 
         std::array<Biquad, 2> hpf, lpf, micAxisShelf, micConeDip, micProxShelf, micNear;
-        std::atomic<int> voicing{kComputed}; // of the IR published last
+        std::atomic<int> voicing{kComputed}; // of the IR published last, for voiceAs(); process() reads the Engine
         std::array<std::vector<float>, 2> delayLine;
         int delayWritePos = 0;
         int delayMask = 2047;
@@ -313,10 +322,12 @@ private:
     IrData builtinCabinet(int builtinPresetIndex); // builtinIr() with the speaker it hangs on
     juce::AudioBuffer<float> microphoneIr(const IrData& file, double sampleRate, double trimDb);
     void publishLocked(CabUnit& cab, IrData&& data);
-    std::unique_ptr<juce::dsp::Convolution> build(const IrData& ir, int blockSize);
+    std::unique_ptr<Engine> build(const IrData& ir, int blockSize);
+    std::unique_ptr<juce::dsp::Convolution> buildFixed(const IrData& ir, int blockSize);
     std::unique_ptr<juce::dsp::Convolution> convolve(const IrData& ir, double sampleRate, int blockSize);
     juce::AudioBuffer<float> readOut(std::unique_ptr<juce::dsp::Convolution> convolution, int numChannels, int blockSize);
     void destroy(juce::dsp::Convolution* convolution);
+    void destroy(Engine* engine);
     void takeIncoming(CabUnit& cab) noexcept;
     static void takeIncomingSilently(CabUnit& cab) noexcept;
     static void clearSignal(CabUnit& cab) noexcept;
