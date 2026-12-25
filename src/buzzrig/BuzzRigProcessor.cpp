@@ -1238,7 +1238,6 @@ void BuzzRigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     chrPedal_.prepare(sampleRate_);
     preEqRunSamples_ = 0;
     ampEngine_.prepare(sampleRate_, maxBlockSize_);
-    refreshCabDrive();
     eqPreCab_.prepare(sampleRate_);
     eqEnd_.prepare(sampleRate_);
     glitch_.prepare(sampleRate_);
@@ -2281,7 +2280,10 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         preEqRunSamples_ = 0;
 
     const bool boostOn = getBool(param::kBoostOn); // 24-lead
-    float cabDrive = 1.0f; // 11-cab-cal, see refreshCabDrive()
+    // 11-cab-cal. The gain on the detector of DYNAMICS. Its load must not depend on NORM, so with NORM off a NAM model gets
+    // the NORM gain there anyway: -18 dB less the loudness of the file, at most 24 dB, 1 without loudness (the law of
+    // NamAmpEngine). 0: an Amp+Cab capture. Of the model that is heard, not of the one picked.
+    float cabDrive = 1.0f;
 
     // 7. 4-Channel Amplifier Section (CLEAN / RUST / HOT / BUZZ — Built-in or NAM)
     const int ampCh = std::clamp(static_cast<int>(std::lround(getRaw(param::kAmpChannel))), 0, 3);
@@ -2303,8 +2305,10 @@ void BuzzRigProcessor::processBlock(juce::AudioBuffer<float>& hostBuffer, juce::
         ap.normalizeNam = getBool(param::kAmpNormNam);
 
         ampEngine_.process(buffer, ampCh, ap, stereoIn);
-        if (const float nam = cabDrive_[static_cast<size_t>(ampCh)].load(std::memory_order_relaxed); ap.useNam)
-            cabDrive = nam == 0.0f || !ap.normalizeNam ? nam : 1.0f;
+        if (const auto* nam = ampEngine_.heardModel(); nam != nullptr && nam->isAmpCab)
+            cabDrive = 0.0f;
+        else if (nam != nullptr && nam->hasLoudness && !ap.normalizeNam)
+            cabDrive = juce::Decibels::decibelsToGain(static_cast<float>(std::clamp(-18.0 - nam->loudnessDb, -24.0, 24.0)));
     } else {
         ampEngine_.skipped(numSamples);
     }
@@ -3071,7 +3075,6 @@ void BuzzRigProcessor::loadNamFileAsync(int ampChannel,
         rememberFingerprint(namFile);
         bool superseded = false;
         auto err = ampEngine_.completeRequest(request, &superseded);
-        refreshCabDrive();
         juce::String cabNote;
         if (err.isEmpty() && !superseded && applySideEffects) { // a newer pick or a clear decides for itself
             // Apply side-effects atomically immediately so offline mode without MessageManager works.
@@ -3210,25 +3213,8 @@ juce::String BuzzRigProcessor::getPedalNamHint(int pedal) const {
     return "This file is marked as " + info.fileGear.replaceCharacters("_-", "  ").toUpperCase() + ", not as a pedal";
 }
 
-// 11-cab-cal. What DYNAMICS needs to know about each NAM slot, not on the audio thread. The load must not depend on NORM,
-// so with NORM off the detector gets the NORM gain anyway: -18 dB less the loudness of the file, at most 24 dB, 1 without
-// loudness (the law of NamAmpEngine). An Amp+Cab capture gets 0.
-void BuzzRigProcessor::refreshCabDrive() {
-    const std::lock_guard<std::mutex> lock(cabDriveMutex_);
-    for (int ch = 0; ch < NamAmpEngine::kNumChannels; ++ch) {
-        const auto info = ampEngine_.getSlotInfo(ch);
-        float drive = 1.0f;
-        if (info.hasModel && info.isAmpCab)
-            drive = 0.0f;
-        else if (info.hasModel && info.hasLoudness)
-            drive = juce::Decibels::decibelsToGain(static_cast<float>(std::clamp(-18.0 - info.loudnessDb, -24.0, 24.0)));
-        cabDrive_[static_cast<size_t>(ch)].store(drive, std::memory_order_relaxed);
-    }
-}
-
 void BuzzRigProcessor::clearNamSlot(int ampChannel) {
     ampEngine_.clearNamModel(ampChannel);
-    refreshCabDrive();
     setMissing("NAM" + juce::String(ampChannel), nullptr);
     const char* chNames[4] = {"CLEAN", "RHYTHM", "LEAD", "BUZZ"};
     setStatusMessage("Cleared NAM on Amp " + juce::String(chNames[std::clamp(ampChannel, 0, 3)]) + " (using Built-in Tube Amp)");
@@ -4342,7 +4328,6 @@ void BuzzRigProcessor::restoreRig(juce::XmlElement& rig, bool fromSide) {
     for (int ch = 0; ch < NamAmpEngine::kNumChannels; ++ch)
         if (empty[static_cast<size_t>(ch)] && (ampEngine_.getSlotInfo(ch).hasModel || ampEngine_.isLoadPending(ch)))
             ampEngine_.clearNamModel(ch);
-    refreshCabDrive();
 
     std::array<bool, NamAmpEngine::kNumPedals> pedalNamed{};
     forEachPedalElement(*xmlState, [&](int k, juce::XmlElement& pe) {
@@ -4545,7 +4530,6 @@ juce::String BuzzRigProcessor::loadUserPreset(const juce::File& file) {
 
     for (int ch = 0; ch < NamAmpEngine::kNumChannels; ++ch)
         if (!hasNam[static_cast<size_t>(ch)]) ampEngine_.clearNamModel(ch);
-    refreshCabDrive();
 
     // MIDI map, window scale and LEARN target stay those of the project.
     const auto maps = midiLearn_.mappings();

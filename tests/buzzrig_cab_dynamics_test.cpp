@@ -428,6 +428,44 @@ void sources() {
     const auto cabOff = play(p, false, 100.0f, false);
     check(peakLoad(cabOff) == 0.0f && cabOff.sound == play(p, false, 0.0f, false).sound, "CAB off: nothing added");
 }
+// The load follows the model that is heard, not the one already picked: after a pick the old one plays on for 30 ms before
+// the two crossfade (05-amp-swap).
+void heardModel() {
+    const auto file = gainModel("cab_cal_swap.nam", ",\"metadata\":{\"loudness\":-6.0}");
+    constexpr int block = 64, before = 200, old = 20 /* 26.7 ms */, after = 150;
+    const auto run = [&](const char* from, const char* to, float dynamics) {
+        buzzrig::BuzzRigProcessor p;
+        load(p, file, from);
+        set(p, buzzrig::param::kCabDynamics, dynamics);
+        p.prepareToPlay(kRate, block);
+        std::vector<float> sound;
+        juce::MidiBuffer midi;
+        juce::AudioBuffer<float> x(2, block);
+        for (int b = 0; b < before + after; ++b) {
+            if (b == before) load(p, file, to);
+            for (int i = 0; i < block; ++i)
+                for (int c = 0; c < 2; ++c)
+                    x.setSample(c, i, 0.1f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * 200 * (b * block + i) / kRate)));
+            p.processBlock(x, midi);
+            sound.insert(sound.end(), x.getReadPointer(0), x.getReadPointer(0) + block);
+        }
+        return sound;
+    };
+    const auto apartIn = [](const std::vector<float>& a, const std::vector<float>& b, int first, int count) {
+        float worst = 0.0f;
+        for (int i = first * block; i < (first + count) * block; ++i)
+            worst = std::max(worst, std::abs(a[static_cast<size_t>(i)] - b[static_cast<size_t>(i)]));
+        return worst;
+    };
+    constexpr int settled = before + after - 20;
+    const auto offOut = run("amp", "amp-cab", 0.0f), onOut = run("amp", "amp-cab", 100.0f);
+    check(apartIn(offOut, onOut, before + 10, old - 10) > 0.001f, "Amp to Amp+Cab: DYNAMICS acts while the amp alone is heard");
+    check(apartIn(offOut, onOut, settled, 20) == 0.0f, "Amp to Amp+Cab: and not on the capture");
+    const auto offIn = run("amp-cab", "amp", 0.0f), onIn = run("amp-cab", "amp", 100.0f);
+    check(apartIn(offIn, onIn, before, old) == 0.0f, "Amp+Cab to Amp: nothing added while the capture is heard");
+    check(apartIn(offIn, onIn, settled, 20) > 0.001f, "Amp+Cab to Amp: DYNAMICS acts on the amp");
+}
+
 // 11-cab-excursion. Reference curves and tolerances: iterations/11-cab-excursion.md, set before the model was tuned.
 using Cabinet = buzzrig::CabDynamics::Cabinet;
 constexpr const char* kCabinetName[] = {"unknown", "open 2x12", "closed 4x12", "oversized 4x12"};
@@ -693,6 +731,7 @@ int main() {
     cabinetOfTheSlots();
     profileWithTheIr();
     sources();
+    heardModel();
     buzzrig::BuzzRigProcessor p;
     const auto id = buzzrig::param::kCabDynamics;
     auto* param = p.getAPVTS().getParameter(id);

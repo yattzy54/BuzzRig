@@ -1274,10 +1274,6 @@ private:
     // the feedback clipper. Fresh instances use the feedback law.
     std::atomic<OverdrivePedal::Law> odLaw_{OverdrivePedal::Law::feedback};
     std::atomic<int> ampUseNamOverride_{-1};
-    // 11-cab-cal: DYNAMICS detector gain of each NAM slot with NORM off, 0 for an Amp+Cab capture.
-    void refreshCabDrive();
-    std::mutex cabDriveMutex_;
-    std::array<std::atomic<float>, NamAmpEngine::kNumChannels> cabDrive_{1.0f, 1.0f, 1.0f, 1.0f};
     std::array<std::atomic<int>, NamAmpEngine::kNumPedals> pedalNamOnOverride_{-1, -1, -1, -1};
     struct PedalNamRaw { std::atomic<float> *on = nullptr, *in = nullptr, *out = nullptr; };
     std::array<PedalNamRaw, NamAmpEngine::kNumPedals> pedalNamRaw_{};
