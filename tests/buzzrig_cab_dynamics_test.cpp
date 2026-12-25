@@ -427,6 +427,217 @@ void sources() {
     const auto cabOff = play(p, false, 100.0f, false);
     check(peakLoad(cabOff) == 0.0f && cabOff.sound == play(p, false, 0.0f, false).sound, "CAB off: nothing added");
 }
+// 11-cab-excursion. Reference curves and tolerances: iterations/11-cab-excursion.md, set before the model was tuned.
+using Cabinet = buzzrig::CabDynamics::Cabinet;
+constexpr const char* kCabinetName[] = {"unknown", "open 2x12", "closed 4x12", "oversized 4x12"};
+
+void sitIn(buzzrig::CabDynamics& dsp, Cabinet cabinet) {
+    std::array<float, buzzrig::CabDynamics::kCabinets> share{};
+    if (cabinet != Cabinet::unknown) share[static_cast<size_t>(cabinet) - 1] = 1.0f;
+    dsp.setCabinets(share);
+}
+
+double travelCurve(double f, double fc, double q, double travel) {
+    const double r = f / fc, hp = f / 20.0;
+    return travel / std::hypot(1.0 - r * r, r / q) * hp / std::hypot(1.0, hp);
+}
+
+struct Motion { double load = 0, travel = 0, voltage = 0; }; // maxima over the last 200 ms
+
+// voltage: the follower of the travel, run on the input itself, so that travel / voltage is the gain of the filter.
+Motion shake(Cabinet cabinet, int rate, double hz, float amplitude) {
+    buzzrig::CabDynamics dsp;
+    dsp.prepare(rate, 1);
+    sitIn(dsp, cabinet);
+    juce::AudioBuffer<float> x(1, 1);
+    const double up = -std::expm1(-1.0 / (rate * 0.006)), down = -std::expm1(-1.0 / (rate * buzzrig::CabDynamics::kTravelRelease));
+    double env = 0;
+    Motion out;
+    for (int i = 0; i < rate; ++i) {
+        x.setSample(0, 0, amplitude * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * hz * i / rate)));
+        dsp.excite(x, 0, 1, 1);
+        const double peak = std::abs(x.getSample(0, 0)) * buzzrig::CabDynamics::kDriveScale;
+        env += (peak > env ? up : down) * (peak - env);
+        if (i < rate * 4 / 5) continue;
+        out.load = std::max<double>(out.load, dsp.speakerLoad());
+        out.travel = std::max<double>(out.travel, dsp.excursion());
+        out.voltage = std::max(out.voltage, env);
+    }
+    return out;
+}
+
+double detectorDb(double load) { return 20 * std::log10(load * 0.085 / (1.0 - load) + 0.012); }
+
+void excursionCurves() {
+    const double table[][3] = {{71.2, 0.64, 1.0}, {100.7, 0.905, 0.50}, {97.8, 0.88, 0.53}};
+    for (int rate : {44100, 48000, 96000, 192000}) {
+        double worst = 0;
+        for (int c = 0; c < 3; ++c)
+            for (double hz : {40.0, 55.0, 70.0, 85.0, 100.0, 130.0, 160.0, 200.0, 300.0, 400.0}) {
+                const auto m = shake(static_cast<Cabinet>(c + 1), rate, hz, 0.3f);
+                const double seen = m.travel / m.voltage, want = travelCurve(hz, table[c][0], table[c][1], table[c][2]);
+                worst = std::max(worst, std::abs(20 * std::log10(seen / want)));
+                if (rate == 48000) std::cout << "travel " << kCabinetName[c + 1] << " " << hz << " Hz " << 20 * std::log10(seen) << " dB\n";
+            }
+        std::cout << rate << " Hz: travel against the reference curve, worst " << worst << " dB\n";
+        check(worst <= 0.5, "cone travel follows the reference curve within 0.5 dB");
+    }
+    std::cout << "detector added by the travel, dB (-12 dBFS)\n";
+    bool bounded = true;
+    for (double hz : {40.0, 55.0, 70.0, 85.0, 100.0, 130.0, 160.0, 200.0, 400.0}) {
+        const double plain = shake(Cabinet::unknown, 48000, hz, 0.25f).load;
+        std::cout << hz << " Hz:";
+        for (int c = 1; c <= 3; ++c) {
+            const double load = shake(static_cast<Cabinet>(c), 48000, hz, 0.25f).load;
+            const double added = detectorDb(load) - detectorDb(plain);
+            std::cout << " " << kCabinetName[c] << " " << added;
+            bounded = bounded && added > -0.01 && added <= 11.0 && load < 1.0;
+            if (hz == 400.0) check(std::abs(load - plain) <= 0.005, "400 Hz loads as the voltage alone");
+        }
+        std::cout << '\n';
+    }
+    check(bounded, "the travel adds 0..11 dB to the detector");
+    const double open = shake(Cabinet::open2x12, 48000, 55, 0.25f).load, closed = shake(Cabinet::closed4x12, 48000, 55, 0.25f).load;
+    check(open > closed + 0.02 && closed > shake(Cabinet::unknown, 48000, 55, 0.25f).load + 0.02,
+          "low note: open moves more than closed, closed more than an unknown cabinet");
+}
+
+// A low string under louder upper harmonics, as an amp sends it: the travel still counts.
+void travelInAChord() {
+    const auto loadOf = [](Cabinet cabinet) {
+        constexpr int rate = 48000;
+        buzzrig::CabDynamics dsp;
+        dsp.prepare(rate, rate);
+        sitIn(dsp, cabinet);
+        juce::AudioBuffer<float> x(1, rate);
+        for (int i = 0; i < rate; ++i) {
+            const double t = juce::MathConstants<double>::twoPi * i / rate;
+            x.setSample(0, i, static_cast<float>(0.1 * std::sin(82 * t) + 0.25 * std::sin(1000 * t)));
+        }
+        dsp.excite(x, 0, 1, rate);
+        return dsp.speakerLoad();
+    };
+    const float own = loadOf(Cabinet::unknown), open = loadOf(Cabinet::open2x12), closed = loadOf(Cabinet::closed4x12);
+    std::cout << "82 Hz under 1 kHz: load own " << own << " open " << open << " closed " << closed << '\n';
+    check(open > closed && closed > own + 0.005f, "a low string under loud upper notes moves the cone");
+}
+
+// Palm mutes on a low string: a 30 ms attack and a fast decay, `count` of them at 8ths of 150 BPM.
+void palmMutes() {
+    constexpr int rate = 48000, step = rate / 5, count = 8, n = count * step + rate;
+    for (double hz : {55.0, 82.4, 110.0}) {
+        double baseAttack = 0, baseRecovery = 0;
+        for (int c = 0; c <= 3; ++c) {
+            buzzrig::CabDynamics dsp;
+            dsp.prepare(rate, 1);
+            sitIn(dsp, static_cast<Cabinet>(c));
+            juce::AudioBuffer<float> x(1, 1);
+            std::vector<float> load(n);
+            for (int i = 0; i < n; ++i) {
+                const double t = static_cast<double>(i % step) / rate, w = juce::MathConstants<double>::twoPi * hz * i / rate;
+                const double env = i < count * step ? std::min(1.0, t / 0.002) * std::exp(-t / 0.040) : 0.0;
+                x.setSample(0, 0, static_cast<float>(0.5 * env * (std::sin(w) + 0.5 * std::sin(2 * w) + 0.25 * std::sin(3 * w))));
+                dsp.excite(x, 0, 1, 1);
+                load[static_cast<size_t>(i)] = dsp.speakerLoad();
+            }
+            const auto peakOf = [&](int note) { return *std::max_element(load.begin() + note * step, load.begin() + (note + 1) * step); };
+            const float first = peakOf(0);
+            const auto attack = 1000.0 / rate * static_cast<double>(std::find_if(load.begin(), load.end(), [first](float v) { return v >= 0.9f * first; }) - load.begin());
+            int last = n - 1;
+            while (last > 0 && load[static_cast<size_t>(last)] < 0.05f) --last;
+            const double recovery = 1000.0 / rate * (last - (count - 1) * step);
+            std::cout << "palm mute " << hz << " Hz, " << kCabinetName[c] << ": peak " << first << ", attack " << attack << " ms, recovery "
+                      << recovery << " ms, 8th - 2nd " << peakOf(7) - peakOf(1) << '\n';
+            if (c == 0) { baseAttack = attack; baseRecovery = recovery; }
+            check(attack <= baseAttack + 10 && recovery <= baseRecovery + 60 && std::abs(peakOf(7) - peakOf(1)) <= 0.02f,
+                  "palm mutes: attack, recovery and no build-up");
+        }
+    }
+}
+
+// Tunings below the resonance, hot: nothing grows and nothing gets louder than without the effect.
+void lowTunings() {
+    constexpr int rate = 48000, block = 256, n = 4 * rate / block * block;
+    bool stable = true;
+    for (int c = 1; c <= 3; ++c)
+        for (double hz : {30.0, 41.2, 55.0, 80.0}) {
+            buzzrig::CabDynamics dsp;
+            dsp.prepare(rate, block);
+            sitIn(dsp, static_cast<Cabinet>(c));
+            juce::AudioBuffer<float> x(1, n);
+            for (int i = 0; i < n; ++i)
+                x.setSample(0, i, 4.0f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * hz * i / rate)));
+            float early = 0, late = 0, loudest = 0;
+            for (int at = 0; at < n; at += block) {
+                juce::AudioBuffer<float> part(x.getArrayOfWritePointers(), 1, at, block);
+                dsp.excite(part, 0, 1, block);
+                (at < 2 * rate ? early : late) = std::max(at < 2 * rate ? early : late, dsp.excursion());
+                dsp.process(part, 1, block, 1.0f);
+                loudest = std::max(loudest, part.getMagnitude(0, block));
+            }
+            stable = stable && std::isfinite(loudest) && late <= 1.001f * early && loudest <= 4.0f * 1.122f && dsp.speakerLoad() < 1.0f;
+        }
+    check(stable, "low tunings at +12 dBFS: no growth of travel or level");
+    buzzrig::CabDynamics dsp;
+    dsp.prepare(rate, rate);
+    sitIn(dsp, Cabinet::open2x12);
+    juce::AudioBuffer<float> offset(1, rate);
+    juce::FloatVectorOperations::fill(offset.getWritePointer(0), 0.5f, rate);
+    dsp.excite(offset, 0, 1, rate);
+    check(dsp.excursion() < 0.01f, "a constant offset is not travel");
+}
+
+// The cabinet of the slot decides, never its mixer (11-cab-load).
+void cabinetOfTheSlots() {
+    constexpr int rate = 48000, block = 64, n = rate / 2 / block * block;
+    const auto loadWith = [&](std::vector<int> presets, buzzrig::CabChannelParams knobs = {}, const juce::File& file = {}) {
+        buzzrig::DualCabIR cab;
+        cab.prepare(rate, block);
+        buzzrig::DualCabIR::SlotParams slots;
+        for (auto& slot : slots) slot.enabled = false;
+        for (size_t i = 0; i < presets.size(); ++i) {
+            if (presets[i] >= 0) cab.loadBuiltinIR(static_cast<int>(i), presets[i]);
+            else check(cab.loadCustomIR(static_cast<int>(i), file).isEmpty(), "own IR loads");
+            slots[i] = knobs;
+        }
+        cab.setDynamics(1.0f);
+        juce::AudioBuffer<float> x(2, n);
+        for (int i = 0; i < n; ++i)
+            for (int c = 0; c < 2; ++c)
+                x.setSample(c, i, 0.25f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * 55 * i / rate)));
+        float load = 0;
+        for (int at = 0; at < n; at += block) {
+            juce::AudioBuffer<float> part(x.getArrayOfWritePointers(), 2, at, block);
+            cab.process(part, slots, true);
+            if (at > n / 2) load = std::max(load, cab.dynamicsLoad());
+        }
+        return load;
+    };
+    auto file = juce::File::getCurrentWorkingDirectory().getChildFile("cab_own_ir.wav");
+    file.deleteFile();
+    {
+        juce::AudioBuffer<float> ir(1, 256);
+        ir.clear();
+        ir.setSample(0, 0, 0.5f);
+        juce::WavAudioFormat wav;
+        std::unique_ptr<juce::OutputStream> stream(file.createOutputStream());
+        std::unique_ptr<juce::AudioFormatWriter> writer(wav.createWriterFor(stream.get(), 48000, 1, 24, {}, 0));
+        if (writer) { stream.release(); writer->writeFromAudioSampleBuffer(ir, 0, ir.getNumSamples()); }
+    }
+    const float open = loadWith({0}), closed = loadWith({1}), over = loadWith({2}), own = loadWith({-1}, {}, file);
+    std::cout << "55 Hz load: open " << open << " closed " << closed << " oversized " << over << " own IR " << own
+              << " open+closed " << loadWith({0, 1}) << " closed+own " << loadWith({1, -1}, {}, file) << '\n';
+    check(open > over && over > closed && closed > own, "the cabinet of the slot changes the load");
+    check(std::abs(own - static_cast<float>(shake(Cabinet::unknown, rate, 55, 0.25f).load)) < 0.005f, "own IR: the voltage alone");
+    check(juce::exactlyEqual(loadWith({3}), closed) && juce::exactlyEqual(loadWith({4}), closed), "every closed 4x12 is one speaker");
+    check(juce::exactlyEqual(loadWith({0, 0}), open), "two copies are one speaker");
+    const float mixed = loadWith({0, 1});
+    check(mixed > closed && mixed < open && loadWith({1, -1}, {}, file) < closed && loadWith({1, -1}, {}, file) > own, "a mix lies between its cabinets");
+    buzzrig::CabChannelParams muted;
+    muted.levelDb = -12.0f;
+    muted.mute = true;
+    check(juce::exactlyEqual(loadWith({0, 1}, muted), mixed), "the mixer does not choose the speaker");
+}
 } // namespace
 
 int main() {
@@ -435,6 +646,11 @@ int main() {
     micIndependence();
     loadAndSwitching();
     loadScale();
+    excursionCurves();
+    travelInAChord();
+    palmMutes();
+    lowTunings();
+    cabinetOfTheSlots();
     sources();
     buzzrig::BuzzRigProcessor p;
     const auto id = buzzrig::param::kCabDynamics;

@@ -97,6 +97,11 @@ public:
     }
     // Load of the speaker after the last process(), 0..1. It follows the input only (11-cab-load). Audio thread.
     float dynamicsLoad() const noexcept { return dynamics_.speakerLoad(); }
+    // The speaker of a built-in cabinet (11-cab-excursion).
+    static CabDynamics::Cabinet cabinetOf(int builtinPresetIndex) noexcept {
+        return builtinPresetIndex == 0 ? CabDynamics::Cabinet::open2x12
+             : builtinPresetIndex == 2 ? CabDynamics::Cabinet::oversized4x12 : CabDynamics::Cabinet::closed4x12;
+    }
 
     // 11-ir-sphere. Audio thread, before process(). On, every slot that sounds is multiplied by N times its share of the ball (the
     // shares add up to 1), on top of its Level: at focus 0 all are as loud as without the ball. The gains glide over
@@ -228,6 +233,7 @@ private:
         CleanLaw cleanLaw = CleanLaw::fit; // of a built-in IR
         LevelLaw levelLaw = LevelLaw::rate;
         int voicing = kComputed; // what Position / Distance do with it: one of these, or the microphone 0..5
+        CabDynamics::Cabinet cabinet = CabDynamics::Cabinet::unknown; // stays so for a file
     };
 
     static constexpr int kComputed = -1, kOwnFile = -2;
@@ -250,6 +256,7 @@ private:
         std::array<std::atomic<juce::dsp::Convolution*>, 2> retired{};
         juce::LinearSmoothedValue<float> fade; // output gain of `fading`, 1 -> 0; the input of `active` gets 1 - fade
         std::atomic<bool> hasIr{false};        // set after `incoming`; the slot counts as off without it
+        std::atomic<CabDynamics::Cabinet> cabinet{CabDynamics::Cabinet::unknown}; // of the IR published last
 
         // Audio thread. A slot fades in at its input (then neither its delay nor its IR can start with a step) and
         // out at its output. flushLeft > 0: faded out, being fed silence until nothing of the old signal is left.
@@ -303,6 +310,7 @@ private:
     static juce::String readIr(const juce::File& irFile, IrData& out);
     static bool readIr(juce::AudioFormatReader& reader, IrData& out);
     IrData builtinIr(int builtinPresetIndex);
+    IrData builtinCabinet(int builtinPresetIndex); // builtinIr() with the speaker it hangs on
     juce::AudioBuffer<float> microphoneIr(const IrData& file, double sampleRate, double trimDb);
     void publishLocked(CabUnit& cab, IrData&& data);
     std::unique_ptr<juce::dsp::Convolution> build(const IrData& ir, int blockSize);

@@ -534,7 +534,7 @@ void DualCabIR::loadActiveLocked(CabUnit& cab) {
         // C..F: nothing to play, or a file deleted since: the IR read before stays
     } else {
         loadBuiltinLocked(cab, info.builtinPreset);
-        publishLocked(cab, builtinIr(info.builtinPreset)); // at the new rate
+        publishLocked(cab, builtinCabinet(info.builtinPreset)); // at the new rate
     }
 }
 
@@ -607,6 +607,12 @@ DualCabIR::IrData DualCabIR::builtinIr(int builtinPresetIndex) {
         builtinPresetIndex = kNumComputedPresets - 1;
     }
     return {synthesizeCabinetIR(builtinPresetIndex, sampleRate_, clean, level), sampleRate_, false, clean, level};
+}
+
+DualCabIR::IrData DualCabIR::builtinCabinet(int builtinPresetIndex) {
+    auto ir = builtinIr(builtinPresetIndex);
+    ir.cabinet = cabinetOf(builtinPresetIndex);
+    return ir;
 }
 
 // Trimmed and brought to the rate like any other IR file, then given the energy of the computed ones and the trim, both at
@@ -685,6 +691,7 @@ void DualCabIR::publishLocked(CabUnit& cab, IrData&& data) {
     if (cab.source.fromFile)
         cab.source.levelLaw = levelLaw_.load(); // under loadMutex, like those of a built-in IR
     cab.voicing.store(cab.source.voicing, std::memory_order_relaxed); // process() glides to it, about as the IR fades
+    cab.cabinet.store(cab.source.cabinet, std::memory_order_relaxed);
     if (!prepared_) {
         cab.hasIr = true;
         return; // prepare() builds it
@@ -920,7 +927,7 @@ void DualCabIR::applyLaws() {
             }();
             if (sameLevel && (preset != 0 || cab.source.cleanLaw == cleanLaw_.load()))
                 continue;
-            publishLocked(cab, builtinIr(preset));
+            publishLocked(cab, builtinCabinet(preset));
         }
         ++cab.revision;
     }
@@ -941,7 +948,7 @@ void DualCabIR::loadBuiltinLocked(CabUnit& cab, int builtinPresetIndex) {
 
     supersedeAllLocked(cab);
     if (prepared_)
-        publishLocked(cab, builtinIr(clamped));
+        publishLocked(cab, builtinCabinet(clamped));
     else if (isOptional(static_cast<int>(&cab - cabs_.data())))
         cab.hasIr = true; // prepare() makes it
 
@@ -1338,6 +1345,17 @@ void DualCabIR::process(juce::AudioBuffer<float>& buffer, const SlotParams& slot
         const float amount = numSounding > 0 ? dynamicsAmount_ : 0.0f;
         const bool colour = amount > 0.0f || dynamics_.active();
         if (!colour) mix(buffer, offset, dryGain_, numCh, count);
+        // Which speakers hang on it: every slot that is on counts once, whatever its mixer says (11-cab-excursion).
+        std::array<float, CabDynamics::kCabinets> share{};
+        int slotsOn = 0;
+        for (size_t i = 0; i < slots.size(); ++i) {
+            if (!slots[i].enabled || !hasIr[i]) continue;
+            ++slotsOn;
+            if (const auto cabinet = cabs_[i].cabinet.load(std::memory_order_relaxed); cabinet != CabDynamics::Cabinet::unknown)
+                share[static_cast<size_t>(cabinet) - 1] += 1.0f;
+        }
+        for (auto& part : share) part /= static_cast<float>(std::max(1, slotsOn));
+        dynamics_.setCabinets(share);
         // The speaker hangs on the amp, not on the microphones: excited by the input, before it is overwritten below,
         // also while every slot is muted (11-cab-load). The dry pass-through is never coloured.
         if (dynamics_.active() || (anyOn && dynamicsAmount_ > 0.0f))
