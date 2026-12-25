@@ -15,6 +15,11 @@
 //   * Off -> On -> Off (B), Delay on and off: 8 s later, still playing, within 1e-5 of an instance that was never boosted; BOOST pressed
 //     60 times is the same as pressed once or not at all, 1e-5;
 //   * echoes after BOOST off (T): those of the last note are those of an instance that stays boosted, 1e-5, and then they end: silence;
+//   * BOOST off 4096 samples after the last note (24-boost-tails), 44.1/48/96 kHz, block 512, Delay on and off:
+//     with the amp off nothing new reaches the Delays, and what is recorded there rings out as if BOOST had stayed on, 1e-5 (T4);
+//     with the built-in amp still ringing BOOST no longer echoes that rest: the two differ by no more than 2 x its peak (echoes of
+//     feedback 0.5 at most sum to twice their input) (T5), no sample step above 1.1 x the larger of the steady renders (T6), and
+//     it ends, 1e-5 (T7);
 //   * LIMIT holds its ceiling + 0.01 dB with BOOST at its maximum; a closed STUDIO GATE stays silent; tuner mute forgets the echoes (E);
 //   * latency never changes, no operator new or delete in processBlock (everywhere);
 //   * CC and automation do the same as the parameter, to the bit; a program and RIG A / B leave BOOST as it is and it never marks a
@@ -395,6 +400,47 @@ void tails() {
             const auto tag = juce::String(delay ? ", Delay on" : ", Delay off") + ", " + juce::String(sr / 1000.0, 1) + " kHz";
             check(echo > 0.001 && d <= 1.0e-5, "T1 the last echoes ring out as if BOOST had stayed on" + tag, "echo " + juce::String(echo, 4) + ", " + num(d));
             check(end <= 1.0e-5, "T2 and end" + tag, num(end));
+        }
+    // 24-boost-tails: BOOST goes off 4096 samples after the last note, while the amp still rings
+    for (const bool delay : {false, true})
+        for (const double sr : {44100.0, 48000.0, 96000.0}) {
+            const auto delays = delay ? kDelayOn : Values{{P::kDlyTime, 180.0f}, {P::kDlyFb, 90.0f}};
+            const long long stop = static_cast<long long>(sr) / 512 * 512, at = stop + 4096, total = 12 * stop;
+            const auto from = 2 * static_cast<size_t>(at), window = from + 2 * static_cast<size_t>(sr / 5);
+            const auto run = [&](const Values& values, int release) { // release: 0 never pressed, 1 let go at `at`, 2 held
+                Rig r(values + Values{{P::kBoostOn, release == 0 ? 0.0f : 1.0f}}, sr, 512);
+                r.in = [stop](long long i, double rate) { return i < stop ? plucks(i, rate) : 0.0f; };
+                r.run(at);
+                if (release == 1) r.boost(false);
+                r.run(total - r.pos);
+                return r.out;
+            };
+            const auto tag = juce::String(delay ? ", Delay on" : ", Delay off") + ", " + juce::String(sr / 1000.0, 1) + " kHz";
+            { // nothing new for the Delays: what they hold already
+                const auto base = delays + boosted(6.0f, 3.0f, 50.0f, false) + Values{{P::kAmpSecOn, 0.0f}};
+                const auto drop = run(base, 1), keep = run(base, 2);
+                const double echo = peak(Out(drop.begin() + static_cast<std::ptrdiff_t>(from), drop.begin() + static_cast<std::ptrdiff_t>(from + 2 * static_cast<size_t>(sr / 2)))), d = maxDiff(drop, keep, from);
+                check(echo > 0.001 && d <= 1.0e-5, "T4 recorded echoes do not change when BOOST goes off" + tag, "echo " + juce::String(echo, 4) + ", " + num(d));
+            }
+            { // the rest of the amp, measured in front of the Delays: the same rig without any
+                const auto base = delays + boosted(0.0f, 0.0f, 50.0f, false);
+                const double rest = peak(run(boosted(0.0f, 0.0f, 0.0f, false), 2), from);
+                const double d = maxDiff(run(base, 1), run(base, 2), from);
+                check(d <= 2.0 * rest, "T5 BOOST off under the ringing amp: only that rest is not echoed" + tag, "rest " + num(rest) + ", " + num(d));
+            }
+            { // the same with Volume and Gain
+                const auto base = delays + boosted(6.0f, 3.0f, 50.0f, false);
+                const auto drop = run(base, 1), keep = run(base, 2), never = run(base, 0);
+                const auto step = [&](const Out& v) {
+                    double m = 0.0;
+                    for (size_t i = from; i < window; ++i) m = std::max(m, static_cast<double>(std::abs(v[i] - v[i - 2])));
+                    return m;
+                };
+                const double ratio = step(drop) / std::max(step(keep), step(never));
+                check(ratio <= 1.1, "T6 no click when it goes off under the ringing amp" + tag, juce::String(ratio, 4));
+                const double end = peak(drop, 2 * static_cast<size_t>(11 * stop));
+                check(end <= 1.0e-5, "T7 and it ends" + tag, num(end));
+            }
         }
     // Volume does not reach back: what rings in the Delay of the player keeps its level
     const auto ring = [](bool press) {
