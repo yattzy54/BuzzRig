@@ -1452,5 +1452,9 @@ target_link_libraries(transpose_m4_test PRIVATE polypitch_dsp)
 add_executable(transpose_anchor_test tests/transpose_anchor_test.cpp)
 target_link_libraries(transpose_anchor_test PRIVATE polypitch_dsp)
 
+# 09-hq-track: which previous peak each HQ peak takes its synthesis phase from (journal outside the callback).
+add_executable(transpose_track_test tests/transpose_track_test.cpp)
+target_link_libraries(transpose_track_test PRIVATE polypitch_dsp)
+
 # CTest: registers every test target above (keep this last).
 include(cmake/Tests.cmake)
