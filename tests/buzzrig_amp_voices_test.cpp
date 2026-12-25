@@ -250,6 +250,8 @@ int main() {
     const Laws fresh{};
 
     // Any two of them, at the same Gain and any loudness: 3 dB in the tone, or 2 dB together with other distortion.
+    // LEAD and BUZZ: their references (Soldano SLO-100, MZero; R103) are themselves closer, 1.9 dB in the tone and 8.6 dB in
+    // the harmonics on this riff, so both must differ: the tone by 1.4 dB and the harmonics by 6 (iterations/11-amp-apart.md).
     const auto apart = [&](int a, int b, float gain, const Laws& laws) {
         const double tone = distance(thirds(amp(x, a, gain, laws)), thirds(amp(x, b, gain, laws)));
         double squash = 0.0, colour = 0.0;
@@ -266,20 +268,16 @@ int main() {
         }
         squash = std::sqrt(squash / n);
         colour = std::sqrt(colour / m);
-        return std::pair(tone >= 3.0 || (tone >= 2.0 && (squash >= 3.0 || colour >= 6.0)),
+        const bool leadBuzz = a == LEAD && b == BUZZ;
+        return std::pair(leadBuzz ? tone >= 1.4 && colour >= 6.0 : tone >= 3.0 || (tone >= 2.0 && (squash >= 3.0 || colour >= 6.0)),
                          num(tone) + " dB tone, " + num(squash) + " compression, " + num(colour) + " harmonics");
     };
     for (const float gain : {3.0f, 5.0f, 8.0f})
         for (int a = 0; a < 4; ++a)
             for (int b = a + 1; b < 4; ++b) {
-                // LEAD and BUZZ: LEAD follows the Soldano SLO-100 (R103), which is itself closer to BUZZ than that bound.
-                if (a == LEAD && b == BUZZ) continue;
                 const auto [ok, text] = apart(a, b, gain, fresh);
                 check(ok, juce::String(names[a]) + " and " + names[b] + " at Gain " + num(gain, 0), text);
             }
-    {
-    }
-
     // Roles, Gain 5.
     std::array<Thirds, 4> t;
     for (int c = 0; c < 4; ++c) t[static_cast<size_t>(c)] = thirds(amp(x, c, 5.0f, fresh));
