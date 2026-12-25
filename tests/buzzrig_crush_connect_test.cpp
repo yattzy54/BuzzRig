@@ -286,9 +286,10 @@ int main() {
             crushOn(a, 4.0f, 500.0f, 10.0f);
             a.setCurrentProgram(i);
             const auto r = a.readCrushParameters();
-            off = off && !r.on && r.bits == 8.0f;
+            const bool wantOn = (i == 30); // 24-bank: Lo-Fi Bitcrush Tape
+            off = off && (r.on == wantOn) && (wantOn || r.bits == 8.0f);
         }
-        check(off && a.getNumPrograms() == 18, "Z3 every factory program switches it off");
+        check(off && a.getNumPrograms() == 34, "Z3 factory programs match expected Crush state (30 enabled)");
         BuzzRigProcessor p;
         p.selectAbSide(1);
         crushOn(p, 4.4f, 2000.0f, 90.0f);

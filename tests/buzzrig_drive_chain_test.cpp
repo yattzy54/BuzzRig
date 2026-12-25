@@ -164,7 +164,7 @@ int main() {
             const bool saw = p.getProgramName(i).startsWith("Saw");
             if (isOn(P::kFuzzOn) || isOn(P::kGrindOn) || isOn(P::kHm2On) != saw || (saw && (isOn(P::kOdOn) || isOn(P::kDrtOn)))) wrong += " " + std::to_string(i);
         }
-        check(wrong.empty() && p.getNumPrograms() == 18, "P3 18 programs: FUZZ and GRIT off, SAW only in Saw Rhythm and alone there", wrong);
+        check(wrong.empty() && p.getNumPrograms() == 34, "P3 34 programs: FUZZ and GRIT off, SAW only in Saw Rhythm and alone there", wrong);
     }
 
     { // Host text must round-trip every automation step without changing the saved range.

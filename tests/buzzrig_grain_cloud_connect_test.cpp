@@ -359,9 +359,10 @@ int main() {
         for (int i = 0; i < a.getNumPrograms(); ++i) {
             turn(a, k, true);
             a.setCurrentProgram(i);
-            off = off && get(a, P::kCloudOn) == 0.0f && !a.getProgramStatus().modified;
+            const float wantCloud = (i == 31) ? 1.0f : 0.0f; // 24-bank: Frozen Cloud Pad
+            off = off && get(a, P::kCloudOn) == wantCloud && !a.getProgramStatus().modified;
         }
-        check(off, "Z3 every factory program switches it off and is then not marked as changed");
+        check(off, "Z3 factory programs match expected Cloud state (31 enabled) and are unmodified");
         BuzzRigProcessor p;
         p.selectAbSide(1); // B starts as a copy of A
         turn(p, k, true);

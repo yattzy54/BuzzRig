@@ -220,7 +220,8 @@ static void stateAndMidi() {
     for (int i = 0; i < rig->getNumPrograms(); ++i) {
         set(tree, "synth_bypass", 0);
         rig->setCurrentProgram(i);
-        check(rig->readSynthParameters().bypass, "factory program resets Synth");
+        const bool wantSynth = (i >= 26 && i <= 28); // 24-bank: Synth category programs
+        check(rig->readSynthParameters().bypass == !wantSynth, "factory program sets expected Synth bypass state");
     }
     auto a = std::make_unique<BuzzRigProcessor>();
     auto& s = a->getAPVTS();

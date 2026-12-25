@@ -542,9 +542,10 @@ int main(int argc, char** argv) {
         for (int i = 0; i < a.getNumPrograms(); ++i) {
             glitchOn(a, k);
             a.setCurrentProgram(i);
-            off = off && get(a, P::kGlitchBypass) == 1.0f && !a.getProgramStatus().modified;
+            const float wantBypass = (i == 29) ? 0.0f : 1.0f; // 24-bank: Glitch Stutter Machine
+            off = off && get(a, P::kGlitchBypass) == wantBypass && !a.getProgramStatus().modified;
         }
-        check(off, "Z3 every factory program bypasses Glitch and is then not marked as changed");
+        check(off, "Z3 factory programs match expected Glitch bypass state (29 enabled) and are unmodified");
         BuzzRigProcessor p;
         p.selectAbSide(1); // B starts as a copy of A
         glitchOn(p, k);
