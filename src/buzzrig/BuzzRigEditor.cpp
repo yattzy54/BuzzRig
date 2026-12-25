@@ -845,16 +845,10 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     kAdvLowCut_  = &addKnob(chugAdvPanel_, param::kChugAdvLowCut, "LOW CUT",    palette::kChug, false, " Hz", 0, false, true, "hexGain");
     kAdvFocus_   = &addKnob(chugAdvPanel_, param::kChugAdvFocus,  "FOCUS FREQ", palette::kChug, false, " Hz", 0, false, true, "hexGain");
     kAdvTrim_    = &addKnob(chugAdvPanel_, param::kChugAdvTrim,   "OUT TRIM",   palette::kChug, true,  " dB", 1, false, true, "hexGain");
-    kAdvSubMix_  = &addKnob(chugAdvPanel_, param::kChugAdvSubMix, "SUB MIX",    palette::kChug, false, "%",   0, false, true, "hexGain");
-    for (auto* k : { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ })
+    for (auto* k : { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_ })
         k->slider->getProperties().set("glowArc", true);
-    kAdvSubMix_->slider->setTooltip("SUB MIX: a lower octave that this project uses. 0 % = off. Works only with the Advanced engine");
-    // R8: the knob covers 0..50 % while the parameter keeps 0..100. The attachment is already in place, and narrowing
-    // the slider afterwards does not notify, so a stored value above 50 % stays untouched until the user moves the knob.
-    kAdvSubMix_->slider->setNormalisableRange({0.0, kChugSubMixMaxPct, 1.0});
-    kAdvSubMix_->customFormat = [](float v) { return juce::String(juce::jmin(v, kChugSubMixMaxPct), 0) + "%"; };
     setupToggle(chugAdvPanel_, chugAdvEngineBtn_, param::kChugAdvEngine, palette::kChug);
-    chugAdvEngineBtn_.setTooltip("ADVANCED on = the knobs of this panel shape the palm mutes, latency grows by about 1.2 ms. Off = Legacy, the CHUG knob of the top bar");
+    chugAdvEngineBtn_.setTooltip("ADVANCED on = the knobs of this panel shape the palm mutes. Off = Legacy, the CHUG knob of the top bar");
     setupToggle(chugAdvPanel_, chugAdvModeBtn_, param::kChugAdvMode, palette::kChug, "pill");
     chugAdvModeBtn_.setTooltip("How wide the band around FOCUS FREQ is: Tight or Wide");
     setupToggle(chugAdvPanel_, chugAdvBypassBtn_, param::kChugAdvBypass, palette::kCrimson);
@@ -862,8 +856,6 @@ BuzzRigEditor::BuzzRigEditor(BuzzRigProcessor& p)
     chugAdvCloseBtn_.setColour(juce::TextButton::textColourOffId, palette::kTextSecondary);
     chugAdvCloseBtn_.onClick = [this] { showOverlay(Overlay::None); };
     chugAdvPanel_.addAndMakeVisible(chugAdvCloseBtn_);
-    chugSubProgram_ = processor_.getCurrentProgram();
-    processor_.getAPVTS().state.addListener(this);
     syncChugAdvUI();
 
     // ---- 16-tabs: DRIVE (Grind, Fuzz) ----
@@ -1255,7 +1247,6 @@ BuzzRigEditor::~BuzzRigEditor() {
     processor_.cancelInputLearn(); // 23-autogain: closing the window cancels the measurement
     processor_.setInputLearnHold(false);
     processor_.getMidiLearn().disarm();
-    processor_.getAPVTS().state.removeListener(this);
     editorClosing_ = true; // a still-open offer dialog is dismissed without answering (the offer stays pending)
     if (ampCabOfferDialog_ != nullptr)
         ampCabOfferDialog_->exitModalState(0);
@@ -2183,19 +2174,15 @@ void BuzzRigEditor::refreshRigLabels() {
     canvas_.repaint();
 }
 
-// Message thread only: mirrors engine/mode/bypass parameters and the reported PDC into the overlay.
-// Four or five knobs, evenly spread over the width of the overlay.
+// Four knobs, evenly spread over the width of the overlay.
 void BuzzRigEditor::layoutChugAdvKnobs() {
-    KnobUnit* adv[5] = { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ };
-    const int n = chugSubShown_ ? 5 : 4;
-    const int step = chugAdvPanel_.getWidth() / n, ky = 120, ks = 86;
-    for (int i = 0; i < n; ++i)
+    KnobUnit* adv[4] = { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_ };
+    const int step = chugAdvPanel_.getWidth() / 4, ky = 120, ks = 86;
+    for (int i = 0; i < 4; ++i)
         placeKnob(*adv[i], step / 2 + i * step - ks / 2, ky, ks, ks);
-    kAdvSubMix_->slider->setVisible(chugSubShown_);
-    kAdvSubMix_->title->setVisible(chugSubShown_);
-    kAdvSubMix_->value->setVisible(chugSubShown_);
 }
 
+// Message thread only: mirrors engine/mode/bypass parameters and the reported PDC into the overlay.
 void BuzzRigEditor::syncChugAdvUI() {
     const auto& apvts = processor_.getAPVTS();
     const bool adv    = *apvts.getRawParameterValue(param::kChugAdvEngine) >= 0.5f;
@@ -2203,15 +2190,6 @@ void BuzzRigEditor::syncChugAdvUI() {
     const bool byp    = *apvts.getRawParameterValue(param::kChugAdvBypass) >= 0.5f;
     const int  pdc    = processor_.getLatencySamples();
     const double sr   = processor_.getSampleRate();
-
-    const bool otherState = chugStateReplaced_.exchange(false) || processor_.getCurrentProgram() != chugSubProgram_;
-    chugSubProgram_ = processor_.getCurrentProgram();
-    const bool subShown = *apvts.getRawParameterValue(param::kChugAdvSubMix) > 0.0f || (chugSubShown_ && !otherState);
-    if (subShown != chugSubShown_) {
-        chugSubShown_ = subShown;
-        layoutChugAdvKnobs();
-        refreshLearnLayer();
-    }
 
     if (adv != chugAdvPanel_.advancedActive || wide != chugAdvPanel_.wide || byp != chugAdvPanel_.bypassed
         || pdc != chugAdvPanel_.pdcSamples || sr != chugAdvPanel_.sampleRate) {
@@ -2225,7 +2203,7 @@ void BuzzRigEditor::syncChugAdvUI() {
         chugAdvOpenBtn_.repaint();
     }
     // Dim the Advanced knobs while the Legacy engine is selected (values stay editable/automatable).
-    for (auto* k : { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_, kAdvSubMix_ })
+    for (auto* k : { kAdvChug_, kAdvLowCut_, kAdvFocus_, kAdvTrim_ })
         if (k && k->slider->getProperties().getWithDefault("dimmed", false) != juce::var(!adv)) {
             k->slider->getProperties().set("dimmed", !adv);
             k->slider->repaint();

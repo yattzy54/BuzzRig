@@ -39,8 +39,7 @@ namespace buzzrig {
 
 class BuzzRigEditor : public juce::AudioProcessorEditor,
                            public juce::ChangeListener,
-                           private juce::Timer,
-                           private juce::ValueTree::Listener {
+                           private juce::Timer {
 public:
     explicit BuzzRigEditor(BuzzRigProcessor& processor);
     ~BuzzRigEditor() override;
@@ -251,15 +250,11 @@ private:
     juce::TextButton chugAdvBypassBtn_{"BYPASS"};
     juce::TextButton chugAdvCloseBtn_{"X"};
     KnobUnit *kAdvChug_ = nullptr, *kAdvLowCut_ = nullptr, *kAdvFocus_ = nullptr;
-    KnobUnit *kAdvTrim_ = nullptr, *kAdvSubMix_ = nullptr;
+    KnobUnit *kAdvTrim_ = nullptr;
     void syncChugAdvUI();
     // R10 (04-sub-remove): the Sub Mix knob exists only for projects that use Sub Mix. Once shown it stays until the
     // window closes or another state / factory preset is loaded, so it does not vanish while being turned to 0.
     void layoutChugAdvKnobs();
-    void valueTreeRedirected(juce::ValueTree&) override { chugStateReplaced_.store(true); } // setStateInformation
-    bool chugSubShown_ = false;
-    int chugSubProgram_ = 0;
-    std::atomic<bool> chugStateReplaced_{false};
     InputModeSwitch inputModeSwitch_;
 
     juce::TextButton presetPrevBtn_{"<"};
