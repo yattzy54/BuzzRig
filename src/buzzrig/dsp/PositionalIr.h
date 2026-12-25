@@ -10,9 +10,9 @@
 
 namespace buzzrig {
 
-// One microphone on a grid of places on the cone and distances (11-cab-positions). The IRs of the nodes are aligned in
-// time and matched in level when the grid is made, so that a sum of neighbours neither combs nor jumps. Between the nodes
-// the IR is bilinear: in the place on the cone and in the logarithm of the distance. Immutable once finish() has run.
+// One microphone on a grid of places on the cone and distances (11-cab-positions). The IRs of the nodes are matched in
+// level when the grid is made and keep the time and phase of their files. Between the nodes the IR is bilinear: in the
+// place on the cone and in the logarithm of the distance. Immutable once finish() has run.
 struct MicGrid {
     // Radial place as a share of the speaker radius: centre, edge of the dust cap, mid cone, edge. Distances in cm.
     static constexpr std::array<float, 4> kPlaces{0.0f, 0.30f, 0.55f, 0.80f};

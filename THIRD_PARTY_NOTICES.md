@@ -20,7 +20,7 @@ BuzzRig, PolyShift and the BuzzRig satellite plugins contain the third-party com
 | JSON for Modern C++ | 3.12.0 | BuzzRig (AU, VST3, Standalone) |
 | Barlow Condensed | 1.408, Medium and SemiBold | All packages |
 | JetBrains Mono | 2.211, variable file and a static Bold | All packages |
-| Darwin's Cat Guitar Cab Builder impulse responses | 0.6.4, six files exported 2026-12-23 | BuzzRig (AU, VST3, Standalone) |
+| Darwin's Cat Guitar Cab Builder impulse responses | 0.6.4, 144 files exported 2026-12-23 and 2026-12-25 | BuzzRig (AU, VST3, Standalone) |
 
 ## JUCE
 
@@ -916,7 +916,7 @@ Licensed under the Creative Commons Attribution 4.0 International License (CC BY
 
 The impulse responses are the built-in cabinets "4x12 Closed" of BuzzRig: one modelled closed 4x12 through six modelled microphones, each at four places on the cone and six distances. They are calculated, not recorded from a cabinet.
 
-Changes: the files are included as exported, under other names. When a cabinet is loaded, BuzzRig converts the impulse responses to the sample rate of the host, aligns them in time, sets their levels and interpolates between them as the Position and Distance knobs say; the reference response of each microphone (edge of the dust cap, 3 cm) is cut below -80 dBFS.
+Changes: the files are included as exported, under other names. When a cabinet is loaded, BuzzRig converts the impulse responses to the sample rate of the host, sets their levels and interpolates between them as the Position and Distance knobs say; the reference response of each microphone (edge of the dust cap, 3 cm) is cut below -80 dBFS.
 
 Darwin's Cat does not sponsor or endorse BuzzRig.
 

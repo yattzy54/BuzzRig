@@ -20,6 +20,7 @@ set(BUZZRIG_DEFAULT_TIMEOUT 120)
 set(BUZZRIG_TIMEOUT_buzzrig_amp_swap_test 400)            # 49 s with the DI
 set(BUZZRIG_TIMEOUT_buzzrig_amp_swap_test_di 400)
 set(BUZZRIG_TIMEOUT_buzzrig_boost_connect_test 600)       # 124 s
+set(BUZZRIG_TIMEOUT_buzzrig_cab_mics_test 900)            # 100-420 s, with the load of the machine
 set(BUZZRIG_TIMEOUT_buzzrig_crush_connect_test 200)
 set(BUZZRIG_TIMEOUT_buzzrig_doubler_layout_test 600)      # 109 s
 set(BUZZRIG_TIMEOUT_buzzrig_eq_position_test 400)         # 36 s

@@ -23,6 +23,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
+#include <map>
 #include <new>
 #include <string>
 #include <vector>
@@ -93,10 +94,16 @@ using Response = std::vector<std::complex<double>>;
 Response responseOf(const Vec& h, double rate) {
     Response r;
     for (int k = 0; k < kPoints; ++k) {
+        // By hand: std::complex multiplication checks for NaN, and the grid's nodes make this the slowest part of the test.
         const auto step = std::polar(1.0, -kTau * freq(k) / rate);
-        std::complex<double> sum = 0.0;
-        for (size_t i = h.size(); i-- > 0;) sum = sum * step + double(h[i]);
-        r.push_back(sum);
+        const double c = step.real(), d = step.imag();
+        double re = 0.0, im = 0.0;
+        for (size_t i = h.size(); i-- > 0;) {
+            const double next = re * c - im * d + double(h[i]);
+            im = re * d + im * c;
+            re = next;
+        }
+        r.emplace_back(re, im);
     }
     return r;
 }
@@ -511,25 +518,25 @@ std::vector<double> generalEq(float pos, float dist) {
     }
     return out;
 }
-// getConvolvedIr() of a slot that has played these knobs.
+// getConvolvedIr() of slot A at these knobs, whether or not it has played them. One instance per microphone and rate:
+// making the grid of each call anew was most of the time of positions().
 Vec heardIr(int preset, double rate, float pos, float dist) {
-    DualCabIR cab;
-    cab.loadBuiltinIR(0, preset);
-    cab.prepare(rate, 512);
-    CabChannelParams a;
-    a.micPos = pos;
-    a.micDist = dist;
-    juce::AudioBuffer<float> x(2, 64), ir;
-    x.clear();
-    cab.process(x, a, {false}, true);
+    static std::map<std::pair<int, double>, std::unique_ptr<DualCabIR>> made;
+    auto& cab = made[{preset, rate}];
+    if (cab == nullptr) {
+        cab = std::make_unique<DualCabIR>();
+        cab->loadBuiltinIR(0, preset);
+        cab->prepare(rate, 512);
+    }
+    juce::AudioBuffer<float> ir;
     double sr = 0.0;
-    if (!cab.getConvolvedIr(0, ir, sr)) return {};
+    if (!cab->getConvolvedIr(0, ir, sr, pos, dist)) return {};
     return {ir.getReadPointer(0), ir.getReadPointer(0) + ir.getNumSamples()};
 }
 
 void positions(double rate) {
     Diff nodes, engine, grid, eq;
-    double late = 0.0, level = 0.0;
+    double late = 0.0, moved = 0.0, level = 0.0;
     int worse = 0, controls = 0;
     std::string where, worstAt;
     for (int m = 0; m < kAll - kOld; ++m) {
@@ -541,7 +548,9 @@ void positions(double rate) {
             const auto e = differ(change(out, ref, rate, rate), change(ir, refIr, rate, rate));
             engine = {std::max(engine.rms, e.rms), std::max(engine.peak, e.peak)};
             level = std::max(level, std::abs(pinkBand(responseOf(ir, rate)) - refLevel));
-            late = std::max(late, std::abs(lagOf(out, ref, rate)) * 48000.0 / rate);
+            const double own = lagOf(file, refFile, 96000.0) * 0.5; // samples of 48 kHz
+            moved = std::max(moved, std::abs(own));
+            late = std::max(late, std::abs(lagOf(out, ref, rate) * 48000.0 / rate - own));
             return differ(change(out, ref, rate, rate), change(file, refFile, 96000.0, 96000.0));
         };
         Vec out;
@@ -565,11 +574,12 @@ void positions(double rate) {
         }
     }
     const auto tag = at(rate);
-    check(nodes.rms <= 0.2 && nodes.peak <= 1.0, "G1 at a node the sound changes as the IR of that node does" + tag, str(nodes.rms) + " rms, " + str(nodes.peak) + " peak dB");
+    check(nodes.rms <= 0.05 && nodes.peak <= 0.25, "G1 at a node the sound changes as the IR of that node does" + tag, str(nodes.rms) + " rms, " + str(nodes.peak) + " peak dB");
     check(engine.rms <= 0.02, "G2 the running convolution is the interpolated IR" + tag, str(engine.rms) + " rms, " + str(engine.peak) + " peak dB");
     check(controls == 36 && worse == 0 && grid.rms <= 1.5, "G3 between the nodes closer to the control IR than the general EQ" + tag,
           "grid " + str(grid.rms) + " rms (" + worstAt + "), EQ " + str(eq.rms) + where);
-    check(late <= 0.5, "G4 Position and Distance do not move the arrival" + tag, str(late) + " samples of 48 kHz");
+    check(late <= 0.5, "G4 Position and Distance move the arrival as the files of the generator do, no more" + tag,
+          str(late) + " samples of 48 kHz off them; they move it by up to " + str(moved));
     check(level <= 1.0, "G5 nor the loudness" + tag, str(level) + " dB from 80 Hz to 5 kHz");
 
     // The computed cabinets, Distance 1 against 0: the law before 11-cab-distance.
@@ -604,32 +614,178 @@ double deepest(const Response& x, const Response& y, double top) {
     return worst;
 }
 
-// Two slots with the same microphone or two of them, each anywhere on the grid: no dip in mono in the band a guitar cabinet
-// passes. Above 5 kHz two places far apart do comb, as the IRs of the generator themselves do: printed, not judged.
-void monoPlaces(double rate) {
-    constexpr double kPlaceAt[] = {0.0, 0.15, 0.3, 0.55, 0.8}, kCmAt[] = {1, 3, 5.35, 8.25, 15, 30};
-    double same = 0.0, sameTop = 0.0, two = 0.0, twoTop = 0.0;
-    std::vector<Response> factoryA, factoryB;
-    for (int m = 0; m < kAll - kOld; ++m) {
-        std::vector<Response> here;
-        for (double place : kPlaceAt)
-            for (double cm : kCmAt)
-                here.push_back(responseOf(heardIr(kOld + m, rate, posKnob(place), distKnob(cm)), rate));
-        for (size_t i = 0; i < here.size(); ++i)
-            for (size_t j = i + 1; j < here.size(); ++j) {
-                same = std::min(same, deepest(here[i], here[j], 5100.0));
-                sameTop = std::min(sameTop, deepest(here[i], here[j], 8000.0));
-            }
-        factoryA.push_back(responseOf(heardIr(kOld + m, rate, 0.22f, 0.15f), rate));
-        factoryB.push_back(responseOf(heardIr(kOld + m, rate, 0.45f, 0.25f), rate));
+// Mono sum of A and B with any microphone at any place, up to 8 kHz. No dip deeper than 3 dB, unless the IRs of the
+// generator themselves (the files, brought to the level of their nodes) have it: then the engine may be kMonoMargin deeper
+// than they are, the tolerance of R1 for a change of the rate. A dip of the files is the model's, not ours to move.
+constexpr double kMonoMargin = 0.5, kMonoTop = 8000.0;
+constexpr int kMics = kAll - kOld, kNodes = 4 * 6;
+
+Response scaled(Response r, double db) {
+    for (auto& v : r) v *= std::pow(10.0, db / 20.0);
+    return r;
+}
+
+struct MonoTally {
+    double worst = 0.0, files = 0.0, excess = 0.0;
+    int below = 0, filesBelow = 0, pairs = 0;
+    std::string at, excessAt;
+    void add(double engine, double source, const std::string& name) {
+        ++pairs;
+        below += engine < -3.0 ? 1 : 0;
+        filesBelow += source < -3.0 ? 1 : 0;
+        files = std::min(files, source);
+        if (engine < worst) { worst = engine; at = name; }
+        if (const double e = std::min(-3.0, source) - engine; e > excess) { excess = e; excessAt = name; }
     }
-    for (const auto& x : factoryA)
-        for (const auto& y : factoryB) {
-            two = std::min(two, deepest(x, y, 5100.0));
-            twoTop = std::min(twoTop, deepest(x, y, 8000.0));
+    void judge(const std::string& what) const {
+        check(excess <= kMonoMargin, what, "deeper than allowed by " + str(excess) + " dB" + (excess > 0.0 ? " (" + excessAt + ")" : ""));
+        std::cout << "INFO    below -3 dB: " << below << " of " << pairs << " pairs, the files " << filesBelow << "; deepest " << str(worst) << " dB ("
+                  << at << "), of the files " << str(files) << " dB\n";
+    }
+};
+
+void monoPlaces(double rate) {
+    std::vector<Response> engine, files;
+    std::vector<std::string> names;
+    std::vector<Vec> fileAt; // the files at the level of their nodes
+    for (int m = 0; m < kMics; ++m) {
+        const double want = pinkBand(responseOf(heardIr(kOld + m, rate, 0.25f, kAsMade), rate));
+        for (double place : kPlaces)
+            for (double cm : kCm) {
+                engine.push_back(responseOf(heardIr(kOld + m, rate, posKnob(place), distKnob(cm)), rate));
+                fileAt.push_back(fileIr(nodeFile(m, place, static_cast<int>(cm))));
+                static std::map<size_t, Response> read; // the same at every rate of the engine
+                const auto [known, first] = read.try_emplace(files.size());
+                if (first) known->second = responseOf(fileAt.back(), 96000.0);
+                files.push_back(known->second);
+                names.push_back(std::string(kFiles[m]) + " " + str(100 * place) + "% " + str(cm) + " cm");
+            }
+        for (int n = 0; n < kNodes; ++n) { // every node as loud as the reference one, as the engine makes them
+            const size_t i = size_t(m * kNodes + n);
+            const double db = want - pinkBand(files[i]);
+            files[i] = scaled(files[i], db);
+            for (auto& v : fileAt[i]) v *= static_cast<float>(std::pow(10.0, db / 20.0));
         }
-    check(same >= -3.0, "M1 one microphone at two places in A and B: no dip in mono up to 5 kHz" + at(rate), str(same) + " dB; to 8 kHz " + str(sameTop));
-    check(two >= -3.0, "M2 two microphones at the factory knobs of A and B: no dip in mono up to 5 kHz" + at(rate), str(two) + " dB; to 8 kHz " + str(twoTop));
+    }
+    MonoTally same, two;
+    const size_t total = engine.size();
+    std::vector<float> source(total * total, 0.0f);
+    for (size_t i = 0; i < total; ++i)
+        for (size_t j = i + 1; j < total; ++j) {
+            const double f = deepest(files[i], files[j], kMonoTop);
+            source[i * total + j] = source[j * total + i] = static_cast<float>(f);
+            (i / kNodes == j / kNodes ? same : two).add(deepest(engine[i], engine[j], kMonoTop), f, names[i] + " + " + names[j]);
+        }
+    same.judge("M1 one microphone, any two of its 24 nodes in A and B, to 8 kHz" + at(rate));
+    two.judge("M2 two microphones, any two nodes, to 8 kHz" + at(rate));
+
+    // Between the nodes there are no files: the source there is the files around the place, summed with the weights of the
+    // grid (linear in the place, logarithmic in the distance). A sum can comb deeper than any pair of the files it is made of
+    // (their phases lie on both sides of the other slot's), so that comparison is only printed.
+    struct Knobs { int mic; float pos, dist; };
+    std::vector<Knobs> between;
+    constexpr double kPlaceAt[] = {0.0, 0.15, 0.3, 0.55, 0.8}, kCmAt[] = {1, 3, 5.35, 8.25, 15, 30};
+    for (int m = 0; m < kMics; ++m) {
+        for (double place : kPlaceAt)
+            for (double cm : kCmAt) between.push_back({m, posKnob(place), distKnob(cm)});
+        between.push_back({m, 0.22f, 0.15f}); // the factory knobs of A and of B
+        between.push_back({m, 0.45f, 0.25f});
+    }
+    const auto around = [](const Knobs& k) { // node and weight
+        const float p = k.pos <= 0.25f ? k.pos * 1.2f : 0.30f + (k.pos - 0.25f) * (0.50f / 0.75f);
+        const double cm = 1.0 + 29.0 * k.dist;
+        int i = 0, d = 0;
+        while (i < 2 && p >= kPlaces[i + 1]) ++i;
+        while (d < 4 && cm >= kCm[d + 1]) ++d;
+        const double tp = std::clamp((p - kPlaces[i]) / (kPlaces[i + 1] - kPlaces[i]), 0.0, 1.0);
+        const double td = std::clamp(std::log(cm / kCm[d]) / std::log(kCm[d + 1] / kCm[d]), 0.0, 1.0);
+        std::vector<std::pair<size_t, double>> out;
+        for (int a = 0; a < 2; ++a)
+            for (int b = 0; b < 2; ++b)
+                if (const double w = (a ? tp : 1.0 - tp) * (b ? td : 1.0 - td); w > 1.0e-4)
+                    out.emplace_back(size_t(k.mic * kNodes + (i + a) * 6 + d + b), w);
+        return out;
+    };
+    const auto sourceAt = [&](const Knobs& k) {
+        Vec sum;
+        for (const auto& [node, w] : around(k)) {
+            sum.resize(std::max(sum.size(), fileAt[node].size()), 0.0f);
+            for (size_t n = 0; n < fileAt[node].size(); ++n) sum[n] += static_cast<float>(w) * fileAt[node][n];
+        }
+        return responseOf(sum, 96000.0);
+    };
+    std::vector<Response> here, there;
+    for (const auto& k : between) {
+        here.push_back(responseOf(heardIr(kOld + k.mic, rate, k.pos, k.dist), rate));
+        there.push_back(sourceAt(k));
+    }
+    const auto knobsName = [](const Knobs& k) { return std::string(kFiles[k.mic]) + " " + str(k.pos) + "/" + str(k.dist); };
+    const auto cornersDip = [&](const Knobs& x, const Knobs& y) { // the deepest pair of the files around the two
+        double f = 0.0;
+        for (const auto& a : around(x))
+            for (const auto& b : around(y)) f = std::min(f, double(source[a.first * total + b.first]));
+        return f;
+    };
+    MonoTally off;
+    double pastCorners = 0.0, factory = 0.0;
+    for (size_t i = 0; i < here.size(); ++i)
+        for (size_t j = i + 1; j < here.size(); ++j) {
+            const double got = deepest(here[i], here[j], kMonoTop);
+            off.add(got, deepest(there[i], there[j], kMonoTop), knobsName(between[i]) + " + " + knobsName(between[j]));
+            pastCorners = std::max(pastCorners, std::min(-3.0, cornersDip(between[i], between[j])) - got);
+            const bool factoryPair = between[i].pos == 0.22f && between[j].pos == 0.45f && between[i].mic != between[j].mic;
+            if (factoryPair) factory = std::min(factory, got);
+        }
+    off.judge("M3 knobs between the nodes and the factory ones, against the files summed there" + at(rate));
+    std::cout << "INFO    deeper than any pair of the files around by up to " << str(pastCorners)
+              << " dB; two microphones at the factory knobs of A and B: " << str(factory) << " dB\n";
+
+    // The cases of the review: microphone, Position and Distance knob of A and of B.
+    const Knobs review[][2] = {{{3, 1.0f, 0.66f}, {3, 1.0f, 1.0f}}, {{2, 1.0f, 0.66f}, {5, 1.0f, 1.0f}},
+                               {{0, 1.0f, 1.0f}, {4, 0.25f, 0.07f}}, {{1, 1.0f, 1.0f}, {1, 1.0f, 0.0f}}};
+    for (const auto& c : review) {
+        const double got = deepest(responseOf(heardIr(kOld + c[0].mic, rate, c[0].pos, c[0].dist), rate),
+                                   responseOf(heardIr(kOld + c[1].mic, rate, c[1].pos, c[1].dist), rate), kMonoTop);
+        std::cout << "INFO    review case " << knobsName(c[0]) << " + " << knobsName(c[1]) << ": " << str(got) << " dB, the files there "
+                  << str(deepest(sourceAt(c[0]), sourceAt(c[1]), kMonoTop)) << " dB\n";
+    }
+}
+
+// C..F have no Position / Distance: a microphone there is its reference IR, 3 cm at the edge of the dust cap, both before
+// and after the first block, whatever the unused fields of the block say.
+void optionalSlots(const Bank& bank) {
+    for (size_t r = 0; r < 3; ++r) {
+        double worst = 0.0;
+        for (int k = kOld; k < kAll; ++k) {
+            DualCabIR cab;
+            cab.loadBuiltinIR(2, k);
+            cab.prepare(kRates[r], 512);
+            const auto read = [&] {
+                juce::AudioBuffer<float> ir;
+                double sr = 0.0;
+                if (!cab.getConvolvedIr(2, ir, sr)) return Vec{};
+                return Vec(ir.getReadPointer(0), ir.getReadPointer(0) + ir.getNumSamples());
+            };
+            const Vec before = read();
+            DualCabIR::SlotParams slots;
+            for (auto& p : slots) p.enabled = false;
+            slots[2].enabled = true;
+            juce::AudioBuffer<float> x(2, 512);
+            x.clear();
+            cab.process(x, slots, true);
+            const Vec after = read();
+            const auto reference = responseOf(bank.ir[r][size_t(k)], kRates[r]);
+            for (const Vec* h : {&before, &after}) {
+                const auto response = responseOf(*h, kRates[r]);
+                for (int i = 0; i < kPoints; ++i) worst = std::max(worst, std::abs(dB(std::norm(response[size_t(i)]) / std::norm(reference[size_t(i)]))));
+            }
+            // And the sound: the knob fields of the block change nothing.
+            const Vec unused = through(k, kRates[r], CabChannelParams{}.micDist, CabChannelParams{}.micPos, 2),
+                      same = through(k, kRates[r], kAsMade, 0.25f, 2);
+            for (size_t i = 0; i < unused.size(); ++i) worst = std::max(worst, 1000.0 * std::abs(double(unused[i]) - double(same[i])));
+        }
+        check(worst <= 0.05, "O1 a microphone in C..F is its reference IR, before and after the first block" + at(kRates[r]), str(worst) + " dB");
+    }
 }
 
 // The output does not depend on how the host cuts the signal into blocks, knobs still or one step taken.
@@ -806,6 +962,7 @@ int main(int argc, char** argv) {
     computed(bank);
     for (double rate : kRates) positions(rate);
     for (double rate : kRates) monoPlaces(rate);
+    optionalSlots(bank);
     for (double rate : kRates) blocks(rate);
     sweep(48000.0, 64);
     sweep(48000.0, 512);

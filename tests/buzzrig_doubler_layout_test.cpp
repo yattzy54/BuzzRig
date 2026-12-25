@@ -179,19 +179,28 @@ struct RefBiquad {
     }
     double process(double x) { const double y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; return y; }
 };
-static double cabNoiseDb(const juce::File& unitIr, const Buf& in, double sr, int block, double hpfHz) {
+// position: Mic Position of the slot. computed: the law of the computed cabinets (all three mic filters work), not that of a
+// file of the user; the unit IR stays.
+static double cabNoiseDb(const juce::File& unitIr, const Buf& in, double sr, int block, double hpfHz, double position, bool computed) {
     buzzrig::DualCabIR cab;
     const auto error = cab.loadCustomIR(0, unitIr);
     if (error.isNotEmpty()) { std::cout << "INFO  D6d " << error << "\n"; return 0.0; }
     cab.prepare(sr, block);
     buzzrig::CabChannelParams a, b;
     a.hpfHz = static_cast<float>(hpfHz);
+    a.micPos = static_cast<float>(position);
     b.enabled = false;
-    // The law of a file of the user (11-cab-distance): no Distance, and Position leaves it as it is at 0.25.
-    const double pos = a.micPos;
+    if (computed) {
+        buzzrig::DualCabIR cabinet; // slot A of a new instance holds a computed cabinet
+        cab.voiceAs(0, cabinet, 0);
+    }
+    // The laws of 11-cab-distance: a file of the user has no Distance and Position leaves it as it is at 0.25; a computed
+    // cabinet has a high shelf and a low shelf that follow Distance.
+    const double pos = a.micPos, dist = a.micDist, own = computed ? 0.0 : 1.0;
     RefBiquad chain[] = {{RefBiquad::Hpf, sr, a.hpfHz, 0.707}, {RefBiquad::Lpf, sr, a.lpfHz, 0.707},
-                         {RefBiquad::HighShelf, sr, 2200.0, 0.70, (0.25 - pos) * 18.0 - pos * 4.0 + 1.0},
-                         {RefBiquad::Peak, sr, 3500.0, 1.4, -pos * 7.5 + 1.875}};
+                         {RefBiquad::HighShelf, sr, 2200.0, 0.70, (0.25 - pos) * 18.0 - pos * 4.0 + own + (1.0 - own) * dist * 3.5},
+                         {RefBiquad::Peak, sr, 3500.0, 1.4, -pos * 7.5 + own * 1.875},
+                         {RefBiquad::LowShelf, sr, 210.0, 0.70, (1.0 - own) * (0.20 - dist) * 10.0}};
     const double gain = 0.125 * static_cast<double>(std::cos(0.25f * 3.14159265f) * 1.41421356f);   // Normalise::yes, centre pan
     double noise = 0.0, signal = 0.0;
     for (int pos0 = 0; pos0 < in.getNumSamples(); pos0 += block) {
@@ -426,11 +435,12 @@ int main() {
             }
             const auto in = pluck(sr, false);
             double worst = -300.0; std::string all;
-            for (double hpf : {75.0, 20.0}) for (int block : blocks) {
-                const double db = cabNoiseDb(file, in, sr, block, hpf);
-                worst = std::max(worst, db); all += " " + std::to_string(db);
-            }
-            check(worst <= kCabNoiseMaxDb, "D6d Cab filter noise <= -120 dB re. the signal @" + std::to_string(static_cast<int>(sr)) + " (HPF 75 and 20 Hz x blocks 64/512/1024)", "dB:" + all);
+            for (double position : {0.25, 0.8}) for (bool computed : {false, true})
+                for (double hpf : {75.0, 20.0}) for (int block : blocks) {
+                    const double db = cabNoiseDb(file, in, sr, block, hpf, position, computed);
+                    worst = std::max(worst, db); all += " " + std::to_string(db);
+                }
+            check(worst <= kCabNoiseMaxDb, "D6d Cab filter noise <= -120 dB re. the signal @" + std::to_string(static_cast<int>(sr)) + " (HPF 75 and 20 Hz x blocks 64/512/1024 x Position 0.25/0.8 x law of a file/computed)", "dB:" + all);
             file.deleteFile();
         }
     }

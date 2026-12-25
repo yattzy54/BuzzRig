@@ -901,6 +901,7 @@ private:
     };
     struct CabAlignKey {
         std::array<juce::uint32, DualCabIR::kNumSlots> ir{};
+        std::array<std::array<float, 2>, DualCabIR::kNumSlots> knobs{}; // Position / Distance where they are the IR
         std::uint32_t rig = 0;
         int side = 0;
         bool operator==(const CabAlignKey&) const = default;
@@ -911,6 +912,7 @@ private:
         CabAlignValues values;
     };
     CabAlignKey cabAlignKey() const;
+    CabAlignKey cabAlignKey(const DualCabIR::SlotParams& slots) const;
     CabAlignValues readCabAlignValues() const;
     bool stillTrue(const CabAlignMark& mark) const;
     void pollCabAlignment(); // drops what no longer fits

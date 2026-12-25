@@ -202,68 +202,22 @@ void resampleInto(std::vector<float>& out, juce::AudioBuffer<float>& ir, double 
     std::copy_n(made.getReadPointer(0), out.size(), out.begin());
 }
 
-// Moves the nodes of a MicGrid onto its reference and gives them its power from 80 Hz to 5 kHz, every octave alike: a
-// driven amp fills them about evenly, and with the 6 dB per octave of guitarBandPower() the knobs would move its
-// loudness twice as much (11-cab-positions). How far a node is behind, to a fraction of a sample: from the cross-correlation, 150 Hz to 6 kHz.
-class NodeFitter {
-public:
-    NodeFitter(const std::vector<float>& reference, double sampleRate)
-        : size_(2 * juce::nextPowerOfTwo(static_cast<int>(reference.size()))), rate_(sampleRate),
-          fft_(juce::roundToInt(std::log2(size_))), r_(static_cast<size_t>(2 * size_), 0.0f) {
-        std::copy(reference.begin(), reference.end(), r_.begin());
-        fft_.performRealOnlyForwardTransform(r_.data(), true);
-        power_ = bandPower(r_);
+// Power of h from 80 Hz to 5 kHz, every octave alike (relative; for IRs of one length): what the nodes of a MicGrid are
+// matched in. A driven amp fills the octaves about evenly, and with the 6 dB per octave of guitarBandPower() the knobs
+// would move its loudness twice as much (11-cab-positions).
+double evenBandPower(const std::vector<float>& h, double sampleRate) {
+    const int size = 2 * juce::nextPowerOfTwo(static_cast<int>(h.size()));
+    juce::dsp::FFT fft(juce::roundToInt(std::log2(size)));
+    std::vector<float> x(static_cast<size_t>(2 * size), 0.0f);
+    std::copy(h.begin(), h.end(), x.begin());
+    fft.performRealOnlyForwardTransform(x.data(), true);
+    double sum = 0.0;
+    for (int k = static_cast<int>(std::ceil(80.0 * size / sampleRate)); k <= static_cast<int>(5000.0 * size / sampleRate); ++k) {
+        const double re = x[static_cast<size_t>(2 * k)], im = x[static_cast<size_t>(2 * k + 1)];
+        sum += (re * re + im * im) / k;
     }
-
-    void fit(std::vector<float>& h) const {
-        std::vector<float> x(r_.size(), 0.0f), c(r_.size(), 0.0f);
-        std::copy(h.begin(), h.end(), x.begin());
-        fft_.performRealOnlyForwardTransform(x.data(), true);
-        const int first = static_cast<int>(std::ceil(150.0 * size_ / rate_)), last = static_cast<int>(6000.0 * size_ / rate_);
-        for (int k = first; k <= last; ++k) {
-            const auto i = static_cast<size_t>(2 * k);
-            c[i] = x[i] * r_[i] + x[i + 1] * r_[i + 1];
-            c[i + 1] = x[i + 1] * r_[i] - x[i] * r_[i + 1];
-        }
-        fft_.performRealOnlyInverseTransform(c.data());
-        const int top = static_cast<int>(std::max_element(c.begin(), c.begin() + size_) - c.begin());
-        const double a = c[static_cast<size_t>((top + size_ - 1) % size_)], b = c[static_cast<size_t>(top)], d = c[static_cast<size_t>((top + 1) % size_)];
-        const double curve = a - 2.0 * b + d;
-        double lag = top + (curve < 0.0 ? 0.5 * (a - d) / curve : 0.0);
-        if (lag > size_ / 2)
-            lag -= size_;
-
-        const double own = bandPower(x);
-        const double gain = own > 0.0 ? std::sqrt(power_ / own) : 1.0;
-        const auto step = std::polar(1.0, 2.0 * kPi * lag / size_);
-        std::complex<double> turn = gain;
-        for (int k = 0; k <= size_ / 2; ++k, turn *= step) {
-            const auto i = static_cast<size_t>(2 * k);
-            const auto turned = std::complex<double>(x[i], x[i + 1]) * turn;
-            x[i] = static_cast<float>(turned.real());
-            x[i + 1] = k == 0 || k == size_ / 2 ? 0.0f : static_cast<float>(turned.imag());
-        }
-        fft_.performRealOnlyInverseTransform(x.data());
-        std::copy_n(x.begin(), h.size(), h.begin());
-    }
-
-private:
-    double bandPower(const std::vector<float>& spectrum) const {
-        const int first = static_cast<int>(std::ceil(80.0 * size_ / rate_)), last = static_cast<int>(5000.0 * size_ / rate_);
-        double sum = 0.0;
-        for (int k = first; k <= last; ++k) {
-            const double re = spectrum[static_cast<size_t>(2 * k)], im = spectrum[static_cast<size_t>(2 * k + 1)];
-            sum += (re * re + im * im) / k;
-        }
-        return sum;
-    }
-
-    const int size_;
-    const double rate_;
-    juce::dsp::FFT fft_;
-    std::vector<float> r_; // spectrum of the reference
-    double power_ = 0.0;
-};
+    return sum;
+}
 } // namespace
 
 juce::AudioBuffer<float> DualCabIR::synthesizeCabinetIR(int presetIndex, double sampleRate, CleanLaw cleanLaw, LevelLaw levelLaw) {
@@ -686,8 +640,11 @@ juce::AudioBuffer<float> DualCabIR::microphoneIr(const IrData& file, double samp
     return ir;
 }
 
-// Every node brought to the rate, moved onto the reference in time and given its power in the guitar band: Position and
-// Distance change the colour of a cabinet, neither its loudness nor its delay. The reference node is the IR as it was.
+// Every node brought to the rate and given the power of the reference in the guitar band: Position and Distance change the
+// colour of a cabinet, not its loudness. No node is moved in time: the files hold no propagation delay, and what is left
+// between their arrivals (up to 2.5 samples of 48 kHz) is their phase. Lining them up by cross-correlation cut off the
+// start of the later ones and made A + B comb up to 16 dB deeper than the files themselves do (11-cab-positions).
+// The reference node is the IR as it was.
 std::shared_ptr<const MicGrid> DualCabIR::micGrid(int mic, const juce::AudioBuffer<float>& reference) {
     std::lock_guard<std::mutex> lock(gridMutex_);
     if (!juce::exactlyEqual(gridRate_, sampleRate_)) {
@@ -704,7 +661,7 @@ std::shared_ptr<const MicGrid> DualCabIR::micGrid(int mic, const juce::AudioBuff
     grid->length = std::max(reference.getNumSamples(), juce::roundToInt(0.1 * sampleRate_));
     std::vector<float> ref(static_cast<size_t>(grid->length), 0.0f);
     std::copy_n(reference.getReadPointer(0), reference.getNumSamples(), ref.begin());
-    const NodeFitter fitter(ref, sampleRate_);
+    const double power = evenBandPower(ref, sampleRate_);
     for (int place = 0; place < static_cast<int>(MicGrid::kPlaces.size()); ++place)
         for (int cm = 0; cm < static_cast<int>(MicGrid::kCm.size()); ++cm) {
             auto& node = grid->ir[static_cast<size_t>(MicGrid::nodeAt(place, cm))];
@@ -717,9 +674,10 @@ std::shared_ptr<const MicGrid> DualCabIR::micGrid(int mic, const juce::AudioBuff
                 jassertfalse; // a node missing from BuzzRigAssets plays the reference
                 continue;
             }
-            std::vector<float> h(ref.size(), 0.0f); // no trim, no gain of its own: the node is moved and levelled here
+            std::vector<float> h(ref.size(), 0.0f); // no trim, no gain of its own: the node is levelled here
             resampleInto(h, file.buffer, file.sampleRate, sampleRate_);
-            fitter.fit(h);
+            if (const double own = evenBandPower(h, sampleRate_); own > 0.0)
+                juce::FloatVectorOperations::multiply(h.data(), static_cast<float>(std::sqrt(power / own)), static_cast<int>(h.size()));
             node = std::move(h);
         }
     grid->finish();
@@ -1136,7 +1094,15 @@ void DualCabIR::setRememberedCustomIR(int cabIndex,
     cab.info.lastCustomModelId = modelId;
 }
 
-bool DualCabIR::getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, double& sampleRate) {
+bool DualCabIR::irFollowsKnobs(int cabIndex) const {
+    if (cabIndex < 0 || cabIndex >= kNumCabs)
+        return false;
+    const auto& cab = cabs_[static_cast<size_t>(cabIndex)];
+    std::lock_guard<std::mutex> loadLock(cab.loadMutex);
+    return !cab.source.fromFile && cab.source.voicing >= 0;
+}
+
+bool DualCabIR::getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, double& sampleRate, float position, float distance) {
     if (cabIndex < 0 || cabIndex >= kNumSlots)
         return false;
 
@@ -1153,7 +1119,11 @@ bool DualCabIR::getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, doubl
         sampleRate = sampleRate_;
     }
     if (engine->grid != nullptr) {
-        const auto at = engine->grid->grid().impulse(cab.heardPos.load(), cab.heardDist.load());
+        if (isOptional(cabIndex)) { // as runSlot() plays it
+            position = kReferencePosition;
+            distance = kReferenceDistance;
+        }
+        const auto at = engine->grid->grid().impulse(position, distance);
         ir.setSize(1, static_cast<int>(at.size()));
         ir.copyFrom(0, 0, at.data(), static_cast<int>(at.size()));
         destroy(engine.release());
@@ -1255,9 +1225,9 @@ void DualCabIR::runSlot(int index, const CabChannelParams& p, const juce::AudioB
         }
     }
 
-    const float heardPos = std::clamp(p.micPos, 0.0f, 1.0f), heardDist = std::clamp(p.micDist, 0.0f, 1.0f);
-    cab.heardPos.store(heardPos, std::memory_order_relaxed);
-    cab.heardDist.store(heardDist, std::memory_order_relaxed);
+    // C..F have no Position / Distance: a microphone there stays on its reference node.
+    const float heardPos = isOptional(index) ? kReferencePosition : std::clamp(p.micPos, 0.0f, 1.0f);
+    const float heardDist = isOptional(index) ? kReferenceDistance : std::clamp(p.micDist, 0.0f, 1.0f);
     cab.active->process(dst, count, heardPos, heardDist);
 
     if (fading) {

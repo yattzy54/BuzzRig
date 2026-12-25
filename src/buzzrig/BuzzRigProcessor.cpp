@@ -3331,9 +3331,15 @@ void BuzzRigProcessor::clearCustomCabIr(int cabIndex) {
 // 11-cab-align, 11-mir-align6 (message thread)
 // ============================================================================
 
-BuzzRigProcessor::CabAlignKey BuzzRigProcessor::cabAlignKey() const {
-    CabAlignKey key{{}, rigEpoch_.load(), getAbStatus().active};
-    for (size_t i = 0; i < key.ir.size(); ++i) key.ir[i] = cabEngine_.getIrRevision(static_cast<int>(i));
+BuzzRigProcessor::CabAlignKey BuzzRigProcessor::cabAlignKey() const { return cabAlignKey(readCabParams()); }
+
+BuzzRigProcessor::CabAlignKey BuzzRigProcessor::cabAlignKey(const DualCabIR::SlotParams& slots) const {
+    CabAlignKey key{{}, {}, rigEpoch_.load(), getAbStatus().active};
+    for (size_t i = 0; i < key.ir.size(); ++i) {
+        key.ir[i] = cabEngine_.getIrRevision(static_cast<int>(i));
+        if (cabEngine_.irFollowsKnobs(static_cast<int>(i)))
+            key.knobs[i] = {slots[i].micPos, slots[i].micDist};
+    }
     return key;
 }
 
@@ -3351,14 +3357,15 @@ bool BuzzRigProcessor::stillTrue(const CabAlignMark& mark) const {
     const auto now = readCabAlignValues();
     bool same = key.rig == mark.key.rig && key.side == mark.key.side;
     for (size_t i = 0; i < mark.slots.size(); ++i)
-        same = same && (!mark.slots[i] || (key.ir[i] == mark.key.ir[i] && juce::exactlyEqual(now.delay[i], mark.values.delay[i])
+        same = same && (!mark.slots[i] || (key.ir[i] == mark.key.ir[i] && key.knobs[i] == mark.key.knobs[i]
+                                           && juce::exactlyEqual(now.delay[i], mark.values.delay[i])
                                            && juce::exactlyEqual(now.phase[i], mark.values.phase[i])));
     return same;
 }
 
 BuzzRigProcessor::CabLevelMark BuzzRigProcessor::readCabLevelMark() const {
-    CabLevelMark mark{cabAlignKey(), getPlayingCabSlots(), {}, {}};
     const auto slots = readCabParams();
+    CabLevelMark mark{cabAlignKey(slots), getPlayingCabSlots(), {}, {}};
     for (size_t i = 0; i < slots.size(); ++i) {
         mark.level[i] = slots[i].levelDb;
         mark.tone[i] = {slots[i].hpfHz, slots[i].lpfHz, slots[i].micPos, slots[i].micDist};
@@ -3431,7 +3438,8 @@ BuzzRigProcessor::CabAlign::State BuzzRigProcessor::readPlayingIrs(const CabAlig
     for (size_t i = 0; i < plays.size(); ++i) {
         if (!plays[i]) continue;
         double own = 0.0;
-        if (!cabEngine_.getConvolvedIr(static_cast<int>(i), out.ir[i], own) || (out.rate > 0.0 && !juce::exactlyEqual(own, out.rate))) return S::Busy;
+        if (!cabEngine_.getConvolvedIr(static_cast<int>(i), out.ir[i], own, key.knobs[i][0], key.knobs[i][1])
+            || (out.rate > 0.0 && !juce::exactlyEqual(own, out.rate))) return S::Busy;
         out.rate = own;
     }
     // A loader thread or prepareToPlay() may have come in between.
@@ -3606,12 +3614,16 @@ void BuzzRigProcessor::matchCabLevels() {
     auto guitar = cabTap_.guitar();
     cabLevels_.heard = static_cast<bool>(guitar);
     if (!guitar) guitar = cabloudness::meanGuitar;
-    const auto knobs = readCabParams();
     std::array<double, DualCabIR::kNumSlots> loud{};
     for (size_t i = 0; i < plays.size(); ++i) {
         if (!plays[i]) continue;
         if (i < DualCabIR::kNumCabs) probe.voiceAs(0, cabEngine_, static_cast<int>(i)); // Distance depends on its IR
-        const auto tone = through(i < DualCabIR::kNumCabs ? 0 : 2, knobs[i]);
+        CabChannelParams knobs; // those of the mark: the same snapshot the IR was read with
+        knobs.hpfHz = cabLevelMark_.tone[i][0];
+        knobs.lpfHz = cabLevelMark_.tone[i][1];
+        knobs.micPos = cabLevelMark_.tone[i][2];
+        knobs.micDist = cabLevelMark_.tone[i][3];
+        const auto tone = through(i < DualCabIR::kNumCabs ? 0 : 2, knobs);
         loud[i] = cabloudness::loudnessDb(cabloudness::powerSpectrum(irs.ir[i], order), [&](size_t k) { return tone[k] / std::max(wide[k], 1.0e-30); }, guitar, irs.rate);
         if (!std::isfinite(loud[i])) return finish(S::Unsure); // silent or damaged
     }

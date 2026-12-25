@@ -172,8 +172,13 @@ public:
     // The IR of a slot exactly as its convolution holds it: a file trimmed and normalised by JUCE, everything at the
     // host rate. One channel for a mono IR, otherwise two. For IrAlign: a shift measured on the file would be wrong.
     // Not for the audio thread (runs an impulse through a convolution of its own). False before prepare(). While
-    // isLoadPending() this is still the previous IR.
-    bool getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, double& sampleRate);
+    // isLoadPending() this is still the previous IR. position, distance: the knobs of the slot as they are now, for a
+    // microphone cabinet in A or B (see irFollowsKnobs()); C..F and every other IR do not use them.
+    static constexpr float kReferencePosition = 0.25f, kReferenceDistance = 2.0f / 29.0f; // dust cap edge, 3 cm
+    bool getConvolvedIr(int cabIndex, juce::AudioBuffer<float>& ir, double& sampleRate,
+                        float position = kReferencePosition, float distance = kReferenceDistance);
+    // Position / Distance of the slot choose its IR: a microphone cabinet in A or B. Not for the audio thread.
+    bool irFollowsKnobs(int cabIndex) const;
 
     // +1 with every other IR a slot gets (also when it becomes empty); prepare() alone does not count. Any thread.
     juce::uint32 getIrRevision(int cabIndex) const noexcept {
@@ -278,10 +283,8 @@ private:
         int flushLeft = 0;
         juce::LinearSmoothedValue<float> inGain, outGain;
 
-        std::array<Biquad, 2> hpf, lpf, micAxisShelf, micConeDip, micProxShelf, micNear;
-        // Position / Distance of the last block, for getConvolvedIr() of a microphone cabinet.
-        std::atomic<float> heardPos{0.25f}, heardDist{2.0f / 29.0f}; // before that: the reference node
-        std::atomic<int> voicing{kComputed}; // of the IR published last, for voiceAs(); process() reads the Engine
+        std::array<Biquad, 2> hpf, lpf, micAxisShelf, micConeDip, micProxShelf;
+        std::atomic<int> voicing{kComputed}; // of the IR published last
         std::array<std::vector<float>, 2> delayLine;
         int delayWritePos = 0;
         int delayMask = 2047;

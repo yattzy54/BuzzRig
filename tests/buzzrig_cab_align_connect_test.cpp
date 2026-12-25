@@ -945,6 +945,67 @@ void levelsMatch(double rate) {
     }
 }
 
+// 11-cab-positions review: Position and Distance of a microphone cabinet are its IR.
+constexpr int kSm57 = buzzrig::DualCabIR::kNumComputedPresets, kRe20 = kSm57 + 3, kU87 = kSm57 + 4;
+
+void microphoneKnobsNow() {
+    // MATCH LEVELS takes the knobs as they are, whether or not a block has been processed since they were turned.
+    struct Knobs { float pos, dist; };
+    for (const int mic : {kSm57, kRe20, kU87}) {
+        const auto match = [mic](int blocksBefore, bool turnedAfter) {
+            Rig r;
+            for (int k : {0, 1, 2}) r.p.selectCabPreset(k, mic);
+            set(r.p, slot(2).on, 1.0f);
+            const auto turn = [&r] {
+                set(r.p, P::kCabAMicPos, 0.0f); set(r.p, P::kCabAMicDist, 0.0f);
+                set(r.p, P::kCabBMicPos, 1.0f); set(r.p, P::kCabBMicDist, 1.0f);
+            };
+            if (!turnedAfter) turn();
+            r.p.performHousekeeping();
+            if (blocksBefore > 0) r.render(512 * blocksBefore, [](int) { return 0.0f; });
+            if (turnedAfter) turn();
+            r.p.matchCabLevels();
+            return levelsOf(r.p);
+        };
+        const auto cold = match(0, false), warm = match(1, false), turned = match(1, true);
+        check(sameLevels(cold, warm) && sameLevels(turned, warm), "MATCH LEVELS of microphone " + juce::String(mic) + ": the knobs of now, before the first block and after it",
+              "no block " + say(cold) + " | after one " + say(warm) + " | turned since " + say(turned));
+    }
+}
+
+void microphoneKnobsEndAlignment() {
+    juce::StringArray bad;
+    struct Case { const char* name; int slotIndex, preset; const char* knob; bool ends; };
+    for (const auto& k : {Case{"Position of a microphone in A", 0, kSm57, P::kCabAMicPos, true}, Case{"Distance of a microphone in B", 1, kU87, P::kCabBMicDist, true},
+                          Case{"Position of a computed cabinet in A", 0, 1, P::kCabAMicPos, false}})
+        for (bool apply : {false, true}) {
+            Rig r;
+            r.p.selectCabPreset(0, kSm57);
+            r.p.selectCabPreset(1, kSm57);
+            r.p.selectCabPreset(k.slotIndex, k.preset);
+            r.p.performHousekeeping();
+            r.quiet();
+            const float was = get(r.p, k.knob);
+            r.p.measureCabAlignment();
+            const auto start = r.p.getCabAlignment();
+            if (apply) r.p.applyCabAlignment();
+            const bool aligned = r.p.areCabSlotsAligned();
+            set(r.p, k.knob, was < 0.5f ? 0.9f : 0.1f);
+            r.p.performHousekeeping();
+            const auto now = r.p.getCabAlignment();
+            const auto kept = all(r.p);
+            bool ok = start.state == S::Suggested || start.state == S::Applied;
+            if (apply) ok = ok && aligned && now.canUndo != k.ends && r.p.areCabSlotsAligned() != k.ends;
+            else {
+                ok = ok && (now.state == S::Outdated) == k.ends;
+                r.p.applyCabAlignment();
+                if (k.ends) ok = ok && std::memcmp(kept.data(), all(r.p).data(), sizeof kept) == 0;
+            }
+            if (!ok) bad.add(juce::String(k.name) + (apply ? ", applied " : ", suggested ") + list(now));
+        }
+    check(bad.isEmpty(), "Position / Distance of a microphone are its IR: ALIGN suggestion and UNDO end with them", bad.joinIntoString("; "));
+}
+
 void levelsRange() {
     Rig r;
     unlikeSlots(r);
@@ -1146,6 +1207,8 @@ int main() {
     levelsUndo();
     levelsRefuse();
     levelsClick();
+    microphoneKnobsNow();
+    microphoneKnobsEndAlignment();
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
     return g_fail == 0 ? 0 : 1;
 }
