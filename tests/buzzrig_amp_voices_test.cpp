@@ -109,6 +109,33 @@ void checkCleanTwin() {
           num(squash(3.0f)) + ", " + num(squash(5.0f)) + ", " + num(squash(8.0f)) + " dB at Gain 3, 5, 8");
 }
 
+// 11-amp-memory: what an overdriven channel played before CLEAN and a long silence must not change the next note.
+void checkSagMemory() {
+    for (const double sr : {44100.0, 48000.0, 96000.0}) {
+        for (const int channel : {RHYTHM, LEAD, BUZZ}) {
+            const auto run = [&](float before) {
+                Amp a({}, sr);
+                Out lead(static_cast<size_t>(sr * 0.25)), probe(static_cast<size_t>(sr * 0.1)), out;
+                for (size_t i = 0; i < lead.size(); ++i) lead[i] = before * static_cast<float>(std::sin(2.0 * kPi * 220.0 * static_cast<double>(i) / sr));
+                for (size_t i = 0; i < probe.size(); ++i) probe[i] = 0.001f * static_cast<float>(std::sin(2.0 * kPi * 220.0 * static_cast<double>(i) / sr));
+                a.play(out, lead, BUZZ, 5.0f, {512});
+                a.play(out, Out(static_cast<size_t>(sr * 2.0), 0.0f), CLEAN, 5.0f, {512});
+                const auto start = out.size();
+                a.play(out, probe, channel, 5.0f, {512});
+                return Out(out.begin() + static_cast<std::ptrdiff_t>(start), out.end());
+            };
+            const auto loud = run(0.8f), quiet = run(0.0f);
+            double diff = 0.0, ref = 0.0;
+            for (size_t i = 0; i < quiet.size(); ++i) {
+                diff += std::pow(static_cast<double>(loud[i]) - quiet[i], 2.0);
+                ref += std::pow(static_cast<double>(quiet[i]), 2.0);
+            }
+            const double db = 10.0 * std::log10(diff / ref + 1.0e-30);
+            check(db <= -90.0, "no memory of BUZZ through CLEAN into channel " + juce::String(channel) + " at " + num(sr, 0) + " Hz", num(db) + " dB");
+        }
+    }
+}
+
 // RHYTHM after MESA DUAL RECTIFIER 2025 "RHYTHM #3" (R103, iterations/11-rhythm-rectifier.md). The figures of the
 // reference were taken from the .nam file once; the test needs no files.
 void checkRhythmRectifier() {
@@ -275,5 +302,6 @@ int main() {
     checkRhythmKnobs();
     checkCleanTwin();
     checkRhythmRectifier();
+    checkSagMemory();
     return finish();
 }

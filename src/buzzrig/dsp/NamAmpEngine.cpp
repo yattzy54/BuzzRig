@@ -353,10 +353,8 @@ void NamAmpEngine::ToneStack::update(double sr, int voice, const AmpChannelParam
     dcBlock.setHPF(sr, 18.0, 0.707);
     if (drive != nullptr)
         fizzLpf.setLPF(sr, drive->topLpf, drive->topLpfQ);
-    else
-        fizzLpf.setLPF(sr, isNamActive ? 19500.0 : (ampChannel == 0 ? 11500.0 : (ampChannel == 3 ? 8600.0 : 8200.0)), 0.707);
-    if (!isNamActive && ampChannel == 0)
-        fizzLpf.setLPF(sr, 19500.0, 0.707); // the Twin is open at the top
+    else // NAM and the Twin of CLEAN are open at the top
+        fizzLpf.setLPF(sr, isNamActive || ampChannel == 0 ? 19500.0 : (ampChannel == 3 ? 8600.0 : 8200.0), 0.707);
 
     coeffsValid = true;
     lastSr = sr;
@@ -449,6 +447,7 @@ bool NamAmpEngine::BuiltinTubeState::updateVoicing(int voice) noexcept {
     }
     if (voice == 0) {
         cleanStages.prepare(sr_);
+        sagEnv = 0.0f; // CLEAN does not follow it: the next overdriven channel would start with what the last one left
         lastVoice_ = voice;
         return true;
     }
@@ -470,7 +469,7 @@ bool NamAmpEngine::BuiltinTubeState::updateVoicing(int voice) noexcept {
 
 // One sample through the stages, or (Settle) the filters set to their steady state for a constant input x.
 template <bool Settle>
-float NamAmpEngine::BuiltinTubeState::runStages(float x, int voice, float gain01, [[maybe_unused]] bool bright) noexcept {
+float NamAmpEngine::BuiltinTubeState::runStages(float x, int voice, float gain01) noexcept {
     if (voice == 0) { // Bright acts before the stages (ToneStack)
         if constexpr (Settle) { // x is 0, and so is the output: the clipper is taken about its bias
             cleanStages.reset();
@@ -527,12 +526,12 @@ float NamAmpEngine::BuiltinTubeState::runStages(float x, int voice, float gain01
     return static_cast<float>(run(powerLpf, run(voicingMid, run(voicingLow, static_cast<double>(out)))));
 }
 
-float NamAmpEngine::BuiltinTubeState::processSample(float x, int voice, float gain01, bool bright) noexcept {
-    return runStages<false>(x, voice, gain01, bright);
+float NamAmpEngine::BuiltinTubeState::processSample(float x, int voice, float gain01) noexcept {
+    return runStages<false>(x, voice, gain01);
 }
 
-float NamAmpEngine::BuiltinTubeState::settle(int voice, float gain01, bool bright) noexcept {
-    return runStages<true>(0.0f, voice, gain01, bright);
+float NamAmpEngine::BuiltinTubeState::settle(int voice, float gain01) noexcept {
+    return runStages<true>(0.0f, voice, gain01);
 }
 
 // ============================================================================
@@ -1910,13 +1909,13 @@ void NamAmpEngine::playVoice(Voice& v, LoadedNam* activeNam, juce::AudioBuffer<f
             if (tb.updateVoicing(voice)) {
                 if (c == 0) v.tubeGain = gain01; // a new sound: no glide from the gain of the previous one
                 v.tone[static_cast<size_t>(c)].dcBlock.settle(
-                    static_cast<double>(tb.settle(voice, v.tubeGain, params.bright)));
+                    static_cast<double>(tb.settle(voice, v.tubeGain)));
             }
             v.tone[static_cast<size_t>(c)].dcFromBuiltin = true;
             float gTube = v.tubeGain;
             for (int i = 0; i < numSamples; ++i) {
                 gTube += coef * (gain01 - gTube);
-                ptr[i] = tb.processSample(ptr[i], voice, gTube, params.bright);
+                ptr[i] = tb.processSample(ptr[i], voice, gTube);
             }
             if (c == procCh - 1)
                 v.tubeGain = gTube;

@@ -581,12 +581,12 @@ private:
             lastVoice_ = -1;
             sagEnv = 0.0f;
         }
-        float processSample(float x, int voice, float gain01, bool bright) noexcept;
+        float processSample(float x, int voice, float gain01) noexcept;
         // Biased stages put out a constant level at zero input. Starts every filter between them from the state long
         // silence leaves (from zero they click, 05-amp-click) and returns the constant output level. Constant time.
-        float settle(int voice, float gain01, bool bright) noexcept;
+        float settle(int voice, float gain01) noexcept;
         template <bool Settle>
-        float runStages(float x, int voice, float gain01, bool bright) noexcept;
+        float runStages(float x, int voice, float gain01) noexcept;
     };
 
     struct Slot {
