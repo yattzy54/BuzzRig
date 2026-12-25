@@ -3427,6 +3427,42 @@ int main(int argc, char** argv) {
         set(proc, P::kFuzzOn, 0.0f);
         tick(*editor);
         check(peak && peak->getText() == "PEAK -- dBFS", "FUZZ bypass clears the peak even when stopped");
+        if (peak) { // 06-fuzz-peak: a weaker overload during the hold of a stronger one keeps OVER for its own second
+            const auto db = [&] { return peak->getText().fromFirstOccurrenceOf("+", false, false).getFloatValue(); };
+            const auto play = [&](float level) { // one block of peaks at this level, without the ramp of the Level knob
+                set(proc, P::kFuzzLevel, level);
+                render(proc, 48);
+                proc.consumeFuzzPeak();
+                render(proc, 48);
+            };
+            const auto ticks = [&](int n) { for (int i = 0; i < n; ++i) tick(*editor); };
+            set(proc, P::kFuzzOn, 1.0f);
+            play(18.0f);
+            tick(*editor);
+            const float strong = db();
+            ticks(26);
+            play(16.0f);
+            tick(*editor); // 27 ticks after the strong one
+            check(peak->getText().startsWith("OVER") && db() == strong, "FUZZ PK1 the stronger peak is shown", peak->getText());
+            ticks(3);
+            const float weak = db();
+            check(peak->getText().startsWith("OVER") && weak < strong - 0.5f, "FUZZ PK2 the later overload is shown when the stronger one ends",
+                  peak->getText());
+            ticks(26);
+            check(peak->getText().startsWith("OVER") && db() == weak, "FUZZ PK3 it stays for one second from its own time", peak->getText());
+            ticks(1);
+            check(peak->getText() == "PEAK -- dBFS", "FUZZ PK4 and then goes", peak->getText());
+            play(16.0f);
+            tick(*editor);
+            set(proc, P::kFuzzOn, 0.0f);
+            tick(*editor);
+            set(proc, P::kFuzzOn, 1.0f);
+            tick(*editor);
+            check(peak->getText() == "PEAK -- dBFS", "FUZZ PK5 switched off and on: the old overload does not come back", peak->getText());
+            set(proc, P::kFuzzLevel, 18.0f);
+            set(proc, P::kFuzzOn, 0.0f);
+            tick(*editor);
+        }
         typed(P::kRevHighCut, "4.5k", 4500.0f, 1.0f);
         typed(P::kDlyTime, "333 ms", 333.0f, 1.0f);
         typed(P::kApiHmfFreq, "3 kHz", 2.0f, 0.01f);

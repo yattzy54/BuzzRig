@@ -375,6 +375,8 @@ private:
     juce::Label fuzzPeak_;
     float fuzzPeakHold_ = 0.0f;
     int fuzzPeakTicks_ = 0;
+    float fuzzLastOver_ = 0.0f; // 06-fuzz-peak: the latest overload and its age in timer ticks
+    int fuzzLastOverTicks_ = 0;
     juce::TextButton odOnBtn_;
     KnobUnit *kOdDrive_ = nullptr, *kOdTone_ = nullptr, *kOdLevel_ = nullptr;
     juce::TextButton drtOnBtn_;

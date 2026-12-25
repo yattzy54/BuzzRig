@@ -3271,9 +3271,17 @@ void BuzzRigEditor::updateFuzzPeak() {
     const float peak = processor_.consumeFuzzPeak();
     const bool active = processor_.isSectionOn(BuzzRigProcessor::Area::Drive)
                         && processor_.getAPVTS().getRawParameterValue(param::kFuzzOn)->load() >= 0.5f;
-    if (active && peak < fuzzPeakHold_ && ++fuzzPeakTicks_ < 30) return; // hold for one second
-    fuzzPeakTicks_ = 0;
-    const float next = active ? peak : 0.0f;
+    constexpr int kHoldTicks = 30; // one second
+    // The latest overload keeps its own second, also while a stronger one is on show.
+    if (active && peak > 1.0f) {
+        fuzzLastOver_ = peak;
+        fuzzLastOverTicks_ = 0;
+    } else if (!active || ++fuzzLastOverTicks_ >= kHoldTicks) {
+        fuzzLastOver_ = 0.0f;
+    }
+    if (active && peak < fuzzPeakHold_ && ++fuzzPeakTicks_ < kHoldTicks) return;
+    const float next = active ? std::max(peak, fuzzLastOver_) : 0.0f;
+    fuzzPeakTicks_ = next > peak ? fuzzLastOverTicks_ : 0; // an earlier overload only has the rest of its time
     if (next == fuzzPeakHold_) return;
     const bool over = next > 1.0f;
     if (over != (fuzzPeakHold_ > 1.0f))

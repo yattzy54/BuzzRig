@@ -70,7 +70,7 @@ python3 docs/gojira-measurements/v3/board.py check       # перед комми
 | 1.0 U3 · оболочка | `16-ui-nav` → `16-ui-settings` → `16-ui-brand` | — | Безопасные переходы, читаемый масштаб и подписи |
 | 1.0 U4 · вкладки | `16-ui-pitch` → `16-ui-nam` → `16-ui-drive` → `16-ui-gate` → `16-ui-boost` → `16-ui-mod-eq` → `16-ui-post` → `16-ui-amp-cab` → `16-ui-synth-controls` | — | Общие правила работают на всех страницах |
 | 1.0 U5 · приёмка интерфейса | `16-ui-verify` → `16-ui-accept` | — | Матрица одной ревизии и решение владельца |
-| 1.0 R1 · тракт | `10-eq-connect` → `12-eq-position` → `15-radio-int` → `21-sub-block` → `21-sub-oct` → `21-sag` → `21-presence-shape` → `07-drive-chain` → `06-fuzz-controls` → `06-fuzz-peak` | `18-di-labels` → `18-tracker-latency`, `24-rights` | SUB после Cab |
+| 1.0 R1 · тракт | `10-eq-connect` → `12-eq-position` → `15-radio-int` → `21-sub-block` → `21-sub-oct` → `21-sag` → `21-presence-shape` → `07-drive-chain` → `06-fuzz-controls` | `18-di-labels` → `18-tracker-latency`, `24-rights` | SUB после Cab |
 | 1.0 R2 · модули | `17-glitch-int` → `19-synth-int` → `20-multi-int` → `20-voice-edit` → `20-voice-time` → `25-flanger` → `25-air` → `25-freeze` → `25-cloud` → `26-crush` → `16-creative-live` → `13-fx-tails` → `14-shimmer-freeze` → `16-post-live` | — | Паритет с сателлитами, Synth и Multivoicer по умолчанию выключены; трекер принимается до `22-host-final` (R33) |
 | 1.0 R3 · кабинет | `11-cab-dynamics` → `11-cab-align` → `11-mir-dsp` → `11-mir-ui` → `11-mir-align6` → `11-ir-sphere` → `11-mir-level` → `11-cab-mics` → `11-cab-phase` → `11-cab-blends` → `11-cab-real-ab` → `11-nam-calibration` → `11-nam-resample` → `11-cab-load` → `11-cab-cal` → `11-cab-excursion` → `11-cab-distance` → `11-amp-double` → `11-cln-cab` → `11-cab-96k` → `11-amp-voices` → `11-buzz-mzero` → `11-lead-slo` → `11-rhythm-rectifier` → `11-clean-twin` → `05-pedal-swap` → `05-amp-swap` → `05-nam-pedal-chain` → `11-slot-click` → `24-relink` | — | Шесть IR, старые A/B, перенос файлов и моно проверены |
 | 1.0 R4 · продукт | `24-program-state` → `16-tooltips-fill` → `16-panel-fixes` → `16-gestures` → `24-lead` → `24-legacy-remove` → `24-bank` → `24-notices` → `24-names` → `16-amp-glass` | — | 30–40 программ, базовые ручки доступны сразу |
@@ -277,15 +277,6 @@ R1–R17 и R23–R28 приняты 22.12.2026. R29–R35 приняты 23.12.
 - Приёмка: по каждому блоку записано «принято», «отклонено» или «нужна правка» с таймкодом. Агент переносит вердикты в статусы.
 
 ## Pre-FX и EQ: подключить готовое
-
-### 06-fuzz-peak · Удерживать OVER после повторной перегрузки
-- Исполнитель: агент
-- Зависит: 06-fuzz-controls
-- Файлы: `src/buzzrig/BuzzRigEditor.cpp` (updateFuzzPeak), `src/buzzrig/BuzzRigProcessor.{h,cpp}`, `tests/buzzrig_drive_chain_test.cpp`, `tests/buzzrig_integration_ui_test.cpp`.
-- Контекст: по коду aac01c1:3095–3109 редактор забирает пик и теряет меньшую перегрузку во время удержания большей. В тесте выключения render заново вызывает prepareToPlay.
-- Сделать: воспроизвести +8 дБ, через 27 тиков при 30 Гц +6 дБ, затем тишину. Сохранить индикацию последнего превышения при истечении предыдущего максимума. Проверить живое отключение и повторное включение без prepareToPlay.
-- Проверка: отсчитать тики вручную, проверить оба канала до SAW, переменные блоки, FUZZ OFF и DRIVE OFF, повторное открытие окна.
-- Приёмка: OVER виден около секунды от последней перегрузки, устаревшее значение не возвращается после bypass. В аудиопотоке нет новых блокировок и выделений, выход совпадает с исходным.
 
 ## Новые функции (ТЗ от 22.12.2026)
 
