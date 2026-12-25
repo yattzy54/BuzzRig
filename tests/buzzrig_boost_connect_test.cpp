@@ -384,12 +384,12 @@ void tails() {
             for (const bool keeps : {false, true}) {
                 Rig r(base, sr, 512);
                 r.in = [&](long long i, double rate) { return i < stop ? plucks(i, rate) : 0.0f; };
-                r.run(stop + 4096);
+                r.run(stop + static_cast<long long>(sr) / 10); // the built-in amp has finished ringing by then
                 r.boost(keeps);
                 r.run(total - r.pos);
                 got[keeps] = r.out;
             }
-            const auto from = 2 * static_cast<size_t>(stop + 4096);
+            const auto from = 2 * static_cast<size_t>(stop + static_cast<long long>(sr) / 10);
             const double echo = [&] { Out first(got[0].begin() + static_cast<std::ptrdiff_t>(from), got[0].begin() + static_cast<std::ptrdiff_t>(from + static_cast<size_t>(sr))); return peak(first); }();
             const double d = maxDiff(got[0], got[1], from), end = peak(got[0], 2 * static_cast<size_t>(11 * stop));
             const auto tag = juce::String(delay ? ", Delay on" : ", Delay off") + ", " + juce::String(sr / 1000.0, 1) + " kHz";

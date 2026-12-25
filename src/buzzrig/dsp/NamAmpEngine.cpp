@@ -152,7 +152,7 @@ void NamAmpEngine::BiquadOf<Sample>::setLPF(double sr, double freq, double q) {
 // New built-in voices (R39)
 // ============================================================================
 
-// Fitted to measurements, see iterations/11-buzz-mzero.md and 11-amp-voices.md. Frequencies in Hz, gains in dB.
+// Fitted to measurements, see iterations/11-buzz-mzero.md (BUZZ) and 11-lead-slo.md (LEAD). Frequencies in Hz, gains in dB.
 struct NamAmpEngine::DriveVoice {
     struct Peak { double freq, q, gainDb; };
     double inputHpf, inputHpfQ; // before everything, in the tone stack
@@ -175,11 +175,19 @@ const NamAmpEngine::DriveVoice* NamAmpEngine::driveVoice(int voice) noexcept {
         53.4, 0.918, {{{71.6, 1.69, 1.33}, {467, 0.332, -9.81}, {4130, 0.546, -2.4}}},
         13700, 0.943, -4.9};
     static constexpr DriveVoice lead{
-        20.4, 0.419, {931, 0.303, 17.58}, 4740,
-        {37.19, 14.59, 0.15}, {0.04, 0.12, 0.14}, {0.4, 0.46, 0.03},
-        {24, 13300, 20.8, 4510},
-        67, 0.43, {{{189, 1.2, -2.66}, {307, 0.642, -5.91}, {4210, 0.511, -5.29}}},
-        19400, 0.796, -6.35};
+        33, 0.419, {933, 0.252, 17.56}, 6920,
+        {24.41, 20.93, 3.51}, {0.06, -0.27, 0.29}, {0.17, 0.19, 0.15},
+        {41.9, 3490, 14.9, 17500},
+        28.1, 1.18, {{{99.5, 1.29, 6.59}, {458, 0.481, -9.82}, {6000, 0.492, -0.75}}},
+        17200, 0.88, -8.25};
+    // RHYTHM (R103): MESA Dual Rectifier 2025 "RHYTHM #3", see iterations/11-rhythm-rectifier.md.
+    static constexpr DriveVoice rhythm{
+        86.31, 1.081, {1662, 0.3039, 10.16}, 1.088e+04,
+        {18.55, 16.65, 27.88}, {0.04418, -0.2421, 0.2402}, {0.1746, 0.06382, 0.1447},
+        {382.2, 5303, 20.36, 3109},
+        20.32, 0.4629, {{{105.1, 1.567, 9.875}, {642.7, 0.3104, -8.973}, {1560, 0.3468, -1.758}}},
+        9579, 1.026, -7.01};
+    if (voice == kVoiceRhythm) return &rhythm;
     return voice == kVoiceBuzz ? &buzz : voice == kVoiceLead ? &lead : nullptr;
 }
 
@@ -242,6 +250,56 @@ double NamAmpEngine::DriveStages::run(double x, float gain01, float sagComp) noe
 }
 
 // ============================================================================
+// CLEAN (R103)
+// ============================================================================
+
+// Fitted to the capture "73 Twin N676 DI" at unity input, Gain 5: iterations/11-clean-twin.md.
+void NamAmpEngine::CleanStages::reset() noexcept {
+    for (auto& f : pre) f.reset();
+    for (auto& f : post) f.reset();
+    up.fill({});
+    down.fill({});
+}
+
+void NamAmpEngine::CleanStages::prepare(double sr) noexcept {
+    pre[0].setHPF(sr, 20.9, 0.7);
+    pre[1].setLowShelf(sr, 211.6, 0.336, 9.84);
+    pre[2].setPeak(sr, 494.5, 0.923, -5.83);
+    pre[3].setHighShelf(sr, 3581.0, 0.6, 9.53);
+    post[0].setLowShelf(sr, 50.0, 0.6, 4.79);
+    post[1].setPeak(sr, 356.5, 0.552, -7.67);
+    post[2].setPeak(sr, 2276.0, 0.655, 4.25);
+    post[3].setHighShelf(sr, 7403.0, 0.6, 1.47);
+}
+
+double NamAmpEngine::CleanStages::run(double x, float gain01) noexcept {
+    constexpr std::array<double, 4> kHalfBand{0.0798664262, 0.2838293431, 0.5453236451, 0.8344118914};
+    constexpr double kDriveDb = 2.31, kLevelDb = 6.92, kBias = 0.229, kNegativeKnee = 0.5;
+    // Small signal: -11.6 dB at Gain 0, 0 at 5, +4.8 at 10. Above 5 the knob also drives the clipper harder
+    // than it raises the level (+12 dB at 10), so the amp starts to break up.
+    const double gain = std::clamp(static_cast<double>(gain01), 0.0, 1.0);
+    const double smallDb = 20.0 * std::log10((1.0 + 5.6 * gain) / 3.8);
+    const double driveDb = gain > 0.5 ? (gain - 0.5) * 24.0 : smallDb;
+    const double drive = std::pow(10.0, (kDriveDb + driveDb) / 20.0);
+    const double level = std::pow(10.0, (kLevelDb + smallDb - driveDb) / 20.0);
+    // A soft knee at 1 above zero and at kNegativeKnee below; the bias gives the even harmonics.
+    const auto knee = [](double v) noexcept {
+        const double k = v > 0.0 ? v : v / kNegativeKnee;
+        return v / std::sqrt(1.0 + k * k);
+    };
+    const double rest = knee(kBias);
+
+    for (auto& f : pre) x = f.process(x);
+    std::array<double, 2> s{up[2].process(up[0].process(x, kHalfBand[0]), kHalfBand[2]),
+                            up[3].process(up[1].process(x, kHalfBand[1]), kHalfBand[3])};
+    for (auto& v : s) v = knee(v * drive + kBias) - rest;
+    double out = 0.5 * (down[2].process(down[0].process(s[1], kHalfBand[0]), kHalfBand[2])
+                        + down[3].process(down[1].process(s[0], kHalfBand[1]), kHalfBand[3]));
+    for (auto& f : post) out = f.process(out);
+    return out * level;
+}
+
+// ============================================================================
 // ToneStack & BuiltinTubeState
 // ============================================================================
 
@@ -285,9 +343,8 @@ void NamAmpEngine::ToneStack::update(double sr, int voice, const AmpChannelParam
     preBright.setHighShelf(sr, 2600.0, 0.707, brightDb);
 
     // Subtle sub-cleanup HPF before built-in high-gain stages; bypassed (14 Hz) for NAM.
-    // RUST 58 -> 30 Hz: reference RST keeps the 63-125 Hz body on real DI (fixes/pedal-lows.md).
     const double hpfFreq = isNamActive ? 14.0
-                         : (ampChannel == 3 ? 82.0 : (ampChannel == 2 ? 78.0 : (ampChannel == 1 ? 30.0 : 28.0)));
+                         : (ampChannel == 3 ? 82.0 : (ampChannel == 2 ? 78.0 : 28.0));
     preTightHpf.setHPF(sr, drive != nullptr ? drive->inputHpf : hpfFreq, drive != nullptr ? drive->inputHpfQ : 0.707);
 
     if (!std::exchange(rhythmKnobs, !isNamActive && voice == 1) && rhythmKnobs)
@@ -298,6 +355,8 @@ void NamAmpEngine::ToneStack::update(double sr, int voice, const AmpChannelParam
         fizzLpf.setLPF(sr, drive->topLpf, drive->topLpfQ);
     else
         fizzLpf.setLPF(sr, isNamActive ? 19500.0 : (ampChannel == 0 ? 11500.0 : (ampChannel == 3 ? 8600.0 : 8200.0)), 0.707);
+    if (!isNamActive && ampChannel == 0)
+        fizzLpf.setLPF(sr, 19500.0, 0.707); // the Twin is open at the top
 
     coeffsValid = true;
     lastSr = sr;
@@ -361,8 +420,8 @@ void NamAmpEngine::BuiltinTubeState::reset() noexcept {
     powerLpf.reset();
     voicingLow.reset();
     voicingMid.reset();
-    rstPreHpf.reset();
     driveStages.reset();
+    cleanStages.reset();
     lastVoice_ = -1;
     sagEnv = 0.0f;
 }
@@ -388,24 +447,16 @@ bool NamAmpEngine::BuiltinTubeState::updateVoicing(int voice) noexcept {
         lastVoice_ = voice;
         return true;
     }
+    if (voice == 0) {
+        cleanStages.prepare(sr_);
+        lastVoice_ = voice;
+        return true;
+    }
     const int ampChannel = voice; // a legacy voice
 
-    // Inter-stage coupling HPF: 95 Hz, RUST 40 Hz (see below).
-    stage1Hpf.setHPF(sr_, ampChannel == 1 ? 40.0 : 95.0, 0.707);
-    if (ampChannel == 0) {
-        voicingLow.setHighShelf(sr_, 2600.0, 0.707, 3.0);
-        voicingMid.setPeak(sr_, 930.0, 0.85, -5.5);
-    } else if (ampChannel == 1) {
-        // RUST lows vs reference RST (fixes/pedal-lows.md): pre-HPF 30 Hz, stage-1 HPF 40 Hz.
-        // Gain structure (fixes/pedal-rust-cab.md): reference RST rises ~+6 dB/oct up to ~1 kHz at small signal
-        // (55 Hz at -48 dBFS was +16 dB vs the reference). Pre-emphasis before the first stage: 2nd-order HPF 600 Hz
-        // + 25 dB, so quiet notes get the reference tilt while saturated tones stay at the clipper ceiling;
-        // post-clipper bell 100 Hz +7.5 dB brings the music lows back, 550 Hz -5 dB the 250-500 Hz excess.
-        rstPreHpf.setHPF(sr_, 600.0, 0.7);
-        rstPreGain = dbToGain(25.0f);
-        voicingLow.setPeak(sr_, 100.0, 0.7, 7.5);
-        voicingMid.setPeak(sr_, 550.0, 0.7, -5.0);
-    } else if (ampChannel == 3) {
+    // Inter-stage coupling HPF.
+    stage1Hpf.setHPF(sr_, 95.0, 0.707);
+    if (ampChannel == 3) {
         voicingLow.setLowShelf(sr_, 120.0, 0.75, 2.0);
         voicingMid.setPeak(sr_, 780.0, 0.85, -3.5);
     } else {
@@ -419,7 +470,15 @@ bool NamAmpEngine::BuiltinTubeState::updateVoicing(int voice) noexcept {
 
 // One sample through the stages, or (Settle) the filters set to their steady state for a constant input x.
 template <bool Settle>
-float NamAmpEngine::BuiltinTubeState::runStages(float x, int voice, float gain01, bool bright) noexcept {
+float NamAmpEngine::BuiltinTubeState::runStages(float x, int voice, float gain01, [[maybe_unused]] bool bright) noexcept {
+    if (voice == 0) { // Bright acts before the stages (ToneStack)
+        if constexpr (Settle) { // x is 0, and so is the output: the clipper is taken about its bias
+            cleanStages.reset();
+            return 0.0f;
+        } else {
+            return static_cast<float>(cleanStages.run(static_cast<double>(x), gain01));
+        }
+    }
     if (isDriveVoice(voice)) {
         if constexpr (!Settle) {
             const float level = std::abs(x);
@@ -441,24 +500,7 @@ float NamAmpEngine::BuiltinTubeState::runStages(float x, int voice, float gain01
     const float sagComp = 1.0f / (1.0f + 0.35f * sagEnv);
 
     float out = 0.0f;
-    if (ampChannel == 0) {
-        // CLEAN: Vintage warm glassy tube amp
-        const float drive = 1.0f + gain01 * 5.6f;
-        float s = x * drive * (bright ? 1.15f : 1.0f);
-        s = softTriode(s, 0.08f, 0.12f) * 0.85f;
-        s = softTriode(s * 1.15f * sagComp, -0.05f, 0.08f);
-        out = s * 0.78f;
-    } else if (ampChannel == 1) {
-        // RUST: Aggressive high-gain crunch / tight metal rhythm
-        const float drive1 = 1.2f + gain01 * 15.0f;
-        const float xp = static_cast<float>(run(rstPreHpf, static_cast<double>(x))) * rstPreGain;   // pre-emphasis (see updateVoicing)
-        float s = softTriode(xp * drive1, 0.14f, 0.25f);
-        s = static_cast<float>(run(stage1Hpf, static_cast<double>(s)));
-        s = softTriode(s * (1.5f + gain01 * 5.2f), -0.18f, 0.32f);
-        s = static_cast<float>(run(stage3Lpf, static_cast<double>(s)));
-        s = std::tanh(s * (1.4f + gain01 * 2.4f) * sagComp);
-        out = s * 0.30f;
-    } else if (ampChannel == 3) {
+    if (ampChannel == 3) {
         // BUZZ: Raw, gritty BuzzÖuter alt-metal / punk-metal multi-stage asymmetric saturation
         const float drive1 = 1.6f + gain01 * 20.0f;
         float s = softTriode(x * drive1, 0.20f, 0.34f);
@@ -1713,6 +1755,10 @@ void NamAmpEngine::playVoice(Voice& v, LoadedNam* activeNam, juce::AudioBuffer<f
         v.prevTargetMaster = targetMaster;
         v.gainsValid = true;
     }
+    // RHYTHM fading in from zero starts at its own level: a glide from the louder trim of CLEAN would make the first
+    // edges steeper than the steady ones.
+    if (!runNam && voice == kVoiceRhythm && v.fadeInLeft[0] == crossfadeTotalSamples_)
+        v.masterGain = v.prevTargetMaster = targetMaster;
     // Master: linear in-block ramp of the target from the previous block (step 0 when static -> bit-exact)
     const float masterFrom = v.prevTargetMaster;
     const float masterStep = (targetMaster - masterFrom) / static_cast<float>(numSamples);

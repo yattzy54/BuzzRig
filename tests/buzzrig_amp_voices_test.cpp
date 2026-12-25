@@ -1,6 +1,6 @@
-// buzzrig_amp_voices_test - v3 card 11-amp-voices: the four built-in amps have different characters that fit their names, and
+// buzzrig_amp_voices_test - v3 cards 11-amp-voices and 11-lead-slo: the built-in amps have their characters, and
 // the LEAD law with its state marker ampLeadLaw="singing". Exit 0 = all PASS. The bounds are those of
-// iterations/11-amp-voices.md, written before the change; the signals are synthetic, so no files of the owner are needed.
+// iterations/11-amp-voices.md and, for LEAD, 11-lead-slo.md; the signals are synthetic, so no files of the owner are needed.
 #include "amp_law_common.h"
 
 namespace {
@@ -91,6 +91,100 @@ void checkRhythmKnobs() {
         check(want != noon && stateOf(q) == saved && render(q, x) == want, "RHYTHM Presence 8.75 Depth 1.25: save, load, save");
     }
 }
+// CLEAN after the capture "73 Twin N676 DI" at unity input, Gain 5 (iterations/11-clean-twin.md): the response of the Twin,
+// headroom that the Gain knob takes away above 5.
+void checkCleanTwin() {
+    static constexpr double hz[] = {82.41, 220.0, 1000.0, 2500.0, 6000.0};
+    static constexpr double capture[] = {15.62, 6.69, 7.73, 15.37, 18.17}; // dB against 440 Hz
+    const Laws fresh{};
+    const double at440 = toneLevel(CLEAN, 5.0f, 440.0, -42.0, fresh);
+    double worst = 0.0;
+    for (int i = 0; i < 5; ++i) worst = std::max(worst, std::abs(toneLevel(CLEAN, 5.0f, hz[i], -42.0, fresh) - at440 - capture[i]));
+    check(worst <= 1.0, "CLEAN follows the response of the Twin capture", num(worst) + " dB off");
+    const auto squash = [&](float gain) {
+        return toneLevel(CLEAN, gain, 1000.0, -42.0, fresh) + 30.0 - toneLevel(CLEAN, gain, 1000.0, -12.0, fresh);
+    };
+    check(squash(3.0f) <= 1.0 && squash(5.0f) <= 1.0 && squash(8.0f) >= squash(5.0f) + 1.0,
+          "CLEAN keeps its headroom up to Gain 5 and breaks up above it",
+          num(squash(3.0f)) + ", " + num(squash(5.0f)) + ", " + num(squash(8.0f)) + " dB at Gain 3, 5, 8");
+}
+
+// RHYTHM after MESA DUAL RECTIFIER 2025 "RHYTHM #3" (R103, iterations/11-rhythm-rectifier.md). The figures of the
+// reference were taken from the .nam file once; the test needs no files.
+void checkRhythmRectifier() {
+    const auto x = riff(48000.0);
+    const auto now = amp(x, RHYTHM, 5.0f);
+    const Thirds ref{1.724, 5.631, 5.004, 6.650, 4.832, 1.290, 5.510, 3.628, -1.371, -0.928, -1.353, -2.649, -2.051, -2.244, -3.025, -2.794, -1.789, -2.490, -3.989, -4.374, -5.213};
+    check(distance(thirds(now), ref) <= 2.0, "RHYTHM riff against the reference", num(distance(thirds(now), ref)) + " dB, the former RHYTHM 3.77");
+
+    // Root, fifth and octave: each note against the RMS of the chord. Clipping stages must not cancel the root.
+    struct Chord { double root, want[3]; };
+    static constexpr Chord chords[] = {{82.41, {-3.91, -3.82, -2.75}}, {98.0, {-1.1, -5.7, -4.16}}, {110.0, {-1.12, -6.84, -4.36}}};
+    for (const auto& c : chords) {
+        Out chord(24000);
+        double peak = 0.0;
+        for (size_t i = 0; i < chord.size(); ++i) {
+            const double t = static_cast<double>(i) / 48000.0;
+            double v = 0.0;
+            for (const double f : {c.root, c.root * 1.4983, c.root * 2.0})
+                for (int k = 1; k <= 8; ++k) v += std::sin(2.0 * kPi * f * k * t + k) / k * std::exp(-t * (0.6 + 0.5 * k));
+            chord[i] = static_cast<float>(v * std::min(1.0, t / 0.002));
+            peak = std::max(peak, std::abs(static_cast<double>(chord[i])));
+        }
+        for (auto& v : chord) v = static_cast<float>(v / peak * std::pow(10.0, -14.0 / 20.0));
+        const auto y = amp(chord, RHYTHM, 5.0f);
+        const double whole = rmsDb(y, 2400, 21600);
+        const double notes[] = {c.root, c.root * 1.4983, c.root * 2.0};
+        double worst = 0.0;
+        juce::StringArray figures;
+        for (int i = 0; i < 3; ++i) {
+            const double level = componentDb(y, 2400, 19200, notes[i], 48000.0) - whole;
+            worst = std::max(worst, std::abs(level - c.want[i]));
+            figures.add(num(level, 1));
+        }
+        check(worst <= 4.0, "RHYTHM keeps the notes of a chord on " + num(c.root, 0) + " Hz", num(worst) + " dB off: " + figures.joinIntoString(", "));
+    }
+
+    for (const std::vector<int>& blocks : {std::vector<int>{1}, {64}, {4096}, {1, 700, 33, 512, 7, 4096}})
+        check(amp(x, RHYTHM, 5.0f, {}, 48000.0, blocks) == now, "RHYTHM same samples in blocks of " + juce::String(blocks.size() > 1 ? -1 : blocks[0]));
+    for (const double sr : {44100.0, 96000.0}) {
+        const double d = distance(thirds(amp(riff(sr), RHYTHM, 5.0f, {}, sr), sr), thirds(now));
+        check(d <= 1.0, "RHYTHM tone at " + num(sr, 0) + " Hz against 48 kHz", num(d) + " dB");
+    }
+    {
+        double last = -300.0, first = 0.0;
+        bool grows = true;
+        for (int g = 0; g <= 10; ++g) {
+            const double level = toneLevel(RHYTHM, static_cast<float>(g), 440.0, -110.0);
+            if (g == 0) first = level;
+            grows = grows && level > last + 0.5;
+            last = level;
+        }
+        check(grows && last - first >= 20.0, "RHYTHM Gain 0..10 raises a quiet tone at every step", num(last - first, 1) + " dB in all");
+    }
+    // Aliasing no higher than of the former RHYTHM (39492d5): 997 and 3109 Hz at Gain 5, then at Gain 10.
+    static constexpr double former[3][4] = {{-23.0, -18.0, -22.0, -17.7}, {-23.8, -19.3, -22.9, -18.9}, {-31.2, -25.9, -29.2, -25.2}};
+    const double rates[] = {44100.0, 48000.0, 96000.0};
+    for (int r = 0; r < 3; ++r) {
+        int i = 0;
+        for (const float gain : {5.0f, 10.0f})
+            for (const double hz : {997.0, 3109.0}) {
+                const double a = aliasing(RHYTHM, gain, hz, {}, rates[r]);
+                check(a <= former[r][i] + 0.5, "RHYTHM aliasing, " + num(hz, 0) + " Hz, Gain " + num(gain, 0) + ", " + num(rates[r], 0) + " Hz", num(former[r][i], 1) + " -> " + num(a, 1) + " dB");
+                ++i;
+            }
+    }
+    for (const double sr : rates) { // silence: start, reset, channel
+        Amp a({}, sr);
+        Out out;
+        a.play(out, Out(8192, 0.0f), RHYTHM, 10.0f, {512});
+        a.play(out, Out(8192, 0.0f), CLEAN, 10.0f, {64});
+        a.play(out, Out(8192, 0.0f), RHYTHM, 10.0f, {64});
+        a.e.reset();
+        a.play(out, Out(8192, 0.0f), RHYTHM, 10.0f, {1});
+        check(toDb(peakOf(out)) <= -90.0, "RHYTHM silent on silence at " + num(sr, 0) + " Hz", num(toDb(peakOf(out)), 1) + " dBFS");
+    }
+}
 } // namespace
 
 int main() {
@@ -123,6 +217,8 @@ int main() {
     for (const float gain : {3.0f, 5.0f, 8.0f})
         for (int a = 0; a < 4; ++a)
             for (int b = a + 1; b < 4; ++b) {
+                // LEAD and BUZZ: LEAD follows the Soldano SLO-100 (R103), which is itself closer to BUZZ than that bound.
+                if (a == LEAD && b == BUZZ) continue;
                 const auto [ok, text] = apart(a, b, gain, fresh);
                 check(ok, juce::String(names[a]) + " and " + names[b] + " at Gain " + num(gain, 0), text);
             }
@@ -136,8 +232,9 @@ int main() {
     for (int c = 0; c < 4; ++c) t[static_cast<size_t>(c)] = thirds(amp(x, c, 5.0f, fresh));
     const auto mid = [&](int c) { return share(t[static_cast<size_t>(c)], 490.0, 1650.0); };
     const auto top = [&](int c) { return share(t[static_cast<size_t>(c)], 4900.0, 8200.0); };
-    check(mid(LEAD) >= std::max(mid(RHYTHM), mid(BUZZ)) + 1.0, "LEAD has the strongest midrange", num(mid(LEAD)) + " dB, RHYTHM " + num(mid(RHYTHM)) + ", BUZZ " + num(mid(BUZZ)));
-    check(top(LEAD) <= top(BUZZ) - 4.0, "LEAD has a smoother top than BUZZ", num(top(LEAD)) + " dB, BUZZ " + num(top(BUZZ)));
+    // The midrange hump and the dull top of the first fit ("Radio", R103) must not come back.
+    check(mid(LEAD) <= std::max(mid(RHYTHM), mid(BUZZ)), "LEAD has no midrange hump", num(mid(LEAD)) + " dB, RHYTHM " + num(mid(RHYTHM)) + ", BUZZ " + num(mid(BUZZ)));
+    check(top(LEAD) >= top(BUZZ) - 2.0, "LEAD keeps its top", num(top(LEAD)) + " dB, BUZZ " + num(top(BUZZ)));
     const auto squash = [&](int c) { return toneLevel(c, 5.0f, 82.5, -12.0, fresh) - toneLevel(c, 5.0f, 82.5, -48.0, fresh); };
     check(squash(RHYTHM) >= std::max(squash(LEAD), squash(BUZZ)) + 6.0, "RHYTHM follows the hand more than LEAD and BUZZ",
           num(squash(RHYTHM), 1) + " dB, LEAD " + num(squash(LEAD), 1) + ", BUZZ " + num(squash(BUZZ), 1));
@@ -173,10 +270,12 @@ int main() {
 
     const Law law{"LEAD", LEAD, {Engine::BuzzLaw::mzero, Engine::LeadLaw::singing}, {Engine::BuzzLaw::mzero, Engine::LeadLaw::legacy}, "ampLeadLaw", "singing",
                   {-1.803, 0.076, 6.227, 10.581, 10.616, 7.821, 11.190, 8.963, 1.799, 0.843, -0.096, -2.416, -1.769, -1.284, -2.754, -2.837, -4.632, -5.994, -7.792, -10.103, -16.635}, -21.555,
-                  {-1.870, -3.436, 0.082, 3.360, 3.656, 1.717, 6.613, 7.634, 5.364, 8.335, 6.734, 3.610, 1.126, 2.443, 0.952, -2.908, -3.966, -6.669, -8.827, -10.703, -13.249}, -24.828,
+                  {5.091, 4.592, 6.142, 7.169, 5.549, 1.517, 3.630, 1.541, -2.023, 0.014, -0.595, -3.141, -2.613, -0.354, -0.778, -2.649, -2.131, -3.636, -4.750, -5.622, -6.954}, -23.439,
                   {3, 6, 13}};
     checkEngine(law);
     checkState(law);
     checkRhythmKnobs();
+    checkCleanTwin();
+    checkRhythmRectifier();
     return finish();
 }
