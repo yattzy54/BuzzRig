@@ -2014,6 +2014,7 @@ int main(int argc, char** argv) {
         auto editor = std::make_unique<BuzzRigEditor>(proc);
         auto* nav = firstOf<Nav>(*editor);
         check(nav != nullptr, "T1 navigation bar present");
+        std::cout << "INFO  displays=" << juce::Desktop::getInstance().getDisplays().displays.size() << "\n";
         if (nav == nullptr) return 1;
         check(nav->getActiveTab() == Nav::Amp, "T1a a new window opens on AMP");
 
@@ -4192,10 +4193,14 @@ int main(int argc, char** argv) {
                         // Inside the window instead of on the desktop: only so it can be painted here.
                         juce::Label label;
                         label.setSize(list->getWidth(), list->getHeight());
-                        list->getRootMenu()->showMenuAsync(list->getLookAndFeel().getOptionsForComboBoxPopupMenu(*list, label).withParentComponent(editor.get()), [](int) {});
-                        writePng(*editor, shots.getChildFile("presets-menu-" + juce::String(pct) + ".png"));
-                        juce::PopupMenu::dismissAllActiveMenus();
-                        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
+                        if (juce::Desktop::getInstance().getDisplays().displays.isEmpty()) {
+                            std::cout << "SKIP  presets-menu snapshot requires an available display (displays=0)\n";
+                        } else {
+                            list->getRootMenu()->showMenuAsync(list->getLookAndFeel().getOptionsForComboBoxPopupMenu(*list, label).withParentComponent(editor.get()), [](int) {});
+                            writePng(*editor, shots.getChildFile("presets-menu-" + juce::String(pct) + ".png"));
+                            juce::PopupMenu::dismissAllActiveMenus();
+                            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
+                        }
                     }
                     proc.setUiScalePercent(100);
                 }

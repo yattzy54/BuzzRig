@@ -66,6 +66,7 @@ function(buzzrig_register_test name target)
     # CFFIXED_USER_HOME redirects the home directory on macOS (JUCE temp and app data), HOME and TMPDIR on Linux.
     set_tests_properties(${name} PROPERTIES
         TIMEOUT ${timeout}
+        SKIP_RETURN_CODE 77
         ENVIRONMENT "HOME=${work}/home;CFFIXED_USER_HOME=${work}/home;TMPDIR=${work}/tmp/")
 endfunction()
 

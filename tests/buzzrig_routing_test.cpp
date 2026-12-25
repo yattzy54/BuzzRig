@@ -184,6 +184,8 @@ int main(int argc, char** argv) {
     if (argc > 1) kSr = std::atof(argv[1]);
     juce::ScopedJuceInitialiser_GUI juceInit;
     disableWindowAnimations();
+    const int displayCount = juce::Desktop::getInstance().getDisplays().displays.size();
+    std::cout << "INFO  displays=" << displayCount << "\n";
 
     // Unique per process: parallel runs must not share (and delete) each other's fixtures.
     const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory)
@@ -382,7 +384,11 @@ int main(int argc, char** argv) {
         check(getParam(*r, P::kCabSecOn) > 0.5f, "E5 after restore an Amp load still brings back the auto-disabled Cab");
     }
     std::cout << "== F. Editor offer dialog (headless)\n";
-    {
+    bool skippedDisplay = false;
+    if (displayCount == 0) {
+        std::cout << "SKIP  F1-F4 offer dialog requires an available display (displays=0)\n";
+        skippedDisplay = true;
+    } else {
         using buzzrig::ModelKind;
         auto p = makeProc();
         std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
@@ -411,5 +417,6 @@ int main(int argc, char** argv) {
 #endif
 
     std::cout << "\n" << g_pass << " PASS, " << g_fail << " FAIL\n";
-    return g_fail == 0 ? 0 : 1;
+    if (g_fail != 0) return 1;
+    return skippedDisplay ? 77 : 0;
 }

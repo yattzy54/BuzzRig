@@ -379,6 +379,7 @@ void globalChoiceChecks(const juce::File& dir, const juce::File& ampCabModel) {
 
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI init;
+    std::cout << "INFO  displays=" << juce::Desktop::getInstance().getDisplays().displays.size() << "\n";
     using buzzrig::ModelKind;
 #ifndef ACC_BASELINE
     if (argc == 4 && juce::String(argv[1]) == "--writer")

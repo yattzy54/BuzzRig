@@ -436,6 +436,7 @@ void pitchTab(const juce::File& shots) {
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI init;
     disableWindowAnimations();
+    std::cout << "INFO  displays=" << juce::Desktop::getInstance().getDisplays().displays.size() << "\n";
     // Unique per process: parallel runs must not share (and delete) each other's fixtures.
     const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory)
                          .getChildFile("buzzrig_pedal_ui_test-" + juce::Uuid().toString());

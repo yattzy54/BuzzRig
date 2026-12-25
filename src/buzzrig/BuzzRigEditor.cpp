@@ -2568,6 +2568,8 @@ void BuzzRigEditor::showAmpCabChoiceMenu() {
 }
 
 void BuzzRigEditor::showAmpCabOffer() {
+    if (juce::Desktop::getInstance().getDisplays().displays.isEmpty())
+        return; // no display attached: avoid AlertWindow crash in getParentMonitorArea; keep offer pending
     juce::Component::SafePointer<BuzzRigEditor> self(this);
     auto* w = new juce::AlertWindow("Amp + Cab capture",
                                     "This capture already contains a cabinet. Switch the Cab section off to avoid a double cabinet?",
