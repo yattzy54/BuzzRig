@@ -2680,19 +2680,41 @@ void BuzzRigProcessor::processChug(juce::AudioBuffer<float>& buffer, int numSamp
         chugShaper_.process(legacy, legacyAmount, true);
 
         if (chugPos_ == target) {
+            chugRotator_ = {};
             if (advanced)
                 for (int c = 0; c < channels; ++c)
                     legacy.copyFrom(c, 0, adv, c, 0, n);
             continue;
         }
+        // 04-chug-fade: above its crossover Legacy is inverted against Advanced, so a plain mix of the two cancels.
+        // Instead: fade from Legacy to Advanced through an allpass with Legacy's phase, move the allpass corner up
+        // (constant magnitude), then fade the almost transparent allpass out. Everything depends on the position
+        // only, so a switch turned around half way goes back the same way.
+        const double top = std::min(20000.0, 0.45 * sampleRate_);
+        const double inverted = chugShaper_.legacyWetBlend(); // 0 = Legacy passes dry, nothing to turn
+        const double low = top * std::pow(ChugShaper::kLegacyCrossoverHz / top, inverted);
+        constexpr float kEnter = 0.3f, kLeave = 0.9f;
         for (int i = 0; i < n; ++i) {
             if (chugPos_ != target)
                 chugPos_ += target > chugPos_ ? 1 : -1;
-            // 04-chug-switch: one crossfade between the two engines; they are sample aligned.
-            const float g = smooth(static_cast<float>(chugPos_) / static_cast<float>(chugLength_));
+            const float u = static_cast<float>(chugPos_) / static_cast<float>(chugLength_);
+            const float sweep = smooth(std::clamp((u - kEnter) / (kLeave - kEnter), 0.0f, 1.0f));
+            const double corner = low * std::pow(top / low, static_cast<double>(sweep));
+            const auto t = static_cast<float>(std::tan(juce::MathConstants<double>::pi * corner / sampleRate_));
+            const float a = (t - 1.0f) / (t + 1.0f);
             for (int c = 0; c < channels; ++c) {
                 const float from = legacy.getSample(c, i), to = adv.getSample(c, i);
-                legacy.setSample(c, i, g >= 1.0f ? to : from + g * (to - from));
+                auto& state = chugRotator_[static_cast<size_t>(c)];
+                const float turned = a * to + state;
+                state = to - a * turned;
+                float out = turned;
+                if (u >= 1.0f)
+                    out = to;
+                else if (u < kEnter)
+                    out = from + smooth(u / kEnter) * (turned - from);
+                else if (u > kLeave)
+                    out = turned + smooth((u - kLeave) / (1.0f - kLeave)) * (to - turned);
+                legacy.setSample(c, i, out);
             }
         }
     }

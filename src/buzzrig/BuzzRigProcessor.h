@@ -1093,6 +1093,7 @@ private:
     // shifts the time, the other changes the engine between aligned signals. Audio thread only.
     void processChug(juce::AudioBuffer<float>& buffer, int numSamples, bool advanced);
     int chugPos_ = 0, chugLength_ = 480;
+    std::array<float, 2> chugRotator_{}; // 04-chug-fade: state of the allpass that turns the phase during a switch
     juce::AudioBuffer<float> chugAdvScratch_;
     // Engine whose latency the PDC contains, set by the audio thread when a switch has finished. -1 = follow the
     // parameter: nothing processed yet, or a state was just restored.

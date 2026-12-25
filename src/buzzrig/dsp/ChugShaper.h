@@ -54,6 +54,10 @@ public:
     void reset();
     void process(juce::AudioBuffer<float>& buffer, float amount01, bool stereoLink = true);
     float getActivity() const noexcept { return lastActivity_; }
+    // Legacy only, 04-chug-fade: how much of the crossover path is in the output (0 = dry, 1 = wet). That path
+    // is a first-order allpass at rest: above the crossover its polarity is opposite to Advanced.
+    float legacyWetBlend() const noexcept { return wetBlend_; }
+    static constexpr double kLegacyCrossoverHz = 226.0;
 
 private:
     struct TptSvf {
@@ -143,7 +147,7 @@ private:
     void updateDucker(float mix) noexcept;
 
     // TC-09 tuning (fitted to Thall onset windows, see docs/archive/fixes/tc09-attack-lows.md).
-    static constexpr double kXoverHz = 226.0;
+    static constexpr double kXoverHz = kLegacyCrossoverHz;
     static constexpr double kDetHz = 837.4;
     static constexpr double kFastRelSec = 0.003785, kSlowAtkSec = 0.003501, kSlowRelSec = 0.018962;
     static constexpr float kRatioThrDb = 9.2705f, kRatioRangeDb = 5.6669f, kRatioEps = 3.858e-5f;

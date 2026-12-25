@@ -468,6 +468,71 @@ int main(int argc, char** argv) {
               std::to_string(legacy) + " / " + std::to_string(during) + " / " + std::to_string(after));
     }
 
+    // ---- 6. No level hole during the switch (04-chug-fade) -------------------------------------------------------------
+    // Legacy inverts the band above 226 Hz, so a plain mix of the two engines cancels half way through.
+    for (const double sr : {44100.0, 48000.0, 96000.0})
+        for (const double hz : {1000.0, 2000.0, 4000.0, 8000.0})
+            for (const double legacyKnob : {50.0, 0.0}) {
+                const int total = static_cast<int>(1.2 * sr), block = 64;
+                juce::AudioBuffer<float> in(2, total);
+                for (int i = 0; i < total; ++i)
+                    for (int ch = 0; ch < 2; ++ch)
+                        in.setSample(ch, i, static_cast<float>(0.2 * std::sin(2.0 * juce::MathConstants<double>::pi * hz * i / sr)));
+                auto play = [&](auto engineAt) {
+                    BuzzRigProcessor bz;
+                    prepare(bz, sr, block);
+                    allOff(bz.getAPVTS());
+                    applyCardBuzz(bz.getAPVTS(), Card{});
+                    setPlain(bz.getAPVTS(), P::kChug, legacyKnob);
+                    juce::AudioBuffer<float> out(2, total);
+                    juce::MidiBuffer midi;
+                    for (int pos = 0; pos < total; pos += block) {
+                        const int n = std::min(block, total - pos);
+                        setPlain(bz.getAPVTS(), P::kChugAdvEngine, engineAt(pos));
+                        juce::AudioBuffer<float> w(2, n);
+                        for (int ch = 0; ch < 2; ++ch) w.copyFrom(ch, 0, in, ch, pos, n);
+                        bz.processBlock(w, midi);
+                        for (int ch = 0; ch < 2; ++ch) out.copyFrom(ch, pos, w, ch, 0, n);
+                    }
+                    return out;
+                };
+                const auto legacy = play([](int) { return 0; }), advanced = play([](int) { return 1; });
+                const int t0 = static_cast<int>(0.3 * sr) / block * block, t1 = static_cast<int>(0.45 * sr) / block * block;
+                const int t2 = static_cast<int>(0.6 * sr) / block * block;
+                // there and back; then turned around half way (4 blocks of 64 are 5 ms at 48 kHz), and toggled around the middle
+                const int half = (static_cast<int>(0.005 * sr) + block - 1) / block * block;
+                const auto sw = play([&](int pos) {
+                    if (pos < t0) return 0;
+                    if (pos < t1) return 1;
+                    if (pos < t2) return 0;
+                    if (pos < t2 + half) return 1;
+                    if (pos < t2 + half + block) return 0;
+                    if (pos < static_cast<int>(0.9 * sr)) return (pos / block) % 2;
+                    return 1;
+                });
+                double worst = 100.0;
+                for (const int window : {static_cast<int>(0.001 * sr), static_cast<int>(0.005 * sr)})
+                    for (int i = t0 - window; i + window < total; i += std::max(1, window / 4)) {
+                        double a = 0, b = 0, c = 0;
+                        for (int k = 0; k < window; ++k) {
+                            a += juce::square<double>(legacy.getSample(0, i + k));
+                            b += juce::square<double>(advanced.getSample(0, i + k));
+                            c += juce::square<double>(sw.getSample(0, i + k));
+                        }
+                        worst = std::min(worst, 10.0 * std::log10((c + 1e-20) / (std::min(a, b) + 1e-20)));
+                    }
+                double step = 0, natural = 0;
+                for (int i = t0; i < total; ++i) {
+                    step = std::max<double>(step, std::abs(sw.getSample(0, i) - sw.getSample(0, i - 1)));
+                    natural = std::max<double>({natural, std::abs(legacy.getSample(0, i) - legacy.getSample(0, i - 1)),
+                                                std::abs(advanced.getSample(0, i) - advanced.getSample(0, i - 1))});
+                }
+                check(worst >= -3.0 && step <= 2.0 * natural,
+                      "switch keeps the level, " + std::to_string(static_cast<int>(sr)) + " Hz, tone " + std::to_string(static_cast<int>(hz))
+                          + ", Legacy " + std::to_string(static_cast<int>(legacyKnob)) + " %",
+                      "worst " + std::to_string(worst) + " dB, step/natural " + std::to_string(step / natural));
+            }
+
     std::cout << g_pass << " passed, " << g_fail << " failed\n";
     return g_fail == 0 ? 0 : 1;
 }
