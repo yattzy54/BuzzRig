@@ -810,7 +810,7 @@ void NamAmpEngine::LoadedNam::processMono(float* data, int numSamples, bool isRi
     if (resampCap <= 0)
         return;
     const int upTaps = upTable.taps;
-    const int maxHostChunk = std::max(1, static_cast<int>(upL.fifo.size()) - upTaps - 24);
+    const int maxHostChunk = std::max(1, static_cast<int>(upL.fifo.size()) - upTaps - 32);
 
     auto& up = isRight ? upR : upL;
     auto& down = isRight ? downR : downL;

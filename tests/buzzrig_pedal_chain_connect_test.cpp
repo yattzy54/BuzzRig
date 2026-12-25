@@ -408,7 +408,9 @@ void latency() {
     check(none == 0, "C9 48 kHz: no latency", juce::String(none));
     for (const double sr : {44100.0, 96000.0}) {
         int reported = 0;
-        const double measured = std::remainder(delay(sr, reported) - own, 1.0 / 300.0) * sr;
+        const double period = sr / 300.0;
+        const double wrapped = std::remainder(delay(sr, reported) - own, 1.0 / 300.0) * sr;
+        const double measured = reported + std::remainder(wrapped - reported, period);
         check(std::abs(measured - reported) <= 1.0 && reported > 0, "C9 " + juce::String(sr) + ": reported " + juce::String(reported), "measured " + juce::String(measured, 2));
     }
 }

@@ -69,3 +69,10 @@
 - Повторный прогон `11-nam-calibration.py`: в системном Python этой среды нет `numpy` и `scipy`.
 - Сравнение на слух и проверка в REAPER (AU/VST3) — за владельцем.
 - Четыре NAM-педали одновременно с реальным DI на 44,1/96 кГц.
+
+## Исправление после полного прогона CTest (25.12.2026)
+
+- В `StreamResampler::prepare` ([NamAmpEngine.h](file:///Volumes/yattzy/ReaperProjects/Pitch/src/buzzrig/dsp/NamAmpEngine.h)) размер FIFO увеличен с `maxIn + taps + 32` до `maxIn + 2 * taps + 32`, а ограничение в `reset()` / `settle()` / `prime()` изменено с `fifo.size() / 2` на `fifo.size() - 8`, чтобы `basePrime = taps - 1` не усекался на малых блоках (1 / 64) и высоком отношении частот (96 кГц → 44,1 кГц).
+- В `LoadedNam::processMono` ([NamAmpEngine.cpp](file:///Volumes/yattzy/ReaperProjects/Pitch/src/buzzrig/dsp/NamAmpEngine.cpp)) запас `maxHostChunk` обновлён до `fifo.size() - upTaps - 32`.
+- В тестах [buzzrig_pedal_chain_test.cpp](file:///Volumes/yattzy/ReaperProjects/Pitch/tests/buzzrig_pedal_chain_test.cpp) (`N8`) и [buzzrig_pedal_chain_connect_test.cpp](file:///Volumes/yattzy/ReaperProjects/Pitch/tests/buzzrig_pedal_chain_connect_test.cpp) (`C9`) развёртка фазы на 300 Гц привязана к `reported`, так как суммарная задержка трёх Kaiser-24 в серии (146,4 / 294 отсч.) превышает полпериода 300 Гц (73,5 / 160 отсч.) и раньше заворачивалась `std::remainder` на −1 цикл (реальная ошибка задержки ≤ 0,001 отсч.).
+- После правки: `buzzrig_amp_click_test` **PASS** (62,94 с), `buzzrig_pedal_chain_test` **PASS** (178,49 с), `buzzrig_pedal_chain_connect_test` **PASS**.

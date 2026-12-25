@@ -255,23 +255,23 @@ private:
                 table = tbl;
                 const int taps = table ? table->taps : 0;
                 basePrime = (taps > 0) ? (taps - 1) : 0;
-                fifo.assign(static_cast<size_t>(std::max(1, maxIn) + taps + 32), 0.0f);
+                fifo.assign(static_cast<size_t>(std::max(1, maxIn) + 2 * taps + 32), 0.0f);
                 reset();
             }
             void reset() noexcept {
-                count = std::min(basePrime, static_cast<int>(fifo.size()) / 2);
+                count = std::min(basePrime, std::max(0, static_cast<int>(fifo.size()) - 8));
                 pos = 0.0;
                 std::fill(fifo.begin(), fifo.end(), 0.0f);
             }
             // reset() + prime(extraZeros), as if the constant x had been streaming through until now. Audio thread too.
             void settle(float x, int extraZeros) noexcept {
-                const int total = std::min(basePrime + std::max(0, extraZeros), static_cast<int>(fifo.size()) / 2);
+                const int total = std::min(basePrime + std::max(0, extraZeros), std::max(0, static_cast<int>(fifo.size()) - 8));
                 count = total;
                 pos = 0.0;
                 std::fill(fifo.begin(), fifo.end(), x);
             }
             void prime(int extraZeros) noexcept {
-                count = std::min(basePrime + std::max(0, extraZeros), static_cast<int>(fifo.size()) / 2);
+                count = std::min(basePrime + std::max(0, extraZeros), std::max(0, static_cast<int>(fifo.size()) - 8));
             }
             void push(const float* in, int n) noexcept {
                 const int maxCopy = static_cast<int>(fifo.size()) - 8 - count;

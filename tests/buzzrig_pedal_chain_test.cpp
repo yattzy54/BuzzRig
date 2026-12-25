@@ -490,7 +490,9 @@ void delay(double sr) {
     };
     double none = 0.0, reported = 0.0;
     const double here = phase(sr, reported), own = phase(48000.0, none);
-    const double measured = std::remainder(own - here, 6.283185307179586) / (6.283185307179586 * hz) * sr;
+    const double period = sr / hz;
+    const double wrapped = std::remainder(own - here, 6.283185307179586) / (6.283185307179586 * hz) * sr;
+    const double measured = reported + std::remainder(wrapped - reported, period);
     std::cout << "N8 delay at " << sr << ": " << measured << ", reported " << reported << "\n";
     check(none == 0.0 && std::abs(measured - std::round(reported)) <= 1.0, "N8 delay " + std::to_string(measured) + ", reported " + std::to_string(reported) + at(sr, 64));
 }
