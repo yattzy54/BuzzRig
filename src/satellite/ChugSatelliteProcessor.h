@@ -2,7 +2,7 @@
 //
 // Same DSP entry point as BuzzRig's Advanced engine: ChugShaper::processModule() with the card values of
 // chugModuleDesc(). Parameter IDs are the card IDs without a prefix (chug, low_cut, focus_freq, out_trim, mode,
-// bypass, sub_mix). New instances use the Advanced topology with Chug 50 %, Sub Mix 0 %.
+// bypass). New instances use the Advanced topology with Chug 50 %. It adds no latency.
 // Packaged as the BuzzRigChug plugin (CMakeLists.txt, src/satellite/ChugSatellitePlugin.cpp) with the compact editor
 // from ChugSatelliteEditor.h. Preset exchange goes through the shared card JSON adapter (exportPresetJson /
 // importPresetJson), state through the APVTS XML.
@@ -23,9 +23,7 @@ public:
                              .withInput("Input", juce::AudioChannelSet::stereo(), true)
                              .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
           apvts_(*this, nullptr, "CHUG_SATELLITE", createLayout()) {
-        // Hosts read the PDC right after construction / state restore, before prepareToPlay.
         shaper_.prepare(48000.0, ChugShaper::Topology::Advanced);
-        setLatencySamples(shaper_.latencySamples());
     }
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout() {
@@ -45,7 +43,6 @@ public:
     const juce::String getName() const override { return "Chug"; }
     void prepareToPlay(double sampleRate, int) override {
         shaper_.prepare(std::max(8000.0, sampleRate), ChugShaper::Topology::Advanced);
-        setLatencySamples(shaper_.latencySamples());
     }
     void releaseResources() override {}
     void reset() override { shaper_.reset(); }
@@ -63,7 +60,6 @@ public:
         v.trimDb = raw("out_trim");
         v.mode = raw("mode") >= 0.5f ? 1 : 0;
         v.bypass = raw("bypass") >= 0.5f;
-        v.subMixPct = raw("sub_mix");
         shaper_.processModule(buffer, v, true);
     }
     double getTailLengthSeconds() const override { return 0.0; }
@@ -112,13 +108,8 @@ public:
     }
     void setStateInformation(const void* data, int size) override {
         if (auto xml = getXmlFromBinary(data, size))
-            if (xml->hasTagName(apvts_.state.getType())) {
+            if (xml->hasTagName(apvts_.state.getType()))
                 apvts_.replaceState(juce::ValueTree::fromXml(*xml));
-                // The latency never changes with the state, so setLatencySamples() stays silent. AU hosts register
-                // their latency listener after construction and kept showing PDC 0 after reopening a project
-                // (same fix as BuzzRig, 01-host).
-                updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withLatencyChanged(true));
-            }
     }
 
 private:

@@ -167,6 +167,22 @@ int main() {
         check(wrong.empty() && p.getNumPrograms() == 18, "P3 18 programs: FUZZ and GRIT off, SAW only in Saw Rhythm and alone there", wrong);
     }
 
+    { // Host text must round-trip every automation step without changing the saved range.
+        BuzzRigProcessor p;
+        for (auto id : {P::kFuzzBass, P::kFuzzTreble}) {
+            auto* param = p.getAPVTS().getParameter(id);
+            bool ok = true;
+            for (int i = 0; i <= 240; ++i) {
+                const float v = static_cast<float>(i) / 240.0f;
+                const auto text = param->getText(v, 0);
+                ok &= text.endsWithChar('%') && std::abs(text.getFloatValue() - 100.0f * v) < 0.051f
+                    && std::abs(param->getValueForText(text) - v) < 1e-5f
+                    && std::abs(param->convertFrom0to1(v) - (24.0f * v - 12.0f)) < 1e-5f;
+            }
+            check(ok, std::string("FUZZ percent automation: ") + id);
+        }
+    }
+
     // ---------------- 32 combinations against the bare pedals, latency
     for (const double sr : rates) {
         const int len = static_cast<int>(0.4 * sr);
@@ -191,6 +207,38 @@ int main() {
         }
         check(worst <= 1e-5, "C2 32 combinations = the bare pedals in the order of the section" + hz(sr), std::to_string(worst) + " " + at);
         check(latency.empty(), "C3 the reported latency does not depend on what is on" + hz(sr), latency);
+    }
+    for (double sr : rates) {
+        for (int mode : {0, 1}) {
+            BuzzRigProcessor p;
+            only(p, 8 | 16);
+            auto& a = p.getAPVTS();
+            setPlain(a, P::kFuzzMode, mode);
+            setPlain(a, P::kFuzzBass, 12);
+            setPlain(a, P::kFuzzTreble, 12);
+            setPlain(a, P::kFuzzLevel, 18);
+            auto in = note(static_cast<int>(sr / 2), sr, 0.3);
+            in.clear(0, 0, in.getNumSamples()); // peak on the right, before SAW and the output clipper
+            render(p, in, sr, 0);
+            const auto peak = p.consumeFuzzPeak();
+            auto x = late(in, p.getLatencySamples() - BuzzRigProcessor::kDriveDelay[4]
+                              - BuzzRigProcessor::kDriveDelay[3]);
+            buzzrig::FuzzVintage core;
+            buzzrig::FuzzVintage::Parameters knobs;
+            knobs.mode = static_cast<buzzrig::FuzzVintage::Mode>(mode);
+            knobs.bassDb = knobs.trebleDb = 12;
+            knobs.levelDb = 18;
+            core.prepare(sr);
+            core.setParameters(knobs);
+            core.reset();
+            core.process(x.getWritePointer(0), x.getWritePointer(1), x.getNumSamples());
+            check(peak > 1.0f && std::abs(peak - x.getMagnitude(0, x.getNumSamples())) < 1e-5f
+                      && p.consumeFuzzPeak() == 0.0f,
+                  "FUZZ peak before SAW, read once" + hz(sr), std::to_string(peak));
+            only(p, 16);
+            render(p, in, sr);
+            check(p.consumeFuzzPeak() == 0.0f, "FUZZ off: no peak" + hz(sr));
+        }
     }
     { // GRIT: only the oversampled voicings bring the delay themselves
         std::string wrong;

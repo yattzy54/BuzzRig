@@ -11,14 +11,28 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <new>
 #include <random>
 #include <string>
 #include <vector>
 
 using buzzrig::FuzzVintage;
 
+// Single-threaded test executable. Count C++ allocations only around the audio calls.
+static size_t allocations = 0;
+void* operator new(size_t n) {
+    ++allocations;
+    if (void* p = std::malloc(n ? n : 1)) return p;
+    throw std::bad_alloc();
+}
+void* operator new[](size_t n) { return ::operator new(n); }
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete[](void* p) noexcept { std::free(p); }
+void operator delete(void* p, size_t) noexcept { std::free(p); }
+void operator delete[](void* p, size_t) noexcept { std::free(p); }
+
 static int failures = 0;
-static constexpr std::uint64_t kVintageGolden = 0x850234fe05ce22faull;   // output hash of the pre-06-modern-fit2 build (HEAD b965cf7 and earlier)
+static constexpr std::uint64_t kVintageGolden = 0xb635117ea5581518ull;  // 06-fuzz-controls: Vintage input gain and Treble cut
 static FuzzVintage::Mode gMode = FuzzVintage::Mode::Vintage;   // voicing under test
 static FuzzVintage::Parameters mk() { FuzzVintage::Parameters p; p.mode = gMode; return p; }
 static void check(bool ok, const char* msg, double a = 0, double b = 0) {
@@ -137,7 +151,7 @@ static void testBypassAndLevel() {
     const auto in = pluckSignal(48000, 1.5);
     FuzzVintage::Parameters p = mk(); p.bypass = true;
     const Buf b = run(48000, p, in, 256);
-    bool exact = true;
+    bool exact = FuzzVintage::kLatencySamples == 4;
     for (size_t i = FuzzVintage::kLatencySamples; i < in.size(); ++i) exact = exact && b.l[i] == in[i - FuzzVintage::kLatencySamples];
     check(exact, "bypass is the input delayed by latencySamples() exactly");
     // Toggle bypass on loud material: the wet/dry crossfade is smooth (no step beyond the program's own slope).
@@ -152,14 +166,91 @@ static void testBypassAndLevel() {
         for (size_t k = 0; k < 64; ++k) { if (i + k > 2000) maxStep = std::max(maxStep, std::abs(static_cast<double>(l[i + k]) - prev)); prev = l[i + k]; }
     }
     check(maxStep < 0.08, "bypass toggling is click-free", maxStep);
-    // Level: +6 dB doubles the output, -6 dB halves it (Level is the last linear gain).
-    p = mk(); p.fuzzPercent = 30;
-    const auto t200 = sine(48000, 300, -60, 0.6);
-    const double r0 = rmsOf(run(48000, p, t200, 512).l, 20000, 28000);
-    p.levelDb = 6;  const double r6 = rmsOf(run(48000, p, t200, 512).l, 20000, 28000);
-    p.levelDb = -6; const double rm6 = rmsOf(run(48000, p, t200, 512).l, 20000, 28000);
-    check(std::abs(db(r6 / r0) - 6.0) < 0.02, "Level +6 dB", db(r6 / r0));
-    check(std::abs(db(rm6 / r0) + 6.0) < 0.02, "Level -6 dB", db(rm6 / r0));
+    // Level is the last linear gain at both small-signal and normal playing levels.
+    const auto testLevel = [](const std::vector<float>& input, float fuzz) {
+        auto params = mk();
+        params.fuzzPercent = fuzz;
+        const auto outputDb = [&](float level) {
+            params.levelDb = level;
+            return db(rmsOf(run(48000, params, input, 512).l, 0, input.size()));
+        };
+        const double ref = outputDb(0);
+        for (float level : {-18.f, -6.f, 6.f, 18.f}) {
+            const double delta = outputDb(level) - ref;
+            check(std::abs(delta - level) <= 0.01, "Level within 0.01 dB", level, delta);
+        }
+    };
+    testLevel(sine(48000, 300, -60, 0.6), 30);
+    testLevel(in, 50);
+}
+
+// 06-fuzz-controls: the last 250 ms of a 500 ms sine contain an integer
+// number of cycles at each probe frequency. All levels are peak dBFS.
+static double fundamental(FuzzVintage::Parameters p, double hz) {
+    const auto out = run(48000, p, sine(48000, hz, -12, 0.5), 512);
+    return db(goertzel(out.l, 12000, 12000, hz, 48000));
+}
+
+static void testToneTravel() {
+    const bool modern = gMode == FuzzVintage::Mode::Modern;
+    for (double hz : {100., 4000., 8000.}) {
+        if (modern != (hz == 100.)) continue;
+        auto p = mk();
+        const double centre = fundamental(p, hz);
+        double previous = 0, quarter = 0;
+        for (int percent = 0; percent <= (modern ? 100 : 50); percent += 5) {
+            (modern ? p.bassDb : p.trebleDb) = static_cast<float>((percent - 50) * 0.24);
+            const double gain = fundamental(p, hz) - centre;
+            if (percent % 25 == 0)
+                std::printf("  %.0f Hz at %d %%: %+.2f dB vs centre\n", hz, percent, gain);
+            if (modern) {
+                if (percent == 0) check(std::abs(gain + 13.04) <= 1, "Modern Bass minimum", gain);
+                if (percent == 100) check(std::abs(gain - 10.93) <= 1, "Modern Bass maximum", gain);
+                if (percent > 0) check(gain > previous, "Modern Bass rises every 5 %", previous, gain);
+                if (percent % 25 == 0) {
+                    if (percent > 0) check(gain - quarter >= 3 && gain - quarter <= 9,
+                                           "Modern Bass quarter spans 3 to 9 dB", percent, gain - quarter);
+                    quarter = gain;
+                }
+            } else {
+                if (percent == 0) check(gain <= -2, "Vintage Treble minimum cuts at least 2 dB", hz, gain);
+                else check(previous - gain <= 0.5, "closing Vintage Treble does not boost highs", hz, previous - gain);
+            }
+            previous = gain;
+        }
+    }
+}
+
+static double vintageThd(int percent, int inputDb) {
+    auto p = mk();
+    p.fuzzPercent = static_cast<float>(percent);
+    const auto out = run(48000, p, sine(48000, 200, inputDb, 0.5), 512);
+    const auto harmonic = [&](int k) { return goertzel(out.l, 12000, 12000, 200.0 * k, 48000); };
+    const double h1 = harmonic(1);
+    double power = 0;
+    for (int k = 2; k <= 100; ++k) {
+        const double h = harmonic(k);
+        power += h * h;
+    }
+    const double thd = 100 * std::sqrt(power) / h1;
+    check(std::isfinite(thd) && h1 > 0, "Vintage has a measurable fundamental", percent, inputDb);
+    std::printf("  Fuzz %3d %% at %d dBFS: THD %.2f %%, H2 %.2f H3 %.2f dBc\n",
+                percent, inputDb, thd, db(harmonic(2) / h1), db(harmonic(3) / h1));
+    return thd;
+}
+
+static void testVintageDynamics() {
+    const double loud = vintageThd(50, -12), quiet = vintageThd(50, -48);
+    check(std::abs(loud - 42.81) <= 5, "Vintage retains saturation on strong input", loud);
+    check(quiet <= 10, "Vintage cleans up on soft input", quiet);
+    const double low = vintageThd(0, -24);
+    double previous = low;
+    for (int percent = 5; percent <= 100; percent += 5) {
+        const double current = vintageThd(percent, -24);
+        check(current >= previous, "Vintage drive increases with Fuzz", previous, current);
+        previous = current;
+    }
+    check(previous - low >= 15, "Vintage Fuzz travel spans at least 15 THD percentage points", low, previous);
 }
 
 static void testAutomation() {
@@ -169,11 +260,13 @@ static void testAutomation() {
     const auto in = pluckSignal(48000, 10.0);
     std::vector<float> l = in, r = in;
     std::mt19937 rng(3); std::uniform_real_distribution<float> u(0.0f, 1.0f);
+    const auto before = allocations;
     for (size_t i = 0; i < l.size(); i += 64) {
         p.fuzzPercent = 100 * u(rng); p.bassDb = -12 + 24 * u(rng); p.trebleDb = -12 + 24 * u(rng); p.levelDb = -18 + 36 * u(rng);
         fx.setParameters(p);
         fx.process(l.data() + i, r.data() + i, static_cast<int>(std::min<size_t>(64, l.size() - i)));
     }
+    check(allocations == before, "no C++ allocations during automation");
     bool fin = true; double pk = 0;
     for (float v : l) { fin = fin && std::isfinite(v); pk = std::max<double>(pk, std::abs(v)); }
     check(fin, "random automation stays finite");
@@ -363,8 +456,7 @@ static void testModernLowStringDrive() {
     std::printf("  200 Hz -48 dBFS: THD %.1f dB (reference -32.2)\n", thd);
     check(std::abs(thd + 32.2) < 3.0, "THD at the onset of limiting follows the reference", thd);
 }
-// The Vintage voicing must not change when the Modern voicing is touched: fixed input, fixed settings, hash of the output
-// (the constant was produced by the code of commit 739b549/b965cf7, i.e. before 06-modern-fit2).
+// Guard Vintage against unintended changes when updating the shared core.
 static void testVintageGolden() {
     const auto in = pluckSignal(48000, 2.0);
     FuzzVintage::Parameters p; p.mode = FuzzVintage::Mode::Vintage; p.fuzzPercent = 63; p.bassDb = 5; p.trebleDb = -4; p.levelDb = 2;
@@ -376,7 +468,7 @@ static void testVintageGolden() {
 static void testRates() {
     // Small-signal gain at 1 kHz (-80 dBFS) must be the same at every host rate (identified at 48 kHz).
     double g48 = 0;
-    for (double sr : {44100.0, 48000.0, 96000.0, 192000.0}) {
+    for (double sr : {48000.0, 44100.0, 96000.0, 192000.0}) {
         FuzzVintage::Parameters p = mk();
         const auto x = sine(sr, 1000, -80, 0.5);
         const Buf b = run(sr, p, x, 512);
@@ -384,7 +476,7 @@ static void testRates() {
         const double g = db(goertzel(b.l, from, n, 1000, sr) / std::pow(10.0, -80.0 / 20.0));
         if (sr == 48000.0) g48 = g;
         std::printf("  %.0f Hz: gain at 1 kHz %.3f dB\n", sr, g);
-        if (sr != 48000.0) check(std::abs(g - g48) < 0.3 || g48 == 0.0, "sample-rate independent response", g, g48);
+        if (sr != 48000.0) check(std::abs(g - g48) < 0.3, "sample-rate independent response", g, g48);
         bool fin = true; for (float v : b.l) fin = fin && std::isfinite(v);
         check(fin, "finite at this rate", sr);
     }
@@ -462,6 +554,8 @@ int main(int argc, char** argv) {
         std::printf("[tail]\n"); testTail();
         std::printf("[sanitise]\n"); testSanitise();
         std::printf("[bypass / level]\n"); testBypassAndLevel();
+        std::printf("[tone travel]\n"); testToneTravel();
+        if (mode == FuzzVintage::Mode::Vintage) testVintageDynamics();
         std::printf("[automation]\n"); testAutomation();
         if (mode == FuzzVintage::Mode::Modern) { std::printf("[low-level tone path]\n"); testModernLowLevelTone(); std::printf("[low-string drive]\n"); testModernLowStringDrive(); }
         else { std::printf("[golden]\n"); testVintageGolden(); }

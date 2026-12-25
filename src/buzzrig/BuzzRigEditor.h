@@ -39,8 +39,7 @@ namespace buzzrig {
 
 class BuzzRigEditor : public juce::AudioProcessorEditor,
                            public juce::ChangeListener,
-                           private juce::Timer,
-                           private juce::ValueTree::Listener {
+                           private juce::Timer {
 public:
     explicit BuzzRigEditor(BuzzRigProcessor& processor);
     ~BuzzRigEditor() override;
@@ -106,6 +105,7 @@ private:
     void paintDriveStage(juce::Graphics& g);
     void paintPreFxStage(juce::Graphics& g);
     void updateCompMeter();
+    void updateFuzzPeak();
     void paintPedalCard(juce::Graphics& g, juce::Rectangle<float> card, int index, const char* name, const char* sub,
                         juce::Colour ink, bool lit, const juce::String& state, float windowY, float windowH);
     void openValueEditor(KnobUnit& k);
@@ -250,15 +250,11 @@ private:
     juce::TextButton chugAdvBypassBtn_{"BYPASS"};
     juce::TextButton chugAdvCloseBtn_{"X"};
     KnobUnit *kAdvChug_ = nullptr, *kAdvLowCut_ = nullptr, *kAdvFocus_ = nullptr;
-    KnobUnit *kAdvTrim_ = nullptr, *kAdvSubMix_ = nullptr;
+    KnobUnit *kAdvTrim_ = nullptr;
     void syncChugAdvUI();
     // R10 (04-sub-remove): the Sub Mix knob exists only for projects that use Sub Mix. Once shown it stays until the
     // window closes or another state / factory preset is loaded, so it does not vanish while being turned to 0.
     void layoutChugAdvKnobs();
-    void valueTreeRedirected(juce::ValueTree&) override { chugStateReplaced_.store(true); } // setStateInformation
-    bool chugSubShown_ = false;
-    int chugSubProgram_ = 0;
-    std::atomic<bool> chugStateReplaced_{false};
     InputModeSwitch inputModeSwitch_;
 
     juce::TextButton presetPrevBtn_{"<"};
@@ -339,6 +335,9 @@ private:
     juce::TextButton grindOnBtn_, grindSatBtn_{"SATURATION"}, fuzzOnBtn_;
     KnobUnit *kGrindBoost_ = nullptr, *kGrindTrim_ = nullptr;
     KnobUnit *kFuzzAmount_ = nullptr, *kFuzzBass_ = nullptr, *kFuzzTreble_ = nullptr, *kFuzzLevel_ = nullptr;
+    juce::Label fuzzPeak_;
+    float fuzzPeakHold_ = 0.0f;
+    int fuzzPeakTicks_ = 0;
     juce::TextButton odOnBtn_;
     KnobUnit *kOdDrive_ = nullptr, *kOdTone_ = nullptr, *kOdLevel_ = nullptr;
     juce::TextButton drtOnBtn_;

@@ -1,6 +1,5 @@
 #include "card/ModuleParams.h"
 
-#include "buzzrig/dsp/ChugLimits.h"
 
 #include <cmath>
 #include <set>
@@ -136,7 +135,6 @@ ModuleDesc chugModuleDesc() {
         {"out_trim",   ParamKind::Float, -12, 12,  0,   {}},
         {"mode",       ParamKind::Enum,  0,   1,   0,   {"Tight", "Wide"}},
         {"bypass",     ParamKind::Bool,  0,   1,   0,   {}},
-        {"sub_mix",    ParamKind::Float, 0,   100, 0,   {}},   // 04-sub: appended last, 0 % = no lower octave
     };
     return d;
 }
@@ -152,7 +150,6 @@ RegisterOptions chugRegisterOptions(const std::string& idPrefix, int versionHint
         {"Out Trim",   "dB", 0.1, 1.0},
         {"Mode",       "",   0.0, 1.0},
         {"Bypass",     "",   0.0, 1.0},
-        {"Sub Mix",    "%",  1.0, 1.0, kChugSubMixMaxPct},
     };
     return o;
 }

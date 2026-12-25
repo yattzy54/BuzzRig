@@ -86,7 +86,7 @@ public:
         auto& apvts = p.getValueTreeState();
         struct K { const char* id; const char* title; const char* suffix; };
         const K knobs[kKnobs] = {{"chug", "CHUG", " %"}, {"low_cut", "LOW CUT", " Hz"}, {"focus_freq", "FOCUS FREQ", " Hz"},
-                                 {"out_trim", "OUT TRIM", " dB"}, {"sub_mix", "SUB MIX", " %"}};
+                                 {"out_trim", "OUT TRIM", " dB"}};
         for (size_t i = 0; i < kKnobs; ++i) {
             auto& s = sliders_[i];
             s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
@@ -99,10 +99,6 @@ public:
                                                   apvts.getParameter(knobs[i].id)->getDefaultValue())));
             addAndMakeVisible(s);
             attach_[i] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, knobs[i].id, s);
-            // R8: Sub Mix knob covers 0..50 %. Narrowed after the attachment and without notification, so a stored
-            // value above 50 % stays untouched until the user moves the knob.
-            if (juce::String(knobs[i].id) == "sub_mix")
-                s.setNormalisableRange({0.0, kChugSubMixMaxPct, 1.0});
             labels_[i].setText(knobs[i].title, juce::dontSendNotification);
             labels_[i].setJustificationType(juce::Justification::centred);
             labels_[i].setFont(tokens::typography::displayFont(13.0f, true, tokens::typography::labelTracking));
@@ -139,7 +135,6 @@ public:
         modeParam_->addListener(&modeListener_);
         modeListener_.owner = this;
         apvts.state.addListener(this);
-        refreshSubKnob();
         refreshMode();
         refreshPdc();
         embedSliderBoxFonts(*this);
@@ -187,10 +182,9 @@ public:
         sw.removeFromLeft(4);
         wide_.setBounds(sw.removeFromLeft(90));
         bypass_.setBounds(sw.removeFromRight(100));
-        // Knob row: Chug, Low Cut, Focus Freq, Out Trim and, when the project uses it, Sub Mix next to Out Trim.
-        const size_t shown = subShown_ ? kKnobs : kKnobs - 1; // Sub Mix is the last knob
-        const int cellW = area.getWidth() / static_cast<int>(shown);
-        for (size_t i = 0; i < shown; ++i) {
+        // Knob row: Chug, Low Cut, Focus Freq, Out Trim.
+        const int cellW = area.getWidth() / static_cast<int>(kKnobs);
+        for (size_t i = 0; i < kKnobs; ++i) {
             auto cell = area.removeFromLeft(cellW);
             labels_[i].setBounds(cell.removeFromTop(20));
             sliders_[i].setBounds(cell);
@@ -204,7 +198,7 @@ public:
     bool wideOn() const { return wide_.getToggleState(); }
 
 private:
-    static constexpr size_t kKnobs = 5;
+    static constexpr size_t kKnobs = 4;
 
     struct ModeListener : juce::AudioProcessorParameter::Listener {
         void parameterValueChanged(int, float) override {
@@ -232,23 +226,7 @@ private:
         pdcLabel_.setText("PDC " + juce::String(n) + " smp  (" + juce::String(1000.0 * n / sr, 2) + " ms)",
                           juce::dontSendNotification);
     }
-    // R10: once shown the Sub Mix knob stays until the window closes or another state / preset is loaded, so it
-    // does not vanish while being turned to 0.
-    void refreshSubKnob() {
-        const bool otherState = stateReplaced_.exchange(false);
-        const bool inUse = proc_.getValueTreeState().getRawParameterValue("sub_mix")->load() > 0.0f;
-        const bool shown = inUse || (subShown_ && ! otherState);
-        subShown_ = shown;
-        sliders_[kKnobs - 1].setVisible(shown);
-        labels_[kKnobs - 1].setVisible(shown);
-    }
-    void valueTreeRedirected(juce::ValueTree&) override { stateReplaced_.store(true); } // setStateInformation
-    void timerCallback() override {
-        refreshPdc();
-        const bool before = subShown_;
-        refreshSubKnob();
-        if (subShown_ != before) resized();
-    }
+    void timerCallback() override { refreshPdc(); }
 
     void doExport() {
         chooser_ = std::make_unique<juce::FileChooser>("Export Chug preset",
